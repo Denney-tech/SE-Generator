@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+*.sbcB5
+build/armor_occupancy.npz
+build/*/thumb.png
