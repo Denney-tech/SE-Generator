@@ -186,9 +186,20 @@ From the owner's in-game review (2026-09-28):
   - Reactors, H2 engines, tanks and gravity generators only go in engineering.
   - A secondary engineering deck (joined by Jefferies tubes) is opened only when a gravity rule
     needs one; no variant does yet.
-- **Gravity:** the field grows first. It is centred on the generator, with depth 30 m + 2 × 2.5 m
-  × bay. The fields must cover every room and walkway cell. A further gravity generator would go
-  in engineering (primary deck first).
+- **Gravity:** the field reaches from the bridge to the end of the stern gangway, whose catwalks
+  get gravity too. The field is centred on the generator; its depth is rounded up to 5 m, and
+  its width and height stay the III's 20 m and 9 m. That makes the IIIa 50 m (an owner-approved
+  change from the III's 30 m, listed by verify.py) and the IIIb/IIIc 75 m. A further gravity
+  generator would go in engineering (primary deck first) if one field (150 m cap) couldn't cover.
+- **Stern gangway:** placed from the airlock's hatch, so it always meets the airlock. Characters
+  must be able to reach it from the airlock; outside the hull they move between its decks on
+  magboots or jetpack. The catwalks are also decor (they cage the stern entrance and the
+  antenna); the III series keeps catwalks for this.
+- **Programmable block:** decorative outside its utility. It is a filler in command, crew and
+  technical areas and never blocks a path. An extra, hidden programmable block is added only when
+  scripts need it and no decorative spot is free.
+- **Conveyor-fed machinery** (O2/H2 generator, irrigation system) needs no hands-on access in
+  the III series.
 - **Walking and access** (`tools/interior.py`):
   - Rooms are reached on foot from the bridge and the airlock. Decks change only by stairs or a
     hatch.
