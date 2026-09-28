@@ -12,3 +12,4 @@ Everything else in the blueprint is compared field by field (numbers to a relati
 | Default sub-grid names | A grid the owner never named is called "Large Grid <n>" with a number the game picks; any such name matches. |
 | Inventory contents and `nextItemId` | Checked against the loadout rules instead (the owner allowed stock to vary within rules); the III must pass the same rules. `nextItemId` counts every item ever stowed, so it goes with the contents. |
 | Conveyor line direction | A line and its reverse are the same line. Which end the game calls the start depends only on the order the blocks were built in. |
+| Owner-added supplies in the III's inventories | The owner asked for radiation kits as basic supplies in every variant (loadouts.ADDED). The IIIa must carry them; the III, saved before, is checked with `reference=True` and may lack them. |

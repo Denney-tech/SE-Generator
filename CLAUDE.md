@@ -1,4 +1,4 @@
-# OFSV IIIa and IIIb: the OFSV III built from rules
+# OFSV IIIa, IIIb and IIIc: the OFSV III built from rules
 
 Branch `reverse-engineer-ofsv_iii`. The generator `tools/build_ofsv3.py` builds two variants from
 one set of design rules:
@@ -6,8 +6,18 @@ one set of design rules:
 - **OFSV IIIa** (`a`): a replica of the owner's OFSV III (Workshop 3360816659, copied unchanged to
   `reference/OFSV_III/`). The only intended difference is the name: every "OFSV III" reads "OFSV IIIa".
 - **OFSV IIIb** (`b`): the III with food production (4 algae farms, an irrigated farm plot, a food
-  processor), stretched 3 cells amidships to make room. It keeps every function of the III and its
+  processor), stretched amidships to make room. It keeps every function of the III and its
   shape and style.
+- **OFSV IIIc** (`c`): the IIIb with 4 oxygen farms fore of the solar panels, on flanges extended
+  3 cells forward.
+
+Every variant carries radiation kits as basic supplies (an owner-added supply: the III itself
+predates them). Every variant runs the growth rules (below); the IIIa meets the III's ratios by
+definition, so it grows by nothing and stays the replica.
+
+**Block sizes (III series):** no large block variants of any kind (large thrusters, large
+reactors, large tanks, ...). A rule that seems to need one asks the owner first. The IV–VI series
+may use them; that is the other branch's rule.
 
 A rule changed for the IIIb is changed for the IIIa too: the variants differ only in the `VARIANTS`
 parameters (`bay`, `food`) and the food rules the `food` flag switches on. The IIIa must still
@@ -28,7 +38,7 @@ with their source named in the commit.
    - IIIa: `python tools/verify.py "build/OFSV IIIa/bp.sbc" reference/OFSV_III/bp.sbc` must report
      100% in every category (exit code 0); `--category C --show N` lists differences.
    - IIIb (no reference exists): `python tools/variant_check.py "build/OFSV IIIb/bp.sbc" "build/OFSV IIIa/bp.sbc"`
-     must pass every check: every IIIa block with its settings, toolbars and groups; sub-grids and
+     (and IIIc) must pass every check: every IIIa block with its settings, toolbars and groups; sub-grids and
      poses; conveyor networks; sealed rooms; thrust; no collisions; the food chain (sky on every
      algae farm, the plot sealed and irrigated, farms, processor, irrigation and cargo on one
      network); inventories; the manifest rules. It reports the change in mass.
@@ -99,7 +109,7 @@ files in shell loops.
 - **Conventions.** Owner and share mode only on blocks with a computer component; the first
   three cargo containers and the production, gyro, detector and gravity blocks share with all.
 
-## Variant rules (both variants; the IIIa has `bay = 0`, `food = False`)
+## Variant rules (all variants; the IIIa has `bay = 0`, `fore = 0`, no food or oxygen farms)
 
 - **Midship bay.** The lines plan gains `bay` cells of parallel mid-body at the station between
   z = 8 and z = 9: the bay repeats the last midship cross-section (`unstretch`), the stern moves
@@ -112,6 +122,14 @@ files in shell loops.
 - **Bay bridges.** Every conveyor connection crossing the station continues through the bay: a
   duct run as ducts, any other as junctions (the tanks to the aft cargo and the hydrogen
   thrusters, the refineries to the aft junctions, the medbay to the airlock vent, the vent duct).
+- **Flange fore extension (IIIc, `fore`).** The facets that shape the flanges' fore ends (caps,
+  deck caps, roots, the bow chamfers in the flange band) move forward `fore` cells with the
+  flange; the flange walls start behind the moved cap.
+- **Oxygen farms (IIIc).** Four oxygen farms lie lengthwise on the flange decks fore of the solar
+  panels, top and bottom on both sides, panels to the sky, ports forward. Each port's deck
+  junction joins the network through the feed router (`routing.py`: the cheapest junction run,
+  hidden hull cells first, the hull's skin next, open space last, never through a block), routed
+  on the starboard side and mirrored to port. A junction in a hull cell wears that cell's paint.
 - **Food (IIIb).** Four algae farms lie lengthwise on the flange decks aft of the solar panels,
   top and bottom on both sides, panels to the sky, ports forward; each feeds through a deck
   junction and a flange-wall junction into the hull (top ones down beside the farm room to the
@@ -121,9 +139,39 @@ files in shell loops.
   production page adds slot 47, Food On/Off; the `[OFSV IIIb] Food` group holds all food blocks.
   Loadouts: an ice charge in the irrigation system, seeds in the farm stores.
 
+## Growth rules (all variants; `tools/growth.py`)
+
+The targets are the III's own ratios, measured from the IIIa this generator builds (the III's
+reference file is still never read), so the IIIa adds nothing:
+
+- **Thrust:** every push direction keeps the III's dry thrust-to-weight (1.09 g forward, 0.36 g
+  the others) at the variant's mass; forward keeps the III's ion/hydrogen split of force (about
+  half each, within 0.15), the other axes are ion only.
+- **Batteries** carry peak load: output at the III's ratio to the worst-case ion burn (forward +
+  the strongest lateral + the strongest vertical; 48 MW for 47 MW in the III).
+- **Reactors** are the primary rechargers, off by default: output at the III's ratio to battery
+  output (30 / 48 MW). **Hydrogen engines** are the last-resort backup, off: one for every three
+  reactors (floor), no minimum. The crew switches them by hand (reactors first, engines last:
+  hydrogen goes to the thrusters first); no automation.
+- **Hydrogen tanks:** the III's tanks per hydrogen consumer (1 small tank per 2).
+- **Solar** is a bonus (not counted as generation): panels at the III's panels per battery. They
+  fill free flange-deck length first; if none is left, the flanges widen by a 2-cell row beside
+  the III's panels, as long as the panels need, with 1:2 tapered ends carrying triangular corner
+  panels; the next row widens again only when a row is full.
+- **Units:** mirrored pairs (the lateral thrusters: one per flank for each push direction;
+  engines and tanks: single).
+- **Convergence:** `growth.size` iterates (added mass calls for thrust, thrust for batteries, ...)
+  and fails if a pass adds more mass than the one before; the build prints the pass table.
+- **Placement:** thrusters extend their bank along the hull wall where a nozzle's flame clears the
+  ship for 4 cells, at most 6 cells from the bank, in mirrored pairs, taking the nearest bank
+  thruster's roll and paint; machinery takes hidden hull cells (no open-room neighbours), the bay
+  first, and joins the conveyor network through the router. Growth replaces armour only.
+- **Out of space:** the bay grows a cell (or, for solar, the flanges widen) and the build reruns.
+
 ## Files
 
-- `tools/build_ofsv3.py` the generator and its rules; `conventions.py` per-type field templates;
+- `tools/build_ofsv3.py` the generator and its rules; `growth.py` sizing and placement; `routing.py`
+  the feed router; `conventions.py` per-type field templates;
   `bpwriter.py` the serializer; `loadouts.py` inventory rules; `caches.py` conveyor lines and the
   saved oxygen rooms; `symmetry.py` the game's mirror; `armorfit.py` the armour fitter;
   `sebp.py` block geometry (shared with `ofsv-iv-vi`).
