@@ -173,10 +173,56 @@ reference file is still never read), so the IIIa adds nothing:
   first, and joins the conveyor network through the router. Growth replaces armour only.
 - **Out of space:** the bay grows a cell (or, for solar, the flanges widen) and the build reruns.
 
+## Ship areas, navigation and economy (all variants; the IIIa passes them by construction)
+
+From the owner's in-game review (2026-09-28):
+
+- **Zones** (`tools/zones.py`): every block type has allowed ship areas, read from where the III
+  places it. The areas are bridge, crew deck, engineering, stores, airlock, tail, bow, flange,
+  skin, exterior and interior. They are measured at the III's stations, so the bay carries them
+  along.
+  - In the III series, production shares engineering (the keel and lower decks amidships).
+  - Batteries go in engineering, or on the crew-deck outer wall behind armour.
+  - Reactors, H2 engines, tanks and gravity generators only go in engineering.
+  - A secondary engineering deck (joined by Jefferies tubes) is opened only when a gravity rule
+    needs one; no variant does yet.
+- **Gravity:** the field grows first. It is centred on the generator, with depth 30 m + 2 × 2.5 m
+  × bay. The fields must cover every room and walkway cell. A further gravity generator would go
+  in engineering (primary deck first).
+- **Walking and access** (`tools/interior.py`):
+  - Rooms are reached on foot from the bridge and the airlock. Decks change only by stairs or a
+    hatch.
+  - Every open cell has a floor. Machinery that isn't floor (engines, tanks, generators, farms,
+    thrusters ...) never is one; a catwalk is laid in a walkway cell that lacks a floor.
+  - A block used in person has its access face on a reachable walkway. The access face is the
+    side face its definition leaves open of mount points (`reference/mountfaces.json`): the food
+    processor's working side, a reactor's service side.
+  - Seats, beds and the medbay may also be reached from beside that face.
+  - The bay's engineering deck has a walkway along the keel, down half stairs from the crew
+    walkway, so reactors and engines can be serviced.
+- **Conveyors** (`tools/conveyors.py`):
+  - A conveyor connection the stretch cuts is restored by routing the cut-off group back to its
+    network (later runs share earlier ones). A duct run crossing the station continues as ducts.
+  - Every conveyor user a variant adds joins the network the same way.
+  - Any routed conveyor the connections don't need is pruned, in mirrored pairs.
+  - Inside the hull, runs are full-size conveyor junctions. On the hull's skin (or outside it),
+    runs are armoured conveyors: the reinforced conveyor tube, straight, curved or T. The
+    orientation seals faces toward rooms first, then faces toward space, then the rest.
+  - No light or unarmoured pieces in the III series.
+- **Armour and sealing:**
+  - In the III's own hull, armour fills what no block takes, as the III does.
+  - In added hull (the bay, the forward flange extension), only the skin and the walls, floors and
+    ceilings of rooms and walk-through blocks are armoured, and dead space stays empty.
+  - Where a room's air would still escape through an empty cell, that cell is armoured, repeated
+    until every room holds.
+
+`variant_check.py` checks all of these (categories zones, gravity, walk, conveyors).
+
 ## Files
 
 - `tools/build_ofsv3.py` the generator and its rules; `growth.py` sizing and placement; `routing.py`
-  the feed router; `conventions.py` per-type field templates;
+  the feed router; `zones.py` ship areas; `interior.py` walking and access; `conveyors.py` conveyor
+  economy; `dump_mountfaces.py` writes `reference/mountfaces.json` from the game's Content; `conventions.py` per-type field templates;
   `bpwriter.py` the serializer; `loadouts.py` inventory rules; `caches.py` conveyor lines and the
   saved oxygen rooms; `symmetry.py` the game's mirror; `armorfit.py` the armour fitter;
   `sebp.py` block geometry (shared with `ofsv-iv-vi`).
