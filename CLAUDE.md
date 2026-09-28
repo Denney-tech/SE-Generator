@@ -1,24 +1,40 @@
-# OFSV IIIa: a rule-built replica of the OFSV III
+# OFSV IIIa and IIIb: the OFSV III built from rules
 
-Branch `reverse-engineer-ofsv_iii`. The generator `tools/build_ofsv3.py` builds **OFSV IIIa**, a
-replica of the owner's OFSV III (Workshop 3360816659, copied unchanged to `reference/OFSV_III/`),
-from design rules. The only intended difference is the name: every "OFSV III" reads "OFSV IIIa".
+Branch `reverse-engineer-ofsv_iii`. The generator `tools/build_ofsv3.py` builds two variants from
+one set of design rules:
+
+- **OFSV IIIa** (`a`): a replica of the owner's OFSV III (Workshop 3360816659, copied unchanged to
+  `reference/OFSV_III/`). The only intended difference is the name: every "OFSV III" reads "OFSV IIIa".
+- **OFSV IIIb** (`b`): the III with food production (4 algae farms, an irrigated farm plot, a food
+  processor), stretched 3 cells amidships to make room. It keeps every function of the III and its
+  shape and style.
+
+A rule changed for the IIIb is changed for the IIIa too: the variants differ only in the `VARIANTS`
+parameters (`bay`, `food`) and the food rules the `food` flag switches on. The IIIa must still
+verify at 100% after any change.
 
 Design isolation: no design or rule from the `ofsv-iv-vi` branch (the IV–VI ships) applies here,
-and none from here goes there, unless the owner says so. Tools may cross between the branches,
-with their source named in the commit. IIIb is a separate, later job: nothing here prepares it.
+and none from here goes there, unless the owner says so (that includes the IV–VI food farms: the
+IIIb's food rules come from the game's block data only). Tools may cross between the branches,
+with their source named in the commit.
 
 ## Process
 
 1. Change a rule in `tools/build_ofsv3.py` (or the conventions, loadouts, caches modules).
-2. Build: `python tools/build_ofsv3.py a [--seed N] [--render] [--dry-run]` writes
-   `build/OFSV IIIa/bp.sbc`, `manifest.json` and, with `--render`, `views.png`. The build prints
+2. Build: `python tools/build_ofsv3.py a|b [--seed N] [--render] [--dry-run]` writes
+   `build/OFSV III<v>/bp.sbc`, `manifest.json` and, with `--render`, `views.png`. The build prints
    `PROBLEM` lines for missing companion rules, unexplained single placements and collisions.
-3. Verify: `python tools/verify.py "build/OFSV IIIa/bp.sbc" reference/OFSV_III/bp.sbc`. It must
-   report 100% in every category (exit code 0); `--category C --show N` lists differences.
+3. Verify:
+   - IIIa: `python tools/verify.py "build/OFSV IIIa/bp.sbc" reference/OFSV_III/bp.sbc` must report
+     100% in every category (exit code 0); `--category C --show N` lists differences.
+   - IIIb (no reference exists): `python tools/variant_check.py "build/OFSV IIIb/bp.sbc" "build/OFSV IIIa/bp.sbc"`
+     must pass every check: every IIIa block with its settings, toolbars and groups; sub-grids and
+     poses; conveyor networks; sealed rooms; thrust; no collisions; the food chain (sky on every
+     algae farm, the plot sealed and irrigated, farms, processor, irrigation and cargo on one
+     network); inventories; the manifest rules. It reports the change in mass.
 4. Check with the game's code: `OfflineBaker check-bp "build/OFSV IIIa/bp.sbc" -v`
    (`~/Projects/SE-World-Tools/offline-baker/bin/Release/`) must say "no problems found".
-5. Install: copy `bp.sbc` and `thumb.png` to `%APPDATA%\SpaceEngineers\Blueprints\local\OFSV IIIa\`
+5. Install: copy `bp.sbc` and `thumb.png` to `%APPDATA%\SpaceEngineers\Blueprints\local\OFSV III<v>\`
    and delete any `bp.sbcB5` there (the game's cache would shadow the new file).
 6. Render (`python tools/bpview.py <bp.sbc> <out.png>`) and commit the generator, blueprint,
    manifest and render together, so every iteration's result is kept. The owner does all in-game
@@ -83,13 +99,36 @@ files in shell loops.
 - **Conventions.** Owner and share mode only on blocks with a computer component; the first
   three cargo containers and the production, gyro, detector and gravity blocks share with all.
 
+## Variant rules (both variants; the IIIa has `bay = 0`, `food = False`)
+
+- **Midship bay.** The lines plan gains `bay` cells of parallel mid-body at the station between
+  z = 8 and z = 9: the bay repeats the last midship cross-section (`unstretch`), the stern moves
+  aft. Paint is judged at the III's stations, so the bay is painted like the midships.
+- **Station rule.** A main-grid block whose min cell is at or aft of the station moves aft by the
+  bay (`Ship.put`); `station=False` marks a cell already placed.
+- **Relative rules.** The interior airlock door stands in the airlock's fore wall; the hall's
+  walkway runs on to it through the bay; the flange walls run the flange's full length (sci-fi
+  walls at the ends, plain between, except where a conveyor passes).
+- **Bay bridges.** Every conveyor connection crossing the station continues through the bay: a
+  duct run as ducts, any other as junctions (the tanks to the aft cargo and the hydrogen
+  thrusters, the refineries to the aft junctions, the medbay to the airlock vent, the vent duct).
+- **Food (IIIb).** Four algae farms lie lengthwise on the flange decks aft of the solar panels,
+  top and bottom on both sides, panels to the sky, ports forward; each feeds through a deck
+  junction and a flange-wall junction into the hull (top ones down beside the farm room to the
+  keel deck, bottom ones along the lower deck) and on to the bay bridges. The farm room is the
+  bay's starboard crew deck, open to the hall walkway: food processor by the walkway, farm plot
+  over the irrigation system on the keel deck, farm stores on the outer wall. The helm's
+  production page adds slot 47, Food On/Off; the `[OFSV IIIb] Food` group holds all food blocks.
+  Loadouts: an ice charge in the irrigation system, seeds in the farm stores.
+
 ## Files
 
 - `tools/build_ofsv3.py` the generator and its rules; `conventions.py` per-type field templates;
   `bpwriter.py` the serializer; `loadouts.py` inventory rules; `caches.py` conveyor lines and the
   saved oxygen rooms; `symmetry.py` the game's mirror; `armorfit.py` the armour fitter;
   `sebp.py` block geometry (shared with `ofsv-iv-vi`).
-- `tools/verify.py` the scorer; `bpdump.py`, `survey.py`, `hulldev.py` analysis of the III.
+- `tools/verify.py` the scorer; `tools/variant_check.py` the IIIb's checks against the IIIa;
+  `bpdump.py`, `survey.py`, `hulldev.py` analysis of the III.
 - `tools/dump_components.py` writes `reference/components.json` from the game's Content.
 - `notes/iii-survey.md` the evidence the rules were written from; `notes/verify-exclusions.md`
   what the scorer leaves out and why.
