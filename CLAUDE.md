@@ -9,14 +9,21 @@ one set of design rules:
   processor), stretched amidships to make room. It keeps every function of the III and its
   shape and style.
 - **OFSV IIIc** (`c`): the IIIb with 4 oxygen farms fore of the solar panels, on flanges extended
-  3 cells forward.
+  3 cells forward, and a one-cell fore bay so the farms feed amidships.
 - **OFSV IIId** (`d`): the IIIc with the captain's office inside the captain's quarters (desk and
   programmable block reached only through the bedroom door).
 - **OFSV IIIe** (`e`): the IIIc with the captain's office as its own room, with its own door off the
   bay's walkway, aft of the farm room.
 
-The food variants (IIIb on) share the galley layout: the inset kitchen faces the food processor, and
-the captain's desk and bar counter trade places, so the office is closed off from the kitchen.
+The food variants (IIIb on) share the galley layout: the inset kitchen faces the food processor, the
+programmable block stands by the hall doorway with the desk past it, and the bar counter serves the
+galley. The owner's in-game review of 2026-09-28 (`notes/in-game-review-2026-09-28.md`) set most of
+the interior and layout rules below.
+
+**Dead space is the owner's call.** When a layout leaves dead space, list it and ask the owner what
+goes there; never fill it with armour or conveyors on the generator's own account. The build
+prints `PROBLEM DEAD SPACE` for a cell a layout move leaves empty in the III's own hull, and lists
+every seal-armour cell `seal_rooms` adds to stop a leak, so both reach the owner.
 
 Every variant carries radiation kits as basic supplies (an owner-added supply: the III itself
 predates them). Every variant runs the growth rules (below); the IIIa meets the III's ratios by
@@ -121,8 +128,16 @@ files in shell loops.
 - **Midship bay.** The lines plan gains `bay` cells of parallel mid-body at the station between
   z = 8 and z = 9: the bay repeats the last midship cross-section (`unstretch`), the stern moves
   aft. Paint is judged at the III's stations, so the bay is painted like the midships.
-- **Station rule.** A main-grid block whose min cell is at or aft of the station moves aft by the
-  bay (`Ship.put`); `station=False` marks a cell already placed.
+- **Fore bay (IIIc on, `fbay`).** A second stretch at the fore station between z = 3 and z = 4
+  (the bow store and the keel stair's row; no III block spans that cut) repeats the section
+  before it. It lengthens the forward engineering deck and the flange extension, so the flipped
+  oxygen farms end just fore of the hull-slope thruster's row and feed beside it. The crew
+  walkway and the keel run through it; the III's keel stair now lands on the new keel cell.
+  `world_z` maps a III cell to the ship; `iii_z` gives the section a cell repeats; `zone_z` counts
+  the fore bay as forward engineering.
+- **Station rule.** A main-grid block whose min cell is at or aft of a station moves aft by that
+  station's bay (`Ship.put`, `world_z`); `station=False` marks a cell already placed. Sub-grids
+  move with their base block.
 - **Relative rules.** The interior airlock door stands in the airlock's fore wall; the hall's
   walkway runs on to it through the bay; the flange walls run the flange's full length (sci-fi
   walls at the ends, plain between, except where a conveyor passes).
@@ -133,10 +148,15 @@ files in shell loops.
   deck caps, roots, the bow chamfers in the flange band) move forward `fore` cells with the
   flange; the flange walls start behind the moved cap.
 - **Oxygen farms (IIIc).** Four oxygen farms lie lengthwise on the flange decks fore of the solar
-  panels, top and bottom on both sides, panels to the sky, ports forward. Each port's deck
-  junction joins the network through the feed router (`routing.py`: the cheapest junction run,
-  hidden hull cells first, the hull's skin next, open space last, never through a block), routed
-  on the starboard side and mirrored to port. A junction in a hull cell wears that cell's paint.
+  panels, top and bottom on both sides, panels to the sky, ports aft (amidships: a feed at the
+  angled bow cannot be armoured). Each port meets a deck junction beside the hull-slope thruster
+  and a flange-wall junction below (above) it, as the algae feed, and joins the network through
+  the feed router (`routing.py`: the cheapest junction run, hidden hull cells first, the hull's skin
+  next, open space last, never through a block), routed on the starboard side and mirrored to
+  port. A junction in a hull cell wears that cell's paint.
+- **Farm valleys.** The flange-deck cell between the hull's 45 degree chamfer and a farm (or its
+  feed junction) is a 45 degree slope rising from the chamfer's foot to the farm's top, a V with
+  the chamfer, top and bottom. Full cubes stay on flat faces (the roof and keel).
 - **Food (IIIb).** Four algae farms lie lengthwise on the flange decks aft of the solar panels,
   top and bottom on both sides, panels to the sky, ports forward; each feeds through a deck
   junction and a flange-wall junction into the hull (top ones down beside the farm room to the
@@ -176,8 +196,13 @@ reference file is still never read), so the IIIa adds nothing:
   pair: one per flank), taking the nearest bank thruster's roll and paint. The side banks (flames
   across the ship) must stay one row along the hull, in line with the bank (same nozzle plane and
   height, or offset for the vertical banks); when no in-line slot is left the bay grows (the
-  owner's preference, from an in-game review); machinery takes hidden hull cells (no open-room neighbours), the bay
+  owner's preference, from an in-game review); machinery takes hidden hull cells (no open-room neighbours), the bays
   first, and joins the conveyor network through the router. Growth replaces armour only.
+- **Airtightness first:** a thruster's open (unsealed) faces never meet a room's air, directly, through
+  an empty hull cell, or through a block that does not seal; a solar panel never takes armour that
+  holds a room's air in; the cells around an enclosed office are never taken by growth.
+- **Finishing mass:** if the steps after growth (floors, seals, conveyor pieces, decor) leave the
+  ship short of the III's thrust-to-weight, the build sizes again with that mass counted.
 - **Out of space:** the bay grows a cell (or, for solar, the flanges widen) and the build reruns.
 
 ## Ship areas, navigation and economy (all variants; the IIIa passes them by construction)
@@ -196,7 +221,7 @@ From the owner's in-game review (2026-09-28):
 - **Gravity:** the field reaches from the bridge to the end of the stern gangway, whose catwalks
   get gravity too. The field is centred on the generator; its depth is rounded up to 5 m, and
   its width and height stay the III's 20 m and 9 m. That makes the IIIa 50 m (an owner-approved
-  change from the III's 30 m, listed by verify.py) and the IIIb/IIIc 75 m. A further gravity
+  change from the III's 30 m, listed by verify.py); the longer variants get more, computed per build. A further gravity
   generator would go in engineering (primary deck first) if one field (150 m cap) couldn't cover.
 - **Stern gangway:** placed from the airlock's hatch, so it always meets the airlock. Characters
   must be able to reach it from the airlock; outside the hull they move between its decks on
@@ -207,41 +232,52 @@ From the owner's in-game review (2026-09-28):
   scripts need it and no decorative spot is free.
 - **Conveyor-fed machinery** (O2/H2 generator, irrigation system) needs no hands-on access in
   the III series.
-- **Walking and access** (`tools/interior.py`):
-  - Rooms are reached on foot from the bridge and the airlock. Decks change only by stairs or a
-    hatch.
-  - Every open cell has a floor. Machinery that isn't floor (engines, tanks, generators, farms,
-    thrusters ...) never is one; a catwalk is laid in a walkway cell that lacks a floor.
-  - A block used in person has its access face on a reachable walkway. The access face is the
-    side face its definition leaves open of mount points (`reference/mountfaces.json`): the food
-    processor's working side, a reactor's service side.
-  - Seats, beds and the medbay may also be reached from beside that face.
+- **Walking and access** (`tools/interior.py`, `tools/walkmodel.py`):
+  - A character walks the blocks' real shapes: every block's model (`reference/meshes.json`) is
+    sampled into 0.25 m voxels; a character stands where there is floor and clear body height
+    (0.5 to 1.75 m), on a 0.5 m footprint, and steps between neighbouring footprints. A corridor is
+    entered only at its open ends (a T or X also at its side); a narrow stowage only along its
+    channel (all corridors are walkable along their length: the owner); a door along its axis;
+    half stairs up their ramp between their railings. The stern gangway beyond the hatch is walked
+    on magboots, whole cells.
+  - Where the models mislead, the owner's in-game findings win: the bar counter is served from its
+    Back (its body runs along its Front); the captain's desk is a seat, used from its chair side
+    and never walked through.
+  - Rooms are reached on foot from the bridge and the airlock. Every open cell has a floor.
+    Machinery that isn't floor (engines, tanks, generators, farms, thrusters ...) never is one; a
+    catwalk is laid in a walkway cell that lacks a floor.
+  - A block used in person (now including the programmable block, the narrow stowage and the bar
+    counter) is usable when a reached footprint touches its use side: its own free space, or the
+    strip in front of an access face (the side its mount points leave open, or its USE_FACES).
   - The bay's engineering deck has a walkway along the keel, down half stairs from the crew
-    walkway, so reactors and engines can be serviced.
-  - **Stairs are never obstructed.** The cell over stairs is empty. Over half stairs, the only
-    thing allowed is a half catwalk with the same orientation, so it lies on the stairs' other
-    half, as in the III's pair over its keel-deck stair. A walkway over half stairs gets that half
-    catwalk, never a full one. The stairs' top opens onto a walkway. Their foot opens onto a
-    walkway, or onto a block's open face: the III's freight crate sits in the corner at the foot
-    of its stair, and a character steps past it on the stairs' free half.
-- **Galley and captain's office** (the food variants; the owner's layout):
+    walkway; the bay's keel walkway keeps up to two corner freight crates where the walk check
+    shows them off the path.
+  - **Stairs are never obstructed**: the cell over them is empty but for a half catwalk on the
+    half they leave free; their top opens onto a walkway; their foot onto a walkway or a block's
+    open face (the III's corner freight crate). **Stair handedness:** the half catwalk goes on the
+    side where a path leaves the walkway above (the farm row), the stairs (or their mirrored
+    subtype) on the other half.
+  - A narrow stowage needs an entrance on a walkway (the farm stores run athwartships, one end on
+    the walkway, the other shut by the outer wall).
+- **Galley and captain's office** (the food variants; the owner's layout, revised by the review):
   - The inset kitchen turns its working and storage side to the food processor across the farm
-    row, and its plain back to the office.
-  - The desk and the bar counter trade places. The desk is turned about: its seat sits beside the
-    programmable block and is entered from the hall doorway. The bar counter faces the farm row.
-  - IIId: the desk takes the programmable block's cell in the quarters, its seat on the quarters'
-    corridor. The programmable block moves behind it, and the bar counter keeps the III's place.
-  - IIIe: the office is on the bay's starboard crew deck, aft of the farm room. A door off the
-    walkway opens into an open cell, with the desk on its aft wall and the programmable block on
-    its outer wall. The bay grows for it. The two cells it frees in the quarters become the III's
-    hull (armour) again.
-  - Neither the desk nor the programmable block is airtight, so neither may sit on an open
-    thruster nozzle cell (the bay's side thrusters): the air would leak out through the nozzle.
-    `seal_rooms` armours empty cells a leak crosses, and prints `PROBLEM leak` when the air
-    escapes through blocks alone.
-  - `variant_check.py` matches these moved blocks by `quarters_layout()`, and every other IIIa
-    block by its cell. A door added by a variant joins the door automation and All Doors. The
-    event controller may watch more blocks than the III's.
+    row, its plain back to the office.
+  - IIIb/IIIc: the programmable block takes the bar counter's old place by the hall doorway, its
+    open corner toward the doorway; the desk stands past it, its chair toward it (no chair stands
+    in the way); the bar counter turns its body against the bed and is served from the galley.
+  - IIId: the quarters' corridor opens to the office through a corridor T (the III's aft narrow
+    stowage is dropped: the owner's choice); the programmable block stands by the T, the desk
+    behind it with its chair toward it; the bar counter keeps the III's place.
+  - IIIe: the office is its own room on the bay's starboard crew deck, behind a wall row aft of the
+    farm room, fully enclosed: a door off the walkway into two open cells, the programmable block
+    and the desk on its outer wall facing them. Every cell around it is its wall, floor or ceiling
+    (armoured, shaped by the hull, never taken by growth). In the quarters the freed inside cell
+    is bedroom floor (through a corridor T) and the III's aft stowage becomes the bedroom's closet
+    in the hall-side cell; the bar counter turns about to close the bedroom off from the galley.
+  - `variant_check.py` matches these moved (or dropped) blocks by `quarters_layout()`, checks the
+    kitchen and bar counter are usable from the galley, that the office's desk and programmable
+    block cannot be reached with its door shut, and (IIIe) that the office shares no air with
+    another room. A door added by a variant joins the door automation and All Doors.
 - **Conveyors** (`tools/conveyors.py`):
   - A conveyor connection the stretch cuts is restored by routing the cut-off group back to its
     network (later runs share earlier ones). A duct run crossing the station continues as ducts.
@@ -256,14 +292,17 @@ From the owner's in-game review (2026-09-28):
   - In added hull (the bay, the forward flange extension), only the skin and the walls, floors and
     ceilings of rooms and walk-through blocks are armoured, and dead space stays empty.
   - Where a room's air would still escape through an empty cell, that cell is armoured, repeated
-    until every room holds.
+    until every room holds; each such seal is listed in the build output for the owner.
+  - A cell a layout move leaves empty in the III's own hull is dead space: never armoured, reported
+    as `PROBLEM DEAD SPACE` until the owner assigns it.
 
 `variant_check.py` checks all of these (categories zones, gravity, walk, conveyors).
 
 ## Files
 
 - `tools/build_ofsv3.py` the generator and its rules; `growth.py` sizing and placement; `routing.py`
-  the feed router; `zones.py` ship areas; `interior.py` walking and access; `conveyors.py` conveyor
+  the feed router; `zones.py` ship areas; `interior.py` walking and access; `walkmodel.py` the
+  shape-based walk model; `conveyors.py` conveyor
   economy; `dump_mountfaces.py` writes `reference/mountfaces.json` from the game's Content; `conventions.py` per-type field templates;
   `bpwriter.py` the serializer; `loadouts.py` inventory rules; `caches.py` conveyor lines and the
   saved oxygen rooms; `symmetry.py` the game's mirror; `armorfit.py` the armour fitter;
