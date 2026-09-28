@@ -1,6 +1,6 @@
-# OFSV IIIa, IIIb and IIIc: the OFSV III built from rules
+# OFSV IIIa to IIIe: the OFSV III built from rules
 
-Branch `reverse-engineer-ofsv_iii`. The generator `tools/build_ofsv3.py` builds two variants from
+Branch `reverse-engineer-ofsv_iii`. The generator `tools/build_ofsv3.py` builds five variants from
 one set of design rules:
 
 - **OFSV IIIa** (`a`): a replica of the owner's OFSV III (Workshop 3360816659, copied unchanged to
@@ -10,6 +10,13 @@ one set of design rules:
   shape and style.
 - **OFSV IIIc** (`c`): the IIIb with 4 oxygen farms fore of the solar panels, on flanges extended
   3 cells forward.
+- **OFSV IIId** (`d`): the IIIc with the captain's office inside the captain's quarters (desk and
+  programmable block reached only through the bedroom door).
+- **OFSV IIIe** (`e`): the IIIc with the captain's office as its own room, with its own door off the
+  bay's walkway, aft of the farm room.
+
+The food variants (IIIb on) share the galley layout: the inset kitchen faces the food processor, and
+the captain's desk and bar counter trade places, so the office is closed off from the kitchen.
 
 Every variant carries radiation kits as basic supplies (an owner-added supply: the III itself
 predates them). Every variant runs the growth rules (below); the IIIa meets the III's ratios by
@@ -211,6 +218,30 @@ From the owner's in-game review (2026-09-28):
   - Seats, beds and the medbay may also be reached from beside that face.
   - The bay's engineering deck has a walkway along the keel, down half stairs from the crew
     walkway, so reactors and engines can be serviced.
+  - **Stairs are never obstructed.** The cell over stairs is empty. Over half stairs, the only
+    thing allowed is a half catwalk with the same orientation, so it lies on the stairs' other
+    half, as in the III's pair over its keel-deck stair. A walkway over half stairs gets that half
+    catwalk, never a full one. The stairs' top opens onto a walkway. Their foot opens onto a
+    walkway, or onto a block's open face: the III's freight crate sits in the corner at the foot
+    of its stair, and a character steps past it on the stairs' free half.
+- **Galley and captain's office** (the food variants; the owner's layout):
+  - The inset kitchen turns its working and storage side to the food processor across the farm
+    row, and its plain back to the office.
+  - The desk and the bar counter trade places. The desk is turned about: its seat sits beside the
+    programmable block and is entered from the hall doorway. The bar counter faces the farm row.
+  - IIId: the desk takes the programmable block's cell in the quarters, its seat on the quarters'
+    corridor. The programmable block moves behind it, and the bar counter keeps the III's place.
+  - IIIe: the office is on the bay's starboard crew deck, aft of the farm room. A door off the
+    walkway opens into an open cell, with the desk on its aft wall and the programmable block on
+    its outer wall. The bay grows for it. The two cells it frees in the quarters become the III's
+    hull (armour) again.
+  - Neither the desk nor the programmable block is airtight, so neither may sit on an open
+    thruster nozzle cell (the bay's side thrusters): the air would leak out through the nozzle.
+    `seal_rooms` armours empty cells a leak crosses, and prints `PROBLEM leak` when the air
+    escapes through blocks alone.
+  - `variant_check.py` matches these moved blocks by `quarters_layout()`, and every other IIIa
+    block by its cell. A door added by a variant joins the door automation and All Doors. The
+    event controller may watch more blocks than the III's.
 - **Conveyors** (`tools/conveyors.py`):
   - A conveyor connection the stretch cuts is restored by routing the cut-off group back to its
     network (later runs share earlier ones). A duct run crossing the station continues as ducts.
