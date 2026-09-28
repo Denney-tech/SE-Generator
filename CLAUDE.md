@@ -155,16 +155,21 @@ reference file is still never read), so the IIIa adds nothing:
   hydrogen goes to the thrusters first); no automation.
 - **Hydrogen tanks:** the III's tanks per hydrogen consumer (1 small tank per 2).
 - **Solar** is a bonus (not counted as generation): panels at the III's panels per battery. They
-  fill free flange-deck length first; if none is left, the flanges widen by a 2-cell row beside
-  the III's panels, as long as the panels need, with 1:2 tapered ends carrying triangular corner
-  panels; the next row widens again only when a row is full.
+  fill free flange-deck length first; if none is left, the solar decks widen by an open 2-cell
+  row of panels beside the III's panels, as long as the panels need, rounded off at both ends by
+  triangular corner panels; the next row widens again only when a row is full. The widened row is
+  panels only, with no armour under it (the owner's preference, from an in-game review: the III's
+  detailed flank stays visible).
 - **Units:** mirrored pairs (the lateral thrusters: one per flank for each push direction;
   engines and tanks: single).
 - **Convergence:** `growth.size` iterates (added mass calls for thrust, thrust for batteries, ...)
   and fails if a pass adds more mass than the one before; the build prints the pass table.
 - **Placement:** thrusters extend their bank along the hull wall where a nozzle's flame clears the
-  ship for 4 cells, at most 6 cells from the bank, in mirrored pairs, taking the nearest bank
-  thruster's roll and paint; machinery takes hidden hull cells (no open-room neighbours), the bay
+  ship for 4 cells, at most 6 cells from the bank, in mirrored pairs (the lateral banks grow as a
+  pair: one per flank), taking the nearest bank thruster's roll and paint. The side banks (flames
+  across the ship) must stay one row along the hull, in line with the bank (same nozzle plane and
+  height, or offset for the vertical banks); when no in-line slot is left the bay grows (the
+  owner's preference, from an in-game review); machinery takes hidden hull cells (no open-room neighbours), the bay
   first, and joins the conveyor network through the router. Growth replaces armour only.
 - **Out of space:** the bay grows a cell (or, for solar, the flanges widen) and the build reruns.
 
