@@ -3,3 +3,8 @@ __pycache__/
 *.sbcB5
 build/armor_occupancy.npz
 build/*/thumb.png
+build/iii_model.json
+build/field_conventions.txt
+build/selftest.sbc
+build/*.log
+build/logs/
