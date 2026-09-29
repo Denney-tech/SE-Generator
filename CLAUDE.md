@@ -447,7 +447,7 @@ From the owner's in-game review (2026-09-28):
   distance. The Passage2Wall stays (it shapes the fore and aft profile); armour plates close its
   airtight gap where needed. No variant needs widening yet.
 
-`variant_check.py` checks all of these (categories zones, gravity, walk, conveyors).
+`variant_check.py` checks all of these (categories zones, gravity, walk, conveyors, and shape: the bow tool pistons and nose, the straight flange walls, longer than wide).
 
 ## Files
 
