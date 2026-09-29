@@ -6,7 +6,8 @@
   python -m generator catalogue                          rebuild the block library (generator/data/blocks)
   python -m generator suggest <Type/Subtype>             a modded block's suggested family and themes
   python -m generator analyse <source> [--json out]      reverse-engineer a blueprint (phase 1 analysis)
-  python -m generator analyse --corpus [--only id,..]    every corpus blueprint: build/generator/analysis/<id>.json
+  python -m generator analyse --corpus [--only id,..]    every corpus and sample blueprint: build/generator/analysis/<id>.json
+  python -m generator calibrate [--write]                fit the analysis against the designs' titles (research/calibration.md)
 
 A source is a path to a bp.sbc or prefab, 'corpus:<workshop id>' or 'local:<blueprint folder>'.
 """
@@ -31,6 +32,8 @@ def main():
     r.add_argument("out")
     r.add_argument("--ppm", type=float, default=8)
     sub.add_parser("catalogue")
+    ca = sub.add_parser("calibrate")
+    ca.add_argument("--write", action="store_true")
     an = sub.add_parser("analyse")
     an.add_argument("source", nargs="?")
     an.add_argument("--json")
@@ -66,6 +69,9 @@ def main():
             print(report.text(r))
         else:
             ap.error("analyse needs a source or --corpus")
+    elif a.cmd == "calibrate":
+        from . import calibrate
+        calibrate.run(write=a.write)
     elif a.cmd == "render":
         from . import render
         render.render(blueprint.find(a.source), a.out, a.ppm)

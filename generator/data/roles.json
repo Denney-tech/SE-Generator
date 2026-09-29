@@ -1,17 +1,17 @@
 {
  "_baseline": {
-  "about": "Kit any crewed design carries whatever its role, as [a, b]: a + b per 1000 blocks. Subtracted from a tell's count before it scores, so a role shows only what exceeds the basics. First guesses; phase 1's corpus pass refines them.",
+  "about": "Kit any design carries whatever its role, as [a, b]: a + b per 1000 blocks, subtracted from a tell's count before it scores. Fitted by `python -m generator calibrate` from 99 designs (a: median count of the smallest third; b: median of the rest per 1000 blocks) for Assembler, CryoChamber, MedicalRoom, OreDetector, OxygenGenerator, OxygenTank, RadioAntenna, ShipConnector, cargo, domestic, hydrogen tanks; the priors kept where the fit lowered agreement with the designs' titles.",
   "cargo": [
-   2,
-   3
+   2.0,
+   3.17
   ],
   "ShipConnector": [
-   1,
-   1
+   1.0,
+   1.15
   ],
   "RadioAntenna": [
-   1,
-   0
+   1.0,
+   0.0
   ],
   "Beacon": [
    1,
@@ -22,44 +22,44 @@
    2
   ],
   "OxygenTank": [
-   1,
-   1
+   2.0,
+   1.18
   ],
   "OxygenGenerator": [
-   1,
-   0.5
+   0.0,
+   1.22
   ],
   "MedicalRoom": [
-   1,
-   0
+   0.0,
+   0.06
   ],
   "SurvivalKit": [
    1,
    0
   ],
   "CryoChamber": [
-   2,
-   1
+   0.0,
+   0.62
   ],
   "Cockpit/PassengerSeat": [
    1,
    1
   ],
   "domestic": [
-   6,
-   10
+   9.0,
+   21.21
   ],
   "lab": [
    1,
    0
   ],
   "OreDetector": [
-   0,
-   0
+   1.0,
+   0.0
   ],
   "hydrogen tanks": [
-   2,
-   2
+   1.0,
+   0.97
   ],
   "turrets": [
    0,
@@ -68,6 +68,10 @@
   "heavy armour": [
    0,
    150
+  ],
+  "Assembler": [
+   0.0,
+   0.19
   ]
  },
  "military": {
@@ -414,6 +418,81 @@
    "outpost",
    "habitat station",
    "colony base"
+  ]
+ },
+ "_scoring": {
+  "saturate_per_blocks": null,
+  "about": "saturate_per_blocks: a tell saturates after about 2 blocks on a design up to this size, more beyond it (square root); chosen by `python -m generator calibrate`"
+ },
+ "_baseline_prior": {
+  "about": "Kit any crewed design carries whatever its role, as [a, b]: a + b per 1000 blocks. Subtracted from a tell's count before it scores, so a role shows only what exceeds the basics. First guesses; phase 1's corpus pass refines them.",
+  "cargo": [
+   2,
+   3
+  ],
+  "ShipConnector": [
+   1,
+   1
+  ],
+  "RadioAntenna": [
+   1,
+   0
+  ],
+  "Beacon": [
+   1,
+   0
+  ],
+  "SensorBlock": [
+   1,
+   2
+  ],
+  "OxygenTank": [
+   1,
+   1
+  ],
+  "OxygenGenerator": [
+   1,
+   0.5
+  ],
+  "MedicalRoom": [
+   1,
+   0
+  ],
+  "SurvivalKit": [
+   1,
+   0
+  ],
+  "CryoChamber": [
+   2,
+   1
+  ],
+  "Cockpit/PassengerSeat": [
+   1,
+   1
+  ],
+  "domestic": [
+   6,
+   10
+  ],
+  "lab": [
+   1,
+   0
+  ],
+  "OreDetector": [
+   0,
+   0
+  ],
+  "hydrogen tanks": [
+   2,
+   2
+  ],
+  "turrets": [
+   0,
+   0
+  ],
+  "heavy armour": [
+   0,
+   150
   ]
  }
 }

@@ -9,3 +9,5 @@ build/selftest.sbc
 build/*.log
 build/logs/
 build/corpus/
+build/sample/
+build/generator/

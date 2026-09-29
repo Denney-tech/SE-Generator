@@ -7,7 +7,8 @@ Forward, from the strongest signal present:
   thrust    the direction the thrusters push hardest (a thruster's flame leaves its Front, so it
             pushes Backward): a ship's main engines push it forward
   long axis the longest bounding-box axis, when neither exists (stations); its sign is then arbitrary
-Up: the helm's Up, else the grid's +Y.
+Up: the helm's Up, else the Up most of the blocks people use point (doors, beds, cryo, seats, catwalks,
+stairs, furniture: a station built on its side has them all along one grid axis), else the grid's +Y.
 
 Mirror plane: for each grid axis, the plane (on a cell centre or a cell face) that maps the most
 blocks onto a block of the same type (armour onto armour, a thruster onto a thruster). The score is
@@ -21,6 +22,10 @@ import numpy as np
 from .model import DIRS, VEC2DIR
 
 HELM_WEIGHT = {"Cockpit": 3.0, "RemoteControl": 1.0}
+# blocks placed upright for a character: their Up is the design's up
+UPRIGHT_TYPES = {"Door", "AirtightSlideDoor", "CryoChamber", "MedicalRoom", "Cockpit", "SurvivalKit", "Ladder2"}
+UPRIGHT_FAMILIES = {"catwalks", "stairs and ramps", "furniture", "desks", "beds and cryo", "cockpits and seats",
+                    "couches", "bathrooms", "kitchen", "command furniture", "inset storage", "entertainment"}
 
 
 def _helms(g):
@@ -58,13 +63,24 @@ def forward_up(g):
     else:
         a = int(np.argmax(span))
         fwd = tuple(-1 if i == a else 0 for i in range(3))
+    up_signal = "helm"
+    if not ups:
+        for b in g.blocks:
+            if b.type in UPRIGHT_TYPES or b.lib.get("family") in UPRIGHT_FAMILIES:
+                ups[b.vec("Up")] += 1
+        up_signal = "interior" if ups else "grid"
     up = ups.most_common(1)[0][0] if ups else (0, 1, 0)
+    if not votes and not push and np.dot(up, fwd) != 0:
+        # the long axis is up (a tower): forward is then the longest of the other two
+        order = np.argsort(-span)
+        a = next(int(i) for i in order if abs(up[int(i)]) == 0)
+        fwd = tuple(-1 if i == a else 0 for i in range(3))
     if abs(np.dot(up, fwd)) > 0:           # a helm facing up (a lander's seat): take the grid's up, else any
         up = next(v for v in ((0, 1, 0), (0, 0, -1), (1, 0, 0)) if np.dot(v, fwd) == 0)
     total = sum(push.values())
     main = push.get(fwd, 0.0)
     return {"forward": VEC2DIR[fwd], "up": VEC2DIR[tuple(up)], "right": VEC2DIR[tuple(int(x) for x in np.cross(fwd, up))],
-            "signal": signal, "helms": len(helms),
+            "signal": signal, "up_signal": up_signal, "helms": len(helms),
             "thrust_n": {VEC2DIR[k]: round(v) for k, v in push.items()},
             "forward_thrust_share": round(main / total, 3) if total else None}
 

@@ -1,63 +1,534 @@
 {
-  "ship": {
-    "label": "Space ship",
-    "grids": ["Large", "Small"],
-    "static": false,
-    "rules": {"thrust": true, "gravity": "artificial", "landing": "gear or magnetic plates", "helm": "forward, with a view"},
-    "sub_classes": {
-      "drone": {"label": "Drone", "blocks": [20, 150], "crew": [0, 0]},
-      "fighter": {"label": "Fighter", "blocks": [50, 400], "crew": [1, 1], "emphasis": {"military": 1}},
-      "bomber": {"label": "Bomber", "blocks": [150, 800], "crew": [1, 2], "emphasis": {"military": 1}},
-      "shuttle": {"label": "Shuttle", "blocks": [100, 600], "crew": [1, 6], "emphasis": {"transport": 1}},
-      "utility": {"label": "Utility ship", "blocks": [250, 1500], "crew": [1, 4], "emphasis": {"mining": 0.3, "construction": 0.2, "salvage": 0.2, "escort": 0.3}},
-      "corvette": {"label": "Corvette", "blocks": [400, 2000], "crew": [2, 6], "emphasis": {"military": 1}},
-      "frigate": {"label": "Frigate", "blocks": [1500, 5000], "crew": [4, 10], "emphasis": {"military": 1}},
-      "destroyer": {"label": "Destroyer", "blocks": [3000, 9000], "crew": [6, 14], "emphasis": {"military": 1}},
-      "cruiser": {"label": "Cruiser", "blocks": [6000, 20000], "crew": [8, 24], "emphasis": {"military": 1}},
-      "carrier": {"label": "Carrier", "blocks": [8000, 40000], "crew": [10, 40], "emphasis": {"hangar": 1, "military": 0.5}},
-      "freighter": {"label": "Freighter", "blocks": [800, 8000], "crew": [2, 8], "emphasis": {"trade": 1}},
-      "miner": {"label": "Mining ship", "blocks": [200, 4000], "crew": [1, 6], "emphasis": {"mining": 1}},
-      "explorer": {"label": "Explorer", "blocks": [500, 6000], "crew": [2, 8], "emphasis": {"exploration": 1, "survey": 0.5}},
-      "capital": {"label": "Capital ship", "blocks": [15000, 100000], "crew": [20, 200]}
-    }
+ "ship": {
+  "label": "Space ship",
+  "grids": [
+   "Large",
+   "Small"
+  ],
+  "static": false,
+  "rules": {
+   "thrust": true,
+   "gravity": "artificial",
+   "landing": "gear or magnetic plates",
+   "helm": "forward, with a view"
   },
-  "station": {
-    "label": "Space station",
-    "grids": ["Large"],
-    "static": true,
-    "rules": {"thrust": false, "gravity": "artificial", "voxel_contact": "optional (asteroid)"},
-    "sub_classes": {
-      "outpost": {"label": "Outpost", "blocks": [100, 2000], "crew": [1, 6], "emphasis": {"habitat": 1}},
-      "relay_station": {"label": "Relay station", "blocks": [50, 800], "crew": [0, 2], "emphasis": {"relay": 1}},
-      "refinery_station": {"label": "Refinery station", "blocks": [500, 8000], "crew": [1, 8], "emphasis": {"refinement": 1, "production": 0.5}},
-      "shipyard": {"label": "Shipyard", "blocks": [2000, 30000], "crew": [2, 20], "emphasis": {"construction": 1, "production": 0.5}},
-      "trade_hub": {"label": "Trade hub", "blocks": [2000, 30000], "crew": [2, 30], "emphasis": {"trade": 1, "hangar": 0.5}},
-      "command_station": {"label": "Command station", "blocks": [5000, 60000], "crew": [10, 100], "emphasis": {"command": 1, "military": 0.5}}
+  "sub_classes": {
+   "drone": {
+    "label": "Drone",
+    "blocks": [
+     20,
+     150
+    ],
+    "crew": [
+     0,
+     0
+    ]
+   },
+   "fighter": {
+    "label": "Fighter",
+    "blocks": [
+     50,
+     400
+    ],
+    "crew": [
+     1,
+     1
+    ],
+    "emphasis": {
+     "military": 1
     }
-  },
-  "base": {
-    "label": "Ground base",
-    "grids": ["Large"],
-    "static": true,
-    "rules": {"thrust": false, "gravity": "natural", "voxel_contact": "required (planet)", "atmosphere": true},
-    "sub_classes": {
-      "outpost": {"label": "Outpost", "blocks": [100, 2000], "crew": [1, 6], "emphasis": {"habitat": 1}},
-      "mining_base": {"label": "Mining base", "blocks": [500, 8000], "crew": [1, 8], "emphasis": {"mining": 1, "refinement": 0.5}},
-      "colony": {"label": "Colony", "blocks": [3000, 40000], "crew": [6, 60], "emphasis": {"habitat": 1, "production": 0.5}},
-      "fortress": {"label": "Fortress", "blocks": [5000, 60000], "crew": [6, 60], "emphasis": {"military": 1}}
+   },
+   "bomber": {
+    "label": "Bomber",
+    "blocks": [
+     150,
+     800
+    ],
+    "crew": [
+     1,
+     2
+    ],
+    "emphasis": {
+     "military": 1
     }
-  },
-  "rover": {
-    "label": "Wheeled vehicle",
-    "grids": ["Large", "Small"],
-    "static": false,
-    "rules": {"thrust": "optional", "wheels": "suspension sub-grids", "gravity": "natural"},
-    "sub_classes": {
-      "scout_rover": {"label": "Scout rover", "blocks": [50, 400], "crew": [1, 2], "emphasis": {"survey": 1}},
-      "mining_rover": {"label": "Mining rover", "blocks": [150, 1500], "crew": [1, 2], "emphasis": {"mining": 1}},
-      "hauler": {"label": "Hauler", "blocks": [200, 3000], "crew": [1, 2], "emphasis": {"trade": 1}},
-      "trailer": {"label": "Trailer", "blocks": [50, 1500], "crew": [0, 0], "emphasis": {"trade": 1}},
-      "mobile_base": {"label": "Mobile base", "blocks": [1000, 8000], "crew": [2, 10], "emphasis": {"habitat": 1, "refinement": 0.5}}
+   },
+   "shuttle": {
+    "label": "Shuttle",
+    "blocks": [
+     100,
+     600
+    ],
+    "crew": [
+     1,
+     6
+    ],
+    "emphasis": {
+     "transport": 1
     }
+   },
+   "utility": {
+    "label": "Utility ship",
+    "blocks": [
+     250,
+     1500
+    ],
+    "crew": [
+     1,
+     4
+    ],
+    "emphasis": {
+     "mining": 0.3,
+     "construction": 0.2,
+     "salvage": 0.2,
+     "escort": 0.3
+    }
+   },
+   "corvette": {
+    "label": "Corvette",
+    "blocks": [
+     280,
+     2000
+    ],
+    "crew": [
+     2,
+     6
+    ],
+    "emphasis": {
+     "military": 1
+    },
+    "fitted_from": [
+     "Vesta-class Patrol Boat (280 blocks)"
+    ],
+    "blocks_prior": [
+     400,
+     2000
+    ]
+   },
+   "frigate": {
+    "label": "Frigate",
+    "blocks": [
+     999,
+     5000
+    ],
+    "crew": [
+     4,
+     10
+    ],
+    "emphasis": {
+     "military": 1
+    },
+    "fitted_from": [
+     "[RED] Adventure class Frigate (1052 blocks)",
+     "EF-01 Imperative Frigate (999 blocks)"
+    ],
+    "blocks_prior": [
+     1500,
+     5000
+    ]
+   },
+   "destroyer": {
+    "label": "Destroyer",
+    "blocks": [
+     3000,
+     9000
+    ],
+    "crew": [
+     6,
+     14
+    ],
+    "emphasis": {
+     "military": 1
+    }
+   },
+   "cruiser": {
+    "label": "Cruiser",
+    "blocks": [
+     3501,
+     41990
+    ],
+    "crew": [
+     8,
+     24
+    ],
+    "emphasis": {
+     "military": 1
+    },
+    "fitted_from": [
+     "[MCI] Ithaca-Class Light Cruiser (4975 blocks)",
+     "CLV-25 Hitori Aviation Cruiser (3501 blocks)",
+     "[AXT] Gallant Cruiser (41990 blocks)"
+    ],
+    "blocks_prior": [
+     6000,
+     20000
+    ]
+   },
+   "carrier": {
+    "label": "Carrier",
+    "blocks": [
+     4273,
+     75361
+    ],
+    "crew": [
+     10,
+     40
+    ],
+    "emphasis": {
+     "hangar": 1,
+     "military": 0.5
+    },
+    "fitted_from": [
+     "IRW Empire - Assault Carrier (Vesta Class) (4273 blocks)",
+     "LIM Bengal Fleet Carrier (75361 blocks)"
+    ],
+    "blocks_prior": [
+     8000,
+     40000
+    ]
+   },
+   "freighter": {
+    "label": "Freighter",
+    "blocks": [
+     335,
+     9378
+    ],
+    "crew": [
+     2,
+     8
+    ],
+    "emphasis": {
+     "trade": 1
+    },
+    "fitted_from": [
+     "(MCI) Atlas-Class Mobile Logistics Hub (9378 blocks)",
+     "Nugget - Scrap Lifter (335 blocks)"
+    ],
+    "blocks_prior": [
+     800,
+     8000
+    ]
+   },
+   "miner": {
+    "label": "Mining ship",
+    "blocks": [
+     47,
+     4000
+    ],
+    "crew": [
+     1,
+     6
+    ],
+    "emphasis": {
+     "mining": 1
+    },
+    "fitted_from": [
+     "[ORE] C-10-2 (185 blocks)",
+     "Big Ears - First Small Atmospheric Miner (82 blocks)",
+     "Q1L-QUARTZ-B class miner (no mods) (47 blocks)"
+    ],
+    "blocks_prior": [
+     200,
+     4000
+    ]
+   },
+   "explorer": {
+    "label": "Explorer",
+    "blocks": [
+     454,
+     6000
+    ],
+    "crew": [
+     2,
+     8
+    ],
+    "emphasis": {
+     "exploration": 1,
+     "survey": 0.5
+    },
+    "fitted_from": [
+     "UV-119R2 (Modernized Recon) (454 blocks)"
+    ],
+    "blocks_prior": [
+     500,
+     6000
+    ]
+   },
+   "capital": {
+    "label": "Capital ship",
+    "blocks": [
+     15000,
+     100000
+    ],
+    "crew": [
+     20,
+     200
+    ]
+   }
   }
+ },
+ "station": {
+  "label": "Space station",
+  "grids": [
+   "Large"
+  ],
+  "static": true,
+  "rules": {
+   "thrust": false,
+   "gravity": "artificial",
+   "voxel_contact": "optional (asteroid)"
+  },
+  "sub_classes": {
+   "outpost": {
+    "label": "Outpost",
+    "blocks": [
+     100,
+     2000
+    ],
+    "crew": [
+     1,
+     6
+    ],
+    "emphasis": {
+     "habitat": 1
+    }
+   },
+   "relay_station": {
+    "label": "Relay station",
+    "blocks": [
+     50,
+     800
+    ],
+    "crew": [
+     0,
+     2
+    ],
+    "emphasis": {
+     "relay": 1
+    }
+   },
+   "refinery_station": {
+    "label": "Refinery station",
+    "blocks": [
+     500,
+     8000
+    ],
+    "crew": [
+     1,
+     8
+    ],
+    "emphasis": {
+     "refinement": 1,
+     "production": 0.5
+    }
+   },
+   "shipyard": {
+    "label": "Shipyard",
+    "blocks": [
+     2000,
+     30000
+    ],
+    "crew": [
+     2,
+     20
+    ],
+    "emphasis": {
+     "construction": 1,
+     "production": 0.5
+    }
+   },
+   "trade_hub": {
+    "label": "Trade hub",
+    "blocks": [
+     2000,
+     30000
+    ],
+    "crew": [
+     2,
+     30
+    ],
+    "emphasis": {
+     "trade": 1,
+     "hangar": 0.5
+    }
+   },
+   "command_station": {
+    "label": "Command station",
+    "blocks": [
+     5000,
+     60000
+    ],
+    "crew": [
+     10,
+     100
+    ],
+    "emphasis": {
+     "command": 1,
+     "military": 0.5
+    }
+   }
+  }
+ },
+ "base": {
+  "label": "Ground base",
+  "grids": [
+   "Large"
+  ],
+  "static": true,
+  "rules": {
+   "thrust": false,
+   "gravity": "natural",
+   "voxel_contact": "required (planet)",
+   "atmosphere": true
+  },
+  "sub_classes": {
+   "outpost": {
+    "label": "Outpost",
+    "blocks": [
+     100,
+     2000
+    ],
+    "crew": [
+     1,
+     6
+    ],
+    "emphasis": {
+     "habitat": 1
+    }
+   },
+   "mining_base": {
+    "label": "Mining base",
+    "blocks": [
+     500,
+     8000
+    ],
+    "crew": [
+     1,
+     8
+    ],
+    "emphasis": {
+     "mining": 1,
+     "refinement": 0.5
+    }
+   },
+   "colony": {
+    "label": "Colony",
+    "blocks": [
+     3000,
+     40000
+    ],
+    "crew": [
+     6,
+     60
+    ],
+    "emphasis": {
+     "habitat": 1,
+     "production": 0.5
+    }
+   },
+   "fortress": {
+    "label": "Fortress",
+    "blocks": [
+     5000,
+     60000
+    ],
+    "crew": [
+     6,
+     60
+    ],
+    "emphasis": {
+     "military": 1
+    }
+   }
+  }
+ },
+ "rover": {
+  "label": "Wheeled vehicle",
+  "grids": [
+   "Large",
+   "Small"
+  ],
+  "static": false,
+  "rules": {
+   "thrust": "optional",
+   "wheels": "suspension sub-grids",
+   "gravity": "natural"
+  },
+  "sub_classes": {
+   "scout_rover": {
+    "label": "Scout rover",
+    "blocks": [
+     50,
+     400
+    ],
+    "crew": [
+     1,
+     2
+    ],
+    "emphasis": {
+     "survey": 1
+    }
+   },
+   "mining_rover": {
+    "label": "Mining rover",
+    "blocks": [
+     150,
+     1500
+    ],
+    "crew": [
+     1,
+     2
+    ],
+    "emphasis": {
+     "mining": 1
+    }
+   },
+   "hauler": {
+    "label": "Hauler",
+    "blocks": [
+     200,
+     3000
+    ],
+    "crew": [
+     1,
+     2
+    ],
+    "emphasis": {
+     "trade": 1
+    }
+   },
+   "trailer": {
+    "label": "Trailer",
+    "blocks": [
+     50,
+     1500
+    ],
+    "crew": [
+     0,
+     0
+    ],
+    "emphasis": {
+     "trade": 1
+    }
+   },
+   "mobile_base": {
+    "label": "Mobile base",
+    "blocks": [
+     1000,
+     8000
+    ],
+    "crew": [
+     2,
+     10
+    ],
+    "emphasis": {
+     "habitat": 1,
+     "refinement": 0.5
+    }
+   }
+  }
+ },
+ "_scoring": {
+  "sub_class_size_weight": 0.2,
+  "about": "sub_class_size_weight: how much block count weighs against role fit (calibrate.py)"
+ }
 }

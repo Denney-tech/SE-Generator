@@ -2,7 +2,7 @@
 
   one(src, json_path=None)   analyse a source, optionally writing its report as JSON
   text(report)               a readable summary of one report
-  corpus(only=None)          every corpus blueprint -> build/generator/analysis/<id>.json (per-block
+  corpus(only=None)          every corpus and sample blueprint -> build/generator/analysis/<id>.json (per-block
                              detail of other creators' work stays in build/, which git ignores), then
                              aggregate.build() writes the committed corpus summary
 """
@@ -77,8 +77,13 @@ def text(r):
         if "skipped" in w:
             L.append("  walk: skipped, %s" % w["skipped"])
         else:
-            L.append("  walk: %d cells reached from the %s; %d in-person blocks usable, %d not" % (
-                w["reached_cells"], w["starts"], w["usable"], len(w["blocked"])))
+            st = w["starts"]
+            L.append("  walk: %d cells reached from %d helm%s, %d entrance%s and %d spawn point%s%s%s; %d in-person blocks usable, %d not" % (
+                w["reached_cells"], st["helms"], "" if st["helms"] == 1 else "s", st["entrances"], "" if st["entrances"] == 1 else "s",
+                st["spawns"], "" if st["spawns"] == 1 else "s",
+                ", %d ladder columns" % w["ladder_columns"] if w.get("ladder_columns") else "",
+                ", turned upright (up is the grid's %s)" % w["turned"] if w.get("turned") else "",
+                w["usable"], len(w["blocked"])))
     mo = r.get("modules")
     if mo and mo["modules"]:
         L.append("  modules: %s; joints %s%s" % (", ".join("%s x%d" % kv for kv in mo["kinds"].items()),
@@ -108,15 +113,25 @@ def text(r):
     return "\n".join(L)
 
 
+def sources():
+    """Every blueprint the corpus pass reads: the subscribed corpus, then the extra sample (when fetched)."""
+    out = [("corpus", b["id"]) for b in json.load(open(paths.CORPUS_SURVEY, encoding="utf-8"))["blueprints"]]
+    if os.path.exists(paths.SAMPLE_LIST):
+        for b in json.load(open(paths.SAMPLE_LIST, encoding="utf-8"))["blueprints"]:
+            if os.path.exists(os.path.join(paths.SAMPLE, b["id"], "bp.sbc")):
+                out.append(("sample", b["id"]))
+    return out
+
+
 def corpus(only=None):
     from . import aggregate
-    ids = [b["id"] for b in json.load(open(paths.CORPUS_SURVEY, encoding="utf-8"))["blueprints"]]
+    ids = sources()
     if only:
-        ids = [i for i in ids if i in only]
+        ids = [(k, i) for k, i in ids if i in only]
     os.makedirs(OUT, exist_ok=True)
-    for i in ids:
+    for kind, i in ids:
         try:
-            r = one("corpus:" + i, os.path.join(OUT, i + ".json"))
+            r = one("%s:%s" % (kind, i), os.path.join(OUT, i + ".json"))
             errs = [k for k in r["errors"] if not k.endswith("_trace")]
             print("%-12s %-34.34s %6.1f s %s" % (i, r["name"], r["seconds"], ("errors: " + ", ".join(errs)) if errs else ""))
         except Exception as e:           # noqa: BLE001 - an unreadable blueprint is reported, not fatal

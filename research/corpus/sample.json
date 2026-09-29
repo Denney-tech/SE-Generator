@@ -1,0 +1,824 @@
+{
+ "picked": "2026-09-29",
+ "pool": 1166,
+ "eligible": 578,
+ "left_out": {
+  "3565984622": "a silo iris door mechanism, not a design"
+ },
+ "blueprints": [
+  {
+   "id": "1210107112",
+   "title": "Star Wars - Venator Star Destroyer",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 56179,
+   "favorited": 1781,
+   "updated": "2026-02-28",
+   "file_size": 44065416,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "1311393986",
+   "title": "Star Wars - Resolute Star Destroyer",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 30037,
+   "favorited": 963,
+   "updated": "2026-02-28",
+   "file_size": 42590016,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "3443787863",
+   "title": "LAC-10E Columba - Exploration/utility Aircraft",
+   "tags": [
+    "blueprint",
+    "ship",
+    "base",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 11582,
+   "favorited": 445,
+   "updated": "2026-02-25",
+   "file_size": 999572,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "3561022637",
+   "title": "Strato Freighter",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 6989,
+   "favorited": 261,
+   "updated": "2025-09-02",
+   "file_size": 1284560,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "3561019156",
+   "title": "Wayfinder Shuttle",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 5922,
+   "favorited": 194,
+   "updated": "2025-09-02",
+   "file_size": 452991,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "3721804051",
+   "title": "LIM Bengal-Class | Capital Supercarrier",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 5391,
+   "favorited": 346,
+   "updated": "2026-05-15",
+   "file_size": 63104486,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "3579602216",
+   "title": "[AVI] Stormcutter Class - Corvette MK-1",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 5271,
+   "favorited": 226,
+   "updated": "2025-10-03",
+   "file_size": 1975258,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "3567554236",
+   "title": "[RED] Adventure class Frigate",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 4105,
+   "favorited": 158,
+   "updated": "2025-09-13",
+   "file_size": 1892385,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "3604169005",
+   "title": "CLV-25 \"Hitori\" Aviation Cruiser",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 3677,
+   "favorited": 208,
+   "updated": "2025-11-14",
+   "file_size": 19621181,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "3735009792",
+   "title": "STR Hound",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 3572,
+   "favorited": 158,
+   "updated": "2026-05-29",
+   "file_size": 9376513,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "3638703699",
+   "title": "[AXT] Gallant Cruiser",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 3358,
+   "favorited": 228,
+   "updated": "2026-01-04",
+   "file_size": 27219845,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "3581671158",
+   "title": "LIM Jotunn-Class | Planetary Assault Ship",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 3096,
+   "favorited": 144,
+   "updated": "2025-10-06",
+   "file_size": 6431123,
+   "why": "ship, large_grid by subscriptions"
+  },
+  {
+   "id": "3568472077",
+   "title": "LK-25 Small Miner",
+   "tags": [
+    "blueprint",
+    "ship",
+    "other_blueprint",
+    "safe",
+    "small_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 12352,
+   "favorited": 385,
+   "updated": "2025-12-18",
+   "file_size": 1004163,
+   "why": "ship, small_grid by subscriptions"
+  },
+  {
+   "id": "1907064572",
+   "title": "Smidr XS - Atmospheric Welder (open)",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "small_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 12040,
+   "favorited": 294,
+   "updated": "2025-04-14",
+   "file_size": 894228,
+   "why": "ship, small_grid by subscriptions"
+  },
+  {
+   "id": "3569768295",
+   "title": "Big Ears - First Small Atmospheric Miner",
+   "tags": [
+    "blueprint",
+    "ship",
+    "small_grid",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 11356,
+   "favorited": 222,
+   "updated": "2025-09-17",
+   "file_size": 782221,
+   "why": "ship, small_grid by subscriptions"
+  },
+  {
+   "id": "2863712942",
+   "title": "OPC Loki - Modular Ship",
+   "tags": [
+    "blueprint",
+    "ship",
+    "small_grid",
+    "other_blueprint",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 5384,
+   "favorited": 265,
+   "updated": "2025-05-11",
+   "file_size": 2068342,
+   "why": "ship, small_grid by subscriptions"
+  },
+  {
+   "id": "3626330432",
+   "title": "Cepheus A-60 Atlas - Starship",
+   "tags": [
+    "blueprint",
+    "ship",
+    "small_grid",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 3226,
+   "favorited": 127,
+   "updated": "2025-12-20",
+   "file_size": 1075386,
+   "why": "ship, small_grid by subscriptions"
+  },
+  {
+   "id": "3728302640",
+   "title": "Civic Salamander",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "small_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 3059,
+   "favorited": 156,
+   "updated": "2026-05-18",
+   "file_size": 1396021,
+   "why": "ship, small_grid by subscriptions"
+  },
+  {
+   "id": "3763805839",
+   "title": "SDC M-12 Linebacker MRDV Mk II",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "small_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 2853,
+   "favorited": 203,
+   "updated": "2026-07-13",
+   "file_size": 3268972,
+   "why": "ship, small_grid by subscriptions"
+  },
+  {
+   "id": "3726707939",
+   "title": "M4 Cuprum (Vanilla, DLCs)",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "small_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 2533,
+   "favorited": 126,
+   "updated": "2026-05-15",
+   "file_size": 1233243,
+   "why": "ship, small_grid by subscriptions"
+  },
+  {
+   "id": "3671115324",
+   "title": "Nugget - Scrap Lifter",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "small_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 2485,
+   "favorited": 120,
+   "updated": "2026-02-22",
+   "file_size": 1239138,
+   "why": "ship, small_grid by subscriptions"
+  },
+  {
+   "id": "3613738888",
+   "title": "(MCI) Atlas-Class Mobile Logistics Hub",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "rover",
+    "base",
+    "other_blueprint",
+    "safe"
+   ],
+   "class_tag": "station",
+   "subscriptions": 8432,
+   "favorited": 366,
+   "updated": "2026-04-01",
+   "file_size": 7158437,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "1122302152",
+   "title": "[MODLESS]\"Chiron\" Planet Defense Pulse Cannon",
+   "tags": [
+    "blueprint",
+    "large_grid",
+    "base",
+    "safe"
+   ],
+   "class_tag": "station",
+   "subscriptions": 7441,
+   "favorited": 463,
+   "updated": "2025-08-22",
+   "file_size": 13986749,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "3631049268",
+   "title": "CHAVDAR - D3-2 Small Outpost",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "safe"
+   ],
+   "class_tag": "station",
+   "subscriptions": 2446,
+   "favorited": 134,
+   "updated": "2025-12-25",
+   "file_size": 1444310,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "3674853108",
+   "title": "Starhold Command Bastion",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "safe"
+   ],
+   "class_tag": "station",
+   "subscriptions": 2160,
+   "favorited": 176,
+   "updated": "2026-02-27",
+   "file_size": 7601403,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "3620320166",
+   "title": "UES - Landing Pad 1",
+   "tags": [
+    "blueprint",
+    "base",
+    "other_blueprint",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "station",
+   "subscriptions": 1652,
+   "favorited": 98,
+   "updated": "2025-12-08",
+   "file_size": 1017809,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "3749200194",
+   "title": "Ogun-01 Mobile Refinery",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "station",
+   "subscriptions": 1606,
+   "favorited": 106,
+   "updated": "2026-06-22",
+   "file_size": 5934483,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "3681419559",
+   "title": "Frontier Beacon Aurora",
+   "tags": [
+    "blueprint",
+    "large_grid",
+    "base",
+    "safe"
+   ],
+   "class_tag": "station",
+   "subscriptions": 1579,
+   "favorited": 120,
+   "updated": "2026-03-08",
+   "file_size": 2666003,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "3689082536",
+   "title": "HBC - Research Station Kilo",
+   "tags": [
+    "blueprint",
+    "base",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "station",
+   "subscriptions": 1574,
+   "favorited": 106,
+   "updated": "2026-03-21",
+   "file_size": 1879780,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "3620848748",
+   "title": "Day 9 | 'Farpoint' - Airbase (NO DLC)",
+   "tags": [
+    "blueprint",
+    "base",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "station",
+   "subscriptions": 1463,
+   "favorited": 56,
+   "updated": "2025-12-09",
+   "file_size": 2315941,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "3766685311",
+   "title": "Icarus III - Orbital Refinery Depot No.077",
+   "tags": [
+    "blueprint",
+    "base",
+    "other_blueprint",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "station",
+   "subscriptions": 1338,
+   "favorited": 93,
+   "updated": "2026-07-20",
+   "file_size": 11308385,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "3729890206",
+   "title": "Procyon Forge Works",
+   "tags": [
+    "blueprint",
+    "large_grid",
+    "base",
+    "other_blueprint",
+    "safe"
+   ],
+   "class_tag": "station",
+   "subscriptions": 1155,
+   "favorited": 92,
+   "updated": "2026-05-20",
+   "file_size": 12104105,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "3618841712",
+   "title": "Day 6 | 'Centurion' - Rogue Security Tower (NO DLC)",
+   "tags": [
+    "blueprint",
+    "large_grid",
+    "base",
+    "safe"
+   ],
+   "class_tag": "station",
+   "subscriptions": 1134,
+   "favorited": 31,
+   "updated": "2025-12-06",
+   "file_size": 2615460,
+   "why": "station by subscriptions"
+  },
+  {
+   "id": "3560032656",
+   "title": "[MCI] Ithaca-Class Light Cruiser",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "rover",
+    "base",
+    "other_blueprint",
+    "safe"
+   ],
+   "class_tag": "rover",
+   "subscriptions": 3187,
+   "favorited": 142,
+   "updated": "2025-09-19",
+   "file_size": 4536667,
+   "why": "rover, large_grid by subscriptions"
+  },
+  {
+   "id": "3618710979",
+   "title": "[G&K] MBV \"Elmo\"",
+   "tags": [
+    "blueprint",
+    "rover",
+    "base",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "rover",
+   "subscriptions": 2166,
+   "favorited": 213,
+   "updated": "2025-12-09",
+   "file_size": 27179872,
+   "why": "rover, large_grid by subscriptions"
+  },
+  {
+   "id": "3623368564",
+   "title": "[IMU] Mobile Ore Locator & Extractor",
+   "tags": [
+    "blueprint",
+    "rover",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "rover",
+   "subscriptions": 1461,
+   "favorited": 102,
+   "updated": "2025-12-13",
+   "file_size": 2126232,
+   "why": "rover, large_grid by subscriptions"
+  },
+  {
+   "id": "3744134011",
+   "title": "MB Talpa - All-in-One Mobile base",
+   "tags": [
+    "blueprint",
+    "rover",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "rover",
+   "subscriptions": 580,
+   "favorited": 39,
+   "updated": "2026-06-13",
+   "file_size": 2373573,
+   "why": "rover, large_grid by subscriptions"
+  },
+  {
+   "id": "3742309077",
+   "title": "Moldwarp",
+   "tags": [
+    "blueprint",
+    "large_grid",
+    "rover",
+    "safe"
+   ],
+   "class_tag": "rover",
+   "subscriptions": 468,
+   "favorited": 27,
+   "updated": "2026-06-10",
+   "file_size": 1285987,
+   "why": "rover, large_grid by subscriptions"
+  },
+  {
+   "id": "2205477829",
+   "title": "V.M.E Light-Duty Truck --vanilla",
+   "tags": [
+    "blueprint",
+    "rover",
+    "safe",
+    "small_grid"
+   ],
+   "class_tag": "rover",
+   "subscriptions": 16202,
+   "favorited": 433,
+   "updated": "2026-03-01",
+   "file_size": 1367149,
+   "why": "rover, small_grid by subscriptions"
+  },
+  {
+   "id": "3521067548",
+   "title": "GR-7112 Wallaroo",
+   "tags": [
+    "blueprint",
+    "ship",
+    "rover",
+    "other_blueprint",
+    "safe",
+    "small_grid"
+   ],
+   "class_tag": "rover",
+   "subscriptions": 7731,
+   "favorited": 306,
+   "updated": "2025-12-06",
+   "file_size": 1016828,
+   "why": "rover, small_grid by subscriptions"
+  },
+  {
+   "id": "3577651946",
+   "title": "Exploration Rover Mk3 (Revival)",
+   "tags": [
+    "blueprint",
+    "rover",
+    "safe",
+    "small_grid"
+   ],
+   "class_tag": "rover",
+   "subscriptions": 4375,
+   "favorited": 196,
+   "updated": "2026-06-13",
+   "file_size": 5861135,
+   "why": "rover, small_grid by subscriptions"
+  },
+  {
+   "id": "3583683221",
+   "title": "Kelth C3420 Tempest truck",
+   "tags": [
+    "blueprint",
+    "small_grid",
+    "rover",
+    "safe"
+   ],
+   "class_tag": "rover",
+   "subscriptions": 2878,
+   "favorited": 208,
+   "updated": "2025-10-09",
+   "file_size": 2936244,
+   "why": "rover, small_grid by subscriptions"
+  },
+  {
+   "id": "3576591465",
+   "title": "Yurei MK2 - Scout Off-Road Vehicle",
+   "tags": [
+    "blueprint",
+    "small_grid",
+    "rover",
+    "safe"
+   ],
+   "class_tag": "rover",
+   "subscriptions": 2682,
+   "favorited": 126,
+   "updated": "2025-09-28",
+   "file_size": 1081794,
+   "why": "rover, small_grid by subscriptions"
+  },
+  {
+   "id": "3587136481",
+   "title": "USS Enterprise - Odyssey Class [Star Trek]",
+   "tags": [
+    "blueprint",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": null,
+   "subscriptions": 3061,
+   "favorited": 202,
+   "updated": "2025-10-16",
+   "file_size": 126755950,
+   "why": "any class by subscriptions"
+  },
+  {
+   "id": "3680012267",
+   "title": "CBC - SH-34 \"Cachalot\"",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 2989,
+   "favorited": 226,
+   "updated": "2026-03-06",
+   "file_size": 1576578,
+   "why": "any class by subscriptions"
+  },
+  {
+   "id": "3637050112",
+   "title": "[AXT] Auger Assault Ship",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 2883,
+   "favorited": 197,
+   "updated": "2026-01-02",
+   "file_size": 5503792,
+   "why": "any class by subscriptions"
+  },
+  {
+   "id": "3567445999",
+   "title": "PCS-282 Fenrir",
+   "tags": [
+    "blueprint",
+    "ship",
+    "large_grid",
+    "safe"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 2837,
+   "favorited": 204,
+   "updated": "2025-09-13",
+   "file_size": 67765637,
+   "why": "any class by subscriptions"
+  },
+  {
+   "id": "3615737746",
+   "title": "EF-01 Imperative Frigate",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 2761,
+   "favorited": 134,
+   "updated": "2025-12-01",
+   "file_size": 1933057,
+   "why": "any class by subscriptions"
+  },
+  {
+   "id": "3754536786",
+   "title": "(Script) \"LCC-1\" Light Combat Crawler",
+   "tags": [
+    "blueprint",
+    "other_blueprint",
+    "safe",
+    "small_grid"
+   ],
+   "class_tag": null,
+   "subscriptions": 2672,
+   "favorited": 219,
+   "updated": "2026-07-01",
+   "file_size": 1328985,
+   "why": "any class by subscriptions"
+  },
+  {
+   "id": "3661689336",
+   "title": "Sagitta Reach | Survival Ready Explorer | Vanilla",
+   "tags": [
+    "blueprint",
+    "ship",
+    "safe",
+    "large_grid"
+   ],
+   "class_tag": "ship",
+   "subscriptions": 2582,
+   "favorited": 152,
+   "updated": "2026-02-07",
+   "file_size": 33037798,
+   "why": "any class by subscriptions"
+  }
+ ]
+}

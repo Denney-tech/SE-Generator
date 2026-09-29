@@ -424,6 +424,12 @@ async function knobs() {
       const id = "knob-" + stage + "-" + k.id;
       const lab = document.createElement("label");
       lab.htmlFor = id; lab.textContent = k.label; lab.title = k.help || "";
+      if (k.learned) {                     // the corpus's range for this knob (calibrate.py), per class
+        const lines = Object.entries(k.learned.by_class).map(([c, [lo, med, hi]]) =>
+          `${c}: ${med} (${lo}–${hi})`);
+        lab.title = (lab.title ? lab.title + "\n\n" : "") + `Learned from the corpus (${k.learned.measure}), median (10th–90th percentile):\n` + lines.join("\n");
+        lab.textContent += " ◦";
+      }
       let input;
       if (k.type === "range") {
         input = document.createElement("input"); input.type = "range";
@@ -438,8 +444,8 @@ async function knobs() {
       } else if (k.type === "choice") {
         input = document.createElement("select");
         let choices = k.choices || [];
-        if (k.source === "classes") choices = Object.keys(sc.classes);
-        if (k.source === "sub_classes") choices = Object.values(sc.classes).flatMap(c => Object.keys(c.sub_classes));
+        if (k.source === "classes") choices = Object.keys(sc.classes).filter(c => !c.startsWith("_"));
+        if (k.source === "sub_classes") choices = Object.values(sc.classes).flatMap(c => Object.keys(c.sub_classes || {}));
         for (const c of choices) { const o = document.createElement("option"); o.textContent = c; input.appendChild(o); }
         input.value = k.default;
       } else {

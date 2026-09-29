@@ -161,7 +161,8 @@ def instances(model, defs):
 
 
 def find(src):
-    """A source: 'corpus:<workshop id>', 'local:<blueprint folder>', or a path."""
+    """A source: 'corpus:<workshop id>' (subscribed), 'sample:<workshop id>' (the extra sample in build/sample),
+    'local:<blueprint folder>', or a path."""
     from . import paths
     if src.startswith("corpus:"):
         d = os.path.join(paths.WORKSHOP, src.split(":", 1)[1])
@@ -172,6 +173,8 @@ def find(src):
             if f.endswith("_legacy.bin"):
                 return os.path.join(d, f)
         raise FileNotFoundError("no blueprint in %s" % d)
+    if src.startswith("sample:"):
+        return os.path.join(paths.SAMPLE, src.split(":", 1)[1], "bp.sbc")
     if src.startswith("local:"):
         return os.path.join(paths.LOCAL_BLUEPRINTS, src.split(":", 1)[1], "bp.sbc")
     return src

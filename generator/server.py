@@ -57,6 +57,11 @@ def sources():
         for r in json.load(open(paths.CORPUS_SURVEY, encoding="utf-8"))["blueprints"]:
             out.append({"src": "corpus:" + r["id"], "name": r["name"] or r["id"], "group": "Workshop corpus",
                         "detail": "%s, %s, %d blocks" % (r["class"], r["grid"], r["blocks"])})
+    if os.path.exists(paths.SAMPLE_LIST):
+        for r in json.load(open(paths.SAMPLE_LIST, encoding="utf-8"))["blueprints"]:
+            if os.path.exists(os.path.join(paths.SAMPLE, r["id"], "bp.sbc")):
+                out.append({"src": "sample:" + r["id"], "name": r["title"], "group": "Workshop sample (not subscribed)",
+                            "detail": r["class_tag"] or ""})
     if os.path.isdir(paths.LOCAL_BLUEPRINTS):
         for d in sorted(os.listdir(paths.LOCAL_BLUEPRINTS)):
             if os.path.exists(os.path.join(paths.LOCAL_BLUEPRINTS, d, "bp.sbc")):

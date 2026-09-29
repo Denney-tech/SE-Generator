@@ -1,59 +1,1044 @@
 {
-  "design": {"label": "Design", "knobs": [
-    {"id": "class", "label": "Class", "type": "choice", "source": "classes", "default": "ship"},
-    {"id": "sub_class", "label": "Sub-class", "type": "choice", "source": "sub_classes", "default": "utility"},
-    {"id": "grid", "label": "Grid size", "type": "choice", "choices": ["Large", "Small"], "default": "Large"},
-    {"id": "roles", "label": "Role mix", "type": "weights", "source": "roles", "default": {}},
-    {"id": "seed", "label": "Seed", "type": "int", "range": [0, 999999], "default": 1},
-    {"id": "fidelity", "label": "Fidelity to the source", "type": "range", "range": [0, 1], "step": 0.05, "default": 1,
-     "help": "1 keeps every anchor from a loaded blueprint (an exact reproduction); lower releases anchors stage by stage (skin, fittings, rooms, hull); 0 keeps only the style"}]},
-  "envelope": {"label": "Hull", "knobs": [
-    {"id": "section", "label": "Section", "type": "choice", "choices": ["box", "chamfered box", "octagon", "round", "from source"], "default": "chamfered box"},
-    {"id": "length", "label": "Length (cells)", "type": "int", "range": [3, 400], "default": 17},
-    {"id": "width", "label": "Width (cells)", "type": "int", "range": [3, 200], "default": 9},
-    {"id": "height", "label": "Height (cells)", "type": "int", "range": [2, 200], "default": 5},
-    {"id": "longer_than_wide", "label": "Keep longer than wide", "type": "bool", "default": true},
-    {"id": "growth_order", "label": "Growth order", "type": "choice", "choices": ["length, width, height", "width, length, height", "even"], "default": "length, width, height"},
-    {"id": "symmetry", "label": "Mirror symmetry", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.95}]},
-  "zoning": {"label": "Zones", "knobs": [
-    {"id": "open_plan", "label": "Open vs sectioned interior", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.2},
-    {"id": "hall_width", "label": "Hallway width (cells)", "type": "int", "range": [1, 5], "default": 1},
-    {"id": "dead_space", "label": "Dead space", "type": "choice", "choices": ["reach it", "fill by zone", "report"], "default": "reach it"}]},
-  "systems": {"label": "Systems", "knobs": [
-    {"id": "twr_main", "label": "Main thrust (g)", "type": "range", "range": [0, 5], "step": 0.05, "default": 1.0},
-    {"id": "twr_other", "label": "Other directions (g)", "type": "range", "range": [0, 3], "step": 0.05, "default": 0.35},
-    {"id": "inventory_multiplier", "label": "World inventory multiplier", "type": "int", "range": [1, 10], "default": 3},
-    {"id": "power_margin", "label": "Power margin", "type": "range", "range": [1, 3], "step": 0.05, "default": 1.25}]},
-  "placement": {"label": "Placement", "knobs": [
-    {"id": "clustering", "label": "Cluster vs spread", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.5},
-    {"id": "far_from_entrance", "label": "Furnishing far from entrances", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.8},
-    {"id": "clutter", "label": "Clutter density", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.2}]},
-  "networks": {"label": "Networks", "knobs": [
-    {"id": "conveyor_networks", "label": "Isolated conveyor networks", "type": "int", "range": [1, 8], "default": 1},
-    {"id": "auto_sort", "label": "Sorters auto-sort into dedicated cargo", "type": "bool", "default": false},
-    {"id": "one_way_doors", "label": "One-way doors (sensor locked)", "type": "int", "range": [0, 20], "default": 0},
-    {"id": "airlock", "label": "Airlock design", "type": "choice", "choices": ["manual", "sensor cycled", "timer cycled", "event controlled"], "default": "sensor cycled"}]},
-  "skin": {"label": "Armour", "knobs": [
-    {"id": "heavy_share", "label": "Heavy armour share", "type": "range", "range": [0, 1], "step": 0.05, "default": 0},
-    {"id": "shape_cube", "label": "Cubes", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.3},
-    {"id": "shape_slope", "label": "1:1 slopes and corners", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.2},
-    {"id": "shape_2to1", "label": "2:1 pieces", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.2},
-    {"id": "shape_tip", "label": "Tips", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.3},
-    {"id": "panels", "label": "Armour panels", "type": "range", "range": [0, 1], "step": 0.05, "default": 0},
-    {"id": "transitions_2to1_along", "label": "2:1 transitions along the length", "type": "bool", "default": true},
-    {"id": "tips", "label": "Tip points", "type": "choice", "choices": ["none", "source only", "bay seams", "row ends", "all"], "default": "all"}]},
-  "finish": {"label": "Finish", "knobs": [
-    {"id": "palette_primary", "label": "Primary colour", "type": "colour", "default": "#b59336"},
-    {"id": "palette_secondary", "label": "Secondary colour", "type": "colour", "default": "#d8d8d8"},
-    {"id": "palette_trim", "label": "Trim colour", "type": "colour", "default": "#727272"},
-    {"id": "palette_layers", "label": "Palette layers", "type": "layers", "levels": ["grid", "zone", "role", "block type", "purpose"], "default": []},
-    {"id": "respawn_mask", "label": "Primary is the respawn mask", "type": "bool", "default": true},
-    {"id": "windows", "label": "Windows", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.3},
-    {"id": "lights", "label": "Lights", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.5}]},
-  "modules": {"label": "Modules", "knobs": [
-    {"id": "modules", "label": "Modules", "type": "list", "default": []}]},
-  "stock": {"label": "Inventory", "knobs": [
-    {"id": "fill", "label": "Fill (share of volume)", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.1},
-    {"id": "contents", "label": "Contents by role and zone", "type": "choice", "choices": ["by role", "by zone", "random"], "default": "by role"},
-    {"id": "stock_seed", "label": "Randomize", "type": "int", "range": [0, 999999], "default": 0}]}
+ "design": {
+  "label": "Design",
+  "knobs": [
+   {
+    "id": "class",
+    "label": "Class",
+    "type": "choice",
+    "source": "classes",
+    "default": "ship"
+   },
+   {
+    "id": "sub_class",
+    "label": "Sub-class",
+    "type": "choice",
+    "source": "sub_classes",
+    "default": "utility"
+   },
+   {
+    "id": "grid",
+    "label": "Grid size",
+    "type": "choice",
+    "choices": [
+     "Large",
+     "Small"
+    ],
+    "default": "Large"
+   },
+   {
+    "id": "roles",
+    "label": "Role mix",
+    "type": "weights",
+    "source": "roles",
+    "default": {}
+   },
+   {
+    "id": "seed",
+    "label": "Seed",
+    "type": "int",
+    "range": [
+     0,
+     999999
+    ],
+    "default": 1
+   },
+   {
+    "id": "fidelity",
+    "label": "Fidelity to the source",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 1,
+    "help": "1 keeps every anchor from a loaded blueprint (an exact reproduction); lower releases anchors stage by stage (skin, fittings, rooms, hull); 0 keeps only the style"
+   }
+  ]
+ },
+ "envelope": {
+  "label": "Hull",
+  "knobs": [
+   {
+    "id": "section",
+    "label": "Section",
+    "type": "choice",
+    "choices": [
+     "box",
+     "chamfered box",
+     "octagon",
+     "round",
+     "from source"
+    ],
+    "default": "chamfered box"
+   },
+   {
+    "id": "length",
+    "label": "Length (cells)",
+    "type": "int",
+    "range": [
+     3,
+     400
+    ],
+    "default": 17,
+    "learned": {
+     "measure": "hull.length",
+     "by_class": {
+      "base, large grid": [
+       16.0,
+       16.0,
+       16.0
+      ],
+      "rover, large grid": [
+       13.0,
+       31.5,
+       46.5
+      ],
+      "rover, small grid": [
+       13.0,
+       21.0,
+       38.4
+      ],
+      "ship, large grid": [
+       13.0,
+       39.0,
+       123.5
+      ],
+      "ship, small grid": [
+       15.0,
+       22.0,
+       36.0
+      ],
+      "station, large grid": [
+       15.8,
+       36.0,
+       74.2
+      ],
+      "station, small grid": [
+       26.0,
+       26.0,
+       26.0
+      ],
+      "all": [
+       13.0,
+       28.0,
+       75.8
+      ]
+     }
+    }
+   },
+   {
+    "id": "width",
+    "label": "Width (cells)",
+    "type": "int",
+    "range": [
+     3,
+     200
+    ],
+    "default": 9,
+    "learned": {
+     "measure": "hull.width",
+     "by_class": {
+      "base, large grid": [
+       14.0,
+       14.0,
+       14.0
+      ],
+      "rover, large grid": [
+       7.0,
+       13.0,
+       18.0
+      ],
+      "rover, small grid": [
+       7.0,
+       11.0,
+       18.8
+      ],
+      "ship, large grid": [
+       9.0,
+       20.0,
+       38.0
+      ],
+      "ship, small grid": [
+       9.8,
+       15.0,
+       25.0
+      ],
+      "station, large grid": [
+       15.0,
+       23.0,
+       55.8
+      ],
+      "station, small grid": [
+       9.0,
+       9.0,
+       9.0
+      ],
+      "all": [
+       9.0,
+       17.0,
+       38.2
+      ]
+     }
+    }
+   },
+   {
+    "id": "height",
+    "label": "Height (cells)",
+    "type": "int",
+    "range": [
+     2,
+     200
+    ],
+    "default": 5,
+    "learned": {
+     "measure": "hull.height",
+     "by_class": {
+      "base, large grid": [
+       28.0,
+       28.0,
+       28.0
+      ],
+      "rover, large grid": [
+       5.0,
+       9.5,
+       15.5
+      ],
+      "rover, small grid": [
+       5.2,
+       9.0,
+       12.4
+      ],
+      "ship, large grid": [
+       5.5,
+       13.5,
+       27.5
+      ],
+      "ship, small grid": [
+       6.4,
+       8.0,
+       12.6
+      ],
+      "station, large grid": [
+       8.6,
+       33.0,
+       133.2
+      ],
+      "station, small grid": [
+       7.0,
+       7.0,
+       7.0
+      ],
+      "all": [
+       6.0,
+       11.0,
+       32.2
+      ]
+     }
+    }
+   },
+   {
+    "id": "longer_than_wide",
+    "label": "Keep longer than wide",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "id": "growth_order",
+    "label": "Growth order",
+    "type": "choice",
+    "choices": [
+     "length, width, height",
+     "width, length, height",
+     "even"
+    ],
+    "default": "length, width, height"
+   },
+   {
+    "id": "symmetry",
+    "label": "Mirror symmetry",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.95,
+    "learned": {
+     "measure": "symmetry",
+     "by_class": {
+      "base, large grid": [
+       0.419,
+       0.419,
+       0.419
+      ],
+      "rover, large grid": [
+       0.599,
+       0.915,
+       0.975
+      ],
+      "rover, small grid": [
+       0.791,
+       0.975,
+       0.999
+      ],
+      "ship, large grid": [
+       0.858,
+       0.976,
+       0.995
+      ],
+      "ship, small grid": [
+       0.89,
+       0.996,
+       1.0
+      ],
+      "station, large grid": [
+       0.371,
+       0.739,
+       0.928
+      ],
+      "station, small grid": [
+       0.995,
+       0.995,
+       0.995
+      ],
+      "all": [
+       0.61,
+       0.975,
+       1.0
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "zoning": {
+  "label": "Zones",
+  "knobs": [
+   {
+    "id": "open_plan",
+    "label": "Open vs sectioned interior",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.2
+   },
+   {
+    "id": "hall_width",
+    "label": "Hallway width (cells)",
+    "type": "int",
+    "range": [
+     1,
+     5
+    ],
+    "default": 1
+   },
+   {
+    "id": "dead_space",
+    "label": "Dead space",
+    "type": "choice",
+    "choices": [
+     "reach it",
+     "fill by zone",
+     "report"
+    ],
+    "default": "reach it"
+   }
+  ]
+ },
+ "systems": {
+  "label": "Systems",
+  "knobs": [
+   {
+    "id": "twr_main",
+    "label": "Main thrust (g)",
+    "type": "range",
+    "range": [
+     0,
+     5
+    ],
+    "step": 0.05,
+    "default": 1.0
+   },
+   {
+    "id": "twr_other",
+    "label": "Other directions (g)",
+    "type": "range",
+    "range": [
+     0,
+     3
+    ],
+    "step": 0.05,
+    "default": 0.35
+   },
+   {
+    "id": "inventory_multiplier",
+    "label": "World inventory multiplier",
+    "type": "int",
+    "range": [
+     1,
+     10
+    ],
+    "default": 3
+   },
+   {
+    "id": "power_margin",
+    "label": "Power margin",
+    "type": "range",
+    "range": [
+     1,
+     3
+    ],
+    "step": 0.05,
+    "default": 1.25
+   }
+  ]
+ },
+ "placement": {
+  "label": "Placement",
+  "knobs": [
+   {
+    "id": "clustering",
+    "label": "Cluster vs spread",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.5
+   },
+   {
+    "id": "far_from_entrance",
+    "label": "Furnishing far from entrances",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.8
+   },
+   {
+    "id": "clutter",
+    "label": "Clutter density",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.2
+   }
+  ]
+ },
+ "networks": {
+  "label": "Networks",
+  "knobs": [
+   {
+    "id": "conveyor_networks",
+    "label": "Isolated conveyor networks",
+    "type": "int",
+    "range": [
+     1,
+     8
+    ],
+    "default": 1,
+    "learned": {
+     "measure": "conveyor.networks",
+     "by_class": {
+      "base, large grid": [
+       3.0,
+       3.0,
+       3.0
+      ],
+      "rover, large grid": [
+       1.0,
+       8.0,
+       15.5
+      ],
+      "rover, small grid": [
+       1.0,
+       5.0,
+       7.0
+      ],
+      "ship, large grid": [
+       2.0,
+       7.0,
+       74.5
+      ],
+      "ship, small grid": [
+       1.0,
+       2.0,
+       10.0
+      ],
+      "station, large grid": [
+       1.2,
+       8.0,
+       76.2
+      ],
+      "station, small grid": [
+       1.0,
+       1.0,
+       1.0
+      ],
+      "all": [
+       1.0,
+       4.0,
+       29.0
+      ]
+     }
+    }
+   },
+   {
+    "id": "auto_sort",
+    "label": "Sorters auto-sort into dedicated cargo",
+    "type": "bool",
+    "default": false
+   },
+   {
+    "id": "one_way_doors",
+    "label": "One-way doors (sensor locked)",
+    "type": "int",
+    "range": [
+     0,
+     20
+    ],
+    "default": 0
+   },
+   {
+    "id": "airlock",
+    "label": "Airlock design",
+    "type": "choice",
+    "choices": [
+     "manual",
+     "sensor cycled",
+     "timer cycled",
+     "event controlled"
+    ],
+    "default": "sensor cycled"
+   }
+  ]
+ },
+ "skin": {
+  "label": "Armour",
+  "knobs": [
+   {
+    "id": "heavy_share",
+    "label": "Heavy armour share",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0,
+    "learned": {
+     "measure": "armour.heavy_share",
+     "by_class": {
+      "base, large grid": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rover, large grid": [
+       0.0,
+       0.049,
+       0.118
+      ],
+      "rover, small grid": [
+       0.0,
+       0.084,
+       0.825
+      ],
+      "ship, large grid": [
+       0.0,
+       0.017,
+       0.247
+      ],
+      "ship, small grid": [
+       0.0,
+       0.0,
+       0.086
+      ],
+      "station, large grid": [
+       0.0,
+       0.036,
+       0.619
+      ],
+      "station, small grid": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "all": [
+       0.0,
+       0.009,
+       0.325
+      ]
+     }
+    }
+   },
+   {
+    "id": "shape_cube",
+    "label": "Cubes",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.3,
+    "learned": {
+     "measure": "armour.mix.cube",
+     "by_class": {
+      "base, large grid": [
+       0.674,
+       0.674,
+       0.674
+      ],
+      "rover, large grid": [
+       0.07,
+       0.362,
+       0.531
+      ],
+      "rover, small grid": [
+       0.111,
+       0.271,
+       0.444
+      ],
+      "ship, large grid": [
+       0.101,
+       0.384,
+       0.605
+      ],
+      "ship, small grid": [
+       0.072,
+       0.171,
+       0.531
+      ],
+      "station, large grid": [
+       0.348,
+       0.462,
+       0.646
+      ],
+      "station, small grid": [
+       0.221,
+       0.221,
+       0.221
+      ],
+      "all": [
+       0.078,
+       0.346,
+       0.605
+      ]
+     }
+    }
+   },
+   {
+    "id": "shape_slope",
+    "label": "1:1 slopes and corners",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.2,
+    "learned": {
+     "measure": "armour.mix.1:1",
+     "by_class": {
+      "base, large grid": [
+       0.24,
+       0.24,
+       0.24
+      ],
+      "rover, large grid": [
+       0.072,
+       0.15,
+       0.189
+      ],
+      "rover, small grid": [
+       0.056,
+       0.182,
+       0.314
+      ],
+      "ship, large grid": [
+       0.064,
+       0.154,
+       0.286
+      ],
+      "ship, small grid": [
+       0.021,
+       0.163,
+       0.492
+      ],
+      "station, large grid": [
+       0.088,
+       0.136,
+       0.294
+      ],
+      "station, small grid": [
+       0.496,
+       0.496,
+       0.496
+      ],
+      "all": [
+       0.046,
+       0.161,
+       0.329
+      ]
+     }
+    }
+   },
+   {
+    "id": "shape_2to1",
+    "label": "2:1 pieces",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.2,
+    "learned": {
+     "measure": "armour.mix.2:1",
+     "by_class": {
+      "base, large grid": [
+       0.025,
+       0.025,
+       0.025
+      ],
+      "rover, large grid": [
+       0.013,
+       0.057,
+       0.178
+      ],
+      "rover, small grid": [
+       0.029,
+       0.083,
+       0.206
+      ],
+      "ship, large grid": [
+       0.026,
+       0.122,
+       0.195
+      ],
+      "ship, small grid": [
+       0.0,
+       0.059,
+       0.165
+      ],
+      "station, large grid": [
+       0.042,
+       0.098,
+       0.237
+      ],
+      "station, small grid": [
+       0.027,
+       0.027,
+       0.027
+      ],
+      "all": [
+       0.0,
+       0.097,
+       0.202
+      ]
+     }
+    }
+   },
+   {
+    "id": "shape_tip",
+    "label": "Tips",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.3,
+    "learned": {
+     "measure": "armour.mix.tip",
+     "by_class": {
+      "base, large grid": [
+       0.056,
+       0.056,
+       0.056
+      ],
+      "rover, large grid": [
+       0.004,
+       0.11,
+       0.241
+      ],
+      "rover, small grid": [
+       0.032,
+       0.168,
+       0.236
+      ],
+      "ship, large grid": [
+       0.054,
+       0.125,
+       0.283
+      ],
+      "ship, small grid": [
+       0.007,
+       0.125,
+       0.296
+      ],
+      "station, large grid": [
+       0.003,
+       0.085,
+       0.194
+      ],
+      "station, small grid": [
+       0.106,
+       0.106,
+       0.106
+      ],
+      "all": [
+       0.013,
+       0.123,
+       0.295
+      ]
+     }
+    }
+   },
+   {
+    "id": "panels",
+    "label": "Armour panels",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0,
+    "learned": {
+     "measure": "armour.mix.panel",
+     "by_class": {
+      "base, large grid": [
+       0.006,
+       0.006,
+       0.006
+      ],
+      "rover, large grid": [
+       0.025,
+       0.21,
+       0.283
+      ],
+      "rover, small grid": [
+       0.0,
+       0.322,
+       0.524
+      ],
+      "ship, large grid": [
+       0.0,
+       0.137,
+       0.4
+      ],
+      "ship, small grid": [
+       0.0,
+       0.267,
+       0.589
+      ],
+      "station, large grid": [
+       0.0,
+       0.083,
+       0.218
+      ],
+      "station, small grid": [
+       0.15,
+       0.15,
+       0.15
+      ],
+      "all": [
+       0.0,
+       0.154,
+       0.498
+      ]
+     }
+    }
+   },
+   {
+    "id": "transitions_2to1_along",
+    "label": "2:1 transitions along the length",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "id": "tips",
+    "label": "Tip points",
+    "type": "choice",
+    "choices": [
+     "none",
+     "source only",
+     "bay seams",
+     "row ends",
+     "all"
+    ],
+    "default": "all"
+   }
+  ]
+ },
+ "finish": {
+  "label": "Finish",
+  "knobs": [
+   {
+    "id": "palette_primary",
+    "label": "Primary colour",
+    "type": "colour",
+    "default": "#b59336"
+   },
+   {
+    "id": "palette_secondary",
+    "label": "Secondary colour",
+    "type": "colour",
+    "default": "#d8d8d8"
+   },
+   {
+    "id": "palette_trim",
+    "label": "Trim colour",
+    "type": "colour",
+    "default": "#727272"
+   },
+   {
+    "id": "palette_layers",
+    "label": "Palette layers",
+    "type": "layers",
+    "levels": [
+     "grid",
+     "zone",
+     "role",
+     "block type",
+     "purpose"
+    ],
+    "default": []
+   },
+   {
+    "id": "respawn_mask",
+    "label": "Primary is the respawn mask",
+    "type": "bool",
+    "default": true
+   },
+   {
+    "id": "windows",
+    "label": "Windows",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.3
+   },
+   {
+    "id": "lights",
+    "label": "Lights",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.5
+   }
+  ]
+ },
+ "modules": {
+  "label": "Modules",
+  "knobs": [
+   {
+    "id": "modules",
+    "label": "Modules",
+    "type": "list",
+    "default": []
+   }
+  ]
+ },
+ "stock": {
+  "label": "Inventory",
+  "knobs": [
+   {
+    "id": "fill",
+    "label": "Fill (share of volume)",
+    "type": "range",
+    "range": [
+     0,
+     1
+    ],
+    "step": 0.05,
+    "default": 0.1,
+    "learned": {
+     "measure": "stock.share",
+     "by_class": {
+      "base, large grid": [
+       0.15,
+       0.15,
+       0.15
+      ],
+      "rover, large grid": [
+       0.0,
+       0.0,
+       0.215
+      ],
+      "rover, small grid": [
+       0.0,
+       0.08,
+       0.485
+      ],
+      "ship, large grid": [
+       0.0,
+       0.0,
+       0.355
+      ],
+      "ship, small grid": [
+       0.0,
+       0.0,
+       0.488
+      ],
+      "station, large grid": [
+       0.0,
+       0.025,
+       0.145
+      ],
+      "station, small grid": [
+       0.22,
+       0.22,
+       0.22
+      ],
+      "all": [
+       0.0,
+       0.0,
+       0.422
+      ]
+     }
+    }
+   },
+   {
+    "id": "contents",
+    "label": "Contents by role and zone",
+    "type": "choice",
+    "choices": [
+     "by role",
+     "by zone",
+     "random"
+    ],
+    "default": "by role"
+   },
+   {
+    "id": "stock_seed",
+    "label": "Randomize",
+    "type": "int",
+    "range": [
+     0,
+     999999
+    ],
+    "default": 0
+   }
+  ]
+ }
 }
