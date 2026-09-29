@@ -10,8 +10,8 @@ one set of design rules:
   shape and style.
 - **OFSV IIIc** (`c`): the IIIb with 4 oxygen farms fore of the solar panels, on flanges extended
   3 cells forward, and a one-cell fore bay so the farms feed amidships.
-- **OFSV IIId** (`d`): the IIIc with the captain's office inside the captain's quarters (desk and
-  programmable block reached only through the bedroom door).
+- **OFSV IIId** (`d`): the IIIc as a captain's suite: bed, desk and programmable block behind the
+  bedroom door, fully enclosed, the galley moved into the bay behind the farm room (IIIe's bay length).
 - **OFSV IIIe** (`e`): the IIIc with the captain's office as its own room, with its own door off the
   bay's walkway, aft of the farm room.
 
@@ -209,10 +209,18 @@ reference file is still never read), so the IIIa adds nothing:
 
 From the owner's in-game review (2026-09-28):
 
-- **Zones** (`tools/zones.py`): every block type has allowed ship areas, read from where the III
-  places it. The areas are bridge, crew deck, engineering, stores, airlock, tail, bow, flange,
-  skin, exterior and interior. They are measured at the III's stations, so the bay carries them
-  along.
+- **Zones and themes** (`tools/zones.py`, `tools/catalogue.py`, `reference/block_catalogue.json`,
+  `notes/block-catalogue.md`): every large-grid block of the game (934) is catalogued with its
+  family, themes and zones. 27 zones: the III's 11 (bridge, crew deck, engineering, stores,
+  airlock, tail, bow, flange, skin, exterior, interior; measured at the III's stations, so the bays
+  carry them) and 16 room zones (quarters, office, galley, farm, medbay, lounge, workshop, armory,
+  cargo hold, hangar, lab, comms, reactor room, maintenance, transit, hardpoint) that rooms declare.
+  Themes are block palettes (domestic, command, industrial, agricultural, military, science,
+  exterior, structure): a block may go where its themes meet a zone's; a ship-wide style sits on
+  top (the III house style: prefer the III's variant families). A block's zones are the III's own
+  table (from the III's placements) together with its themes'. Excluded from the III series (the
+  owner): ground-vehicle parts, station/economy/debug blocks, Prototech; a block the catalogue
+  excludes or does not know fails the zones check.
   - In the III series, production shares engineering (the keel and lower decks amidships).
   - Batteries go in engineering, or on the crew-deck outer wall behind armour.
   - Reactors, H2 engines, tanks and gravity generators only go in engineering.
@@ -235,7 +243,10 @@ From the owner's in-game review (2026-09-28):
 - **Walking and access** (`tools/interior.py`, `tools/walkmodel.py`):
   - A character walks the blocks' real shapes: every block's model (`reference/meshes.json`) is
     sampled into 0.25 m voxels; a character stands where there is floor and clear body height
-    (0.5 to 1.75 m), on a 0.5 m footprint, and steps between neighbouring footprints. A corridor is
+    (0.5 to 1.75 m) on a 1.0 m footprint (the game's player collision: 1.0 m wide, 1.8 m tall) and
+    steps between neighbouring footprints; in a passage the owner has walked (corridor channels,
+    doorways, stair ramps and stairwells) a 0.5 m lane is enough, reaching half a metre out of its
+    mouths so it joins the open space beside it. A corridor is
     entered only at its open ends (a T or X also at its side); a narrow stowage only along its
     channel (all corridors are walkable along their length: the owner); a door along its axis;
     half stairs up their ramp between their railings. The stern gangway beyond the hatch is walked
@@ -265,20 +276,39 @@ From the owner's in-game review (2026-09-28):
   - IIIb/IIIc: the programmable block takes the bar counter's old place by the hall doorway, its
     open corner toward the doorway; the desk stands past it, its chair toward it (no chair stands
     in the way); the bar counter turns its body against the bed and is served from the galley.
-  - IIId: the quarters' corridor opens to the office through a corridor T (the III's aft narrow
-    stowage is dropped: the owner's choice); the programmable block stands by the T, the desk
-    behind it with its chair toward it; the bar counter keeps the III's place.
+  - IIId, the captain's suite (the owner's redefined IIId): an inset wall closes the hall-side
+    cell off from the doorway; the programmable block (it seals its front and right) stands by the
+    hall, the desk beside the bedroom door with its chair to the suite's floor; the quarters'
+    corridor is a straight corridor and a corridor T (sealing the old bed cell over the thruster);
+    the bed moves into the old farm row, its sealed back to the farm plot, an airtight bookshelf
+    beside it faces the walkway. The galley (kitchen, bar counter) lies in the bay behind the farm
+    room, sharing it; the farm plot is used from the galley side. The III's aft stowage is dropped.
   - IIIe: the office is its own room on the bay's starboard crew deck, behind a wall row aft of the
     farm room, fully enclosed: a door off the walkway into two open cells, the programmable block
     and the desk on its outer wall facing them. Every cell around it is its wall, floor or ceiling
     (armoured, shaped by the hull, never taken by growth). In the quarters the freed inside cell
     is bedroom floor (through a corridor T) and the III's aft stowage becomes the bedroom's closet
-    in the hall-side cell; the bar counter turns about to close the bedroom off from the galley.
+    in the hall-side cell; the bar counter moves into the farm row beside the plot, its body against
+    the conveyor, and an airtight inset bookshelf in its old place seals the bedroom off (round 2).
   - `variant_check.py` matches these moved (or dropped) blocks by `quarters_layout()`, checks the
     kitchen and bar counter are usable from the galley, that the office's desk and programmable
     block cannot be reached with its door shut, and (IIIe) that the office shares no air with
     another room. A door added by a variant joins the door automation and All Doors.
-- **Conveyors** (`tools/conveyors.py`):
+- **Dead space and free-space rooms** (the owner's rules, round 2): dead space inside the hull is
+  accessible, never blocked off. After growth and routing, each pocket of empty cells inside the
+  hull opens onto the walk area beside it on its deck (through armour the armour rule placed, when
+  that is the only wall); a deck no walk area reaches gets half stairs down from an opened room
+  above (checked by the walk model, their landings kept open). A pocket of two cells or more is a
+  free-space room with a seeded theme (stores, lounge, workshop; below the crew deck always an
+  engineering annex), furnished from the theme's palette and listed in the manifest; a single cell
+  is corridor storage opening onto the walk area. A cell beside a block that lets air out (a
+  thruster's nozzle, the flange passage walls, which seal only their back and top) is airtight
+  inset storage instead (airtightness first). A pocket nothing reaches is printed as `PROBLEM DEAD
+  SPACE unreached` for the owner.
+- **Conveyors** (`tools/conveyors.py`, `tools/routing.py`):
+  - Routes stay inside the hull (the owner, round 2): a hull cell costs no more than a hidden one
+    (an armoured conveyor may be part of the hull, the armour shaped around it), open space is a
+    last resort, and a turn costs a little so runs come out long and straight.
   - A conveyor connection the stretch cuts is restored by routing the cut-off group back to its
     network (later runs share earlier ones). A duct run crossing the station continues as ducts.
   - Every conveyor user a variant adds joins the network the same way.
@@ -307,6 +337,8 @@ From the owner's in-game review (2026-09-28):
   `bpwriter.py` the serializer; `loadouts.py` inventory rules; `caches.py` conveyor lines and the
   saved oxygen rooms; `symmetry.py` the game's mirror; `armorfit.py` the armour fitter;
   `sebp.py` block geometry (shared with `ofsv-iv-vi`).
+- `tools/catalogue.py` writes the block catalogue; `tools/rules_by_variant.py` writes
+  `notes/rules-by-variant.md` (every rule, its variants, and its III precedent or owner decision).
 - `tools/verify.py` the scorer; `tools/variant_check.py` the IIIb's checks against the IIIa;
   `bpdump.py`, `survey.py`, `hulldev.py` analysis of the III.
 - `tools/dump_components.py` writes `reference/components.json` from the game's Content.
