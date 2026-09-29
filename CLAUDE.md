@@ -303,6 +303,31 @@ From the owner's in-game review (2026-09-28):
     subtype) on the other half.
   - A narrow stowage needs an entrance on a walkway (the farm stores run athwartships, one end on
     the walkway, the other shut by the outer wall).
+- **Corridors are "hallways", not filler** (the owner, 2026-09-29; not built yet):
+  - A corridor block is both a "hallway", a route a player walks, and like a conveyor: a network
+    of tunnels that must connect two or more distinct points. Unlike conveyors, which usually form
+    one large network, corridors are used to save space or to give a path through areas that are
+    not airtight along several axes.
+  - They work like walls a player walks through, the way inset blocks are functional or
+    decorative blocks that also serve as walls. A corridor lets the rooms beside it do without a
+    full block wall next to the "hallway".
+  - Passageway blocks can also seal airtight gaps, but they have fewer airtight sides.
+  - Whatever corridor or passageway type is used, neighbouring pieces must be of the same style.
+    The styles:
+    - Signal: Corridor, CorridorCorner, CorridorT, CorridorX, CorridorNarrow, CorridorLight,
+      CorridorNarrowStowage, and the window corridors (CorridorWindow, CorridorWindowRoof,
+      CorridorDoubleWindow);
+    - Fieldwork round: CorridorRound, Corner, T, X, Transition, Light, RoundDoor;
+    - vanilla passage: Passage2, Passage2Frame, Passage2Wall;
+    - Warfare SciFi passage: PassageSciFi, Gate, Intersection, Tjunction, Wall, Window, Light,
+      Corner;
+    - floor passage: LargeBlockFloorPassage (and Mirrored).
+  - **Never filler.** Corridor blocks, the narrow stowage included, are never used to fill space.
+    The one exception: an empty cell beside a "hallway" (the hallway zone) may take a narrow
+    stowage, or another corridor piece if it connects to an interactive block's face. Other
+    fillers are preferred.
+  - **Hallways** (the zone) suit open areas and can simply be empty space; not every cell needs a
+    block.
 - **Far from the entrance** (the owner, 2026-09-29): free-space furnishing, the farm-room blocks
   and the keel freight stand as far as they can from the room's nearest entrance, which may put
   them against the hull. An entrance is anywhere the walk area enters the room (a door, a stair's
@@ -461,6 +486,18 @@ From the owner's in-game review (2026-09-28):
     - **Tips point only forward or backward.** The fitter takes a tip piece only in a pose whose
       per-axis face profile matches one the III itself uses (`skin.allowed`). Mirroring that pose
       along x, y or z is allowed; turning the tooth onto another axis is not.
+  - **2:1 along the length** (the owner, 2026-09-29; not built yet):
+    1. A transition running front to back or back to front always uses the 2:1 angle blocks, as
+       the III does at its bow and stern, both for the ramp and for the pointed end.
+    2. It always uses both blocks of the 2:1 pair, the large and the small (Slope2Base with
+       Slope2Tip, Corner2Base with Corner2Tip). This doesn't override other rules, such as those
+       that cut the tip block off some placements: either the ship grows or reshapes to make room
+       for both blocks, or the pointed block is skipped.
+    - Found in the round-5 research: the III pairs its 2:1 pieces cleanly (55 pairs along the
+      length, 13 across, 3 lone at the nose beside the canopy). The variants have 17 to 38 lone
+      2:1 pieces each, and 10 to 16 pieces in poses the III never uses: sideways 2:1 bases on the
+      bay's edge chamfers, square inverted corners, and forward-facing 1:1 slopes at row ends.
+      These are the likely "random 1:1 angled armour at weird rotations" the owner saw.
   - **Tip flags** (`TIPS`, `--tips iii,bay_seams,row_ends` or `none`; default all on; recorded in
     the manifest):
     - `iii`: the III's toothy flange ends (the flange cap, deck cap and root facets). Off, a
@@ -475,6 +512,26 @@ From the owner's in-game review (2026-09-28):
   airtight gap where needed. No variant needs widening yet.
 
 `variant_check.py` checks all of these (categories zones, gravity, walk, conveyors, and shape: the bow tool pistons and nose, the straight flange walls, longer than wide; and skin: tips along the length only, both sides' armour mirror images in shape where both are armour, no hole in the hull's skin, full cubes on the top and bottom decks wherever the III's section has them).
+
+**Windows** (the owner, 2026-09-29; not built yet):
+- A window on the III belongs to the room beside it, so growth moves the window with its room.
+  Today the III's two roof windows keep the III's cells while the rooms under them change: in
+  IIIb to IIId the starboard one is over the captain's desk, in IIIe over a catwalk.
+- A window takes the angle of the skin armour it sits in: an angled window in angled armour, a
+  flat window flat against flat armour.
+- Windows are grouped into zones:
+  - civilian: the base game's glass windows (Window1x1, 1x2, 2x3, 3x3, Round), glass only;
+  - armoured, for engineering and military rooms: the Warfare HalfWindow set and the decorative
+    WindowWall, with as much steel plate as glass;
+  - large command bridges only: the Signal ExtendedWindow set (glass bays and domes);
+  - corridor windows, matching their corridor's style: CorridorWindow, CorridorWindowRoof and
+    CorridorDoubleWindow (Signal); PassageSciFiWindow (SciFi).
+- **The III series:**
+  - A bridge window (BridgeWindow1x1Slope, as the III uses) goes in the angled roof armour, one
+    per room, where a spot is free. Only the upper deck may have these windows, whatever its zone.
+  - A corridor next to space may use a window corridor if the view is unobstructed and it
+    doesn't conflict with pathing (where a T or corner is needed). None of today's walkable
+    corridors borders space.
 
 **Respawn export** (`--respawn`, `tools/respawn.py`): the build writes `bp.sbc` in white and gold as
 always, and with `--respawn` also writes a local mod `%APPDATA%\SpaceEngineers\Mods\OFSV III<v> (respawn)`
