@@ -6,6 +6,7 @@ const canvas = document.getElementById("view");
 const status = document.getElementById("status");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
+renderer.localClippingEnabled = true;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x15181c);
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 20000);
@@ -24,6 +25,148 @@ let design = new THREE.Group();
 scene.add(design);
 let gridHelper = null;
 const meshCache = new Map();          // key -> BufferGeometry
+
+// ---- cutaway: one plane per axis. The design is drawn twice: solid, with the cut side clipped away, and
+// faded, with only the cut side kept. A fragment is clipped on the negative side of any plane in a list;
+// with clipIntersection only where it is on the negative side of all of them (so the faded pass keeps
+// exactly what the solid pass removes).
+const AXES = ["x", "y", "z"];
+const AXIS_VEC = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+const cut = {};
+for (const a of AXES) {
+  cut[a] = { on: false, pos: 0, flip: false, solid: new THREE.Plane(), faded: new THREE.Plane(), helper: null };
+}
+const solidPlanes = [];               // shared by every solid material
+const fadedPlanes = [];               // shared by every faded material
+let fadeOpacity = 0.1;
+let followCamera = true;
+let showPlanes = true;
+const solidMats = [], fadedMats = [], fadedMeshes = [];
+let bounds = new THREE.Box3(new THREE.Vector3(-10, -10, -10), new THREE.Vector3(10, 10, 10));
+
+function orientPlanes() {
+  // the faded side is the side facing the camera (or the pinned side); the solid pass keeps the other side
+  for (const a of AXES) {
+    const c = cut[a];
+    let side = c.flip ? -1 : 1;
+    if (followCamera) side = camera.position[a] >= c.pos ? 1 : -1;
+    c.solid.set(AXIS_VEC[a].clone().multiplyScalar(-side), side * c.pos);    // keeps side*(p - pos) <= 0
+    c.faded.set(AXIS_VEC[a].clone().multiplyScalar(side), -side * c.pos);    // keeps side*(p - pos) >= 0
+  }
+}
+
+function applyCutaway() {
+  solidPlanes.length = 0;
+  fadedPlanes.length = 0;
+  for (const a of AXES) {
+    if (cut[a].on) { solidPlanes.push(cut[a].solid); fadedPlanes.push(cut[a].faded); }
+  }
+  const any = solidPlanes.length > 0;
+  for (const m of solidMats) m.needsUpdate = true;
+  for (const m of fadedMats) { m.opacity = fadeOpacity; m.needsUpdate = true; }
+  for (const im of fadedMeshes) im.visible = any && fadeOpacity > 0;
+  for (const a of AXES) {
+    const c = cut[a];
+    if (c.helper) { scene.remove(c.helper); c.helper = null; }
+    if (c.on && showPlanes) {
+      // the plane's outline: a rectangle spanning the design on the other two axes, with a faint fill
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(4 * 3), 3));
+      const line = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color: 0xd2a23a, transparent: true, opacity: 0.7 }));
+      const fillGeo = new THREE.BufferGeometry();
+      fillGeo.setAttribute("position", g.getAttribute("position"));
+      fillGeo.setIndex([0, 1, 2, 0, 2, 3]);
+      const fillMesh = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0xd2a23a, transparent: true,
+        opacity: 0.05, depthWrite: false, side: THREE.DoubleSide }));
+      c.helper = new THREE.Group();
+      c.helper.add(line, fillMesh);
+      c.helper.userData.geo = g;
+      scene.add(c.helper);
+      placeOutline(a);
+    }
+  }
+  orientPlanes();
+}
+
+function placeOutline(a) {
+  const c = cut[a];
+  if (!c.helper) return;
+  const [u, v] = AXES.filter(b => b !== a);
+  const pad = 0.04 * bounds.getSize(new THREE.Vector3()).length();
+  const lo = bounds.min, hi = bounds.max;
+  const corners = [[lo[u] - pad, lo[v] - pad], [hi[u] + pad, lo[v] - pad], [hi[u] + pad, hi[v] + pad], [lo[u] - pad, hi[v] + pad]];
+  const pos = c.helper.userData.geo.getAttribute("position");
+  corners.forEach(([cu, cv], i) => {
+    const p = { x: 0, y: 0, z: 0 };
+    p[a] = c.pos; p[u] = cu; p[v] = cv;
+    pos.setXYZ(i, p.x, p.y, p.z);
+  });
+  pos.needsUpdate = true;
+  c.helper.userData.geo.computeBoundingSphere();
+}
+
+function setupCutawayControls() {
+  for (const a of AXES) {
+    const box = document.getElementById("cut-" + a), pos = document.getElementById("pos-" + a);
+    const val = document.getElementById("val-" + a), flip = document.getElementById("flip-" + a);
+    box.addEventListener("change", () => { cut[a].on = box.checked; applyCutaway(); });
+    pos.addEventListener("input", () => {
+      cut[a].pos = parseFloat(pos.value);
+      val.textContent = cut[a].pos.toFixed(2);
+      orientPlanes();
+      placeOutline(a);
+    });
+    flip.addEventListener("click", () => {
+      cut[a].flip = !cut[a].flip;
+      flip.setAttribute("aria-pressed", cut[a].flip);
+      orientPlanes();
+    });
+  }
+  document.getElementById("cut-fade").addEventListener("input", e => {
+    fadeOpacity = parseFloat(e.target.value);
+    document.getElementById("val-fade").textContent = fadeOpacity.toFixed(2);
+    for (const m of fadedMats) m.opacity = fadeOpacity;                 // live: no rebuild needed
+    const any = solidPlanes.length > 0;
+    for (const im of fadedMeshes) im.visible = any && fadeOpacity > 0;
+  });
+  document.getElementById("cut-auto").addEventListener("change", e => {
+    followCamera = e.target.checked;
+    for (const a of AXES) document.getElementById("flip-" + a).disabled = followCamera;
+    orientPlanes();
+  });
+  document.getElementById("cut-show").addEventListener("change", e => { showPlanes = e.target.checked; applyCutaway(); });
+  for (const a of AXES) document.getElementById("flip-" + a).disabled = followCamera;
+}
+
+function rangeCutaway() {
+  // the sliders span the loaded design, each plane starting at its middle
+  bounds = new THREE.Box3().setFromObject(design);
+  if (bounds.isEmpty()) return;
+  for (const a of AXES) {
+    const pos = document.getElementById("pos-" + a);
+    pos.min = bounds.min[a].toFixed(2);
+    pos.max = bounds.max[a].toFixed(2);
+    cut[a].pos = (bounds.min[a] + bounds.max[a]) / 2;
+    pos.value = cut[a].pos;
+    document.getElementById("val-" + a).textContent = cut[a].pos.toFixed(2);
+  }
+  // a cutaway preset from the URL: &cut=x (at the middle) or &cut=x:1.5,z:-3 (metres)
+  const preset = new URLSearchParams(location.search).get("cut");
+  if (preset) {
+    for (const part of preset.split(",")) {
+      const [a, v] = part.split(":");
+      if (!AXES.includes(a)) continue;
+      cut[a].on = true;
+      document.getElementById("cut-" + a).checked = true;
+      if (v !== undefined && !isNaN(parseFloat(v))) {
+        cut[a].pos = parseFloat(v);
+        document.getElementById("pos-" + a).value = cut[a].pos;
+        document.getElementById("val-" + a).textContent = cut[a].pos.toFixed(2);
+      }
+    }
+  }
+  applyCutaway();
+}
 
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -63,9 +206,12 @@ async function fetchMeshes(keys) {
 
 function clearDesign() {
   scene.remove(design);
-  design.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
+  design.traverse(o => { if (o.isInstancedMesh) { o.material.dispose(); o.dispose(); } });
   design = new THREE.Group();
   scene.add(design);
+  solidMats.length = 0;
+  fadedMats.length = 0;
+  fadedMeshes.length = 0;
 }
 
 async function load(src) {
@@ -84,7 +230,8 @@ async function load(src) {
       geo = new THREE.BoxGeometry(v.size[0] * cell * 0.98, v.size[1] * cell * 0.98, v.size[2] * cell * 0.98);
     }
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: true,
-      side: THREE.DoubleSide, transparent: v.glass, opacity: v.glass ? 0.45 : 1 });
+      side: THREE.DoubleSide, transparent: v.glass, opacity: v.glass ? 0.45 : 1, clippingPlanes: solidPlanes });
+    solidMats.push(mat);
     const im = new THREE.InstancedMesh(geo, mat, v.m.length);
     v.m.forEach((m, i) => {
       m4.set(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], 0, 0, 0, 1);
@@ -95,12 +242,26 @@ async function load(src) {
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
     im.userData.key = key;
     design.add(im);
+    // the faded twin: the same instances, only the cut side, see-through and never hiding what's behind it
+    const fmat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: true,
+      side: THREE.DoubleSide, transparent: true, opacity: fadeOpacity, depthWrite: true,
+      clippingPlanes: fadedPlanes, clipIntersection: true });
+    fadedMats.push(fmat);
+    const fim = new THREE.InstancedMesh(geo, fmat, v.m.length);
+    fim.instanceMatrix = im.instanceMatrix;
+    fim.instanceColor = im.instanceColor;
+    fim.renderOrder = 1;
+    fim.visible = false;
+    fim.userData.faded = true;
+    design.add(fim);
+    fadedMeshes.push(fim);
     n += v.m.length;
   }
   document.getElementById("info").innerHTML =
     `<b>${s.name || "(unnamed)"}</b>${s.author ? " by " + s.author : ""}<br>${s.blocks} blocks, ${s.grids} grid${s.grids > 1 ? "s" : ""}, ${Object.keys(s.keys).length} block types`;
   status.textContent = `${n} blocks drawn. Drag to orbit, right-drag to pan, wheel to zoom.`;
   frame();
+  rangeCutaway();
 }
 
 async function sources() {
@@ -173,7 +334,12 @@ document.getElementById("grid").addEventListener("click", () => {
 });
 
 resize();
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+setupCutawayControls();
+renderer.setAnimationLoop(() => {
+  controls.update();
+  if (followCamera && solidPlanes.length) orientPlanes();      // the faded side keeps facing the viewer
+  renderer.render(scene, camera);
+});
 sources();
 knobs();
 const pre = new URLSearchParams(location.search).get("src");
