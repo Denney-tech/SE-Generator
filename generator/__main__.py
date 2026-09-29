@@ -1,0 +1,46 @@
+"""The generator's command line (every UI action has a headless command here).
+
+  python -m generator serve [--port 8765] [--open]      the web UI
+  python -m generator info <source>                      a blueprint's grids and blocks
+  python -m generator render <source> <out.png>          a headless render (the offline rasteriser)
+
+A source is a path to a bp.sbc or prefab, 'corpus:<workshop id>' or 'local:<blueprint folder>'.
+"""
+import argparse
+import json
+import os
+import sys
+
+from . import blueprint, paths
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="python -m generator")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("serve")
+    s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--open", action="store_true")
+    i = sub.add_parser("info")
+    i.add_argument("source")
+    r = sub.add_parser("render")
+    r.add_argument("source")
+    r.add_argument("out")
+    r.add_argument("--ppm", type=float, default=8)
+    a = ap.parse_args()
+    if a.cmd == "serve":
+        from . import server
+        server.serve(a.port, a.open)
+    elif a.cmd == "info":
+        m = blueprint.read(blueprint.find(a.source))
+        print("%s by %s: %d grids" % (m["name"], m["author"], len(m["grids"])))
+        for g in m["grids"]:
+            print("  %-30s %s grid, %s, %d blocks" % (g["name"][:30], "large" if g["size"] == 2.5 else "small",
+                                                    "static" if g["static"] else "dynamic", len(g["blocks"])))
+    elif a.cmd == "render":
+        from . import render
+        render.render(blueprint.find(a.source), a.out, a.ppm)
+        print("wrote", a.out)
+
+
+if __name__ == "__main__":
+    main()

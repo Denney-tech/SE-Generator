@@ -1,0 +1,59 @@
+{
+  "design": {"label": "Design", "knobs": [
+    {"id": "class", "label": "Class", "type": "choice", "source": "classes", "default": "ship"},
+    {"id": "sub_class", "label": "Sub-class", "type": "choice", "source": "sub_classes", "default": "utility"},
+    {"id": "grid", "label": "Grid size", "type": "choice", "choices": ["Large", "Small"], "default": "Large"},
+    {"id": "roles", "label": "Role mix", "type": "weights", "source": "roles", "default": {}},
+    {"id": "seed", "label": "Seed", "type": "int", "range": [0, 999999], "default": 1},
+    {"id": "fidelity", "label": "Fidelity to the source", "type": "range", "range": [0, 1], "step": 0.05, "default": 1,
+     "help": "1 keeps every anchor from a loaded blueprint (an exact reproduction); lower releases anchors stage by stage (skin, fittings, rooms, hull); 0 keeps only the style"}]},
+  "envelope": {"label": "Hull", "knobs": [
+    {"id": "section", "label": "Section", "type": "choice", "choices": ["box", "chamfered box", "octagon", "round", "from source"], "default": "chamfered box"},
+    {"id": "length", "label": "Length (cells)", "type": "int", "range": [3, 400], "default": 17},
+    {"id": "width", "label": "Width (cells)", "type": "int", "range": [3, 200], "default": 9},
+    {"id": "height", "label": "Height (cells)", "type": "int", "range": [2, 200], "default": 5},
+    {"id": "longer_than_wide", "label": "Keep longer than wide", "type": "bool", "default": true},
+    {"id": "growth_order", "label": "Growth order", "type": "choice", "choices": ["length, width, height", "width, length, height", "even"], "default": "length, width, height"},
+    {"id": "symmetry", "label": "Mirror symmetry", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.95}]},
+  "zoning": {"label": "Zones", "knobs": [
+    {"id": "open_plan", "label": "Open vs sectioned interior", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.2},
+    {"id": "hall_width", "label": "Hallway width (cells)", "type": "int", "range": [1, 5], "default": 1},
+    {"id": "dead_space", "label": "Dead space", "type": "choice", "choices": ["reach it", "fill by zone", "report"], "default": "reach it"}]},
+  "systems": {"label": "Systems", "knobs": [
+    {"id": "twr_main", "label": "Main thrust (g)", "type": "range", "range": [0, 5], "step": 0.05, "default": 1.0},
+    {"id": "twr_other", "label": "Other directions (g)", "type": "range", "range": [0, 3], "step": 0.05, "default": 0.35},
+    {"id": "inventory_multiplier", "label": "World inventory multiplier", "type": "int", "range": [1, 10], "default": 3},
+    {"id": "power_margin", "label": "Power margin", "type": "range", "range": [1, 3], "step": 0.05, "default": 1.25}]},
+  "placement": {"label": "Placement", "knobs": [
+    {"id": "clustering", "label": "Cluster vs spread", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.5},
+    {"id": "far_from_entrance", "label": "Furnishing far from entrances", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.8},
+    {"id": "clutter", "label": "Clutter density", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.2}]},
+  "networks": {"label": "Networks", "knobs": [
+    {"id": "conveyor_networks", "label": "Isolated conveyor networks", "type": "int", "range": [1, 8], "default": 1},
+    {"id": "auto_sort", "label": "Sorters auto-sort into dedicated cargo", "type": "bool", "default": false},
+    {"id": "one_way_doors", "label": "One-way doors (sensor locked)", "type": "int", "range": [0, 20], "default": 0},
+    {"id": "airlock", "label": "Airlock design", "type": "choice", "choices": ["manual", "sensor cycled", "timer cycled", "event controlled"], "default": "sensor cycled"}]},
+  "skin": {"label": "Armour", "knobs": [
+    {"id": "heavy_share", "label": "Heavy armour share", "type": "range", "range": [0, 1], "step": 0.05, "default": 0},
+    {"id": "shape_cube", "label": "Cubes", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.3},
+    {"id": "shape_slope", "label": "1:1 slopes and corners", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.2},
+    {"id": "shape_2to1", "label": "2:1 pieces", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.2},
+    {"id": "shape_tip", "label": "Tips", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.3},
+    {"id": "panels", "label": "Armour panels", "type": "range", "range": [0, 1], "step": 0.05, "default": 0},
+    {"id": "transitions_2to1_along", "label": "2:1 transitions along the length", "type": "bool", "default": true},
+    {"id": "tips", "label": "Tip points", "type": "choice", "choices": ["none", "source only", "bay seams", "row ends", "all"], "default": "all"}]},
+  "finish": {"label": "Finish", "knobs": [
+    {"id": "palette_primary", "label": "Primary colour", "type": "colour", "default": "#b59336"},
+    {"id": "palette_secondary", "label": "Secondary colour", "type": "colour", "default": "#d8d8d8"},
+    {"id": "palette_trim", "label": "Trim colour", "type": "colour", "default": "#727272"},
+    {"id": "palette_layers", "label": "Palette layers", "type": "layers", "levels": ["grid", "zone", "role", "block type", "purpose"], "default": []},
+    {"id": "respawn_mask", "label": "Primary is the respawn mask", "type": "bool", "default": true},
+    {"id": "windows", "label": "Windows", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.3},
+    {"id": "lights", "label": "Lights", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.5}]},
+  "modules": {"label": "Modules", "knobs": [
+    {"id": "modules", "label": "Modules", "type": "list", "default": []}]},
+  "stock": {"label": "Inventory", "knobs": [
+    {"id": "fill", "label": "Fill (share of volume)", "type": "range", "range": [0, 1], "step": 0.05, "default": 0.1},
+    {"id": "contents", "label": "Contents by role and zone", "type": "choice", "choices": ["by role", "by zone", "random"], "default": "by role"},
+    {"id": "stock_seed", "label": "Randomize", "type": "int", "range": [0, 999999], "default": 0}]}
+}
