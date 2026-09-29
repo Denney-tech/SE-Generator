@@ -719,7 +719,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "power storage",
 "grid": "Large",
 "inventory": false,
@@ -757,7 +757,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "power storage",
 "grid": "Large",
 "inventory": false,
@@ -903,7 +903,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "power storage",
 "grid": "Small",
 "inventory": false,
@@ -1843,7 +1843,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "cargo",
 "grid": "Large",
 "inventory": false,
@@ -1881,7 +1881,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "cargo",
 "grid": "Large",
 "inventory": false,
@@ -1919,7 +1919,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "cargo",
 "grid": "Large",
 "inventory": false,
@@ -2855,7 +2855,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "cockpits and seats",
 "grid": "Large",
 "inventory": false,
@@ -3360,7 +3360,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "cockpits and seats",
 "grid": "Large",
 "inventory": false,
@@ -3846,7 +3846,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "cockpits and seats",
 "grid": "Small",
 "inventory": false,
@@ -3995,7 +3995,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "cockpits and seats",
 "grid": "Small",
 "inventory": false,
@@ -6611,7 +6611,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6640,7 +6640,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6669,7 +6669,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6698,7 +6698,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6727,7 +6727,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6756,7 +6756,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6785,7 +6785,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6814,7 +6814,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6843,7 +6843,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6872,7 +6872,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6901,7 +6901,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6930,7 +6930,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -6959,7 +6959,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -10646,7 +10646,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -10677,7 +10677,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -10706,7 +10706,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -10737,7 +10737,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -10768,7 +10768,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -10799,7 +10799,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -10830,7 +10830,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -11708,7 +11708,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -11743,7 +11743,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -11778,7 +11778,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -11813,7 +11813,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -11848,7 +11848,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -11883,7 +11883,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -11918,7 +11918,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -11953,7 +11953,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -11988,7 +11988,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12023,7 +12023,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12058,7 +12058,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12093,7 +12093,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12128,7 +12128,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12163,7 +12163,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12198,7 +12198,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12233,7 +12233,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12268,7 +12268,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12303,7 +12303,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12338,7 +12338,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12373,7 +12373,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -12408,7 +12408,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "furniture",
 "grid": "Large",
 "inventory": false,
@@ -13290,7 +13290,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -13321,7 +13321,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -13840,7 +13840,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -13870,7 +13870,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -13899,7 +13899,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -13928,7 +13928,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -13958,7 +13958,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -13988,7 +13988,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -14018,7 +14018,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -14047,7 +14047,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -14076,7 +14076,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -14105,7 +14105,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -14789,7 +14789,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -14819,7 +14819,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -14849,7 +14849,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -14880,7 +14880,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "railings and trim",
 "grid": "Large",
 "inventory": false,
@@ -16417,7 +16417,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16446,7 +16446,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16475,7 +16475,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16504,7 +16504,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16533,7 +16533,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16561,7 +16561,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16589,7 +16589,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16617,7 +16617,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16761,7 +16761,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16790,7 +16790,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16819,7 +16819,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16848,7 +16848,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16877,7 +16877,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -16906,7 +16906,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "stairs and ramps",
 "grid": "Large",
 "inventory": false,
@@ -28963,7 +28963,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "doors",
 "grid": "Large",
 "inventory": false,
@@ -28991,7 +28991,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "doors",
 "grid": "Large",
 "inventory": false,
@@ -29427,7 +29427,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "doors",
 "grid": "Small",
 "inventory": false,
@@ -32433,7 +32433,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "interior lights and inset decor",
 "grid": "Large",
 "inventory": false,
@@ -32480,7 +32480,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "interior lights and inset decor",
 "grid": "Large",
 "inventory": false,
@@ -32908,7 +32908,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "interior lights and inset decor",
 "grid": "Small",
 "inventory": false,
@@ -32955,7 +32955,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "interior lights and inset decor",
 "grid": "Small",
 "inventory": false,
@@ -33767,7 +33767,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "lab screens and billboards",
 "grid": "Large",
 "inventory": false,
@@ -33804,7 +33804,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Economy2)",
 "family": "lab screens and billboards",
 "grid": "Large",
 "inventory": false,
@@ -38439,7 +38439,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "gas",
 "grid": "Large",
 "inventory": true,
@@ -38671,7 +38671,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "gas",
 "grid": "Small",
 "inventory": true,
@@ -40803,7 +40803,7 @@
 "dlcs": [
 "Economy2"
 ],
-"excluded": "station",
+"excluded": "DLC not owned (Economy2)",
 "family": "uncatalogued",
 "grid": "Large",
 "inventory": false,
@@ -43115,7 +43115,7 @@
 "dlcs": [
 "Prosperity"
 ],
-"excluded": null,
+"excluded": "DLC not owned (Prosperity)",
 "family": "control and access panels",
 "grid": "Large",
 "inventory": false,

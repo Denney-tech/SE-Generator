@@ -226,8 +226,9 @@ From the owner's in-game review (2026-09-28):
   exterior, structure): a block may go where its themes meet a zone's; a ship-wide style sits on
   top (the III house style: prefer the III's variant families). A block's zones are the III's own
   table (from the III's placements) together with its themes'. Excluded from the III series (the
-  owner): ground-vehicle parts, station/economy/debug blocks, Prototech; a block the catalogue
-  excludes or does not know fails the zones check.
+  owner): ground-vehicle parts, station/economy/debug blocks, Prototech. Excluded everywhere: blocks
+  of DLCs the owner does not own (Prosperity, Economy2; `UNOWNED_DLC` in `catalogue.py`). A block
+  the catalogue excludes or does not know fails the zones check.
   - In the III series, production shares engineering (the keel and lower decks amidships).
   - Batteries go in engineering, or on the crew-deck outer wall behind armour.
   - Reactors, H2 engines, tanks and gravity generators only go in engineering.
