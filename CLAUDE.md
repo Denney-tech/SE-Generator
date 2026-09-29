@@ -251,6 +251,10 @@ From the owner's in-game review (2026-09-28):
   - In the III series, production shares engineering (the keel and lower decks amidships).
   - Batteries go in engineering, or on the crew-deck outer wall behind armour.
   - Reactors, H2 engines, tanks and gravity generators only go in engineering.
+  - The Warfare reactors are decorative and need not be reached (the owner, 2026-09-28).
+  - H2 engines lie lengthwise or sideways, never upright. Where an engine is exposed to a walk
+    area its panel (its Front) must be reachable; one hidden in the hull needs no access.
+    Guardrails beside an exposed engine are welcome where there is space (not built yet).
   - A secondary engineering deck (joined by Jefferies tubes) is opened only when a gravity rule
     needs one; no variant does yet.
 - **Gravity:** the field reaches from the bridge to the end of the stern gangway, whose catwalks
@@ -286,7 +290,9 @@ From the owner's in-game review (2026-09-28):
     catwalk is laid in a walkway cell that lacks a floor.
   - A block used in person (now including the programmable block, the narrow stowage and the bar
     counter) is usable when a reached footprint touches its use side: its own free space, or the
-    strip in front of an access face (the side its mount points leave open, or its USE_FACES).
+    strip in front of an access face. Access faces are the owner's findings (`USE_FACES`) first,
+    then the faces the model's interaction detectors sit on (`reference/block_orientation.json`),
+    else the sides its mount points leave open.
   - The bay's engineering deck has a walkway along the keel, down half stairs from the crew
     walkway; the bay's keel walkway keeps up to two corner freight crates where the walk check
     shows them off the path.
@@ -329,9 +335,27 @@ From the owner's in-game review (2026-09-28):
   free-space room with a seeded theme (stores, lounge, workshop; below the crew deck always an
   engineering annex), furnished from the theme's palette and listed in the manifest; a single cell
   is corridor storage opening onto the walk area. A cell beside a block that lets air out (a
-  thruster's nozzle, the flange passage walls, which seal only their back and top) is airtight
-  inset storage instead (airtightness first). A pocket nothing reaches is printed as `PROBLEM DEAD
-  SPACE unreached` for the owner.
+  thruster's nozzle) is airtight inset storage instead (airtightness first). Beside a flange
+  passage wall (it seals only its back and top, and it shapes the ship's profile, so it stays) a
+  light armour panel closes the wall's open face and the cell stays open. A pocket nothing reaches
+  is printed as `PROBLEM DEAD SPACE unreached` for the owner.
+  - The owner's pocket decisions (2026-09-28, `notes/open-issues-2026-09-28.md`):
+    - A pocket below a deck is reached by half stairs from the deck above, first. The landing and
+      the cell over the stair may be a room's wall armour in added hull whose landing borders a
+      walk cell (that armour is taken out; a landing over machinery gets a catwalk). This is the
+      starboard lower deck and the IIIc lower port deck.
+    - Only when the stairs fail, a pocket may be entered through the keel spine. Armour under a
+      walk cell is never removed: a corridor crosses it instead, its roof keeping the walkway's
+      floor (the IIIb keel pit came from the old rule taking that armour). A crossing runs
+      straight from the pocket through the armour to the walk cell, and never through the skin;
+      a stair landing never takes skin armour or an enclosed room's wall either.
+    - Stairs are kept only if they make no new walk or access problem (an H2 engine a new walkway
+      exposes must have its panel reachable).
+    - A single cell nothing reaches, where the III keeps batteries (engineering, or the crew deck
+      behind armour), takes a battery; it needs no walking access. This covers the crew-deck
+      cells behind the farm plot and the port engineering-deck cell above the annex. Growth sizes
+      the reactors and solar panels for these batteries too (the build sizes again when the pass
+      adds more than it counted).
 - **Conveyors** (`tools/conveyors.py`, `tools/routing.py`):
   - Routes stay inside the hull (the owner, round 2): a hull cell costs no more than a hidden one
     (an armoured conveyor may be part of the hull, the armour shaped around it), open space is a
@@ -352,6 +376,15 @@ From the owner's in-game review (2026-09-28):
     until every room holds; each such seal is listed in the build output for the owner.
   - A cell a layout move leaves empty in the III's own hull is dead space: never armoured, reported
     as `PROBLEM DEAD SPACE` until the owner assigns it.
+  - **Hull profile continuity** (the owner's broader rule, not built yet; it takes in round 2's
+    armour transitions): wherever a rule changes the hull (a bay, a valley, a thruster row, a
+    widened flank), the armour around it is refitted to one continuous surface with transition
+    pieces, never per-cell patches.
+- **Widening** (the owner, 2026-09-28): a variant widens only when its rooms or dead-space rules
+  run out of space. The whole flange moves out and the ship mirrors the change: the side
+  thrusters, docking pistons and connectors, and the blocks shaping the profile move the same
+  distance. The Passage2Wall stays (it shapes the fore and aft profile); armour plates close its
+  airtight gap where needed. No variant needs widening yet.
 
 `variant_check.py` checks all of these (categories zones, gravity, walk, conveyors).
 
