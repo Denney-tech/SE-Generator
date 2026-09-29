@@ -1,0 +1,265 @@
+# Plan: the SE generator (one engine, knobs, reverse-engineering, live 3D UI) — approved 2026-09-29
+
+## Context
+You want one generator for six aims:
+1. random ships that look good, from any seed;
+2. reproduce hand-built quality from the same rules by turning knobs;
+3. reverse-engineer a sample blueprint into those knobs automatically;
+4. variations of a loaded blueprint;
+5. same-style fleets of the same or other classes;
+6. a live, rotatable 3D UI with knobs for everything.
+
+It must cover stations, ships, ground bases and rovers, large and small grid, with sub-grids as
+modules.
+
+**What went wrong so far:**
+- The IV–VI branch coded the III's look as rules and never looked right.
+- The III branch reproduced the III, but each variant added rules rather than turning knobs.
+- Splicing the two would splice two sets of special cases.
+
+**The research** (branch `se-generator`, worktree `~/Projects/SE-Generator`, commit c5957b6; see
+`research/README.md`):
+- **`rules-classification.md`:** every rule from both branches sorted into universal (engine),
+  class, style knob and III-specific (data). The branches disagree mostly at the style level,
+  which is where knobs belong.
+- **`corpus-survey.md`:** your 49 subscribed Workshop blueprints (32 ships, 4 stations or bases,
+  13 rovers; 47 to 34,271 blocks; most with sub-grids).
+  - Armour is 80 % of all blocks, so the look is mostly armour shaping.
+  - Hand-built designs are 0.85–0.98 mirror-symmetric.
+  - They use 2–6 dominant colours.
+  - Tips and 2:1 pieces are 10–50 % of the armour.
+  - 1011 of the 1503 blocks are used.
+  - The III is in the corpus.
+- **`reuse.md`:**
+  - Our tools carry over: the blueprint model, mesh renderer, walk model, catalogue,
+    orientation, armour fitter, routing, growth, checks and respawn export.
+  - OfflineBaker: game-engine blueprint check, mesh and definition dumps, voxel bakes.
+  - Game data: BlockVariantGroups (143) and BlockTags (75) give style sets and functional
+    families for free.
+  - GoodAI's generator contributes ideas (tiles as modules, MAP-Elites diversity, learned
+    "human-likeness" scoring), not a base: its UI draws voxel cubes.
+  - The Paint Jobs plugin gives palette ideas.
+
+## The core idea: one engine, three kinds of data, and a fidelity knob
+- **Engine (universal rules only):** the pipeline stages below, each one pure. A design spec in
+  gives a build out. No ship names in engine code.
+- **Data:**
+  - **Class definitions:** ship, station, ground base, rover, each at small, medium, large or
+    capital scale, on large or small grid. Each holds the class rules (thrust targets, crew and
+    life support, gravity, wheels or landing gear, airlocks, hangars).
+  - **Style profiles:** every knob with a value or range. Examples: palette roles, armour shape
+    mix, heavy share, hull section, transition style, tip flags, window zones, clutter density,
+    symmetry, growth order.
+  - **Module definitions:** sub-grids and block clusters with an attach interface. Examples:
+    turret, drill rig, dish, pod, wheel set, hangar, landing pad, tower.
+  - **Roles and sub-classes** (below).
+- **A design** is a class, a role mix, a sub-class, a profile, a plan (hull volume, zones and room
+  graph, module mounts), anchors and a seed.
+
+## Roles and sub-classes (class definitions)
+- **Roles define a grid's purpose.** A design can have several, each with a weight: its role
+  mix. Each role carries:
+  - **Required and optional systems and modules:** weapons, tools, cargo, hangars, antennas and
+    so on.
+  - **Zones it adds:** armory, refinery, workshop, cargo hold, hangar, lab, comms, medbay.
+  - **Class-rule adjustments:** armour weight and heavy share, redundancy, thrust margins,
+    power budget.
+  - **Its tell-tale blocks:** the reverse-engineering step uses them to infer the role mix from a
+    blueprint.
+- **Roles (starting set, extensible as data):**
+
+  | Role | Carries | Sub-classes (by scale and emphasis) |
+  |---|---|---|
+  | Military | Heavy armour, turrets and fixed weapons, defensive systems (decoys, shields where available), redundancy | Fighter, bomber, gunboat, corvette, frigate, destroyer, cruiser, battlecruiser, carrier, dreadnought |
+  | Escort / defence | Point defence and interceptor weapons; speed over armour | Escort frigate, picket, interceptor |
+  | Mining | Drills, ore detector, cargo, sorters; often a refinery | Mining drone, prospector, miner, mining barge, mining ship (large) |
+  | Construction | Welders, projector, component cargo | Welder drone, builder, construction ship, mobile shipyard |
+  | Salvage | Grinders, cargo, tractor or connector rigs | Salvage drone, salvager, salvage barge |
+  | Refinement | Refineries, upgrade modules, ore and ingot cargo, power | Refinery barge, refinery station |
+  | Production | Assemblers, component cargo, power | Factory ship, fabrication station |
+  | Trade / economy | Large cargo, connectors, docking; store and contract blocks where allowed | Courier, freighter, bulk hauler, trade hub |
+  | Transport / passenger | Seats, cryo, beds, airlocks, life support | Shuttle, transport, liner |
+  | Relay / communications | Antennas, laser antennas, beacons, broadcast controllers | Relay drone, comms relay, relay station |
+  | Survey / science | Ore detectors, sensors, cameras, lab blocks, long range | Scout, survey vessel, science vessel, observatory |
+  | Exploration | Range: hydrogen, jump drive, life support and farms, tools | Explorer, long-range explorer |
+  | Logistics / tanker | Gas and fuel storage, O2/H2 generators, connectors | Tanker, fuel depot |
+  | Medical / rescue | Medical rooms, refill stations, cryo, survival kits | Rescue craft, hospital ship |
+  | Command | Bridge, command seats, comms, sensors, AI and turret controllers | Flagship, command station |
+  | Hangar / carrier | Hangar bays, landing pads, connectors, and the modules they carry | Pad ship, light carrier, fleet carrier |
+  | Habitat | Quarters, galley, farms, lounge, gravity | Outpost, habitat station, colony base |
+
+- **Utility:** a mixed role mix, for example the OFSV III: one each of drill, welder and grinder
+  (mining, construction, salvage), refineries and assemblers (refinement, production), cargo,
+  and mostly defensive turrets (escort). The III's mix is inferred in phase 1 and checked
+  against this reading.
+- **Sub-classes** are named points in scale (block count, dimensions, crew) × role emphasis,
+  defined per class. A station or ground base takes the same roles with static sub-classes
+  (outpost, refinery station, shipyard, trade hub). A rover takes land sub-classes (scout rover,
+  mining rover, hauler, mobile base).
+- **Where they're used:**
+  - Reverse engineering infers the role mix and nearest sub-class from the tell-tale blocks and
+    scale.
+  - The random sampler picks a class, sub-class and role mix first, then the profile.
+  - A fleet (aim 5) is a set of role mixes and sub-classes sharing one style profile, for example
+    a miner, a freighter and an escort in the III's style.
+  - The UI shows role sliders and a sub-class picker.
+- **Fidelity knob:** anchors are exact placements taken from a reverse-engineered blueprint. At
+  fidelity 1 every anchor is kept, which is an exact reproduction (aims 2 and 3). Lowering it
+  releases anchors, stage by stage (skin first, then fittings, then rooms, then the hull), so the
+  engine regenerates those parts from the profile: variations (aim 4). At 0 only the profile
+  remains, which gives a same-style ship (aim 5). A random ship (aim 1) samples the profile too,
+  from ranges learned from the corpus. So aims 1 to 5 are one engine with different amounts of
+  data.
+- **This answers "how do the branches splice?":** they don't. The OFSV ships are treated like any
+  other blueprint: reverse-engineered into a design like the rest of the corpus. The branches stay
+  as references and supersede nothing. Rules only enter the engine if `rules-classification.md`
+  calls them universal or class rules.
+- **Extensible, modded blocks included:** every block the generator knows is data (a catalogue
+  entry: family, themes, zones, roles, placement role, orientation and working faces, ports,
+  airtight faces, mesh, palette categories, tell-tale roles). A user can add modded blocks:
+  - automatically: an OfflineBaker dump with the mod loaded (definitions, dummies, meshes);
+  - or by hand: an entry file per mod.
+  Added blocks get every feature the vanilla ones have. The generator doesn't have to classify
+  modded blocks by itself; it suggests families and themes from the dump, and the user confirms.
+
+## Pipeline (each stage has its own knobs and can be released from anchors)
+1. **Envelope:** the hull volume as a voxel field. From primitives (a section profile swept
+   along the length, with chamfers, octagon or round, flanges and pods), from growth (lengthen,
+   then widen, keeping it longer than wide), or from a blueprint's shell.
+2. **Zoning:** rooms and the pathing network (hallway, walkways, corridors, stairs, ladders,
+   doors, airlocks) as a graph placed in the volume; machinery zones; the dead-space policy.
+   - The zones reach well beyond the III's. Every role brings its own: armory, magazine, hangar
+     bay, landing pad, cargo hold, refinery and fabrication halls, lab, observatory, comms room,
+     brig, medbay, hydroponics, lounge, mess, gym, shipyard bay, docking ring, and more.
+   - The corpus refines them: zones found by block co-occurrence in the 49 blueprints.
+3. **Systems:** sizing by class and role (`growth.py` generalized): thrust, power, gas, life
+   support, crew, gravity.
+4. **Placement:** functional blocks into zones.
+   - The rules are learned from the sample blueprints, not carried over from the III code. From
+     the corpus: which blocks stand together, against which walls, facing which way, how far
+     from entrances and walkways, clustered or spread, and at what density.
+   - Each learned rule becomes a knob with the corpus's range. A reverse-engineered blueprint
+     sets its values.
+   - **The one hard rule:** an entrance (any block's working face, a door, a stair, a ladder)
+     never obstructs character pathing. The walk model (`walkmodel.py`) checks it.
+5. **Networks:**
+   - **Conveyors** (`routing.py`, `conveyors.py`) with sorters:
+     - A sorter is a one-way filter, like a diode. It can isolate parts of the network, or
+       auto-sort into dedicated cargo (ore into a refinery's ore container, ingots out).
+     - Isolated networks are knobs: how many, what each carries, where the sorters stand, and
+       sorter filter lists by role.
+   - **Pathing:**
+     - The walk model checks every part is reachable.
+     - One-way doors are knobs: a sensor locks a door (powers it off) while a character is on the
+       blocked side.
+     - Airlocks isolate the pathing one way or the other depending on their cycle. Both manual and
+       automated designs are available (sensors, timers, event controllers, buttons; the III's
+       and IV's are two examples), and each design is a module with its own automation.
+   - **Air:** rooms sealed by gas flood (`sebp.leaks`).
+6. **Skin:** the armour fitter (`armorfit.py`), with the transition and tip rules and "III poses
+   only" generalized to "profile poses only" (poses learned from the style source).
+7. **Finish:** windows by zone, lights, clutter, and paint by palette roles, which work in
+   layers from broad to granular:
+   - **Grid:** the base palette, e.g. white, gold and grey. Its primary colour (gold) is the one
+     the `--respawn` export turns into the randomize mask.
+   - **Zone:** e.g. engineering greys, habitat colours, hazard striping in hangars.
+   - **Role:** e.g. a military dark scheme, or a mining high-visibility yellow.
+   - **Granular:** by block type or purpose. For example:
+     - hydrogen tanks, and barrels holding H2 bottles, in red;
+     - conveyors by style (base, armoured, tube) or purpose (red from an H2 tank to its nearest
+       branch);
+     - power producers in green, or one colour per kind.
+   - The palette is a knob tree, and more specific layers override broader ones.
+8. **Modules:** sub-grids on joints (rotor, hinge, piston, suspension, connector), mixed grid
+   sizes only through rotors and hinges. Airlocks, turrets, rigs, dishes, pods and hangars are
+   modules.
+9. **Stock:** fill the grid's inventories with content right for its class, role, zone and
+   purpose. Knobs control how much (share of volume), what (items per role and zone: ore, ingots,
+   components, ammo, tools, bottles, food, uranium, ice), and where (which containers, by zone and
+   by sorter-fed purpose), with randomize options. The III's `loadouts.py` and `stock()` are the
+   starting point.
+10. **Validate and export:** every universal check plus the class checks, OfflineBaker
+    `check-bp`, blueprint export, and the `--respawn` export.
+
+The stages cache their outputs, so a knob change reruns only the stages downstream of it. That's
+what makes the UI live.
+
+## Reverse engineering (aim 3), tested on the corpus
+- **Frame:** detect the forward axis (cockpit, main thrust, the long axis) and the mirror plane.
+- **Shell:** the armour shell as the hull volume, and its section profile.
+- **Interior:** rooms by gas flood, the pathing network by the walk model, zones by block themes.
+- **Modules:** sub-grids and their joints.
+- **Roles:** the role mix and the nearest sub-class, from tell-tale blocks, counts and scale.
+- **Style:** palette layers (grid, zone, role, granular by block type and purpose), the armour
+  shape and pose mix, heavy share, clutter density; placement statistics for the learned
+  placement rules.
+- **Networks:** conveyor isolation (sorters and their filters), one-way doors and airlocks, and
+  their automation (sensors, timers, event controllers).
+- **Stock:** what the inventories hold, by zone and container.
+- **Out:** a design with its profile, plan and anchors. The reproduction score reuses
+  `verify.py`: block match, then functions, networks and air.
+- **The first bar:** the III, reproduced at fidelity 1 by the generic engine plus its data, at
+  the 100 % our IIIa has today.
+
+## Phases (each ends with the UI showing what it built)
+0. **Foundation:**
+   - A `generator/` package: the III branch's general tools move in as library modules (the
+     blueprint model, renderer, walk model, orientation, armour fitter, routing, growth, loadouts,
+     checks, respawn export). The OFSV builders stay behind as references.
+   - The design spec and knob schema; the class, role, sub-class, profile and module formats.
+   - The catalogue rebuilt as extensible data on the game's variant groups and tags, with the
+     entry format for modded blocks.
+   - The UI skeleton: Flask API, a static page with a vendored three.js and the meshes packed to
+     binary, drawn instanced. It loads any `bp.sbc` or build live, rotatable, with a knob panel
+     generated from the schema. Every action also runs headless from the CLI.
+1. **Analysis:**
+   - The reverse-engineering stages over the whole corpus, with a report per blueprint.
+   - Validated first on the III against the zones and rooms we already know.
+   - Learned from the corpus: ranges per knob, pose sets per style, zone and theme definitions
+     from block co-occurrence, placement statistics (the new placement rules), network isolation
+     patterns (sorters, one-way doors, airlock automation), palette layers, and stock by role and
+     zone.
+2. **Reproduction:**
+   - The III rebuilt from its extracted design at fidelity 1 (the target is 100 %).
+   - Then several corpus designs: one small-grid ship, one rover, one station.
+   - A fidelity sweep, with renders.
+3. **Variation:**
+   - Edits on a loaded design (zones, rooms, modules, stretch, knobs).
+   - A new variant of the III generated from the main parameters the III branch added: a midship
+     bay, food production, oxygen farms, the fore bay, and an office or suite. It must pass the
+     new generator's checks and your visual inspection. Old blueprints and old checks aren't
+     reused.
+4. **Random and fleets:**
+   - A random design sampler: class, sub-class and role mix first, then the profile from
+     corpus-learned ranges.
+   - Fleets as sets of role mixes and sub-classes sharing one profile.
+   - Style transfer across classes.
+   - A diversity search (MAP-Elites style, from GoodAI) plus a hand-built-likeness score learned
+     from the corpus.
+5. **Modules:** a module library extracted from the corpus, and generated from class
+   definitions. Attach and detach in the UI.
+6. **Classes:** stations (static), ground bases (gravity; voxel contact through OfflineBaker's
+   bake), rovers (wheels, suspension), small grid throughout.
+
+## Decisions
+- **UI:** a local web page (Flask plus three.js) opened in your browser, not a desktop app.
+  There's nothing to install, and it fits the headless tests. The UI grows with every phase and
+  is used while testing; every action also has a headless command.
+- **The OFSV branches** stay as references and supersede nothing. The generator treats the OFSV
+  ships like any other blueprint.
+- **Modded blocks:** the generator is extensible (above). The 52 modded kinds in the corpus (in 4
+  blueprints) are flagged in the analysis until someone adds their entries.
+
+## Verification
+- **Phase 0:** the UI renders the III, a small-grid ship, a rover and a station from the corpus.
+  The CLI renders the same headless (`bpview`).
+- **Phase 1:** analysis reports for all 49 blueprints. The III's report matches our known zones,
+  rooms, modules and palette.
+- **Phase 2:** the III reproduced at 100 % (`verify.py`), with check-bp clean. Corpus
+  reproductions scored and rendered side by side with their originals.
+- **Phase 3:** the new III variant passes every universal and class check, plus your visual
+  inspection in the UI and your in-game test.
+- **Phase 4:** random designs pass every universal and class check across seeds. The fleets are
+  for your review in the UI, and your in-game test.
+- **In-game tests** only in phases 3 and 4. Before that, the checks and the UI's live renders
+  (and headless renders) are the review. I never touch saves or worlds.
