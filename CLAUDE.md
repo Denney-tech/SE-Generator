@@ -37,8 +37,8 @@ may use them; that is the other branch's rule.
 (and large on small) as a sub-grid, joined by a rotor or hinge whose head is the opposite grid
 size. The game supports this by design. It suits custom turrets, with or without guns: for
 example several small-grid LCDs and a seat as a console sub-grid. Pistons must never be used to
-mix grid sizes (that would be cheating). The block catalogue lists large-grid blocks only; a rule
-that wants small-grid blocks places them on such a sub-grid.
+mix grid sizes (that would be cheating). The block catalogue lists both grid sizes; a rule that
+wants small-grid blocks places them on such a sub-grid (`mount_on_large` in the catalogue).
 
 A rule changed for the IIIb is changed for the IIIa too: the variants differ only in the `VARIANTS`
 parameters (`bay`, `food`) and the food rules the `food` flag switches on. The IIIa must still
@@ -217,7 +217,7 @@ reference file is still never read), so the IIIa adds nothing:
 From the owner's in-game review (2026-09-28):
 
 - **Zones and themes** (`tools/zones.py`, `tools/catalogue.py`, `reference/block_catalogue.json`,
-  `notes/block-catalogue.md`): every large-grid block of the game (934) is catalogued with its
+  `notes/block-catalogue.md`): every block of the game (1503: 934 large grid, 569 small grid) is catalogued with its
   family, themes and zones. 27 zones: the III's 11 (bridge, crew deck, engineering, stores,
   airlock, tail, bow, flange, skin, exterior, interior; measured at the III's stations, so the bays
   carry them) and 16 room zones (quarters, office, galley, farm, medbay, lounge, workshop, armory,
@@ -229,6 +229,25 @@ From the owner's in-game review (2026-09-28):
   owner): ground-vehicle parts, station/economy/debug blocks, Prototech. Excluded everywhere: blocks
   of DLCs the owner does not own (Prosperity, Economy2; `UNOWNED_DLC` in `catalogue.py`). A block
   the catalogue excludes or does not know fails the zones check.
+- **Placement roles** (the owner, 2026-09-28; `roles` per block in `reference/block_catalogue.json`,
+  tables in `notes/block-catalogue.md`):
+  - **Inset blocks** (inset kitchen, bookshelf, bed, button panel, lights, walls, connectors ...)
+    do not fill their cell and are treated as wall. One takes a wall cell, substituting for or set
+    into the wall a rule draws, or stands in a room cell where it blocks no path. Its 1-2 room faces
+    face the room it serves (the III's inset kitchen); its 1-2 back faces are wall to the
+    neighbouring room or wall. Inset lights and sensors may be ceiling. An inset block may be floor
+    only with its face used as wall or ceiling, never facing up. Room faces come from the model's
+    detectors, else the open mount faces; blocks with neither are marked "assumed Front" until the
+    owner confirms them in game.
+  - **Interior walls** belong in interior spaces. Their top and bottom also serve as floor and
+    ceiling. Decorative interior walls have transition pieces that must align with each other.
+  - **Aligned sets**: decorative blocks with several versions that must line up (same-grid sets of
+    two or more, grouped by name). Most align face to face (walls, windows, floors, panels); some
+    align end to end like conveyors but carry no network (pipes, air ducts, conduits, catwalks,
+    railings, corridors, beams).
+  - **Control blocks**: cockpits are exterior pieces a pilot enters from outside; some also have a
+    rear entrance reached from inside (a cockpit detector on the Back). The other control blocks
+    (the bridge helm, seats, desks, consoles, couches) are entered only from the interior.
   - In the III series, production shares engineering (the keel and lower decks amidships).
   - Batteries go in engineering, or on the crew-deck outer wall behind armour.
   - Reactors, H2 engines, tanks and gravity generators only go in engineering.
