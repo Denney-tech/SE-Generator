@@ -112,23 +112,40 @@ function setupCutawayControls() {
     box.addEventListener("change", () => { cut[a].on = box.checked; applyCutaway(); });
     pos.addEventListener("input", () => {
       cut[a].pos = parseFloat(pos.value);
-      val.textContent = cut[a].pos.toFixed(2);
+      val.value = cut[a].pos.toFixed(2);
       orientPlanes();
       placeOutline(a);
     });
+    // the typed value: any position (the slider shows it within the design's span)
+    val.addEventListener("input", () => {
+      const v = parseFloat(val.value);
+      if (isNaN(v)) return;
+      cut[a].pos = v;
+      pos.value = v;
+      orientPlanes();
+      placeOutline(a);
+    });
+    val.addEventListener("change", () => { val.value = cut[a].pos.toFixed(2); });
+    val.addEventListener("keydown", e => { if (e.key === "Enter" && !cut[a].on) { box.checked = true; cut[a].on = true; applyCutaway(); } });
     flip.addEventListener("click", () => {
       cut[a].flip = !cut[a].flip;
       flip.setAttribute("aria-pressed", cut[a].flip);
       orientPlanes();
     });
   }
-  document.getElementById("cut-fade").addEventListener("input", e => {
-    fadeOpacity = parseFloat(e.target.value);
-    document.getElementById("val-fade").textContent = fadeOpacity.toFixed(2);
+  const fadeSlider = document.getElementById("cut-fade"), fadeField = document.getElementById("val-fade");
+  const setFade = (v, from) => {
+    if (isNaN(v)) return;
+    fadeOpacity = Math.min(1, Math.max(0, v));
+    if (from !== fadeSlider) fadeSlider.value = fadeOpacity;
+    if (from !== fadeField) fadeField.value = fadeOpacity.toFixed(2);
     for (const m of fadedMats) m.opacity = fadeOpacity;                 // live: no rebuild needed
     const any = solidPlanes.length > 0;
     for (const im of fadedMeshes) im.visible = any && fadeOpacity > 0;
-  });
+  };
+  fadeSlider.addEventListener("input", () => setFade(parseFloat(fadeSlider.value), fadeSlider));
+  fadeField.addEventListener("input", () => setFade(parseFloat(fadeField.value), fadeField));
+  fadeField.addEventListener("change", () => { fadeField.value = fadeOpacity.toFixed(2); });
   document.getElementById("cut-auto").addEventListener("change", e => {
     followCamera = e.target.checked;
     for (const a of AXES) document.getElementById("flip-" + a).disabled = followCamera;
@@ -148,7 +165,7 @@ function rangeCutaway() {
     pos.max = bounds.max[a].toFixed(2);
     cut[a].pos = (bounds.min[a] + bounds.max[a]) / 2;
     pos.value = cut[a].pos;
-    document.getElementById("val-" + a).textContent = cut[a].pos.toFixed(2);
+    document.getElementById("val-" + a).value = cut[a].pos.toFixed(2);
   }
   // a cutaway preset from the URL: &cut=x (at the middle) or &cut=x:1.5,z:-3 (metres)
   const preset = new URLSearchParams(location.search).get("cut");
@@ -161,7 +178,7 @@ function rangeCutaway() {
       if (v !== undefined && !isNaN(parseFloat(v))) {
         cut[a].pos = parseFloat(v);
         document.getElementById("pos-" + a).value = cut[a].pos;
-        document.getElementById("val-" + a).textContent = cut[a].pos.toFixed(2);
+        document.getElementById("val-" + a).value = cut[a].pos.toFixed(2);
       }
     }
   }
