@@ -413,6 +413,34 @@ From the owner's in-game review (2026-09-28):
     armour transitions): wherever a rule changes the hull (a bay, a valley, a thruster row, a
     widened flank), the armour around it is refitted to one continuous surface with transition
     pieces, never per-cell patches.
+- **The skin reshapes; the feel stays** (the owner, 2026-09-29; not built yet): the skin zone may
+  reshape itself as part of the armour transition rule. The hull's ideal shape can grow like
+  everything else; what is preserved is the aesthetic feel.
+  - **The III's feel:**
+    - Flat top and bottom.
+    - Angles and points slightly offset in places, giving a toothy, spiky look around the
+      cockpit (the bow, z=0..2) and the stern thruster rows (z=9..12). These are the tip pieces:
+      Corner2Tip, Slope2Tip, SlopedCornerTip.
+    - Two primary colours: white, with gold as the accent. Gold is the colour the respawn ship's
+      randomized paint replaces: the game repaints blocks in the mask colour, HSV (1, 0.2, 0.55),
+      with a random encounter colour at spawn (`SE-World-Tools/randomize_prefab_paint.py`; the
+      III's gold is 0.122, -0.1, 0.26).
+  - **Strict rules:**
+    1. **The bow tools stay.** The front tool pistons (drill, welder, grinder) and the magnetic
+       plate pistons never move, and the nose stays the nose. Growth never rearranges them in
+       this series. Their design: the ship anchors to an asteroid with the plate pistons
+       extended, drills in while the plate pistons retract, then drills deeper by extending the
+       drill's piston. The pistons move slowly so voxels never damage the drill faster than it
+       mines them out.
+    2. **Flange walls stay straight.** The Passage2Wall blocks in the flanges line up along the
+       ship's length, so each column is straight seen from the front or rear.
+    3. **Longer than wide.** The hull stays longer than it is wide, even when a flank widens
+       (mirrored). The flanges' solar array doesn't count toward the width.
+    4. **Transitions:** when growth lengthens or widens the hull overall, the flat top and bottom
+       extend with more full cubes. When only the edges grow (O2 or algae farms, solar, other
+       external growth), the armour transitions around them. Toothy tip points like the III's
+       around the cockpit and thrusters are welcome, but they point only forward or backward,
+       never along any other axis.
 - **Widening** (the owner, 2026-09-28): a variant widens only when its rooms or dead-space rules
   run out of space. The whole flange moves out and the ship mirrors the change: the side
   thrusters, docking pistons and connectors, and the blocks shaping the profile move the same
