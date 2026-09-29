@@ -44,14 +44,37 @@ let showPlanes = true;
 const solidMats = [], fadedMats = [], fadedMeshes = [];
 let bounds = new THREE.Box3(new THREE.Vector3(-10, -10, -10), new THREE.Vector3(10, 10, 10));
 
+// Plane positions snap to the small-grid cell faces of the first grid: blocks are centred on whole cells, so
+// faces lie at 0.25 + 0.5k m (a large-grid face, 1.25 + 2.5k, is every fifth one). A cut on a face then
+// separates whole cells instead of slicing them.
+const SNAP = 0.5, SNAP_AT = 0.25;
+const snap = v => Math.round((v - SNAP_AT) / SNAP) * SNAP + SNAP_AT;
+const snapDown = v => Math.floor((v - SNAP_AT) / SNAP) * SNAP + SNAP_AT;
+const snapUp = v => Math.ceil((v - SNAP_AT) / SNAP) * SNAP + SNAP_AT;
+// Two faces share a cut face: the kept block's outer face and the cut block's inner one. The planes sit
+// CUT_EPS beyond the face, so both land in the solid pass and neither in the faded one; the solid pass then
+// drops back faces within FACE_BAND of a plane, which leaves only the kept block's outer face (no flicker).
+const CUT_EPS = 0.005, FACE_BAND = 0.02;
+function dropBackFacesOnCut(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+#if NUM_CLIPPING_PLANES > 0
+  if (!gl_FrontFacing) {
+    for (int i = 0; i < NUM_CLIPPING_PLANES; i++) {
+      if (abs(dot(vClipPosition, clippingPlanes[i].xyz) - clippingPlanes[i].w) < ${FACE_BAND.toFixed(4)}) discard;
+    }
+  }
+#endif`);
+}
+
 function orientPlanes() {
   // the faded side is the side facing the camera (or the pinned side); the solid pass keeps the other side
   for (const a of AXES) {
     const c = cut[a];
     let side = c.flip ? -1 : 1;
     if (followCamera) side = camera.position[a] >= c.pos ? 1 : -1;
-    c.solid.set(AXIS_VEC[a].clone().multiplyScalar(-side), side * c.pos);    // keeps side*(p - pos) <= 0
-    c.faded.set(AXIS_VEC[a].clone().multiplyScalar(side), -side * c.pos);    // keeps side*(p - pos) >= 0
+    const at = c.pos + side * CUT_EPS;                                        // just past the face, faded side
+    c.solid.set(AXIS_VEC[a].clone().multiplyScalar(-side), side * at);       // keeps side*(p - at) <= 0
+    c.faded.set(AXIS_VEC[a].clone().multiplyScalar(side), -side * at);       // keeps side*(p - at) >= 0
   }
 }
 
@@ -120,8 +143,8 @@ function setupCutawayControls() {
     val.addEventListener("input", () => {
       const v = parseFloat(val.value);
       if (isNaN(v)) return;
-      cut[a].pos = v;
-      pos.value = v;
+      cut[a].pos = snap(v);                        // the field keeps what's typed until it's committed
+      pos.value = cut[a].pos;
       orientPlanes();
       placeOutline(a);
     });
@@ -161,9 +184,9 @@ function rangeCutaway() {
   if (bounds.isEmpty()) return;
   for (const a of AXES) {
     const pos = document.getElementById("pos-" + a);
-    pos.min = bounds.min[a].toFixed(2);
-    pos.max = bounds.max[a].toFixed(2);
-    cut[a].pos = (bounds.min[a] + bounds.max[a]) / 2;
+    pos.min = snapDown(bounds.min[a]);             // on the lattice, so the slider's steps are cell faces
+    pos.max = snapUp(bounds.max[a]);
+    cut[a].pos = snap((bounds.min[a] + bounds.max[a]) / 2);
     pos.value = cut[a].pos;
     document.getElementById("val-" + a).value = cut[a].pos.toFixed(2);
   }
@@ -176,7 +199,7 @@ function rangeCutaway() {
       cut[a].on = true;
       document.getElementById("cut-" + a).checked = true;
       if (v !== undefined && !isNaN(parseFloat(v))) {
-        cut[a].pos = parseFloat(v);
+        cut[a].pos = snap(parseFloat(v));
         document.getElementById("pos-" + a).value = cut[a].pos;
         document.getElementById("val-" + a).value = cut[a].pos.toFixed(2);
       }
@@ -248,6 +271,7 @@ async function load(src) {
     }
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: true,
       side: THREE.DoubleSide, transparent: v.glass, opacity: v.glass ? 0.45 : 1, clippingPlanes: solidPlanes });
+    mat.onBeforeCompile = dropBackFacesOnCut;
     solidMats.push(mat);
     const im = new THREE.InstancedMesh(geo, mat, v.m.length);
     v.m.forEach((m, i) => {

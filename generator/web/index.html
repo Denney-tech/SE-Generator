@@ -56,13 +56,13 @@
     <h2>Cutaway</h2>
     <div id="cutaway">
       <div class="cut"><input type="checkbox" id="cut-x"><label for="cut-x">X</label>
-        <input type="range" id="pos-x" step="0.25" aria-label="X plane position"><input type="number" id="val-x" step="0.25" aria-label="X plane position (m)">
+        <input type="range" id="pos-x" step="0.5" aria-label="X plane position"><input type="number" id="val-x" step="0.5" value="0.25" aria-label="X plane position (m)">
         <button id="flip-x" title="Flip which side is cut (when not following the camera)">Flip</button></div>
       <div class="cut"><input type="checkbox" id="cut-y"><label for="cut-y">Y</label>
-        <input type="range" id="pos-y" step="0.25" aria-label="Y plane position"><input type="number" id="val-y" step="0.25" aria-label="Y plane position (m)">
+        <input type="range" id="pos-y" step="0.5" aria-label="Y plane position"><input type="number" id="val-y" step="0.5" value="0.25" aria-label="Y plane position (m)">
         <button id="flip-y" title="Flip which side is cut (when not following the camera)">Flip</button></div>
       <div class="cut"><input type="checkbox" id="cut-z"><label for="cut-z">Z</label>
-        <input type="range" id="pos-z" step="0.25" aria-label="Z plane position"><input type="number" id="val-z" step="0.25" aria-label="Z plane position (m)">
+        <input type="range" id="pos-z" step="0.5" aria-label="Z plane position"><input type="number" id="val-z" step="0.5" value="0.25" aria-label="Z plane position (m)">
         <button id="flip-z" title="Flip which side is cut (when not following the camera)">Flip</button></div>
       <div class="cut"><span></span><span></span>
         <input type="range" id="cut-fade" min="0" max="1" step="0.01" value="0.1" aria-label="Cut side opacity">
@@ -72,7 +72,8 @@
       <div class="knob"><label for="cut-show">Show the planes</label>
         <input type="checkbox" id="cut-show" checked></div>
       <p class="note">Axes are the blueprint's own: X left–right, Y up–down, Z fore–aft (in the builder's grid).
-        Positions are in metres.</p>
+        Positions are in metres and snap to small-grid cell faces (every 0.5 m; large-grid faces are every fifth
+        one), so a cut lies between blocks rather than through them. Sub-grids at other poses won't line up.</p>
     </div>
     <h2>Knobs</h2>
     <p class="note">The knobs are listed from the schema. They drive the engine from phase 1 on; in phase 0 the
