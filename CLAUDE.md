@@ -303,6 +303,17 @@ From the owner's in-game review (2026-09-28):
     subtype) on the other half.
   - A narrow stowage needs an entrance on a walkway (the farm stores run athwartships, one end on
     the walkway, the other shut by the outer wall).
+- **Far from the entrance** (the owner, 2026-09-29): free-space furnishing, the farm-room blocks
+  and the keel freight stand as far as they can from the room's nearest entrance, which may put
+  them against the hull. An entrance is anywhere the walk area enters the room (a door, a stair's
+  top or foot, a corridor's mouth, an open edge), not only a door (`far_from_entrance`).
+  - The farm plot, with the irrigation under it, takes the farm room's farthest cell, and the food
+    processor the next. The open row stays open.
+- **Fore/aft engineering link: deferred** (the owner, 2026-09-29). On the III's keel (y=0), aft
+  of the bow store, four rows each block the keel walkway wall to wall: the keel stair (z=4), the
+  gravity generator with a gyro each side (z=5), the conveyor row between the docking pistons
+  (z=6), and the gas row, H2 tank, O2/H2 generator and O2 tank (z=7..8). A link needs a cell
+  cleared in each row.
 - **Galley and captain's office** (the food variants; the owner's layout, revised by the review):
   - The inset kitchen turns its working and storage side to the food processor across the farm
     row, its plain back to the office.
@@ -351,6 +362,18 @@ From the owner's in-game review (2026-09-28):
       a stair landing never takes skin armour or an enclosed room's wall either.
     - Stairs are kept only if they make no new walk or access problem (an H2 engine a new walkway
       exposes must have its panel reachable).
+    - **Machinery fills dead space nothing reaches** (the owner, 2026-09-29): when stairs and a
+      crossing both fail, machinery walling the pocket off from the walk area moves into the
+      pocket's far cells. The cells it frees open the pocket toward the walk area, and the pass
+      tries the entry and the stairs again. This is no placement preference: inboard placement is
+      fine wherever it isn't in the way.
+      - Machinery here means growth's power and gas blocks (batteries, reactors, H2 engines, small
+        H2 tanks; never one of a mirrored pair) and the conveyors routed to them.
+      - III blocks and the irrigation under the farm plot never move.
+      - A moved block keeps its pose rules and zones and rejoins the conveyor network. The move is
+        kept only if every connection holds and the walk check shows no new problem; otherwise it
+        is undone.
+      - Conveyors re-routed through the hull become armoured conveyors.
     - A single cell nothing reaches, where the III keeps batteries (engineering, or the crew deck
       behind armour), takes a battery; it needs no walking access. This covers the crew-deck
       cells behind the farm plot and the port engineering-deck cell above the annex. Growth sizes
@@ -372,6 +395,16 @@ From the owner's in-game review (2026-09-28):
   - In the III's own hull, armour fills what no block takes, as the III does.
   - In added hull (the bay, the forward flange extension), only the skin and the walls, floors and
     ceilings of rooms and walk-through blocks are armoured, and dead space stays empty.
+  - **Hull armour is never dead space** (the owner, 2026-09-29). Full-size armour blocks in the
+    hull are needed between angled pieces, as attachment points and to seal the ship. A full cube
+    that isn't part of the hull (an interior wall) can be dead space. Stair landings and keel
+    crossings take only interior wall armour, never the skin.
+  - **Conveyors and armour:** an armoured conveyor may run through the hull's armour, but never
+    cuts through an angled piece. Cutting one brings in the armour transition rules to reshape the
+    area, preserving the ship's symmetry. Those rules aren't built yet, so growth's runs route
+    through full cubes and cut an angled piece only when no other route exists; each cut is listed
+    in the build output ("angled armour cut by a conveyor") for the transition rules. Runs
+    re-routed by a machinery move stay off the skin.
   - Where a room's air would still escape through an empty cell, that cell is armoured, repeated
     until every room holds; each such seal is listed in the build output for the owner.
   - A cell a layout move leaves empty in the III's own hull is dead space: never armoured, reported

@@ -79,3 +79,26 @@ Still unreached (renders `notes/pockets/round3-*.png`):
 
 Opening either means moving growth machinery or routed conveyors, which is the owner's call.
 The fore/aft engineering link waits on the O2/H2 generator decision (above).
+
+## Round 4 (the owner, 2026-09-29)
+- **Machinery fills unreachable dead space.** When dead space cannot be pathed to, machinery moves
+  into it and the cells it frees open the pocket. It is not a placement preference: inboard
+  placement is fine wherever it isn't in the way.
+  - Machinery means growth's power and gas blocks and conveyor-fed production.
+  - Machinery right over a pocket, where half stairs from the keel walkway would land, may move
+    too.
+- **Farthest from the entrance.** Free-space furnishing, farm-room blocks and keel freight stand
+  as far as they can from the room's nearest entrance (any place the walk area enters the room,
+  not only a door). The keel freight also keeps the walkway's open run unbroken and never stands
+  on a stair's top or foot.
+- **The fore/aft keel link is deferred.** On the III's keel, the stair, the gravity generator, the
+  conveyor row and the gas row each block it wall to wall.
+- **Armour:**
+  - Full-size armour blocks in the hull are never dead space: they are attachment points between
+    angled pieces and they seal the ship. Full cubes that aren't part of the hull (interior walls)
+    can be dead space.
+  - Armoured conveyor may run through armour but avoids cutting angled pieces. A cut brings in the
+    armour transition rules, which reshape the area and preserve symmetry.
+  - Growth's runs now route through full cubes. Each variant still needs one mirrored pair of
+    angled cuts, the stern H2 thruster feeds, which have no other route. These are listed in the
+    build output for the transition rules.
