@@ -90,6 +90,36 @@
        16.0,
        16.0
       ],
+      "game: base, large grid": [
+       14.0,
+       25.0,
+       29.0
+      ],
+      "game: rover, small grid": [
+       11.6,
+       13.5,
+       15.4
+      ],
+      "game: ship, large grid": [
+       8.0,
+       17.0,
+       31.0
+      ],
+      "game: ship, small grid": [
+       6.0,
+       13.0,
+       24.0
+      ],
+      "game: station, large grid": [
+       5.0,
+       15.0,
+       25.0
+      ],
+      "game: station, small grid": [
+       3.0,
+       5.0,
+       11.0
+      ],
       "rover, large grid": [
        13.0,
        31.5,
@@ -97,23 +127,23 @@
       ],
       "rover, small grid": [
        13.0,
-       21.0,
-       38.4
+       21.5,
+       40.0
       ],
       "ship, large grid": [
        13.0,
-       39.0,
-       123.5
+       38.0,
+       125.0
       ],
       "ship, small grid": [
-       15.0,
-       22.0,
-       36.0
+       14.5,
+       20.0,
+       32.0
       ],
       "station, large grid": [
-       15.8,
-       36.0,
-       74.2
+       16.7,
+       38.0,
+       73.8
       ],
       "station, small grid": [
        26.0,
@@ -122,8 +152,13 @@
       ],
       "all": [
        13.0,
-       28.0,
-       75.8
+       27.0,
+       71.8
+      ],
+      "game: all": [
+       6.0,
+       14.0,
+       27.0
       ]
      }
     }
@@ -145,6 +180,36 @@
        14.0,
        14.0
       ],
+      "game: base, large grid": [
+       6.0,
+       17.0,
+       25.0
+      ],
+      "game: rover, small grid": [
+       7.0,
+       8.0,
+       9.0
+      ],
+      "game: ship, large grid": [
+       7.0,
+       13.0,
+       19.7
+      ],
+      "game: ship, small grid": [
+       5.0,
+       12.0,
+       23.0
+      ],
+      "game: station, large grid": [
+       3.0,
+       11.0,
+       21.0
+      ],
+      "game: station, small grid": [
+       3.0,
+       3.5,
+       7.3
+      ],
       "rover, large grid": [
        7.0,
        13.0,
@@ -153,22 +218,22 @@
       "rover, small grid": [
        7.0,
        11.0,
-       18.8
+       19.0
       ],
       "ship, large grid": [
        9.0,
-       20.0,
-       38.0
+       21.0,
+       38.6
       ],
       "ship, small grid": [
-       9.8,
-       15.0,
-       25.0
+       8.5,
+       13.0,
+       23.0
       ],
       "station, large grid": [
        15.0,
        23.0,
-       55.8
+       54.2
       ],
       "station, small grid": [
        9.0,
@@ -176,9 +241,14 @@
        9.0
       ],
       "all": [
-       9.0,
-       17.0,
-       38.2
+       8.8,
+       15.0,
+       35.0
+      ],
+      "game: all": [
+       5.0,
+       12.0,
+       21.0
       ]
      }
     }
@@ -200,30 +270,60 @@
        28.0,
        28.0
       ],
+      "game: base, large grid": [
+       7.0,
+       16.0,
+       18.0
+      ],
+      "game: rover, small grid": [
+       6.9,
+       9.5,
+       10.0
+      ],
+      "game: ship, large grid": [
+       4.0,
+       7.0,
+       16.4
+      ],
+      "game: ship, small grid": [
+       5.0,
+       7.0,
+       14.8
+      ],
+      "game: station, large grid": [
+       4.0,
+       11.0,
+       23.0
+      ],
+      "game: station, small grid": [
+       3.0,
+       4.0,
+       8.2
+      ],
       "rover, large grid": [
        5.0,
        9.5,
        15.5
       ],
       "rover, small grid": [
-       5.2,
+       5.0,
        9.0,
-       12.4
+       12.5
       ],
       "ship, large grid": [
-       5.5,
-       13.5,
-       27.5
+       5.4,
+       13.0,
+       28.4
       ],
       "ship, small grid": [
-       6.4,
+       6.5,
        8.0,
-       12.6
+       11.5
       ],
       "station, large grid": [
-       8.6,
-       33.0,
-       133.2
+       8.9,
+       27.0,
+       121.8
       ],
       "station, small grid": [
        7.0,
@@ -234,6 +334,11 @@
        6.0,
        11.0,
        32.2
+      ],
+      "game: all": [
+       4.0,
+       7.0,
+       18.0
       ]
      }
     }
@@ -273,30 +378,60 @@
        0.419,
        0.419
       ],
+      "game: base, large grid": [
+       0.457,
+       0.679,
+       0.808
+      ],
+      "game: rover, small grid": [
+       0.963,
+       0.984,
+       0.997
+      ],
+      "game: ship, large grid": [
+       0.635,
+       0.941,
+       0.994
+      ],
+      "game: ship, small grid": [
+       0.768,
+       0.993,
+       1.0
+      ],
+      "game: station, large grid": [
+       0.41,
+       0.807,
+       1.0
+      ],
+      "game: station, small grid": [
+       0.84,
+       0.98,
+       1.0
+      ],
       "rover, large grid": [
        0.599,
        0.915,
        0.975
       ],
       "rover, small grid": [
-       0.791,
-       0.975,
-       0.999
+       0.789,
+       0.974,
+       1.0
       ],
       "ship, large grid": [
-       0.858,
-       0.976,
+       0.855,
+       0.977,
        0.995
       ],
       "ship, small grid": [
-       0.89,
+       0.869,
        0.996,
        1.0
       ],
       "station, large grid": [
-       0.371,
-       0.739,
-       0.928
+       0.378,
+       0.785,
+       0.953
       ],
       "station, small grid": [
        0.995,
@@ -306,6 +441,11 @@
       "all": [
        0.61,
        0.975,
+       1.0
+      ],
+      "game: all": [
+       0.531,
+       0.952,
        1.0
       ]
      }
@@ -456,6 +596,36 @@
        3.0,
        3.0
       ],
+      "game: base, large grid": [
+       1.0,
+       7.0,
+       18.0
+      ],
+      "game: rover, small grid": [
+       5.0,
+       6.0,
+       8.4
+      ],
+      "game: ship, large grid": [
+       1.0,
+       3.0,
+       10.7
+      ],
+      "game: ship, small grid": [
+       1.0,
+       1.0,
+       3.0
+      ],
+      "game: station, large grid": [
+       1.0,
+       3.0,
+       9.0
+      ],
+      "game: station, small grid": [
+       1.0,
+       1.0,
+       2.0
+      ],
       "rover, large grid": [
        1.0,
        8.0,
@@ -469,17 +639,17 @@
       "ship, large grid": [
        2.0,
        7.0,
-       74.5
+       81.8
       ],
       "ship, small grid": [
        1.0,
        2.0,
-       10.0
+       9.0
       ],
       "station, large grid": [
-       1.2,
-       8.0,
-       76.2
+       1.3,
+       8.5,
+       70.8
       ],
       "station, small grid": [
        1.0,
@@ -490,6 +660,11 @@
        1.0,
        4.0,
        29.0
+      ],
+      "game: all": [
+       1.0,
+       2.0,
+       9.0
       ]
      }
     }
@@ -545,6 +720,36 @@
        0.0,
        0.0
       ],
+      "game: base, large grid": [
+       0.025,
+       0.044,
+       0.059
+      ],
+      "game: rover, small grid": [
+       0.0,
+       0.005,
+       0.703
+      ],
+      "game: ship, large grid": [
+       0.0,
+       0.035,
+       0.37
+      ],
+      "game: ship, small grid": [
+       0.0,
+       0.046,
+       0.32
+      ],
+      "game: station, large grid": [
+       0.0,
+       0.0,
+       0.569
+      ],
+      "game: station, small grid": [
+       0.0,
+       0.0,
+       0.182
+      ],
       "rover, large grid": [
        0.0,
        0.049,
@@ -552,23 +757,23 @@
       ],
       "rover, small grid": [
        0.0,
-       0.084,
-       0.825
+       0.078,
+       0.83
       ],
       "ship, large grid": [
        0.0,
        0.017,
-       0.247
+       0.264
       ],
       "ship, small grid": [
        0.0,
        0.0,
-       0.086
+       0.139
       ],
       "station, large grid": [
        0.0,
-       0.036,
-       0.619
+       0.027,
+       0.567
       ],
       "station, small grid": [
        0.0,
@@ -577,8 +782,13 @@
       ],
       "all": [
        0.0,
-       0.009,
-       0.325
+       0.012,
+       0.339
+      ],
+      "game: all": [
+       0.0,
+       0.03,
+       0.39
       ]
      }
     }
@@ -601,30 +811,60 @@
        0.674,
        0.674
       ],
+      "game: base, large grid": [
+       0.096,
+       0.388,
+       0.656
+      ],
+      "game: rover, small grid": [
+       0.073,
+       0.097,
+       0.151
+      ],
+      "game: ship, large grid": [
+       0.025,
+       0.183,
+       0.423
+      ],
+      "game: ship, small grid": [
+       0.0,
+       0.107,
+       0.266
+      ],
+      "game: station, large grid": [
+       0.0,
+       0.424,
+       0.693
+      ],
+      "game: station, small grid": [
+       0.0,
+       0.042,
+       0.257
+      ],
       "rover, large grid": [
        0.07,
        0.362,
        0.531
       ],
       "rover, small grid": [
-       0.111,
-       0.271,
-       0.444
+       0.106,
+       0.276,
+       0.452
       ],
       "ship, large grid": [
-       0.101,
-       0.384,
-       0.605
+       0.094,
+       0.373,
+       0.583
       ],
       "ship, small grid": [
        0.072,
-       0.171,
-       0.531
+       0.182,
+       0.528
       ],
       "station, large grid": [
-       0.348,
-       0.462,
-       0.646
+       0.353,
+       0.468,
+       0.648
       ],
       "station, small grid": [
        0.221,
@@ -633,8 +873,13 @@
       ],
       "all": [
        0.078,
-       0.346,
+       0.344,
        0.605
+      ],
+      "game: all": [
+       0.0,
+       0.165,
+       0.548
       ]
      }
     }
@@ -657,30 +902,60 @@
        0.24,
        0.24
       ],
+      "game: base, large grid": [
+       0.057,
+       0.151,
+       0.219
+      ],
+      "game: rover, small grid": [
+       0.006,
+       0.069,
+       0.204
+      ],
+      "game: ship, large grid": [
+       0.053,
+       0.144,
+       0.259
+      ],
+      "game: ship, small grid": [
+       0.003,
+       0.136,
+       0.312
+      ],
+      "game: station, large grid": [
+       0.0,
+       0.097,
+       0.238
+      ],
+      "game: station, small grid": [
+       0.0,
+       0.0,
+       0.302
+      ],
       "rover, large grid": [
        0.072,
        0.15,
        0.189
       ],
       "rover, small grid": [
-       0.056,
-       0.182,
-       0.314
+       0.05,
+       0.172,
+       0.293
       ],
       "ship, large grid": [
-       0.064,
+       0.062,
        0.154,
-       0.286
+       0.256
       ],
       "ship, small grid": [
-       0.021,
-       0.163,
-       0.492
+       0.024,
+       0.169,
+       0.481
       ],
       "station, large grid": [
        0.088,
-       0.136,
-       0.294
+       0.14,
+       0.318
       ],
       "station, small grid": [
        0.496,
@@ -689,8 +964,13 @@
       ],
       "all": [
        0.046,
-       0.161,
+       0.155,
        0.329
+      ],
+      "game: all": [
+       0.0,
+       0.131,
+       0.263
       ]
      }
     }
@@ -713,30 +993,60 @@
        0.025,
        0.025
       ],
+      "game: base, large grid": [
+       0.054,
+       0.105,
+       0.215
+      ],
+      "game: rover, small grid": [
+       0.08,
+       0.198,
+       0.258
+      ],
+      "game: ship, large grid": [
+       0.017,
+       0.16,
+       0.295
+      ],
+      "game: ship, small grid": [
+       0.0,
+       0.121,
+       0.401
+      ],
+      "game: station, large grid": [
+       0.0,
+       0.036,
+       0.179
+      ],
+      "game: station, small grid": [
+       0.0,
+       0.0,
+       0.562
+      ],
       "rover, large grid": [
        0.013,
        0.057,
        0.178
       ],
       "rover, small grid": [
-       0.029,
-       0.083,
-       0.206
+       0.028,
+       0.086,
+       0.207
       ],
       "ship, large grid": [
-       0.026,
-       0.122,
-       0.195
+       0.056,
+       0.126,
+       0.196
       ],
       "ship, small grid": [
        0.0,
-       0.059,
-       0.165
+       0.061,
+       0.211
       ],
       "station, large grid": [
-       0.042,
-       0.098,
-       0.237
+       0.013,
+       0.094,
+       0.232
       ],
       "station, small grid": [
        0.027,
@@ -746,7 +1056,12 @@
       "all": [
        0.0,
        0.097,
-       0.202
+       0.205
+      ],
+      "game: all": [
+       0.0,
+       0.1,
+       0.295
       ]
      }
     }
@@ -769,30 +1084,60 @@
        0.056,
        0.056
       ],
+      "game: base, large grid": [
+       0.009,
+       0.188,
+       0.263
+      ],
+      "game: rover, small grid": [
+       0.219,
+       0.389,
+       0.536
+      ],
+      "game: ship, large grid": [
+       0.066,
+       0.235,
+       0.458
+      ],
+      "game: ship, small grid": [
+       0.029,
+       0.286,
+       0.678
+      ],
+      "game: station, large grid": [
+       0.0,
+       0.026,
+       0.333
+      ],
+      "game: station, small grid": [
+       0.0,
+       0.055,
+       0.685
+      ],
       "rover, large grid": [
        0.004,
        0.11,
        0.241
       ],
       "rover, small grid": [
-       0.032,
-       0.168,
-       0.236
+       0.03,
+       0.159,
+       0.189
       ],
       "ship, large grid": [
-       0.054,
-       0.125,
-       0.283
+       0.058,
+       0.13,
+       0.287
       ],
       "ship, small grid": [
-       0.007,
-       0.125,
-       0.296
+       0.0,
+       0.137,
+       0.295
       ],
       "station, large grid": [
-       0.003,
-       0.085,
-       0.194
+       0.0,
+       0.082,
+       0.191
       ],
       "station, small grid": [
        0.106,
@@ -800,9 +1145,14 @@
        0.106
       ],
       "all": [
-       0.013,
+       0.006,
        0.123,
        0.295
+      ],
+      "game: all": [
+       0.0,
+       0.186,
+       0.563
       ]
      }
     }
@@ -825,6 +1175,36 @@
        0.006,
        0.006
       ],
+      "game: base, large grid": [
+       0.056,
+       0.201,
+       0.298
+      ],
+      "game: rover, small grid": [
+       0.166,
+       0.276,
+       0.284
+      ],
+      "game: ship, large grid": [
+       0.0,
+       0.192,
+       0.401
+      ],
+      "game: ship, small grid": [
+       0.0,
+       0.078,
+       0.556
+      ],
+      "game: station, large grid": [
+       0.0,
+       0.154,
+       0.923
+      ],
+      "game: station, small grid": [
+       0.0,
+       0.0,
+       0.797
+      ],
       "rover, large grid": [
        0.025,
        0.21,
@@ -832,23 +1212,23 @@
       ],
       "rover, small grid": [
        0.0,
-       0.322,
-       0.524
+       0.333,
+       0.525
       ],
       "ship, large grid": [
        0.0,
-       0.137,
-       0.4
+       0.147,
+       0.411
       ],
       "ship, small grid": [
        0.0,
-       0.267,
-       0.589
+       0.237,
+       0.58
       ],
       "station, large grid": [
        0.0,
-       0.083,
-       0.218
+       0.075,
+       0.215
       ],
       "station, small grid": [
        0.15,
@@ -859,6 +1239,11 @@
        0.0,
        0.154,
        0.498
+      ],
+      "game: all": [
+       0.0,
+       0.163,
+       0.624
       ]
      }
     }
@@ -959,6 +1344,185 @@
    }
   ]
  },
+ "docked": {
+  "label": "Docked craft",
+  "knobs": [
+   {
+    "id": "docked_count",
+    "label": "Docked craft",
+    "type": "int",
+    "range": [
+     0,
+     12
+    ],
+    "default": 0,
+    "help": "Secondary designs generated with this one and docked to it: a carrier's ~3 fighters or shuttles, a station's visiting ships, a freighter's tug. Every class can carry them; each craft is a full design from the same engine",
+    "learned": {
+     "measure": "docked.count",
+     "by_class": {
+      "base, large grid": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "game: base, large grid": [
+       0.0,
+       0.0,
+       1.4
+      ],
+      "game: rover, small grid": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "game: ship, large grid": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "game: ship, small grid": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "game: station, large grid": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "game: station, small grid": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rover, large grid": [
+       0.0,
+       0.0,
+       0.5
+      ],
+      "rover, small grid": [
+       0.0,
+       0.0,
+       0.5
+      ],
+      "ship, large grid": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "ship, small grid": [
+       0.0,
+       0.0,
+       0.5
+      ],
+      "station, large grid": [
+       0.0,
+       0.0,
+       0.7
+      ],
+      "station, small grid": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "all": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "game: all": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    }
+   },
+   {
+    "id": "docked_roles",
+    "label": "Craft purposes",
+    "type": "choice",
+    "choices": [
+     "identical",
+     "differing",
+     "complementary to the parent",
+     "random"
+    ],
+    "default": "differing",
+    "help": "identical: every craft shares one role mix (a fighter wing); differing: each its own; complementary: roles the parent lacks (a miner's escort, a carrier's tug)"
+   },
+   {
+    "id": "docked_classes",
+    "label": "Craft classes",
+    "type": "choice",
+    "choices": [
+     "ships",
+     "rovers",
+     "whatever fits the parent"
+    ],
+    "default": "whatever fits the parent",
+    "help": "rovers suit ground bases and landers; ships suit carriers and stations"
+   },
+   {
+    "id": "docked_size",
+    "label": "Craft size (share of the parent's blocks)",
+    "type": "range",
+    "range": [
+     0.01,
+     0.5
+    ],
+    "step": 0.01,
+    "default": 0.05
+   },
+   {
+    "id": "docked_grid",
+    "label": "Craft grid size",
+    "type": "choice",
+    "choices": [
+     "small",
+     "large",
+     "the parent's",
+     "mixed"
+    ],
+    "default": "mixed"
+   },
+   {
+    "id": "docked_method",
+    "label": "Held by",
+    "type": "choice",
+    "choices": [
+     "connector",
+     "landing gear / magnetic plates",
+     "merge block",
+     "mixed"
+    ],
+    "default": "connector"
+   },
+   {
+    "id": "docked_place",
+    "label": "Where they dock",
+    "type": "choice",
+    "choices": [
+     "hangar (inside the hull)",
+     "external clamps and pads",
+     "mixed"
+    ],
+    "default": "mixed",
+    "help": "a hangar zone and doors are planned for inside craft (zoning stage); external ones get pads or connector arms (modules)"
+   },
+   {
+    "id": "docked_style",
+    "label": "Craft style",
+    "type": "choice",
+    "choices": [
+     "the parent's",
+     "its own"
+    ],
+    "default": "the parent's",
+    "help": "the parent's: the same style profile (a matched fleet, aim 5); its own: sampled separately"
+   }
+  ]
+ },
  "stock": {
   "label": "Inventory",
   "knobs": [
@@ -980,6 +1544,36 @@
        0.15,
        0.15
       ],
+      "game: base, large grid": [
+       0.2,
+       0.26,
+       0.35
+      ],
+      "game: rover, small grid": [
+       0.15,
+       0.5,
+       0.57
+      ],
+      "game: ship, large grid": [
+       0.0,
+       0.33,
+       0.6
+      ],
+      "game: ship, small grid": [
+       0.0,
+       0.62,
+       1.0
+      ],
+      "game: station, large grid": [
+       0.0,
+       0.22,
+       0.52
+      ],
+      "game: station, small grid": [
+       0.0,
+       0.5,
+       0.551
+      ],
       "rover, large grid": [
        0.0,
        0.0,
@@ -987,23 +1581,23 @@
       ],
       "rover, small grid": [
        0.0,
-       0.08,
-       0.485
+       0.09,
+       0.488
       ],
       "ship, large grid": [
        0.0,
        0.0,
-       0.355
+       0.362
       ],
       "ship, small grid": [
        0.0,
        0.0,
-       0.488
+       0.485
       ],
       "station, large grid": [
        0.0,
-       0.025,
-       0.145
+       0.0,
+       0.14
       ],
       "station, small grid": [
        0.22,
@@ -1014,6 +1608,11 @@
        0.0,
        0.0,
        0.422
+      ],
+      "game: all": [
+       0.0,
+       0.36,
+       0.89
       ]
      }
     }

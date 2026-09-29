@@ -36,6 +36,8 @@ from .analyze import roles as roles_mod
 TITLE_WORDS = [
     # (pattern, what it says)
     (r"\b(rover|truck|buggy|crawler|tank|apc|car|jeep|vehicle|trailer|off-road|mbv)\b", {"class": "rover"}),
+    (r"\b(colony ship|ship|shuttle|freighter|frigate|corvette|cruiser|destroyer|carrier|fighter|bomber|drone)\b",
+     {"class": "ship"}),
     (r"\b(station|outpost|platform|starbase|hub|colony|shipyard|depot|bastion|tower|landing pad|airbase|base)\b",
      {"class": "station"}),
     (r"\b(miner|mining|drill|driller|excavator|harvester|prospector|ore)\b", {"role": "mining", "sub": "miner"}),
@@ -64,8 +66,26 @@ TITLE_WORDS = [
 CLASS_OF = {"ship": "ship", "station": "station", "base": "station", "rover": "rover"}
 
 
-def label(name, tags=()):
-    t = (name or "").lower()
+# in the game's prefab names, codes and faction or mission words say who flies it or what the contract is,
+# not what it is: C00_Builder_Hauler is the Builder faction's hauler, Salvage_... a wreck to salvage
+GAME_TOKENS = {"builder", "mining", "military", "pirate", "salvage", "repair", "bounty", "escort", "derelict",
+               "eco", "economy", "encounter", "factorum", "hauling", "search", "acquisition", "ds", "ge", "re",
+               "frozen", "rusted", "planetary", "mk"}
+
+
+def words(name, game=False):
+    """A title as words: prefab names like 'C00_Builder_Hauler' or 'RespawnRover' split at _ and case;
+    for the game's own prefabs, without their code, faction and mission words (GAME_TOKENS)."""
+    t = re.sub(r"[_\-]+", " ", name or "")
+    t = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", t)
+    ws = t.lower().split()
+    if game:
+        ws = [w for w in ws if w not in GAME_TOKENS and not re.fullmatch(r"[a-z]?\d+[a-z]?|[a-z]\d+|mk\.?\d*|\d+", w)]
+    return " ".join(ws)
+
+
+def label(name, tags=(), game=False):
+    t = words(name, game)
     out = {}
     for pat, says in TITLE_WORDS:
         if re.search(pat, t):
@@ -85,16 +105,30 @@ def reports():
         for b in json.load(open(paths.SAMPLE_LIST, encoding="utf-8"))["blueprints"]:
             tags[b["id"]] = b["tags"]
     out = []
+    game = {}
+    if os.path.exists(paths.GAME_LIST):
+        for b in json.load(open(paths.GAME_LIST, encoding="utf-8"))["blueprints"]:
+            game[b["src"]] = b["categories"]
     for r in aggregate.load():
         if not r.get("roles") or "tell_counts" not in r["roles"]:
             continue
-        r["_label"] = label(r["name"], tags.get(r["src"].split(":")[1], ()))
+        r["_label"] = label(r["name"], tags.get(r["src"].split(":")[1], ()), r["src"].startswith("game:"))
+        cats = game.get(r["src"], [])
+        if "respawn ship" in cats and "class" not in r["_label"]:
+            r["_label"]["class"] = "rover" if "rover" in words(r["name"], True) else "ship"
+        if "economy station" in cats:
+            r["_label"]["class"] = "station"
         out.append(r)
     return out
 
 
-def score(rs, roles, classes, size_weight=None):
-    """Agreement with the labels, re-scoring the stored tell counts with the given role data."""
+def score(rs, roles, classes, size_weight=None, only=None):
+    """Agreement with the labels, re-scoring the stored tell counts with the given role data. only:
+    'player' (the subscriptions and the sample) or 'game' (the game's prefabs), else every design."""
+    if only == "player":
+        rs = [r for r in rs if not r["src"].startswith("game:")]
+    elif only == "game":
+        rs = [r for r in rs if r["src"].startswith("game:")]
     res = {"class": [0, 0], "role": [0, 0], "sub": [0, 0]}
     misses = collections.defaultdict(list)
     for r in rs:
@@ -163,7 +197,8 @@ def learned_ranges():
            ("skin", "shape_2to1"): "armour.mix.2:1", ("skin", "shape_tip"): "armour.mix.tip",
            ("skin", "panels"): "armour.mix.panel", ("envelope", "length"): "hull.length",
            ("envelope", "width"): "hull.width", ("envelope", "height"): "hull.height",
-           ("networks", "conveyor_networks"): "conveyor.networks", ("stock", "fill"): "stock.share"}
+           ("networks", "conveyor_networks"): "conveyor.networks", ("stock", "fill"): "stock.share",
+           ("docked", "docked_count"): "docked.count"}
     out = {}
     for (stage, knob), measure in MAP.items():
         per = {}
@@ -235,47 +270,54 @@ def run(write=False):
             cand = json.loads(json.dumps(roles))
             cand["_baseline"] = base
             cand["_scoring"] = {"saturate_per_blocks": per}
-            res, _ = score(rs, cand, classes)
-            trials.append((res["role"][0], base_name, per, cand))
+            res, _ = score(rs, cand, classes, only="player")
+            res_all, _ = score(rs, cand, classes)
+            trials.append(((res["role"][0], res_all["role"][0]), base_name, per, cand))
     # relative saturation: each tell's 75th-percentile rate per 1000 blocks among designs that have it
     strong = fit_strong(rs, roles)
     for base_name, base in (("prior", roles["_baseline"]), ("fitted", fitted_base)):
         cand = json.loads(json.dumps(roles))
         cand["_baseline"], cand["_strong"] = base, strong
         cand["_scoring"] = {"saturate_per_blocks": None, "relative": True}
-        res, _ = score(rs, cand, classes)
-        trials.append((res["role"][0], base_name, "relative", cand))
+        res, _ = score(rs, cand, classes, only="player")
+        res_all, _ = score(rs, cand, classes)
+        trials.append(((res["role"][0], res_all["role"][0]), base_name, "relative", cand))
     # per tell: from the priors, take a tell's fitted baseline wherever that doesn't lower agreement
     best_trial = max(trials, key=lambda t: t[0])
     mixed = json.loads(json.dumps(best_trial[3]))
     mixed["_baseline"] = json.loads(json.dumps(roles["_baseline"]))
-    cur, _ = score(rs, mixed, classes)
+    def key(x):
+        return (score(rs, x, classes, only="player")[0]["role"][0], score(rs, x, classes)[0]["role"][0])
+    cur = key(mixed)
     switched = []
     for t, v in sorted(fitted_base.items()):
         if t == "about":
             continue
         cand = json.loads(json.dumps(mixed))
         cand["_baseline"][t] = v
-        res, _ = score(rs, cand, classes)
-        if res["role"][0] >= cur["role"][0]:
-            mixed, cur = cand, res
+        k = key(cand)
+        if k >= cur:
+            mixed, cur = cand, k
             switched.append(t)
     mixed["_baseline"]["about"] = ("Kit any design carries whatever its role, as [a, b]: a + b per 1000 blocks, "
                                    "subtracted from a tell's count before it scores. Fitted by `python -m generator "
                                    "calibrate` from %d designs (a: median count of the smallest third; b: median of "
                                    "the rest per 1000 blocks) for %s; the priors kept where the fit lowered agreement "
                                    "with the designs' titles." % (len(rs), ", ".join(switched) or "no tell"))
-    trials.append((cur["role"][0], "per-tell", best_trial[2], mixed))
-    trials.sort(key=lambda t: (-t[0], {"per-tell": 0, "fitted": 1, "prior": 2}[t[1]], str(t[2])))
+    trials.append((cur, "per-tell", best_trial[2], mixed))
+    trials.sort(key=lambda t: (tuple(-x for x in t[0]), {"per-tell": 0, "fitted": 1, "prior": 2}[t[1]], str(t[2])))
     _, base_name, per, fitted = trials[0]
     fitted["_scoring"]["about"] = ("saturate_per_blocks: a tell saturates after about 2 blocks on a design up to this "
                                    "size, more beyond it (square root); chosen by `python -m generator calibrate`")
     after, _ = score(rs, fitted, classes)
-    classes2 = fit_ranges(rs, classes)
+    # ranges widen to player-built designs only: the game's prefabs are named for factions and missions,
+    # and would stretch a freighter down to a 49-block ferry
+    classes2 = fit_ranges([r for r in rs if not r["src"].startswith("game:")], classes)
     best = None
     for w in (0.2, 0.35, 0.5, 0.65, 0.8):
-        res, _ = score(rs, fitted, classes2, size_weight=w)
-        k = (res["sub"][0], -abs(w - 0.4))
+        res, _ = score(rs, fitted, classes2, size_weight=w, only="player")
+        res_all, _ = score(rs, fitted, classes2, size_weight=w)
+        k = (res["sub"][0], res_all["sub"][0], -abs(w - 0.4))
         if best is None or k > best[0]:
             best = (k, w, res)
     best_w = best[1]
@@ -286,16 +328,21 @@ def run(write=False):
 
     n_corpus = sum(1 for r in rs if r["src"].startswith("corpus:"))
     L = ["# Calibration", "",
-         "Generated by `python -m generator calibrate`. %d designs analysed (the owner's %d subscriptions and the "
-         "extra Workshop sample), %d with a title or tags that say what they are (the labels: "
-         "`generator/calibrate.py` TITLE_WORDS). Titles are weak labels: a 'star destroyer' of 62,000 blocks "
-         "is fiction-sized, a 'mobile base' may be a rover." % (len(rs), n_corpus, labelled), "",
+         "Generated by `python -m generator calibrate`. %d designs analysed: the owner's %d subscriptions, the "
+         "extra Workshop sample, and the game's spawned prefabs; %d with a title, tags or spawn category that say "
+         "what they are (the labels: `generator/calibrate.py` TITLE_WORDS; in game prefab names the code, faction "
+         "and mission words are left out, GAME_TOKENS). Titles are weak labels: a 'star destroyer' of 62,000 "
+         "blocks is fiction-sized, a 'mobile base' may be a rover. The fit is chosen by the player-built designs' "
+         "agreement (what the generator learns from), the game's breaking ties." % (len(rs), n_corpus, labelled), "",
          "| Check | Before | Roles: %s baselines, saturation per %s blocks | + sub-class ranges and weighting (size %.2f) |"
          % (base_name, per, best_w), "|---|---|---|---|"]
+    stages = [(roles, classes, None), (fitted, classes, None), (fitted, classes2, best_w)]
     for k, name in (("class", "Class"), ("role", "Label's role in the top two"), ("sub", "Sub-class")):
-        L.append("| %s | %s | %s | %s |" % (name, pc(before[k]), pc(after[k]), pc(final[k])))
+        for who, label_ in (("player", "player-built"), ("game", "game prefabs")):
+            cells = [pc(score(rs, ro_, cl_, w_, only=who)[0][k]) for ro_, cl_, w_ in stages]
+            L.append("| %s, %s | %s |" % (name, label_, " | ".join(cells)))
     L += ["", "Role scoring trials (baselines/saturation: role agreement): " + ", ".join(
-        "%s/%s %d" % (b, p, n) for n, b, p, _ in sorted(trials, key=lambda t: (t[1], str(t[2])))),
+        "%s/%s %d (all %d)" % (b, p, n[0], n[1]) for n, b, p, _ in sorted(trials, key=lambda t: (t[1], str(t[2])))),
           "", "Per-tell baselines: fitted for %s; prior for the rest." % (", ".join(switched) or "none")]
     L += ["", "## Baselines", "", "| Tell | Prior | Fitted (a + b per 1000 blocks) |", "|---|---|---|"]
     fb = fit_baselines(rs, roles)

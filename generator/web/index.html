@@ -59,6 +59,9 @@
     <h1>SE Generator</h1>
     <label for="source">Source</label>
     <select id="source"></select>
+    <div class="row" style="margin-top:6px"><button id="load-file" title="Any blueprint, prefab, world save, .sbcB5 or .bin: converted automatically">Load file ...</button>
+      <input type="file" id="file-input" hidden accept=".sbc,.sbcB5,.sbs,.sbsB5,.bin,.zip">
+      <span class="note" id="file-status"></span></div>
     <div class="info" id="info">Pick a blueprint to load it.</div>
     <h2>Analysis</h2>
     <div id="analysis-box">

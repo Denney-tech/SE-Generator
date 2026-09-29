@@ -392,7 +392,7 @@ async function load(src) {
   rangeCutaway();
 }
 
-async function sources() {
+async function sources(keep) {
   const list = await (await fetch("/api/sources")).json();
   const sel = document.getElementById("source");
   const groups = {};
@@ -405,10 +405,31 @@ async function sources() {
     o.textContent = s.name + (s.detail ? " (" + s.detail + ")" : "");
     g.appendChild(o);
   }
+  if (keep) { sel.value = keep; return; }
   sel.addEventListener("change", () => { if (sel.value) load(sel.value); });
   const pre = new URLSearchParams(location.search).get("src");
   if (pre) sel.value = pre;
 }
+
+// any file with grids: the server converts it (convert.py) and lists what it held under "Loaded files"
+async function loadFile(file) {
+  const st = document.getElementById("file-status");
+  st.textContent = "Converting " + file.name + " ...";
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const res = await fetch("/api/upload", { method: "POST", body: form });
+    const r = await res.json();
+    if (r.error) { st.textContent = r.error; return; }
+    st.textContent = `${r.kind}: ${r.sources.length} design${r.sources.length === 1 ? "" : "s"}`;
+    await sources(r.sources[0].src);
+    load(r.sources[0].src);
+  } catch (e) {
+    st.textContent = "failed: " + e.message;
+  }
+}
+document.getElementById("load-file").addEventListener("click", () => document.getElementById("file-input").click());
+document.getElementById("file-input").addEventListener("change", e => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ""; });
 
 async function knobs() {
   const sc = await (await fetch("/api/schema")).json();

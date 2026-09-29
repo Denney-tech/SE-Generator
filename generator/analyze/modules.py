@@ -13,7 +13,18 @@ connector of theirs sits against a connector of another grid) or loose. Per modu
   at         where the joint sits on the main hull, in the design's frame: bow, stern, top, bottom,
              left, right (the face of the envelope nearest to it) and its station along the length (0
              at the bow, 1 at the stern)
-"""
+
+Docked craft: every grid no joint carries, other than the main grid, is a craft of its own (with the grids
+its joints carry): a carrier's fighters, a station's docked ships, a freighter's shuttle. Per craft:
+  method     how it's held: connector (one of its connectors against one of the parent's), merge block,
+             landing gear (its gear or magnetic plates against the parent), inside (parked in the
+             parent's hull with nothing locking it), else loose
+  class      its own class and role mix (roles.py on its blocks), and its size against the parent's
+  inside     whether it sits inside the parent's hull (a hangar) or outside (external clamps, pads)
+A grid tree with no thrust, wheels, seat that flies it or power isn't a craft: it's a loose part (decor,
+cargo, debris saved as its own grid), counted apart.
+Docked craft are the generator's "secondary craft" knobs (knobs.json `docked`): how many, of what
+classes and roles (identical or differing), how big, and how they dock."""
 import collections
 
 import numpy as np
@@ -82,6 +93,83 @@ def where(model, fr, g):
     return {"face": face, "station": round(float((s.max() - cs) / max(s.max() - s.min(), 1)), 2)}
 
 
+def world(b):
+    g = b.grid
+    return g.R @ (np.array(b.centre, float) * g.size) + g.pos
+
+
+def reach(b):
+    """How far a block reaches from its centre (metres): half its longest side."""
+    return 0.5 * float(max(b.ext)) * b.grid.size
+
+
+def _touching(a_blocks, b_blocks, slack=0.35):
+    """Pairs whose centres are no farther apart than their half-sizes and a little slack."""
+    if not a_blocks or not b_blocks:
+        return False
+    B = np.array([world(b) for b in b_blocks])
+    rb = np.array([reach(b) for b in b_blocks])
+    for a in a_blocks:
+        d = np.linalg.norm(B - world(a), axis=1)
+        if (d <= rb + reach(a) + slack).any():
+            return True
+    return False
+
+
+def docked(model, fr):
+    from . import roles as roles_mod
+    parent = [b for s in subtree(model.main) for b in s.blocks]
+    by_type = collections.defaultdict(list)
+    for b in parent:
+        by_type[b.type].append(b)
+    P = np.array([world(b) for b in parent])
+    lo, hi = P.min(0), P.max(0)
+    role_data = roles_mod.load_roles()
+    crafts = []
+    for root in model.grids:
+        if root is model.main or root.parent is not None:
+            continue
+        blocks = [b for s in subtree(root) for b in s.blocks]
+        mine = collections.defaultdict(list)
+        for b in blocks:
+            mine[b.type].append(b)
+        if _touching(mine["ShipConnector"], by_type["ShipConnector"]):
+            method = "connector"
+        elif _touching(mine["MergeBlock"], by_type["MergeBlock"]):
+            method = "merge block"
+        elif _touching(mine["LandingGear"] + mine["MagneticPlate"], parent):
+            method = "landing gear"
+        else:
+            method = None
+        C = np.array([world(b) for b in blocks]).mean(0)
+        inside = bool((C >= lo).all() and (C <= hi).all())
+        if method is None:
+            method = "inside" if inside else "loose"
+        sig = roles_mod.class_signals(model, blocks, root.static)
+        helm = any(b.type in ("Cockpit", "RemoteControl") and b.d and b.d.get("stats", {}).get("EnableShipControl", True)
+                   for b in blocks)
+        power = any(b.type in ("Reactor", "BatteryBlock", "SolarPanel", "HydrogenEngine") for b in blocks)
+        if not (sig["thrust_n"] or sig["wheels"] or helm or power):
+            crafts.append({"grid": root.name, "blocks": len(blocks), "part": True, "method": method or "loose",
+                           "inside": inside})
+            continue
+        counts = roles_mod.tell_counts(model, role_data, blocks)
+        mix, _ = roles_mod.mix_from_counts(counts, len(blocks), role_data)
+        crafts.append({"grid": root.name, "blocks": len(blocks), "grids": len(subtree(root)),
+                       "size": "large" if root.large else "small", "method": method, "inside": inside,
+                       "class": roles_mod.class_from(sig), "roles": dict(list(mix.items())[:3]),
+                       "top_role": next(iter(mix), None), "size_ratio": round(len(blocks) / max(len(parent), 1), 3)})
+    parts = [c for c in crafts if c.get("part")]
+    crafts = [c for c in crafts if not c.get("part")]
+    real = [c for c in crafts if c["method"] != "loose"]
+    tops = {c["top_role"] for c in real}
+    return {"craft": crafts, "count": len(real), "loose": len(crafts) - len(real),
+            "methods": dict(collections.Counter(c["method"] for c in real).most_common()),
+            "classes": dict(collections.Counter(c["class"] for c in real).most_common()),
+            "roles": "identical" if len(real) > 1 and len(tops) == 1 else ("differing" if len(real) > 1 else None),
+            "inside": sum(1 for c in real if c["inside"]), "parts": len(parts), "part_list": parts[:20]}
+
+
 def analyse(model, fr):
     mods = []
     for g in model.grids:
@@ -90,16 +178,16 @@ def analyse(model, fr):
         depth, p = 0, g
         while p.parent is not None:
             depth, p = depth + 1, p.parent
+        if p is not model.main:
+            continue                          # a docked craft's grid (docked() reads it)
         if g.joint is not None:
             jk = joint_kind(g.joint)
             mixed = g.joint.grid.large != g.large
             mods.append({"grid": g.name, "kind": kind(g), "blocks": len(g.blocks),
                          "size": "large" if g.large else "small", "joint": jk, "joint_size": "large" if g.joint.grid.large else "small",
                          "mixed": mixed, "mixed_by_piston": mixed and jk == "piston", "depth": depth, "at": where(model, fr, g)})
-        elif p is not model.main:
-            mods.append({"grid": g.name, "kind": "docked or loose", "blocks": len(g.blocks),
-                         "size": "large" if g.large else "small", "joint": None, "depth": 0, "at": None})
     count = collections.Counter(m["kind"] for m in mods)
     joints = collections.Counter(m["joint"] for m in mods if m["joint"])
     return {"modules": mods, "kinds": dict(count.most_common()), "joints": dict(joints.most_common()),
-            "mixed": sum(1 for m in mods if m.get("mixed")), "max_depth": max([m["depth"] for m in mods], default=0)}
+            "mixed": sum(1 for m in mods if m.get("mixed")), "max_depth": max([m["depth"] for m in mods], default=0),
+            "docked": docked(model, fr)}

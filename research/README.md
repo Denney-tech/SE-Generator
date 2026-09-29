@@ -31,6 +31,7 @@ wheeled vehicles, on large and small grids, of every class and category.
 | `analysis.md` | Phase 1: the corpus reverse-engineered. Knob ranges per class, zones learned from rooms, placement statistics, networks, palette layers, stock, modules |
 | `corpus/analysis.json` | The same, as data the generator reads (written by `python -m generator analyse --corpus`, which runs `generator/analyze/` on every blueprint and `generator/aggregate.py` over the results) |
 | `corpus/sample.json` | The extra sample: 50 popular, recently updated Workshop blueprints (ships, stations, rovers; varied creators), downloaded without subscribing into `build/sample/` (not committed). Picked by `tools/sample.py` |
+| `game-content.md`, `corpus/game.json` | The game's own grids: every prefab (cargo ships, random, global and planetary encounters, drones, respawn ships, economy stations, faction ships, contracts, drop containers; unspawned legacy and scenario pieces) and every grid in its world starts and campaigns, converted to blueprints in `build/game/` (not committed), each tagged design or prop. Spawned designs are the corpus's `game` set; props are references for decorative modules. `python -m generator gamedata refresh` rebuilds it, `gamedata check` says when a game update needs that |
 | `calibration.md` | The analysis checked against what 73 designs' titles say they are (class, role, sub-class), and what the calibration fitted: role baselines, sub-class ranges and weighting, knob ranges (`python -m generator calibrate`) |
 
-The corpus blueprints are other creators' work: they are read in place and never committed.
+The corpus blueprints are other creators' work, and the game's grids are its content: both are read in place or cached in `build/`, never committed.

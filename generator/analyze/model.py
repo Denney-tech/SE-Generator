@@ -117,9 +117,13 @@ class Model:
                     t.grid.parent, t.grid.joint = g, b
                     g.children.append(t.grid)
         self.by_eid = by_eid
-        # the main grid: the biggest grid that no joint carries (a blueprint's first grid is usually it)
+        # the main grid: the root (a grid no joint carries) of the biggest design, counting what its joints
+        # carry (a rover's wheels, a ship's rigs), so a trailer or a docked craft never outranks it
         roots = [g for g in self.grids if g.parent is None]
-        self.main = max(roots, key=lambda g: len(g.blocks)) if roots else self.grids[0]
+
+        def tree_blocks(g):
+            return len(g.blocks) + sum(tree_blocks(c) for c in g.children)
+        self.main = max(roots, key=tree_blocks) if roots else self.grids[0]
 
     @staticmethod
     def _ancestor(a, g):

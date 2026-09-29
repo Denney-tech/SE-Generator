@@ -77,7 +77,17 @@ def _actions(b):
 
 
 def read(path):
-    """The model of a bp.sbc, a prefab .sbc, or a zip holding one (a legacy Workshop .bin)."""
+    """The model of a bp.sbc, a prefab .sbc, a zip holding one (a legacy Workshop .bin), or a binary
+    .sbcB5 of any of them (auto-converted: convert.py). A prefab file holding several prefabs is read one
+    prefab at a time: `file.sbc#PrefabName`, else its first."""
+    from . import convert
+    want = None
+    if "#" in os.path.basename(path):
+        path, want = path.rsplit("#", 1)
+    if want and convert.detect(path) == "world":
+        path, want = convert.world_group(path, want), None
+    else:
+        path = convert.readable(path)
     if zipfile.is_zipfile(path):
         z = zipfile.ZipFile(path)
         name = next(n for n in z.namelist() if n.lower().endswith(".sbc"))
@@ -86,14 +96,17 @@ def read(path):
         root = ET.parse(path).getroot()
     holder = root.find(".//ShipBlueprint")
     if holder is None:
-        holder = root.find(".//Prefab")
+        prefabs = list(root.iter("Prefab"))
+        holder = next((pf for pf in prefabs if want and convert.prefab_id(pf) == want), prefabs[0] if prefabs else None)
+        if want and (holder is None or convert.prefab_id(holder) != want):
+            raise ValueError("no prefab %s in %s" % (want, path))
     name = author = ""
     if holder is not None:
         i = holder.find("Id")
-        name = (i.get("Subtype") if i is not None and i.get("Subtype") else (i.findtext("SubtypeId") if i is not None else "")) or ""
+        name = (i.get("Subtype") if i is not None and i.get("Subtype") else ((i.findtext("SubtypeId") or "").strip() if i is not None else "")) or ""
         author = holder.findtext("DisplayName") or ""
     grids = []
-    raw = list(root.iter("CubeGrid"))
+    raw = list((holder if holder is not None else root).iter("CubeGrid"))
     base = None
     for g in raw:
         po = g.find("PositionAndOrientation")
@@ -162,7 +175,8 @@ def instances(model, defs):
 
 def find(src):
     """A source: 'corpus:<workshop id>' (subscribed), 'sample:<workshop id>' (the extra sample in build/sample),
-    'local:<blueprint folder>', or a path."""
+    'game:<prefab>' (a game prefab converted into build/game), 'local:<blueprint folder>', or 'file:<path>' / a
+    path to any file with grids (auto-converted: convert.py; a prefab in a multi-prefab file as path#Name)."""
     from . import paths
     if src.startswith("corpus:"):
         d = os.path.join(paths.WORKSHOP, src.split(":", 1)[1])
@@ -175,6 +189,10 @@ def find(src):
         raise FileNotFoundError("no blueprint in %s" % d)
     if src.startswith("sample:"):
         return os.path.join(paths.SAMPLE, src.split(":", 1)[1], "bp.sbc")
+    if src.startswith("game:"):
+        return os.path.join(paths.GAME_PREFABS, src.split(":", 1)[1], "bp.sbc")
+    if src.startswith("file:"):
+        return src.split(":", 1)[1]
     if src.startswith("local:"):
         return os.path.join(paths.LOCAL_BLUEPRINTS, src.split(":", 1)[1], "bp.sbc")
     return src

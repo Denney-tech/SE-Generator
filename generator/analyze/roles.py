@@ -55,13 +55,26 @@ def tell_match(tell, b):
     return b.type == tell
 
 
-def class_signals(model):
-    """What the class is decided from (stored so a calibration can re-decide it)."""
-    blocks = list(model.blocks())
-    return {"static": bool(model.main.static),
+def main_tree(model):
+    """The main grid and every grid its joints carry: the design itself, without docked craft."""
+    out, todo = [], [model.main]
+    while todo:
+        g = todo.pop()
+        out.append(g)
+        todo += g.children
+    return [b for g in out for b in g.blocks]
+
+
+def class_signals(model, blocks=None, static=None):
+    """What the class is decided from (stored so a calibration can re-decide it): the main grid and what
+    its joints carry, so a station's docked ships don't make it a ship (or the blocks given: a craft's)."""
+    if blocks is None:
+        blocks, static = main_tree(model), model.main.static
+    return {"static": bool(static),
             "thrust_n": round(sum(float(b.d.get("stats", {}).get("ForceMagnitude", 0)) for b in blocks if b.type == "Thrust" and b.d)),
             "wheels": sum(1 for b in blocks if b.type == "MotorSuspension"),
             "stand": sum(1 for b in blocks if b.type in ("LandingGear", "Drill")),
+            "gyros": sum(1 for b in blocks if b.type == "Gyro"),
             "mass_t": round(sum(float((b.d or {}).get("mass") or 0) for b in blocks) / 1000.0, 1)}
 
 
@@ -74,7 +87,8 @@ FLIES = 8.0                 # m/s² of thrust on its own mass: a static grid abo
 
 def class_from(sig):
     """The class from its signals. A static grid with the thrust to fly (over FLIES m/s² on its own mass)
-    is a ship parked static, as blueprints are often saved; stations carry station-keeping thrust (the
+    is a ship parked static, as blueprints are often saved (requiring gyros as well scored worse against
+    the labels: wrecked ships have none); stations carry station-keeping thrust (the
     corpus: 0.05 to 4.7 m/s²), a parked cruiser 28."""
     thrust, wheels, stand = sig["thrust_n"], sig["wheels"], sig["stand"]
     flies = thrust > FLIES * max(sig.get("mass_t", 0), 0.001) * 1000
@@ -89,9 +103,10 @@ def class_from(sig):
     return "station"
 
 
-def tell_counts(model, roles):
-    """How many blocks answer each tell of every role (and the baseline's), over every grid."""
-    blocks = list(model.blocks())
+def tell_counts(model, roles, blocks=None):
+    """How many blocks answer each tell of every role (and the baseline's), over every grid (or the blocks
+    given: a docked craft's)."""
+    blocks = list(model.blocks()) if blocks is None else blocks
     tells = {t for k, spec in roles.items() if not k.startswith("_") for t in spec["tells"]}
     return {t: sum(1 for b in blocks if tell_match(t, b)) for t in sorted(tells)}
 

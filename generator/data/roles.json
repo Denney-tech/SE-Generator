@@ -1,37 +1,37 @@
 {
  "_baseline": {
-  "about": "Kit any design carries whatever its role, as [a, b]: a + b per 1000 blocks, subtracted from a tell's count before it scores. Fitted by `python -m generator calibrate` from 99 designs (a: median count of the smallest third; b: median of the rest per 1000 blocks) for Assembler, CryoChamber, MedicalRoom, OreDetector, OxygenGenerator, OxygenTank, RadioAntenna, ShipConnector, cargo, domestic, hydrogen tanks; the priors kept where the fit lowered agreement with the designs' titles.",
+  "about": "Kit any design carries whatever its role, as [a, b]: a + b per 1000 blocks, subtracted from a tell's count before it scores. Fitted by `python -m generator calibrate` from 586 designs (a: median count of the smallest third; b: median of the rest per 1000 blocks) for Beacon, CryoChamber, OxygenGenerator, OxygenTank, RadioAntenna, cargo, domestic; the priors kept where the fit lowered agreement with the designs' titles.",
   "cargo": [
-   2.0,
-   3.17
+   1.0,
+   3.52
   ],
   "ShipConnector": [
-   1.0,
-   1.15
+   1,
+   1
   ],
   "RadioAntenna": [
-   1.0,
-   0.0
+   0.0,
+   1.5
   ],
   "Beacon": [
-   1,
-   0
+   0.0,
+   0.81
   ],
   "SensorBlock": [
    1,
    2
   ],
   "OxygenTank": [
-   2.0,
-   1.18
+   0.0,
+   1.9
   ],
   "OxygenGenerator": [
    0.0,
-   1.22
+   0.64
   ],
   "MedicalRoom": [
-   0.0,
-   0.06
+   1,
+   0
   ],
   "SurvivalKit": [
    1,
@@ -39,27 +39,27 @@
   ],
   "CryoChamber": [
    0.0,
-   0.62
+   0.38
   ],
   "Cockpit/PassengerSeat": [
    1,
    1
   ],
   "domestic": [
-   9.0,
-   21.21
+   1.0,
+   23.35
   ],
   "lab": [
    1,
    0
   ],
   "OreDetector": [
-   1.0,
-   0.0
+   0,
+   0
   ],
   "hydrogen tanks": [
-   1.0,
-   0.97
+   2,
+   2
   ],
   "turrets": [
    0,
@@ -68,10 +68,6 @@
   "heavy armour": [
    0,
    150
-  ],
-  "Assembler": [
-   0.0,
-   0.19
   ]
  },
  "military": {

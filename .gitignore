@@ -11,3 +11,6 @@ build/logs/
 build/corpus/
 build/sample/
 build/generator/
+build/game/
+build/uploads/
+build/converted/

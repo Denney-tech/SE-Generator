@@ -89,6 +89,13 @@ def text(r):
         L.append("  modules: %s; joints %s%s" % (", ".join("%s x%d" % kv for kv in mo["kinds"].items()),
                                                  ", ".join("%s x%d" % kv for kv in mo["joints"].items()),
                                                  "; %d mixed-size" % mo["mixed"] if mo["mixed"] else ""))
+    dk = (mo or {}).get("docked")
+    if dk and (dk["count"] or dk["loose"]):
+        L.append("  docked craft: %d (%s; %s%s)%s" % (
+            dk["count"], ", ".join("%s x%d" % kv for kv in dk["methods"].items()) or "none held",
+            ", ".join("%s x%d" % kv for kv in dk["classes"].items()) or "-",
+            ", %s roles" % dk["roles"] if dk["roles"] else "",
+            "; %d loose grids" % dk["loose"] if dk["loose"] else "") + ("; %d loose parts" % dk["parts"] if dk.get("parts") else ""))
     st = r.get("style")
     if st:
         pal = st["palette"]
@@ -120,18 +127,33 @@ def sources():
         for b in json.load(open(paths.SAMPLE_LIST, encoding="utf-8"))["blueprints"]:
             if os.path.exists(os.path.join(paths.SAMPLE, b["id"], "bp.sbc")):
                 out.append(("sample", b["id"]))
+    for b in game_designs():
+        out.append(("game", b["src"].split(":", 1)[1]))
     return out
+
+
+def game_designs():
+    """The game set: prefabs the game spawns (cargo ships, encounters, respawn ships, stations ...) that are
+    designs (gamedata.py). World-start grids and unspawned prefabs stay references, not corpus."""
+    if not os.path.exists(paths.GAME_LIST):
+        return []
+    return [b for b in json.load(open(paths.GAME_LIST, encoding="utf-8"))["blueprints"]
+            if b["source"] == "prefab" and b["kind"] == "design" and not b["categories"][0].startswith("unspawned")]
+
+
+def out_name(kind, i):
+    return (i if kind != "game" else "game-" + i.replace("/", "-")) + ".json"
 
 
 def corpus(only=None):
     from . import aggregate
     ids = sources()
     if only:
-        ids = [(k, i) for k, i in ids if i in only]
+        ids = [(k, i) for k, i in ids if i in only or k in only]
     os.makedirs(OUT, exist_ok=True)
     for kind, i in ids:
         try:
-            r = one("%s:%s" % (kind, i), os.path.join(OUT, i + ".json"))
+            r = one("%s:%s" % (kind, i), os.path.join(OUT, out_name(kind, i)))
             errs = [k for k in r["errors"] if not k.endswith("_trace")]
             print("%-12s %-34.34s %6.1f s %s" % (i, r["name"], r["seconds"], ("errors: " + ", ".join(errs)) if errs else ""))
         except Exception as e:           # noqa: BLE001 - an unreadable blueprint is reported, not fatal

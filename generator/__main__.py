@@ -7,6 +7,8 @@
   python -m generator suggest <Type/Subtype>             a modded block's suggested family and themes
   python -m generator analyse <source> [--json out]      reverse-engineer a blueprint (phase 1 analysis)
   python -m generator analyse --corpus [--only id,..]    every corpus and sample blueprint: build/generator/analysis/<id>.json
+  python -m generator convert <file> [--out DIR]          any file with grids (prefab, .sbcB5, .bin, folder) as blueprints
+  python -m generator gamedata refresh|check             the game's prefabs and world grids as blueprints (build/game)
   python -m generator calibrate [--write]                fit the analysis against the designs' titles (research/calibration.md)
 
 A source is a path to a bp.sbc or prefab, 'corpus:<workshop id>' or 'local:<blueprint folder>'.
@@ -32,6 +34,8 @@ def main():
     r.add_argument("out")
     r.add_argument("--ppm", type=float, default=8)
     sub.add_parser("catalogue")
+    sub.add_parser("convert", add_help=False)
+    sub.add_parser("gamedata", add_help=False)
     ca = sub.add_parser("calibrate")
     ca.add_argument("--write", action="store_true")
     an = sub.add_parser("analyse")
@@ -41,6 +45,12 @@ def main():
     an.add_argument("--only", help="comma-separated workshop ids (with --corpus)")
     su = sub.add_parser("suggest")
     su.add_argument("key", help="a modded block's Type/Subtype")
+    if len(sys.argv) > 1 and sys.argv[1] == "convert":
+        from . import convert
+        return convert.main(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "gamedata":
+        from . import gamedata
+        sys.exit(gamedata.main(sys.argv[2:]))
     a = ap.parse_args()
     if a.cmd == "serve":
         from . import server

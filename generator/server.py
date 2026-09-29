@@ -8,6 +8,7 @@ API
   GET  /api/meshes?keys=a,b          packed meshes for those keys: float32 vertices, header JSON in X-Mesh-Index
   GET  /api/schema                   the knob schema (classes, roles, profile knobs) for the knob panel
   GET  /api/analysis?src=...         the phase 1 analysis: {text, report, overlay (rooms, frame)}
+  POST /api/upload (file)            load any file with grids: auto-converted to blueprints ({kind, sources})
 """
 import json
 import os
@@ -62,6 +63,19 @@ def sources():
             if os.path.exists(os.path.join(paths.SAMPLE, r["id"], "bp.sbc")):
                 out.append({"src": "sample:" + r["id"], "name": r["title"], "group": "Workshop sample (not subscribed)",
                             "detail": r["class_tag"] or ""})
+    if os.path.exists(paths.GAME_LIST):
+        for r in json.load(open(paths.GAME_LIST, encoding="utf-8"))["blueprints"]:
+            cat = r["categories"][0]
+            group = ("Game world starts: " + cat.split(": ", 1)[1]) if cat.startswith("world start") else "Game prefabs: " + cat
+            out.append({"src": r["src"], "name": r["name"], "group": group,
+                        "detail": "%s, %d blocks" % (r["kind"], r["blocks"])})
+    if os.path.isdir(paths.UPLOADS):
+        for d in sorted(os.listdir(paths.UPLOADS)):
+            conv = os.path.join(paths.UPLOADS, d, "converted")
+            for name in sorted(os.listdir(conv)) if os.path.isdir(conv) else []:
+                bp = os.path.join(conv, name, "bp.sbc")
+                if os.path.exists(bp):
+                    out.append({"src": "file:" + bp, "name": name, "group": "Loaded files", "detail": d})
     if os.path.isdir(paths.LOCAL_BLUEPRINTS):
         for d in sorted(os.listdir(paths.LOCAL_BLUEPRINTS)):
             if os.path.exists(os.path.join(paths.LOCAL_BLUEPRINTS, d, "bp.sbc")):
@@ -115,6 +129,26 @@ def api_analysis():
         r["layout"].pop("blocks", None)          # per-block rows: the CLI's JSON has them
     body = json.dumps({"text": report.text(r), "overlay": ov, "report": r}, default=report._default)
     return Response(body, mimetype="application/json")
+
+
+@app.route("/api/upload", methods=["POST"])
+def api_upload():
+    """A file from the viewer (any blueprint, prefab, world save, .sbcB5, .bin or zip), auto-converted to
+    blueprints (convert.py) under build/uploads/<file>/converted/<name>/bp.sbc."""
+    from . import convert
+    f = request.files.get("file")
+    if f is None or not f.filename:
+        return jsonify({"error": "no file"}), 400
+    name = convert.safe(os.path.basename(f.filename))
+    base = os.path.join(paths.UPLOADS, name)
+    os.makedirs(base, exist_ok=True)
+    src = os.path.join(base, name)
+    f.save(src)
+    try:
+        got = convert.to_blueprints(src, os.path.join(base, "converted"))
+    except (ValueError, OSError) as e:
+        return jsonify({"error": "could not convert %s: %s" % (f.filename, e)}), 400
+    return jsonify({"kind": convert.detect(src), "sources": [{"src": "file:" + p, "name": n} for n, p in got]})
 
 
 @app.route("/api/schema")
