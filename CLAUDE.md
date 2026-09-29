@@ -33,6 +33,13 @@ definition, so it grows by nothing and stays the replica.
 reactors, large tanks, ...). A rule that seems to need one asks the owner first. The IV–VI series
 may use them; that is the other branch's rule.
 
+**Mixed grid sizes (the owner, 2026-09-28):** small-grid blocks can be used on the large-grid ship
+(and large on small) as a sub-grid, joined by a rotor or hinge whose head is the opposite grid
+size. The game supports this by design. It suits custom turrets, with or without guns: for
+example several small-grid LCDs and a seat as a console sub-grid. Pistons must never be used to
+mix grid sizes (that would be cheating). The block catalogue lists large-grid blocks only; a rule
+that wants small-grid blocks places them on such a sub-grid.
+
 A rule changed for the IIIb is changed for the IIIa too: the variants differ only in the `VARIANTS`
 parameters (`bay`, `food`) and the food rules the `food` flag switches on. The IIIa must still
 verify at 100% after any change.
