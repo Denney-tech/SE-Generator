@@ -1,0 +1,2076 @@
+[
+ {
+  "id": "1180794207",
+  "name": "Heavy Cruiser Vesta GFHS-1397",
+  "blocks": 8393,
+  "armour_share": 0.78,
+  "heavy_share": 1.0,
+  "shapes": {
+   "cube": 0.56,
+   "1:1": 0.23,
+   "2:1": 0.1,
+   "tip": 0.1,
+   "round": 0.0
+  },
+  "symmetry": 0.98,
+  "mirror_axis": "x",
+  "colours": 5,
+  "top_colours": [
+   [
+    "#000000",
+    0.61
+   ],
+   [
+    "#7f1919",
+    0.15
+   ],
+   [
+    "#000000",
+    0.12
+   ],
+   [
+    "#a5a5a5",
+    0.1
+   ]
+  ],
+  "themes": {
+   "industrial": 1255,
+   "structure": 316,
+   "command": 241,
+   "domestic": 227,
+   "exterior": 40,
+   "military": 7
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "1269285428",
+  "name": "Vesta-class Patrol Boat",
+  "blocks": 280,
+  "armour_share": 0.62,
+  "heavy_share": 0.01,
+  "shapes": {
+   "2:1": 0.4,
+   "cube": 0.4,
+   "1:1": 0.08,
+   "tip": 0.06,
+   "other": 0.06
+  },
+  "symmetry": 0.71,
+  "mirror_axis": "y",
+  "colours": 8,
+  "top_colours": [
+   [
+    "#1c1c1c",
+    0.33
+   ],
+   [
+    "#0e1321",
+    0.25
+   ],
+   [
+    "#000000",
+    0.13
+   ],
+   [
+    "#223322",
+    0.12
+   ]
+  ],
+  "themes": {
+   "structure": 38,
+   "exterior": 36,
+   "industrial": 26,
+   "command": 22,
+   "domestic": 8,
+   "military": 7
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "1567104798",
+  "name": "Drill Rover Ver 1.0",
+  "blocks": 486,
+  "armour_share": 0.86,
+  "heavy_share": 0.0,
+  "shapes": {
+   "cube": 0.77,
+   "1:1": 0.2,
+   "2:1": 0.02,
+   "tip": 0.01
+  },
+  "symmetry": 0.37,
+  "mirror_axis": "z",
+  "colours": 5,
+  "top_colours": [
+   [
+    "#000000",
+    0.45
+   ],
+   [
+    "#b59336",
+    0.32
+   ],
+   [
+    "#bc6800",
+    0.22
+   ],
+   [
+    "#727272",
+    0.0
+   ]
+  ],
+  "themes": {
+   "industrial": 38,
+   "command": 24,
+   "domestic": 15,
+   "exterior": 14,
+   "structure": 8
+  },
+  "subgrids": {
+   "small": 10
+  }
+ },
+ {
+  "id": "1679574279",
+  "name": "Void Station",
+  "blocks": 13508,
+  "armour_share": 0.76,
+  "heavy_share": 0.05,
+  "shapes": {
+   "cube": 0.43,
+   "tip": 0.25,
+   "2:1": 0.25,
+   "1:1": 0.07,
+   "round": 0.0
+  },
+  "symmetry": 0.97,
+  "mirror_axis": "z",
+  "colours": 26,
+  "top_colours": [
+   [
+    "#262626",
+    0.69
+   ],
+   [
+    "#111111",
+    0.2
+   ],
+   [
+    "#8c8c8c",
+    0.02
+   ],
+   [
+    "#854903",
+    0.01
+   ]
+  ],
+  "themes": {
+   "structure": 2470,
+   "command": 568,
+   "domestic": 540,
+   "industrial": 497,
+   "exterior": 41,
+   "science": 1
+  },
+  "subgrids": {
+   "small": 1
+  }
+ },
+ {
+  "id": "1941591042",
+  "name": "Driller Carier 02",
+  "blocks": 256,
+  "armour_share": 0.77,
+  "heavy_share": 0.0,
+  "shapes": {
+   "cube": 0.52,
+   "2:1": 0.2,
+   "tip": 0.17,
+   "1:1": 0.09,
+   "other": 0.03
+  },
+  "symmetry": 0.86,
+  "mirror_axis": "y",
+  "colours": 4,
+  "top_colours": [
+   [
+    "#727272",
+    0.46
+   ],
+   [
+    "#ffffff",
+    0.27
+   ],
+   [
+    "#000000",
+    0.21
+   ],
+   [
+    "#e8b322",
+    0.06
+   ]
+  ],
+  "themes": {
+   "industrial": 19,
+   "structure": 15,
+   "command": 14,
+   "exterior": 12,
+   "domestic": 10
+  },
+  "subgrids": {
+   "small": 11
+  }
+ },
+ {
+  "id": "2016486662",
+  "name": "M-49",
+  "blocks": 198,
+  "armour_share": 0.34,
+  "heavy_share": 0.0,
+  "shapes": {
+   "2:1": 0.53,
+   "tip": 0.34,
+   "cube": 0.13
+  },
+  "symmetry": 0.93,
+  "mirror_axis": "x",
+  "colours": 4,
+  "top_colours": [
+   [
+    "#262626",
+    0.77
+   ],
+   [
+    "#727272",
+    0.17
+   ],
+   [
+    "#ff7700",
+    0.05
+   ],
+   [
+    "#ffffff",
+    0.01
+   ]
+  ],
+  "themes": {
+   "industrial": 52,
+   "exterior": 52,
+   "structure": 30,
+   "command": 24,
+   "domestic": 14
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "2038575820",
+  "name": "1 Drill Harvester",
+  "blocks": 241,
+  "armour_share": 0.68,
+  "heavy_share": 0.0,
+  "shapes": {
+   "tip": 0.45,
+   "2:1": 0.32,
+   "cube": 0.2,
+   "other": 0.02,
+   "1:1": 0.01
+  },
+  "symmetry": 0.91,
+  "mirror_axis": "x",
+  "colours": 4,
+  "top_colours": [
+   [
+    "#262626",
+    0.74
+   ],
+   [
+    "#223322",
+    0.22
+   ],
+   [
+    "#bf4916",
+    0.04
+   ],
+   [
+    "#000000",
+    0.01
+   ]
+  ],
+  "themes": {
+   "industrial": 32,
+   "command": 20,
+   "structure": 18,
+   "exterior": 16,
+   "domestic": 10
+  },
+  "subgrids": {
+   "small": 14
+  }
+ },
+ {
+  "id": "2325653608",
+  "name": "MULES.MK3 (Blueprint & Trailer Edition)",
+  "blocks": 251,
+  "armour_share": 0.76,
+  "heavy_share": 0.0,
+  "shapes": {
+   "cube": 0.5,
+   "1:1": 0.23,
+   "tip": 0.17,
+   "2:1": 0.1
+  },
+  "symmetry": 0.15,
+  "mirror_axis": "y",
+  "colours": 2,
+  "top_colours": [
+   [
+    "#262626",
+    0.77
+   ],
+   [
+    "#ffffff",
+    0.23
+   ]
+  ],
+  "themes": {
+   "industrial": 23,
+   "command": 16,
+   "structure": 15,
+   "domestic": 12,
+   "exterior": 10
+  },
+  "subgrids": {
+   "small": 11
+  }
+ },
+ {
+  "id": "2777807190",
+  "name": "Vesta Class Empty Shell",
+  "blocks": 29594,
+  "armour_share": 1.0,
+  "heavy_share": 0.0,
+  "shapes": {
+   "cube": 0.72,
+   "1:1": 0.28
+  },
+  "symmetry": 1.0,
+  "mirror_axis": "x",
+  "colours": 1,
+  "top_colours": [
+   [
+    "#727272",
+    1.0
+   ]
+  ],
+  "themes": {},
+  "subgrids": {}
+ },
+ {
+  "id": "2892670108",
+  "name": "Vesta mobile base",
+  "blocks": 3214,
+  "armour_share": 0.69,
+  "heavy_share": 0.1,
+  "shapes": {
+   "cube": 0.53,
+   "tip": 0.17,
+   "2:1": 0.16,
+   "1:1": 0.09,
+   "panel": 0.05
+  },
+  "symmetry": 0.81,
+  "mirror_axis": "x",
+  "colours": 14,
+  "top_colours": [
+   [
+    "#a5a5a5",
+    0.68
+   ],
+   [
+    "#262626",
+    0.2
+   ],
+   [
+    "#232323",
+    0.04
+   ],
+   [
+    "#164972",
+    0.03
+   ]
+  ],
+  "themes": {
+   "structure": 705,
+   "domestic": 149,
+   "industrial": 141,
+   "command": 119,
+   "exterior": 76,
+   "military": 12
+  },
+  "subgrids": {
+   "large": 13
+  }
+ },
+ {
+  "id": "2898345858",
+  "name": "IRW Empire - Assault Carrier (Vesta Class)",
+  "blocks": 4273,
+  "armour_share": 0.89,
+  "heavy_share": 0.02,
+  "shapes": {
+   "cube": 0.66,
+   "tip": 0.14,
+   "2:1": 0.13,
+   "1:1": 0.04,
+   "panel": 0.03,
+   "round": 0.0
+  },
+  "symmetry": 0.98,
+  "mirror_axis": "x",
+  "colours": 4,
+  "top_colours": [
+   [
+    "#191919",
+    0.97
+   ],
+   [
+    "#b59336",
+    0.02
+   ],
+   [
+    "#ffffff",
+    0.01
+   ],
+   [
+    "#ff4700",
+    0.0
+   ]
+  ],
+  "themes": {
+   "structure": 224,
+   "industrial": 140,
+   "exterior": 93,
+   "domestic": 83,
+   "command": 61,
+   "military": 5
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "2905620810",
+  "name": "AD-09 Drilling Platform",
+  "blocks": 540,
+  "armour_share": 0.66,
+  "heavy_share": 0.0,
+  "shapes": {
+   "cube": 0.67,
+   "1:1": 0.24,
+   "tip": 0.06,
+   "2:1": 0.03,
+   "panel": 0.01
+  },
+  "symmetry": 0.21,
+  "mirror_axis": "y",
+  "colours": 5,
+  "top_colours": [
+   [
+    "#223322",
+    0.78
+   ],
+   [
+    "#6d5a03",
+    0.1
+   ],
+   [
+    "#161616",
+    0.1
+   ],
+   [
+    "#000000",
+    0.02
+   ]
+  ],
+  "themes": {
+   "structure": 128,
+   "industrial": 40,
+   "command": 32,
+   "domestic": 22,
+   "exterior": 6
+  },
+  "subgrids": {
+   "large": 2
+  }
+ },
+ {
+  "id": "2925064011",
+  "name": "STAR TREK-VESTA CLASS",
+  "blocks": 33897,
+  "armour_share": 0.91,
+  "heavy_share": 0.02,
+  "shapes": {
+   "cube": 0.6,
+   "panel": 0.17,
+   "1:1": 0.12,
+   "tip": 0.06,
+   "2:1": 0.05,
+   "other": 0.0,
+   "round": 0.0
+  },
+  "symmetry": 0.95,
+  "mirror_axis": "x",
+  "colours": 29,
+  "top_colours": [
+   [
+    "#384f5b",
+    0.54
+   ],
+   [
+    "#202326",
+    0.12
+   ],
+   [
+    "#4b5259",
+    0.05
+   ],
+   [
+    "#31444f",
+    0.05
+   ]
+  ],
+  "themes": {
+   "structure": 1632,
+   "industrial": 830,
+   "domestic": 661,
+   "command": 602,
+   "exterior": 503,
+   "agricultural": 5
+  },
+  "subgrids": {
+   "small": 17
+  }
+ },
+ {
+  "id": "2976028646",
+  "name": "M-49 Mk2",
+  "blocks": 1029,
+  "armour_share": 0.67,
+  "heavy_share": 0.0,
+  "shapes": {
+   "cube": 0.39,
+   "1:1": 0.2,
+   "2:1": 0.17,
+   "panel": 0.14,
+   "tip": 0.09,
+   "round": 0.0
+  },
+  "symmetry": 0.92,
+  "mirror_axis": "x",
+  "colours": 5,
+  "top_colours": [
+   [
+    "#dd4200",
+    0.47
+   ],
+   [
+    "#262626",
+    0.42
+   ],
+   [
+    "#000000",
+    0.07
+   ],
+   [
+    "#ffffff",
+    0.03
+   ]
+  ],
+  "themes": {
+   "structure": 161,
+   "exterior": 75,
+   "domestic": 65,
+   "industrial": 61,
+   "command": 56,
+   "military": 1
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3039253658",
+  "name": "KSH Mining Rover",
+  "blocks": 182,
+  "armour_share": 0.62,
+  "heavy_share": 0.11,
+  "shapes": {
+   "cube": 0.43,
+   "1:1": 0.23,
+   "panel": 0.23,
+   "tip": 0.05,
+   "2:1": 0.05
+  },
+  "symmetry": 0.91,
+  "mirror_axis": "x",
+  "colours": 5,
+  "top_colours": [
+   [
+    "#b20808",
+    0.44
+   ],
+   [
+    "#727272",
+    0.43
+   ],
+   [
+    "#d8d8d8",
+    0.11
+   ],
+   [
+    "#ff0000",
+    0.02
+   ]
+  ],
+  "themes": {
+   "structure": 30,
+   "industrial": 19,
+   "command": 12,
+   "exterior": 8,
+   "domestic": 1
+  },
+  "subgrids": {
+   "small": 9
+  }
+ },
+ {
+  "id": "3158962985",
+  "name": "CAT Easy Start Carrier",
+  "blocks": 227,
+  "armour_share": 0.42,
+  "heavy_share": 0.08,
+  "shapes": {
+   "1:1": 0.32,
+   "tip": 0.29,
+   "cube": 0.24,
+   "panel": 0.08,
+   "2:1": 0.06
+  },
+  "symmetry": 0.87,
+  "mirror_axis": "x",
+  "colours": 3,
+  "top_colours": [
+   [
+    "#727272",
+    0.57
+   ],
+   [
+    "#b59336",
+    0.36
+   ],
+   [
+    "#474747",
+    0.07
+   ]
+  ],
+  "themes": {
+   "industrial": 66,
+   "exterior": 45,
+   "structure": 24,
+   "command": 13,
+   "domestic": 4
+  },
+  "subgrids": {
+   "large": 9,
+   "small": 1
+  }
+ },
+ {
+  "id": "3294933372",
+  "name": "[ORE] C-10-2",
+  "blocks": 183,
+  "armour_share": 0.39,
+  "heavy_share": 0.0,
+  "shapes": {
+   "panel": 0.31,
+   "tip": 0.25,
+   "cube": 0.23,
+   "1:1": 0.11,
+   "2:1": 0.1
+  },
+  "symmetry": 0.14,
+  "mirror_axis": "z",
+  "colours": 11,
+  "top_colours": [
+   [
+    "#262626",
+    0.39
+   ],
+   [
+    "#212c3d",
+    0.22
+   ],
+   [
+    "#727272",
+    0.11
+   ],
+   [
+    "#e8b322",
+    0.08
+   ]
+  ],
+  "themes": {
+   "structure": 52,
+   "exterior": 26,
+   "industrial": 24,
+   "command": 15,
+   "domestic": 10,
+   "military": 2
+  },
+  "subgrids": {
+   "large": 1
+  }
+ },
+ {
+  "id": "3322682801",
+  "name": "WHI - Taskmaster Spacer",
+  "blocks": 596,
+  "armour_share": 0.71,
+  "heavy_share": 0.0,
+  "shapes": {
+   "panel": 0.4,
+   "tip": 0.3,
+   "cube": 0.16,
+   "2:1": 0.1,
+   "1:1": 0.03,
+   "other": 0.02
+  },
+  "symmetry": 0.75,
+  "mirror_axis": "x",
+  "colours": 2,
+  "top_colours": [
+   [
+    "#353535",
+    0.75
+   ],
+   [
+    "#ffb23f",
+    0.25
+   ]
+  ],
+  "themes": {
+   "exterior": 104,
+   "industrial": 48,
+   "command": 27,
+   "domestic": 14,
+   "structure": 10
+  },
+  "subgrids": {
+   "small": 4
+  }
+ },
+ {
+  "id": "3346013075",
+  "name": "Red Ship Prototech Refit",
+  "blocks": 1534,
+  "armour_share": 0.7,
+  "heavy_share": 0.09,
+  "shapes": {
+   "cube": 0.37,
+   "2:1": 0.26,
+   "tip": 0.15,
+   "panel": 0.11,
+   "1:1": 0.09,
+   "other": 0.02
+  },
+  "symmetry": 0.92,
+  "mirror_axis": "z",
+  "colours": 6,
+  "top_colours": [
+   [
+    "#515151",
+    0.64
+   ],
+   [
+    "#7f1919",
+    0.3
+   ],
+   [
+    "#d8d8d8",
+    0.04
+   ],
+   [
+    "#b59336",
+    0.01
+   ]
+  ],
+  "themes": {
+   "structure": 329,
+   "exterior": 68,
+   "industrial": 58,
+   "command": 42,
+   "domestic": 39,
+   "military": 7
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3350227733",
+  "name": "DSE - Fortuna Mobile Industrial base",
+  "blocks": 1075,
+  "armour_share": 0.56,
+  "heavy_share": 0.05,
+  "shapes": {
+   "cube": 0.3,
+   "tip": 0.27,
+   "2:1": 0.16,
+   "panel": 0.15,
+   "1:1": 0.09,
+   "other": 0.02,
+   "round": 0.01
+  },
+  "symmetry": 0.86,
+  "mirror_axis": "y",
+  "colours": 18,
+  "top_colours": [
+   [
+    "#262626",
+    0.47
+   ],
+   [
+    "#b28200",
+    0.11
+   ],
+   [
+    "#b2b2b2",
+    0.1
+   ],
+   [
+    "#26304c",
+    0.09
+   ]
+  ],
+  "themes": {
+   "structure": 209,
+   "industrial": 158,
+   "exterior": 116,
+   "command": 34,
+   "domestic": 20,
+   "military": 13
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3360816659",
+  "name": "OFSV III",
+  "blocks": 344,
+  "armour_share": 0.49,
+  "heavy_share": 0.0,
+  "shapes": {
+   "tip": 0.32,
+   "cube": 0.28,
+   "2:1": 0.2,
+   "1:1": 0.19,
+   "panel": 0.01
+  },
+  "symmetry": 0.85,
+  "mirror_axis": "x",
+  "colours": 6,
+  "top_colours": [
+   [
+    "#d8d8d8",
+    0.45
+   ],
+   [
+    "#b59336",
+    0.4
+   ],
+   [
+    "#d8d8d8",
+    0.15
+   ],
+   [
+    "#164972",
+    0.0
+   ]
+  ],
+  "themes": {
+   "structure": 68,
+   "exterior": 53,
+   "industrial": 49,
+   "command": 28,
+   "domestic": 25,
+   "military": 2
+  },
+  "subgrids": {
+   "large": 7
+  }
+ },
+ {
+  "id": "3507840466",
+  "name": "H-4102 Trailer",
+  "blocks": 233,
+  "armour_share": 0.78,
+  "heavy_share": 0.86,
+  "shapes": {
+   "cube": 0.42,
+   "panel": 0.34,
+   "tip": 0.11,
+   "2:1": 0.08,
+   "1:1": 0.04
+  },
+  "symmetry": 0.93,
+  "mirror_axis": "x",
+  "colours": 5,
+  "top_colours": [
+   [
+    "#1c1c1c",
+    0.89
+   ],
+   [
+    "#a5a5a5",
+    0.06
+   ],
+   [
+    "#ffa900",
+    0.02
+   ],
+   [
+    "#ffbf00",
+    0.02
+   ]
+  ],
+  "themes": {
+   "exterior": 18,
+   "command": 13,
+   "structure": 12,
+   "industrial": 9,
+   "domestic": 9
+  },
+  "subgrids": {
+   "small": 11
+  }
+ },
+ {
+  "id": "3507847474",
+  "name": "T-4110-A0 Buffalo",
+  "blocks": 322,
+  "armour_share": 0.65,
+  "heavy_share": 0.8,
+  "shapes": {
+   "panel": 0.45,
+   "cube": 0.22,
+   "tip": 0.12,
+   "2:1": 0.12,
+   "1:1": 0.08
+  },
+  "symmetry": 0.86,
+  "mirror_axis": "x",
+  "colours": 7,
+  "top_colours": [
+   [
+    "#1c1c1c",
+    0.83
+   ],
+   [
+    "#ba9871",
+    0.07
+   ],
+   [
+    "#ffbf00",
+    0.04
+   ],
+   [
+    "#60380f",
+    0.02
+   ]
+  ],
+  "themes": {
+   "structure": 35,
+   "industrial": 34,
+   "command": 33,
+   "domestic": 16,
+   "exterior": 14,
+   "military": 2
+  },
+  "subgrids": {
+   "small": 9
+  }
+ },
+ {
+  "id": "3532350988",
+  "name": "UV-119R2 (Modernized Recon)",
+  "blocks": 454,
+  "armour_share": 0.67,
+  "heavy_share": 0.01,
+  "shapes": {
+   "panel": 0.45,
+   "tip": 0.25,
+   "1:1": 0.12,
+   "2:1": 0.09,
+   "cube": 0.09,
+   "round": 0.0
+  },
+  "symmetry": 0.8,
+  "mirror_axis": "x",
+  "colours": 6,
+  "top_colours": [
+   [
+    "#091c2d",
+    0.44
+   ],
+   [
+    "#515151",
+    0.24
+   ],
+   [
+    "#000000",
+    0.23
+   ],
+   [
+    "#b59336",
+    0.06
+   ]
+  ],
+  "themes": {
+   "structure": 74,
+   "industrial": 32,
+   "exterior": 31,
+   "command": 21,
+   "domestic": 4,
+   "military": 2
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "354803192",
+  "name": null,
+  "blocks": 278,
+  "armour_share": 0.9,
+  "heavy_share": 0.03,
+  "shapes": {
+   "1:1": 0.71,
+   "cube": 0.29
+  },
+  "symmetry": 0.97,
+  "mirror_axis": "x",
+  "colours": 3,
+  "top_colours": [
+   [
+    "#d8d8d8",
+    0.63
+   ],
+   [
+    "#164972",
+    0.23
+   ],
+   [
+    "#262626",
+    0.14
+   ]
+  ],
+  "themes": {
+   "exterior": 18,
+   "industrial": 7,
+   "military": 3,
+   "structure": 3,
+   "command": 2
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3565415240",
+  "name": "Heighsteel Omnibowser",
+  "blocks": 17550,
+  "armour_share": 0.71,
+  "heavy_share": 0.99,
+  "shapes": {
+   "cube": 0.54,
+   "panel": 0.15,
+   "tip": 0.11,
+   "2:1": 0.09,
+   "1:1": 0.07,
+   "round": 0.04,
+   "other": 0.0
+  },
+  "symmetry": 0.71,
+  "mirror_axis": "x",
+  "colours": 98,
+  "top_colours": [
+   [
+    "#515e5e",
+    0.43
+   ],
+   [
+    "#363f3f",
+    0.13
+   ],
+   [
+    "#7c5331",
+    0.08
+   ],
+   [
+    "#303837",
+    0.07
+   ]
+  ],
+  "themes": {
+   "structure": 3692,
+   "industrial": 810,
+   "command": 567,
+   "domestic": 499,
+   "exterior": 330,
+   "military": 88
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3569069498",
+  "name": "Talarurus Industrial Excavator",
+  "blocks": 369,
+  "armour_share": 0.15,
+  "heavy_share": 0.0,
+  "shapes": {
+   "panel": 0.86,
+   "tip": 0.07,
+   "cube": 0.07
+  },
+  "symmetry": 0.9,
+  "mirror_axis": "x",
+  "colours": 4,
+  "top_colours": [
+   [
+    "#262626",
+    0.34
+   ],
+   [
+    "#727272",
+    0.33
+   ],
+   [
+    "#e8b322",
+    0.3
+   ],
+   [
+    "#262626",
+    0.03
+   ]
+  ],
+  "themes": {
+   "structure": 182,
+   "exterior": 84,
+   "industrial": 42,
+   "command": 17,
+   "domestic": 9
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3571982424",
+  "name": "[ISI] Ballarat Drill Ship",
+  "blocks": 311,
+  "armour_share": 0.73,
+  "heavy_share": 0.0,
+  "shapes": {
+   "1:1": 0.42,
+   "cube": 0.29,
+   "panel": 0.15,
+   "tip": 0.11,
+   "2:1": 0.03
+  },
+  "symmetry": 0.97,
+  "mirror_axis": "x",
+  "colours": 4,
+  "top_colours": [
+   [
+    "#262626",
+    0.76
+   ],
+   [
+    "#085ea5",
+    0.14
+   ],
+   [
+    "#5590c1",
+    0.1
+   ],
+   [
+    "#ff4c00",
+    0.0
+   ]
+  ],
+  "themes": {
+   "structure": 27,
+   "industrial": 17,
+   "exterior": 9,
+   "command": 2
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3572940881",
+  "name": "MG-72H Mini Miner H",
+  "blocks": 441,
+  "armour_share": 0.54,
+  "heavy_share": 0.0,
+  "shapes": {
+   "tip": 0.38,
+   "panel": 0.27,
+   "cube": 0.15,
+   "2:1": 0.12,
+   "1:1": 0.09
+  },
+  "symmetry": 0.91,
+  "mirror_axis": "x",
+  "colours": 3,
+  "top_colours": [
+   [
+    "#727272",
+    0.51
+   ],
+   [
+    "#b25508",
+    0.38
+   ],
+   [
+    "#ffffff",
+    0.11
+   ]
+  ],
+  "themes": {
+   "structure": 119,
+   "exterior": 46,
+   "industrial": 38,
+   "command": 13,
+   "domestic": 6
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3574379110",
+  "name": "TTD UT-75 Mole MKII 2025",
+  "blocks": 816,
+  "armour_share": 0.57,
+  "heavy_share": 0.0,
+  "shapes": {
+   "panel": 0.53,
+   "cube": 0.21,
+   "tip": 0.12,
+   "2:1": 0.07,
+   "1:1": 0.07
+  },
+  "symmetry": 0.84,
+  "mirror_axis": "x",
+  "colours": 1,
+  "top_colours": [
+   [
+    "#262626",
+    1.0
+   ]
+  ],
+  "themes": {
+   "structure": 166,
+   "industrial": 117,
+   "command": 48,
+   "exterior": 43,
+   "domestic": 18
+  },
+  "subgrids": {
+   "small": 12
+  }
+ },
+ {
+  "id": "3576283730",
+  "name": "Raza",
+  "blocks": 5099,
+  "armour_share": 0.68,
+  "heavy_share": 0.02,
+  "shapes": {
+   "cube": 0.52,
+   "tip": 0.16,
+   "1:1": 0.14,
+   "2:1": 0.13,
+   "panel": 0.06,
+   "other": 0.01,
+   "round": 0.0
+  },
+  "symmetry": 0.9,
+  "mirror_axis": "z",
+  "colours": 31,
+  "top_colours": [
+   [
+    "#3f3f3f",
+    0.56
+   ],
+   [
+    "#1c1c1c",
+    0.14
+   ],
+   [
+    "#000000",
+    0.14
+   ],
+   [
+    "#5b524e",
+    0.04
+   ]
+  ],
+  "themes": {
+   "structure": 1042,
+   "industrial": 272,
+   "domestic": 260,
+   "command": 179,
+   "exterior": 133,
+   "military": 24
+  },
+  "subgrids": {
+   "large": 4
+  }
+ },
+ {
+  "id": "3576774409",
+  "name": "Madon GATER",
+  "blocks": 3557,
+  "armour_share": 0.8,
+  "heavy_share": 0.09,
+  "shapes": {
+   "cube": 0.52,
+   "2:1": 0.21,
+   "panel": 0.15,
+   "1:1": 0.06,
+   "tip": 0.02,
+   "round": 0.02,
+   "other": 0.02
+  },
+  "symmetry": 0.26,
+  "mirror_axis": "x",
+  "colours": 14,
+  "top_colours": [
+   [
+    "#1e1e1e",
+    0.46
+   ],
+   [
+    "#424242",
+    0.25
+   ],
+   [
+    "#384147",
+    0.13
+   ],
+   [
+    "#333333",
+    0.06
+   ]
+  ],
+  "themes": {
+   "structure": 360,
+   "industrial": 164,
+   "domestic": 162,
+   "command": 73,
+   "exterior": 31,
+   "military": 1
+  },
+  "subgrids": {
+   "small": 21
+  }
+ },
+ {
+  "id": "3576782926",
+  "name": "Ion Spud",
+  "blocks": 349,
+  "armour_share": 0.42,
+  "heavy_share": 0.0,
+  "shapes": {
+   "panel": 0.3,
+   "1:1": 0.23,
+   "tip": 0.17,
+   "cube": 0.16,
+   "round": 0.11,
+   "2:1": 0.03
+  },
+  "symmetry": 0.85,
+  "mirror_axis": "x",
+  "colours": 8,
+  "top_colours": [
+   [
+    "#d67600",
+    0.4
+   ],
+   [
+    "#000000",
+    0.18
+   ],
+   [
+    "#08090a",
+    0.12
+   ],
+   [
+    "#3c3e3f",
+    0.11
+   ]
+  ],
+  "themes": {
+   "exterior": 73,
+   "industrial": 67,
+   "structure": 66,
+   "command": 49,
+   "domestic": 23
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3576795654",
+  "name": "Atmo Spud",
+  "blocks": 349,
+  "armour_share": 0.43,
+  "heavy_share": 0.0,
+  "shapes": {
+   "tip": 0.3,
+   "panel": 0.23,
+   "cube": 0.22,
+   "1:1": 0.18,
+   "2:1": 0.07
+  },
+  "symmetry": 0.86,
+  "mirror_axis": "y",
+  "colours": 8,
+  "top_colours": [
+   [
+    "#ff8c00",
+    0.34
+   ],
+   [
+    "#000000",
+    0.29
+   ],
+   [
+    "#6d7072",
+    0.17
+   ],
+   [
+    "#303233",
+    0.13
+   ]
+  ],
+  "themes": {
+   "structure": 73,
+   "exterior": 64,
+   "industrial": 55,
+   "command": 37,
+   "domestic": 26
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3581316217",
+  "name": "Scavenger",
+  "blocks": 1061,
+  "armour_share": 0.45,
+  "heavy_share": 0.08,
+  "shapes": {
+   "cube": 0.26,
+   "panel": 0.21,
+   "2:1": 0.2,
+   "tip": 0.19,
+   "1:1": 0.14
+  },
+  "symmetry": 0.92,
+  "mirror_axis": "x",
+  "colours": 14,
+  "top_colours": [
+   [
+    "#6d7072",
+    0.38
+   ],
+   [
+    "#000000",
+    0.14
+   ],
+   [
+    "#303233",
+    0.12
+   ],
+   [
+    "#242526",
+    0.1
+   ]
+  ],
+  "themes": {
+   "structure": 393,
+   "command": 102,
+   "industrial": 98,
+   "domestic": 80,
+   "exterior": 42,
+   "military": 8
+  },
+  "subgrids": {
+   "large": 6,
+   "small": 1
+  }
+ },
+ {
+  "id": "3590207853",
+  "name": "Brahmin MHDC-1",
+  "blocks": 1787,
+  "armour_share": 0.56,
+  "heavy_share": 0.32,
+  "shapes": {
+   "panel": 0.39,
+   "cube": 0.39,
+   "1:1": 0.09,
+   "2:1": 0.06,
+   "other": 0.04,
+   "tip": 0.04
+  },
+  "symmetry": 0.91,
+  "mirror_axis": "z",
+  "colours": 6,
+  "top_colours": [
+   [
+    "#727272",
+    0.39
+   ],
+   [
+    "#e8b322",
+    0.31
+   ],
+   [
+    "#262626",
+    0.28
+   ],
+   [
+    "#ffffff",
+    0.01
+   ]
+  ],
+  "themes": {
+   "structure": 615,
+   "industrial": 83,
+   "exterior": 82,
+   "command": 43,
+   "domestic": 25,
+   "science": 1
+  },
+  "subgrids": {
+   "small": 16
+  }
+ },
+ {
+  "id": "359055115",
+  "name": null,
+  "blocks": 1786,
+  "armour_share": 0.86,
+  "heavy_share": 0.03,
+  "shapes": {
+   "1:1": 0.54,
+   "cube": 0.46
+  },
+  "symmetry": 0.3,
+  "mirror_axis": "x",
+  "colours": 2,
+  "top_colours": [
+   [
+    "#002428",
+    1.0
+   ],
+   [
+    "#727272",
+    0.0
+   ]
+  ],
+  "themes": {
+   "structure": 111,
+   "industrial": 66,
+   "exterior": 62,
+   "command": 37,
+   "domestic": 23,
+   "military": 1
+  },
+  "subgrids": {
+   "large": 2
+  }
+ },
+ {
+  "id": "3602696181",
+  "name": "Q1L-QUARTZ-B class miner (no mods)",
+  "blocks": 47,
+  "armour_share": 0.06,
+  "heavy_share": 0.0,
+  "shapes": {
+   "panel": 1.0
+  },
+  "symmetry": 0.81,
+  "mirror_axis": "x",
+  "colours": 2,
+  "top_colours": [
+   [
+    "#262626",
+    0.66
+   ],
+   [
+    "#ffa500",
+    0.34
+   ]
+  ],
+  "themes": {
+   "exterior": 16,
+   "industrial": 16,
+   "structure": 14,
+   "command": 8,
+   "domestic": 6
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3605755705",
+  "name": "[SCRN] Vesta Sloop",
+  "blocks": 655,
+  "armour_share": 0.8,
+  "heavy_share": 0.0,
+  "shapes": {
+   "cube": 0.36,
+   "tip": 0.23,
+   "1:1": 0.21,
+   "2:1": 0.11,
+   "panel": 0.1
+  },
+  "symmetry": 0.59,
+  "mirror_axis": "x",
+  "colours": 14,
+  "top_colours": [
+   [
+    "#6d6d6d",
+    0.36
+   ],
+   [
+    "#515151",
+    0.16
+   ],
+   [
+    "#ffffff",
+    0.11
+   ],
+   [
+    "#1e6096",
+    0.1
+   ]
+  ],
+  "themes": {
+   "industrial": 64,
+   "structure": 45,
+   "exterior": 21,
+   "command": 13,
+   "domestic": 11,
+   "military": 2
+  },
+  "subgrids": {
+   "small": 13,
+   "large": 2
+  }
+ },
+ {
+  "id": "3607699942",
+  "name": "Stellar Horizon 2_0",
+  "blocks": 2020,
+  "armour_share": 0.37,
+  "heavy_share": 0.13,
+  "shapes": {
+   "panel": 0.46,
+   "cube": 0.26,
+   "2:1": 0.1,
+   "tip": 0.09,
+   "1:1": 0.09,
+   "round": 0.01,
+   "other": 0.0
+  },
+  "symmetry": 0.24,
+  "mirror_axis": "x",
+  "colours": 11,
+  "top_colours": [
+   [
+    "#4c4c4c",
+    0.69
+   ],
+   [
+    "#a5a5a5",
+    0.2
+   ],
+   [
+    "#444444",
+    0.06
+   ],
+   [
+    "#727272",
+    0.02
+   ]
+  ],
+  "themes": {
+   "structure": 805,
+   "industrial": 207,
+   "command": 203,
+   "domestic": 176,
+   "exterior": 148,
+   "military": 33
+  },
+  "subgrids": {
+   "large": 12,
+   "small": 17
+  }
+ },
+ {
+  "id": "3608265058",
+  "name": "Tug - NoveHorizon 02",
+  "blocks": 95,
+  "armour_share": 0.11,
+  "heavy_share": 0.0,
+  "shapes": {
+   "cube": 1.0
+  },
+  "symmetry": 0.69,
+  "mirror_axis": "x",
+  "colours": 3,
+  "top_colours": [
+   [
+    "#a5a5a5",
+    0.52
+   ],
+   [
+    "#444444",
+    0.46
+   ],
+   [
+    "#4c4c4c",
+    0.02
+   ]
+  ],
+  "themes": {
+   "exterior": 39,
+   "industrial": 28,
+   "structure": 20,
+   "command": 13
+  },
+  "subgrids": {
+   "small": 2
+  }
+ },
+ {
+  "id": "3608265210",
+  "name": "Drill - NoveHorizon 02",
+  "blocks": 290,
+  "armour_share": 0.42,
+  "heavy_share": 0.0,
+  "shapes": {
+   "cube": 0.3,
+   "panel": 0.3,
+   "tip": 0.16,
+   "2:1": 0.15,
+   "1:1": 0.1
+  },
+  "symmetry": 0.84,
+  "mirror_axis": "x",
+  "colours": 2,
+  "top_colours": [
+   [
+    "#4c4c4c",
+    0.58
+   ],
+   [
+    "#a5a5a5",
+    0.42
+   ]
+  ],
+  "themes": {
+   "structure": 75,
+   "exterior": 60,
+   "industrial": 30,
+   "command": 21,
+   "domestic": 5,
+   "science": 1
+  },
+  "subgrids": {
+   "small": 1
+  }
+ },
+ {
+  "id": "3608265469",
+  "name": "Weld - NoveHorizon 02",
+  "blocks": 251,
+  "armour_share": 0.32,
+  "heavy_share": 0.0,
+  "shapes": {
+   "panel": 0.62,
+   "cube": 0.17,
+   "2:1": 0.15,
+   "tip": 0.05
+  },
+  "symmetry": 0.82,
+  "mirror_axis": "x",
+  "colours": 2,
+  "top_colours": [
+   [
+    "#4c4c4c",
+    0.55
+   ],
+   [
+    "#a5a5a5",
+    0.45
+   ]
+  ],
+  "themes": {
+   "structure": 86,
+   "exterior": 48,
+   "industrial": 33,
+   "command": 24,
+   "domestic": 6,
+   "military": 1
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "3608435872",
+  "name": "Red Team Exploration Frigate",
+  "blocks": 2325,
+  "armour_share": 0.65,
+  "heavy_share": 0.02,
+  "shapes": {
+   "cube": 0.42,
+   "1:1": 0.19,
+   "panel": 0.15,
+   "2:1": 0.13,
+   "tip": 0.12,
+   "round": 0.0
+  },
+  "symmetry": 0.9,
+  "mirror_axis": "x",
+  "colours": 13,
+  "top_colours": [
+   [
+    "#565656",
+    0.53
+   ],
+   [
+    "#7f1919",
+    0.4
+   ],
+   [
+    "#d8d8d8",
+    0.04
+   ],
+   [
+    "#838383",
+    0.01
+   ]
+  ],
+  "themes": {
+   "structure": 607,
+   "command": 104,
+   "industrial": 99,
+   "domestic": 80,
+   "exterior": 61,
+   "military": 5
+  },
+  "subgrids": {
+   "large": 27
+  }
+ },
+ {
+  "id": "368213336",
+  "name": null,
+  "blocks": 1756,
+  "armour_share": 0.77,
+  "heavy_share": 0.0,
+  "shapes": {
+   "cube": 0.63,
+   "1:1": 0.37
+  },
+  "symmetry": 0.96,
+  "mirror_axis": "x",
+  "colours": 3,
+  "top_colours": [
+   [
+    "#ffffff",
+    0.55
+   ],
+   [
+    "#a5a5a5",
+    0.43
+   ],
+   [
+    "#727272",
+    0.02
+   ]
+  ],
+  "themes": {
+   "structure": 228,
+   "industrial": 111,
+   "exterior": 39,
+   "command": 12,
+   "domestic": 11,
+   "science": 1
+  },
+  "subgrids": {
+   "large": 4,
+   "small": 4
+  }
+ },
+ {
+  "id": "388928808",
+  "name": null,
+  "blocks": 393,
+  "armour_share": 0.86,
+  "heavy_share": 0.12,
+  "shapes": {
+   "1:1": 0.54,
+   "cube": 0.46
+  },
+  "symmetry": 0.99,
+  "mirror_axis": "x",
+  "colours": 3,
+  "top_colours": [
+   [
+    "#000000",
+    0.87
+   ],
+   [
+    "#070707",
+    0.11
+   ],
+   [
+    "#2d2100",
+    0.02
+   ]
+  ],
+  "themes": {
+   "exterior": 26,
+   "structure": 24,
+   "industrial": 5,
+   "military": 5,
+   "command": 2
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "566384576",
+  "name": null,
+  "blocks": 6526,
+  "armour_share": 0.6,
+  "heavy_share": 0.01,
+  "shapes": {
+   "cube": 0.55,
+   "1:1": 0.18,
+   "tip": 0.15,
+   "2:1": 0.12,
+   "other": 0.0
+  },
+  "symmetry": 0.96,
+  "mirror_axis": "x",
+  "colours": 4,
+  "top_colours": [
+   [
+    "#595959",
+    0.94
+   ],
+   [
+    "#1a2c59",
+    0.05
+   ],
+   [
+    "#1b326d",
+    0.0
+   ],
+   [
+    "#6b1010",
+    0.0
+   ]
+  ],
+  "themes": {
+   "structure": 1922,
+   "industrial": 400,
+   "command": 251,
+   "exterior": 206,
+   "domestic": 192,
+   "agricultural": 16
+  },
+  "subgrids": {
+   "large": 4
+  }
+ },
+ {
+  "id": "664793732",
+  "name": null,
+  "blocks": 1148,
+  "armour_share": 0.79,
+  "heavy_share": 0.0,
+  "shapes": {
+   "tip": 0.31,
+   "cube": 0.3,
+   "1:1": 0.2,
+   "2:1": 0.19
+  },
+  "symmetry": 0.92,
+  "mirror_axis": "z",
+  "colours": 3,
+  "top_colours": [
+   [
+    "#ffffff",
+    0.49
+   ],
+   [
+    "#111111",
+    0.28
+   ],
+   [
+    "#b6f200",
+    0.23
+   ]
+  ],
+  "themes": {
+   "structure": 88,
+   "industrial": 87,
+   "exterior": 50,
+   "command": 15,
+   "domestic": 10,
+   "military": 6
+  },
+  "subgrids": {}
+ },
+ {
+  "id": "675135568",
+  "name": null,
+  "blocks": 566,
+  "armour_share": 0.83,
+  "heavy_share": 0.0,
+  "shapes": {
+   "cube": 0.52,
+   "1:1": 0.42,
+   "2:1": 0.04,
+   "tip": 0.02
+  },
+  "symmetry": 0.97,
+  "mirror_axis": "x",
+  "colours": 4,
+  "top_colours": [
+   [
+    "#424242",
+    0.83
+   ],
+   [
+    "#040607",
+    0.07
+   ],
+   [
+    "#070504",
+    0.07
+   ],
+   [
+    "#050402",
+    0.03
+   ]
+  ],
+  "themes": {
+   "exterior": 43,
+   "structure": 38,
+   "industrial": 18,
+   "command": 3
+  },
+  "subgrids": {}
+ }
+]

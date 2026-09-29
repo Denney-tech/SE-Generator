@@ -1,0 +1,70 @@
+load: 10% of full cargo (90% empty). Targets: up 0.5 g (H2), down/left/right 0.3 g (small H2), main 1 g, reverse 0.5 g (large H2)
+
+== inventory x1, 10% loaded
+design     mass t  load t |   up down left rght | main  rev | new thrusters
+OFSV Va      2780     329 |   13    8    8    8 |    4    2 | +21 small, +0 large
+OFSV Vb      2376     329 |   11    7    7    7 |    4    2 | +16 small, +0 large
+OFSV Vc      2485     338 |   12    7    7    7 |    4    2 | +17 small, +0 large
+OFSV Vd      3330     570 |   16   10   10   10 |    5    3 | +30 small, +2 large
+OFSV Ve      3342     570 |   16   10   10   10 |    5    3 | +30 small, +2 large
+OFSV Vf      3342     570 |   16   10   10   10 |    5    3 | +30 small, +2 large
+OFSV IVa     2105     312 |   10    6    6    6 |    3    2 | +12 small, +0 large
+OFSV IVb     2107     312 |   10    6    6    6 |    3    2 | +12 small, +0 large
+OFSV IVc     2106     312 |   10    6    6    6 |    3    2 | +12 small, +0 large
+OFSV IVd     2093     312 |   10    6    6    6 |    3    2 | +12 small, +0 large
+OFSV IVe     2105     312 |   10    6    6    6 |    3    2 | +12 small, +0 large
+OFSV IVf     2105     312 |   10    6    6    6 |    3    2 | +12 small, +0 large
+OFSV VIa     3004     340 |   14    9    9    9 |    5    3 | +25 small, +2 large
+OFSV VIb     2894     347 |   14    8    8    8 |    4    2 | +22 small, +0 large
+OFSV VIc     2662     347 |   13    8    8    8 |    4    2 | +21 small, +0 large
+OFSV VId     3564     579 |   17   10   10   10 |    5    3 | +31 small, +2 large
+OFSV VIe     3844     579 |   18   11   11   11 |    6    3 | +35 small, +3 large
+OFSV VIf     3297     454 |   15    9    9    9 |    5    3 | +26 small, +2 large
+OFSV VIg     3540     585 |   17   10   10   10 |    5    3 | +31 small, +2 large
+OFSV VIh     2633     342 |   12    8    8    8 |    4    2 | +20 small, +0 large
+
+== inventory x3, 10% loaded
+design     mass t  load t |   up down left rght | main  rev | new thrusters
+OFSV Va      3465     988 |   16   10   10   10 |    5    3 | +30 small, +2 large
+OFSV Vb      3061     988 |   14    9    9    9 |    5    3 | +25 small, +2 large
+OFSV Vc      3187    1014 |   15    9    9    9 |    5    3 | +26 small, +2 large
+OFSV Vd      4511    1710 |   21   13   13   13 |    7    4 | +44 small, +5 large
+OFSV Ve      4523    1710 |   21   13   13   13 |    7    4 | +44 small, +5 large
+OFSV Vf      4523    1710 |   21   13   13   13 |    7    4 | +44 small, +5 large
+OFSV IVa     2742     936 |   13    8    8    8 |    4    2 | +21 small, +0 large
+OFSV IVb     2744     936 |   13    8    8    8 |    4    2 | +21 small, +0 large
+OFSV IVc     2742     936 |   13    8    8    8 |    4    2 | +21 small, +0 large
+OFSV IVd     2729     936 |   13    8    8    8 |    4    2 | +21 small, +0 large
+OFSV IVe     2741     936 |   13    8    8    8 |    4    2 | +21 small, +0 large
+OFSV IVf     2742     936 |   13    8    8    8 |    4    2 | +21 small, +0 large
+OFSV VIa     3704    1021 |   17   11   11   11 |    6    3 | +34 small, +3 large
+OFSV VIb     3614    1040 |   17   10   10   10 |    5    3 | +31 small, +2 large
+OFSV VIc     3382    1040 |   16   10   10   10 |    5    3 | +30 small, +2 large
+OFSV VId     4762    1736 |   22   13   13   13 |    7    4 | +45 small, +5 large
+OFSV VIe     5035    1736 |   23   14   14   14 |    7    4 | +49 small, +5 large
+OFSV VIf     4232    1362 |   20   12   12   12 |    6    3 | +40 small, +3 large
+OFSV VIg     4751    1755 |   22   13   13   13 |    7    4 | +45 small, +5 large
+OFSV VIh     3346    1027 |   16   10   10   10 |    5    3 | +30 small, +2 large
+
+== inventory x10, 10% loaded
+design     mass t  load t |   up down left rght | main  rev | new thrusters
+OFSV Va      5840    3294 |   27   16   16   16 |    8    4 | +59 small, +6 large
+OFSV Vb      5436    3294 |   25   15   15   15 |    8    4 | +54 small, +6 large
+OFSV Vc      5625    3379 |   26   16   16   16 |    8    4 | +58 small, +6 large
+OFSV Vd      8623    5700 |   40   24   24   24 |   12    6 | +96 small, +12 large
+OFSV Ve      8635    5700 |   40   24   24   24 |   12    6 | +96 small, +12 large
+OFSV Vf      8635    5700 |   40   24   24   24 |   12    6 | +96 small, +12 large
+OFSV IVa     5000    3119 |   23   14   14   14 |    7    4 | +49 small, +5 large
+OFSV IVb     5002    3119 |   23   14   14   14 |    7    4 | +49 small, +5 large
+OFSV IVc     5000    3119 |   23   14   14   14 |    7    4 | +49 small, +5 large
+OFSV IVd     4987    3119 |   23   14   14   14 |    7    4 | +49 small, +5 large
+OFSV IVe     4999    3119 |   23   14   14   14 |    7    4 | +49 small, +5 large
+OFSV IVf     5000    3119 |   23   14   14   14 |    7    4 | +49 small, +5 large
+OFSV VIa     6162    3402 |   28   17   17   17 |    9    5 | +63 small, +8 large
+OFSV VIb     6127    3465 |   28   17   17   17 |    9    5 | +63 small, +8 large
+OFSV VIc     5895    3465 |   27   17   17   17 |    9    5 | +62 small, +8 large
+OFSV VId     8953    5786 |   41   25   25   25 |   13    7 | +100 small, +14 large
+OFSV VIe     9226    5786 |   42   26   26   26 |   13    7 | +104 small, +14 large
+OFSV VIf     7526    4540 |   35   21   21   21 |   11    6 | +82 small, +11 large
+OFSV VIg     8988    5851 |   41   25   25   25 |   13    7 | +100 small, +14 large
+OFSV VIh     5812    3424 |   27   16   16   16 |    8    4 | +59 small, +6 large

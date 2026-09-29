@@ -1,0 +1,72 @@
+small H2 1.08 MN 1.4 t; large H2 7.2 MN 6.9 t (industrial)
+targets at full cargo: up 0.5 g (H2), down/left/right 0.3 g each (small H2), main 1 g (large H2), reverse 0.5 g (large H2)
+counts are totals per vector (currently up/down/left/right 4 small each, main 4 large, reverse 2 large); thruster mass included, pod structure not
+
+== inventory x1
+design      full t  +thr t |    up  down  left right |  main   rev | total new thrusters
+OFSV Va       5840     125 |    27    16    16    16 |     8     4 | +59 small, +6 large
+OFSV Vb       5436     118 |    25    15    15    15 |     8     4 | +54 small, +6 large
+OFSV Vc       5625     124 |    26    16    16    16 |     8     4 | +58 small, +6 large
+OFSV Vd       8623     220 |    40    24    24    24 |    12     6 | +96 small, +12 large
+OFSV Ve       8635     220 |    40    24    24    24 |    12     6 | +96 small, +12 large
+OFSV Vf       8635     220 |    40    24    24    24 |    12     6 | +96 small, +12 large
+OFSV IVa      5000     104 |    23    14    14    14 |     7     4 | +49 small, +5 large
+OFSV IVb      5002     104 |    23    14    14    14 |     7     4 | +49 small, +5 large
+OFSV IVc      5000     104 |    23    14    14    14 |     7     4 | +49 small, +5 large
+OFSV IVd      4987     104 |    23    14    14    14 |     7     4 | +49 small, +5 large
+OFSV IVe      4999     104 |    23    14    14    14 |     7     4 | +49 small, +5 large
+OFSV IVf      5000     104 |    23    14    14    14 |     7     4 | +49 small, +5 large
+OFSV VIa      6162     145 |    28    17    17    17 |     9     5 | +63 small, +8 large
+OFSV VIb      6127     145 |    28    17    17    17 |     9     5 | +63 small, +8 large
+OFSV VIc      5895     144 |    27    17    17    17 |     9     5 | +62 small, +8 large
+OFSV VId      8953     239 |    41    25    25    25 |    13     7 | +100 small, +14 large
+OFSV VIe      9226     245 |    42    26    26    26 |    13     7 | +104 small, +14 large
+OFSV VIf      7526     193 |    35    21    21    21 |    11     6 | +82 small, +11 large
+OFSV VIg      8988     239 |    41    25    25    25 |    13     7 | +100 small, +14 large
+OFSV VIh      5812     125 |    27    16    16    16 |     8     4 | +59 small, +6 large
+
+== inventory x3
+design      full t  +thr t |    up  down  left right |  main   rev | total new thrusters
+OFSV Va      12658     354 |    58    35    35    35 |    18     9 | +147 small, +21 large
+OFSV Vb      12247     340 |    56    34    34    34 |    17     9 | +142 small, +20 large
+OFSV Vc      12613     354 |    58    35    35    35 |    18     9 | +147 small, +21 large
+OFSV Vd      20401     598 |    93    56    56    56 |    28    14 | +245 small, +36 large
+OFSV Ve      20413     598 |    93    56    56    56 |    28    14 | +245 small, +36 large
+OFSV Vf      20413     598 |    93    56    56    56 |    28    14 | +245 small, +36 large
+OFSV IVa     11446     312 |    52    32    32    32 |    16     8 | +132 small, +18 large
+OFSV IVb     11447     312 |    52    32    32    32 |    16     8 | +132 small, +18 large
+OFSV IVc     11446     312 |    52    32    32    32 |    16     8 | +132 small, +18 large
+OFSV IVd     11433     312 |    52    32    32    32 |    16     8 | +132 small, +18 large
+OFSV IVe     11445     312 |    52    32    32    32 |    16     8 | +132 small, +18 large
+OFSV IVf     11446     312 |    52    32    32    32 |    16     8 | +132 small, +18 large
+OFSV VIa     13183     362 |    60    36    36    36 |    18     9 | +152 small, +21 large
+OFSV VIb     13294     381 |    61    37    37    37 |    19    10 | +156 small, +23 large
+OFSV VIc     13044     362 |    60    36    36    36 |    18     9 | +152 small, +21 large
+OFSV VId     20905     619 |    95    57    57    57 |    29    15 | +250 small, +38 large
+OFSV VIe     21179     626 |    97    58    58    58 |    29    15 | +255 small, +38 large
+OFSV VIf     16909     495 |    77    47    47    47 |    24    12 | +202 small, +30 large
+OFSV VIg     21075     624 |    96    58    58    58 |    29    15 | +254 small, +38 large
+OFSV VIh     12895     360 |    59    36    36    36 |    18     9 | +151 small, +21 large
+
+== inventory x10
+design      full t  +thr t |    up  down  left right |  main   rev | total new thrusters
+OFSV Va      36482    1118 |   166   100   100   100 |    50    25 | +450 small, +69 large
+OFSV Vb      36078    1111 |   164    99    99    99 |    50    25 | +445 small, +69 large
+OFSV Vc      37051    1140 |   169   101   101   101 |    51    26 | +456 small, +71 large
+OFSV Vd      61625    1923 |   280   168   168   168 |    84    42 | +768 small, +120 large
+OFSV Ve      61637    1923 |   280   168   168   168 |    84    42 | +768 small, +120 large
+OFSV Vf      61637    1923 |   280   168   168   168 |    84    42 | +768 small, +120 large
+OFSV IVa     34010    1045 |   155    93    93    93 |    47    24 | +418 small, +65 large
+OFSV IVb     34012    1045 |   155    93    93    93 |    47    24 | +418 small, +65 large
+OFSV IVc     34011    1045 |   155    93    93    93 |    47    24 | +418 small, +65 large
+OFSV IVd     33998    1045 |   155    93    93    93 |    47    24 | +418 small, +65 large
+OFSV IVe     34009    1045 |   155    93    93    93 |    47    24 | +418 small, +65 large
+OFSV IVf     34010    1045 |   155    93    93    93 |    47    24 | +418 small, +65 large
+OFSV VIa     37803    1164 |   172   104   104   104 |    52    26 | +468 small, +72 large
+OFSV VIb     38356    1187 |   175   105   105   105 |    53    27 | +474 small, +74 large
+OFSV VIc     38106    1167 |   174   104   104   104 |    52    26 | +470 small, +72 large
+OFSV VId     62760    1970 |   286   172   172   172 |    86    43 | +786 small, +123 large
+OFSV VIe     63028    1971 |   287   172   172   172 |    86    43 | +787 small, +123 large
+OFSV VIf     49740    1544 |   226   136   136   136 |    68    34 | +618 small, +96 large
+OFSV VIg     63400    1991 |   288   173   173   173 |    87    44 | +791 small, +125 large
+OFSV VIh     37664    1160 |   172   103   103   103 |    52    26 | +465 small, +72 large

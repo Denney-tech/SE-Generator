@@ -1,0 +1,31 @@
+# Research for the SE generator (branch `se-generator`)
+
+The generator's aims, in the owner's words (2026-09-29):
+1. Entirely random ships that look nice and work, from any seed.
+2. Reproduce hand-built quality ships reliably from the same rules as the random generator, by
+   turning knobs.
+3. Load a sample blueprint; the generator reverse-engineers it (zones, themes, controls) and
+   reproduces it through 2 by setting those knobs itself.
+4. Make variations of a loaded blueprint by adding zones, themes and controls.
+5. From a reverse-engineered blueprint, generate a randomly seeded ship of the same class, or
+   another class, with a matching style: a fleet.
+6. An interactive UI for 1–4 that renders designs live (a full 3D model you can rotate) before any
+   export, with knobs for everything (zones, sizing, composition, placement, colour palettes).
+
+All of it includes sub-grids, treated as modules: added or removed, and generated from class
+definitions so that any ship can take them. It covers space stations, space ships, ground bases and
+wheeled vehicles, on large and small grids, of every class and category.
+
+## Contents
+
+| File | What |
+|---|---|
+| `from-ofsv-iii/design-rules.md` | The III branch's rules (its `CLAUDE.md` at the branch point, 6b91c35); the branch's notes are in `notes/` |
+| `from-ofsv-iv-vi/` | The IV–VI branch's rules, README, playtest and thrust notes, and glass survey (commit e2152cb) |
+| `rules-classification.md` | Every rule from both branches, sorted into universal, class, style knob and III-specific |
+| `reuse.md` | What we can reuse: our tools, the game's data, community tools, the UI stack |
+| `corpus-survey.md` | The 49 subscribed Workshop blueprints: class, size, sub-grids, symmetry, armour, palette; block usage |
+| `corpus/survey.json`, `corpus/style.json` | The survey data (generated) |
+| `tools/corpus.py`, `corpus_style.py`, `corpus_report.py` | The survey tools (blueprints read in place from Steam's workshop folder) |
+
+The corpus blueprints are other creators' work: they are read in place and never committed.

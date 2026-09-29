@@ -8,3 +8,4 @@ build/field_conventions.txt
 build/selftest.sbc
 build/*.log
 build/logs/
+build/corpus/
