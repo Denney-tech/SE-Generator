@@ -45,3 +45,19 @@ still to be written.
    a battery (engineering zone; needs no walking access).
 
 Renders of groups 1 and 2: `notes/pockets/`.
+
+## Further answers
+- **Armour: the broader rule is hull profile continuity.** Wherever a rule changes the hull (a
+  new bay, a valley, a thruster row, a widened flank), the armour around it is refitted to one
+  continuous surface with transition pieces, never per-cell patches. Deferred, but the rule stands.
+- **Widening:** only where a variant runs out of space. The entire flange moves, and the ship
+  mirrors the change on both sides.
+- **Fore/aft engineering link and catalogue review:** plan both now.
+- **Catalogue review page:** https://claude.ai/artifact/4dbDNnfrQRBeXmW1hM3D19 (private). The
+  owner's per-block reviews are stored in its `reviews` collection and theme notes in `themes`;
+  read them with ArtifactData before binding catalogue changes.
+- **Fore/aft engineering link (found):** the keel walkway (y=0, x=0) is blocked by one III block,
+  the keel conveyor between the docking-piston bases (IIIc z=7; the III's z=6). The platform
+  conveyor is 5x5 and does not fit. Proposed: drop that conveyor in the variants (the pistons keep
+  their conveyor through the lower deck, which the conveyor check confirms), and put a catwalk
+  above it in the crew walkway's cell, whose floor the conveyor's top was.
