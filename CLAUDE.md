@@ -328,6 +328,22 @@ From the owner's in-game review (2026-09-28):
     fillers are preferred.
   - **Hallways** (the zone) suit open areas and can simply be empty space; not every cell needs a
     block.
+  - **The III's hallway:** every cell in a straight line from the inner airlock door to the
+    cockpit door (the crew walkway, x=0 on the upper deck, from the bridge passage door (0,1,2) to
+    the airlock's fore door (0,1,8) in the III's cells), plus the two cells to the cryopods and the
+    two cells leading to the other rooms. (My reading, to confirm: (±1,1,3) in front of the cryo
+    rooms and (±1,1,6) before the quarters and bathroom doors.) The catwalk over the engineering
+    deck stays a catwalk for the engineering deck's needs, although its cells belong to the
+    hallway.
+  - **The pathing zone** (a superset, so rules can apply to all of it): the crew and keel
+    walkways, connecting corridors, stairs, stair landings, ladders and doors (airlocks included).
+    Like the conveyor network, it is one network: a player must be able to walk to every part of
+    it, whatever the sub-zone.
+  - **Fillers, by zone,** where a cell can't take corridor or stowage filler:
+    - engineering: a battery (as now);
+    - crew and quarters: an inset bookshelf or a locker room;
+    - cargo and stores: a cargo container on the conveyor;
+    - otherwise the cell stays empty and is reported. Never armour.
 - **Far from the entrance** (the owner, 2026-09-29): free-space furnishing, the farm-room blocks
   and the keel freight stand as far as they can from the room's nearest entrance, which may put
   them against the hull. An entrance is anywhere the walk area enters the room (a door, a stair's
@@ -493,6 +509,10 @@ From the owner's in-game review (2026-09-28):
        Slope2Tip, Corner2Base with Corner2Tip). This doesn't override other rules, such as those
        that cut the tip block off some placements: either the ship grows or reshapes to make room
        for both blocks, or the pointed block is skipped.
+    3. **III poses only** (the owner, 2026-09-29): a new or reshaped armour piece in a variant
+       may only use a shape and pose profile the III itself uses (mirrors allowed; the tip rule
+       extended to all armour, `skin.allowed`). Anything else falls back to the plain outline
+       piece.
     - Found in the round-5 research: the III pairs its 2:1 pieces cleanly (55 pairs along the
       length, 13 across, 3 lone at the nose beside the canopy). The variants have 17 to 38 lone
       2:1 pieces each, and 10 to 16 pieces in poses the III never uses: sideways 2:1 bases on the
@@ -527,8 +547,13 @@ From the owner's in-game review (2026-09-28):
   - corridor windows, matching their corridor's style: CorridorWindow, CorridorWindowRoof and
     CorridorDoubleWindow (Signal); PassageSciFiWindow (SciFi).
 - **The III series:**
-  - A bridge window (BridgeWindow1x1Slope, as the III uses) goes in the angled roof armour, one
-    per room, where a spot is free. Only the upper deck may have these windows, whatever its zone.
+  - A bridge window (BridgeWindow1x1Slope, as the III uses) goes in the angled roof armour over
+    an upper-deck room, where spots are free. Only the upper deck may have these windows, whatever
+    its zone. Rooms here are the enclosed rooms, the free-space rooms and the hall.
+  - The rule never forces a window into a room. Where free angled-armour spots exist, one or more
+    windows go between armoured blocks, at most the room's wall length minus 2 cells. A window
+    never takes the whole row of armour, only replaces angled armour (the 1:1 slope a
+    BridgeWindow1x1Slope matches), and never takes another shape's cell.
   - A corridor next to space may use a window corridor if the view is unobstructed and it
     doesn't conflict with pathing (where a T or corner is needed). None of today's walkable
     corridors borders space.
