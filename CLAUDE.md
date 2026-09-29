@@ -413,7 +413,7 @@ From the owner's in-game review (2026-09-28):
     armour transitions): wherever a rule changes the hull (a bay, a valley, a thruster row, a
     widened flank), the armour around it is refitted to one continuous surface with transition
     pieces, never per-cell patches.
-- **The skin reshapes; the feel stays** (the owner, 2026-09-29; not built yet): the skin zone may
+- **The skin reshapes; the feel stays** (the owner, 2026-09-29): the skin zone may
   reshape itself as part of the armour transition rule. The hull's ideal shape can grow like
   everything else; what is preserved is the aesthetic feel.
   - **The III's feel:**
@@ -441,13 +441,50 @@ From the owner's in-game review (2026-09-28):
        external growth), the armour transitions around them. Toothy tip points like the III's
        around the cockpit and thrusters are welcome, but they point only forward or backward,
        never along any other axis.
+  - **How it is built** (`armour()`, `surface_target`, `seam_target`, `kept_clear` in `build_ofsv3.py`;
+    `tools/skin.py`; the variants only, so the IIIa stays the III):
+    - **Features:** blocks a variant rule puts on or in the skin (growth, the algae and oxygen
+      farms and their feeds, bay bridges, dead-space fills; never armour) are part of the surface.
+    - **Inside the outline:** a hull cell beside a feature takes a 45 degree ramp from the hull up to
+      it (the valley rule, generalized).
+    - **Outside the outline:** the armour grows only along the ship's length. A row's fore or aft
+      end, open for two cells beyond it, tapers 1:2 over two cells into base and tip pieces. A gap
+      between two rows is left as it is.
+    - **Kept clear:** thruster flames, the sky over farms and solar panels, piston travel, the
+      space before a connector, and sub-grids.
+    - **The valley** runs on through a one-cell gap between a farm row and the next row on the
+      flange deck.
+    - **Refit:** the armour pass runs before and after growth. In the second pass a cell whose
+      target is now reshaped (valley, feature ramp or seam) has its earlier armour piece refit.
+    - **Mirror:** the left half takes the true mirror of each piece. The hand-set inverted-corner
+      convention applies only where it gives the same shape, as it does for the III's own pieces.
+    - **Tips point only forward or backward.** The fitter takes a tip piece only in a pose whose
+      per-axis face profile matches one the III itself uses (`skin.allowed`). Mirroring that pose
+      along x, y or z is allowed; turning the tooth onto another axis is not.
+  - **Tip flags** (`TIPS`, `--tips iii,bay_seams,row_ends` or `none`; default all on; recorded in
+    the manifest):
+    - `iii`: the III's toothy flange ends (the flange cap, deck cap and root facets). Off, a
+      variant's flange ends are flat. The IIIa always keeps them.
+    - `bay_seams`: at a bay's first and last cell, the top and bottom edge chamfer rises into a
+      1:2 point toward the seam.
+    - `row_ends`: the row-end tapers above.
 - **Widening** (the owner, 2026-09-28): a variant widens only when its rooms or dead-space rules
   run out of space. The whole flange moves out and the ship mirrors the change: the side
   thrusters, docking pistons and connectors, and the blocks shaping the profile move the same
   distance. The Passage2Wall stays (it shapes the fore and aft profile); armour plates close its
   airtight gap where needed. No variant needs widening yet.
 
-`variant_check.py` checks all of these (categories zones, gravity, walk, conveyors, and shape: the bow tool pistons and nose, the straight flange walls, longer than wide).
+`variant_check.py` checks all of these (categories zones, gravity, walk, conveyors, and shape: the bow tool pistons and nose, the straight flange walls, longer than wide; and skin: tips along the length only, both sides' armour mirror images in shape where both are armour, no hole in the hull's skin, full cubes on the top and bottom decks wherever the III's section has them).
+
+**Respawn export** (`--respawn`, `tools/respawn.py`): the build writes `bp.sbc` in white and gold as
+always, and with `--respawn` also writes a local mod `%APPDATA%\SpaceEngineers\Mods\OFSV III<v> (respawn)`
+in the format of the owner's `OFSV III (random paint)`:
+- the grids as a prefab, with every block in the III's gold (0.122, -0.1, 0.26) repainted to the
+  game's randomize mask (1, 0.2, 0.55), so the accent takes a random encounter colour when the
+  ship spawns;
+- `RespawnShips.sbc` (900 s cooldown, space spawn), `metadata.mod` and the thumb.
+The export reads the prefab back and checks the repaint touched only the gold. The IIIa export masks
+144 blocks, as the owner's mod does. A world must list the mod to use it.
 
 ## Files
 
