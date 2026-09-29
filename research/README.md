@@ -27,5 +27,7 @@ wheeled vehicles, on large and small grids, of every class and category.
 | `corpus-survey.md` | The 49 subscribed Workshop blueprints: class, size, sub-grids, symmetry, armour, palette; block usage |
 | `corpus/survey.json`, `corpus/style.json` | The survey data (generated) |
 | `tools/corpus.py`, `corpus_style.py`, `corpus_report.py` | The survey tools (blueprints read in place from Steam's workshop folder) |
+| `analysis.md` | Phase 1: the corpus reverse-engineered. Knob ranges per class, zones learned from rooms, placement statistics, networks, palette layers, stock, modules |
+| `corpus/analysis.json` | The same, as data the generator reads (written by `python -m generator analyse --corpus`, which runs `generator/analyze/` on every blueprint and `generator/aggregate.py` over the results) |
 
 The corpus blueprints are other creators' work: they are read in place and never committed.

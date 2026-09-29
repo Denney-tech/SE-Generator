@@ -98,6 +98,11 @@ def purposes(key):
     return [name for name, test in PURPOSE_RULES if test(key, t, s)]
 
 
+def _as_list(v):
+    """The III catalogue writes "any" for a block allowed in every zone; a list everywhere else."""
+    return [v] if isinstance(v, str) else list(v)
+
+
 def build():
     cat = json.load(open(os.path.join(paths.REFERENCE, "block_catalogue.json"), encoding="utf-8"))
     ext = json.load(open(os.path.join(paths.REFERENCE, "blocks_ext.json"), encoding="utf-8"))
@@ -110,7 +115,7 @@ def build():
         c, o, gg = cat.get(key, {}), orient.get(key, {}), groups.get(key, {})
         out[key] = {
             "grid": d.get("cube_size", "Large"), "size": d["size"], "mass": d.get("mass"), "dlcs": d.get("dlcs", []),
-            "family": c.get("family", "uncatalogued"), "themes": c.get("themes", []), "zones": c.get("zones", []),
+            "family": c.get("family", "uncatalogued"), "themes": c.get("themes", []), "zones": _as_list(c.get("zones", [])),
             "roles": c.get("roles", {}), "excluded": c.get("excluded"),
             "variant_group": gg.get("variant_group"), "tags": gg.get("tags", []), "categories": gg.get("categories", []),
             "purposes": purposes(key),

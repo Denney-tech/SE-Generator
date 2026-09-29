@@ -1,0 +1,125 @@
+"""Analysis reports: one blueprint as text, and the corpus pass.
+
+  one(src, json_path=None)   analyse a source, optionally writing its report as JSON
+  text(report)               a readable summary of one report
+  corpus(only=None)          every corpus blueprint -> build/generator/analysis/<id>.json (per-block
+                             detail of other creators' work stays in build/, which git ignores), then
+                             aggregate.build() writes the committed corpus summary
+"""
+import json
+import os
+import sys
+
+from . import analyze, paths
+
+OUT = os.path.join(paths.BUILD, "analysis")
+
+
+def _default(o):
+    try:
+        import numpy as np
+        if isinstance(o, np.integer):
+            return int(o)
+        if isinstance(o, np.floating):
+            return float(o)
+        if isinstance(o, np.ndarray):
+            return o.tolist()
+    except ImportError:
+        pass
+    if isinstance(o, (set, tuple)):
+        return list(o)
+    raise TypeError(type(o))
+
+
+def one(src, json_path=None):
+    r = analyze.analyse(src)
+    if json_path:
+        os.makedirs(os.path.dirname(os.path.abspath(json_path)), exist_ok=True)
+        json.dump(r, open(json_path, "w", encoding="utf-8"), indent=1, default=_default)
+    return r
+
+
+def text(r):
+    L = ["%s (%s): %d grids, read and analysed in %.1f s" % (r["name"], r["src"], r["grids"], r["seconds"])]
+    if r["unknown_blocks"]:
+        L.append("  blocks the library doesn't know (modded): %s" % ", ".join("%s x%d" % kv for kv in r["unknown_blocks"].items()))
+    for k, v in r["errors"].items():
+        if not k.endswith("_trace"):
+            L.append("  ERROR in %s: %s" % (k, v))
+    ro = r.get("roles")
+    if ro:
+        L.append("  class %s, %s grid, %d blocks, crew %d; sub-class %s (fit %.2f)" % (
+            ro["class"], ro["grid"], ro["blocks"], ro["crew"], ro["sub_class"]["name"], ro["sub_class"]["score"]))
+        L.append("  roles: " + ", ".join("%s %.2f" % kv for kv in ro["roles"].items()))
+    fr = r.get("frame")
+    if fr:
+        L.append("  frame: forward %s, up %s (%s); mirror across %s %.2f (score %.2f)" % (
+            fr["forward"], fr["up"], fr["signal"], fr["left_right_axis"], fr["left_right_symmetry"]["plane"],
+            fr["left_right_symmetry"]["score"]))
+    sh = r.get("shell")
+    if sh:
+        p, a = sh["profile"], sh["armour"]
+        L.append("  hull: %d x %d x %d cells (L/W %.2f, L/H %.2f), fill %.2f, section %.2f, bow %.2f, stern %.2f" % (
+            p["length"], p["width"], p["height"], p["length_width"], p["length_height"], p["fill"], p["section_fill"],
+            p["bow"], p["stern"]))
+        L.append("  armour: %d blocks (%.0f %% of the grid), heavy %.2f; mix %s; %d poses" % (
+            a["blocks"], 100 * a["share"], a["heavy_share"], ", ".join("%s %.2f" % kv for kv in a["mix"].items()), a["poses"]))
+    ai = r.get("air")
+    lay = r.get("layout")
+    if ai:
+        L.append("  air: envelope %d cells, %d rooms (%d cells, %.0f %% of the envelope; %.0f %% of it sealed), %d pockets, %d doors" % (
+            ai["envelope_cells"], len(ai["rooms"]), ai["room_cells"], 100 * ai["room_share"], 100 * ai["sealed_share"],
+            ai["pockets"], len(ai["doors"])))
+    if lay:
+        L.append("  rooms: " + ", ".join("%s (%d)" % (x["label"], x["cells"]) for x in sorted(lay["rooms"], key=lambda x: -x["cells"])[:12]))
+    w = r.get("walk")
+    if w:
+        if "skipped" in w:
+            L.append("  walk: skipped, %s" % w["skipped"])
+        else:
+            L.append("  walk: %d cells reached from the %s; %d in-person blocks usable, %d not" % (
+                w["reached_cells"], w["starts"], w["usable"], len(w["blocked"])))
+    mo = r.get("modules")
+    if mo and mo["modules"]:
+        L.append("  modules: %s; joints %s%s" % (", ".join("%s x%d" % kv for kv in mo["kinds"].items()),
+                                                 ", ".join("%s x%d" % kv for kv in mo["joints"].items()),
+                                                 "; %d mixed-size" % mo["mixed"] if mo["mixed"] else ""))
+    st = r.get("style")
+    if st:
+        pal = st["palette"]
+        L.append("  palette: %d colours, %d cover 95 %%; armour %s" % (
+            pal["colours"], pal["size"], ", ".join("%s %s %.2f" % (x["role"], x["name"], x["share"]) for x in pal["armour"])))
+        own = [k for k, v in pal["purpose"].items() if v["uses"] == "own"]
+        if own:
+            L.append("  own colours by purpose: " + ", ".join("%s %s" % (k, pal["purpose"][k]["name"]) for k in own))
+        L.append("  clutter: %d blocks, %s per room cell" % (st["clutter"]["blocks"], st["clutter"]["per_room_cell"]))
+    ne = r.get("networks")
+    if ne:
+        c, au = ne["conveyors"], ne["automation"]
+        L.append("  conveyors: %d networks (largest %d blocks), %d sorters, %d sections" % (
+            len(c["networks"]), c["networks"][0]["blocks"] if c["networks"] else 0, len(c["sorters"]), len(c["sections"])))
+        L.append("  doors: %d, %d entrances (to space or a leaky room), %d worked by sensors; airlocks: %s" % (
+            au["doors"], au["entrances"], au["sensor_doors"],
+            "; ".join("%d cells, %s, %d vents" % (x["cells"], "+".join(x["automation"]), x["vents"]) for x in au["airlocks"]) or "none"))
+    sk = r.get("stock")
+    if sk:
+        L.append("  stock: %d of %d inventories hold items; %s" % (
+            sk["stocked_blocks"], sk["inventory_blocks"], ", ".join(sorted(sk["categories"]))))
+    return "\n".join(L)
+
+
+def corpus(only=None):
+    from . import aggregate
+    ids = [b["id"] for b in json.load(open(paths.CORPUS_SURVEY, encoding="utf-8"))["blueprints"]]
+    if only:
+        ids = [i for i in ids if i in only]
+    os.makedirs(OUT, exist_ok=True)
+    for i in ids:
+        try:
+            r = one("corpus:" + i, os.path.join(OUT, i + ".json"))
+            errs = [k for k in r["errors"] if not k.endswith("_trace")]
+            print("%-12s %-34.34s %6.1f s %s" % (i, r["name"], r["seconds"], ("errors: " + ", ".join(errs)) if errs else ""))
+        except Exception as e:           # noqa: BLE001 - an unreadable blueprint is reported, not fatal
+            print("%-12s unreadable: %s" % (i, e), file=sys.stderr)
+    if not only:
+        aggregate.build()

@@ -1,0 +1,108 @@
+"""Reverse engineering (plan, phase 1): a blueprint read into the measures a design's knobs set.
+
+  analyse(src) -> report          every stage on one blueprint (a source as blueprint.find takes it)
+
+Stages, in order (each takes the model and what the stages before it found):
+  frame     forward, up, mirror plane                                    frame.py
+  air       envelope (hull volume), rooms, doors, pockets                 air.py
+  shell     hull profile, armour shape and pose mix                       shell.py
+  roles     class, role mix, sub-class, crew                              roles.py
+  modules   sub-grids by kind, joint and place                            modules.py
+  walk      pathing and in-person access (large grid)                     walk.py
+  style     palette layers, skins, clutter                                style.py
+  networks  conveyors, sorter sections, door automation, airlocks        networks.py
+  stock     inventories by category, holder and room                      stock.py
+  layout    room labels and placement statistics                          layout.py
+A stage that fails records its error and the rest still run, so a corpus pass always completes.
+"""
+import time
+import traceback
+
+from . import air, frame, layout, model as model_mod, modules, networks, roles, shell, stock, style, walk
+
+
+def _rooms_summary(model, a):
+    g = model.main
+    rows = []
+    for r, sealed in zip(a["rooms"], a["sealed"]):
+        rows.append({"cells": len(r), "empty": sum(1 for c in r if c not in g.occ), "sealed": sealed,
+                     "decks": sorted({int(c[1]) for c in r})})
+    return {"envelope_cells": len(a["env"]["volume"]), "skin_cells": len(a["env"]["skin"]),
+            "enclosed_empty": len(a["env"]["enclosed"]), "rooms": rows, "pockets": len(a["pockets"]),
+            "room_cells": sum(len(r) for r in a["rooms"]),
+            "sealed_share": round(sum(len(r) for r, sl in zip(a["rooms"], a["sealed"]) if sl) / max(sum(len(r) for r in a["rooms"]), 1), 3),
+            "room_share": round(sum(len(r) for r in a["rooms"]) / max(len(a["env"]["volume"]), 1), 3),
+            "doors": [{"key": d["block"].key, "at": [int(v) for v in d["block"].min],
+                       "sides": sorted(str(s) for s in d["sides"])} for d in a["doors"]]}
+
+
+def overlay(m, fr, a, lay):
+    """What the viewer draws over a design: rooms (cell centres in the first grid's frame, metres) with
+    their labels, the forward and up directions, and the mirror plane."""
+    import numpy as np
+    g = m.main
+    S = g.size
+
+    def world(c):
+        return [round(float(v), 3) for v in (g.R @ (np.array(c, float) * S) + g.pos)]
+
+    rooms = []
+    for i, r in enumerate(a["rooms"]):
+        rooms.append({"label": lay["rooms"][i]["label"] if lay else "room", "cells": [world(c) for c in sorted(r)]})
+    from .model import DIRS
+    ov = {"cell": S, "rooms": rooms}
+    if fr:
+        ax = "xyz".index(fr["left_right_axis"])
+        normal = np.zeros(3)
+        normal[ax] = 1
+        ov["frame"] = {"forward": [float(v) for v in g.R @ np.array(DIRS[fr["forward"]], float)],
+                       "up": [float(v) for v in g.R @ np.array(DIRS[fr["up"]], float)],
+                       "mirror_normal": [float(v) for v in g.R @ normal],
+                       "mirror_point": world([fr["left_right_symmetry"]["plane"] if i == ax else 0 for i in range(3)]),
+                       "centre": world((g.lo + g.hi) / 2.0)}
+    return ov
+
+
+def analyse(src, keep_overlay=False):
+    out = {"src": src, "stages": {}, "errors": {}}
+    t0 = time.time()
+    m = model_mod.Model(src)
+    out.update({"name": m.name, "grids": len(m.grids), "unknown_blocks": dict(m.unknown.most_common())})
+    out["stages"]["read"] = round(time.time() - t0, 2)
+    res = {}
+
+    def run(name, fn):
+        t = time.time()
+        try:
+            res[name] = fn()
+        except Exception as e:                # noqa: BLE001 - one stage's failure is reported, not fatal
+            res[name] = None
+            out["errors"][name] = "%s: %s" % (type(e).__name__, e)
+            out["errors"][name + "_trace"] = traceback.format_exc(limit=4)
+        out["stages"][name] = round(time.time() - t, 2)
+
+    run("frame", lambda: frame.analyse(m))
+    run("air", lambda: air.analyse(m))
+    fr, a = res["frame"], res["air"]
+    if fr and a:
+        run("shell", lambda: shell.analyse(m, fr, a))
+    run("roles", lambda: roles.analyse(m))
+    if fr:
+        run("modules", lambda: modules.analyse(m, fr))
+    if fr and a:
+        run("walk", lambda: walk.analyse(m, fr, a))
+    if a:
+        run("style", lambda: style.analyse(m, a))
+        run("networks", lambda: networks.analyse(m, a))
+        run("stock", lambda: stock.analyse(m, a))
+    if fr and a and res.get("networks"):
+        run("layout", lambda: layout.analyse(m, fr, a, res["networks"]))
+    for k, v in res.items():
+        if k == "air":
+            out[k] = _rooms_summary(m, v) if v else None
+        else:
+            out[k] = v
+    out["seconds"] = round(time.time() - t0, 1)
+    if keep_overlay and res.get("air"):
+        out["overlay"] = overlay(m, res.get("frame"), res["air"], res.get("layout"))
+    return out

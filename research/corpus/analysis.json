@@ -1,0 +1,9328 @@
+{
+ "designs": [
+  {
+   "src": "corpus:1180794207",
+   "name": "Heavy Cruiser Vesta GFHS-1397",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 8393,
+   "sub_class": "carrier",
+   "roles": {
+    "refinement": 0.136,
+    "survey": 0.13,
+    "military": 0.104,
+    "exploration": 0.092
+   },
+   "rooms": [
+    "hall",
+    "passage",
+    "passage",
+    "passage",
+    "hall",
+    "engineering",
+    "engineering",
+    "hall",
+    "engineering",
+    "hall",
+    "medbay",
+    "engineering",
+    "airlock",
+    "airlock",
+    "engineering",
+    "passage",
+    "engineering",
+    "engineering",
+    "airlock",
+    "engineering",
+    "passage",
+    "passage",
+    "hall",
+    "passage",
+    "passage",
+    "medbay",
+    "engineering",
+    "passage",
+    "engineering",
+    "airlock",
+    "airlock",
+    "hall",
+    "hall",
+    "engineering",
+    "passage",
+    "passage",
+    "passage",
+    "hangar"
+   ],
+   "errors": [],
+   "unknown_blocks": 178
+  },
+  {
+   "src": "corpus:1269285428",
+   "name": "Vesta-class Patrol Boat",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 280,
+   "sub_class": "fighter",
+   "roles": {
+    "military": 0.45,
+    "escort": 0.178,
+    "logistics": 0.144,
+    "production": 0.114
+   },
+   "rooms": [
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:1567104798",
+   "name": "Drill Rover Ver 1.0",
+   "class": "rover",
+   "grid": "small",
+   "blocks": 528,
+   "sub_class": "mining_rover",
+   "roles": {
+    "mining": 0.715,
+    "habitat": 0.285
+   },
+   "rooms": [
+    "cargo hold",
+    "engineering",
+    "cargo hold",
+    "cargo hold"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:1679574279",
+   "name": "Void Station",
+   "class": "station",
+   "grid": "large",
+   "blocks": 13702,
+   "sub_class": "trade_hub",
+   "roles": {
+    "habitat": 0.141,
+    "mining": 0.139,
+    "transport": 0.133,
+    "relay": 0.132
+   },
+   "rooms": [
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "hall",
+    "passage",
+    "passage",
+    "airlock",
+    "airlock",
+    "engineering",
+    "quarters",
+    "airlock",
+    "airlock",
+    "airlock",
+    "airlock",
+    "passage",
+    "passage",
+    "engineering",
+    "engineering",
+    "passage",
+    "passage",
+    "airlock",
+    "airlock",
+    "airlock",
+    "airlock",
+    "passage",
+    "passage",
+    "airlock",
+    "airlock",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "production",
+    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "production",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "hangar",
+    "hangar",
+    "passage",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "passage",
+    "passage",
+    "engineering",
+    "hangar",
+    "hangar",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "production"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:1941591042",
+   "name": "Driller Carier 02",
+   "class": "rover",
+   "grid": "small",
+   "blocks": 430,
+   "sub_class": "mining_rover",
+   "roles": {
+    "mining": 0.539,
+    "habitat": 0.282,
+    "survey": 0.18
+   },
+   "rooms": [
+    "engineering",
+    "engineering",
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:2016486662",
+   "name": "M-49",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 198,
+   "sub_class": "miner",
+   "roles": {
+    "mining": 0.636,
+    "habitat": 0.364
+   },
+   "rooms": [
+    "cargo hold"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:2038575820",
+   "name": "1 Drill Harvester",
+   "class": "rover",
+   "grid": "small",
+   "blocks": 255,
+   "sub_class": "mining_rover",
+   "roles": {
+    "mining": 0.763,
+    "habitat": 0.237
+   },
+   "rooms": [],
+   "errors": [],
+   "unknown_blocks": 2
+  },
+  {
+   "src": "corpus:2325653608",
+   "name": "MULES.MK3 (Blueprint & Trailer Edition)",
+   "class": "rover",
+   "grid": "small",
+   "blocks": 343,
+   "sub_class": "scout_rover",
+   "roles": {
+    "habitat": 1.0
+   },
+   "rooms": [
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:2777807190",
+   "name": "Vesta Class Empty Shell",
+   "class": "station",
+   "grid": "large",
+   "blocks": 29594,
+   "sub_class": "shipyard",
+   "roles": {},
+   "rooms": [
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:2892670108",
+   "name": "Vesta mobile base",
+   "class": "rover",
+   "grid": "large",
+   "blocks": 3238,
+   "sub_class": "mobile_base",
+   "roles": {
+    "refinement": 0.2,
+    "habitat": 0.183,
+    "military": 0.154,
+    "survey": 0.138
+   },
+   "rooms": [
+    "bathroom",
+    "bathroom",
+    "passage",
+    "passage",
+    "passage",
+    "hall",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "hall",
+    "engineering",
+    "passage",
+    "passage",
+    "hall",
+    "passage",
+    "passage",
+    "passage",
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:2898345858",
+   "name": "IRW Empire - Assault Carrier (Vesta Class)",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 4273,
+   "sub_class": "frigate",
+   "roles": {
+    "habitat": 0.203,
+    "hangar": 0.144,
+    "logistics": 0.138,
+    "military": 0.132
+   },
+   "rooms": [
+    "engineering",
+    "airlock",
+    "passage",
+    "engineering",
+    "airlock",
+    "hall",
+    "passage",
+    "engineering",
+    "engineering",
+    "quarters",
+    "quarters",
+    "quarters",
+    "engineering",
+    "bridge",
+    "airlock",
+    "engineering",
+    "passage",
+    "engineering",
+    "quarters",
+    "quarters",
+    "engineering",
+    "passage",
+    "engineering",
+    "airlock"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:2905620810",
+   "name": "AD-09 Drilling Platform",
+   "class": "base",
+   "grid": "large",
+   "blocks": 592,
+   "sub_class": "mining_base",
+   "roles": {
+    "construction": 0.258,
+    "mining": 0.236,
+    "refinement": 0.234,
+    "production": 0.153
+   },
+   "rooms": [
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:2925064011",
+   "name": "STAR TREK-VESTA CLASS",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 34271,
+   "sub_class": "carrier",
+   "roles": {
+    "habitat": 0.209,
+    "hangar": 0.163,
+    "military": 0.163,
+    "exploration": 0.163
+   },
+   "rooms": [
+    "engineering",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "quarters",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "office",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "hall",
+    "hall",
+    "passage",
+    "hall",
+    "passage",
+    "office",
+    "passage",
+    "office",
+    "passage",
+    "quarters",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "lab",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "engineering",
+    "engineering",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "engineering",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:2976028646",
+   "name": "M-49 Mk2",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 1029,
+   "sub_class": "miner",
+   "roles": {
+    "mining": 0.572,
+    "habitat": 0.269,
+    "military": 0.159
+   },
+   "rooms": [
+    "cargo hold",
+    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "bridge",
+    "engineering",
+    "engineering",
+    "bridge",
+    "engineering",
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3039253658",
+   "name": "KSH Mining Rover",
+   "class": "rover",
+   "grid": "small",
+   "blocks": 292,
+   "sub_class": "mining_rover",
+   "roles": {
+    "mining": 0.691,
+    "logistics": 0.309
+   },
+   "rooms": [
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3158962985",
+   "name": "CAT Easy Start Carrier",
+   "class": "rover",
+   "grid": "small",
+   "blocks": 383,
+   "sub_class": "mining_rover",
+   "roles": {
+    "mining": 0.365,
+    "trade": 0.178,
+    "habitat": 0.151,
+    "refinement": 0.12
+   },
+   "rooms": [
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3294933372",
+   "name": "[ORE] C-10-2",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 185,
+   "sub_class": "fighter",
+   "roles": {
+    "military": 0.165,
+    "habitat": 0.149,
+    "salvage": 0.148,
+    "refinement": 0.14
+   },
+   "rooms": [
+    "engineering",
+    "quarters",
+    "production"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3322682801",
+   "name": "WHI - Taskmaster Spacer",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 616,
+   "sub_class": "utility",
+   "roles": {
+    "salvage": 0.431,
+    "construction": 0.422,
+    "habitat": 0.147
+   },
+   "rooms": [
+    "passage",
+    "cargo hold",
+    "cargo hold",
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3346013075",
+   "name": "Red Ship Prototech Refit",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 1534,
+   "sub_class": "corvette",
+   "roles": {
+    "military": 0.424,
+    "habitat": 0.189,
+    "escort": 0.163,
+    "production": 0.112
+   },
+   "rooms": [
+    "quarters",
+    "hall",
+    "bridge",
+    "airlock",
+    "airlock",
+    "engineering",
+    "airlock",
+    "passage",
+    "passage",
+    "engineering",
+    "passage",
+    "passage",
+    "hangar"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3350227733",
+   "name": "DSE - Fortuna Mobile Industrial base",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 1075,
+   "sub_class": "utility",
+   "roles": {
+    "military": 0.156,
+    "mining": 0.145,
+    "construction": 0.131,
+    "trade": 0.124
+   },
+   "rooms": [
+    "hangar",
+    "quarters",
+    "passage",
+    "production",
+    "production",
+    "engineering",
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3360816659",
+   "name": "OFSV III",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 370,
+   "sub_class": "utility",
+   "roles": {
+    "mining": 0.161,
+    "habitat": 0.128,
+    "refinement": 0.126,
+    "salvage": 0.121
+   },
+   "rooms": [
+    "bathroom",
+    "hall",
+    "airlock",
+    "bridge",
+    "quarters",
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3507840466",
+   "name": "H-4102 Trailer",
+   "class": "rover",
+   "grid": "small",
+   "blocks": 254,
+   "sub_class": "scout_rover",
+   "roles": {},
+   "rooms": [],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3507847474",
+   "name": "T-4110-A0 Buffalo",
+   "class": "rover",
+   "grid": "small",
+   "blocks": 334,
+   "sub_class": "scout_rover",
+   "roles": {
+    "logistics": 0.383,
+    "habitat": 0.383,
+    "command": 0.234
+   },
+   "rooms": [],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3532350988",
+   "name": "UV-119R2 (Modernized Recon)",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 454,
+   "sub_class": "explorer",
+   "roles": {
+    "exploration": 0.333,
+    "logistics": 0.305,
+    "military": 0.181,
+    "relay": 0.181
+   },
+   "rooms": [
+    "engineering",
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:354803192",
+   "name": "Atlantis - Vesta light ship",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 278,
+   "sub_class": "fighter",
+   "roles": {
+    "military": 1.0
+   },
+   "rooms": [
+    "cargo hold",
+    "cargo hold"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3565415240",
+   "name": "Heighsteel Omnibowser",
+   "class": "station",
+   "grid": "large",
+   "blocks": 17550,
+   "sub_class": "shipyard",
+   "roles": {
+    "construction": 0.13,
+    "salvage": 0.111,
+    "refinement": 0.111,
+    "military": 0.095
+   },
+   "rooms": [
+    "passage",
+    "hall",
+    "airlock",
+    "passage",
+    "airlock",
+    "airlock",
+    "hall",
+    "office",
+    "airlock",
+    "bathroom",
+    "office",
+    "office",
+    "quarters",
+    "engineering",
+    "hall",
+    "hall",
+    "passage",
+    "passage",
+    "airlock",
+    "airlock",
+    "engineering",
+    "passage",
+    "engineering",
+    "engineering",
+    "passage",
+    "passage",
+    "armory",
+    "armory",
+    "armory",
+    "armory",
+    "bathroom",
+    "office",
+    "airlock",
+    "office",
+    "quarters",
+    "bathroom",
+    "quarters",
+    "passage",
+    "airlock",
+    "passage",
+    "airlock",
+    "airlock",
+    "passage",
+    "passage",
+    "passage",
+    "farm",
+    "hangar",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "hangar",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "hangar",
+    "hangar",
+    "farm",
+    "hangar",
+    "passage",
+    "passage",
+    "passage",
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3569069498",
+   "name": "Talarurus Industrial Excavator",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 369,
+   "sub_class": "miner",
+   "roles": {
+    "mining": 0.637,
+    "logistics": 0.363
+   },
+   "rooms": [],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3571982424",
+   "name": "[ISI] Ballarat Drill Ship",
+   "class": "station",
+   "grid": "small",
+   "blocks": 311,
+   "sub_class": "outpost",
+   "roles": {
+    "mining": 0.744,
+    "logistics": 0.256
+   },
+   "rooms": [],
+   "errors": [],
+   "unknown_blocks": 36
+  },
+  {
+   "src": "corpus:3572940881",
+   "name": "MG-72H Mini Miner H",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 441,
+   "sub_class": "miner",
+   "roles": {
+    "mining": 0.624,
+    "logistics": 0.376
+   },
+   "rooms": [
+    "engineering",
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3574379110",
+   "name": "TTD UT-75 Mole MKII 2025",
+   "class": "rover",
+   "grid": "small",
+   "blocks": 828,
+   "sub_class": "mining_rover",
+   "roles": {
+    "mining": 0.488,
+    "trade": 0.196,
+    "logistics": 0.171,
+    "habitat": 0.144
+   },
+   "rooms": [
+    "bridge",
+    "bridge",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "engineering",
+    "bridge",
+    "engineering",
+    "engineering",
+    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3576283730",
+   "name": "Raza",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 5146,
+   "sub_class": "destroyer",
+   "roles": {
+    "military": 0.182,
+    "habitat": 0.129,
+    "survey": 0.114,
+    "logistics": 0.092
+   },
+   "rooms": [
+    "airlock",
+    "cargo hold",
+    "hall",
+    "hall",
+    "farm",
+    "cargo hold",
+    "engineering",
+    "quarters",
+    "quarters",
+    "quarters",
+    "engineering",
+    "passage",
+    "passage",
+    "hall",
+    "airlock",
+    "quarters",
+    "passage",
+    "quarters",
+    "passage",
+    "engineering",
+    "bridge",
+    "office",
+    "quarters",
+    "medbay",
+    "passage",
+    "passage",
+    "cargo hold",
+    "passage",
+    "engineering",
+    "engineering",
+    "passage",
+    "passage",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "passage",
+    "passage",
+    "production",
+    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "passage",
+    "passage",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3576774409",
+   "name": "Madon GATER",
+   "class": "rover",
+   "grid": "small",
+   "blocks": 4019,
+   "sub_class": "mobile_base",
+   "roles": {
+    "mining": 0.303,
+    "logistics": 0.217,
+    "trade": 0.191,
+    "habitat": 0.182
+   },
+   "rooms": [
+    "passage",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "engineering",
+    "cargo hold",
+    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "passage",
+    "passage",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "passage",
+    "cargo hold"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3576782926",
+   "name": "Ion Spud",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 349,
+   "sub_class": "utility",
+   "roles": {
+    "salvage": 0.404,
+    "habitat": 0.319,
+    "construction": 0.276
+   },
+   "rooms": [
+    "engineering",
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3576795654",
+   "name": "Atmo Spud",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 349,
+   "sub_class": "utility",
+   "roles": {
+    "salvage": 0.404,
+    "habitat": 0.32,
+    "construction": 0.276
+   },
+   "rooms": [
+    "cargo hold",
+    "cargo hold",
+    "engineering",
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3581316217",
+   "name": "Scavenger",
+   "class": "rover",
+   "grid": "large",
+   "blocks": 1416,
+   "sub_class": "mobile_base",
+   "roles": {
+    "habitat": 0.116,
+    "survey": 0.112,
+    "salvage": 0.101,
+    "military": 0.098
+   },
+   "rooms": [
+    "bridge",
+    "engineering",
+    "passage",
+    "engineering",
+    "cargo hold",
+    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3590207853",
+   "name": "Brahmin MHDC-1",
+   "class": "rover",
+   "grid": "small",
+   "blocks": 1803,
+   "sub_class": "mining_rover",
+   "roles": {
+    "mining": 0.571,
+    "trade": 0.165,
+    "survey": 0.146,
+    "relay": 0.119
+   },
+   "rooms": [
+    "airlock",
+    "airlock",
+    "cargo hold",
+    "cargo hold"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:359055115",
+   "name": "Vesta",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 1790,
+   "sub_class": "corvette",
+   "roles": {
+    "refinement": 0.351,
+    "production": 0.263,
+    "transport": 0.222,
+    "military": 0.164
+   },
+   "rooms": [
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3602696181",
+   "name": "Q1L-QUARTZ-B class miner (no mods)",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 47,
+   "sub_class": "drone",
+   "roles": {
+    "mining": 1.0
+   },
+   "rooms": [],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3605755705",
+   "name": "[SCRN] Vesta Sloop",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 1396,
+   "sub_class": "corvette",
+   "roles": {
+    "military": 0.246,
+    "exploration": 0.18,
+    "logistics": 0.165,
+    "relay": 0.143
+   },
+   "rooms": [
+    "hall",
+    "engineering",
+    "bathroom",
+    "medbay",
+    "engineering",
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3607699942",
+   "name": "Stellar Horizon 2_0",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 4049,
+   "sub_class": "frigate",
+   "roles": {
+    "military": 0.118,
+    "mining": 0.112,
+    "habitat": 0.088,
+    "survey": 0.077
+   },
+   "rooms": [
+    "airlock",
+    "airlock",
+    "airlock",
+    "airlock",
+    "quarters",
+    "airlock",
+    "airlock",
+    "airlock",
+    "bathroom",
+    "airlock",
+    "airlock",
+    "hall",
+    "engineering",
+    "production",
+    "hall",
+    "bathroom",
+    "hall",
+    "passage",
+    "farm",
+    "office",
+    "quarters",
+    "airlock",
+    "passage",
+    "quarters",
+    "engineering",
+    "airlock",
+    "airlock",
+    "engineering",
+    "passage",
+    "passage",
+    "passage",
+    "hall",
+    "production",
+    "production",
+    "office",
+    "airlock",
+    "medbay",
+    "passage",
+    "airlock",
+    "airlock",
+    "quarters",
+    "quarters",
+    "airlock",
+    "engineering",
+    "hall",
+    "passage",
+    "passage",
+    "engineering",
+    "engineering",
+    "hangar",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "farm",
+    "hall",
+    "passage",
+    "engineering",
+    "bridge"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3608265058",
+   "name": "Tug - NoveHorizon 02",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 115,
+   "sub_class": "drone",
+   "roles": {
+    "logistics": 1.0
+   },
+   "rooms": [],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3608265210",
+   "name": "Drill - NoveHorizon 02",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 301,
+   "sub_class": "miner",
+   "roles": {
+    "mining": 0.751,
+    "logistics": 0.249
+   },
+   "rooms": [],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3608265469",
+   "name": "Weld - NoveHorizon 02",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 251,
+   "sub_class": "utility",
+   "roles": {
+    "construction": 0.27,
+    "salvage": 0.27,
+    "logistics": 0.257,
+    "military": 0.203
+   },
+   "rooms": [],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:3608435872",
+   "name": "Red Team Exploration Frigate",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 2482,
+   "sub_class": "frigate",
+   "roles": {
+    "military": 0.278,
+    "survey": 0.139,
+    "habitat": 0.133,
+    "escort": 0.11
+   },
+   "rooms": [
+    "airlock",
+    "airlock",
+    "bridge",
+    "engineering",
+    "passage",
+    "engineering",
+    "airlock",
+    "engineering",
+    "airlock",
+    "cargo hold",
+    "passage",
+    "passage",
+    "passage",
+    "cargo hold",
+    "medbay",
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:368213336",
+   "name": "Vesta Class Exploration Mk0",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 4321,
+   "sub_class": "miner",
+   "roles": {
+    "mining": 0.244,
+    "salvage": 0.244,
+    "refinement": 0.177,
+    "relay": 0.141
+   },
+   "rooms": [
+    "engineering",
+    "passage",
+    "cargo hold",
+    "medbay",
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 419
+  },
+  {
+   "src": "corpus:388928808",
+   "name": "O.S.C. Vesta-Class Superiority Fighter",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 393,
+   "sub_class": "fighter",
+   "roles": {
+    "military": 1.0
+   },
+   "rooms": [
+    "hangar",
+    "engineering",
+    "passage",
+    "hangar",
+    "hangar",
+    "engineering",
+    "engineering",
+    "hangar",
+    "engineering"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:566384576",
+   "name": "Hestia-Class Colony Ship (Large,ORIG)",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 6556,
+   "sub_class": "destroyer",
+   "roles": {
+    "habitat": 0.157,
+    "refinement": 0.152,
+    "exploration": 0.122,
+    "military": 0.11
+   },
+   "rooms": [
+    "hall",
+    "airlock",
+    "passage",
+    "hall",
+    "bridge",
+    "airlock",
+    "passage",
+    "passage",
+    "passage",
+    "airlock",
+    "passage",
+    "engineering",
+    "passage",
+    "farm",
+    "passage",
+    "passage",
+    "farm",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "hangar",
+    "passage",
+    "passage",
+    "hangar",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "engineering",
+    "passage",
+    "passage",
+    "passage",
+    "farm",
+    "passage",
+    "passage",
+    "farm"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:664793732",
+   "name": "Vesta Class Survival Ship",
+   "class": "ship",
+   "grid": "large",
+   "blocks": 1148,
+   "sub_class": "corvette",
+   "roles": {
+    "military": 0.29,
+    "refinement": 0.264,
+    "production": 0.122,
+    "mining": 0.115
+   },
+   "rooms": [
+    "engineering",
+    "engineering",
+    "engineering",
+    "passage"
+   ],
+   "errors": [],
+   "unknown_blocks": 0
+  },
+  {
+   "src": "corpus:675135568",
+   "name": "Freetype Vesta",
+   "class": "ship",
+   "grid": "small",
+   "blocks": 566,
+   "sub_class": "bomber",
+   "roles": {
+    "logistics": 1.0
+   },
+   "rooms": [],
+   "errors": [],
+   "unknown_blocks": 0
+  }
+ ],
+ "ranges": {
+  "base, large grid": {
+   "designs": 1,
+   "airlocks": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.heavy_share": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.mix.1:1": {
+    "n": 1,
+    "p10": 0.24,
+    "median": 0.24,
+    "p90": 0.24
+   },
+   "armour.mix.2:1": {
+    "n": 1,
+    "p10": 0.025,
+    "median": 0.025,
+    "p90": 0.025
+   },
+   "armour.mix.cube": {
+    "n": 1,
+    "p10": 0.674,
+    "median": 0.674,
+    "p90": 0.674
+   },
+   "armour.mix.panel": {
+    "n": 1,
+    "p10": 0.006,
+    "median": 0.006,
+    "p90": 0.006
+   },
+   "armour.mix.round": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.mix.tip": {
+    "n": 1,
+    "p10": 0.056,
+    "median": 0.056,
+    "p90": 0.056
+   },
+   "armour.poses": {
+    "n": 1,
+    "p10": 26.0,
+    "median": 26.0,
+    "p90": 26.0
+   },
+   "armour.share": {
+    "n": 1,
+    "p10": 0.665,
+    "median": 0.665,
+    "p90": 0.665
+   },
+   "armour.skin_mix.1:1": {
+    "n": 1,
+    "p10": 0.265,
+    "median": 0.265,
+    "p90": 0.265
+   },
+   "armour.skin_mix.2:1": {
+    "n": 1,
+    "p10": 0.028,
+    "median": 0.028,
+    "p90": 0.028
+   },
+   "armour.skin_mix.cube": {
+    "n": 1,
+    "p10": 0.637,
+    "median": 0.637,
+    "p90": 0.637
+   },
+   "armour.skin_mix.panel": {
+    "n": 1,
+    "p10": 0.006,
+    "median": 0.006,
+    "p90": 0.006
+   },
+   "armour.skin_mix.round": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.skin_mix.tip": {
+    "n": 1,
+    "p10": 0.063,
+    "median": 0.063,
+    "p90": 0.063
+   },
+   "blocks": {
+    "n": 1,
+    "p10": 592.0,
+    "median": 592.0,
+    "p90": 592.0
+   },
+   "clutter.per_100_envelope": {
+    "n": 1,
+    "p10": 7.53,
+    "median": 7.53,
+    "p90": 7.53
+   },
+   "clutter.per_room_cell": {
+    "n": 1,
+    "p10": 9.0,
+    "median": 9.0,
+    "p90": 9.0
+   },
+   "conveyor.main_share": {
+    "n": 1,
+    "p10": 0.636,
+    "median": 0.636,
+    "p90": 0.636
+   },
+   "conveyor.networks": {
+    "n": 1,
+    "p10": 3.0,
+    "median": 3.0,
+    "p90": 3.0
+   },
+   "conveyor.sorters": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "crew": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "doors": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "doors.sensor_share": null,
+   "forward_thrust_share": null,
+   "hull.bow": {
+    "n": 1,
+    "p10": 0.939,
+    "median": 0.939,
+    "p90": 0.939
+   },
+   "hull.fill": {
+    "n": 1,
+    "p10": 0.095,
+    "median": 0.095,
+    "p90": 0.095
+   },
+   "hull.height": {
+    "n": 1,
+    "p10": 16.0,
+    "median": 16.0,
+    "p90": 16.0
+   },
+   "hull.length": {
+    "n": 1,
+    "p10": 28.0,
+    "median": 28.0,
+    "p90": 28.0
+   },
+   "hull.length_height": {
+    "n": 1,
+    "p10": 1.75,
+    "median": 1.75,
+    "p90": 1.75
+   },
+   "hull.length_width": {
+    "n": 1,
+    "p10": 2.0,
+    "median": 2.0,
+    "p90": 2.0
+   },
+   "hull.section_fill": {
+    "n": 1,
+    "p10": 0.653,
+    "median": 0.653,
+    "p90": 0.653
+   },
+   "hull.stern": {
+    "n": 1,
+    "p10": 0.026,
+    "median": 0.026,
+    "p90": 0.026
+   },
+   "hull.width": {
+    "n": 1,
+    "p10": 14.0,
+    "median": 14.0,
+    "p90": 14.0
+   },
+   "modules": {
+    "n": 1,
+    "p10": 2.0,
+    "median": 2.0,
+    "p90": 2.0
+   },
+   "modules.mixed": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "palette.colours": {
+    "n": 1,
+    "p10": 5.0,
+    "median": 5.0,
+    "p90": 5.0
+   },
+   "palette.primary_share": {
+    "n": 1,
+    "p10": 0.994,
+    "median": 0.994,
+    "p90": 0.994
+   },
+   "palette.size": {
+    "n": 1,
+    "p10": 3.0,
+    "median": 3.0,
+    "p90": 3.0
+   },
+   "pockets": {
+    "n": 1,
+    "p10": 21.0,
+    "median": 21.0,
+    "p90": 21.0
+   },
+   "room_share": {
+    "n": 1,
+    "p10": 0.008,
+    "median": 0.008,
+    "p90": 0.008
+   },
+   "rooms": {
+    "n": 1,
+    "p10": 1.0,
+    "median": 1.0,
+    "p90": 1.0
+   },
+   "sealed_share": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "stock.share": {
+    "n": 1,
+    "p10": 0.15,
+    "median": 0.15,
+    "p90": 0.15
+   },
+   "symmetry": {
+    "n": 1,
+    "p10": 0.419,
+    "median": 0.419,
+    "p90": 0.419
+   }
+  },
+  "rover, large grid": {
+   "designs": 2,
+   "airlocks": {
+    "n": 2,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.heavy_share": {
+    "n": 2,
+    "p10": 0.085,
+    "median": 0.089,
+    "p90": 0.094
+   },
+   "armour.mix.1:1": {
+    "n": 2,
+    "p10": 0.146,
+    "median": 0.15,
+    "p90": 0.154
+   },
+   "armour.mix.2:1": {
+    "n": 2,
+    "p10": 0.16,
+    "median": 0.178,
+    "p90": 0.196
+   },
+   "armour.mix.cube": {
+    "n": 2,
+    "p10": 0.27,
+    "median": 0.362,
+    "p90": 0.454
+   },
+   "armour.mix.panel": {
+    "n": 2,
+    "p10": 0.067,
+    "median": 0.131,
+    "p90": 0.194
+   },
+   "armour.mix.round": {
+    "n": 2,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.mix.tip": {
+    "n": 2,
+    "p10": 0.173,
+    "median": 0.179,
+    "p90": 0.185
+   },
+   "armour.poses": {
+    "n": 2,
+    "p10": 116.4,
+    "median": 154.0,
+    "p90": 191.6
+   },
+   "armour.share": {
+    "n": 2,
+    "p10": 0.474,
+    "median": 0.568,
+    "p90": 0.662
+   },
+   "armour.skin_mix.1:1": {
+    "n": 2,
+    "p10": 0.182,
+    "median": 0.182,
+    "p90": 0.183
+   },
+   "armour.skin_mix.2:1": {
+    "n": 2,
+    "p10": 0.203,
+    "median": 0.209,
+    "p90": 0.214
+   },
+   "armour.skin_mix.cube": {
+    "n": 2,
+    "p10": 0.07,
+    "median": 0.171,
+    "p90": 0.272
+   },
+   "armour.skin_mix.panel": {
+    "n": 2,
+    "p10": 0.076,
+    "median": 0.181,
+    "p90": 0.287
+   },
+   "armour.skin_mix.round": {
+    "n": 2,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.skin_mix.tip": {
+    "n": 2,
+    "p10": 0.255,
+    "median": 0.257,
+    "p90": 0.259
+   },
+   "blocks": {
+    "n": 2,
+    "p10": 1598.2,
+    "median": 2327.0,
+    "p90": 3055.8
+   },
+   "clutter.per_100_envelope": {
+    "n": 2,
+    "p10": 5.383,
+    "median": 6.995,
+    "p90": 8.607
+   },
+   "clutter.per_room_cell": {
+    "n": 2,
+    "p10": 0.275,
+    "median": 0.615,
+    "p90": 0.955
+   },
+   "conveyor.main_share": {
+    "n": 2,
+    "p10": 0.677,
+    "median": 0.763,
+    "p90": 0.849
+   },
+   "conveyor.networks": {
+    "n": 2,
+    "p10": 8.0,
+    "median": 8.0,
+    "p90": 8.0
+   },
+   "conveyor.sorters": {
+    "n": 2,
+    "p10": 0.6,
+    "median": 3.0,
+    "p90": 5.4
+   },
+   "crew": {
+    "n": 2,
+    "p10": 3.4,
+    "median": 5.0,
+    "p90": 6.6
+   },
+   "doors": {
+    "n": 2,
+    "p10": 4.1,
+    "median": 12.5,
+    "p90": 20.9
+   },
+   "doors.sensor_share": {
+    "n": 2,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "forward_thrust_share": {
+    "n": 2,
+    "p10": 0.067,
+    "median": 0.334,
+    "p90": 0.6
+   },
+   "hull.bow": {
+    "n": 2,
+    "p10": 0.469,
+    "median": 0.527,
+    "p90": 0.585
+   },
+   "hull.fill": {
+    "n": 2,
+    "p10": 0.34,
+    "median": 0.365,
+    "p90": 0.39
+   },
+   "hull.height": {
+    "n": 2,
+    "p10": 9.7,
+    "median": 12.5,
+    "p90": 15.3
+   },
+   "hull.length": {
+    "n": 2,
+    "p10": 29.5,
+    "median": 35.5,
+    "p90": 41.5
+   },
+   "hull.length_height": {
+    "n": 2,
+    "p10": 2.732,
+    "median": 2.9,
+    "p90": 3.068
+   },
+   "hull.length_width": {
+    "n": 2,
+    "p10": 2.06,
+    "median": 2.1,
+    "p90": 2.14
+   },
+   "hull.section_fill": {
+    "n": 2,
+    "p10": 0.655,
+    "median": 0.661,
+    "p90": 0.668
+   },
+   "hull.stern": {
+    "n": 2,
+    "p10": 0.36,
+    "median": 0.437,
+    "p90": 0.514
+   },
+   "hull.width": {
+    "n": 2,
+    "p10": 13.8,
+    "median": 17.0,
+    "p90": 20.2
+   },
+   "modules": {
+    "n": 2,
+    "p10": 7.6,
+    "median": 10.0,
+    "p90": 12.4
+   },
+   "modules.mixed": {
+    "n": 2,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "palette.colours": {
+    "n": 2,
+    "p10": 14.0,
+    "median": 14.0,
+    "p90": 14.0
+   },
+   "palette.primary_share": {
+    "n": 2,
+    "p10": 0.403,
+    "median": 0.548,
+    "p90": 0.693
+   },
+   "palette.size": {
+    "n": 2,
+    "p10": 5.4,
+    "median": 7.0,
+    "p90": 8.6
+   },
+   "pockets": {
+    "n": 2,
+    "p10": 34.1,
+    "median": 58.5,
+    "p90": 82.9
+   },
+   "room_share": {
+    "n": 2,
+    "p10": 0.104,
+    "median": 0.177,
+    "p90": 0.251
+   },
+   "rooms": {
+    "n": 2,
+    "p10": 10.9,
+    "median": 14.5,
+    "p90": 18.1
+   },
+   "sealed_share": {
+    "n": 2,
+    "p10": 0.073,
+    "median": 0.346,
+    "p90": 0.62
+   },
+   "stock.share": {
+    "n": 2,
+    "p10": 0.006,
+    "median": 0.03,
+    "p90": 0.054
+   },
+   "symmetry": {
+    "n": 2,
+    "p10": 0.908,
+    "median": 0.938,
+    "p90": 0.968
+   },
+   "walk.usable_share": {
+    "n": 1,
+    "p10": 0.96,
+    "median": 0.96,
+    "p90": 0.96
+   }
+  },
+  "rover, small grid": {
+   "designs": 11,
+   "airlocks": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.heavy_share": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 0.084,
+    "p90": 0.804
+   },
+   "armour.mix.1:1": {
+    "n": 11,
+    "p10": 0.082,
+    "median": 0.182,
+    "p90": 0.316
+   },
+   "armour.mix.2:1": {
+    "n": 11,
+    "p10": 0.054,
+    "median": 0.083,
+    "p90": 0.211
+   },
+   "armour.mix.cube": {
+    "n": 11,
+    "p10": 0.196,
+    "median": 0.288,
+    "p90": 0.487
+   },
+   "armour.mix.panel": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 0.146,
+    "p90": 0.455
+   },
+   "armour.mix.round": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.mix.tip": {
+    "n": 11,
+    "p10": 0.024,
+    "median": 0.123,
+    "p90": 0.295
+   },
+   "armour.poses": {
+    "n": 11,
+    "p10": 34.0,
+    "median": 49.0,
+    "p90": 117.0
+   },
+   "armour.share": {
+    "n": 11,
+    "p10": 0.561,
+    "median": 0.685,
+    "p90": 0.797
+   },
+   "armour.skin_mix.1:1": {
+    "n": 11,
+    "p10": 0.066,
+    "median": 0.2,
+    "p90": 0.327
+   },
+   "armour.skin_mix.2:1": {
+    "n": 11,
+    "p10": 0.052,
+    "median": 0.086,
+    "p90": 0.212
+   },
+   "armour.skin_mix.cube": {
+    "n": 11,
+    "p10": 0.162,
+    "median": 0.239,
+    "p90": 0.447
+   },
+   "armour.skin_mix.panel": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 0.235,
+    "p90": 0.48
+   },
+   "armour.skin_mix.round": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.skin_mix.tip": {
+    "n": 11,
+    "p10": 0.039,
+    "median": 0.133,
+    "p90": 0.311
+   },
+   "blocks": {
+    "n": 11,
+    "p10": 255.0,
+    "median": 383.0,
+    "p90": 1803.0
+   },
+   "clutter.per_100_envelope": {
+    "n": 11,
+    "p10": 1.18,
+    "median": 1.51,
+    "p90": 3.85
+   },
+   "clutter.per_room_cell": {
+    "n": 8,
+    "p10": 0.107,
+    "median": 0.815,
+    "p90": 6.85
+   },
+   "conveyor.main_share": {
+    "n": 11,
+    "p10": 0.562,
+    "median": 0.721,
+    "p90": 1.0
+   },
+   "conveyor.networks": {
+    "n": 11,
+    "p10": 1.0,
+    "median": 5.0,
+    "p90": 7.0
+   },
+   "conveyor.sorters": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 1.0,
+    "p90": 4.0
+   },
+   "crew": {
+    "n": 11,
+    "p10": 1.0,
+    "median": 1.0,
+    "p90": 2.0
+   },
+   "doors": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "doors.sensor_share": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "forward_thrust_share": {
+    "n": 5,
+    "p10": 0.205,
+    "median": 1.0,
+    "p90": 1.0
+   },
+   "hull.bow": {
+    "n": 11,
+    "p10": 0.216,
+    "median": 0.44,
+    "p90": 0.597
+   },
+   "hull.fill": {
+    "n": 11,
+    "p10": 0.303,
+    "median": 0.381,
+    "p90": 0.518
+   },
+   "hull.height": {
+    "n": 11,
+    "p10": 6.0,
+    "median": 9.0,
+    "p90": 12.0
+   },
+   "hull.length": {
+    "n": 11,
+    "p10": 18.0,
+    "median": 22.0,
+    "p90": 48.0
+   },
+   "hull.length_height": {
+    "n": 11,
+    "p10": 2.11,
+    "median": 2.67,
+    "p90": 4.0
+   },
+   "hull.length_width": {
+    "n": 11,
+    "p10": 1.64,
+    "median": 2.0,
+    "p90": 2.82
+   },
+   "hull.section_fill": {
+    "n": 11,
+    "p10": 0.608,
+    "median": 0.698,
+    "p90": 0.82
+   },
+   "hull.stern": {
+    "n": 11,
+    "p10": 0.217,
+    "median": 0.423,
+    "p90": 0.745
+   },
+   "hull.width": {
+    "n": 11,
+    "p10": 9.0,
+    "median": 11.0,
+    "p90": 17.0
+   },
+   "modules": {
+    "n": 11,
+    "p10": 9.0,
+    "median": 11.0,
+    "p90": 16.0
+   },
+   "modules.mixed": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "palette.colours": {
+    "n": 11,
+    "p10": 2.0,
+    "median": 5.0,
+    "p90": 7.0
+   },
+   "palette.primary_share": {
+    "n": 11,
+    "p10": 0.413,
+    "median": 0.62,
+    "p90": 0.967
+   },
+   "palette.size": {
+    "n": 11,
+    "p10": 2.0,
+    "median": 3.0,
+    "p90": 4.0
+   },
+   "pockets": {
+    "n": 11,
+    "p10": 10.0,
+    "median": 15.0,
+    "p90": 67.0
+   },
+   "room_share": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 0.012,
+    "p90": 0.111
+   },
+   "rooms": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 1.0,
+    "p90": 17.0
+   },
+   "sealed_share": {
+    "n": 11,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.846
+   },
+   "stock.share": {
+    "n": 10,
+    "p10": 0.0,
+    "median": 0.09,
+    "p90": 0.473
+   },
+   "symmetry": {
+    "n": 11,
+    "p10": 0.798,
+    "median": 0.984,
+    "p90": 0.999
+   }
+  },
+  "ship, large grid": {
+   "designs": 17,
+   "airlocks": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 4.4
+   },
+   "armour.heavy_share": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.016,
+    "p90": 0.109
+   },
+   "armour.mix.1:1": {
+    "n": 17,
+    "p10": 0.09,
+    "median": 0.19,
+    "p90": 0.33
+   },
+   "armour.mix.2:1": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.118,
+    "p90": 0.226
+   },
+   "armour.mix.cube": {
+    "n": 17,
+    "p10": 0.158,
+    "median": 0.348,
+    "p90": 0.611
+   },
+   "armour.mix.panel": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.057,
+    "p90": 0.369
+   },
+   "armour.mix.round": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.005
+   },
+   "armour.mix.tip": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.139,
+    "p90": 0.285
+   },
+   "armour.poses": {
+    "n": 17,
+    "p10": 28.0,
+    "median": 144.0,
+    "p90": 281.0
+   },
+   "armour.share": {
+    "n": 17,
+    "p10": 0.38,
+    "median": 0.682,
+    "p90": 0.872
+   },
+   "armour.skin_mix.1:1": {
+    "n": 17,
+    "p10": 0.091,
+    "median": 0.224,
+    "p90": 0.361
+   },
+   "armour.skin_mix.2:1": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.12,
+    "p90": 0.27
+   },
+   "armour.skin_mix.cube": {
+    "n": 17,
+    "p10": 0.049,
+    "median": 0.218,
+    "p90": 0.479
+   },
+   "armour.skin_mix.panel": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.087,
+    "p90": 0.472
+   },
+   "armour.skin_mix.round": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.004
+   },
+   "armour.skin_mix.tip": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.183,
+    "p90": 0.335
+   },
+   "blocks": {
+    "n": 17,
+    "p10": 242.0,
+    "median": 1790.0,
+    "p90": 7290.8
+   },
+   "clutter.per_100_envelope": {
+    "n": 17,
+    "p10": 0.688,
+    "median": 2.0,
+    "p90": 8.042
+   },
+   "clutter.per_room_cell": {
+    "n": 16,
+    "p10": 0.035,
+    "median": 0.205,
+    "p90": 0.465
+   },
+   "conveyor.main_share": {
+    "n": 17,
+    "p10": 0.642,
+    "median": 0.938,
+    "p90": 0.986
+   },
+   "conveyor.networks": {
+    "n": 17,
+    "p10": 2.0,
+    "median": 6.0,
+    "p90": 23.2
+   },
+   "conveyor.sorters": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 1.2
+   },
+   "crew": {
+    "n": 17,
+    "p10": 1.0,
+    "median": 5.0,
+    "p90": 21.8
+   },
+   "doors": {
+    "n": 17,
+    "p10": 0.6,
+    "median": 8.0,
+    "p90": 43.4
+   },
+   "doors.sensor_share": {
+    "n": 15,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.361
+   },
+   "forward_thrust_share": {
+    "n": 16,
+    "p10": 0.122,
+    "median": 0.237,
+    "p90": 0.512
+   },
+   "hull.bow": {
+    "n": 17,
+    "p10": 0.128,
+    "median": 0.272,
+    "p90": 0.447
+   },
+   "hull.fill": {
+    "n": 17,
+    "p10": 0.169,
+    "median": 0.266,
+    "p90": 0.441
+   },
+   "hull.height": {
+    "n": 17,
+    "p10": 6.2,
+    "median": 12.0,
+    "p90": 23.6
+   },
+   "hull.length": {
+    "n": 17,
+    "p10": 14.2,
+    "median": 34.0,
+    "p90": 67.6
+   },
+   "hull.length_height": {
+    "n": 17,
+    "p10": 1.53,
+    "median": 2.67,
+    "p90": 4.626
+   },
+   "hull.length_width": {
+    "n": 17,
+    "p10": 1.296,
+    "median": 1.81,
+    "p90": 2.772
+   },
+   "hull.section_fill": {
+    "n": 17,
+    "p10": 0.438,
+    "median": 0.65,
+    "p90": 0.774
+   },
+   "hull.stern": {
+    "n": 17,
+    "p10": 0.12,
+    "median": 0.274,
+    "p90": 0.556
+   },
+   "hull.width": {
+    "n": 17,
+    "p10": 8.6,
+    "median": 19.0,
+    "p90": 39.4
+   },
+   "modules": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 2.0,
+    "p90": 21.0
+   },
+   "modules.mixed": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 2.6
+   },
+   "palette.colours": {
+    "n": 17,
+    "p10": 2.6,
+    "median": 6.0,
+    "p90": 22.4
+   },
+   "palette.primary_share": {
+    "n": 17,
+    "p10": 0.404,
+    "median": 0.582,
+    "p90": 0.978
+   },
+   "palette.size": {
+    "n": 17,
+    "p10": 1.6,
+    "median": 3.0,
+    "p90": 9.4
+   },
+   "pockets": {
+    "n": 17,
+    "p10": 9.6,
+    "median": 20.0,
+    "p90": 88.8
+   },
+   "room_share": {
+    "n": 17,
+    "p10": 0.034,
+    "median": 0.129,
+    "p90": 0.284
+   },
+   "rooms": {
+    "n": 17,
+    "p10": 1.0,
+    "median": 7.0,
+    "p90": 60.4
+   },
+   "sealed_share": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.821,
+    "p90": 1.0
+   },
+   "stock.share": {
+    "n": 17,
+    "p10": 0.0,
+    "median": 0.03,
+    "p90": 0.5
+   },
+   "symmetry": {
+    "n": 17,
+    "p10": 0.772,
+    "median": 0.978,
+    "p90": 0.997
+   },
+   "walk.usable_share": {
+    "n": 12,
+    "p10": 0.14,
+    "median": 0.724,
+    "p90": 0.995
+   }
+  },
+  "ship, small grid": {
+   "designs": 14,
+   "airlocks": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.heavy_share": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.022
+   },
+   "armour.mix.1:1": {
+    "n": 14,
+    "p10": 0.014,
+    "median": 0.187,
+    "p90": 0.504
+   },
+   "armour.mix.2:1": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.083,
+    "p90": 0.165
+   },
+   "armour.mix.cube": {
+    "n": 14,
+    "p10": 0.072,
+    "median": 0.137,
+    "p90": 0.501
+   },
+   "armour.mix.panel": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.247,
+    "p90": 0.571
+   },
+   "armour.mix.round": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.003
+   },
+   "armour.mix.tip": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.127,
+    "p90": 0.325
+   },
+   "armour.poses": {
+    "n": 14,
+    "p10": 25.3,
+    "median": 39.0,
+    "p90": 141.0
+   },
+   "armour.share": {
+    "n": 14,
+    "p10": 0.202,
+    "median": 0.486,
+    "p90": 0.85
+   },
+   "armour.skin_mix.1:1": {
+    "n": 14,
+    "p10": 0.015,
+    "median": 0.141,
+    "p90": 0.628
+   },
+   "armour.skin_mix.2:1": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.093,
+    "p90": 0.177
+   },
+   "armour.skin_mix.cube": {
+    "n": 14,
+    "p10": 0.02,
+    "median": 0.089,
+    "p90": 0.443
+   },
+   "armour.skin_mix.panel": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.313,
+    "p90": 0.629
+   },
+   "armour.skin_mix.round": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.004
+   },
+   "armour.skin_mix.tip": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.144,
+    "p90": 0.37
+   },
+   "blocks": {
+    "n": 14,
+    "p10": 213.9,
+    "median": 359.0,
+    "p90": 601.0
+   },
+   "clutter.per_100_envelope": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.85,
+    "p90": 2.949
+   },
+   "clutter.per_room_cell": {
+    "n": 9,
+    "p10": 0.0,
+    "median": 0.78,
+    "p90": 5.696
+   },
+   "conveyor.main_share": {
+    "n": 14,
+    "p10": 0.9,
+    "median": 0.98,
+    "p90": 1.0
+   },
+   "conveyor.networks": {
+    "n": 14,
+    "p10": 1.0,
+    "median": 2.5,
+    "p90": 3.7
+   },
+   "conveyor.sorters": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.5,
+    "p90": 6.0
+   },
+   "crew": {
+    "n": 14,
+    "p10": 1.0,
+    "median": 1.0,
+    "p90": 1.0
+   },
+   "doors": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "doors.sensor_share": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "forward_thrust_share": {
+    "n": 14,
+    "p10": 0.173,
+    "median": 0.273,
+    "p90": 0.555
+   },
+   "hull.bow": {
+    "n": 14,
+    "p10": 0.126,
+    "median": 0.267,
+    "p90": 0.399
+   },
+   "hull.fill": {
+    "n": 14,
+    "p10": 0.255,
+    "median": 0.364,
+    "p90": 0.519
+   },
+   "hull.height": {
+    "n": 14,
+    "p10": 6.3,
+    "median": 8.0,
+    "p90": 11.0
+   },
+   "hull.length": {
+    "n": 14,
+    "p10": 16.3,
+    "median": 23.0,
+    "p90": 33.2
+   },
+   "hull.length_height": {
+    "n": 14,
+    "p10": 1.916,
+    "median": 2.795,
+    "p90": 4.179
+   },
+   "hull.length_width": {
+    "n": 14,
+    "p10": 1.248,
+    "median": 1.62,
+    "p90": 2.186
+   },
+   "hull.section_fill": {
+    "n": 14,
+    "p10": 0.531,
+    "median": 0.698,
+    "p90": 0.787
+   },
+   "hull.stern": {
+    "n": 14,
+    "p10": 0.187,
+    "median": 0.342,
+    "p90": 0.526
+   },
+   "hull.width": {
+    "n": 14,
+    "p10": 11.0,
+    "median": 14.0,
+    "p90": 17.0
+   },
+   "modules": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 1.7
+   },
+   "modules.mixed": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "palette.colours": {
+    "n": 14,
+    "p10": 2.0,
+    "median": 3.5,
+    "p90": 7.4
+   },
+   "palette.primary_share": {
+    "n": 14,
+    "p10": 0.511,
+    "median": 0.611,
+    "p90": 0.893
+   },
+   "palette.size": {
+    "n": 14,
+    "p10": 2.0,
+    "median": 3.0,
+    "p90": 4.7
+   },
+   "pockets": {
+    "n": 14,
+    "p10": 5.0,
+    "median": 20.0,
+    "p90": 37.4
+   },
+   "room_share": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.005,
+    "p90": 0.059
+   },
+   "rooms": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 2.0,
+    "p90": 7.5
+   },
+   "sealed_share": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.994
+   },
+   "stock.share": {
+    "n": 14,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.383
+   },
+   "symmetry": {
+    "n": 14,
+    "p10": 0.908,
+    "median": 1.0,
+    "p90": 1.0
+   }
+  },
+  "station, large grid": {
+   "designs": 3,
+   "airlocks": {
+    "n": 3,
+    "p10": 2.0,
+    "median": 10.0,
+    "p90": 11.6
+   },
+   "armour.heavy_share": {
+    "n": 3,
+    "p10": 0.01,
+    "median": 0.048,
+    "p90": 0.8
+   },
+   "armour.mix.1:1": {
+    "n": 3,
+    "p10": 0.102,
+    "median": 0.136,
+    "p90": 0.253
+   },
+   "armour.mix.2:1": {
+    "n": 3,
+    "p10": 0.018,
+    "median": 0.088,
+    "p90": 0.218
+   },
+   "armour.mix.cube": {
+    "n": 3,
+    "p10": 0.417,
+    "median": 0.474,
+    "p90": 0.669
+   },
+   "armour.mix.panel": {
+    "n": 3,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.123
+   },
+   "armour.mix.round": {
+    "n": 3,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.03
+   },
+   "armour.mix.tip": {
+    "n": 3,
+    "p10": 0.022,
+    "median": 0.109,
+    "p90": 0.224
+   },
+   "armour.poses": {
+    "n": 3,
+    "p10": 59.6,
+    "median": 186.0,
+    "p90": 392.4
+   },
+   "armour.share": {
+    "n": 3,
+    "p10": 0.718,
+    "median": 0.764,
+    "p90": 0.953
+   },
+   "armour.skin_mix.1:1": {
+    "n": 3,
+    "p10": 0.102,
+    "median": 0.149,
+    "p90": 0.338
+   },
+   "armour.skin_mix.2:1": {
+    "n": 3,
+    "p10": 0.022,
+    "median": 0.111,
+    "p90": 0.238
+   },
+   "armour.skin_mix.cube": {
+    "n": 3,
+    "p10": 0.286,
+    "median": 0.325,
+    "p90": 0.557
+   },
+   "armour.skin_mix.panel": {
+    "n": 3,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.205
+   },
+   "armour.skin_mix.round": {
+    "n": 3,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.033
+   },
+   "armour.skin_mix.tip": {
+    "n": 3,
+    "p10": 0.033,
+    "median": 0.166,
+    "p90": 0.285
+   },
+   "blocks": {
+    "n": 3,
+    "p10": 14471.6,
+    "median": 17550.0,
+    "p90": 27185.2
+   },
+   "clutter.per_100_envelope": {
+    "n": 3,
+    "p10": 0.664,
+    "median": 3.32,
+    "p90": 4.808
+   },
+   "clutter.per_room_cell": {
+    "n": 3,
+    "p10": 0.036,
+    "median": 0.18,
+    "p90": 0.348
+   },
+   "conveyor.main_share": {
+    "n": 2,
+    "p10": 0.868,
+    "median": 0.898,
+    "p90": 0.928
+   },
+   "conveyor.networks": {
+    "n": 3,
+    "p10": 2.0,
+    "median": 10.0,
+    "p90": 71.6
+   },
+   "conveyor.sorters": {
+    "n": 3,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 4.8
+   },
+   "crew": {
+    "n": 3,
+    "p10": 4.2,
+    "median": 21.0,
+    "p90": 21.8
+   },
+   "doors": {
+    "n": 3,
+    "p10": 5.2,
+    "median": 26.0,
+    "p90": 47.6
+   },
+   "doors.sensor_share": {
+    "n": 2,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "forward_thrust_share": {
+    "n": 1,
+    "p10": 0.182,
+    "median": 0.182,
+    "p90": 0.182
+   },
+   "hull.bow": {
+    "n": 3,
+    "p10": 0.1,
+    "median": 0.113,
+    "p90": 0.231
+   },
+   "hull.fill": {
+    "n": 3,
+    "p10": 0.092,
+    "median": 0.108,
+    "p90": 0.154
+   },
+   "hull.height": {
+    "n": 3,
+    "p10": 35.2,
+    "median": 40.0,
+    "p90": 41.6
+   },
+   "hull.length": {
+    "n": 3,
+    "p10": 82.2,
+    "median": 111.0,
+    "p90": 207.0
+   },
+   "hull.length_height": {
+    "n": 3,
+    "p10": 2.032,
+    "median": 2.64,
+    "p90": 5.96
+   },
+   "hull.length_width": {
+    "n": 3,
+    "p10": 1.532,
+    "median": 2.58,
+    "p90": 3.116
+   },
+   "hull.section_fill": {
+    "n": 3,
+    "p10": 0.374,
+    "median": 0.38,
+    "p90": 0.451
+   },
+   "hull.stern": {
+    "n": 3,
+    "p10": 0.139,
+    "median": 0.26,
+    "p90": 0.331
+   },
+   "hull.width": {
+    "n": 3,
+    "p10": 46.2,
+    "median": 59.0,
+    "p90": 68.6
+   },
+   "modules": {
+    "n": 3,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.8
+   },
+   "modules.mixed": {
+    "n": 3,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "palette.colours": {
+    "n": 3,
+    "p10": 6.0,
+    "median": 26.0,
+    "p90": 83.6
+   },
+   "palette.primary_share": {
+    "n": 3,
+    "p10": 0.529,
+    "median": 0.69,
+    "p90": 0.938
+   },
+   "palette.size": {
+    "n": 3,
+    "p10": 2.2,
+    "median": 7.0,
+    "p90": 24.6
+   },
+   "pockets": {
+    "n": 3,
+    "p10": 48.6,
+    "median": 243.0,
+    "p90": 307.8
+   },
+   "room_share": {
+    "n": 3,
+    "p10": 0.143,
+    "median": 0.186,
+    "p90": 0.58
+   },
+   "rooms": {
+    "n": 3,
+    "p10": 30.8,
+    "median": 70.0,
+    "p90": 74.8
+   },
+   "sealed_share": {
+    "n": 3,
+    "p10": 0.617,
+    "median": 0.741,
+    "p90": 0.948
+   },
+   "stock.share": {
+    "n": 2,
+    "p10": 0.026,
+    "median": 0.13,
+    "p90": 0.234
+   },
+   "symmetry": {
+    "n": 3,
+    "p10": 0.863,
+    "median": 0.98,
+    "p90": 0.996
+   },
+   "walk.usable_share": {
+    "n": 2,
+    "p10": 0.401,
+    "median": 0.601,
+    "p90": 0.802
+   }
+  },
+  "station, small grid": {
+   "designs": 1,
+   "airlocks": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.heavy_share": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.mix.1:1": {
+    "n": 1,
+    "p10": 0.496,
+    "median": 0.496,
+    "p90": 0.496
+   },
+   "armour.mix.2:1": {
+    "n": 1,
+    "p10": 0.027,
+    "median": 0.027,
+    "p90": 0.027
+   },
+   "armour.mix.cube": {
+    "n": 1,
+    "p10": 0.221,
+    "median": 0.221,
+    "p90": 0.221
+   },
+   "armour.mix.panel": {
+    "n": 1,
+    "p10": 0.15,
+    "median": 0.15,
+    "p90": 0.15
+   },
+   "armour.mix.round": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.mix.tip": {
+    "n": 1,
+    "p10": 0.106,
+    "median": 0.106,
+    "p90": 0.106
+   },
+   "armour.poses": {
+    "n": 1,
+    "p10": 79.0,
+    "median": 79.0,
+    "p90": 79.0
+   },
+   "armour.share": {
+    "n": 1,
+    "p10": 0.727,
+    "median": 0.727,
+    "p90": 0.727
+   },
+   "armour.skin_mix.1:1": {
+    "n": 1,
+    "p10": 0.554,
+    "median": 0.554,
+    "p90": 0.554
+   },
+   "armour.skin_mix.2:1": {
+    "n": 1,
+    "p10": 0.031,
+    "median": 0.031,
+    "p90": 0.031
+   },
+   "armour.skin_mix.cube": {
+    "n": 1,
+    "p10": 0.118,
+    "median": 0.118,
+    "p90": 0.118
+   },
+   "armour.skin_mix.panel": {
+    "n": 1,
+    "p10": 0.174,
+    "median": 0.174,
+    "p90": 0.174
+   },
+   "armour.skin_mix.round": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "armour.skin_mix.tip": {
+    "n": 1,
+    "p10": 0.123,
+    "median": 0.123,
+    "p90": 0.123
+   },
+   "blocks": {
+    "n": 1,
+    "p10": 311.0,
+    "median": 311.0,
+    "p90": 311.0
+   },
+   "clutter.per_100_envelope": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "clutter.per_room_cell": null,
+   "conveyor.main_share": {
+    "n": 1,
+    "p10": 1.0,
+    "median": 1.0,
+    "p90": 1.0
+   },
+   "conveyor.networks": {
+    "n": 1,
+    "p10": 1.0,
+    "median": 1.0,
+    "p90": 1.0
+   },
+   "conveyor.sorters": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "crew": {
+    "n": 1,
+    "p10": 1.0,
+    "median": 1.0,
+    "p90": 1.0
+   },
+   "doors": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "doors.sensor_share": null,
+   "forward_thrust_share": null,
+   "hull.bow": {
+    "n": 1,
+    "p10": 0.439,
+    "median": 0.439,
+    "p90": 0.439
+   },
+   "hull.fill": {
+    "n": 1,
+    "p10": 0.446,
+    "median": 0.446,
+    "p90": 0.446
+   },
+   "hull.height": {
+    "n": 1,
+    "p10": 7.0,
+    "median": 7.0,
+    "p90": 7.0
+   },
+   "hull.length": {
+    "n": 1,
+    "p10": 26.0,
+    "median": 26.0,
+    "p90": 26.0
+   },
+   "hull.length_height": {
+    "n": 1,
+    "p10": 3.71,
+    "median": 3.71,
+    "p90": 3.71
+   },
+   "hull.length_width": {
+    "n": 1,
+    "p10": 2.89,
+    "median": 2.89,
+    "p90": 2.89
+   },
+   "hull.section_fill": {
+    "n": 1,
+    "p10": 0.761,
+    "median": 0.761,
+    "p90": 0.761
+   },
+   "hull.stern": {
+    "n": 1,
+    "p10": 0.476,
+    "median": 0.476,
+    "p90": 0.476
+   },
+   "hull.width": {
+    "n": 1,
+    "p10": 9.0,
+    "median": 9.0,
+    "p90": 9.0
+   },
+   "modules": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "modules.mixed": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "palette.colours": {
+    "n": 1,
+    "p10": 4.0,
+    "median": 4.0,
+    "p90": 4.0
+   },
+   "palette.primary_share": {
+    "n": 1,
+    "p10": 0.681,
+    "median": 0.681,
+    "p90": 0.681
+   },
+   "palette.size": {
+    "n": 1,
+    "p10": 3.0,
+    "median": 3.0,
+    "p90": 3.0
+   },
+   "pockets": {
+    "n": 1,
+    "p10": 4.0,
+    "median": 4.0,
+    "p90": 4.0
+   },
+   "room_share": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "rooms": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "sealed_share": {
+    "n": 1,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "stock.share": {
+    "n": 1,
+    "p10": 0.22,
+    "median": 0.22,
+    "p90": 0.22
+   },
+   "symmetry": {
+    "n": 1,
+    "p10": 0.995,
+    "median": 0.995,
+    "p90": 0.995
+   }
+  },
+  "all": {
+   "designs": 49,
+   "airlocks": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 4.0
+   },
+   "armour.heavy_share": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.172
+   },
+   "armour.mix.1:1": {
+    "n": 49,
+    "p10": 0.052,
+    "median": 0.182,
+    "p90": 0.381
+   },
+   "armour.mix.2:1": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.099,
+    "p90": 0.219
+   },
+   "armour.mix.cube": {
+    "n": 49,
+    "p10": 0.095,
+    "median": 0.288,
+    "p90": 0.634
+   },
+   "armour.mix.panel": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.106,
+    "p90": 0.456
+   },
+   "armour.mix.round": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.004
+   },
+   "armour.mix.tip": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.123,
+    "p90": 0.299
+   },
+   "armour.poses": {
+    "n": 49,
+    "p10": 27.6,
+    "median": 68.0,
+    "p90": 208.6
+   },
+   "armour.share": {
+    "n": 49,
+    "p10": 0.364,
+    "median": 0.674,
+    "p90": 0.862
+   },
+   "armour.skin_mix.1:1": {
+    "n": 49,
+    "p10": 0.059,
+    "median": 0.2,
+    "p90": 0.441
+   },
+   "armour.skin_mix.2:1": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.104,
+    "p90": 0.252
+   },
+   "armour.skin_mix.cube": {
+    "n": 49,
+    "p10": 0.042,
+    "median": 0.211,
+    "p90": 0.526
+   },
+   "armour.skin_mix.panel": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.143,
+    "p90": 0.51
+   },
+   "armour.skin_mix.round": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.004
+   },
+   "armour.skin_mix.tip": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.157,
+    "p90": 0.354
+   },
+   "blocks": {
+    "n": 49,
+    "p10": 253.4,
+    "median": 566.0,
+    "p90": 6923.4
+   },
+   "clutter.per_100_envelope": {
+    "n": 49,
+    "p10": 0.352,
+    "median": 1.58,
+    "p90": 7.61
+   },
+   "clutter.per_room_cell": {
+    "n": 39,
+    "p10": 0.03,
+    "median": 0.35,
+    "p90": 3.996
+   },
+   "conveyor.main_share": {
+    "n": 48,
+    "p10": 0.622,
+    "median": 0.93,
+    "p90": 1.0
+   },
+   "conveyor.networks": {
+    "n": 49,
+    "p10": 1.0,
+    "median": 3.0,
+    "p90": 14.2
+   },
+   "conveyor.sorters": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 4.4
+   },
+   "crew": {
+    "n": 49,
+    "p10": 1.0,
+    "median": 1.0,
+    "p90": 17.0
+   },
+   "doors": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 31.0
+   },
+   "doors.sensor_share": {
+    "n": 21,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.032
+   },
+   "forward_thrust_share": {
+    "n": 38,
+    "p10": 0.153,
+    "median": 0.266,
+    "p90": 0.675
+   },
+   "hull.bow": {
+    "n": 49,
+    "p10": 0.123,
+    "median": 0.298,
+    "p90": 0.548
+   },
+   "hull.fill": {
+    "n": 49,
+    "p10": 0.156,
+    "median": 0.334,
+    "p90": 0.464
+   },
+   "hull.height": {
+    "n": 49,
+    "p10": 6.0,
+    "median": 11.0,
+    "p90": 20.8
+   },
+   "hull.length": {
+    "n": 49,
+    "p10": 16.0,
+    "median": 28.0,
+    "p90": 63.0
+   },
+   "hull.length_height": {
+    "n": 49,
+    "p10": 1.71,
+    "median": 2.67,
+    "p90": 4.59
+   },
+   "hull.length_width": {
+    "n": 49,
+    "p10": 1.318,
+    "median": 1.78,
+    "p90": 2.834
+   },
+   "hull.section_fill": {
+    "n": 49,
+    "p10": 0.465,
+    "median": 0.681,
+    "p90": 0.787
+   },
+   "hull.stern": {
+    "n": 49,
+    "p10": 0.128,
+    "median": 0.333,
+    "p90": 0.615
+   },
+   "hull.width": {
+    "n": 49,
+    "p10": 9.0,
+    "median": 15.0,
+    "p90": 36.6
+   },
+   "modules": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 2.0,
+    "p90": 15.2
+   },
+   "modules.mixed": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "palette.colours": {
+    "n": 49,
+    "p10": 2.0,
+    "median": 5.0,
+    "p90": 14.8
+   },
+   "palette.primary_share": {
+    "n": 49,
+    "p10": 0.41,
+    "median": 0.618,
+    "p90": 0.995
+   },
+   "palette.size": {
+    "n": 49,
+    "p10": 2.0,
+    "median": 3.0,
+    "p90": 9.0
+   },
+   "pockets": {
+    "n": 49,
+    "p10": 6.6,
+    "median": 20.0,
+    "p90": 89.8
+   },
+   "room_share": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.039,
+    "p90": 0.264
+   },
+   "rooms": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 4.0,
+    "p90": 45.6
+   },
+   "sealed_share": {
+    "n": 49,
+    "p10": 0.0,
+    "median": 0.063,
+    "p90": 1.0
+   },
+   "stock.share": {
+    "n": 47,
+    "p10": 0.0,
+    "median": 0.03,
+    "p90": 0.482
+   },
+   "symmetry": {
+    "n": 49,
+    "p10": 0.827,
+    "median": 0.984,
+    "p90": 1.0
+   },
+   "walk.usable_share": {
+    "n": 15,
+    "p10": 0.204,
+    "median": 0.817,
+    "p90": 0.984
+   }
+  }
+ },
+ "zones": {
+  "rooms": 141,
+  "pairs": [
+   [
+    "food dispensers",
+    "kitchen",
+    26.44,
+    3
+   ],
+   [
+    "entertainment",
+    "food dispensers",
+    15.11,
+    3
+   ],
+   [
+    "entertainment",
+    "lab screens and billboards",
+    11.51,
+    4
+   ],
+   [
+    "food processors",
+    "turrets",
+    10.57,
+    3
+   ],
+   [
+    "comms control",
+    "lab screens and billboards",
+    10.07,
+    5
+   ],
+   [
+    "lab screens and billboards",
+    "planters",
+    10.07,
+    3
+   ],
+   [
+    "entertainment",
+    "planters",
+    10.07,
+    3
+   ],
+   [
+    "couches",
+    "planters",
+    9.79,
+    5
+   ],
+   [
+    "entertainment",
+    "heat vents",
+    8.95,
+    4
+   ],
+   [
+    "desks",
+    "kitchen",
+    8.81,
+    4
+   ],
+   [
+    "food processors",
+    "projectors",
+    8.81,
+    3
+   ],
+   [
+    "food dispensers",
+    "projectors",
+    8.81,
+    3
+   ],
+   [
+    "entertainment",
+    "interior turrets",
+    8.63,
+    3
+   ],
+   [
+    "command furniture",
+    "kitchen",
+    8.13,
+    3
+   ],
+   [
+    "command furniture",
+    "food dispensers",
+    8.13,
+    3
+   ],
+   [
+    "freight",
+    "lab screens and billboards",
+    8.06,
+    4
+   ],
+   [
+    "entertainment",
+    "freight",
+    8.06,
+    4
+   ],
+   [
+    "heat vents",
+    "projectors",
+    7.83,
+    6
+   ],
+   [
+    "heat vents",
+    "planters",
+    7.83,
+    3
+   ],
+   [
+    "command furniture",
+    "lab screens and billboards",
+    7.75,
+    5
+   ],
+   [
+    "comms control",
+    "control and access panels",
+    7.05,
+    7
+   ],
+   [
+    "AI automation",
+    "turrets",
+    7.05,
+    5
+   ],
+   [
+    "desks",
+    "sound",
+    7.05,
+    4
+   ],
+   [
+    "freight",
+    "planters",
+    7.05,
+    3
+   ],
+   [
+    "couches",
+    "sound",
+    7.05,
+    3
+   ],
+   [
+    "entertainment",
+    "projectors",
+    6.71,
+    4
+   ],
+   [
+    "couches",
+    "lab screens and billboards",
+    6.71,
+    4
+   ],
+   [
+    "couches",
+    "entertainment",
+    6.71,
+    4
+   ],
+   [
+    "interior turrets",
+    "survival kits",
+    6.71,
+    3
+   ],
+   [
+    "heat vents",
+    "lab screens and billboards",
+    6.71,
+    3
+   ],
+   [
+    "heat vents",
+    "interior turrets",
+    6.71,
+    3
+   ],
+   [
+    "desks",
+    "laboratory decor",
+    6.61,
+    3
+   ],
+   [
+    "desks",
+    "food processors",
+    6.61,
+    3
+   ],
+   [
+    "desks",
+    "food dispensers",
+    6.61,
+    3
+   ],
+   [
+    "lab screens and billboards",
+    "medical",
+    6.41,
+    7
+   ],
+   [
+    "control and access panels",
+    "freight",
+    6.04,
+    6
+   ],
+   [
+    "control and access panels",
+    "sound",
+    6.04,
+    3
+   ],
+   [
+    "comms control",
+    "entertainment",
+    6.04,
+    3
+   ],
+   [
+    "AI automation",
+    "interior turrets",
+    6.04,
+    3
+   ],
+   [
+    "couches",
+    "freight",
+    5.88,
+    5
+   ],
+   [
+    "food dispensers",
+    "furniture",
+    5.88,
+    4
+   ],
+   [
+    "logistics",
+    "projectors",
+    5.88,
+    3
+   ],
+   [
+    "control and access panels",
+    "lab screens and billboards",
+    5.76,
+    4
+   ],
+   [
+    "control and access panels",
+    "entertainment",
+    5.76,
+    4
+   ],
+   [
+    "inset storage",
+    "laboratory decor",
+    5.64,
+    4
+   ],
+   [
+    "freight",
+    "turrets",
+    5.64,
+    4
+   ],
+   [
+    "comms control",
+    "freight",
+    5.64,
+    4
+   ],
+   [
+    "AI automation",
+    "freight",
+    5.64,
+    4
+   ],
+   [
+    "air ducts",
+    "bathrooms",
+    5.42,
+    3
+   ],
+   [
+    "exterior lights",
+    "lab screens and billboards",
+    5.3,
+    5
+   ],
+   [
+    "entertainment",
+    "exterior lights",
+    5.3,
+    5
+   ],
+   [
+    "couches",
+    "heat vents",
+    5.22,
+    4
+   ],
+   [
+    "couches",
+    "desks",
+    5.14,
+    7
+   ],
+   [
+    "entertainment",
+    "furniture",
+    5.04,
+    6
+   ],
+   [
+    "desks",
+    "lab screens and billboards",
+    5.04,
+    4
+   ],
+   [
+    "desks",
+    "entertainment",
+    5.04,
+    4
+   ],
+   [
+    "lab screens and billboards",
+    "mechanisms",
+    5.04,
+    3
+   ],
+   [
+    "interior turrets",
+    "projectors",
+    5.04,
+    3
+   ],
+   [
+    "entertainment",
+    "mechanisms",
+    5.04,
+    3
+   ],
+   [
+    "attitude",
+    "launchers",
+    4.9,
+    4
+   ]
+  ],
+  "companions": {
+   "AI automation": [
+    [
+     "turrets",
+     7.05,
+     5
+    ],
+    [
+     "interior turrets",
+     6.04,
+     3
+    ],
+    [
+     "freight",
+     5.64,
+     4
+    ],
+    [
+     "heat vents",
+     4.7,
+     3
+    ],
+    [
+     "remote control",
+     4.23,
+     3
+    ],
+    [
+     "comms control",
+     4.23,
+     3
+    ]
+   ],
+   "air": [
+    [
+     "laboratory decor",
+     3.2,
+     4
+    ],
+    [
+     "food processors",
+     3.2,
+     4
+    ],
+    [
+     "control and access panels",
+     2.75,
+     12
+    ],
+    [
+     "comms control",
+     2.56,
+     8
+    ],
+    [
+     "sound",
+     2.56,
+     4
+    ],
+    [
+     "desks",
+     2.4,
+     12
+    ]
+   ],
+   "air ducts": [
+    [
+     "bathrooms",
+     5.42,
+     3
+    ],
+    [
+     "inset storage",
+     4.7,
+     5
+    ],
+    [
+     "attitude",
+     3.07,
+     3
+    ],
+    [
+     "beds and cryo",
+     2.61,
+     3
+    ],
+    [
+     "thrusters",
+     1.88,
+     4
+    ],
+    [
+     "interior lights and inset decor",
+     1.66,
+     6
+    ]
+   ],
+   "attitude": [
+    [
+     "launchers",
+     4.9,
+     4
+    ],
+    [
+     "jump drives",
+     3.3,
+     7
+    ],
+    [
+     "gravity",
+     3.23,
+     10
+    ],
+    [
+     "freight",
+     3.07,
+     5
+    ],
+    [
+     "air ducts",
+     3.07,
+     3
+    ],
+    [
+     "lab screens and billboards",
+     2.63,
+     3
+    ]
+   ],
+   "automation": [
+    [
+     "interior turrets",
+     3.27,
+     6
+    ],
+    [
+     "launchers",
+     3.05,
+     4
+    ],
+    [
+     "laboratory decor",
+     2.86,
+     3
+    ],
+    [
+     "food processors",
+     2.86,
+     3
+    ],
+    [
+     "lab screens and billboards",
+     2.72,
+     5
+    ],
+    [
+     "entertainment",
+     2.72,
+     5
+    ]
+   ],
+   "bathrooms": [
+    [
+     "air ducts",
+     5.42,
+     3
+    ],
+    [
+     "furniture",
+     4.52,
+     10
+    ],
+    [
+     "desks",
+     3.39,
+     5
+    ],
+    [
+     "beds and cryo",
+     3.21,
+     8
+    ],
+    [
+     "couches",
+     2.71,
+     3
+    ],
+    [
+     "inset storage",
+     2.6,
+     6
+    ]
+   ],
+   "beds and cryo": [
+    [
+     "couches",
+     4.79,
+     11
+    ],
+    [
+     "entertainment",
+     4.48,
+     6
+    ],
+    [
+     "planters",
+     4.35,
+     5
+    ],
+    [
+     "sound",
+     4.18,
+     4
+    ],
+    [
+     "food processors",
+     3.92,
+     3
+    ],
+    [
+     "food dispensers",
+     3.92,
+     3
+    ]
+   ],
+   "button panels": [
+    [
+     "entertainment",
+     4.15,
+     7
+    ],
+    [
+     "food processors",
+     4.15,
+     4
+    ],
+    [
+     "hangar doors",
+     3.55,
+     6
+    ],
+    [
+     "sound",
+     3.32,
+     4
+    ],
+    [
+     "projectors",
+     3.11,
+     9
+    ],
+    [
+     "laboratory decor",
+     3.11,
+     3
+    ]
+   ],
+   "cargo": [
+    [
+     "entertainment",
+     2.52,
+     7
+    ],
+    [
+     "laboratory decor",
+     2.52,
+     4
+    ],
+    [
+     "food processors",
+     2.52,
+     4
+    ],
+    [
+     "food dispensers",
+     2.52,
+     4
+    ],
+    [
+     "remote control",
+     2.27,
+     9
+    ],
+    [
+     "freight",
+     2.27,
+     9
+    ]
+   ],
+   "cockpits and seats": [
+    [
+     "programmable blocks",
+     3.3,
+     16
+    ],
+    [
+     "comms",
+     2.87,
+     11
+    ],
+    [
+     "interior turrets",
+     2.8,
+     5
+    ],
+    [
+     "entertainment",
+     2.8,
+     5
+    ],
+    [
+     "remote control",
+     2.74,
+     7
+    ],
+    [
+     "sensors",
+     2.61,
+     12
+    ]
+   ],
+   "command furniture": [
+    [
+     "kitchen",
+     8.13,
+     3
+    ],
+    [
+     "food dispensers",
+     8.13,
+     3
+    ],
+    [
+     "lab screens and billboards",
+     7.75,
+     5
+    ],
+    [
+     "desks",
+     4.75,
+     7
+    ],
+    [
+     "entertainment",
+     4.65,
+     3
+    ],
+    [
+     "comms control",
+     4.34,
+     4
+    ]
+   ],
+   "comms": [
+    [
+     "projectors",
+     3.92,
+     5
+    ],
+    [
+     "sensors",
+     3.66,
+     7
+    ],
+    [
+     "heat vents",
+     3.13,
+     3
+    ],
+    [
+     "cockpits and seats",
+     2.87,
+     11
+    ],
+    [
+     "remote control",
+     2.82,
+     3
+    ],
+    [
+     "comms control",
+     2.82,
+     3
+    ]
+   ],
+   "comms control": [
+    [
+     "lab screens and billboards",
+     10.07,
+     5
+    ],
+    [
+     "control and access panels",
+     7.05,
+     7
+    ],
+    [
+     "entertainment",
+     6.04,
+     3
+    ],
+    [
+     "freight",
+     5.64,
+     4
+    ],
+    [
+     "jump drives",
+     4.34,
+     4
+    ],
+    [
+     "command furniture",
+     4.34,
+     4
+    ]
+   ],
+   "control and access panels": [
+    [
+     "comms control",
+     7.05,
+     7
+    ],
+    [
+     "freight",
+     6.04,
+     6
+    ],
+    [
+     "sound",
+     6.04,
+     3
+    ],
+    [
+     "lab screens and billboards",
+     5.76,
+     4
+    ],
+    [
+     "entertainment",
+     5.76,
+     4
+    ],
+    [
+     "interior turrets",
+     4.32,
+     3
+    ]
+   ],
+   "couches": [
+    [
+     "planters",
+     9.79,
+     5
+    ],
+    [
+     "sound",
+     7.05,
+     3
+    ],
+    [
+     "lab screens and billboards",
+     6.71,
+     4
+    ],
+    [
+     "entertainment",
+     6.71,
+     4
+    ],
+    [
+     "freight",
+     5.88,
+     5
+    ],
+    [
+     "heat vents",
+     5.22,
+     4
+    ]
+   ],
+   "desks": [
+    [
+     "kitchen",
+     8.81,
+     4
+    ],
+    [
+     "sound",
+     7.05,
+     4
+    ],
+    [
+     "laboratory decor",
+     6.61,
+     3
+    ],
+    [
+     "food processors",
+     6.61,
+     3
+    ],
+    [
+     "food dispensers",
+     6.61,
+     3
+    ],
+    [
+     "couches",
+     5.14,
+     7
+    ]
+   ],
+   "docking": [
+    [
+     "hangar doors",
+     3.66,
+     4
+    ],
+    [
+     "turrets",
+     3.2,
+     5
+    ],
+    [
+     "freight",
+     3.2,
+     5
+    ],
+    [
+     "AI automation",
+     3.2,
+     5
+    ],
+    [
+     "jump drives",
+     2.96,
+     6
+    ],
+    [
+     "lab screens and billboards",
+     2.75,
+     3
+    ]
+   ],
+   "doors": [
+    [
+     "freight",
+     1.96,
+     10
+    ],
+    [
+     "comms control",
+     1.96,
+     10
+    ],
+    [
+     "lab screens and billboards",
+     1.96,
+     7
+    ],
+    [
+     "interior turrets",
+     1.96,
+     7
+    ],
+    [
+     "planters",
+     1.96,
+     6
+    ],
+    [
+     "launchers",
+     1.96,
+     5
+    ]
+   ],
+   "entertainment": [
+    [
+     "food dispensers",
+     15.11,
+     3
+    ],
+    [
+     "lab screens and billboards",
+     11.51,
+     4
+    ],
+    [
+     "planters",
+     10.07,
+     3
+    ],
+    [
+     "heat vents",
+     8.95,
+     4
+    ],
+    [
+     "interior turrets",
+     8.63,
+     3
+    ],
+    [
+     "freight",
+     8.06,
+     4
+    ]
+   ],
+   "exterior lights": [
+    [
+     "lab screens and billboards",
+     5.3,
+     5
+    ],
+    [
+     "entertainment",
+     5.3,
+     5
+    ],
+    [
+     "freight",
+     4.45,
+     6
+    ],
+    [
+     "interior turrets",
+     4.24,
+     4
+    ],
+    [
+     "heat vents",
+     4.12,
+     5
+    ],
+    [
+     "turrets",
+     3.71,
+     5
+    ]
+   ],
+   "farms": [
+    [
+     "cargo",
+     1.51,
+     3
+    ]
+   ],
+   "food dispensers": [
+    [
+     "kitchen",
+     26.44,
+     3
+    ],
+    [
+     "entertainment",
+     15.11,
+     3
+    ],
+    [
+     "projectors",
+     8.81,
+     3
+    ],
+    [
+     "command furniture",
+     8.13,
+     3
+    ],
+    [
+     "desks",
+     6.61,
+     3
+    ],
+    [
+     "furniture",
+     5.88,
+     4
+    ]
+   ],
+   "food processors": [
+    [
+     "turrets",
+     10.57,
+     3
+    ],
+    [
+     "projectors",
+     8.81,
+     3
+    ],
+    [
+     "desks",
+     6.61,
+     3
+    ],
+    [
+     "screens",
+     4.7,
+     4
+    ],
+    [
+     "furniture",
+     4.41,
+     3
+    ],
+    [
+     "button panels",
+     4.15,
+     4
+    ]
+   ],
+   "freight": [
+    [
+     "lab screens and billboards",
+     8.06,
+     4
+    ],
+    [
+     "entertainment",
+     8.06,
+     4
+    ],
+    [
+     "planters",
+     7.05,
+     3
+    ],
+    [
+     "control and access panels",
+     6.04,
+     6
+    ],
+    [
+     "couches",
+     5.88,
+     5
+    ],
+    [
+     "turrets",
+     5.64,
+     4
+    ]
+   ],
+   "furniture": [
+    [
+     "food dispensers",
+     5.88,
+     4
+    ],
+    [
+     "entertainment",
+     5.04,
+     6
+    ],
+    [
+     "freight",
+     4.7,
+     8
+    ],
+    [
+     "bathrooms",
+     4.52,
+     10
+    ],
+    [
+     "laboratory decor",
+     4.41,
+     3
+    ],
+    [
+     "kitchen",
+     4.41,
+     3
+    ]
+   ],
+   "gas": [
+    [
+     "laboratory decor",
+     3.13,
+     4
+    ],
+    [
+     "jump drives",
+     2.89,
+     12
+    ],
+    [
+     "remote control",
+     2.51,
+     8
+    ],
+    [
+     "launchers",
+     2.51,
+     4
+    ],
+    [
+     "food processors",
+     2.35,
+     3
+    ],
+    [
+     "interior turrets",
+     2.24,
+     5
+    ]
+   ],
+   "gravity": [
+    [
+     "freight",
+     3.71,
+     5
+    ],
+    [
+     "attitude",
+     3.23,
+     10
+    ],
+    [
+     "production",
+     3.18,
+     9
+    ],
+    [
+     "remote control",
+     2.97,
+     4
+    ],
+    [
+     "AI automation",
+     2.97,
+     4
+    ],
+    [
+     "jump drives",
+     2.85,
+     5
+    ]
+   ],
+   "hangar doors": [
+    [
+     "docking",
+     3.66,
+     4
+    ],
+    [
+     "button panels",
+     3.55,
+     6
+    ],
+    [
+     "air",
+     1.83,
+     4
+    ]
+   ],
+   "heat vents": [
+    [
+     "entertainment",
+     8.95,
+     4
+    ],
+    [
+     "projectors",
+     7.83,
+     6
+    ],
+    [
+     "planters",
+     7.83,
+     3
+    ],
+    [
+     "lab screens and billboards",
+     6.71,
+     3
+    ],
+    [
+     "interior turrets",
+     6.71,
+     3
+    ],
+    [
+     "couches",
+     5.22,
+     4
+    ]
+   ],
+   "inset storage": [
+    [
+     "laboratory decor",
+     5.64,
+     4
+    ],
+    [
+     "lab screens and billboards",
+     4.83,
+     6
+    ],
+    [
+     "planters",
+     4.7,
+     5
+    ],
+    [
+     "air ducts",
+     4.7,
+     5
+    ],
+    [
+     "sound",
+     4.51,
+     4
+    ],
+    [
+     "entertainment",
+     4.03,
+     5
+    ]
+   ],
+   "interior lights and inset decor": [
+    [
+     "desks",
+     1.66,
+     16
+    ],
+    [
+     "jump drives",
+     1.66,
+     13
+    ],
+    [
+     "command furniture",
+     1.66,
+     13
+    ],
+    [
+     "couches",
+     1.66,
+     12
+    ],
+    [
+     "freight",
+     1.66,
+     10
+    ],
+    [
+     "comms control",
+     1.66,
+     10
+    ]
+   ],
+   "interior turrets": [
+    [
+     "entertainment",
+     8.63,
+     3
+    ],
+    [
+     "survival kits",
+     6.71,
+     3
+    ],
+    [
+     "heat vents",
+     6.71,
+     3
+    ],
+    [
+     "AI automation",
+     6.04,
+     3
+    ],
+    [
+     "projectors",
+     5.04,
+     3
+    ],
+    [
+     "control and access panels",
+     4.32,
+     3
+    ]
+   ],
+   "jump drives": [
+    [
+     "lab screens and billboards",
+     4.65,
+     3
+    ],
+    [
+     "programmable blocks",
+     4.57,
+     8
+    ],
+    [
+     "remote control",
+     4.34,
+     4
+    ],
+    [
+     "neon",
+     4.34,
+     4
+    ],
+    [
+     "comms control",
+     4.34,
+     4
+    ],
+    [
+     "production",
+     4.13,
+     8
+    ]
+   ],
+   "kitchen": [
+    [
+     "food dispensers",
+     26.44,
+     3
+    ],
+    [
+     "desks",
+     8.81,
+     4
+    ],
+    [
+     "command furniture",
+     8.13,
+     3
+    ],
+    [
+     "furniture",
+     4.41,
+     3
+    ],
+    [
+     "screens",
+     3.52,
+     3
+    ],
+    [
+     "air",
+     2.4,
+     3
+    ]
+   ],
+   "lab screens and billboards": [
+    [
+     "entertainment",
+     11.51,
+     4
+    ],
+    [
+     "comms control",
+     10.07,
+     5
+    ],
+    [
+     "planters",
+     10.07,
+     3
+    ],
+    [
+     "freight",
+     8.06,
+     4
+    ],
+    [
+     "command furniture",
+     7.75,
+     5
+    ],
+    [
+     "couches",
+     6.71,
+     4
+    ]
+   ],
+   "laboratory decor": [
+    [
+     "desks",
+     6.61,
+     3
+    ],
+    [
+     "inset storage",
+     5.64,
+     4
+    ],
+    [
+     "furniture",
+     4.41,
+     3
+    ],
+    [
+     "screens",
+     3.52,
+     3
+    ],
+    [
+     "air",
+     3.2,
+     4
+    ],
+    [
+     "gas",
+     3.13,
+     4
+    ]
+   ],
+   "launchers": [
+    [
+     "attitude",
+     4.9,
+     4
+    ],
+    [
+     "automation",
+     3.05,
+     4
+    ],
+    [
+     "thrusters",
+     2.82,
+     5
+    ],
+    [
+     "gas",
+     2.51,
+     4
+    ],
+    [
+     "cargo",
+     2.01,
+     4
+    ],
+    [
+     "doors",
+     1.96,
+     5
+    ]
+   ],
+   "logistics": [
+    [
+     "projectors",
+     5.88,
+     3
+    ],
+    [
+     "furniture",
+     3.92,
+     4
+    ],
+    [
+     "exterior lights",
+     3.71,
+     3
+    ],
+    [
+     "screens",
+     3.13,
+     4
+    ],
+    [
+     "button panels",
+     2.76,
+     4
+    ],
+    [
+     "cargo",
+     1.68,
+     4
+    ]
+   ],
+   "mechanisms": [
+    [
+     "lab screens and billboards",
+     5.04,
+     3
+    ],
+    [
+     "entertainment",
+     5.04,
+     3
+    ],
+    [
+     "freight",
+     3.52,
+     3
+    ],
+    [
+     "exterior lights",
+     3.09,
+     5
+    ],
+    [
+     "projectors",
+     2.94,
+     3
+    ],
+    [
+     "jump drives",
+     2.71,
+     3
+    ]
+   ],
+   "medical": [
+    [
+     "lab screens and billboards",
+     6.41,
+     7
+    ],
+    [
+     "entertainment",
+     4.58,
+     5
+    ],
+    [
+     "planters",
+     4.27,
+     4
+    ],
+    [
+     "freight",
+     3.85,
+     6
+    ],
+    [
+     "control and access panels",
+     3.66,
+     8
+    ],
+    [
+     "interior turrets",
+     3.66,
+     4
+    ]
+   ],
+   "neon": [
+    [
+     "jump drives",
+     4.34,
+     4
+    ],
+    [
+     "comms control",
+     4.23,
+     3
+    ],
+    [
+     "power generation",
+     3.38,
+     6
+    ],
+    [
+     "inset storage",
+     3.38,
+     6
+    ],
+    [
+     "production",
+     3.36,
+     5
+    ],
+    [
+     "command furniture",
+     3.25,
+     3
+    ]
+   ],
+   "planters": [
+    [
+     "lab screens and billboards",
+     10.07,
+     3
+    ],
+    [
+     "entertainment",
+     10.07,
+     3
+    ],
+    [
+     "couches",
+     9.79,
+     5
+    ],
+    [
+     "heat vents",
+     7.83,
+     3
+    ],
+    [
+     "freight",
+     7.05,
+     3
+    ],
+    [
+     "inset storage",
+     4.7,
+     5
+    ]
+   ],
+   "power generation": [
+    [
+     "interior turrets",
+     4.03,
+     5
+    ],
+    [
+     "jump drives",
+     3.9,
+     9
+    ],
+    [
+     "production",
+     3.49,
+     13
+    ],
+    [
+     "remote control",
+     3.38,
+     6
+    ],
+    [
+     "neon",
+     3.38,
+     6
+    ],
+    [
+     "lab screens and billboards",
+     3.22,
+     4
+    ]
+   ],
+   "power storage": [
+    [
+     "solar",
+     4.41,
+     3
+    ],
+    [
+     "remote control",
+     3.08,
+     7
+    ],
+    [
+     "jump drives",
+     3.05,
+     9
+    ],
+    [
+     "production",
+     2.52,
+     12
+    ],
+    [
+     "lab screens and billboards",
+     2.52,
+     4
+    ],
+    [
+     "power generation",
+     2.47,
+     14
+    ]
+   ],
+   "production": [
+    [
+     "entertainment",
+     4.8,
+     5
+    ],
+    [
+     "freight",
+     4.7,
+     7
+    ],
+    [
+     "jump drives",
+     4.13,
+     8
+    ],
+    [
+     "lab screens and billboards",
+     3.84,
+     4
+    ],
+    [
+     "power generation",
+     3.49,
+     13
+    ],
+    [
+     "control and access panels",
+     3.36,
+     7
+    ]
+   ],
+   "programmable blocks": [
+    [
+     "jump drives",
+     4.57,
+     8
+    ],
+    [
+     "lab screens and billboards",
+     4.24,
+     4
+    ],
+    [
+     "entertainment",
+     4.24,
+     4
+    ],
+    [
+     "couches",
+     3.71,
+     6
+    ],
+    [
+     "freight",
+     3.71,
+     5
+    ],
+    [
+     "planters",
+     3.71,
+     3
+    ]
+   ],
+   "projectors": [
+    [
+     "food processors",
+     8.81,
+     3
+    ],
+    [
+     "food dispensers",
+     8.81,
+     3
+    ],
+    [
+     "heat vents",
+     7.83,
+     6
+    ],
+    [
+     "entertainment",
+     6.71,
+     4
+    ],
+    [
+     "logistics",
+     5.88,
+     3
+    ],
+    [
+     "interior turrets",
+     5.04,
+     3
+    ]
+   ],
+   "remote control": [
+    [
+     "jump drives",
+     4.34,
+     4
+    ],
+    [
+     "AI automation",
+     4.23,
+     3
+    ],
+    [
+     "power generation",
+     3.38,
+     6
+    ],
+    [
+     "sensors",
+     3.13,
+     4
+    ],
+    [
+     "power storage",
+     3.08,
+     7
+    ],
+    [
+     "programmable blocks",
+     2.97,
+     4
+    ]
+   ],
+   "screens": [
+    [
+     "food processors",
+     4.7,
+     4
+    ],
+    [
+     "food dispensers",
+     4.7,
+     4
+    ],
+    [
+     "entertainment",
+     4.03,
+     6
+    ],
+    [
+     "planters",
+     3.92,
+     5
+    ],
+    [
+     "freight",
+     3.76,
+     8
+    ],
+    [
+     "sound",
+     3.76,
+     4
+    ]
+   ],
+   "sensors": [
+    [
+     "comms",
+     3.66,
+     7
+    ],
+    [
+     "projectors",
+     3.26,
+     5
+    ],
+    [
+     "remote control",
+     3.13,
+     4
+    ],
+    [
+     "neon",
+     3.13,
+     4
+    ],
+    [
+     "cockpits and seats",
+     2.61,
+     12
+    ],
+    [
+     "automation",
+     2.54,
+     12
+    ]
+   ],
+   "solar": [
+    [
+     "power storage",
+     4.41,
+     3
+    ]
+   ],
+   "sound": [
+    [
+     "desks",
+     7.05,
+     4
+    ],
+    [
+     "couches",
+     7.05,
+     3
+    ],
+    [
+     "control and access panels",
+     6.04,
+     3
+    ],
+    [
+     "inset storage",
+     4.51,
+     4
+    ],
+    [
+     "beds and cryo",
+     4.18,
+     4
+    ],
+    [
+     "screens",
+     3.76,
+     4
+    ]
+   ],
+   "survival kits": [
+    [
+     "interior turrets",
+     6.71,
+     3
+    ],
+    [
+     "turrets",
+     4.7,
+     3
+    ],
+    [
+     "projectors",
+     3.92,
+     3
+    ],
+    [
+     "exterior lights",
+     3.3,
+     4
+    ],
+    [
+     "automation",
+     2.54,
+     6
+    ],
+    [
+     "inset storage",
+     2.51,
+     4
+    ]
+   ],
+   "thrusters": [
+    [
+     "launchers",
+     2.82,
+     5
+    ],
+    [
+     "projectors",
+     2.35,
+     10
+    ],
+    [
+     "jump drives",
+     2.17,
+     10
+    ],
+    [
+     "AI automation",
+     1.97,
+     7
+    ],
+    [
+     "production",
+     1.88,
+     14
+    ],
+    [
+     "heat vents",
+     1.88,
+     6
+    ]
+   ],
+   "tools": [
+    [
+     "power storage",
+     2.2,
+     3
+    ],
+    [
+     "cockpits and seats",
+     1.96,
+     3
+    ]
+   ],
+   "turrets": [
+    [
+     "food processors",
+     10.57,
+     3
+    ],
+    [
+     "AI automation",
+     7.05,
+     5
+    ],
+    [
+     "freight",
+     5.64,
+     4
+    ],
+    [
+     "survival kits",
+     4.7,
+     3
+    ],
+    [
+     "exterior lights",
+     3.71,
+     5
+    ],
+    [
+     "projectors",
+     3.52,
+     3
+    ]
+   ]
+  },
+  "labels": {
+   "engineering": {
+    "conveyors": 1792,
+    "thrusters": 565,
+    "interior lights and inset decor": 488,
+    "attitude": 427,
+    "power storage": 253,
+    "cargo": 218,
+    "gas": 186,
+    "power generation": 70,
+    "production": 57,
+    "gravity": 48
+   },
+   "hall": {
+    "conveyors": 590,
+    "interior lights and inset decor": 432,
+    "screens": 136,
+    "doors": 131,
+    "production": 97,
+    "attitude": 75,
+    "gravity": 65,
+    "gas": 62,
+    "air": 59,
+    "thrusters": 57
+   },
+   "airlock": {
+    "conveyors": 192,
+    "interior lights and inset decor": 159,
+    "doors": 97,
+    "air": 46,
+    "automation": 43,
+    "button panels": 33,
+    "screens": 29,
+    "hangar doors": 27,
+    "desks": 26,
+    "cargo": 20
+   },
+   "passage": {
+    "conveyors": 178,
+    "interior lights and inset decor": 138,
+    "thrusters": 70,
+    "doors": 19,
+    "neon": 13,
+    "exterior lights": 9,
+    "turrets": 8,
+    "screens": 8,
+    "button panels": 7,
+    "automation": 4
+   },
+   "cargo hold": {
+    "conveyors": 108,
+    "cargo": 48,
+    "thrusters": 30,
+    "interior lights and inset decor": 12,
+    "gas": 10,
+    "automation": 8,
+    "inset storage": 6,
+    "power storage": 5,
+    "button panels": 5,
+    "heat vents": 4
+   },
+   "quarters": {
+    "conveyors": 49,
+    "beds and cryo": 44,
+    "interior lights and inset decor": 29,
+    "inset storage": 18,
+    "couches": 17,
+    "doors": 15,
+    "thrusters": 10,
+    "bathrooms": 8,
+    "cargo": 7,
+    "desks": 6
+   },
+   "bridge": {
+    "conveyors": 47,
+    "interior lights and inset decor": 35,
+    "screens": 22,
+    "cockpits and seats": 20,
+    "automation": 13,
+    "command furniture": 12,
+    "programmable blocks": 8,
+    "doors": 7,
+    "cargo": 6,
+    "thrusters": 5
+   },
+   "office": {
+    "desks": 52,
+    "screens": 36,
+    "interior lights and inset decor": 28,
+    "conveyors": 18,
+    "cockpits and seats": 7,
+    "command furniture": 7,
+    "neon": 6,
+    "doors": 6,
+    "inset storage": 6,
+    "furniture": 5
+   },
+   "hangar": {
+    "conveyors": 117,
+    "docking": 24,
+    "AI automation": 6,
+    "interior lights and inset decor": 5,
+    "thrusters": 4,
+    "hangar doors": 3,
+    "tools": 3,
+    "production": 2,
+    "comms": 2,
+    "automation": 2
+   },
+   "farm": {
+    "conveyors": 23,
+    "farms": 17,
+    "tools": 12,
+    "thrusters": 8,
+    "cargo": 4,
+    "turrets": 2,
+    "docking": 2,
+    "doors": 2,
+    "air": 2,
+    "interior lights and inset decor": 2
+   },
+   "production": {
+    "conveyors": 16,
+    "production": 13,
+    "thrusters": 13,
+    "neon": 7,
+    "doors": 3,
+    "tools": 3,
+    "button panels": 2,
+    "interior lights and inset decor": 2,
+    "gas": 1,
+    "gravity": 1
+   },
+   "medbay": {
+    "conveyors": 9,
+    "medical": 9,
+    "interior lights and inset decor": 9,
+    "button panels": 4,
+    "air": 3,
+    "doors": 3,
+    "programmable blocks": 2,
+    "inset storage": 2,
+    "cockpits and seats": 2,
+    "control and access panels": 2
+   },
+   "bathroom": {
+    "bathrooms": 9,
+    "furniture": 8,
+    "conveyors": 7,
+    "exterior lights": 4,
+    "thrusters": 2,
+    "beds and cryo": 2,
+    "interior lights and inset decor": 2,
+    "desks": 2,
+    "doors": 1,
+    "power storage": 1
+   },
+   "lab": {
+    "screens": 5,
+    "lab screens and billboards": 3,
+    "conveyors": 1,
+    "medical": 1,
+    "doors": 1,
+    "interior lights and inset decor": 1,
+    "desks": 1,
+    "command furniture": 1,
+    "freight": 1
+   },
+   "armory": {
+    "interior turrets": 4,
+    "doors": 3,
+    "interior lights and inset decor": 3,
+    "automation": 3,
+    "gas": 1
+   }
+  }
+ },
+ "placement": {
+  "conveyors": {
+   "blocks": 5678,
+   "designs": 47,
+   "zones": {
+    "hull": 0.77,
+    "exterior": 0.14,
+    "hall": 0.04,
+    "engineering": 0.03,
+    "airlock": 0.01
+   },
+   "walls_of": {
+    "engineering": 0.29,
+    "hall": 0.06,
+    "passage": 0.02,
+    "airlock": 0.02
+   },
+   "station": {
+    "n": 5678,
+    "p10": 0.18,
+    "median": 0.48,
+    "p90": 0.8
+   },
+   "height": {
+    "n": 5678,
+    "p10": 0.23,
+    "median": 0.5,
+    "p90": 0.73
+   },
+   "lateral": {
+    "n": 5678,
+    "p10": 0.0,
+    "median": 0.29,
+    "p90": 0.75
+   },
+   "facing": {
+    "forward": 0.25,
+    "up": 0.17,
+    "down": 0.17,
+    "back": 0.14
+   },
+   "clustered": 0.98,
+   "door": {
+    "n": 4800,
+    "p10": 3.0,
+    "median": 10.0,
+    "p90": 43.1
+   },
+   "against": {
+    "conveyors": 5292,
+    "light armour": 3143,
+    "heavy armour": 1088,
+    "thrusters": 870,
+    "gas": 482
+   }
+  },
+  "interior lights and inset decor": {
+   "blocks": 2141,
+   "designs": 42,
+   "zones": {
+    "exterior": 0.33,
+    "engineering": 0.22,
+    "hall": 0.19,
+    "hull": 0.1,
+    "passage": 0.06
+   },
+   "walls_of": {
+    "airlock": 0.02,
+    "hall": 0.01,
+    "engineering": 0.01,
+    "bridge": 0.0
+   },
+   "station": {
+    "n": 2141,
+    "p10": 0.19,
+    "median": 0.5,
+    "p90": 0.86
+   },
+   "height": {
+    "n": 2141,
+    "p10": 0.25,
+    "median": 0.59,
+    "p90": 0.84
+   },
+   "lateral": {
+    "n": 2141,
+    "p10": 0.0,
+    "median": 0.31,
+    "p90": 0.88
+   },
+   "facing": {
+    "down": 0.31,
+    "right": 0.16,
+    "left": 0.15,
+    "back": 0.14
+   },
+   "clustered": 0.33,
+   "door": {
+    "n": 1920,
+    "p10": 2.0,
+    "median": 9.0,
+    "p90": 61.1
+   },
+   "against": {
+    "light armour": 1476,
+    "interior lights and inset decor": 632,
+    "heavy armour": 426,
+    "conveyors": 293,
+    "walls and pillars": 227
+   }
+  },
+  "thrusters": {
+   "blocks": 1670,
+   "designs": 38,
+   "zones": {
+    "exterior": 0.64,
+    "hull": 0.21,
+    "engineering": 0.14,
+    "passage": 0.01,
+    "hall": 0.0
+   },
+   "walls_of": {
+    "engineering": 0.2,
+    "passage": 0.03,
+    "hall": 0.03,
+    "cargo hold": 0.02
+   },
+   "station": {
+    "n": 1670,
+    "p10": 0.23,
+    "median": 0.61,
+    "p90": 0.88
+   },
+   "height": {
+    "n": 1670,
+    "p10": 0.18,
+    "median": 0.5,
+    "p90": 0.85
+   },
+   "lateral": {
+    "n": 1670,
+    "p10": 0.09,
+    "median": 0.48,
+    "p90": 0.88
+   },
+   "facing": {
+    "down": 0.21,
+    "back": 0.17,
+    "forward": 0.17,
+    "left": 0.16
+   },
+   "clustered": 0.85,
+   "door": {
+    "n": 1065,
+    "p10": 4.0,
+    "median": 12.0,
+    "p90": 64.0
+   },
+   "against": {
+    "thrusters": 1317,
+    "light armour": 1132,
+    "conveyors": 641,
+    "cargo": 194,
+    "power storage": 167
+   }
+  },
+  "power storage": {
+   "blocks": 773,
+   "designs": 40,
+   "zones": {
+    "hull": 0.89,
+    "exterior": 0.11
+   },
+   "walls_of": {
+    "engineering": 0.33,
+    "hall": 0.06,
+    "cargo hold": 0.01,
+    "bridge": 0.01
+   },
+   "station": {
+    "n": 773,
+    "p10": 0.32,
+    "median": 0.54,
+    "p90": 0.7
+   },
+   "height": {
+    "n": 773,
+    "p10": 0.214,
+    "median": 0.32,
+    "p90": 0.876
+   },
+   "lateral": {
+    "n": 773,
+    "p10": 0.06,
+    "median": 0.29,
+    "p90": 0.76
+   },
+   "facing": {
+    "forward": 0.3,
+    "down": 0.22,
+    "left": 0.21,
+    "back": 0.19
+   },
+   "clustered": 0.86,
+   "door": {
+    "n": 606,
+    "p10": 3.0,
+    "median": 8.0,
+    "p90": 27.0
+   },
+   "against": {
+    "power storage": 608,
+    "heavy armour": 348,
+    "light armour": 212,
+    "power generation": 120,
+    "cargo": 114
+   }
+  },
+  "attitude": {
+   "blocks": 768,
+   "designs": 40,
+   "zones": {
+    "hull": 0.53,
+    "engineering": 0.34,
+    "hall": 0.08,
+    "exterior": 0.04,
+    "bridge": 0.0
+   },
+   "walls_of": {
+    "engineering": 0.21,
+    "hall": 0.01,
+    "quarters": 0.0,
+    "airlock": 0.0
+   },
+   "station": {
+    "n": 768,
+    "p10": 0.25,
+    "median": 0.47,
+    "p90": 0.76
+   },
+   "height": {
+    "n": 768,
+    "p10": 0.15,
+    "median": 0.46,
+    "p90": 0.88
+   },
+   "lateral": {
+    "n": 768,
+    "p10": 0.06,
+    "median": 0.24,
+    "p90": 0.76
+   },
+   "facing": {
+    "forward": 0.39,
+    "left": 0.22,
+    "down": 0.21,
+    "right": 0.1
+   },
+   "clustered": 0.9,
+   "door": {
+    "n": 714,
+    "p10": 4.0,
+    "median": 9.0,
+    "p90": 29.0
+   },
+   "against": {
+    "attitude": 653,
+    "heavy armour": 368,
+    "light armour": 295,
+    "power storage": 112,
+    "gravity": 95
+   }
+  },
+  "cargo": {
+   "blocks": 610,
+   "designs": 45,
+   "zones": {
+    "hull": 0.74,
+    "exterior": 0.21,
+    "engineering": 0.02,
+    "hall": 0.01,
+    "airlock": 0.0
+   },
+   "walls_of": {
+    "engineering": 0.33,
+    "cargo hold": 0.08,
+    "hall": 0.06,
+    "airlock": 0.03
+   },
+   "station": {
+    "n": 610,
+    "p10": 0.31,
+    "median": 0.5,
+    "p90": 0.78
+   },
+   "height": {
+    "n": 610,
+    "p10": 0.15,
+    "median": 0.47,
+    "p90": 0.79
+   },
+   "lateral": {
+    "n": 610,
+    "p10": 0.0,
+    "median": 0.17,
+    "p90": 0.57
+   },
+   "facing": {
+    "forward": 0.41,
+    "left": 0.22,
+    "right": 0.12,
+    "back": 0.1
+   },
+   "clustered": 0.71,
+   "door": {
+    "n": 469,
+    "p10": 3.0,
+    "median": 9.0,
+    "p90": 22.0
+   },
+   "against": {
+    "cargo": 407,
+    "light armour": 233,
+    "heavy armour": 220,
+    "conveyors": 187,
+    "production": 66
+   }
+  },
+  "gas": {
+   "blocks": 547,
+   "designs": 38,
+   "zones": {
+    "hull": 0.76,
+    "exterior": 0.16,
+    "hall": 0.03,
+    "engineering": 0.03,
+    "airlock": 0.01
+   },
+   "walls_of": {
+    "engineering": 0.31,
+    "hall": 0.08,
+    "airlock": 0.02,
+    "cargo hold": 0.02
+   },
+   "station": {
+    "n": 547,
+    "p10": 0.24,
+    "median": 0.45,
+    "p90": 0.76
+   },
+   "height": {
+    "n": 547,
+    "p10": 0.21,
+    "median": 0.46,
+    "p90": 0.67
+   },
+   "lateral": {
+    "n": 547,
+    "p10": 0.0,
+    "median": 0.17,
+    "p90": 0.604
+   },
+   "facing": {
+    "left": 0.26,
+    "up": 0.21,
+    "back": 0.16,
+    "down": 0.14
+   },
+   "clustered": 0.78,
+   "door": {
+    "n": 353,
+    "p10": 2.0,
+    "median": 5.0,
+    "p90": 13.0
+   },
+   "against": {
+    "gas": 389,
+    "light armour": 315,
+    "conveyors": 256,
+    "thrusters": 114,
+    "heavy armour": 106
+   }
+  },
+  "screens": {
+   "blocks": 455,
+   "designs": 29,
+   "zones": {
+    "exterior": 0.35,
+    "hall": 0.29,
+    "engineering": 0.09,
+    "office": 0.08,
+    "airlock": 0.06
+   },
+   "walls_of": {
+    "hall": 0.01
+   },
+   "station": {
+    "n": 455,
+    "p10": 0.18,
+    "median": 0.47,
+    "p90": 0.836
+   },
+   "height": {
+    "n": 455,
+    "p10": 0.28,
+    "median": 0.62,
+    "p90": 0.91
+   },
+   "lateral": {
+    "n": 455,
+    "p10": 0.0,
+    "median": 0.17,
+    "p90": 0.79
+   },
+   "facing": {
+    "right": 0.24,
+    "left": 0.2,
+    "forward": 0.18,
+    "down": 0.16
+   },
+   "clustered": 0.44,
+   "door": {
+    "n": 405,
+    "p10": 1.4,
+    "median": 6.0,
+    "p90": 34.0
+   },
+   "against": {
+    "screens": 183,
+    "light armour": 169,
+    "heavy armour": 119,
+    "walls and pillars": 102,
+    "interior lights and inset decor": 83
+   }
+  },
+  "doors": {
+   "blocks": 344,
+   "designs": 20,
+   "zones": {
+    "hull": 0.86,
+    "exterior": 0.14
+   },
+   "walls_of": {
+    "hall": 0.38,
+    "airlock": 0.28,
+    "engineering": 0.12,
+    "passage": 0.06
+   },
+   "station": {
+    "n": 344,
+    "p10": 0.24,
+    "median": 0.47,
+    "p90": 0.69
+   },
+   "height": {
+    "n": 344,
+    "p10": 0.27,
+    "median": 0.54,
+    "p90": 0.74
+   },
+   "lateral": {
+    "n": 344,
+    "p10": 0.0,
+    "median": 0.19,
+    "p90": 0.565
+   },
+   "facing": {
+    "forward": 0.26,
+    "back": 0.24,
+    "left": 0.21,
+    "right": 0.2
+   },
+   "clustered": 0.3,
+   "door": {
+    "n": 344,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "against": {
+    "light armour": 183,
+    "interior lights and inset decor": 95,
+    "heavy armour": 93,
+    "doors": 68,
+    "catwalks": 47
+   }
+  },
+  "neon": {
+   "blocks": 344,
+   "designs": 11,
+   "zones": {
+    "exterior": 0.77,
+    "engineering": 0.08,
+    "hall": 0.04,
+    "passage": 0.03,
+    "production": 0.02
+   },
+   "walls_of": {
+    "passage": 0.01
+   },
+   "station": {
+    "n": 344,
+    "p10": 0.21,
+    "median": 0.545,
+    "p90": 0.87
+   },
+   "height": {
+    "n": 344,
+    "p10": 0.302,
+    "median": 0.73,
+    "p90": 0.82
+   },
+   "lateral": {
+    "n": 344,
+    "p10": 0.05,
+    "median": 0.25,
+    "p90": 0.89
+   },
+   "facing": {
+    "up": 0.32,
+    "left": 0.23,
+    "right": 0.15,
+    "back": 0.12
+   },
+   "clustered": 0.8,
+   "door": {
+    "n": 158,
+    "p10": 2.0,
+    "median": 6.0,
+    "p90": 14.0
+   },
+   "against": {
+    "neon": 265,
+    "light armour": 240,
+    "interior lights and inset decor": 39,
+    "heavy armour": 39,
+    "thrusters": 34
+   }
+  },
+  "docking": {
+   "blocks": 322,
+   "designs": 44,
+   "zones": {
+    "exterior": 0.89,
+    "hull": 0.05,
+    "hall": 0.04,
+    "airlock": 0.02
+   },
+   "walls_of": {
+    "hangar": 0.07,
+    "airlock": 0.03,
+    "hall": 0.02,
+    "farm": 0.01
+   },
+   "station": {
+    "n": 322,
+    "p10": 0.181,
+    "median": 0.52,
+    "p90": 0.89
+   },
+   "height": {
+    "n": 322,
+    "p10": 0.0,
+    "median": 0.4,
+    "p90": 0.73
+   },
+   "lateral": {
+    "n": 322,
+    "p10": 0.0,
+    "median": 0.295,
+    "p90": 0.75
+   },
+   "facing": {
+    "forward": 0.3,
+    "up": 0.23,
+    "down": 0.19,
+    "back": 0.16
+   },
+   "clustered": 0.33,
+   "door": {
+    "n": 180,
+    "p10": 3.0,
+    "median": 11.0,
+    "p90": 35.0
+   },
+   "against": {
+    "light armour": 199,
+    "conveyors": 122,
+    "docking": 98,
+    "heavy armour": 66,
+    "thrusters": 51
+   }
+  },
+  "production": {
+   "blocks": 310,
+   "designs": 17,
+   "zones": {
+    "hull": 0.49,
+    "hall": 0.22,
+    "exterior": 0.16,
+    "engineering": 0.12,
+    "airlock": 0.01
+   },
+   "walls_of": {
+    "hall": 0.09,
+    "engineering": 0.07,
+    "production": 0.04,
+    "airlock": 0.04
+   },
+   "station": {
+    "n": 310,
+    "p10": 0.35,
+    "median": 0.59,
+    "p90": 0.71
+   },
+   "height": {
+    "n": 310,
+    "p10": 0.17,
+    "median": 0.35,
+    "p90": 0.58
+   },
+   "lateral": {
+    "n": 310,
+    "p10": 0.02,
+    "median": 0.19,
+    "p90": 0.56
+   },
+   "facing": {
+    "down": 0.37,
+    "up": 0.2,
+    "back": 0.17,
+    "forward": 0.15
+   },
+   "clustered": 0.96,
+   "door": {
+    "n": 256,
+    "p10": 3.0,
+    "median": 8.0,
+    "p90": 14.0
+   },
+   "against": {
+    "production": 291,
+    "light armour": 112,
+    "heavy armour": 107,
+    "conveyors": 76,
+    "cargo": 56
+   }
+  },
+  "exterior lights": {
+   "blocks": 289,
+   "designs": 35,
+   "zones": {
+    "exterior": 0.71,
+    "hull": 0.2,
+    "airlock": 0.03,
+    "hall": 0.03,
+    "passage": 0.02
+   },
+   "walls_of": {
+    "engineering": 0.03,
+    "hall": 0.02,
+    "airlock": 0.02,
+    "bathroom": 0.01
+   },
+   "station": {
+    "n": 289,
+    "p10": 0.068,
+    "median": 0.38,
+    "p90": 0.834
+   },
+   "height": {
+    "n": 289,
+    "p10": 0.2,
+    "median": 0.42,
+    "p90": 0.77
+   },
+   "lateral": {
+    "n": 289,
+    "p10": 0.032,
+    "median": 0.44,
+    "p90": 0.71
+   },
+   "facing": {
+    "forward": 0.28,
+    "down": 0.25,
+    "back": 0.16,
+    "right": 0.14
+   },
+   "clustered": 0.35,
+   "door": {
+    "n": 207,
+    "p10": 3.0,
+    "median": 9.0,
+    "p90": 46.0
+   },
+   "against": {
+    "light armour": 173,
+    "exterior lights": 91,
+    "walls and pillars": 63,
+    "heavy armour": 52,
+    "interior lights and inset decor": 39
+   }
+  },
+  "automation": {
+   "blocks": 265,
+   "designs": 32,
+   "zones": {
+    "hull": 0.81,
+    "exterior": 0.17,
+    "engineering": 0.01,
+    "hall": 0.01,
+    "airlock": 0.0
+   },
+   "walls_of": {
+    "hall": 0.18,
+    "airlock": 0.16,
+    "engineering": 0.11,
+    "bridge": 0.05
+   },
+   "station": {
+    "n": 265,
+    "p10": 0.22,
+    "median": 0.5,
+    "p90": 0.766
+   },
+   "height": {
+    "n": 265,
+    "p10": 0.204,
+    "median": 0.5,
+    "p90": 0.7
+   },
+   "lateral": {
+    "n": 265,
+    "p10": 0.0,
+    "median": 0.22,
+    "p90": 0.57
+   },
+   "facing": {
+    "back": 0.2,
+    "down": 0.2,
+    "right": 0.17,
+    "forward": 0.16
+   },
+   "clustered": 0.62,
+   "door": {
+    "n": 174,
+    "p10": 1.0,
+    "median": 3.0,
+    "p90": 11.1
+   },
+   "against": {
+    "light armour": 150,
+    "automation": 110,
+    "conveyors": 53,
+    "heavy armour": 48,
+    "walls and pillars": 34
+   }
+  },
+  "tools": {
+   "blocks": 187,
+   "designs": 19,
+   "zones": {
+    "hull": 0.61,
+    "exterior": 0.39
+   },
+   "walls_of": {
+    "farm": 0.06,
+    "engineering": 0.02,
+    "production": 0.02,
+    "hangar": 0.02
+   },
+   "station": {
+    "n": 187,
+    "p10": 0.08,
+    "median": 0.33,
+    "p90": 0.91
+   },
+   "height": {
+    "n": 187,
+    "p10": 0.416,
+    "median": 0.5,
+    "p90": 0.75
+   },
+   "lateral": {
+    "n": 187,
+    "p10": 0.25,
+    "median": 0.57,
+    "p90": 0.67
+   },
+   "facing": {
+    "up": 0.66,
+    "forward": 0.24,
+    "down": 0.07,
+    "back": 0.02
+   },
+   "clustered": 0.77,
+   "door": {
+    "n": 132,
+    "p10": 10.0,
+    "median": 29.0,
+    "p90": 50.0
+   },
+   "against": {
+    "tools": 144,
+    "heavy armour": 102,
+    "floors and structural": 60,
+    "conveyors": 52,
+    "light armour": 50
+   }
+  },
+  "power generation": {
+   "blocks": 185,
+   "designs": 33,
+   "zones": {
+    "hull": 0.48,
+    "engineering": 0.27,
+    "exterior": 0.17,
+    "hall": 0.06,
+    "airlock": 0.02
+   },
+   "walls_of": {
+    "engineering": 0.11,
+    "hall": 0.05,
+    "hangar": 0.01,
+    "quarters": 0.01
+   },
+   "station": {
+    "n": 185,
+    "p10": 0.28,
+    "median": 0.56,
+    "p90": 0.75
+   },
+   "height": {
+    "n": 185,
+    "p10": 0.23,
+    "median": 0.45,
+    "p90": 0.76
+   },
+   "lateral": {
+    "n": 185,
+    "p10": 0.0,
+    "median": 0.1,
+    "p90": 0.62
+   },
+   "facing": {
+    "forward": 0.3,
+    "back": 0.21,
+    "left": 0.17,
+    "right": 0.16
+   },
+   "clustered": 0.62,
+   "door": {
+    "n": 143,
+    "p10": 2.2,
+    "median": 6.0,
+    "p90": 11.0
+   },
+   "against": {
+    "light armour": 103,
+    "power generation": 92,
+    "conveyors": 72,
+    "cargo": 49,
+    "heavy armour": 48
+   }
+  },
+  "gravity": {
+   "blocks": 183,
+   "designs": 18,
+   "zones": {
+    "hull": 0.38,
+    "hall": 0.35,
+    "engineering": 0.21,
+    "exterior": 0.05,
+    "airlock": 0.01
+   },
+   "walls_of": {
+    "engineering": 0.05,
+    "hangar": 0.01,
+    "hall": 0.01,
+    "quarters": 0.01
+   },
+   "station": {
+    "n": 183,
+    "p10": 0.38,
+    "median": 0.45,
+    "p90": 0.67
+   },
+   "height": {
+    "n": 183,
+    "p10": 0.21,
+    "median": 0.46,
+    "p90": 0.91
+   },
+   "lateral": {
+    "n": 183,
+    "p10": 0.0,
+    "median": 0.44,
+    "p90": 0.82
+   },
+   "facing": {
+    "back": 0.31,
+    "left": 0.23,
+    "right": 0.14,
+    "down": 0.11
+   },
+   "clustered": 0.67,
+   "door": {
+    "n": 170,
+    "p10": 4.0,
+    "median": 7.0,
+    "p90": 30.0
+   },
+   "against": {
+    "gravity": 123,
+    "attitude": 63,
+    "heavy armour": 56,
+    "light armour": 33,
+    "power storage": 28
+   }
+  },
+  "air": {
+   "blocks": 172,
+   "designs": 26,
+   "zones": {
+    "hall": 0.34,
+    "airlock": 0.27,
+    "engineering": 0.13,
+    "exterior": 0.09,
+    "hull": 0.06
+   },
+   "walls_of": {
+    "engineering": 0.03,
+    "quarters": 0.01
+   },
+   "station": {
+    "n": 172,
+    "p10": 0.212,
+    "median": 0.45,
+    "p90": 0.69
+   },
+   "height": {
+    "n": 172,
+    "p10": 0.23,
+    "median": 0.6,
+    "p90": 0.79
+   },
+   "lateral": {
+    "n": 172,
+    "p10": 0.0,
+    "median": 0.14,
+    "p90": 0.53
+   },
+   "facing": {
+    "forward": 0.27,
+    "up": 0.19,
+    "back": 0.16,
+    "down": 0.15
+   },
+   "clustered": 0.08,
+   "door": {
+    "n": 157,
+    "p10": 1.0,
+    "median": 2.0,
+    "p90": 7.0
+   },
+   "against": {
+    "conveyors": 125,
+    "light armour": 81,
+    "heavy armour": 43,
+    "interior lights and inset decor": 23,
+    "gas": 18
+   }
+  },
+  "button panels": {
+   "blocks": 165,
+   "designs": 23,
+   "zones": {
+    "exterior": 0.28,
+    "hull": 0.19,
+    "hall": 0.17,
+    "airlock": 0.13,
+    "engineering": 0.13
+   },
+   "walls_of": {
+    "airlock": 0.07,
+    "hall": 0.07,
+    "quarters": 0.02,
+    "cargo hold": 0.02
+   },
+   "station": {
+    "n": 165,
+    "p10": 0.202,
+    "median": 0.49,
+    "p90": 0.77
+   },
+   "height": {
+    "n": 165,
+    "p10": 0.2,
+    "median": 0.44,
+    "p90": 0.71
+   },
+   "lateral": {
+    "n": 165,
+    "p10": 0.054,
+    "median": 0.2,
+    "p90": 0.75
+   },
+   "facing": {
+    "forward": 0.26,
+    "back": 0.24,
+    "right": 0.22,
+    "left": 0.19
+   },
+   "clustered": 0.14,
+   "door": {
+    "n": 143,
+    "p10": 1.0,
+    "median": 3.0,
+    "p90": 18.8
+   },
+   "against": {
+    "light armour": 79,
+    "heavy armour": 41,
+    "walls and pillars": 24,
+    "interior lights and inset decor": 23,
+    "windows": 22
+   }
+  },
+  "mechanisms": {
+   "blocks": 164,
+   "designs": 27,
+   "zones": {
+    "exterior": 0.96,
+    "hull": 0.02,
+    "bridge": 0.01
+   },
+   "walls_of": {
+    "hall": 0.04,
+    "airlock": 0.03,
+    "engineering": 0.01,
+    "bathroom": 0.01
+   },
+   "station": {
+    "n": 164,
+    "p10": 0.14,
+    "median": 0.5,
+    "p90": 0.87
+   },
+   "height": {
+    "n": 164,
+    "p10": 0.14,
+    "median": 0.47,
+    "p90": 0.77
+   },
+   "lateral": {
+    "n": 164,
+    "p10": 0.0,
+    "median": 0.38,
+    "p90": 0.88
+   },
+   "facing": {
+    "forward": 0.29,
+    "back": 0.28,
+    "up": 0.16,
+    "down": 0.11
+   },
+   "clustered": 0.14,
+   "door": {
+    "n": 128,
+    "p10": 3.0,
+    "median": 8.0,
+    "p90": 47.0
+   },
+   "against": {
+    "light armour": 117,
+    "conveyors": 53,
+    "armour panels": 27,
+    "mechanisms": 21,
+    "heavy armour": 20
+   }
+  },
+  "cockpits and seats": {
+   "blocks": 142,
+   "designs": 46,
+   "zones": {
+    "hall": 0.28,
+    "exterior": 0.22,
+    "bridge": 0.14,
+    "engineering": 0.13,
+    "airlock": 0.1
+   },
+   "walls_of": {
+    "engineering": 0.02,
+    "cargo hold": 0.01
+   },
+   "station": {
+    "n": 142,
+    "p10": 0.09,
+    "median": 0.38,
+    "p90": 0.607
+   },
+   "height": {
+    "n": 142,
+    "p10": 0.31,
+    "median": 0.575,
+    "p90": 0.82
+   },
+   "lateral": {
+    "n": 142,
+    "p10": 0.0,
+    "median": 0.1,
+    "p90": 0.398
+   },
+   "facing": {
+    "forward": 0.6,
+    "left": 0.18,
+    "right": 0.16,
+    "back": 0.06
+   },
+   "clustered": 0.28,
+   "door": {
+    "n": 112,
+    "p10": 2.0,
+    "median": 5.0,
+    "p90": 10.0
+   },
+   "against": {
+    "light armour": 90,
+    "windows": 37,
+    "cockpits and seats": 37,
+    "heavy armour": 27,
+    "conveyors": 26
+   }
+  },
+  "turrets": {
+   "blocks": 138,
+   "designs": 17,
+   "zones": {
+    "exterior": 1.0
+   },
+   "walls_of": {
+    "passage": 0.06,
+    "hall": 0.02,
+    "farm": 0.01,
+    "hangar": 0.01
+   },
+   "station": {
+    "n": 138,
+    "p10": 0.17,
+    "median": 0.45,
+    "p90": 0.83
+   },
+   "height": {
+    "n": 138,
+    "p10": 0.2,
+    "median": 0.48,
+    "p90": 0.85
+   },
+   "lateral": {
+    "n": 138,
+    "p10": 0.0,
+    "median": 0.38,
+    "p90": 0.851
+   },
+   "facing": {
+    "forward": 0.39,
+    "back": 0.22,
+    "right": 0.2,
+    "left": 0.18
+   },
+   "clustered": 0.03,
+   "door": {
+    "n": 131,
+    "p10": 5.0,
+    "median": 9.0,
+    "p90": 21.0
+   },
+   "against": {
+    "conveyors": 118,
+    "heavy armour": 77,
+    "light armour": 68,
+    "railings and trim": 14,
+    "cargo": 11
+   }
+  },
+  "desks": {
+   "blocks": 132,
+   "designs": 9,
+   "zones": {
+    "office": 0.39,
+    "hall": 0.31,
+    "airlock": 0.2,
+    "quarters": 0.05,
+    "bathroom": 0.02
+   },
+   "walls_of": {},
+   "station": {
+    "n": 132,
+    "p10": 0.261,
+    "median": 0.465,
+    "p90": 0.569
+   },
+   "height": {
+    "n": 132,
+    "p10": 0.49,
+    "median": 0.62,
+    "p90": 0.71
+   },
+   "lateral": {
+    "n": 132,
+    "p10": 0.03,
+    "median": 0.12,
+    "p90": 0.48
+   },
+   "facing": {
+    "back": 0.29,
+    "forward": 0.27,
+    "right": 0.23,
+    "left": 0.22
+   },
+   "clustered": 0.74,
+   "door": {
+    "n": 132,
+    "p10": 1.0,
+    "median": 3.0,
+    "p90": 6.0
+   },
+   "against": {
+    "desks": 79,
+    "light armour": 53,
+    "windows": 35,
+    "screens": 29,
+    "interior lights and inset decor": 25
+   }
+  },
+  "control and access panels": {
+   "blocks": 126,
+   "designs": 22,
+   "zones": {
+    "exterior": 0.71,
+    "airlock": 0.1,
+    "hall": 0.06,
+    "engineering": 0.06,
+    "cargo hold": 0.03
+   },
+   "walls_of": {},
+   "station": {
+    "n": 126,
+    "p10": 0.205,
+    "median": 0.47,
+    "p90": 0.83
+   },
+   "height": {
+    "n": 126,
+    "p10": 0.23,
+    "median": 0.54,
+    "p90": 0.88
+   },
+   "lateral": {
+    "n": 126,
+    "p10": 0.0,
+    "median": 0.4,
+    "p90": 0.73
+   },
+   "facing": {
+    "down": 0.25,
+    "right": 0.25,
+    "left": 0.24,
+    "up": 0.11
+   },
+   "clustered": 0.1,
+   "door": {
+    "n": 69,
+    "p10": 1.0,
+    "median": 5.0,
+    "p90": 34.0
+   },
+   "against": {
+    "light armour": 49,
+    "cargo": 35,
+    "conveyors": 29,
+    "heavy armour": 29,
+    "thrusters": 28
+   }
+  },
+  "beds and cryo": {
+   "blocks": 118,
+   "designs": 17,
+   "zones": {
+    "hall": 0.47,
+    "quarters": 0.37,
+    "airlock": 0.08,
+    "engineering": 0.03,
+    "office": 0.03
+   },
+   "walls_of": {},
+   "station": {
+    "n": 118,
+    "p10": 0.31,
+    "median": 0.46,
+    "p90": 0.67
+   },
+   "height": {
+    "n": 118,
+    "p10": 0.463,
+    "median": 0.57,
+    "p90": 0.719
+   },
+   "lateral": {
+    "n": 118,
+    "p10": 0.06,
+    "median": 0.19,
+    "p90": 0.38
+   },
+   "facing": {
+    "right": 0.3,
+    "forward": 0.25,
+    "back": 0.24,
+    "left": 0.21
+   },
+   "clustered": 0.56,
+   "door": {
+    "n": 116,
+    "p10": 1.0,
+    "median": 4.0,
+    "p90": 10.0
+   },
+   "against": {
+    "light armour": 62,
+    "beds and cryo": 52,
+    "conveyors": 41,
+    "walls and pillars": 25,
+    "interior lights and inset decor": 12
+   }
+  },
+  "sensors": {
+   "blocks": 114,
+   "designs": 37,
+   "zones": {
+    "exterior": 0.87,
+    "hull": 0.11,
+    "engineering": 0.01,
+    "hall": 0.01
+   },
+   "walls_of": {
+    "engineering": 0.06,
+    "cargo hold": 0.03,
+    "bridge": 0.03,
+    "hall": 0.02
+   },
+   "station": {
+    "n": 114,
+    "p10": 0.14,
+    "median": 0.485,
+    "p90": 0.96
+   },
+   "height": {
+    "n": 114,
+    "p10": 0.099,
+    "median": 0.5,
+    "p90": 0.9
+   },
+   "lateral": {
+    "n": 114,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.649
+   },
+   "facing": {
+    "forward": 0.38,
+    "back": 0.29,
+    "down": 0.11,
+    "up": 0.11
+   },
+   "clustered": 0.0,
+   "door": {
+    "n": 58,
+    "p10": 2.0,
+    "median": 7.0,
+    "p90": 16.2
+   },
+   "against": {
+    "light armour": 75,
+    "thrusters": 23,
+    "cockpits and seats": 15,
+    "docking": 14,
+    "conveyors": 14
+   }
+  },
+  "heat vents": {
+   "blocks": 91,
+   "designs": 13,
+   "zones": {
+    "hull": 0.55,
+    "exterior": 0.45
+   },
+   "walls_of": {
+    "hall": 0.14,
+    "airlock": 0.08,
+    "cargo hold": 0.04,
+    "engineering": 0.03
+   },
+   "station": {
+    "n": 91,
+    "p10": 0.3,
+    "median": 0.63,
+    "p90": 0.81
+   },
+   "height": {
+    "n": 91,
+    "p10": 0.25,
+    "median": 0.49,
+    "p90": 0.83
+   },
+   "lateral": {
+    "n": 91,
+    "p10": 0.0,
+    "median": 0.36,
+    "p90": 0.6
+   },
+   "facing": {
+    "right": 0.3,
+    "down": 0.18,
+    "up": 0.16,
+    "left": 0.15
+   },
+   "clustered": 0.43,
+   "door": {
+    "n": 59,
+    "p10": 2.0,
+    "median": 7.0,
+    "p90": 28.2
+   },
+   "against": {
+    "light armour": 46,
+    "heat vents": 31,
+    "trusses, pipes and beams": 26,
+    "interior lights and inset decor": 22,
+    "heavy armour": 22
+   }
+  },
+  "comms": {
+   "blocks": 84,
+   "designs": 45,
+   "zones": {
+    "exterior": 0.82,
+    "hull": 0.15,
+    "engineering": 0.01,
+    "hall": 0.01
+   },
+   "walls_of": {
+    "hall": 0.06,
+    "engineering": 0.05,
+    "passage": 0.05,
+    "bridge": 0.02
+   },
+   "station": {
+    "n": 84,
+    "p10": 0.193,
+    "median": 0.51,
+    "p90": 0.924
+   },
+   "height": {
+    "n": 84,
+    "p10": 0.173,
+    "median": 0.705,
+    "p90": 0.9
+   },
+   "lateral": {
+    "n": 84,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.479
+   },
+   "facing": {
+    "forward": 0.25,
+    "back": 0.24,
+    "up": 0.14,
+    "right": 0.14
+   },
+   "clustered": 0.06,
+   "door": {
+    "n": 55,
+    "p10": 3.0,
+    "median": 7.0,
+    "p90": 14.0
+   },
+   "against": {
+    "light armour": 56,
+    "walls and pillars": 12,
+    "conveyors": 11,
+    "heavy armour": 10,
+    "cargo": 9
+   }
+  },
+  "furniture": {
+   "blocks": 80,
+   "designs": 11,
+   "zones": {
+    "airlock": 0.23,
+    "hall": 0.2,
+    "exterior": 0.19,
+    "bathroom": 0.09,
+    "hull": 0.06
+   },
+   "walls_of": {
+    "hall": 0.04,
+    "engineering": 0.03,
+    "bathroom": 0.01,
+    "airlock": 0.01
+   },
+   "station": {
+    "n": 80,
+    "p10": 0.289,
+    "median": 0.505,
+    "p90": 0.81
+   },
+   "height": {
+    "n": 80,
+    "p10": 0.27,
+    "median": 0.505,
+    "p90": 0.638
+   },
+   "lateral": {
+    "n": 80,
+    "p10": 0.059,
+    "median": 0.205,
+    "p90": 0.6
+   },
+   "facing": {
+    "back": 0.28,
+    "right": 0.26,
+    "forward": 0.24,
+    "left": 0.17
+   },
+   "clustered": 0.28,
+   "door": {
+    "n": 77,
+    "p10": 1.0,
+    "median": 3.0,
+    "p90": 7.4
+   },
+   "against": {
+    "light armour": 30,
+    "furniture": 21,
+    "heavy armour": 17,
+    "interior lights and inset decor": 16,
+    "bathrooms": 13
+   }
+  },
+  "programmable blocks": {
+   "blocks": 78,
+   "designs": 31,
+   "zones": {
+    "hull": 0.38,
+    "exterior": 0.15,
+    "hall": 0.14,
+    "airlock": 0.13,
+    "bridge": 0.08
+   },
+   "walls_of": {
+    "hall": 0.03,
+    "engineering": 0.03,
+    "bridge": 0.03
+   },
+   "station": {
+    "n": 78,
+    "p10": 0.127,
+    "median": 0.44,
+    "p90": 0.649
+   },
+   "height": {
+    "n": 78,
+    "p10": 0.27,
+    "median": 0.5,
+    "p90": 0.67
+   },
+   "lateral": {
+    "n": 78,
+    "p10": 0.097,
+    "median": 0.33,
+    "p90": 0.586
+   },
+   "facing": {
+    "left": 0.32,
+    "right": 0.23,
+    "forward": 0.21,
+    "back": 0.17
+   },
+   "clustered": 0.42,
+   "door": {
+    "n": 40,
+    "p10": 1.0,
+    "median": 3.0,
+    "p90": 7.0
+   },
+   "against": {
+    "light armour": 51,
+    "programmable blocks": 27,
+    "conveyors": 16,
+    "floors and structural": 13,
+    "trusses, pipes and beams": 11
+   }
+  },
+  "inset storage": {
+   "blocks": 69,
+   "designs": 10,
+   "zones": {
+    "quarters": 0.23,
+    "airlock": 0.17,
+    "hull": 0.17,
+    "hall": 0.16,
+    "cargo hold": 0.09
+   },
+   "walls_of": {
+    "hall": 0.04,
+    "engineering": 0.04,
+    "airlock": 0.04,
+    "office": 0.03
+   },
+   "station": {
+    "n": 69,
+    "p10": 0.25,
+    "median": 0.46,
+    "p90": 0.726
+   },
+   "height": {
+    "n": 69,
+    "p10": 0.398,
+    "median": 0.55,
+    "p90": 0.624
+   },
+   "lateral": {
+    "n": 69,
+    "p10": 0.05,
+    "median": 0.12,
+    "p90": 0.33
+   },
+   "facing": {
+    "right": 0.29,
+    "left": 0.26,
+    "forward": 0.25,
+    "back": 0.2
+   },
+   "clustered": 0.26,
+   "door": {
+    "n": 69,
+    "p10": 1.0,
+    "median": 2.0,
+    "p90": 6.2
+   },
+   "against": {
+    "light armour": 39,
+    "heavy armour": 17,
+    "walls and pillars": 16,
+    "inset storage": 15,
+    "interior lights and inset decor": 14
+   }
+  },
+  "logistics": {
+   "blocks": 67,
+   "designs": 16,
+   "zones": {
+    "hull": 0.55,
+    "exterior": 0.43,
+    "office": 0.01
+   },
+   "walls_of": {
+    "cargo hold": 0.03,
+    "passage": 0.01,
+    "engineering": 0.01,
+    "production": 0.01
+   },
+   "station": {
+    "n": 67,
+    "p10": 0.43,
+    "median": 0.57,
+    "p90": 0.784
+   },
+   "height": {
+    "n": 67,
+    "p10": 0.222,
+    "median": 0.5,
+    "p90": 0.718
+   },
+   "lateral": {
+    "n": 67,
+    "p10": 0.0,
+    "median": 0.33,
+    "p90": 0.78
+   },
+   "facing": {
+    "up": 0.33,
+    "down": 0.33,
+    "left": 0.1,
+    "back": 0.1
+   },
+   "clustered": 0.57,
+   "door": {
+    "n": 29,
+    "p10": 5.0,
+    "median": 9.0,
+    "p90": 12.0
+   },
+   "against": {
+    "conveyors": 48,
+    "logistics": 32,
+    "light armour": 30,
+    "docking": 24,
+    "cargo": 13
+   }
+  },
+  "jump drives": {
+   "blocks": 64,
+   "designs": 13,
+   "zones": {
+    "hull": 0.84,
+    "exterior": 0.11,
+    "engineering": 0.02,
+    "hall": 0.02,
+    "airlock": 0.02
+   },
+   "walls_of": {
+    "engineering": 0.41,
+    "hall": 0.12,
+    "airlock": 0.03,
+    "quarters": 0.03
+   },
+   "station": {
+    "n": 64,
+    "p10": 0.42,
+    "median": 0.58,
+    "p90": 0.85
+   },
+   "height": {
+    "n": 64,
+    "p10": 0.31,
+    "median": 0.42,
+    "p90": 0.91
+   },
+   "lateral": {
+    "n": 64,
+    "p10": 0.0,
+    "median": 0.11,
+    "p90": 0.82
+   },
+   "facing": {
+    "forward": 0.31,
+    "left": 0.2,
+    "right": 0.19,
+    "up": 0.11
+   },
+   "clustered": 0.8,
+   "door": {
+    "n": 60,
+    "p10": 3.0,
+    "median": 7.0,
+    "p90": 32.1
+   },
+   "against": {
+    "jump drives": 50,
+    "light armour": 34,
+    "heavy armour": 26,
+    "conveyors": 18,
+    "power generation": 10
+   }
+  },
+  "hangar doors": {
+   "blocks": 56,
+   "designs": 4,
+   "zones": {
+    "exterior": 0.93,
+    "hull": 0.07
+   },
+   "walls_of": {
+    "airlock": 0.48,
+    "hall": 0.45,
+    "hangar": 0.05,
+    "engineering": 0.02
+   },
+   "station": {
+    "n": 56,
+    "p10": 0.04,
+    "median": 0.325,
+    "p90": 0.82
+   },
+   "height": {
+    "n": 56,
+    "p10": 0.35,
+    "median": 0.46,
+    "p90": 0.69
+   },
+   "lateral": {
+    "n": 56,
+    "p10": 0.0,
+    "median": 0.105,
+    "p90": 0.38
+   },
+   "facing": {
+    "forward": 0.5,
+    "back": 0.5
+   },
+   "clustered": 1.0,
+   "door": {
+    "n": 56,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.0
+   },
+   "against": {
+    "hangar doors": 56,
+    "light armour": 46,
+    "heavy armour": 12,
+    "armour panels": 9,
+    "jump drives": 8
+   }
+  },
+  "freight": {
+   "blocks": 54,
+   "designs": 10,
+   "zones": {
+    "exterior": 0.39,
+    "hull": 0.28,
+    "airlock": 0.13,
+    "quarters": 0.07,
+    "hall": 0.07
+   },
+   "walls_of": {
+    "hall": 0.09,
+    "cargo hold": 0.04
+   },
+   "station": {
+    "n": 54,
+    "p10": 0.36,
+    "median": 0.42,
+    "p90": 0.784
+   },
+   "height": {
+    "n": 54,
+    "p10": 0.32,
+    "median": 0.5,
+    "p90": 0.621
+   },
+   "lateral": {
+    "n": 54,
+    "p10": 0.053,
+    "median": 0.19,
+    "p90": 0.508
+   },
+   "facing": {
+    "back": 0.31,
+    "left": 0.2,
+    "forward": 0.19,
+    "right": 0.19
+   },
+   "clustered": 0.52,
+   "door": {
+    "n": 50,
+    "p10": 2.0,
+    "median": 5.0,
+    "p90": 10.0
+   },
+   "against": {
+    "heavy armour": 31,
+    "freight": 24,
+    "light armour": 13,
+    "conveyors": 9,
+    "interior lights and inset decor": 9
+   }
+  },
+  "command furniture": {
+   "blocks": 53,
+   "designs": 9,
+   "zones": {
+    "exterior": 0.25,
+    "bridge": 0.23,
+    "airlock": 0.21,
+    "hall": 0.13,
+    "office": 0.13
+   },
+   "walls_of": {},
+   "station": {
+    "n": 53,
+    "p10": 0.15,
+    "median": 0.43,
+    "p90": 0.898
+   },
+   "height": {
+    "n": 53,
+    "p10": 0.25,
+    "median": 0.5,
+    "p90": 0.65
+   },
+   "lateral": {
+    "n": 53,
+    "p10": 0.06,
+    "median": 0.19,
+    "p90": 1.0
+   },
+   "facing": {
+    "back": 0.32,
+    "left": 0.23,
+    "forward": 0.17,
+    "right": 0.13
+   },
+   "clustered": 0.57,
+   "door": {
+    "n": 53,
+    "p10": 2.0,
+    "median": 4.0,
+    "p90": 8.0
+   },
+   "against": {
+    "light armour": 27,
+    "command furniture": 26,
+    "walls and pillars": 17,
+    "interior lights and inset decor": 6,
+    "cockpits and seats": 6
+   }
+  },
+  "farms": {
+   "blocks": 49,
+   "designs": 7,
+   "zones": {
+    "exterior": 0.88,
+    "farm": 0.12
+   },
+   "walls_of": {
+    "farm": 0.22,
+    "quarters": 0.02
+   },
+   "station": {
+    "n": 49,
+    "p10": 0.14,
+    "median": 0.5,
+    "p90": 0.86
+   },
+   "height": {
+    "n": 49,
+    "p10": 0.46,
+    "median": 0.56,
+    "p90": 0.85
+   },
+   "lateral": {
+    "n": 49,
+    "p10": 0.092,
+    "median": 0.57,
+    "p90": 0.81
+   },
+   "facing": {
+    "down": 0.35,
+    "up": 0.29,
+    "left": 0.16,
+    "back": 0.12
+   },
+   "clustered": 0.12,
+   "door": {
+    "n": 49,
+    "p10": 2.0,
+    "median": 11.0,
+    "p90": 43.4
+   },
+   "against": {
+    "conveyors": 35,
+    "light armour": 20,
+    "heavy armour": 18,
+    "tools": 7,
+    "interior lights and inset decor": 6
+   }
+  },
+  "comms control": {
+   "blocks": 47,
+   "designs": 17,
+   "zones": {
+    "exterior": 0.53,
+    "hull": 0.26,
+    "airlock": 0.11,
+    "hall": 0.09,
+    "bridge": 0.02
+   },
+   "walls_of": {
+    "bridge": 0.04,
+    "hall": 0.02,
+    "engineering": 0.02,
+    "cargo hold": 0.02
+   },
+   "station": {
+    "n": 47,
+    "p10": 0.32,
+    "median": 0.52,
+    "p90": 0.75
+   },
+   "height": {
+    "n": 47,
+    "p10": 0.192,
+    "median": 0.6,
+    "p90": 0.836
+   },
+   "lateral": {
+    "n": 47,
+    "p10": 0.0,
+    "median": 0.14,
+    "p90": 0.64
+   },
+   "facing": {
+    "up": 0.26,
+    "right": 0.21,
+    "back": 0.17,
+    "down": 0.15
+   },
+   "clustered": 0.21,
+   "door": {
+    "n": 32,
+    "p10": 1.1,
+    "median": 4.0,
+    "p90": 17.8
+   },
+   "against": {
+    "light armour": 23,
+    "trusses, pipes and beams": 15,
+    "heavy armour": 13,
+    "conveyors": 7,
+    "walls and pillars": 7
+   }
+  },
+  "interior turrets": {
+   "blocks": 46,
+   "designs": 7,
+   "zones": {
+    "exterior": 0.54,
+    "airlock": 0.22,
+    "hall": 0.11,
+    "armory": 0.09,
+    "engineering": 0.02
+   },
+   "walls_of": {
+    "engineering": 0.04,
+    "hall": 0.02
+   },
+   "station": {
+    "n": 46,
+    "p10": 0.14,
+    "median": 0.495,
+    "p90": 0.62
+   },
+   "height": {
+    "n": 46,
+    "p10": 0.27,
+    "median": 0.58,
+    "p90": 0.75
+   },
+   "lateral": {
+    "n": 46,
+    "p10": 0.0,
+    "median": 0.24,
+    "p90": 0.7
+   },
+   "facing": {
+    "forward": 0.33,
+    "right": 0.22,
+    "back": 0.22,
+    "left": 0.17
+   },
+   "clustered": 0.0,
+   "door": {
+    "n": 44,
+    "p10": 1.0,
+    "median": 4.0,
+    "p90": 8.0
+   },
+   "against": {
+    "heavy armour": 28,
+    "light armour": 12,
+    "trusses, pipes and beams": 8,
+    "thrusters": 7,
+    "interior lights and inset decor": 7
+   }
+  },
+  "AI automation": {
+   "blocks": 46,
+   "designs": 11,
+   "zones": {
+    "hull": 0.43,
+    "exterior": 0.3,
+    "hall": 0.11,
+    "airlock": 0.09,
+    "engineering": 0.04
+   },
+   "walls_of": {
+    "hangar": 0.13,
+    "engineering": 0.09,
+    "bridge": 0.02
+   },
+   "station": {
+    "n": 46,
+    "p10": 0.12,
+    "median": 0.52,
+    "p90": 0.67
+   },
+   "height": {
+    "n": 46,
+    "p10": 0.445,
+    "median": 0.54,
+    "p90": 0.8
+   },
+   "lateral": {
+    "n": 46,
+    "p10": 0.0,
+    "median": 0.45,
+    "p90": 0.62
+   },
+   "facing": {
+    "forward": 0.46,
+    "back": 0.24,
+    "right": 0.2,
+    "left": 0.11
+   },
+   "clustered": 0.72,
+   "door": {
+    "n": 33,
+    "p10": 2.0,
+    "median": 13.0,
+    "p90": 47.8
+   },
+   "against": {
+    "AI automation": 25,
+    "heavy armour": 16,
+    "conveyors": 14,
+    "railings and trim": 11,
+    "light armour": 9
+   }
+  },
+  "solar": {
+   "blocks": 45,
+   "designs": 9,
+   "zones": {
+    "exterior": 1.0
+   },
+   "walls_of": {
+    "engineering": 0.04,
+    "bathroom": 0.02,
+    "quarters": 0.02
+   },
+   "station": {
+    "n": 45,
+    "p10": 0.19,
+    "median": 0.53,
+    "p90": 0.86
+   },
+   "height": {
+    "n": 45,
+    "p10": 0.55,
+    "median": 0.62,
+    "p90": 0.85
+   },
+   "lateral": {
+    "n": 45,
+    "p10": 0.4,
+    "median": 0.78,
+    "p90": 0.91
+   },
+   "facing": {
+    "down": 0.49,
+    "up": 0.24,
+    "right": 0.09,
+    "left": 0.09
+   },
+   "clustered": 0.13,
+   "door": {
+    "n": 38,
+    "p10": 5.0,
+    "median": 14.0,
+    "p90": 21.0
+   },
+   "against": {
+    "light armour": 42,
+    "thrusters": 24,
+    "cargo": 11,
+    "conveyors": 10,
+    "corridors and passages": 4
+   }
+  },
+  "couches": {
+   "blocks": 45,
+   "designs": 7,
+   "zones": {
+    "quarters": 0.38,
+    "hall": 0.27,
+    "hull": 0.22,
+    "airlock": 0.07,
+    "office": 0.04
+   },
+   "walls_of": {
+    "hall": 0.16,
+    "airlock": 0.07
+   },
+   "station": {
+    "n": 45,
+    "p10": 0.264,
+    "median": 0.44,
+    "p90": 0.772
+   },
+   "height": {
+    "n": 45,
+    "p10": 0.34,
+    "median": 0.6,
+    "p90": 0.62
+   },
+   "lateral": {
+    "n": 45,
+    "p10": 0.1,
+    "median": 0.2,
+    "p90": 0.5
+   },
+   "facing": {
+    "left": 0.29,
+    "right": 0.24,
+    "back": 0.24,
+    "forward": 0.22
+   },
+   "clustered": 0.47,
+   "door": {
+    "n": 45,
+    "p10": 1.0,
+    "median": 4.0,
+    "p90": 7.0
+   },
+   "against": {
+    "light armour": 25,
+    "interior lights and inset decor": 16,
+    "couches": 13,
+    "heavy armour": 13,
+    "planters": 8
+   }
+  },
+  "medical": {
+   "blocks": 34,
+   "designs": 19,
+   "zones": {
+    "medbay": 0.24,
+    "hull": 0.24,
+    "quarters": 0.12,
+    "hall": 0.12,
+    "exterior": 0.12
+   },
+   "walls_of": {
+    "hall": 0.06,
+    "airlock": 0.06,
+    "medbay": 0.03
+   },
+   "station": {
+    "n": 34,
+    "p10": 0.149,
+    "median": 0.375,
+    "p90": 0.767
+   },
+   "height": {
+    "n": 34,
+    "p10": 0.293,
+    "median": 0.56,
+    "p90": 0.775
+   },
+   "lateral": {
+    "n": 34,
+    "p10": 0.0,
+    "median": 0.17,
+    "p90": 0.374
+   },
+   "facing": {
+    "back": 0.5,
+    "left": 0.18,
+    "right": 0.15,
+    "forward": 0.12
+   },
+   "clustered": 0.0,
+   "door": {
+    "n": 32,
+    "p10": 2.0,
+    "median": 5.0,
+    "p90": 8.0
+   },
+   "against": {
+    "conveyors": 18,
+    "light armour": 17,
+    "heavy armour": 10,
+    "interior lights and inset decor": 9,
+    "cargo": 5
+   }
+  },
+  "air ducts": {
+   "blocks": 31,
+   "designs": 2,
+   "zones": {
+    "hull": 0.94,
+    "airlock": 0.03,
+    "engineering": 0.03
+   },
+   "walls_of": {
+    "engineering": 0.19,
+    "quarters": 0.16,
+    "hall": 0.16,
+    "airlock": 0.16
+   },
+   "station": {
+    "n": 31,
+    "p10": 0.22,
+    "median": 0.67,
+    "p90": 0.76
+   },
+   "height": {
+    "n": 31,
+    "p10": 0.18,
+    "median": 0.45,
+    "p90": 0.62
+   },
+   "lateral": {
+    "n": 31,
+    "p10": 0.0,
+    "median": 0.1,
+    "p90": 0.6
+   },
+   "facing": {
+    "back": 0.42,
+    "forward": 0.32,
+    "right": 0.16,
+    "left": 0.06
+   },
+   "clustered": 0.58,
+   "door": {
+    "n": 31,
+    "p10": 1.0,
+    "median": 4.0,
+    "p90": 10.0
+   },
+   "against": {
+    "light armour": 20,
+    "thrusters": 14,
+    "walls and pillars": 10,
+    "air ducts": 10,
+    "trusses, pipes and beams": 9
+   }
+  },
+  "launchers": {
+   "blocks": 29,
+   "designs": 9,
+   "zones": {
+    "exterior": 0.93,
+    "engineering": 0.07
+   },
+   "walls_of": {
+    "airlock": 0.07,
+    "engineering": 0.03,
+    "hall": 0.03,
+    "passage": 0.03
+   },
+   "station": {
+    "n": 29,
+    "p10": 0.06,
+    "median": 0.09,
+    "p90": 0.382
+   },
+   "height": {
+    "n": 29,
+    "p10": 0.09,
+    "median": 0.47,
+    "p90": 0.8
+   },
+   "lateral": {
+    "n": 29,
+    "p10": 0.06,
+    "median": 0.2,
+    "p90": 0.36
+   },
+   "facing": {
+    "forward": 0.86,
+    "right": 0.14
+   },
+   "clustered": 0.21,
+   "door": {
+    "n": 19,
+    "p10": 1.8,
+    "median": 3.0,
+    "p90": 6.8
+   },
+   "against": {
+    "light armour": 25,
+    "conveyors": 20,
+    "thrusters": 13,
+    "launchers": 6,
+    "railings and trim": 3
+   }
+  },
+  "projectors": {
+   "blocks": 28,
+   "designs": 14,
+   "zones": {
+    "hull": 0.61,
+    "hall": 0.18,
+    "exterior": 0.14,
+    "office": 0.04,
+    "bridge": 0.04
+   },
+   "walls_of": {
+    "cargo hold": 0.11,
+    "engineering": 0.07,
+    "passage": 0.07,
+    "hall": 0.04
+   },
+   "station": {
+    "n": 28,
+    "p10": 0.24,
+    "median": 0.44,
+    "p90": 0.648
+   },
+   "height": {
+    "n": 28,
+    "p10": 0.278,
+    "median": 0.52,
+    "p90": 0.71
+   },
+   "lateral": {
+    "n": 28,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.345
+   },
+   "facing": {
+    "forward": 0.61,
+    "back": 0.25,
+    "right": 0.11,
+    "left": 0.04
+   },
+   "clustered": 0.21,
+   "door": {
+    "n": 14,
+    "p10": 1.0,
+    "median": 3.5,
+    "p90": 6.0
+   },
+   "against": {
+    "light armour": 10,
+    "conveyors": 9,
+    "power storage": 5,
+    "projectors": 5,
+    "interior lights and inset decor": 4
+   }
+  },
+  "bathrooms": {
+   "blocks": 26,
+   "designs": 10,
+   "zones": {
+    "bathroom": 0.35,
+    "quarters": 0.31,
+    "airlock": 0.15,
+    "office": 0.12,
+    "hall": 0.04
+   },
+   "walls_of": {},
+   "station": {
+    "n": 26,
+    "p10": 0.265,
+    "median": 0.535,
+    "p90": 0.68
+   },
+   "height": {
+    "n": 26,
+    "p10": 0.39,
+    "median": 0.57,
+    "p90": 0.71
+   },
+   "lateral": {
+    "n": 26,
+    "p10": 0.11,
+    "median": 0.19,
+    "p90": 0.44
+   },
+   "facing": {
+    "forward": 0.31,
+    "back": 0.31,
+    "left": 0.23,
+    "right": 0.15
+   },
+   "clustered": 0.08,
+   "door": {
+    "n": 25,
+    "p10": 1.0,
+    "median": 3.0,
+    "p90": 4.0
+   },
+   "against": {
+    "light armour": 15,
+    "furniture": 12,
+    "beds and cryo": 8,
+    "heavy armour": 8,
+    "corridors and passages": 5
+   }
+  },
+  "planters": {
+   "blocks": 24,
+   "designs": 4,
+   "zones": {
+    "hall": 0.58,
+    "airlock": 0.25,
+    "quarters": 0.17
+   },
+   "walls_of": {},
+   "station": {
+    "n": 24,
+    "p10": 0.4,
+    "median": 0.485,
+    "p90": 0.855
+   },
+   "height": {
+    "n": 24,
+    "p10": 0.345,
+    "median": 0.61,
+    "p90": 0.63
+   },
+   "lateral": {
+    "n": 24,
+    "p10": 0.05,
+    "median": 0.1,
+    "p90": 0.4
+   },
+   "facing": {
+    "right": 0.38,
+    "left": 0.25,
+    "forward": 0.21,
+    "back": 0.17
+   },
+   "clustered": 0.29,
+   "door": {
+    "n": 24,
+    "p10": 2.0,
+    "median": 2.5,
+    "p90": 5.0
+   },
+   "against": {
+    "heavy armour": 11,
+    "light armour": 9,
+    "windows": 8,
+    "couches": 6,
+    "armour panels": 6
+   }
+  },
+  "remote control": {
+   "blocks": 22,
+   "designs": 19,
+   "zones": {
+    "exterior": 0.41,
+    "hull": 0.36,
+    "hall": 0.14,
+    "engineering": 0.09
+   },
+   "walls_of": {
+    "engineering": 0.18,
+    "bridge": 0.05,
+    "cargo hold": 0.05
+   },
+   "station": {
+    "n": 22,
+    "p10": 0.292,
+    "median": 0.4,
+    "p90": 0.79
+   },
+   "height": {
+    "n": 22,
+    "p10": 0.143,
+    "median": 0.585,
+    "p90": 0.811
+   },
+   "lateral": {
+    "n": 22,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.105
+   },
+   "facing": {
+    "forward": 0.82,
+    "back": 0.18
+   },
+   "clustered": 0.0,
+   "door": {
+    "n": 13,
+    "p10": 2.4,
+    "median": 6.0,
+    "p90": 17.8
+   },
+   "against": {
+    "light armour": 11,
+    "conveyors": 7,
+    "sensors": 4,
+    "automation": 3,
+    "cargo": 3
+   }
+  },
+  "exhausts": {
+   "blocks": 20,
+   "designs": 4,
+   "zones": {
+    "exterior": 0.9,
+    "hull": 0.1
+   },
+   "walls_of": {
+    "engineering": 0.1
+   },
+   "station": {
+    "n": 20,
+    "p10": 0.239,
+    "median": 0.52,
+    "p90": 0.809
+   },
+   "height": {
+    "n": 20,
+    "p10": 0.162,
+    "median": 0.535,
+    "p90": 1.0
+   },
+   "lateral": {
+    "n": 20,
+    "p10": 0.0,
+    "median": 0.555,
+    "p90": 0.8
+   },
+   "facing": {
+    "left": 0.45,
+    "right": 0.3,
+    "forward": 0.15,
+    "down": 0.1
+   },
+   "clustered": 0.15,
+   "door": null,
+   "against": {
+    "conveyors": 15,
+    "light armour": 15,
+    "thrusters": 10,
+    "trusses, pipes and beams": 4,
+    "railings and trim": 3
+   }
+  },
+  "lab screens and billboards": {
+   "blocks": 14,
+   "designs": 6,
+   "zones": {
+    "airlock": 0.43,
+    "hall": 0.21,
+    "lab": 0.21,
+    "bridge": 0.14
+   },
+   "walls_of": {},
+   "station": {
+    "n": 14,
+    "p10": 0.23,
+    "median": 0.45,
+    "p90": 0.76
+   },
+   "height": {
+    "n": 14,
+    "p10": 0.38,
+    "median": 0.58,
+    "p90": 0.607
+   },
+   "lateral": {
+    "n": 14,
+    "p10": 0.143,
+    "median": 0.22,
+    "p90": 0.494
+   },
+   "facing": {
+    "back": 0.5,
+    "left": 0.21,
+    "forward": 0.14,
+    "right": 0.14
+   },
+   "clustered": 0.14,
+   "door": {
+    "n": 14,
+    "p10": 1.3,
+    "median": 3.5,
+    "p90": 6.0
+   },
+   "against": {
+    "light armour": 9,
+    "railings and trim": 3,
+    "windows": 3,
+    "medical": 2,
+    "freight": 2
+   }
+  },
+  "decoys": {
+   "blocks": 13,
+   "designs": 4,
+   "zones": {
+    "exterior": 0.85,
+    "hull": 0.15
+   },
+   "walls_of": {
+    "passage": 0.15,
+    "bridge": 0.08
+   },
+   "station": {
+    "n": 13,
+    "p10": 0.19,
+    "median": 0.54,
+    "p90": 0.898
+   },
+   "height": {
+    "n": 13,
+    "p10": 0.14,
+    "median": 0.69,
+    "p90": 0.9
+   },
+   "lateral": {
+    "n": 13,
+    "p10": 0.06,
+    "median": 0.5,
+    "p90": 0.75
+   },
+   "facing": {
+    "forward": 0.38,
+    "back": 0.31,
+    "left": 0.15,
+    "down": 0.15
+   },
+   "clustered": 0.31,
+   "door": {
+    "n": 12,
+    "p10": 2.1,
+    "median": 5.5,
+    "p90": 19.3
+   },
+   "against": {
+    "walls and pillars": 8,
+    "interior lights and inset decor": 6,
+    "decoys": 4,
+    "light armour": 3,
+    "comms": 3
+   }
+  },
+  "sound": {
+   "blocks": 13,
+   "designs": 4,
+   "zones": {
+    "hall": 0.31,
+    "exterior": 0.23,
+    "airlock": 0.15,
+    "office": 0.15,
+    "quarters": 0.15
+   },
+   "walls_of": {
+    "passage": 0.08
+   },
+   "station": {
+    "n": 13,
+    "p10": 0.37,
+    "median": 0.48,
+    "p90": 0.83
+   },
+   "height": {
+    "n": 13,
+    "p10": 0.102,
+    "median": 0.66,
+    "p90": 0.73
+   },
+   "lateral": {
+    "n": 13,
+    "p10": 0.0,
+    "median": 0.05,
+    "p90": 0.342
+   },
+   "facing": {
+    "down": 0.85,
+    "up": 0.15
+   },
+   "clustered": 0.0,
+   "door": {
+    "n": 11,
+    "p10": 3.0,
+    "median": 4.0,
+    "p90": 5.0
+   },
+   "against": {
+    "interior lights and inset decor": 8,
+    "heavy armour": 7,
+    "light armour": 4,
+    "windows": 3,
+    "projectors": 2
+   }
+  },
+  "survival kits": {
+   "blocks": 12,
+   "designs": 10,
+   "zones": {
+    "exterior": 0.42,
+    "engineering": 0.17,
+    "quarters": 0.08,
+    "bridge": 0.08,
+    "medbay": 0.08
+   },
+   "walls_of": {
+    "engineering": 0.08,
+    "airlock": 0.08
+   },
+   "station": {
+    "n": 12,
+    "p10": 0.251,
+    "median": 0.47,
+    "p90": 0.624
+   },
+   "height": {
+    "n": 12,
+    "p10": 0.308,
+    "median": 0.475,
+    "p90": 0.59
+   },
+   "lateral": {
+    "n": 12,
+    "p10": 0.0,
+    "median": 0.165,
+    "p90": 0.375
+   },
+   "facing": {
+    "forward": 0.33,
+    "down": 0.25,
+    "left": 0.17,
+    "right": 0.17
+   },
+   "clustered": 0.0,
+   "door": {
+    "n": 8,
+    "p10": 1.7,
+    "median": 2.5,
+    "p90": 4.6
+   },
+   "against": {
+    "light armour": 7,
+    "conveyors": 5,
+    "walls and pillars": 3,
+    "corridors and passages": 2,
+    "trusses, pipes and beams": 2
+   }
+  },
+  "entertainment": {
+   "blocks": 12,
+   "designs": 5,
+   "zones": {
+    "hull": 0.58,
+    "hall": 0.17,
+    "exterior": 0.17,
+    "office": 0.08
+   },
+   "walls_of": {
+    "hall": 0.25,
+    "airlock": 0.17,
+    "office": 0.08,
+    "cargo hold": 0.08
+   },
+   "station": {
+    "n": 12,
+    "p10": 0.312,
+    "median": 0.475,
+    "p90": 0.798
+   },
+   "height": {
+    "n": 12,
+    "p10": 0.4,
+    "median": 0.56,
+    "p90": 0.791
+   },
+   "lateral": {
+    "n": 12,
+    "p10": 0.107,
+    "median": 0.215,
+    "p90": 0.429
+   },
+   "facing": {
+    "forward": 0.42,
+    "left": 0.17,
+    "right": 0.17,
+    "back": 0.08
+   },
+   "clustered": 0.0,
+   "door": {
+    "n": 10,
+    "p10": 1.0,
+    "median": 1.5,
+    "p90": 3.0
+   },
+   "against": {
+    "doors": 4,
+    "thrusters": 4,
+    "heavy armour": 3,
+    "interior lights and inset decor": 2,
+    "air": 2
+   }
+  },
+  "laboratory decor": {
+   "blocks": 9,
+   "designs": 2,
+   "zones": {
+    "hall": 0.67,
+    "office": 0.11,
+    "engineering": 0.11,
+    "cargo hold": 0.11
+   },
+   "walls_of": {},
+   "station": {
+    "n": 9,
+    "p10": 0.378,
+    "median": 0.4,
+    "p90": 0.494
+   },
+   "height": {
+    "n": 9,
+    "p10": 0.48,
+    "median": 0.51,
+    "p90": 0.71
+   },
+   "lateral": {
+    "n": 9,
+    "p10": 0.0,
+    "median": 0.05,
+    "p90": 0.15
+   },
+   "facing": {
+    "forward": 0.44,
+    "back": 0.44,
+    "left": 0.11
+   },
+   "clustered": 0.0,
+   "door": {
+    "n": 9,
+    "p10": 1.0,
+    "median": 3.0,
+    "p90": 3.4
+   },
+   "against": {
+    "desks": 6,
+    "railings and trim": 3,
+    "cargo": 3,
+    "interior lights and inset decor": 2,
+    "floors and structural": 2
+   }
+  },
+  "parachutes": {
+   "blocks": 6,
+   "designs": 3,
+   "zones": {
+    "hull": 1.0
+   },
+   "walls_of": {
+    "hangar": 0.17
+   },
+   "station": {
+    "n": 6,
+    "p10": 0.335,
+    "median": 0.505,
+    "p90": 0.69
+   },
+   "height": {
+    "n": 6,
+    "p10": 0.56,
+    "median": 0.66,
+    "p90": 0.8
+   },
+   "lateral": {
+    "n": 6,
+    "p10": 0.0,
+    "median": 0.29,
+    "p90": 0.33
+   },
+   "facing": {
+    "forward": 0.67,
+    "back": 0.33
+   },
+   "clustered": 0.0,
+   "door": {
+    "n": 2,
+    "p10": 5.1,
+    "median": 5.5,
+    "p90": 5.9
+   },
+   "against": {
+    "light armour": 5,
+    "conveyors": 4,
+    "survival kits": 2,
+    "solar": 2,
+    "trusses, pipes and beams": 2
+   }
+  },
+  "kitchen": {
+   "blocks": 6,
+   "designs": 4,
+   "zones": {
+    "hall": 0.5,
+    "office": 0.5
+   },
+   "walls_of": {},
+   "station": {
+    "n": 6,
+    "p10": 0.3,
+    "median": 0.525,
+    "p90": 0.74
+   },
+   "height": {
+    "n": 6,
+    "p10": 0.435,
+    "median": 0.62,
+    "p90": 0.71
+   },
+   "lateral": {
+    "n": 6,
+    "p10": 0.11,
+    "median": 0.13,
+    "p90": 0.275
+   },
+   "facing": {
+    "back": 0.5,
+    "left": 0.17,
+    "forward": 0.17,
+    "right": 0.17
+   },
+   "clustered": 0.0,
+   "door": {
+    "n": 6,
+    "p10": 3.0,
+    "median": 3.5,
+    "p90": 4.5
+   },
+   "against": {
+    "light armour": 4,
+    "walls and pillars": 3,
+    "desks": 3,
+    "heavy armour": 2,
+    "command furniture": 1
+   }
+  },
+  "fixed guns": {
+   "blocks": 5,
+   "designs": 3,
+   "zones": {
+    "exterior": 1.0
+   },
+   "walls_of": {},
+   "station": {
+    "n": 5,
+    "p10": 0.084,
+    "median": 0.19,
+    "p90": 0.6
+   },
+   "height": {
+    "n": 5,
+    "p10": 0.216,
+    "median": 0.33,
+    "p90": 0.372
+   },
+   "lateral": {
+    "n": 5,
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.83
+   },
+   "facing": {
+    "forward": 1.0
+   },
+   "clustered": 0.0,
+   "door": {
+    "n": 1,
+    "p10": 9.0,
+    "median": 9.0,
+    "p90": 9.0
+   },
+   "against": {
+    "light armour": 5,
+    "conveyors": 4,
+    "cockpits and seats": 1,
+    "armour panels": 1,
+    "heavy armour": 1
+   }
+  }
+ },
+ "networks": {
+  "airlock_automation": {
+   "manual": 34,
+   "timer": 17,
+   "buttons": 3,
+   "buttons+timer": 3,
+   "buttons+seat toolbar": 1,
+   "sensor+timer": 1,
+   "buttons+seat toolbar+timer": 1,
+   "buttons+event controller+seat toolbar+timer": 1,
+   "event controller+timer": 1
+  },
+  "designs_with_sorters": 18,
+  "section_patterns": {
+   "connector": 14,
+   "tools": 4,
+   "gas": 4,
+   "cargo + connector + crew + gas + reactor + tools": 3,
+   "cargo + connector + crew + tools": 3,
+   "assembler + cargo + connector + crew + food + gas + hydrogen engine + reactor + refinery + thrust + weapons": 2,
+   "cargo + connector + crew + gas + tools": 2,
+   "cargo + connector + crew + gas + reactor + tools + weapons": 2,
+   "assembler + cargo + connector + crew + gas": 1,
+   "cargo + connector + crew + reactor + tools": 1,
+   "cargo + connector + crew + gas + hydrogen engine": 1,
+   "cargo + connector + crew + gas + tools + weapons": 1,
+   "assembler + cargo + connector + crew + gas + refinery": 1,
+   "assembler + cargo + connector + crew + food + gas + hydrogen engine + reactor + refinery + thrust + tools + weapons": 1,
+   "cargo + connector + crew + gas + thrust + tools": 1,
+   "cargo + connector + crew + gas + hydrogen engine + thrust": 1,
+   "assembler + cargo + food + gas": 1,
+   "assembler + cargo + connector + crew + gas + hydrogen engine + weapons": 1,
+   "assembler + cargo + connector + crew + food + gas + hydrogen engine + reactor + refinery + weapons": 1,
+   "assembler + cargo + connector + crew + gas + hydrogen engine": 1
+  },
+  "entrances": {
+   "n": 49,
+   "p10": 0.0,
+   "median": 0.0,
+   "p90": 17.2
+  }
+ },
+ "palette": {
+  "primary": {
+   "dark grey": 12,
+   "black": 8,
+   "grey": 7,
+   "light grey": 4,
+   "orange": 4,
+   "white": 4,
+   "red": 2,
+   "dark blue": 2,
+   "yellow": 2,
+   "dark green": 1,
+   "blue": 1,
+   "gold": 1,
+   "dark cyan": 1
+  },
+  "purpose_uses": {
+   "cargo": {
+    "primary": 21,
+    "secondary": 10,
+    "own": 3,
+    "accent": 2
+   },
+   "conveyor: armoured": {
+    "primary": 19,
+    "secondary": 6,
+    "accent": 2
+   },
+   "conveyor: base": {
+    "primary": 30,
+    "secondary": 8,
+    "own": 2,
+    "accent": 2
+   },
+   "conveyor: pipe": {
+    "primary": 2,
+    "own": 2,
+    "secondary": 1,
+    "accent": 1
+   },
+   "conveyor: sorter": {
+    "primary": 8,
+    "accent": 2,
+    "secondary": 2,
+    "own": 2
+   },
+   "conveyor: tube": {
+    "primary": 21,
+    "secondary": 6,
+    "own": 2
+   },
+   "gas generation": {
+    "primary": 9,
+    "own": 3,
+    "secondary": 2
+   },
+   "glass": {
+    "primary": 15,
+    "secondary": 5,
+    "accent": 5,
+    "own": 3
+   },
+   "hydrogen storage": {
+    "primary": 10,
+    "secondary": 7,
+    "own": 4,
+    "accent": 2
+   },
+   "light": {
+    "primary": 29,
+    "secondary": 9,
+    "accent": 3,
+    "own": 2
+   },
+   "oxygen storage": {
+    "primary": 7,
+    "own": 4,
+    "secondary": 4,
+    "accent": 1
+   },
+   "power: battery": {
+    "primary": 20,
+    "secondary": 12,
+    "accent": 4,
+    "own": 3
+   },
+   "power: hydrogen engine": {
+    "primary": 4,
+    "own": 3,
+    "accent": 2,
+    "secondary": 1
+   },
+   "power: reactor": {
+    "primary": 9,
+    "own": 3,
+    "accent": 2,
+    "secondary": 2
+   },
+   "power: solar": {
+    "primary": 6,
+    "own": 2,
+    "secondary": 1
+   },
+   "thrust: atmospheric": {
+    "primary": 3,
+    "secondary": 3,
+    "own": 2,
+    "accent": 2
+   },
+   "thrust: hydrogen": {
+    "primary": 9,
+    "secondary": 5,
+    "accent": 2,
+    "own": 1
+   },
+   "thrust: ion": {
+    "primary": 11,
+    "secondary": 8,
+    "accent": 2,
+    "own": 1
+   },
+   "tool": {
+    "primary": 12,
+    "secondary": 8,
+    "own": 4,
+    "accent": 1
+   },
+   "weapon": {
+    "primary": 8,
+    "secondary": 5,
+    "own": 3,
+    "accent": 2
+   }
+  }
+ },
+ "stock": {
+  "designs": 49,
+  "categories": {
+   "ore": {
+    "share": 0.29,
+    "holders": {
+     "gas generator": 60,
+     "cargo": 17,
+     "connector": 3,
+     "survival kit": 3,
+     "seat": 2
+    }
+   },
+   "ingots": {
+    "share": 0.27,
+    "holders": {
+     "reactor": 37,
+     "cargo": 23,
+     "refinery": 18,
+     "assembler": 15,
+     "survival kit": 5
+    }
+   },
+   "ammunition": {
+    "share": 0.24,
+    "holders": {
+     "turret": 23,
+     "cargo": 12,
+     "seat": 4,
+     "launchers": 4,
+     "locker": 4
+    }
+   },
+   "components": {
+    "share": 0.18,
+    "holders": {
+     "cargo": 57,
+     "connector": 8,
+     "seat": 6,
+     "parachutes": 4,
+     "survival kit": 3
+    }
+   },
+   "gas bottles": {
+    "share": 0.16,
+    "holders": {
+     "cargo": 195,
+     "gas generator": 82,
+     "tank": 14,
+     "locker": 3,
+     "freight": 2
+    }
+   },
+   "hand tools and weapons": {
+    "share": 0.12,
+    "holders": {
+     "cargo": 72,
+     "locker": 13,
+     "seat": 3,
+     "connector": 2,
+     "control and access panels": 1
+    }
+   },
+   "other": {
+    "share": 0.12,
+    "holders": {
+     "cargo": 8,
+     "seat": 7,
+     "farms": 3
+    }
+   },
+   "food and consumables": {
+    "share": 0.1,
+    "holders": {
+     "cargo": 30,
+     "locker": 7,
+     "interior lights and inset decor": 3,
+     "seat": 1
+    }
+   }
+  }
+ },
+ "modules": {
+  "kinds": {
+   "wheel": 108,
+   "structure": 49,
+   "landing leg": 26,
+   "turret": 21,
+   "docked or loose": 19,
+   "docking arm": 14,
+   "drill rig": 13,
+   "solar array": 8,
+   "weapon mount": 8,
+   "welder rig": 5,
+   "light mount": 2,
+   "antenna mount": 2,
+   "seat or pod": 2,
+   "grinder rig": 1
+  },
+  "joints": {
+   "suspension": 106,
+   "piston": 57,
+   "hinge": 56,
+   "rotor": 40
+  },
+  "mixed": 24,
+  "mixed_by_piston": 0
+ }
+}

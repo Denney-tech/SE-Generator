@@ -4,7 +4,8 @@ Everything here is data, extensible without code: a new role, sub-class or knob 
 
   classes.json  {class id: {label, grids: [Large, Small], static, sub_classes: {id: {label, blocks: [lo, hi],
                  crew: [lo, hi], emphasis: {role: weight}}}, rules: {...}}}
-  roles.json    {role id: {label, carries, zones: [...], modules: [...], tells: {block family or key: weight},
+  roles.json    {"_baseline": {tell: [a, b per 1000 blocks]} (basic kit, not role evidence),
+                 role id: {label, carries, zones: [...], modules: [...], tells: {block family or key: weight},
                  adjust: {knob: value}, sub_classes: [...]}}
   knobs.json    {stage id: {label, knobs: [{id, label, type, default, range | choices, help}]}}
 """

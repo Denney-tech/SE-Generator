@@ -7,6 +7,7 @@ API
   GET  /api/scene?src=...            a source's blocks as instances: {name, grids, keys: {key: {m: [...], c: [...]}}}
   GET  /api/meshes?keys=a,b          packed meshes for those keys: float32 vertices, header JSON in X-Mesh-Index
   GET  /api/schema                   the knob schema (classes, roles, profile knobs) for the knob panel
+  GET  /api/analysis?src=...         the phase 1 analysis: {text, report, overlay (rooms, frame)}
 """
 import json
 import os
@@ -94,6 +95,21 @@ def meshes():
         at += n
     body = np.concatenate(parts).astype(np.float32).tobytes() if parts else b""
     return Response(body, mimetype="application/octet-stream", headers={"X-Mesh-Index": json.dumps(head)})
+
+
+@app.route("/api/analysis")
+def api_analysis():
+    from . import analyze, report
+    src = request.args.get("src", "")
+    try:
+        r = analyze.analyse(src, keep_overlay=True)
+    except (OSError, StopIteration, ValueError) as e:
+        return jsonify({"error": "could not analyse %s: %s" % (src, e)}), 400
+    ov = r.pop("overlay", None)
+    if r.get("layout"):
+        r["layout"].pop("blocks", None)          # per-block rows: the CLI's JSON has them
+    body = json.dumps({"text": report.text(r), "overlay": ov, "report": r}, default=report._default)
+    return Response(body, mimetype="application/json")
 
 
 @app.route("/api/schema")

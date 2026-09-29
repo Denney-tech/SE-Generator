@@ -254,8 +254,95 @@ function clearDesign() {
   fadedMeshes.length = 0;
 }
 
+// ---- analysis overlay (phase 1): rooms by label, drawn through the hull, and the design's frame
+const ROOM_COLOURS = { hall: 0x6fa6e6, bridge: 0xd2a23a, quarters: 0x9c7ae0, airlock: 0xe06a5a, bathroom: 0x5ac8c8,
+  medbay: 0xe07aa8, galley: 0xe0a05a, engineering: 0x8fbf5a, production: 0x5a9c6f, "cargo hold": 0xb08a5a,
+  hangar: 0x7a8ca0, farm: 0x6fcf6f, lab: 0x5aa0e0, office: 0xc0b070, armory: 0xa05a5a, passage: 0x9098a0 };
+let overlay = new THREE.Group();
+scene.add(overlay);
+let roomsGroup = null, frameGroup = null, currentSrc = null;
+
+function clearOverlay() {
+  overlay.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  scene.remove(overlay);
+  overlay = new THREE.Group();
+  scene.add(overlay);
+  roomsGroup = frameGroup = null;
+  document.getElementById("room-legend").innerHTML = "";
+}
+
+function drawOverlay(ov) {
+  clearOverlay();
+  roomsGroup = new THREE.Group();
+  const box = new THREE.BoxGeometry(ov.cell * 0.92, ov.cell * 0.92, ov.cell * 0.92);
+  const byLabel = {};
+  for (const r of ov.rooms) (byLabel[r.label] = byLabel[r.label] || []).push(...r.cells);
+  const legend = document.getElementById("room-legend");
+  for (const [label, cells] of Object.entries(byLabel)) {
+    const colour = ROOM_COLOURS[label] ?? 0xbbbbbb;
+    const mat = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.32, depthTest: false, depthWrite: false });
+    const im = new THREE.InstancedMesh(box, mat, cells.length);
+    const m4 = new THREE.Matrix4();
+    cells.forEach((c, i) => im.setMatrixAt(i, m4.makeTranslation(c[0], c[1], c[2])));
+    im.renderOrder = 3;
+    roomsGroup.add(im);
+    const sp = document.createElement("span");
+    sp.style.setProperty("--c", "#" + colour.toString(16).padStart(6, "0"));
+    sp.textContent = `${label} (${cells.length})`;
+    legend.appendChild(sp);
+  }
+  roomsGroup.visible = document.getElementById("show-rooms").checked;
+  overlay.add(roomsGroup);
+  if (ov.frame) {
+    const f = ov.frame, c = new THREE.Vector3(...f.centre);
+    const r = bounds.getSize(new THREE.Vector3()).length() / 2;
+    frameGroup = new THREE.Group();
+    frameGroup.add(new THREE.ArrowHelper(new THREE.Vector3(...f.forward), c, r * 0.9, 0xff5a36, r * 0.12, r * 0.06));
+    frameGroup.add(new THREE.ArrowHelper(new THREE.Vector3(...f.up), c, r * 0.5, 0x6fcf6f, r * 0.08, r * 0.04));
+    // the mirror plane: a rectangle through the mirror point, spanning the design on the other two axes
+    const n = new THREE.Vector3(...f.mirror_normal), p = new THREE.Vector3(...f.mirror_point);
+    const ax = Math.abs(n.x) > 0.5 ? "x" : Math.abs(n.y) > 0.5 ? "y" : "z";
+    const [u, v] = AXES.filter(b => b !== ax), lo = bounds.min, hi = bounds.max;
+    const pts = [[lo[u], lo[v]], [hi[u], lo[v]], [hi[u], hi[v]], [lo[u], hi[v]]].map(([a, b]) => {
+      const q = { x: 0, y: 0, z: 0 }; q[ax] = p[ax]; q[u] = a; q[v] = b; return new THREE.Vector3(q.x, q.y, q.z);
+    });
+    const g = new THREE.BufferGeometry().setFromPoints(pts);
+    frameGroup.add(new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color: 0x6fa6e6, transparent: true, opacity: 0.8 })));
+    frameGroup.traverse(o => { if (o.material) { o.material.depthTest = false; o.renderOrder = 4; } });
+    frameGroup.visible = document.getElementById("show-frame").checked;
+    overlay.add(frameGroup);
+  }
+}
+
+async function analyse() {
+  if (!currentSrc) return;
+  const btn = document.getElementById("analyse"), st = document.getElementById("analysis-status");
+  const out = document.getElementById("analysis");
+  btn.disabled = true;
+  st.textContent = "Analysing ...";
+  const t = performance.now();
+  try {
+    const res = await fetch("/api/analysis?src=" + encodeURIComponent(currentSrc));
+    const a = await res.json();
+    if (a.error) { st.textContent = a.error; return; }
+    out.textContent = a.text;
+    out.hidden = false;
+    if (a.overlay) drawOverlay(a.overlay);
+    st.textContent = `done in ${((performance.now() - t) / 1000).toFixed(1)} s`;
+  } catch (e) {
+    st.textContent = "failed: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function load(src) {
   status.textContent = "Loading " + src + " ...";
+  currentSrc = src;
+  clearOverlay();
+  document.getElementById("analysis").hidden = true;
+  document.getElementById("analysis-status").textContent = "";
+  document.getElementById("analyse").disabled = false;
   const res = await fetch("/api/scene?src=" + encodeURIComponent(src));
   const s = await res.json();
   if (s.error) { status.textContent = s.error; return; }
@@ -368,6 +455,9 @@ async function knobs() {
 }
 
 document.getElementById("fit").addEventListener("click", frame);
+document.getElementById("analyse").addEventListener("click", analyse);
+document.getElementById("show-rooms").addEventListener("change", e => { if (roomsGroup) roomsGroup.visible = e.target.checked; });
+document.getElementById("show-frame").addEventListener("change", e => { if (frameGroup) frameGroup.visible = e.target.checked; });
 document.getElementById("grid").addEventListener("click", () => {
   if (gridHelper) { scene.remove(gridHelper); gridHelper = null; return; }
   gridHelper = new THREE.GridHelper(400, 160, 0x445060, 0x2a3038);
@@ -384,4 +474,4 @@ renderer.setAnimationLoop(() => {
 sources();
 knobs();
 const pre = new URLSearchParams(location.search).get("src");
-if (pre) load(pre);
+if (pre) load(pre).then(() => { if (new URLSearchParams(location.search).has("analyse")) analyse(); });

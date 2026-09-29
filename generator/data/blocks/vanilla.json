@@ -36,7 +36,9 @@
 "terminal"
 ],
 "variant_group": "AirVentGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirVent/AirVentFan": {
 "airtight": null,
@@ -78,7 +80,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirVentGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirVent/AirVentFanFull": {
 "airtight": null,
@@ -124,7 +128,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirVentGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirVent/AirVentFull": {
 "airtight": null,
@@ -168,7 +174,9 @@
 ],
 "use_inside": [],
 "variant_group": "AirVentGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirVent/SmallAirVent": {
 "airtight": null,
@@ -206,7 +214,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirVentGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirVent/SmallAirVentFan": {
 "airtight": null,
@@ -248,7 +258,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirVentGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirVent/SmallAirVentFanFull": {
 "airtight": null,
@@ -294,7 +306,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirVentGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirVent/SmallAirVentFull": {
 "airtight": null,
@@ -336,7 +350,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirVentGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirtightHangarDoor/": {
 "airtight": null,
@@ -373,7 +389,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirtightHangarDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirtightHangarDoor/AirtightHangarDoorWarfare2A": {
 "airtight": null,
@@ -415,7 +433,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirtightHangarDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirtightHangarDoor/AirtightHangarDoorWarfare2B": {
 "airtight": null,
@@ -458,7 +478,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirtightHangarDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirtightHangarDoor/AirtightHangarDoorWarfare2C": {
 "airtight": null,
@@ -500,7 +522,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirtightHangarDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "AirtightSlideDoor/LargeBlockSlideDoor": {
 "airtight": null,
@@ -546,7 +570,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Assembler/BasicAssembler": {
 "airtight": true,
@@ -6529,7 +6555,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Conveyor/ConveyorTubeDuctT": {
 "airtight": null,
@@ -6570,7 +6598,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Conveyor/ConveyorTubeSmallT": {
 "airtight": false,
@@ -6612,7 +6642,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Conveyor/ConveyorTubeT": {
 "airtight": false,
@@ -6650,7 +6682,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Conveyor/LargeBlockConveyor": {
 "airtight": true,
@@ -6695,7 +6729,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Conveyor/LargeBlockConveyorPipeIntersection": {
 "airtight": false,
@@ -6737,7 +6773,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorPipeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Conveyor/LargeBlockConveyorPipeJunction": {
 "airtight": false,
@@ -6779,7 +6817,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorPipeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Conveyor/LargeBlockConveyorPipeT": {
 "airtight": false,
@@ -6821,7 +6861,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorPipeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Conveyor/LargeBlockStructural_PlatformConveyor": {
 "airtight": true,
@@ -6867,7 +6909,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StructuralBlocksGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Conveyor/SmallBlockConveyor": {
 "airtight": true,
@@ -6912,7 +6956,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Conveyor/SmallBlockConveyorConverter": {
 "airtight": true,
@@ -6952,7 +6998,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Conveyor/SmallShipConveyorHub": {
 "airtight": true,
@@ -6993,7 +7041,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/ConveyorFrameMedium": {
 "airtight": false,
@@ -7031,7 +7081,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/ConveyorTube": {
 "airtight": false,
@@ -7069,7 +7121,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/ConveyorTubeCurved": {
 "airtight": false,
@@ -7107,7 +7161,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/ConveyorTubeCurvedMedium": {
 "airtight": false,
@@ -7145,7 +7201,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/ConveyorTubeDuct": {
 "airtight": null,
@@ -7187,7 +7245,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/ConveyorTubeDuctCurved": {
 "airtight": null,
@@ -7229,7 +7289,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/ConveyorTubeDuctSmall": {
 "airtight": null,
@@ -7271,7 +7333,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/ConveyorTubeDuctSmallCurved": {
 "airtight": null,
@@ -7313,7 +7377,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/ConveyorTubeMedium": {
 "airtight": false,
@@ -7351,7 +7417,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/ConveyorTubeSmall": {
 "airtight": false,
@@ -7389,7 +7457,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/ConveyorTubeSmallCurved": {
 "airtight": false,
@@ -7430,7 +7500,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/LargeBlockConveyorPipeCorner": {
 "airtight": false,
@@ -7472,7 +7544,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorPipeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/LargeBlockConveyorPipeEnd": {
 "airtight": false,
@@ -7514,7 +7588,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorPipeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/LargeBlockConveyorPipeFlange": {
 "airtight": false,
@@ -7556,7 +7632,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorPipeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorConnector/LargeBlockConveyorPipeSeamless": {
 "airtight": false,
@@ -7598,7 +7676,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorPipeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ConveyorSorter/LargeBlockConveyorSorter": {
 "airtight": true,
@@ -8438,7 +8518,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirDuctGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/AirDuct2": {
 "airtight": null,
@@ -8488,7 +8570,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirDuctGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/AirDuctCorner": {
 "airtight": null,
@@ -8539,7 +8623,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirDuctGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/AirDuctGrate": {
 "airtight": false,
@@ -8573,7 +8659,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirDuctGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/AirDuctRamp": {
 "airtight": null,
@@ -8612,7 +8700,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirDuctGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/AirDuctT": {
 "airtight": null,
@@ -8662,7 +8752,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirDuctGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/AirDuctX": {
 "airtight": null,
@@ -8711,7 +8803,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AirDuctGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/AngledInteriorWallA": {
 "airtight": null,
@@ -8764,7 +8858,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/AngledInteriorWallB": {
 "airtight": null,
@@ -8817,7 +8913,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ArmorCenter": {
 "airtight": true,
@@ -8851,7 +8949,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BlastDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ArmorCorner": {
 "airtight": false,
@@ -8885,7 +8985,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BlastDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ArmorInvCorner": {
 "airtight": false,
@@ -8919,7 +9021,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BlastDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ArmorSide": {
 "airtight": false,
@@ -8953,7 +9057,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BlastDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/BarredWindow": {
 "airtight": false,
@@ -8996,7 +9102,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BarredWindows",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/BarredWindowFace": {
 "airtight": false,
@@ -9037,7 +9145,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BarredWindows",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/BarredWindowSide": {
 "airtight": false,
@@ -9078,7 +9188,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BarredWindows",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/BarredWindowSlope": {
 "airtight": false,
@@ -9119,7 +9231,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BarredWindows",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/BridgeWindow1x1Face": {
 "airtight": true,
@@ -9169,7 +9283,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BridgeWindowsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/BridgeWindow1x1FaceInverted": {
 "airtight": true,
@@ -9219,7 +9335,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BridgeWindowsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/BridgeWindow1x1Slope": {
 "airtight": true,
@@ -9260,7 +9378,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BridgeWindowsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Catwalk": {
 "airtight": false,
@@ -9300,7 +9420,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkCorner": {
 "airtight": false,
@@ -9350,7 +9472,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkHalf": {
 "airtight": false,
@@ -9398,7 +9522,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkHalfCenterRailing": {
 "airtight": false,
@@ -9448,7 +9574,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkHalfOuterRailing": {
 "airtight": false,
@@ -9486,7 +9614,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkHalfRailing": {
 "airtight": false,
@@ -9536,7 +9666,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkRailingEnd": {
 "airtight": false,
@@ -9588,7 +9720,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkRailingHalfLeft": {
 "airtight": false,
@@ -9640,7 +9774,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkRailingHalfRight": {
 "airtight": false,
@@ -9692,7 +9828,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkStraight": {
 "airtight": false,
@@ -9742,7 +9880,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkTriangular": {
 "airtight": false,
@@ -9780,7 +9920,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkTriangularRailing": {
 "airtight": false,
@@ -9818,7 +9960,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CatwalkWall": {
 "airtight": false,
@@ -9862,7 +10006,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecoCatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailing2x1Left": {
 "airtight": false,
@@ -9920,7 +10066,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailing2x1LeftTip": {
 "airtight": false,
@@ -9978,7 +10126,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailing2x1Right": {
 "airtight": false,
@@ -10036,7 +10186,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailing2x1RightTip": {
 "airtight": false,
@@ -10094,7 +10246,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailingCenter": {
 "airtight": false,
@@ -10152,7 +10306,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailingCorner": {
 "airtight": false,
@@ -10210,7 +10366,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailingDiagonal": {
 "airtight": false,
@@ -10268,7 +10426,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailingDouble": {
 "airtight": false,
@@ -10326,7 +10486,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailingGate": {
 "airtight": false,
@@ -10384,7 +10546,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailingHalfLeft": {
 "airtight": false,
@@ -10442,7 +10606,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailingHalfRight": {
 "airtight": false,
@@ -10500,7 +10666,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailingRound": {
 "airtight": false,
@@ -10558,7 +10726,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ContinuousRailingStraight": {
 "airtight": false,
@@ -10616,7 +10786,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Corridor": {
 "airtight": null,
@@ -10659,7 +10831,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorCorner": {
 "airtight": null,
@@ -10717,7 +10891,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorDoubleWindow": {
 "airtight": null,
@@ -10763,7 +10939,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorNarrow": {
 "airtight": null,
@@ -10806,7 +10984,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorRound": {
 "airtight": null,
@@ -10864,7 +11044,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorRoundCorner": {
 "airtight": null,
@@ -10922,7 +11104,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorRoundT": {
 "airtight": null,
@@ -10979,7 +11163,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorRoundTransition": {
 "airtight": null,
@@ -11037,7 +11223,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorRoundX": {
 "airtight": null,
@@ -11093,7 +11281,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorT": {
 "airtight": null,
@@ -11150,7 +11340,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorWindow": {
 "airtight": null,
@@ -11196,7 +11388,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorWindowRoof": {
 "airtight": null,
@@ -11242,7 +11436,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/CorridorX": {
 "airtight": null,
@@ -11298,7 +11494,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CorridorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/DeadAstronaut": {
 "airtight": false,
@@ -11340,7 +11538,9 @@
 ],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/DeadBody01": {
 "airtight": false,
@@ -11395,7 +11595,9 @@
 ],
 "use_inside": [],
 "variant_group": "DecorativeDeadBodiesGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/DeadBody02": {
 "airtight": false,
@@ -11450,7 +11652,9 @@
 ],
 "use_inside": [],
 "variant_group": "DecorativeDeadBodiesGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/DeadBody03": {
 "airtight": false,
@@ -11505,7 +11709,9 @@
 "inventory"
 ],
 "variant_group": "DecorativeDeadBodiesGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/DeadBody04": {
 "airtight": false,
@@ -11560,7 +11766,9 @@
 ],
 "use_inside": [],
 "variant_group": "DecorativeDeadBodiesGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/DeadBody05": {
 "airtight": false,
@@ -11615,7 +11823,9 @@
 ],
 "use_inside": [],
 "variant_group": "DecorativeDeadBodiesGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/DeadBody06": {
 "airtight": false,
@@ -11670,7 +11880,9 @@
 ],
 "use_inside": [],
 "variant_group": "DecorativeDeadBodiesGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Embrasure": {
 "airtight": false,
@@ -11710,7 +11922,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CoverWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/EngineerPlushie": {
 "airtight": false,
@@ -11744,7 +11958,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "EngineerPlushieGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/EngineerPlushieSE2": {
 "airtight": false,
@@ -11778,7 +11994,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "EngineerPlushieGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ExtendedWindow": {
 "airtight": null,
@@ -11821,7 +12039,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ExtendedWindowCorner": {
 "airtight": false,
@@ -11873,7 +12093,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ExtendedWindowCornerInverted": {
 "airtight": null,
@@ -11928,7 +12150,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ExtendedWindowCornerInvertedRailing": {
 "airtight": null,
@@ -11981,7 +12205,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ExtendedWindowDiagonal": {
 "airtight": null,
@@ -12038,7 +12264,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ExtendedWindowDiagonalRailing": {
 "airtight": null,
@@ -12093,7 +12321,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ExtendedWindowDome": {
 "airtight": null,
@@ -12136,7 +12366,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ExtendedWindowEnd": {
 "airtight": null,
@@ -12190,7 +12422,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/ExtendedWindowRailing": {
 "airtight": null,
@@ -12233,7 +12467,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/FireCover": {
 "airtight": null,
@@ -12271,7 +12507,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CoverWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/FireCoverCorner": {
 "airtight": null,
@@ -12309,7 +12547,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CoverWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Freight1": {
 "airtight": false,
@@ -12636,7 +12876,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/GratedHalfStairsMirrored": {
 "airtight": false,
@@ -12683,7 +12925,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/GratedStairs": {
 "airtight": false,
@@ -12721,7 +12965,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/HalfArmorBlock": {
 "airtight": null,
@@ -12756,7 +13002,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/HalfSlopeArmorBlock": {
 "airtight": false,
@@ -12789,7 +13037,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/HalfWindow": {
 "airtight": null,
@@ -12853,7 +13103,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HalfWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/HalfWindowCorner": {
 "airtight": null,
@@ -12918,7 +13170,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HalfWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/HalfWindowCornerInv": {
 "airtight": null,
@@ -12983,7 +13237,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HalfWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/HalfWindowDiagonal": {
 "airtight": true,
@@ -13045,7 +13301,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HalfWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/HalfWindowInv": {
 "airtight": null,
@@ -13109,7 +13367,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HalfWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/HalfWindowRound": {
 "airtight": true,
@@ -13171,7 +13431,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HalfWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/HeavyHalfArmorBlock": {
 "airtight": null,
@@ -13206,7 +13468,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/HeavyHalfSlopeArmorBlock": {
 "airtight": false,
@@ -13239,7 +13503,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1HalfSlopedPanelHeavyLeft": {
 "airtight": false,
@@ -13272,7 +13538,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1HalfSlopedPanelHeavyRight": {
 "airtight": false,
@@ -13305,7 +13573,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1HalfSlopedPanelLightLeft": {
 "airtight": false,
@@ -13338,7 +13608,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1HalfSlopedPanelLightRight": {
 "airtight": false,
@@ -13371,7 +13643,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1HalfSlopedTipPanelHeavyLeft": {
 "airtight": false,
@@ -13404,7 +13678,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1HalfSlopedTipPanelHeavyRight": {
 "airtight": false,
@@ -13437,7 +13713,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1HalfSlopedTipPanelLightLeft": {
 "airtight": false,
@@ -13470,7 +13748,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1HalfSlopedTipPanelLightRight": {
 "airtight": false,
@@ -13503,7 +13783,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedPanelHeavy": {
 "airtight": true,
@@ -13536,7 +13818,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedPanelLight": {
 "airtight": true,
@@ -13569,7 +13853,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedPanelTipHeavy": {
 "airtight": true,
@@ -13602,7 +13888,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedPanelTipLight": {
 "airtight": true,
@@ -13635,7 +13923,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedSideBasePanelHeavy": {
 "airtight": false,
@@ -13668,7 +13958,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedSideBasePanelHeavyInv": {
 "airtight": false,
@@ -13701,7 +13993,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedSideBasePanelLight": {
 "airtight": false,
@@ -13734,7 +14028,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedSideBasePanelLightInv": {
 "airtight": false,
@@ -13767,7 +14063,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedSideTipPanelHeavy": {
 "airtight": false,
@@ -13800,7 +14098,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedSideTipPanelHeavyInv": {
 "airtight": false,
@@ -13833,7 +14133,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedSideTipPanelLight": {
 "airtight": false,
@@ -13866,7 +14168,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmor2x1SlopedSideTipPanelLightInv": {
 "airtight": false,
@@ -13899,7 +14203,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorCenterPanelHeavy": {
 "airtight": null,
@@ -13935,7 +14241,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorCenterPanelLight": {
 "airtight": null,
@@ -13971,7 +14279,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorHalfCenterPanelHeavy": {
 "airtight": false,
@@ -14004,7 +14314,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorHalfCenterPanelLight": {
 "airtight": false,
@@ -14037,7 +14349,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorHalfPanelHeavy": {
 "airtight": false,
@@ -14070,7 +14384,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorHalfPanelLight": {
 "airtight": false,
@@ -14103,7 +14419,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorHalfSlopedPanelHeavy": {
 "airtight": false,
@@ -14136,7 +14454,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorHalfSlopedPanelLight": {
 "airtight": false,
@@ -14169,7 +14489,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorPanelHeavy": {
 "airtight": null,
@@ -14204,7 +14526,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorPanelLight": {
 "airtight": null,
@@ -14250,7 +14574,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorQuarterPanelHeavy": {
 "airtight": false,
@@ -14283,7 +14609,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorQuarterPanelLight": {
 "airtight": false,
@@ -14316,7 +14644,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorSlopedPanelHeavy": {
 "airtight": true,
@@ -14349,7 +14679,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorSlopedPanelLight": {
 "airtight": true,
@@ -14382,7 +14714,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorSlopedSidePanelHeavy": {
 "airtight": false,
@@ -14415,7 +14749,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeArmorSlopedSidePanelLight": {
 "airtight": false,
@@ -14448,7 +14784,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBarrel": {
 "airtight": false,
@@ -14640,7 +14978,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorCorner": {
 "airtight": false,
@@ -14673,7 +15013,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorCorner2Base": {
 "airtight": false,
@@ -14706,7 +15048,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorCorner2Tip": {
 "airtight": false,
@@ -14739,7 +15083,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorCornerInv": {
 "airtight": null,
@@ -14776,7 +15122,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorCornerSquare": {
 "airtight": null,
@@ -14811,7 +15159,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorCornerSquareInverted": {
 "airtight": null,
@@ -14848,7 +15198,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorHalfCorner": {
 "airtight": false,
@@ -14881,7 +15233,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorHalfSlopeCorner": {
 "airtight": false,
@@ -14914,7 +15268,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorHalfSlopeCornerInverted": {
 "airtight": null,
@@ -14951,7 +15307,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorHalfSlopeInverted": {
 "airtight": null,
@@ -14987,7 +15345,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorHalfSlopedCorner": {
 "airtight": null,
@@ -15020,7 +15380,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorHalfSlopedCornerBase": {
 "airtight": null,
@@ -15055,7 +15417,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorInvCorner2Base": {
 "airtight": null,
@@ -15092,7 +15456,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorInvCorner2Tip": {
 "airtight": null,
@@ -15128,7 +15494,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorRaisedSlopedCorner": {
 "airtight": null,
@@ -15163,7 +15531,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorRoundCorner": {
 "airtight": false,
@@ -15196,7 +15566,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorRoundCornerInv": {
 "airtight": null,
@@ -15233,7 +15605,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorRoundSlope": {
 "airtight": null,
@@ -15269,7 +15643,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlope": {
 "airtight": null,
@@ -15305,7 +15681,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlope2Base": {
 "airtight": null,
@@ -15341,7 +15719,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlope2Tip": {
 "airtight": null,
@@ -15376,7 +15756,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlopeTransition": {
 "airtight": null,
@@ -15411,7 +15793,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlopeTransitionBase": {
 "airtight": null,
@@ -15447,7 +15831,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlopeTransitionBaseMirrored": {
 "airtight": null,
@@ -15483,7 +15869,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlopeTransitionMirrored": {
 "airtight": null,
@@ -15518,7 +15906,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlopeTransitionTip": {
 "airtight": false,
@@ -15551,7 +15941,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlopeTransitionTipMirrored": {
 "airtight": false,
@@ -15584,7 +15976,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlopedCorner": {
 "airtight": null,
@@ -15619,7 +16013,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlopedCornerBase": {
 "airtight": null,
@@ -15656,7 +16052,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSlopedCornerTip": {
 "airtight": false,
@@ -15689,7 +16087,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSquareSlopedCornerBase": {
 "airtight": null,
@@ -15724,7 +16124,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSquareSlopedCornerTip": {
 "airtight": null,
@@ -15759,7 +16161,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockArmorSquareSlopedCornerTipInv": {
 "airtight": null,
@@ -15794,7 +16198,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockBarCounter": {
 "airtight": false,
@@ -15954,7 +16360,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CableRunGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockCableRunCorner": {
 "airtight": null,
@@ -16008,7 +16416,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CableRunGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockCableRunLong": {
 "airtight": null,
@@ -16062,7 +16472,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CableRunGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockCableRunLongOffset": {
 "airtight": null,
@@ -16116,7 +16528,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CableRunGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockCableRunOffset": {
 "airtight": null,
@@ -16170,7 +16584,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CableRunGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockCableRunStyle2": {
 "airtight": null,
@@ -16224,7 +16640,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CableRunGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockCableRunStyle2Offset": {
 "airtight": null,
@@ -16278,7 +16696,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CableRunGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConduitBoxes": {
 "airtight": false,
@@ -16325,7 +16745,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConduitBoxesInv": {
 "airtight": false,
@@ -16372,7 +16794,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConduitCorner": {
 "airtight": false,
@@ -16424,7 +16848,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConduitDown": {
 "airtight": false,
@@ -16462,7 +16888,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConduitJunction": {
 "airtight": false,
@@ -16514,7 +16942,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConduitJunctionCorner": {
 "airtight": false,
@@ -16566,7 +16996,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConduitJunctionInv": {
 "airtight": false,
@@ -16618,7 +17050,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConduitStraight": {
 "airtight": false,
@@ -16670,7 +17104,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConduitTransition": {
 "airtight": false,
@@ -16722,7 +17158,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConduitTransitionInv": {
 "airtight": false,
@@ -16774,7 +17212,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConduitUp": {
 "airtight": false,
@@ -16812,7 +17252,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConsoleModule": {
 "airtight": false,
@@ -16960,7 +17402,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockConveyorPipeCap": {
 "airtight": false,
@@ -16998,7 +17442,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorPipeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockCylindricalColumn": {
 "airtight": false,
@@ -17036,7 +17482,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorPillarGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockDeskChairless": {
 "airtight": false,
@@ -17264,7 +17712,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "FloorBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockFloorCenterMirrored": {
 "airtight": true,
@@ -17312,7 +17762,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockFloorDecal": {
 "airtight": true,
@@ -17366,7 +17818,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "FloorBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockFloorDecalMirrored": {
 "airtight": true,
@@ -17414,7 +17868,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockFloorEdge": {
 "airtight": true,
@@ -17468,7 +17924,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "FloorBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockFloorEdgeMirrored": {
 "airtight": true,
@@ -17516,7 +17974,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockFloorPassage": {
 "airtight": true,
@@ -17570,7 +18030,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "FloorBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockFloorPassageMirrored": {
 "airtight": true,
@@ -17618,7 +18080,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockFloorPlanSign1": {
 "airtight": false,
@@ -19175,7 +19639,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "FloorBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorCornerSquare": {
 "airtight": null,
@@ -19210,7 +19676,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorCornerSquareInverted": {
 "airtight": null,
@@ -19247,7 +19715,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorHalfCorner": {
 "airtight": false,
@@ -19280,7 +19750,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorHalfSlopeCorner": {
 "airtight": false,
@@ -19313,7 +19785,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorHalfSlopeCornerInverted": {
 "airtight": null,
@@ -19350,7 +19824,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorHalfSlopeInverted": {
 "airtight": null,
@@ -19386,7 +19862,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorHalfSlopedCorner": {
 "airtight": null,
@@ -19419,7 +19897,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorHalfSlopedCornerBase": {
 "airtight": null,
@@ -19454,7 +19934,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorRaisedSlopedCorner": {
 "airtight": null,
@@ -19489,7 +19971,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSlopeTransition": {
 "airtight": null,
@@ -19524,7 +20008,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSlopeTransitionBase": {
 "airtight": null,
@@ -19560,7 +20046,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSlopeTransitionBaseMirrored": {
 "airtight": null,
@@ -19596,7 +20084,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSlopeTransitionMirrored": {
 "airtight": null,
@@ -19631,7 +20121,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSlopeTransitionTip": {
 "airtight": false,
@@ -19664,7 +20156,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSlopeTransitionTipMirrored": {
 "airtight": false,
@@ -19697,7 +20191,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSlopedCorner": {
 "airtight": null,
@@ -19732,7 +20228,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSlopedCornerBase": {
 "airtight": null,
@@ -19769,7 +20267,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSlopedCornerTip": {
 "airtight": false,
@@ -19802,7 +20302,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSquareSlopedCornerBase": {
 "airtight": null,
@@ -19837,7 +20339,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSquareSlopedCornerTip": {
 "airtight": null,
@@ -19872,7 +20376,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockHeavyArmorSquareSlopedCornerTipInv": {
 "airtight": null,
@@ -19907,7 +20413,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockInsetWall": {
 "airtight": null,
@@ -19981,7 +20489,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockInsetWallCorner": {
 "airtight": null,
@@ -20054,7 +20564,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockInsetWallCornerInverted": {
 "airtight": true,
@@ -20126,7 +20638,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockInsetWallPillar": {
 "airtight": null,
@@ -20200,7 +20714,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockInsetWallSlope": {
 "airtight": null,
@@ -20269,7 +20785,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockInteriorWall": {
 "airtight": true,
@@ -20314,7 +20832,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockLabDesk": {
 "airtight": false,
@@ -20450,7 +20970,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecorativeFloraGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockLargeVivarium": {
 "airtight": true,
@@ -20504,7 +21026,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecorativeFloraGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeCorner": {
 "airtight": null,
@@ -20544,7 +21068,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeCorner2x1BaseL": {
 "airtight": true,
@@ -20582,7 +21108,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeCorner2x1BaseLFloorless": {
 "airtight": true,
@@ -20620,7 +21148,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeCorner2x1BaseR": {
 "airtight": true,
@@ -20658,7 +21188,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeCorner2x1BaseRFloorless": {
 "airtight": true,
@@ -20696,7 +21228,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeCornerFloorless": {
 "airtight": null,
@@ -20736,7 +21270,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeEmpty": {
 "airtight": null,
@@ -20779,7 +21315,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeFloor": {
 "airtight": null,
@@ -20823,7 +21361,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeHalfSlopedCorner": {
 "airtight": null,
@@ -20872,7 +21412,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeHalfSlopedCornerFloorless": {
 "airtight": null,
@@ -20921,7 +21463,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeRaisedSlopedCorner": {
 "airtight": null,
@@ -20961,7 +21505,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeRaisedSlopedCornerFloorless": {
 "airtight": null,
@@ -21001,7 +21547,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeSideL": {
 "airtight": null,
@@ -21041,7 +21589,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeSideR": {
 "airtight": null,
@@ -21081,7 +21631,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeSlopedCornerBase": {
 "airtight": null,
@@ -21133,7 +21685,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockModularBridgeSlopedCornerBaseFloorless": {
 "airtight": null,
@@ -21184,7 +21738,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ModularBridgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockNarrowViewport": {
 "airtight": null,
@@ -21225,7 +21781,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockNarrowViewport_2x1Base": {
 "airtight": null,
@@ -21283,7 +21841,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockNarrowViewport_2x1BaseInv": {
 "airtight": null,
@@ -21341,7 +21901,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockNarrowViewport_2x1Tip": {
 "airtight": null,
@@ -21398,7 +21960,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockNarrowViewport_2x1TipInv": {
 "airtight": null,
@@ -21455,7 +22019,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockNarrowViewport_Double": {
 "airtight": null,
@@ -21512,7 +22078,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockNarrowViewport_HalfSlope": {
 "airtight": null,
@@ -21570,7 +22138,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockNarrowViewport_HalfSlopeInv": {
 "airtight": null,
@@ -21628,7 +22198,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockNarrowViewport_Slope": {
 "airtight": null,
@@ -21686,7 +22258,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockNarrowViewport_SlopeInv": {
 "airtight": null,
@@ -21744,7 +22318,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockPipesCorner": {
 "airtight": null,
@@ -21796,7 +22372,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PipesBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockPipesCornerInner": {
 "airtight": null,
@@ -21837,7 +22415,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PipesBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockPipesCornerOuter": {
 "airtight": false,
@@ -21875,7 +22455,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PipesBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockPipesEnd": {
 "airtight": null,
@@ -21927,7 +22509,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PipesBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockPipesJunction": {
 "airtight": null,
@@ -21979,7 +22563,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PipesBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockPipesStraight1": {
 "airtight": null,
@@ -22031,7 +22617,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PipesBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockPipesStraight2": {
 "airtight": null,
@@ -22083,7 +22671,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PipesBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundEdge": {
 "airtight": null,
@@ -22144,7 +22734,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundEdgeB": {
 "airtight": null,
@@ -22205,7 +22797,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundEdgeC": {
 "airtight": null,
@@ -22266,7 +22860,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundEdgeCorner": {
 "airtight": null,
@@ -22325,7 +22921,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundEdgeCornerB": {
 "airtight": null,
@@ -22384,7 +22982,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundEdgeCornerInv": {
 "airtight": null,
@@ -22446,7 +23046,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundEdgeCornerInvB": {
 "airtight": null,
@@ -22508,7 +23110,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundEdgeSlopeBase": {
 "airtight": null,
@@ -22569,7 +23173,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundEdgeSlopeTip": {
 "airtight": false,
@@ -22628,7 +23234,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundHalfEdge": {
 "airtight": null,
@@ -22689,7 +23297,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundHalfEdgeCorner": {
 "airtight": null,
@@ -22748,7 +23358,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundHalfEdgeCornerB": {
 "airtight": null,
@@ -22807,7 +23419,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundHalfEdgeCornerInv": {
 "airtight": null,
@@ -22869,7 +23483,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockRoundHalfEdgeCornerInvB": {
 "airtight": null,
@@ -22931,7 +23547,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockSciFiWall": {
 "airtight": true,
@@ -22980,7 +23598,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockServerRack1": {
 "airtight": null,
@@ -23029,7 +23649,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AccessPanelGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockServerRack3": {
 "airtight": null,
@@ -23078,7 +23700,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "AccessPanelGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockSmallCornerVivarium": {
 "airtight": true,
@@ -23132,7 +23756,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecorativeFloraGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockSmallVivarium": {
 "airtight": true,
@@ -23186,7 +23812,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "DecorativeFloraGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockStatueEngineer": {
 "airtight": false,
@@ -23265,7 +23893,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StructuralBlocksGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockStructural_Platform": {
 "airtight": true,
@@ -23306,7 +23936,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StructuralBlocksGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockStructural_PlatformTriangle": {
 "airtight": null,
@@ -23345,7 +23977,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StructuralBlocksGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockStructural_SupportBeam3x3": {
 "airtight": false,
@@ -23392,7 +24026,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StructuralBlocksGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockStructural_SupportBeam4x4": {
 "airtight": false,
@@ -23439,7 +24075,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StructuralBlocksGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeBlockStructural_SupportBeam5x5": {
 "airtight": false,
@@ -23486,7 +24124,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StructuralBlocksGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeCoverWall": {
 "airtight": false,
@@ -23533,7 +24173,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CoverWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeCoverWallHalf": {
 "airtight": false,
@@ -23580,7 +24222,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CoverWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeCoverWallHalfMirrored": {
 "airtight": false,
@@ -23627,7 +24271,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CoverWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeDeadAstronaut": {
 "airtight": false,
@@ -23669,7 +24315,9 @@
 "backpack"
 ],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeGridBeamBlock": {
 "airtight": null,
@@ -23726,7 +24374,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeGridBeamBlockEnd": {
 "airtight": null,
@@ -23783,7 +24433,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeGridBeamBlockHalf": {
 "airtight": false,
@@ -23837,7 +24489,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeGridBeamBlockHalfSlope": {
 "airtight": null,
@@ -23891,7 +24545,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeGridBeamBlockJunction": {
 "airtight": null,
@@ -23948,7 +24604,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeGridBeamBlockRound": {
 "airtight": null,
@@ -24002,7 +24660,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeGridBeamBlockSlope": {
 "airtight": null,
@@ -24056,7 +24716,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeGridBeamBlockSlope2x1Base": {
 "airtight": null,
@@ -24110,7 +24772,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeGridBeamBlockSlope2x1Tip": {
 "airtight": null,
@@ -24164,7 +24828,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeGridBeamBlockTJunction": {
 "airtight": null,
@@ -24206,7 +24872,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHalfArmorBlock": {
 "airtight": null,
@@ -24241,7 +24909,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHalfSlopeArmorBlock": {
 "airtight": false,
@@ -24274,7 +24944,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorBlock": {
 "airtight": true,
@@ -24314,7 +24986,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorCorner": {
 "airtight": false,
@@ -24347,7 +25021,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorCorner2Base": {
 "airtight": false,
@@ -24380,7 +25056,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorCorner2Tip": {
 "airtight": false,
@@ -24413,7 +25091,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorCornerInv": {
 "airtight": null,
@@ -24450,7 +25130,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorInvCorner2Base": {
 "airtight": null,
@@ -24487,7 +25169,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorInvCorner2Tip": {
 "airtight": null,
@@ -24523,7 +25207,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorRoundCorner": {
 "airtight": false,
@@ -24556,7 +25242,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorRoundCornerInv": {
 "airtight": null,
@@ -24593,7 +25281,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorRoundSlope": {
 "airtight": null,
@@ -24629,7 +25319,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorSlope": {
 "airtight": null,
@@ -24665,7 +25357,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorSlope2Base": {
 "airtight": null,
@@ -24701,7 +25395,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyBlockArmorSlope2Tip": {
 "airtight": null,
@@ -24736,7 +25432,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyHalfArmorBlock": {
 "airtight": null,
@@ -24771,7 +25469,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeHeavyHalfSlopeArmorBlock": {
 "airtight": false,
@@ -24804,7 +25504,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeInteriorPillar": {
 "airtight": false,
@@ -24842,7 +25544,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorPillarGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRailStraight": {
 "airtight": false,
@@ -24872,7 +25576,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRamp": {
 "airtight": null,
@@ -24909,7 +25615,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRoundArmorPanelCornerHeavy": {
 "airtight": null,
@@ -24942,7 +25650,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRoundArmorPanelCornerLight": {
 "airtight": null,
@@ -24986,7 +25696,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRoundArmorPanelFaceHeavy": {
 "airtight": false,
@@ -25019,7 +25731,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRoundArmorPanelFaceLight": {
 "airtight": false,
@@ -25052,7 +25766,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRoundArmorPanelHeavy": {
 "airtight": true,
@@ -25085,7 +25801,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRoundArmorPanelInvertedCornerHeavy": {
 "airtight": true,
@@ -25118,7 +25836,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRoundArmorPanelInvertedCornerLight": {
 "airtight": true,
@@ -25162,7 +25882,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRoundArmorPanelLight": {
 "airtight": true,
@@ -25206,7 +25928,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRoundArmor_Corner": {
 "airtight": false,
@@ -25238,7 +25962,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRoundArmor_CornerInv": {
 "airtight": null,
@@ -25274,7 +26000,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeRoundArmor_Slope": {
 "airtight": null,
@@ -25309,7 +26037,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStairs": {
 "airtight": null,
@@ -25355,7 +26085,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStairsShort": {
 "airtight": null,
@@ -25401,7 +26133,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStairsSolid": {
 "airtight": null,
@@ -25451,7 +26185,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStairsSolidHalf": {
 "airtight": false,
@@ -25498,7 +26234,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStairsSolidHalfRailing": {
 "airtight": false,
@@ -25545,7 +26283,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStairsSolidRailing": {
 "airtight": null,
@@ -25595,7 +26335,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStairsSolidSideL": {
 "airtight": false,
@@ -25633,7 +26375,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStairsSolidSideR": {
 "airtight": false,
@@ -25671,7 +26415,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStairsSolidSideRailingL": {
 "airtight": false,
@@ -25709,7 +26455,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStairsSolidSideRailingR": {
 "airtight": false,
@@ -25747,7 +26495,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSteelCatwalk": {
 "airtight": null,
@@ -25792,7 +26542,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSteelCatwalk2Sides": {
 "airtight": null,
@@ -25828,7 +26580,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSteelCatwalkCorner": {
 "airtight": null,
@@ -25873,7 +26627,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSteelCatwalkPlate": {
 "airtight": null,
@@ -25909,7 +26665,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "CatwalkGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSteepStairsCenter": {
 "airtight": false,
@@ -25957,7 +26715,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSteepStairsLeft": {
 "airtight": false,
@@ -26005,7 +26765,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSteepStairsRailingCenter": {
 "airtight": false,
@@ -26053,7 +26815,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSteepStairsRailingLeft": {
 "airtight": false,
@@ -26101,7 +26865,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSteepStairsRailingRight": {
 "airtight": false,
@@ -26149,7 +26915,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSteepStairsRight": {
 "airtight": false,
@@ -26197,7 +26965,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StairsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStorageBin1": {
 "airtight": false,
@@ -26250,7 +27020,9 @@
 ],
 "use_inside": [],
 "variant_group": "DecorativeStorageGroup1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStorageBin2": {
 "airtight": false,
@@ -26303,7 +27075,9 @@
 "inventory"
 ],
 "variant_group": "DecorativeStorageGroup1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeStorageBin3": {
 "airtight": false,
@@ -26356,7 +27130,9 @@
 "inventory"
 ],
 "variant_group": "DecorativeStorageGroup1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbol0": {
 "airtight": false,
@@ -26412,7 +27188,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbol1": {
 "airtight": false,
@@ -26468,7 +27246,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbol2": {
 "airtight": false,
@@ -26524,7 +27304,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbol3": {
 "airtight": false,
@@ -26580,7 +27362,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbol4": {
 "airtight": false,
@@ -26636,7 +27420,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbol5": {
 "airtight": false,
@@ -26692,7 +27478,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbol6": {
 "airtight": false,
@@ -26748,7 +27536,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbol7": {
 "airtight": false,
@@ -26804,7 +27594,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbol8": {
 "airtight": false,
@@ -26860,7 +27652,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbol9": {
 "airtight": false,
@@ -26916,7 +27710,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolA": {
 "airtight": false,
@@ -26972,7 +27768,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolAnd": {
 "airtight": false,
@@ -27006,7 +27804,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolApostrophe": {
 "airtight": false,
@@ -27040,7 +27840,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolB": {
 "airtight": false,
@@ -27096,7 +27898,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolC": {
 "airtight": false,
@@ -27152,7 +27956,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolColon": {
 "airtight": false,
@@ -27186,7 +27992,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolD": {
 "airtight": false,
@@ -27220,7 +28028,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolDot": {
 "airtight": false,
@@ -27254,7 +28064,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolE": {
 "airtight": false,
@@ -27288,7 +28100,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolExclamationMark": {
 "airtight": false,
@@ -27322,7 +28136,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolF": {
 "airtight": false,
@@ -27356,7 +28172,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolG": {
 "airtight": false,
@@ -27390,7 +28208,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolH": {
 "airtight": false,
@@ -27424,7 +28244,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolHyphen": {
 "airtight": false,
@@ -27458,7 +28280,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolI": {
 "airtight": false,
@@ -27492,7 +28316,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolJ": {
 "airtight": false,
@@ -27526,7 +28352,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolK": {
 "airtight": false,
@@ -27560,7 +28388,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolL": {
 "airtight": false,
@@ -27594,7 +28424,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolM": {
 "airtight": false,
@@ -27628,7 +28460,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolN": {
 "airtight": false,
@@ -27662,7 +28496,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolO": {
 "airtight": false,
@@ -27696,7 +28532,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolP": {
 "airtight": false,
@@ -27730,7 +28568,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolQ": {
 "airtight": false,
@@ -27764,7 +28604,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolQuestionMark": {
 "airtight": false,
@@ -27798,7 +28640,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolR": {
 "airtight": false,
@@ -27832,7 +28676,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolS": {
 "airtight": false,
@@ -27866,7 +28712,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolT": {
 "airtight": false,
@@ -27922,7 +28770,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolU": {
 "airtight": false,
@@ -27956,7 +28806,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolUnderscore": {
 "airtight": false,
@@ -27990,7 +28842,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolV": {
 "airtight": false,
@@ -28024,7 +28878,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolW": {
 "airtight": false,
@@ -28058,7 +28914,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolX": {
 "airtight": false,
@@ -28114,7 +28972,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolY": {
 "airtight": false,
@@ -28148,7 +29008,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeSymbolZ": {
 "airtight": false,
@@ -28182,7 +29044,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeWarningSign1": {
 "airtight": false,
@@ -29609,7 +30473,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ShutterGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/LargeWindowSquare": {
 "airtight": false,
@@ -29646,7 +30512,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ShutterGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Monolith": {
 "airtight": false,
@@ -29686,7 +30554,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Passage2": {
 "airtight": null,
@@ -29724,7 +30594,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PassageGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Passage2Frame": {
 "airtight": false,
@@ -29758,7 +30630,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PassageGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Passage2Wall": {
 "airtight": null,
@@ -29799,7 +30673,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PassageGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/PassageSciFi": {
 "airtight": null,
@@ -29841,7 +30717,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PassageGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/PassageSciFiGate": {
 "airtight": null,
@@ -29888,7 +30766,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PassageGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/PassageSciFiIntersection": {
 "airtight": null,
@@ -29928,7 +30808,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PassageGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/PassageSciFiTjunction": {
 "airtight": null,
@@ -29978,7 +30860,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PassageGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/PassageSciFiWall": {
 "airtight": null,
@@ -30023,7 +30907,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PassageGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/PassageSciFiWindow": {
 "airtight": null,
@@ -30068,7 +30954,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PassageGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/PassageScifiCorner": {
 "airtight": null,
@@ -30110,7 +30998,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PassageGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/PipeWorkBlockA": {
 "airtight": null,
@@ -30161,7 +31051,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/PipeWorkBlockB": {
 "airtight": true,
@@ -30214,7 +31106,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Railing2x1Left": {
 "airtight": false,
@@ -30268,7 +31162,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Railing2x1Right": {
 "airtight": false,
@@ -30322,7 +31218,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/RailingCenter": {
 "airtight": false,
@@ -30376,7 +31274,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/RailingCorner": {
 "airtight": false,
@@ -30430,7 +31330,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/RailingDiagonal": {
 "airtight": false,
@@ -30484,7 +31386,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/RailingDouble": {
 "airtight": false,
@@ -30538,7 +31442,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/RailingHalfLeft": {
 "airtight": false,
@@ -30592,7 +31498,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/RailingHalfRight": {
 "airtight": false,
@@ -30646,7 +31554,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/RailingStraight": {
 "airtight": false,
@@ -30700,7 +31610,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RailingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SabiroidPlushie": {
 "airtight": false,
@@ -30734,7 +31646,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "EngineerPlushieGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Shower": {
 "airtight": null,
@@ -30816,7 +31730,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1HalfSlopedPanelHeavyRight": {
 "airtight": false,
@@ -30849,7 +31765,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1HalfSlopedPanelLightLeft": {
 "airtight": false,
@@ -30882,7 +31800,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1HalfSlopedPanelLightRight": {
 "airtight": false,
@@ -30915,7 +31835,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1HalfSlopedTipPanelHeavyLeft": {
 "airtight": false,
@@ -30948,7 +31870,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1HalfSlopedTipPanelHeavyRight": {
 "airtight": false,
@@ -30981,7 +31905,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1HalfSlopedTipPanelLightLeft": {
 "airtight": false,
@@ -31014,7 +31940,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1HalfSlopedTipPanelLightRight": {
 "airtight": false,
@@ -31047,7 +31975,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedPanelHeavy": {
 "airtight": true,
@@ -31080,7 +32010,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedPanelLight": {
 "airtight": true,
@@ -31113,7 +32045,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedPanelTipHeavy": {
 "airtight": true,
@@ -31146,7 +32080,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedPanelTipLight": {
 "airtight": true,
@@ -31179,7 +32115,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedSideBasePanelHeavy": {
 "airtight": false,
@@ -31212,7 +32150,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedSideBasePanelHeavyInv": {
 "airtight": false,
@@ -31245,7 +32185,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedSideBasePanelLight": {
 "airtight": false,
@@ -31278,7 +32220,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedSideBasePanelLightInv": {
 "airtight": false,
@@ -31311,7 +32255,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedSideTipPanelHeavy": {
 "airtight": false,
@@ -31344,7 +32290,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedSideTipPanelHeavyInv": {
 "airtight": false,
@@ -31377,7 +32325,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedSideTipPanelLight": {
 "airtight": false,
@@ -31410,7 +32360,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmor2x1SlopedSideTipPanelLightInv": {
 "airtight": false,
@@ -31443,7 +32395,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorCenter": {
 "airtight": true,
@@ -31477,7 +32431,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BlastDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorCenterPanelHeavy": {
 "airtight": null,
@@ -31513,7 +32469,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorCenterPanelLight": {
 "airtight": null,
@@ -31549,7 +32507,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorCorner": {
 "airtight": false,
@@ -31583,7 +32543,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BlastDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorHalfCenterPanelHeavy": {
 "airtight": false,
@@ -31616,7 +32578,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorHalfCenterPanelLight": {
 "airtight": false,
@@ -31649,7 +32613,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorHalfPanelHeavy": {
 "airtight": false,
@@ -31682,7 +32648,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorHalfPanelLight": {
 "airtight": false,
@@ -31715,7 +32683,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorHalfSlopedPanelHeavy": {
 "airtight": false,
@@ -31748,7 +32718,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorHalfSlopedPanelLight": {
 "airtight": false,
@@ -31781,7 +32753,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorInvCorner": {
 "airtight": false,
@@ -31815,7 +32789,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BlastDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorPanelHeavy": {
 "airtight": null,
@@ -31850,7 +32826,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorPanelLight": {
 "airtight": null,
@@ -31896,7 +32874,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorQuarterPanelHeavy": {
 "airtight": false,
@@ -31929,7 +32909,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorQuarterPanelLight": {
 "airtight": false,
@@ -31962,7 +32944,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorSide": {
 "airtight": false,
@@ -31996,7 +32980,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BlastDoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorSlopedPanelHeavy": {
 "airtight": true,
@@ -32029,7 +33015,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorSlopedPanelLight": {
 "airtight": true,
@@ -32062,7 +33050,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorSlopedSidePanelHeavy": {
 "airtight": false,
@@ -32095,7 +33085,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallArmorSlopedSidePanelLight": {
 "airtight": false,
@@ -32128,7 +33120,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBarrel": {
 "airtight": false,
@@ -32218,7 +33212,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorCorner": {
 "airtight": false,
@@ -32251,7 +33247,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorCorner2Base": {
 "airtight": false,
@@ -32284,7 +33282,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorCorner2Tip": {
 "airtight": false,
@@ -32317,7 +33317,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorCornerInv": {
 "airtight": null,
@@ -32354,7 +33356,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorCornerSquare": {
 "airtight": null,
@@ -32389,7 +33393,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorCornerSquareInverted": {
 "airtight": null,
@@ -32426,7 +33432,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorHalfCorner": {
 "airtight": false,
@@ -32459,7 +33467,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorHalfSlopeCorner": {
 "airtight": false,
@@ -32492,7 +33502,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorHalfSlopeCornerInverted": {
 "airtight": null,
@@ -32529,7 +33541,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorHalfSlopeInverted": {
 "airtight": null,
@@ -32565,7 +33579,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorHalfSlopedCorner": {
 "airtight": null,
@@ -32598,7 +33614,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorHalfSlopedCornerBase": {
 "airtight": null,
@@ -32633,7 +33651,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorInvCorner2Base": {
 "airtight": null,
@@ -32670,7 +33690,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorInvCorner2Tip": {
 "airtight": null,
@@ -32706,7 +33728,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorRaisedSlopedCorner": {
 "airtight": null,
@@ -32741,7 +33765,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorRoundCorner": {
 "airtight": false,
@@ -32774,7 +33800,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorRoundCornerInv": {
 "airtight": null,
@@ -32811,7 +33839,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorRoundSlope": {
 "airtight": null,
@@ -32847,7 +33877,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlope": {
 "airtight": null,
@@ -32883,7 +33915,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlope2Base": {
 "airtight": null,
@@ -32919,7 +33953,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlope2Tip": {
 "airtight": null,
@@ -32954,7 +33990,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlopeTransition": {
 "airtight": null,
@@ -32989,7 +34027,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlopeTransitionBase": {
 "airtight": null,
@@ -33025,7 +34065,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlopeTransitionBaseMirrored": {
 "airtight": null,
@@ -33061,7 +34103,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlopeTransitionMirrored": {
 "airtight": null,
@@ -33096,7 +34140,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlopeTransitionTip": {
 "airtight": false,
@@ -33129,7 +34175,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlopeTransitionTipMirrored": {
 "airtight": false,
@@ -33162,7 +34210,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlopedCorner": {
 "airtight": null,
@@ -33197,7 +34247,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlopedCornerBase": {
 "airtight": null,
@@ -33234,7 +34286,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSlopedCornerTip": {
 "airtight": false,
@@ -33267,7 +34321,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSquareSlopedCornerBase": {
 "airtight": null,
@@ -33302,7 +34358,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSquareSlopedCornerTip": {
 "airtight": null,
@@ -33337,7 +34395,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockArmorSquareSlopedCornerTipInv": {
 "airtight": null,
@@ -33372,7 +34432,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorLightSlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockConsoleModule": {
 "airtight": null,
@@ -33587,7 +34649,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockConveyorCapMedium": {
 "airtight": false,
@@ -33623,7 +34687,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConveyorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockCylindricalColumn": {
 "airtight": false,
@@ -33661,7 +34727,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorPillarGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockExtendedWindow": {
 "airtight": null,
@@ -33716,7 +34784,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockExtendedWindowCorner": {
 "airtight": false,
@@ -33769,7 +34839,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockExtendedWindowCornerInverted": {
 "airtight": null,
@@ -33825,7 +34897,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockExtendedWindowDiagonal": {
 "airtight": null,
@@ -33883,7 +34957,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockExtendedWindowDome": {
 "airtight": null,
@@ -33926,7 +35002,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockExtendedWindowEnd": {
 "airtight": null,
@@ -33981,7 +35059,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ExtendedWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockFloorCenter": {
 "airtight": true,
@@ -34035,7 +35115,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "FloorBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockFloorCenterMirrored": {
 "airtight": true,
@@ -34083,7 +35165,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockFloorSlab": {
 "airtight": true,
@@ -34128,7 +35212,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "FloorBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorCornerSquare": {
 "airtight": null,
@@ -34163,7 +35249,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorCornerSquareInverted": {
 "airtight": null,
@@ -34200,7 +35288,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorHalfCorner": {
 "airtight": false,
@@ -34233,7 +35323,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorHalfSlopeCorner": {
 "airtight": false,
@@ -34266,7 +35358,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorHalfSlopeCornerInverted": {
 "airtight": null,
@@ -34303,7 +35397,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorHalfSlopeInverted": {
 "airtight": null,
@@ -34339,7 +35435,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorHalfSlopedCorner": {
 "airtight": null,
@@ -34372,7 +35470,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorHalfSlopedCornerBase": {
 "airtight": null,
@@ -34407,7 +35507,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorRaisedSlopedCorner": {
 "airtight": null,
@@ -34442,7 +35544,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSlopeTransition": {
 "airtight": null,
@@ -34477,7 +35581,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSlopeTransitionBase": {
 "airtight": null,
@@ -34513,7 +35619,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSlopeTransitionBaseMirrored": {
 "airtight": null,
@@ -34549,7 +35657,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSlopeTransitionMirrored": {
 "airtight": null,
@@ -34584,7 +35694,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSlopeTransitionTip": {
 "airtight": false,
@@ -34617,7 +35729,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSlopeTransitionTipMirrored": {
 "airtight": false,
@@ -34650,7 +35764,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyTransitionBlocks",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSlopedCorner": {
 "airtight": null,
@@ -34685,7 +35801,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSlopedCornerBase": {
 "airtight": null,
@@ -34722,7 +35840,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSlopedCornerTip": {
 "airtight": false,
@@ -34755,7 +35875,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSquareSlopedCornerBase": {
 "airtight": null,
@@ -34790,7 +35912,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSquareSlopedCornerTip": {
 "airtight": null,
@@ -34825,7 +35949,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockHeavyArmorSquareSlopedCornerTipInv": {
 "airtight": null,
@@ -34860,7 +35986,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavySlopedCorners",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockKitchenCoffeeMachine": {
 "airtight": true,
@@ -35021,7 +36149,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockRoundEdgeCorner": {
 "airtight": null,
@@ -35078,7 +36208,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockRoundEdgeCornerB": {
 "airtight": null,
@@ -35135,7 +36267,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockRoundEdgeCornerInv": {
 "airtight": null,
@@ -35195,7 +36329,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockRoundEdgeCornerInvB": {
 "airtight": null,
@@ -35255,7 +36391,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockRoundEdgeSlopeBase": {
 "airtight": null,
@@ -35314,7 +36452,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockRoundEdgeSlopeTip": {
 "airtight": false,
@@ -35371,7 +36511,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockRoundHalfEdge": {
 "airtight": null,
@@ -35430,7 +36572,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockRoundHalfEdgeCorner": {
 "airtight": null,
@@ -35487,7 +36631,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockRoundHalfEdgeCornerB": {
 "airtight": null,
@@ -35544,7 +36690,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockRoundHalfEdgeCornerInv": {
 "airtight": null,
@@ -35604,7 +36752,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallBlockRoundHalfEdgeCornerInvB": {
 "airtight": null,
@@ -35664,7 +36814,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundEdgeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallGridBeamBlock": {
 "airtight": null,
@@ -35721,7 +36873,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallGridBeamBlockEnd": {
 "airtight": null,
@@ -35778,7 +36932,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallGridBeamBlockHalf": {
 "airtight": null,
@@ -35832,7 +36988,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallGridBeamBlockHalfSlope": {
 "airtight": false,
@@ -35886,7 +37044,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallGridBeamBlockJunction": {
 "airtight": null,
@@ -35943,7 +37103,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallGridBeamBlockRound": {
 "airtight": null,
@@ -35997,7 +37159,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallGridBeamBlockSlope": {
 "airtight": null,
@@ -36051,7 +37215,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallGridBeamBlockSlope2x1Base": {
 "airtight": null,
@@ -36105,7 +37271,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallGridBeamBlockSlope2x1Tip": {
 "airtight": null,
@@ -36159,7 +37327,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallGridBeamBlockTJunction": {
 "airtight": null,
@@ -36200,7 +37370,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "BeamGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorBlock": {
 "airtight": true,
@@ -36240,7 +37412,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorCorner": {
 "airtight": false,
@@ -36273,7 +37447,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorCorner2Base": {
 "airtight": false,
@@ -36306,7 +37482,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorCorner2Tip": {
 "airtight": false,
@@ -36339,7 +37517,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorCornerInv": {
 "airtight": null,
@@ -36376,7 +37556,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorInvCorner2Base": {
 "airtight": null,
@@ -36413,7 +37595,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorInvCorner2Tip": {
 "airtight": null,
@@ -36449,7 +37633,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorRoundCorner": {
 "airtight": false,
@@ -36482,7 +37668,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorRoundCornerInv": {
 "airtight": null,
@@ -36519,7 +37707,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorRoundSlope": {
 "airtight": null,
@@ -36555,7 +37745,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRoundGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorSlope": {
 "airtight": null,
@@ -36591,7 +37783,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyCubeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorSlope2Base": {
 "airtight": null,
@@ -36627,7 +37821,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallHeavyBlockArmorSlope2Tip": {
 "airtight": null,
@@ -36662,7 +37858,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ArmorHeavyRampGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallRoundArmorPanelCornerHeavy": {
 "airtight": null,
@@ -36695,7 +37893,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallRoundArmorPanelCornerLight": {
 "airtight": null,
@@ -36739,7 +37939,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallRoundArmorPanelFaceHeavy": {
 "airtight": false,
@@ -36772,7 +37974,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallRoundArmorPanelFaceLight": {
 "airtight": false,
@@ -36805,7 +38009,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallRoundArmorPanelHeavy": {
 "airtight": true,
@@ -36838,7 +38044,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallRoundArmorPanelInvertedCornerHeavy": {
 "airtight": true,
@@ -36871,7 +38079,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "HeavyArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallRoundArmorPanelInvertedCornerLight": {
 "airtight": true,
@@ -36915,7 +38125,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallRoundArmorPanelLight": {
 "airtight": true,
@@ -36959,7 +38171,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LightArmorPanelsGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallStorageBin1": {
 "airtight": false,
@@ -37009,7 +38223,9 @@
 "inventory"
 ],
 "variant_group": "DecorativeStorageGroup1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbol0": {
 "airtight": false,
@@ -37065,7 +38281,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbol1": {
 "airtight": false,
@@ -37121,7 +38339,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbol2": {
 "airtight": false,
@@ -37177,7 +38397,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbol3": {
 "airtight": false,
@@ -37233,7 +38455,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbol4": {
 "airtight": false,
@@ -37289,7 +38513,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbol5": {
 "airtight": false,
@@ -37345,7 +38571,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbol6": {
 "airtight": false,
@@ -37401,7 +38629,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbol7": {
 "airtight": false,
@@ -37457,7 +38687,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbol8": {
 "airtight": false,
@@ -37513,7 +38745,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbol9": {
 "airtight": false,
@@ -37569,7 +38803,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Numbers1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolA": {
 "airtight": false,
@@ -37625,7 +38861,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolAnd": {
 "airtight": false,
@@ -37659,7 +38897,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolApostrophe": {
 "airtight": false,
@@ -37693,7 +38933,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolB": {
 "airtight": false,
@@ -37749,7 +38991,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolC": {
 "airtight": false,
@@ -37805,7 +39049,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolColon": {
 "airtight": false,
@@ -37839,7 +39085,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolD": {
 "airtight": false,
@@ -37873,7 +39121,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolDot": {
 "airtight": false,
@@ -37907,7 +39157,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolE": {
 "airtight": false,
@@ -37941,7 +39193,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolExclamationMark": {
 "airtight": false,
@@ -37975,7 +39229,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolF": {
 "airtight": false,
@@ -38009,7 +39265,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolG": {
 "airtight": false,
@@ -38043,7 +39301,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolH": {
 "airtight": false,
@@ -38077,7 +39337,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolHyphen": {
 "airtight": false,
@@ -38111,7 +39373,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolI": {
 "airtight": false,
@@ -38145,7 +39409,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolJ": {
 "airtight": false,
@@ -38179,7 +39445,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolK": {
 "airtight": false,
@@ -38213,7 +39481,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolL": {
 "airtight": false,
@@ -38247,7 +39517,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolM": {
 "airtight": false,
@@ -38281,7 +39553,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolN": {
 "airtight": false,
@@ -38315,7 +39589,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolO": {
 "airtight": false,
@@ -38349,7 +39625,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolP": {
 "airtight": false,
@@ -38383,7 +39661,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolQ": {
 "airtight": false,
@@ -38417,7 +39697,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolQuestionMark": {
 "airtight": false,
@@ -38451,7 +39733,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolR": {
 "airtight": false,
@@ -38485,7 +39769,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolS": {
 "airtight": false,
@@ -38519,7 +39805,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolT": {
 "airtight": false,
@@ -38575,7 +39863,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolU": {
 "airtight": false,
@@ -38609,7 +39899,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolUnderscore": {
 "airtight": false,
@@ -38643,7 +39935,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "Symbols",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolV": {
 "airtight": false,
@@ -38677,7 +39971,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolW": {
 "airtight": false,
@@ -38711,7 +40007,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolX": {
 "airtight": false,
@@ -38767,7 +40065,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolY": {
 "airtight": false,
@@ -38801,7 +40101,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallSymbolZ": {
 "airtight": false,
@@ -38835,7 +40137,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "LettersAZ",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWarningSign1": {
 "airtight": false,
@@ -40317,7 +41621,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x1Flat": {
 "airtight": null,
@@ -40371,7 +41677,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x1FlatInv": {
 "airtight": null,
@@ -40425,7 +41733,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x1Inv": {
 "airtight": true,
@@ -40477,7 +41787,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x1Side": {
 "airtight": null,
@@ -40527,7 +41839,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x1SideInv": {
 "airtight": null,
@@ -40577,7 +41891,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x1Slope": {
 "airtight": true,
@@ -40629,7 +41945,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x2Face": {
 "airtight": true,
@@ -40677,7 +41995,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x2Flat": {
 "airtight": null,
@@ -40731,7 +42051,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x2FlatInv": {
 "airtight": null,
@@ -40785,7 +42107,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x2Inv": {
 "airtight": true,
@@ -40837,7 +42161,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x2SideLeft": {
 "airtight": null,
@@ -40887,7 +42213,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x2SideLeftInv": {
 "airtight": null,
@@ -40937,7 +42265,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x2SideRight": {
 "airtight": null,
@@ -40987,7 +42317,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x2SideRightInv": {
 "airtight": null,
@@ -41037,7 +42369,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow1x2Slope": {
 "airtight": true,
@@ -41089,7 +42423,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow2x3Flat": {
 "airtight": null,
@@ -41143,7 +42479,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowLargeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow2x3FlatInv": {
 "airtight": null,
@@ -41197,7 +42535,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowLargeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow3x3Flat": {
 "airtight": null,
@@ -41251,7 +42591,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowLargeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindow3x3FlatInv": {
 "airtight": null,
@@ -41305,7 +42647,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowLargeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindowRound": {
 "airtight": true,
@@ -41357,7 +42701,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindowRoundCorner": {
 "airtight": false,
@@ -41409,7 +42755,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindowRoundCornerInv": {
 "airtight": false,
@@ -41461,7 +42809,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindowRoundFace": {
 "airtight": false,
@@ -41509,7 +42859,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindowRoundFaceInv": {
 "airtight": false,
@@ -41557,7 +42909,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindowRoundInv": {
 "airtight": true,
@@ -41609,7 +42963,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindowRoundInwardsCorner": {
 "airtight": true,
@@ -41655,7 +43011,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/SmallWindowRoundInwardsCornerInv": {
 "airtight": true,
@@ -41701,7 +43059,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Stereolith": {
 "airtight": false,
@@ -41741,7 +43101,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": null,
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/StorageShelf1": {
 "airtight": false,
@@ -41945,7 +43307,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussAngled": {
 "airtight": false,
@@ -41987,7 +43351,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussAngledSmall": {
 "airtight": false,
@@ -42029,7 +43395,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussFloor": {
 "airtight": false,
@@ -42071,7 +43439,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussFloorAngled": {
 "airtight": false,
@@ -42113,7 +43483,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussFloorAngledInverted": {
 "airtight": false,
@@ -42155,7 +43527,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussFloorHalf": {
 "airtight": false,
@@ -42203,7 +43577,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussFloorT": {
 "airtight": false,
@@ -42254,7 +43630,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussFloorX": {
 "airtight": false,
@@ -42304,7 +43682,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussFrame": {
 "airtight": false,
@@ -42344,7 +43724,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussHalf": {
 "airtight": false,
@@ -42397,7 +43779,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussHalfSmall": {
 "airtight": false,
@@ -42443,7 +43827,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussPillar": {
 "airtight": false,
@@ -42495,7 +43881,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorPillarGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussPillarCorner": {
 "airtight": false,
@@ -42547,7 +43935,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorPillarGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussPillarDiagonal": {
 "airtight": false,
@@ -42599,7 +43989,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorPillarGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussPillarOffset": {
 "airtight": false,
@@ -42651,7 +44043,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorPillarGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussPillarSlanted": {
 "airtight": false,
@@ -42689,7 +44083,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorPillarGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussPillarSmall": {
 "airtight": false,
@@ -42739,7 +44135,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorPillarGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussPillarT": {
 "airtight": false,
@@ -42791,7 +44189,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorPillarGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussPillarX": {
 "airtight": false,
@@ -42843,7 +44243,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "InteriorPillarGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussSloped": {
 "airtight": false,
@@ -42881,7 +44283,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussSlopedFrame": {
 "airtight": false,
@@ -42919,7 +44323,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussSlopedSmall": {
 "airtight": false,
@@ -42958,7 +44364,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/TrussSmall": {
 "airtight": false,
@@ -43000,7 +44408,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Viewport1": {
 "airtight": null,
@@ -43050,7 +44460,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Viewport2": {
 "airtight": null,
@@ -43100,7 +44512,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x1Face": {
 "airtight": true,
@@ -43148,7 +44562,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x1Flat": {
 "airtight": null,
@@ -43202,7 +44618,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x1FlatInv": {
 "airtight": null,
@@ -43256,7 +44674,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x1Inv": {
 "airtight": true,
@@ -43314,7 +44734,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x1Side": {
 "airtight": null,
@@ -43364,7 +44786,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x1SideInv": {
 "airtight": null,
@@ -43414,7 +44838,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x1Slope": {
 "airtight": true,
@@ -43472,7 +44898,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowSmallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x2Face": {
 "airtight": true,
@@ -43520,7 +44948,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x2Flat": {
 "airtight": null,
@@ -43574,7 +45004,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x2FlatInv": {
 "airtight": null,
@@ -43628,7 +45060,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x2Inv": {
 "airtight": true,
@@ -43686,7 +45120,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x2SideLeft": {
 "airtight": null,
@@ -43736,7 +45172,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x2SideLeftInv": {
 "airtight": null,
@@ -43786,7 +45224,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x2SideRight": {
 "airtight": null,
@@ -43836,7 +45276,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x2SideRightInv": {
 "airtight": null,
@@ -43886,7 +45328,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumCornerGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window1x2Slope": {
 "airtight": true,
@@ -43944,7 +45388,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowMediumGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window2x3Flat": {
 "airtight": null,
@@ -43998,7 +45444,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowLargeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window2x3FlatInv": {
 "airtight": null,
@@ -44052,7 +45500,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowLargeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window3x3Flat": {
 "airtight": null,
@@ -44106,7 +45556,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowLargeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/Window3x3FlatInv": {
 "airtight": null,
@@ -44160,7 +45612,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowLargeGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/WindowRound": {
 "airtight": true,
@@ -44218,7 +45672,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/WindowRoundCorner": {
 "airtight": false,
@@ -44276,7 +45732,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/WindowRoundCornerInv": {
 "airtight": false,
@@ -44334,7 +45792,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/WindowRoundFace": {
 "airtight": false,
@@ -44382,7 +45842,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/WindowRoundFaceInv": {
 "airtight": false,
@@ -44430,7 +45892,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/WindowRoundInv": {
 "airtight": true,
@@ -44488,7 +45952,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/WindowRoundInwardsCorner": {
 "airtight": true,
@@ -44534,7 +46000,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/WindowRoundInwardsCornerInv": {
 "airtight": true,
@@ -44580,7 +46048,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "RoundWindowGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/WindowWall": {
 "airtight": null,
@@ -44627,7 +46097,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/WindowWallLeft": {
 "airtight": null,
@@ -44682,7 +46154,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "CubeBlock/WindowWallRight": {
 "airtight": null,
@@ -44737,7 +46211,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "WindowWallGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "DebugSphere1/DebugSphereLarge": {
 "airtight": false,
@@ -45128,7 +46604,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/CorridorRoundDoor": {
 "airtight": null,
@@ -45177,7 +46655,9 @@
 ],
 "use_inside": [],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/CorridorRoundDoorInv": {
 "airtight": null,
@@ -45226,7 +46706,9 @@
 ],
 "use_inside": [],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockAngledDoorA": {
 "airtight": null,
@@ -45272,7 +46754,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockAngledDoorB": {
 "airtight": null,
@@ -45318,7 +46802,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockCentredDoor": {
 "airtight": null,
@@ -45367,7 +46853,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockCentredDoorGlass": {
 "airtight": null,
@@ -45418,7 +46906,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockEvenWideDoor": {
 "airtight": null,
@@ -45467,7 +46957,9 @@
 "terminal"
 ],
 "variant_group": "GateGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockGate": {
 "airtight": null,
@@ -45517,7 +47009,9 @@
 "terminal"
 ],
 "variant_group": "GateGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockHalfCentredDoor": {
 "airtight": null,
@@ -45561,7 +47055,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockHalfCentredDoorGlass": {
 "airtight": null,
@@ -45607,7 +47103,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockLabDoor": {
 "airtight": null,
@@ -45649,7 +47147,9 @@
 ],
 "use_inside": [],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockLabDoorInv": {
 "airtight": null,
@@ -45691,7 +47191,9 @@
 ],
 "use_inside": [],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockNarrowDoor": {
 "airtight": null,
@@ -45740,7 +47242,9 @@
 "terminal"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockNarrowDoorHalf": {
 "airtight": null,
@@ -45784,7 +47288,9 @@
 "terminal"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockOffsetDoor": {
 "airtight": null,
@@ -45829,7 +47335,9 @@
 "terminal"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/LargeBlockSmallGate": {
 "airtight": null,
@@ -45878,7 +47386,9 @@
 ],
 "use_inside": [],
 "variant_group": "GateGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/SlidingHatchDoor": {
 "airtight": null,
@@ -45930,7 +47440,9 @@
 "terminal"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/SlidingHatchDoorHalf": {
 "airtight": null,
@@ -45981,7 +47493,9 @@
 "terminal"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/SmallBlockAngledDoorA": {
 "airtight": null,
@@ -46032,7 +47546,9 @@
 "terminal"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/SmallBlockCentredDoor": {
 "airtight": null,
@@ -46084,7 +47600,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/SmallBlockCentredDoorGlass": {
 "airtight": null,
@@ -46138,7 +47656,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/SmallDoor": {
 "airtight": null,
@@ -46184,7 +47704,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Door/SmallSideDoor": {
 "airtight": null,
@@ -46234,7 +47756,9 @@
 "door"
 ],
 "variant_group": "DoorGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Drill/LargeBlockDrill": {
 "airtight": null,
@@ -48596,7 +50120,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "ConduitsBlockGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "FunctionalBlock/LargeBlockFarmPlot": {
 "airtight": null,
@@ -48673,7 +50199,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "StoreGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "GravityGenerator/": {
 "airtight": false,
@@ -52568,7 +54096,9 @@
 ],
 "use_inside": [],
 "variant_group": "LadderGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Ladder2/LadderShaft": {
 "airtight": null,
@@ -52608,7 +54138,9 @@
 "ladder"
 ],
 "variant_group": "LadderGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Ladder2/LadderSmall": {
 "airtight": null,
@@ -52648,7 +54180,9 @@
 ],
 "use_inside": [],
 "variant_group": "LadderGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "Ladder2/TrussLadder": {
 "airtight": false,
@@ -52688,7 +54222,9 @@
 "ladder"
 ],
 "variant_group": "ScaffoldingGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "LandingGear/LargeBlockLandingGear": {
 "airtight": false,
@@ -59204,7 +60740,9 @@
 "use_faces": [],
 "use_inside": [],
 "variant_group": "PassageGroup",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "PathRecorderBlock/LargePathRecorderBlock": {
 "airtight": null,
@@ -61907,7 +63445,9 @@
 ],
 "use_inside": [],
 "variant_group": "AutomationGroup1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "SensorBlock/LargeBlockSensorReskin": {
 "airtight": false,
@@ -61960,7 +63500,9 @@
 ],
 "use_inside": [],
 "variant_group": "AutomationGroup1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "SensorBlock/SmallBlockSensor": {
 "airtight": false,
@@ -62009,7 +63551,9 @@
 "terminal"
 ],
 "variant_group": "AutomationGroup1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "SensorBlock/SmallBlockSensorReskin": {
 "airtight": false,
@@ -62062,7 +63606,9 @@
 ],
 "use_inside": [],
 "variant_group": "AutomationGroup1",
-"zones": "any"
+"zones": [
+"any"
+]
 },
 "ShipConnector/Connector": {
 "airtight": false,

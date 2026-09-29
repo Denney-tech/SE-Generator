@@ -2,8 +2,11 @@
 
   Model:  {name, author, grids: [grid]}
   grid:   {name, size (metres per cell: 2.5 or 0.5), static, pos, R (3x3, grid axes in the first grid's
-           frame), blocks: [block]}
-  block:  {key "Type/Subtype", type, subtype, min (cell), fwd, up, colour (ColorMaskHSV) or None, name}
+           frame), blocks: [block], groups {name: [block min cell]}}
+  block:  {key "Type/Subtype", type, subtype, min (cell), fwd, up, colour (ColorMaskHSV) or None, name,
+           skin, eid, top (a mechanical base's TopBlockId), enabled, items [(type, subtype, amount)],
+           sorter {whitelist, drain, ids, types} (sorters only), actions [(target eid or group, action)]
+           (toolbar slots of sensors, timers, buttons, event controllers ...)}
 
 Grids other than the first are placed relative to the first by their saved world pose, so sub-grids
 (turrets, rigs, wheels) sit where the game has them. Parsed with a real XML parser: an empty subtype
@@ -32,6 +35,45 @@ def _vec(e, default=(0.0, 0.0, 0.0)):
     if e is None:
         return np.array(default, float)
     return np.array([float(e.get(k, 0)) for k in ("x", "y", "z")])
+
+
+def _own(e, tag):
+    """The element's descendants named tag, without reading into a projector's saved blueprint
+    (ProjectedGrids holds whole grids, with their own inventories and toolbars)."""
+    for c in e:
+        if c.tag.startswith("Projected"):
+            continue
+        if c.tag == tag:
+            yield c
+        yield from _own(c, tag)
+
+
+def _items(b):
+    """Every inventory item the block holds: [(type, subtype, amount)]."""
+    out = []
+    for it in _own(b, "MyObjectBuilder_InventoryItem"):
+        pc = it.find("PhysicalContent")
+        if pc is None:
+            continue
+        try:
+            amount = float(it.findtext("Amount") or 1)
+        except ValueError:
+            amount = 1.0
+        out.append((pc.get(XSI, "").replace("MyObjectBuilder_", ""), pc.findtext("SubtypeName") or "", amount))
+    return out
+
+
+def _actions(b):
+    """Toolbar slots that act on blocks or groups: [(entity id or 'group:<name>', action)]."""
+    out = []
+    for d in _own(b, "Data"):
+        kind = d.get(XSI, "")
+        act = d.findtext("_Action") or d.findtext("Action") or ""
+        if kind.endswith("ToolbarItemTerminalBlock"):
+            out.append((d.findtext("BlockEntityId"), act))
+        elif kind.endswith("ToolbarItemTerminalGroup"):
+            out.append(("group:" + (d.findtext("GroupName") or ""), act))
+    return out
 
 
 def read(path):
@@ -78,10 +120,22 @@ def read(path):
             f, u = (o.get("Forward", "Forward"), o.get("Up", "Up")) if o is not None else ("Forward", "Up")
             c = b.find("ColorMaskHSV")
             col = tuple(float(c.get(k, 0)) for k in "xyz") if c is not None else None
-            blocks.append({"key": "%s/%s" % (t, st), "type": t, "subtype": st, "min": m, "fwd": f, "up": u,
-                           "colour": col, "name": b.findtext("CustomName")})
+            blk = {"key": "%s/%s" % (t, st), "type": t, "subtype": st, "min": m, "fwd": f, "up": u,
+                   "colour": col, "name": b.findtext("CustomName"), "skin": b.findtext("SkinSubtypeId"),
+                   "eid": b.findtext("EntityId"), "top": b.findtext("TopBlockId"),
+                   "enabled": b.findtext("Enabled") != "false", "items": _items(b), "actions": _actions(b)}
+            if t == "ConveyorSorter":
+                blk["sorter"] = {"whitelist": b.findtext("IsWhiteList") == "true", "drain": b.findtext("DrainAll") == "true",
+                                 "ids": ["%s/%s" % (i.get("Type", "").replace("MyObjectBuilder_", ""), i.get("Subtype", ""))
+                                         for i in _own(b, "Id") if i.get("Type")] if b.find("DefinitionIds") is not None else [],
+                                 "types": [x.text for x in b.find("DefinitionTypes") or []]}
+            blocks.append(blk)
+        groups = {}
+        bg = g.find("BlockGroups")
+        for grp in (bg if bg is not None else []):
+            groups[grp.findtext("Name") or ""] = [tuple(int(v.findtext(k) or 0) for k in "XYZ") for v in grp.iter("Vector3I")]
         grids.append({"name": g.findtext("DisplayName") or "", "size": size, "static": g.findtext("IsStatic") == "true",
-                      "pos": rel, "R": R, "blocks": blocks})
+                      "pos": rel, "R": R, "blocks": blocks, "groups": groups})
     return {"name": name, "author": author, "path": path, "grids": grids}
 
 

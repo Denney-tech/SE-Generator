@@ -5,6 +5,8 @@
   python -m generator render <source> <out.png>          a headless render (the offline rasteriser)
   python -m generator catalogue                          rebuild the block library (generator/data/blocks)
   python -m generator suggest <Type/Subtype>             a modded block's suggested family and themes
+  python -m generator analyse <source> [--json out]      reverse-engineer a blueprint (phase 1 analysis)
+  python -m generator analyse --corpus [--only id,..]    every corpus blueprint: build/generator/analysis/<id>.json
 
 A source is a path to a bp.sbc or prefab, 'corpus:<workshop id>' or 'local:<blueprint folder>'.
 """
@@ -29,6 +31,11 @@ def main():
     r.add_argument("out")
     r.add_argument("--ppm", type=float, default=8)
     sub.add_parser("catalogue")
+    an = sub.add_parser("analyse")
+    an.add_argument("source", nargs="?")
+    an.add_argument("--json")
+    an.add_argument("--corpus", action="store_true")
+    an.add_argument("--only", help="comma-separated workshop ids (with --corpus)")
     su = sub.add_parser("suggest")
     su.add_argument("key", help="a modded block's Type/Subtype")
     a = ap.parse_args()
@@ -50,6 +57,15 @@ def main():
     elif a.cmd == "suggest":
         from . import catalogue
         print(json.dumps(catalogue.suggest(a.key), indent=1))
+    elif a.cmd == "analyse":
+        from . import report
+        if a.corpus:
+            report.corpus(only=a.only.split(",") if a.only else None)
+        elif a.source:
+            r = report.one(a.source, a.json)
+            print(report.text(r))
+        else:
+            ap.error("analyse needs a source or --corpus")
     elif a.cmd == "render":
         from . import render
         render.render(blueprint.find(a.source), a.out, a.ppm)
