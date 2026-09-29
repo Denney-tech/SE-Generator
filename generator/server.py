@@ -17,6 +17,7 @@ from flask import Flask, Response, abort, jsonify, request, send_from_directory
 from . import blueprint, meshpack, paths, schema
 
 app = Flask(__name__, static_folder=None)
+app.json.sort_keys = False       # keep the schema's stage order (the pipeline order)
 _defs = None
 _mesh = None
 

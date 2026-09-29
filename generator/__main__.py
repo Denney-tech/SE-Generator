@@ -3,6 +3,8 @@
   python -m generator serve [--port 8765] [--open]      the web UI
   python -m generator info <source>                      a blueprint's grids and blocks
   python -m generator render <source> <out.png>          a headless render (the offline rasteriser)
+  python -m generator catalogue                          rebuild the block library (generator/data/blocks)
+  python -m generator suggest <Type/Subtype>             a modded block's suggested family and themes
 
 A source is a path to a bp.sbc or prefab, 'corpus:<workshop id>' or 'local:<blueprint folder>'.
 """
@@ -26,6 +28,9 @@ def main():
     r.add_argument("source")
     r.add_argument("out")
     r.add_argument("--ppm", type=float, default=8)
+    sub.add_parser("catalogue")
+    su = sub.add_parser("suggest")
+    su.add_argument("key", help="a modded block's Type/Subtype")
     a = ap.parse_args()
     if a.cmd == "serve":
         from . import server
@@ -36,6 +41,15 @@ def main():
         for g in m["grids"]:
             print("  %-30s %s grid, %s, %d blocks" % (g["name"][:30], "large" if g["size"] == 2.5 else "small",
                                                     "static" if g["static"] else "dynamic", len(g["blocks"])))
+    elif a.cmd == "catalogue":
+        from . import catalogue
+        lib = catalogue.build()
+        print("%d blocks; %d in a game variant group, %d with game tags, %d with build-menu categories, %d with palette purposes"
+              % (len(lib), sum(1 for e in lib.values() if e["variant_group"]), sum(1 for e in lib.values() if e["tags"]),
+                 sum(1 for e in lib.values() if e["categories"]), sum(1 for e in lib.values() if e["purposes"])))
+    elif a.cmd == "suggest":
+        from . import catalogue
+        print(json.dumps(catalogue.suggest(a.key), indent=1))
     elif a.cmd == "render":
         from . import render
         render.render(blueprint.find(a.source), a.out, a.ppm)

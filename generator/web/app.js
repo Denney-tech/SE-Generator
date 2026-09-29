@@ -117,6 +117,8 @@ async function sources() {
     g.appendChild(o);
   }
   sel.addEventListener("change", () => { if (sel.value) load(sel.value); });
+  const pre = new URLSearchParams(location.search).get("src");
+  if (pre) sel.value = pre;
 }
 
 async function knobs() {
