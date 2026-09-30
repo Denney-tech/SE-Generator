@@ -87,7 +87,7 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     own = {id(a) for a in design["anchors"]}
     generated = {id(a) for blocks in placed.values() for a in blocks if id(a) not in own}
     try:
-        blockstyle.apply(design, placed, ctx, prefs, fid, generated)
+        blockstyle.apply(design, placed, ctx, prefs, fid, generated, auto)
         if targets:
             adjust.adjust(design, placed, ctx, targets, symmetric, auto, fid)
     except adjust.TargetsUnmet as e:

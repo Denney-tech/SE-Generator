@@ -160,13 +160,25 @@ modules.
 
     A style is "as the source", the base game, a DLC's look or an added mod's. Zones join the
     layers when blocks are assigned to rooms.
-  - **A style swap** keeps the block's type, size, conveyor ports and function:
+  - **A style swap** keeps the block's type and function. Examples:
     - the sci-fi, industrial and reskinned versions;
-    - the Warfare 2 modular thruster;
+    - the Warfare 2 modular thruster and reactors;
+    - the industrial refinery, assembler, container, tank and large hydrogen thruster;
     - the heavy industry pipes.
 
     Kept blocks swap from the swap tier; added and generated blocks follow the style at any
-    fidelity.
+    fidelity. The owner, 2026-09-29: swaps whose size, conveyor ports or model facing differ
+    are allowed too. Each is fitted where the block stands (`stages/restyle.py`):
+    - the facings its type allows;
+    - every alignment of the new footprint;
+    - its conveyor connections kept or rerouted, and no two networks joined.
+
+    What's in the way pauses the build and is named, with the knobs that release it:
+    - skin fidelity below 1 lets regenerated armour make room;
+    - networks below 0.95 lets conveyor pieces go and reroute;
+    - functional blocks in the way wait for the shift tier, and room space for re-zoning.
+
+    `--auto most` takes the swaps that fit; a per-block style layer keeps a block as it was.
   - **Blocks with their own walkways, and other quirks** (the owner, 2026-09-29): some blocks
     carry built-in catwalks and stairs, e.g. the industrial refinery and assembler. Pathing through
     them must be modelled so that catwalk levels join where they can and aren't needlessly cut off.

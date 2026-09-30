@@ -5,36 +5,38 @@
   swaps(key)           the same block in its other styles (below)
   styles()             [{id, name, blocks}]  the style sets some block comes in
   Prefs(spec)          a build's preferences: allowed(key), skin_ok(skin), choose(key)
-  apply(design, placed, ctx, prefs, fidelity_of, generated)   restyle and filter the placed blocks
+  apply(design, placed, ctx, prefs, fidelity_of, generated, auto)   restyle and filter the placed blocks
   refresh()            re-read the game's DLC list and skin DLCs into generator/data/dlcs.json
 
 The generator doesn't know which DLCs a user owns. Every DLC is allowed by default: the game refuses to paste a
 blueprint whose blocks need a DLC the player lacks, and the blueprint's <DLC> list (written from its blocks, as
 the game does) says which. The DLC filter narrows what a build may use.
 
-A swap (old -> new) keeps what the block does: the same type, grid size and size, every conveyor port the old one
-had (conveyor pieces: exactly the same ports, and ducts stay ducts), and the same function (every stat the game
-defines for it that isn't a look: thrust, power, capacity, inventory, upgrades ...). And it's the same block:
+A swap (old -> new) keeps what the block does: the same type, grid size and function (every stat the game defines
+for it that isn't a look: thrust, power, capacity, inventory, upgrades ...). And it's the same block:
   - by name, once the style words (SciFi, Industrial, Reskin, Warfare2, Offroad) are dropped: the sci-fi,
-    industrial and reskinned thrusters, the Warfare 2 batteries, the reskinned turrets, tools, sensors, timers;
-  - conveyor pieces by their ports: the heavy industry pipes;
+    industrial and reskinned thrusters, refineries, assemblers, containers, tanks, the Warfare 2 batteries and
+    reactors, the reskinned turrets, tools, landing gear, jump drives, wind turbines ...;
+  - conveyor pieces by their ports (exactly, and ducts stay ducts): the heavy industry pipes;
   - across styles, by function alone for types whose use doesn't hang on their shape (thrusters, power, tanks,
-    production, weapons, tools: BY_FUNCTION), within the game's variant group (the Warfare 2 modular thruster,
-    the lab and bulk tanks), or for a mod's blocks, whatever their name (a mod's NPC thrusters and the game's);
+    production, weapons, tools: BY_FUNCTION) with the same cell count, within the game's variant group (the
+    Warfare 2 modular thruster, the lab and bulk tanks), or for a mod's blocks, whatever their name (a mod's NPC
+    thrusters and the game's);
   - or because a mod's entry says so ("restyles": the mod author's or user's word; function may differ then,
     and the build notes it).
 The game's variant groups alone aren't enough: their siblings are often other shapes (inset, curved, full-block,
-furniture) that the stats don't show. Where the DLC version has other conveyor ports (the Warfare 2 reactors, the
-industrial refinery, container and tank) or another size (the industrial large hydrogen thruster), it isn't a
-swap: that's a re-place.
+furniture) that the stats don't show. The size, conveyor ports and model facing may differ: a swap of the same
+geometry is its subtype alone; any other is fitted where the block stands (stages/restyle.py: its facing, its
+footprint, its conveyor connections), and what's in the way pauses the build, named, with the knobs that release
+it (the skin's and networks' fidelity) or --auto most.
 
 Mods (catalogue.add_mod) are style sets of their own ("mod:<name>"); their blocks' DLCs count for the filter.
 
 Preferences: `style` in layers, broad to specific (Prefs: global, class, grid size, grid role, family, purpose,
 block type, block), the most specific set winning; a style is "source" (keep each block's own), "base" (the base
-game's look), a DLC's look or a mod's. A kept block changes only where its
-stage's fidelity allows swaps (the swap tier, below 0.95); blocks the engine generates or adds follow the
-preferences at any fidelity. A kept block that needs a DLC the filter excludes pauses the build at the keep tier.
+game's look), a DLC's look or a mod's. A kept block changes only where its stage's fidelity allows swaps (the
+swap tier, below 0.95); blocks the engine generates or adds follow the preferences at any fidelity. A kept block
+that needs a DLC the filter excludes pauses the build at the keep tier; a swap that doesn't fit pauses it too.
 """
 import collections
 import difflib
@@ -44,6 +46,8 @@ import os
 import re
 import xml.etree.ElementTree as ET
 
+import numpy as np
+
 from . import paths
 
 DATA_FILE = os.path.join(paths.DATA, "dlcs.json")
@@ -51,6 +55,9 @@ STYLE_WORDS = re.compile(r"SciFi|Scifi|Industrial|Reskin|Warfare2|Offroad")
 LOOK = re.compile(r"Flame|Propeller|Sound|Emissive|Effect|Glare|Flare|Particle|Model|Icon|Material|Animation|Light|"
                   r"Colou?r|Texture|Screen|Font|Skin|Subpart|Dummy|Offset|TopPart|Wheel", re.I)
 CONVEYORS = ("Conveyor", "ConveyorConnector")
+# stats that are a look for one type (the game's code): a drill head's render spin (MyShipDrill: Render.UpdateSpeed),
+# a wind turbine's blade spin (MyWindTurbine.UpdateVisuals, MyRenderComponentWindTurbine)
+LOOK_OF_TYPE = {"Drill": ("Speed",), "WindTurbine": ("TurbineRotationSpeed", "TurbineSpinUpSpeed")}
 SKIN = re.compile(r"<SkinSubtypeId>([^<]*)</SkinSubtypeId>")
 # types whose blocks swap across styles by function alone (no name match): where the block is used from doesn't
 # hang on its shape. Cockpits, panels, terminals, doors, lights, screens and plain blocks need the name (or a mod
@@ -167,7 +174,9 @@ def _ports(key):
 def _function(key):
     from .stages import systems
     st = (_defs().get(key) or {}).get("stats") or {}
-    out = {a: (json.dumps(b, sort_keys=True) if isinstance(b, (dict, list)) else b) for a, b in st.items() if not LOOK.search(a)}
+    looks = LOOK_OF_TYPE.get(key.split("/")[0], ())
+    out = {a: (json.dumps(b, sort_keys=True) if isinstance(b, (dict, list)) else b) for a, b in st.items()
+           if not LOOK.search(a) and a not in looks}
     if key.startswith("CargoContainer/"):
         out["_inventory"] = systems.inventory_volumes().get(key.split("/", 1)[1])
     return out
@@ -198,21 +207,20 @@ def declared(old, new):
 
 
 def swappable(old, new):
+    """`new` is `old` in another look: the same type, grid size and function, and the same block (below). Its size,
+    conveyor ports and model facing may differ: stages/restyle.py fits each swap where the block stands."""
     d, lb = _defs(), _lib()
     a, b = d.get(old) or {}, d.get(new) or {}
     t = old.split("/")[0]
-    if old == new or t != new.split("/")[0] or a.get("cube_size") != b.get("cube_size") or a.get("size") != b.get("size"):
+    if old == new or t != new.split("/")[0] or a.get("cube_size") != b.get("cube_size"):
         return False
     if not b.get("public", True) or (lb.get(new) or {}).get("excluded"):
         return False
     if declared(old, new):
-        return _ports(old) <= _ports(new)
-    po, pn = _ports(old), _ports(new)
-    if t in CONVEYORS:
-        if po != pn or ("Duct" in old) != ("Duct" in new):
+        return True
+    if t in CONVEYORS:                                # routing pieces: their ports are what they are
+        if a.get("size") != b.get("size") or _ports(old) != _ports(new) or ("Duct" in old) != ("Duct" in new):
             return False
-    elif not po <= pn:
-        return False
     if not _same(_function(old), _function(new)):
         return False
     if _plain(old) == _plain(new) or t in CONVEYORS:
@@ -220,6 +228,10 @@ def swappable(old, new):
     # another style's block needn't share the name: for a type whose use doesn't hang on its shape, the same type,
     # size, ports and function make it the same block
     if style_of(old) == style_of(new) or t not in BY_FUNCTION:
+        return False
+    # without a name to go by, the same cell count too (a model turned another way keeps it): a compact antenna,
+    # a mast and a dish reach as far, but they're three blocks, not three looks of one
+    if int(np.prod(a.get("size") or (1,))) != int(np.prod(b.get("size") or (1,))):
         return False
     if mod_of(old) or mod_of(new):
         return True
@@ -238,9 +250,9 @@ def swaps(key):
         _BUCKETS = collections.defaultdict(list)
         for k, d in _defs().items():
             if k in _lib() and not k.startswith("_"):
-                _BUCKETS[(k.split("/")[0], d.get("cube_size"), tuple(d.get("size") or ()))].append(k)
+                _BUCKETS[(k.split("/")[0], d.get("cube_size"))].append(k)
     d = _defs().get(key) or {}
-    cands = [k for k in _BUCKETS.get((key.split("/")[0], d.get("cube_size"), tuple(d.get("size") or ())), [])
+    cands = [k for k in _BUCKETS.get((key.split("/")[0], d.get("cube_size")), [])
              if swappable(key, k)]
     sub = key.split("/", 1)[1]
     cands.sort(key=lambda k: (-any(w in k for w in PREFER),
@@ -366,33 +378,32 @@ def _drop_skin(xml):
     return ET.tostring(e, encoding="unicode")
 
 
-def apply(design, placed, ctx, prefs, fidelity_of, generated=frozenset()):
-    """Restyle and filter the placed blocks in place: the preferred style where the block's stage allows swaps
-    (or the engine generated it), and nothing a disallowed DLC gates. What can't be changed pauses: the report
-    names the blocks and the stage fidelity that would allow it."""
+def same_geometry(old, new):
+    """The same size and conveyor ports: the swap is its subtype alone (the model's frame taken as the same)."""
+    a, b = _defs().get(old) or {}, _defs().get(new) or {}
+    return a.get("size") == b.get("size") and _ports(old) == _ports(new)
+
+
+def apply(design, placed, ctx, prefs, fidelity_of, generated=frozenset(), auto=()):
+    """Restyle and filter the placed blocks: the preferred style where the block's stage allows swaps (or the engine
+    generated it), and nothing a disallowed DLC gates. A swap of the same geometry changes the subtype; one that
+    changes size, conveyor ports or facing is fitted where the block stands (stages/restyle.py). What can't be
+    changed pauses: the report names the blocks, what's in the way, and the knobs that would release it
+    (auto "most": take the swaps that fit, keep the rest in their own style)."""
     from .stages.adjust import TargetsUnmet, tier
     if prefs.spec() is None:
         return
+    generated = set(generated)
     restyled, skins = collections.Counter(), collections.Counter()
     held = collections.Counter()                     # restyles the keep tier held back: {stage: n}
     blocked = collections.defaultdict(collections.Counter)    # {stage: {key: n}} disallowed and kept
     stuck = collections.Counter()                    # disallowed with no allowed style: {key: n}
     stuck_skins = collections.Counter()
+    fits = []                                        # (anchor, new key): swaps that change the geometry
     for stage, blocks in placed.items():
         for i, a in enumerate(blocks):
             free = id(a) in generated or tier(fidelity_of(a.get("stage", stage))) != "keep"
             key, xml = a["key"], a["xml"]
-            new = prefs.choose(key, a.get("grid"))
-            if new is None:
-                stuck[key] += 1
-            elif new != key:
-                if free:
-                    key, xml = new, _swap_xml(xml, new)
-                    restyled[(a["key"], new)] += 1
-                elif prefs.allowed(key):
-                    held[a.get("stage", stage)] += 1
-                else:
-                    blocked[a.get("stage", stage)][key] += 1
             m = SKIN.search(xml)
             if m and not prefs.skin_ok(m.group(1)):
                 if free:
@@ -400,8 +411,49 @@ def apply(design, placed, ctx, prefs, fidelity_of, generated=frozenset()):
                     skins[m.group(1)] += 1
                 else:
                     stuck_skins[(a.get("stage", stage), m.group(1))] += 1
+            new = prefs.choose(key, a.get("grid"))
+            later = None
+            if new is None:
+                stuck[key] += 1
+            elif new != key:
+                if not free:
+                    if prefs.allowed(key):
+                        held[a.get("stage", stage)] += 1
+                    else:
+                        blocked[a.get("stage", stage)][key] += 1
+                elif same_geometry(key, new):
+                    key, xml = new, _swap_xml(xml, new)
+                    restyled[(a["key"], new)] += 1
+                else:
+                    later = new
             if xml is not a["xml"]:
-                blocks[i] = dict(a, key=key, xml=xml)       # a copy: kept anchors are the design's own
+                c = dict(a, key=key, xml=xml)                  # a copy: kept anchors are the design's own
+                if id(a) in generated:
+                    generated.add(id(c))
+                blocks[i] = a = c
+            if later:
+                fits.append((a, later))
+    unfit = []                                       # (line, stages, dlc-required)
+    if fits:
+        from .stages import restyle
+        main = next(g["index"] for g in design["grids"] if g["role"] == "main")
+        sw = restyle.Swapper(design, placed, ctx, fidelity_of, generated)
+        for a, new in sorted(fits, key=lambda x: (x[0]["key"], x[0]["grid"], tuple(x[0]["min"]))):
+            if a["grid"] != main:
+                unfit.append(("%s on a sub-grid -> %s: a swap that changes the block's size, ports or facing is "
+                              "fitted on the main grid only (sub-grids: not built yet)" % (
+                                  a["key"].split("/", 1)[1], new.split("/", 1)[1]), set(), not prefs.allowed(a["key"])))
+                continue
+            r = sw.swap(a, new)
+            if r is None:
+                restyled[(a["key"], new)] += 1
+            else:
+                unfit.append((r[0], r[1], not prefs.allowed(a["key"])))
+        pieces = sw.finish(placed)
+        if sw.notes:
+            ctx.setdefault("notes", []).append("blocks: %d swaps fitted where the block stood (%d moved or turned to fit)%s"
+                                               % (sum(sw.notes.values()), sw.notes.get("moved", 0),
+                                                  ", %d conveyor pieces rerouted" % pieces if pieces else ""))
     notes = ctx.setdefault("notes", [])
     changed = sum(n for (o, w), n in restyled.items() if not _same(_function(o), _function(w)))
     if changed:
@@ -419,28 +471,52 @@ def apply(design, placed, ctx, prefs, fidelity_of, generated=frozenset()):
     if held:
         notes.append("blocks: %d kept blocks left in their own style: %s at the keep tier (a stage fidelity below 0.95 "
                      "restyles them)" % (sum(held.values()), ", ".join("%s %d" % kv for kv in sorted(held.items()))))
-    if not (blocked or stuck or stuck_skins):
+    pref_unfit = [u for u in unfit if not u[2]]
+    if pref_unfit and "most" in auto:
+        notes.append("blocks: %d swaps didn't fit and keep their own style (--auto most): %s" % (
+            len(pref_unfit), "; ".join(u[0] for u in pref_unfit[:6])))
+        unfit = [u for u in unfit if u[2]]
+    if not (blocked or stuck or stuck_skins or unfit):
         return
-    lines = ["blocks need DLCs the filter excludes:"]
-    stages = set()
+    lines, stages = [], {}
+    if blocked or stuck or stuck_skins or any(u[2] for u in unfit):
+        lines.append("blocks need DLCs the filter excludes:")
     for stage, keys in sorted(blocked.items()):
-        stages.add(stage)
+        stages[stage] = 0.9
         lines.append("  %s stage (keep tier): %s" % (stage, ", ".join(
             "%s x%d (%s)" % (k.split("/", 1)[1], n, ", ".join(dlcs_of(k))) for k, n in keys.most_common(8))))
     for (stage, skin), n in sorted(stuck_skins.items()):
-        stages.add(stage)
+        stages[stage] = 0.9
         lines.append("  %s stage (keep tier): armour skin %s on %d blocks (%s)" % (stage, skin, n, skin_dlc(skin)))
     if stuck:
         lines.append("  no allowed style of: %s" % ", ".join(
             "%s x%d (%s)" % (k.split("/", 1)[1], n, ", ".join(dlcs_of(k))) for k, n in stuck.most_common(8)))
-    lines.append("you can: allow those DLCs" + ("; or let the stages swap blocks for an allowed style: %s" % " ".join(
-        "--stage %s=0.9" % s for s in sorted(stages)) if stages else "") + (
-        "; blocks with no allowed style need re-placing (not built yet)" if stuck else ""))
+    if unfit:
+        lines.append("style swaps that don't fit where the block stands (what's in the way):")
+        for line, st, _ in unfit[:12]:
+            lines.append("  " + line)
+            for k, v in st:
+                stages[k] = min(stages.get(k, 1.0), v)
+        if len(unfit) > 12:
+            lines.append("  ... and %d more" % (len(unfit) - 12))
+    fixes = []
+    if blocked or stuck or stuck_skins or any(u[2] for u in unfit):
+        fixes.append("allow those DLCs")
+    if stages:
+        fixes.append("release what's in the way or let the stages swap: %s" % " ".join(
+            "--stage %s=%s" % kv for kv in sorted(stages.items())))
+    if stuck:
+        fixes.append("blocks with no allowed style need re-placing (not built yet)")
+    if pref_unfit:
+        fixes.append("keep those blocks' own style (a per-block or per-type style layer set to the source's)")
+    opts = ["most"] if pref_unfit and "most" not in auto else []
+    lines.append("you can: " + "; ".join(fixes) + ("; or apply an automatic adjustment:" if opts else "."))
+    if opts:
+        lines.append("  --auto most   take the swaps that fit; the rest keep their own style")
     allow = sorted({x for keys in blocked.values() for k in keys for x in dlcs_of(k) if not prefs.allowed_dlc(x)} |
                    {x for k in stuck for x in dlcs_of(k) if not prefs.allowed_dlc(x)} |
                    {skin_dlc(skin) for _, skin in stuck_skins})
-    raise TargetsUnmet({"lines": lines, "unmet": [], "options": [], "changes": 0, "allow": allow,
-                        "stages": {st: 0.9 for st in sorted(stages)}})
+    raise TargetsUnmet({"lines": lines, "unmet": [], "options": opts, "changes": 0, "allow": allow, "stages": stages})
 
 
 def blueprint_dlcs(keys, before=()):
