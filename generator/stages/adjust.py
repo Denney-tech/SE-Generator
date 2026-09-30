@@ -12,10 +12,18 @@ Additions (every tier from keep):
             the back face on the design's own blocks (mounting on an addition would be growing the hull: the
             owner's call), out of every flame path and with their own clear for FLAME cells, clustered with
             their siblings and sticking out least.
-  cargo     more of the design's most common cargo container, in the hull's dead space (empty cells inside
-            the hull that no room or walkway uses), clustered with the cargo it has.
-Every addition comes in mirrored pairs across the design's mirror plane when symmetry is on, in whole steps
-closest to the target; a copy takes a sibling's settings and groups, so the controls that work the group work
+  inside    cargo, power (reactors, hydrogen engines), batteries, H2 and O2 tanks, refineries, assemblers:
+            more of the design's most common block of the kind, in the hull's dead space (empty cells inside
+            the hull that no room or walkway uses), clustered with its siblings (KINDS).
+  mounted   turrets (a ring of clear cells to turn in) and fixed weapons (a clear line of fire ahead): on the
+            hull, mounted by the side their siblings are, clustered, sticking out least.
+Removals (any target set lower): mirrored pairs of the kind (or one on the mirror plane), each step the group
+that lands closest to the target, the farthest from its siblings breaking ties; never a block a toolbar names
+directly, never one whose removal cuts other blocks off their conveyor network.
+Crew places and tools pause: they need room layout and module work.
+Every addition comes in mirrored pairs across the design's mirror plane when symmetry is on (or one block on
+the plane), each step only if it lands closer to the target, the closest first; when every step overshoots, the
+build says the nearest whole step is where it stands; a copy takes a sibling's settings and groups, so the controls that work the group work
 it. An addition with conveyor ports is joined to the network it needs (hydrogen thrusters to the hydrogen
 network, cargo to the main cargo network): directly when a port faces a free port of it, else by a route
 (routing.py: the loose connection rule; through the hull only from the swap tier, where hull armour is swapped
@@ -138,6 +146,7 @@ class Site:
         self.fid = fid
         self.rng = random.Random(ctx.get("seed", 1))
         self.pal = None
+        self.notes = []
 
     def inside(self, c):
         v = np.array(c) - self.lo
@@ -294,13 +303,11 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
     nets: joins(anchor) -> the network an addition must join holds such a block (None: no connection needed).
     Returns (added, have, mass, why-not or None)."""
     key, fwd, up = template["key"], template["fwd"], template["up"]
-    step = 2 if symmetric else 1
     mass = site.mass
     added = 0
     while True:
         now_v = value_of(have, mass)
-        nxt = value_of(have + step * value_each, mass + step * mass_each)
-        if now_v >= want * (1 - TOLERANCE) or abs(nxt - want) >= abs(now_v - want):
+        if now_v >= want * (1 - TOLERANCE):
             return added, have, mass, None
         opts = []
         for mn in candidates():
@@ -310,7 +317,20 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
             pair = _mirror(site, key, cells, fwd, up, fits) if symmetric else ()
             if pair is None:
                 continue
-            opts.append((score(cells), mn, cells, pair))
+            # blocks come in whole steps (a mirrored pair, or one on the mirror plane): only a step that lands
+            # closer to the target than now is taken, the closest first
+            n = 2 if pair else 1
+            after = value_of(have + n * value_each, mass + n * mass_each)
+            if abs(after - want) >= abs(now_v - want):
+                continue
+            opts.append(((round(abs(after - want) / max(abs(want) * 0.01, 1e-12)), score(cells)), mn, cells, pair))
+        if not opts:
+            fits_any = any(fits(key, mn, fwd, up) is not None for mn in candidates())
+            if fits_any:                                  # room, but every step overshoots: the nearest is now
+                site.notes.append("%s: %.4g is the nearest whole step to %.4g%s" % (
+                    key.split("/")[1], now_v, want, " (a mirrored pair is too big a step: --auto asymmetric may get "
+                    "closer)" if symmetric else ""))
+                return added, have, mass, None
         opts.sort(key=lambda o: o[0])
 
         def attempt(mn, pair):
@@ -424,40 +444,220 @@ def _thrust(site, dname, want_accel, now, symmetric, auto, t, changes):
     return None
 
 
-def _cargo(site, want, now, symmetric, t, changes):
-    inv = systems.inventory_volumes()
-    boxes = [a for a in site.anchors if a["grid"] == site.gi and a["key"].startswith("CargoContainer/")
-             and inv.get(a["key"].split("/", 1)[1])]
-    if not boxes:
-        return "the design has no cargo container to copy"
-    key = collections.Counter(a["key"] for a in boxes).most_common(1)[0][0]
-    tmpl = next(a for a in boxes if a["key"] == key)
-    net = routing.Networks(site)
-    counts = collections.Counter(net.of.get(id(a)) for a in boxes if id(a) in net.of)
-    # the main cargo network, named by a container on it
-    main_box = next((a for a in boxes if counts and net.of.get(id(a)) == counts.most_common(1)[0][0]), None)
-    nets = (lambda a, box=main_box: a is box) if main_box is not None else None
-    near = np.array([c for a in boxes for c in cells_of(a)], float)
+def _stat(key, name):
+    return float((defs().get(key) or {}).get("stats", {}).get(name) or 0)
 
-    def fits(k, mn, fwd, up):
-        cells = cells_of({"key": k, "min": list(mn), "fwd": fwd, "up": up})
-        return cells if all(site.dead(c) for c in cells) else None
+
+def _is_h2(a):
+    return a["key"].startswith("OxygenTank/") and "Hydrogen" in (
+        (defs().get(a["key"]) or {}).get("stats", {}).get("StoredGasId") or a["key"])
+
+
+def _h2_source(a):
+    return a["key"].startswith("OxygenGenerator/") or _is_h2(a)
+
+
+def lib_family(a):
+    from ..analyze.model import lib
+    return lib().get(a["key"], {}).get("family")
+
+
+# target -> what counts toward it, what one block adds, where copies go, which network they join
+KINDS = {
+    "cargo": dict(test=lambda a: a["key"].startswith("CargoContainer/") and systems.inventory_volumes().get(a["key"].split("/", 1)[1]),
+                  value=lambda k: systems.inventory_volumes()[k.split("/", 1)[1]], place="inside", join="main", unit="m³"),
+    "power": dict(test=lambda a: a["key"].split("/")[0] in ("Reactor", "HydrogenEngine"),
+                  value=lambda k: _stat(k, "MaxPowerOutput"), place="inside",
+                  join=lambda k: "hydrogen" if k.startswith("HydrogenEngine/") else "main", unit="MW"),
+    "storage": dict(test=lambda a: a["key"].startswith("BatteryBlock/"), value=lambda k: _stat(k, "MaxStoredPower"),
+                    place="inside", join=None, unit="MWh"),
+    "h2": dict(test=_is_h2, value=lambda k: _stat(k, "Capacity"), place="inside", join="hydrogen", unit="L"),
+    "o2": dict(test=lambda a: a["key"].startswith("OxygenTank/") and not _is_h2(a), value=lambda k: _stat(k, "Capacity"),
+               place="inside", join="main", unit="L"),
+    "refineries": dict(test=lambda a: a["key"].startswith("Refinery/"), value=lambda k: 1, place="inside", join="main", unit=""),
+    "assemblers": dict(test=lambda a: a["key"].startswith("Assembler/") and "Food" not in a["key"], value=lambda k: 1,
+                       place="inside", join="main", unit=""),
+    "turrets": dict(test=lambda a: lib_family(a) in ("turrets",), value=lambda k: 1, place="mount", join="main", unit=""),
+    "weapons": dict(test=lambda a: lib_family(a) in ("fixed guns", "launchers"), value=lambda k: 1, place="fire",
+                    join="main", unit=""),
+}
+
+
+def _joins(site, how, key):
+    """The predicate naming the network an addition joins: 'main' is the network with the most cargo (named by a
+    container on it), 'hydrogen' the one with hydrogen tanks or generators."""
+    how = how(key) if callable(how) else how
+    if how is None:
+        return None
+    if how == "hydrogen":
+        return _h2_source
+    net = routing.Networks(site)
+    boxes = [a for a in site.anchors if a["grid"] == site.gi and a["key"].startswith("CargoContainer/") and id(a) in net.of]
+    counts = collections.Counter(net.of[id(a)] for a in boxes)
+    if not counts:
+        return lambda a: False
+    box = next(a for a in boxes if net.of[id(a)] == counts.most_common(1)[0][0])
+    return lambda a, box=box: a is box
+
+
+def _mount_side(site, a):
+    """The template's local side it's mounted by: the one whose neighbours are most occupied."""
+    R = blueprint.block_basis(a["fwd"], a["up"])
+    cells = set(cells_of(a))
+    best = None
+    for name, v in armorfit.DIRS.items():
+        g = tuple(int(x) for x in np.rint(R @ np.array(v, float)))
+        n = sum(1 for c in cells if (c[0] + g[0], c[1] + g[1], c[2] + g[2]) in site.original
+                and (c[0] + g[0], c[1] + g[1], c[2] + g[2]) not in cells)
+        if best is None or n > best[0]:
+            best = (n, name)
+    return best[1]
+
+
+def _add_kind(site, target, want, now, symmetric, t, changes):
+    k = KINDS[target]
+    have_blocks = [a for a in site.anchors if a["grid"] == site.gi and k["test"](a)]
+    if not have_blocks:
+        return "the design has no %s to copy (a new kind of block is the systems stage's choice below fidelity 0.5)" % target
+    key = collections.Counter(a["key"] for a in have_blocks).most_common(1)[0][0]
+    tmpl = next(a for a in have_blocks if a["key"] == key)
+    joins = _joins(site, k["join"], key) if routing.ports_of(tmpl) else None
+    near = np.array([c for a in have_blocks for c in cells_of(a)], float)
+    occ = np.array(list(site.occ), float)
+    lo, hi = occ.min(0), occ.max(0)
+    side = _mount_side(site, tmpl) if k["place"] in ("mount", "fire") else None
+
+    def local(fwd, up, name):
+        R = blueprint.block_basis(fwd, up)
+        return tuple(int(x) for x in np.rint(R @ np.array(armorfit.DIRS[name], float)))
+
+    def fits(kk, mn, fwd, up):
+        cells = cells_of({"key": kk, "min": list(mn), "fwd": fwd, "up": up})
+        if k["place"] == "inside":
+            return cells if all(site.dead(c) for c in cells) else None
+        if not all(site.free_out(c) for c in cells):
+            return None
+        cs = set(cells)
+        m = local(fwd, up, side)
+        if not any((c[0] + m[0], c[1] + m[1], c[2] + m[2]) in site.original for c in cells
+                   if (c[0] + m[0], c[1] + m[1], c[2] + m[2]) not in cs):
+            return None
+        if k["place"] == "mount":                               # a turret turns: a ring of clear cells around it
+            for c in cells:
+                for d in NEIGH:
+                    if d == m:
+                        continue
+                    n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+                    if n not in cs and (n in site.occ or n in site.others):
+                        return None
+        else:                                                   # a fixed gun fires ahead: its line clear
+            front = local(fwd, up, "Forward")
+            for c in cells:
+                for k2 in range(1, 2 * FLAME + 1):
+                    n = (c[0] + front[0] * k2, c[1] + front[1] * k2, c[2] + front[2] * k2)
+                    if n not in cs and (n in site.occ or n in site.others or site.inside(n)):
+                        return None
+        return cells
 
     def score(cells):
         p = np.array(cells, float)
-        return float(np.min(np.linalg.norm(near[:, None, :] - p[None, :, :], axis=2)))
+        dist = float(np.min(np.linalg.norm(near[:, None, :] - p[None, :, :], axis=2)))
+        stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
+        return dist + 2.0 * stick
 
     def candidates():
-        return [c for c in site.lo_cells() if site.dead(c)] if hasattr(site, "lo_cells") else \
-            [tuple(int(v) for v in x + site.lo) for x in np.argwhere(site.volume) if site.dead(tuple(int(v) for v in x + site.lo))]
+        if k["place"] == "inside":
+            return [tuple(int(v) for v in x + site.lo) for x in np.argwhere(site.volume)
+                    if site.dead(tuple(int(v) for v in x + site.lo))]
+        return _shell(site)
 
-    added, have, mass, why = _grow(site, tmpl, fits, candidates, score, nets, t, inv[key.split("/", 1)[1]],
-                                   float(defs()[key].get("mass") or 0), now["cargo"], want, symmetric, changes)
+    added, have, mass, why = _grow(site, tmpl, fits, candidates, score, joins, t, k["value"](key),
+                                   float(defs()[key].get("mass") or 0), now[target], want, symmetric, changes)
     site.mass = mass
     if why:
-        return "%s in the hull's dead space for %s%s after adding %d: %.1f of %.1f m³" % (
-            why, "mirrored " if symmetric else "", key.split("/")[1], added, have, want)
+        where = "in the hull's dead space" if k["place"] == "inside" else "on the hull"
+        return "%s %s for %s%s after adding %d: %.1f of %.1f %s" % (
+            why, where, "mirrored " if symmetric else "", key.split("/")[1], added, have, want, k["unit"])
     return None
+
+
+def _referenced(site):
+    """Entity ids a toolbar, timer or event controller names directly: such a block isn't removed."""
+    import re
+    out = set()
+    for a in site.anchors:
+        out.update(re.findall(r"<BlockEntityId>(\d+)</BlockEntityId>", a["xml"]))
+    return out
+
+
+def _remove(site, blocks, value_of_block, have, want, symmetric, changes, value_of=lambda v, m: v):
+    """Remove blocks (a mirrored pair, or one on the mirror plane, when symmetric) until the value is closest to
+    want: each step removes the group that lands closest, the one farthest from its siblings breaking ties.
+    Never a block a toolbar names directly, and never one whose removal cuts others off their conveyor network."""
+    if not blocks:
+        return 0, value_of(have, site.mass)
+    refs = _referenced(site)
+    centre = np.array([c for a in blocks for c in cells_of(a)], float).mean(0)
+    mass = site.mass
+    removed = 0
+    left = list(blocks)
+    blocked = False                    # a closer step existed, but its blocks couldn't go
+    while True:
+        now_v = value_of(have, mass)
+        if now_v <= want * (1 + TOLERANCE):
+            break
+        blocked = False
+        groups, seen = [], set()
+        for a in left:
+            if id(a) in seen:
+                continue
+            twin = None
+            no_twin = False
+            if symmetric:
+                mc = {site.mirror_cell(c) for c in cells_of(a)}
+                if mc != set(cells_of(a)):
+                    twin = next((b for b in left if b is not a and set(cells_of(b)) == mc), None)
+                    no_twin = twin is None
+            group = [a] + ([twin] if twin else [])
+            seen.update(id(b) for b in group)
+            step_v = sum(value_of_block(b) for b in (group if not no_twin else [a, a]))
+            step_m = sum(float((defs().get(b["key"]) or {}).get("mass") or 0) for b in (group if not no_twin else [a, a]))
+            nxt = value_of(have - step_v, mass - step_m)
+            if abs(nxt - want) >= abs(now_v - want):
+                continue
+            if no_twin or any(ET.fromstring(b["xml"]).findtext("EntityId") in refs for b in group):
+                blocked = True
+                continue
+            far = np.linalg.norm(np.array(cells_of(a), float).mean(0) - centre)
+            groups.append((abs(nxt - want), -far, group, step_v, step_m))
+        groups.sort(key=lambda g: (g[0], g[1]))
+        done = False
+        for _, _, group, step_v, step_m in groups:
+            before = routing.Networks(site)
+            state, mark = site.snapshot(), len(changes)
+            for b in group:
+                site.remove(b, changes)
+            after = routing.Networks(site)
+            by_net = collections.defaultdict(set)
+            for x in before.blocks:
+                if all(x is not g for g in group):
+                    by_net[before.of[id(x)]].add(id(x))
+            if any(len({after.of.get(i) for i in members}) > 1 for members in by_net.values()):
+                site.restore(state)                       # it would cut others off their network
+                del changes[mark:]
+                blocked = True
+                continue
+            left = [b for b in left if all(b is not g for g in group)]
+            have -= step_v
+            mass -= step_m
+            removed += len(group)
+            done = True
+            break
+        if not done:
+            break
+    site.mass = mass
+    site.removal_blocked = blocked
+    return removed, value_of(have, mass)
 
 
 def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambda stage: 1.0):
@@ -479,16 +679,34 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         why = None
         if t == "style only":
             why = "the %s stage's fidelity leaves its anchors as style only: the systems stage chooses (not built yet)" % stage
-        elif wanted < have:
-            why = "lowering %s (removing blocks) isn't built yet" % target
+        elif wanted < have and (fam in ("accel", "thrust") or target in KINDS):
+            if fam in ("accel", "thrust"):
+                dname = target.split(".")[1]
+                blocks = [a for a in site.anchors if a["grid"] == site.gi and a["key"].startswith("Thrust/")
+                          and site.ship(-np.array(armorfit.DIRS[a["fwd"]])) == dname]
+                want_v = wanted if fam == "accel" else wanted / max(now["mass"], 1)
+                n, got = _remove(site, blocks, lambda b: _stat(b["key"], "ForceMagnitude"), now["thrust." + dname],
+                                 want_v, symmetric, changes, value_of=lambda v, m: v / max(m, 1))
+            else:
+                want_v = wanted
+                blocks = [a for a in site.anchors if a["grid"] == site.gi and KINDS[target]["test"](a)]
+                n, got = _remove(site, blocks, lambda b: KINDS[target]["value"](b["key"]), have, wanted, symmetric, changes)
+            if abs(got - want_v) > TOLERANCE * abs(want_v) + 1e-9:
+                if getattr(site, "removal_blocked", False):
+                    why = ("no more could be removed after %d: %.4g of %.4g; the blocks a closer step needs are named by "
+                           "toolbars, carry conveyors other blocks need, or have no mirror twin" % (n, got, want_v))
+                else:
+                    site.notes.append("%s: %.4g is the nearest whole step to %.4g" % (target, got, want_v))
         elif fam in ("accel", "thrust"):
             dname = target.split(".")[1]
             want_accel = wanted if fam == "accel" else wanted / max(now["mass"], 1)
             why = _thrust(site, dname, want_accel, now, symmetric, auto, t, changes)
-        elif fam == "cargo":
-            why = _cargo(site, wanted, now, symmetric, t, changes)
+        elif target in KINDS:
+            why = _add_kind(site, target, wanted, now, symmetric, t, changes)
         else:
-            why = "adjusting %s isn't built yet" % target
+            why = "adjusting %s isn't built yet (it needs %s)" % (
+                target, "room layout: crew places go in rooms with walkways" if target == "crew"
+                else "module work: tools are rigs on joints")
         if why:
             unmet.append((target, src, wanted, why, stage, t))
     if unmet:
@@ -498,9 +716,9 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             lines.append("  %s: source %.2f, wanted %.2f: %s (%s stage, %s tier)" % (target, src, wanted, why, stage, t))
             if "hydrogen" in why:
                 opts.add("ion")
-            if "room" in why or "joined" in why:
+            if "no more room" in why or "joined" in why or "no more could be removed" in why:
                 opts.update(["most", "asymmetric"] if symmetric else ["most"])
-            if t == "keep" and ("joined" in why or "hydrogen" in why or "room" in why):
+            if t == "keep" and ("joined" in why or "hydrogen" in why or "no more room" in why):
                 lines.append("    (at the keep tier nothing existing changes: additions mount on the design's own blocks and "
                              "conveyors can't pass through the hull; --stage %s=0.8 allows swapping hull armour for "
                              "armoured ducts; growing the hull is yours to allow)" % stage)
@@ -521,11 +739,13 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             a.setdefault("order", 2_000_000 + len(placed.get(a["stage"], [])))
             placed.setdefault(a["stage"], []).append(a)
     ctx.setdefault("grid_xml", {})[site.gi] = site.header
+    ctx.setdefault("notes", []).extend(site.notes)
     after = systems.measure(design, [a for blocks in placed.values() for a in blocks])
     n_add = sum(1 for k, a in changes if k == "add" and id(a) not in removed)
-    ctx.setdefault("notes", []).append("changes: %d blocks added (%d conveyor pieces), %d hull blocks swapped out" % (
+    ctx.setdefault("notes", []).append("changes: %d blocks added (%d conveyor pieces), %d removed (%d of them hull blocks "
+                                       "swapped for ducts)" % (
         n_add, sum(1 for k, a in changes if k == "add" and a["stage"] == "networks" and id(a) not in removed),
-        len(removed)))
+        len(removed), sum(1 for k, a in changes if k == "remove" and a.get("stage") == "skin")))
     for target, (src, wanted) in want.items():
         ctx.setdefault("notes", []).append("target %s: source %.2f, wanted %.2f, built %.2f" % (
             target, src, wanted, after.get(target, 0)))
