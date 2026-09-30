@@ -569,11 +569,15 @@ async function loadDesign(src) {
       const div = document.createElement("div");
       div.className = "knob";
       div.innerHTML = `<label for="sf-${stage}">${stage}</label><input type="checkbox" id="sfo-${stage}" aria-label="Override ${stage}">
-        <input type="range" id="sf-${stage}" min="0" max="1" step="0.05" value="1" disabled>`;
+        <input type="range" id="sf-${stage}" min="0" max="1" step="0.05" value="1" disabled>
+        <input type="number" id="sfv-${stage}" min="0" max="1" step="0.05" value="1.00" disabled aria-label="${stage} fidelity value">`;
       const cb = div.querySelector("input[type=checkbox]"), rg = div.querySelector("input[type=range]");
-      cb.addEventListener("change", () => { rg.disabled = !cb.checked; });
-      rg.title = "1.00";
-      rg.addEventListener("input", () => { rg.title = parseFloat(rg.value).toFixed(2); });
+      const nv = div.querySelector("input[type=number]");
+      cb.addEventListener("change", () => { rg.disabled = nv.disabled = !cb.checked; });
+      // the slider and the typed value follow each other (as the master fidelity's do)
+      rg.addEventListener("input", () => { nv.value = parseFloat(rg.value).toFixed(2); });
+      nv.addEventListener("input", () => { const v = parseFloat(nv.value); if (!isNaN(v)) rg.value = Math.min(1, Math.max(0, v)); });
+      nv.addEventListener("change", () => { nv.value = parseFloat(rg.value).toFixed(2); });
       sr.appendChild(div);
     }
     fillBlocks(d.blocks);
@@ -882,7 +886,7 @@ function presetBuild() {
   for (const part of (q.get("stages") || "").split(",").filter(Boolean)) {
     const [s, v] = part.split("=");
     const cb = document.getElementById("sfo-" + s), rg = document.getElementById("sf-" + s);
-    if (cb && rg) { cb.checked = true; rg.disabled = false; rg.value = v; }
+    if (cb && rg) { cb.checked = true; cb.dispatchEvent(new Event("change")); rg.value = v; rg.dispatchEvent(new Event("input")); }
   }
   build(buildRequest());
 }
@@ -1008,7 +1012,7 @@ async function build(req) {
         b.addEventListener("click", () => {
           for (const [st, v] of Object.entries(sug)) {
             const cb = document.getElementById("sfo-" + st), rg = document.getElementById("sf-" + st);
-            if (cb && rg) { cb.checked = true; rg.disabled = false; rg.value = v; }
+            if (cb && rg) { cb.checked = true; cb.dispatchEvent(new Event("change")); rg.value = v; rg.dispatchEvent(new Event("input")); }
           }
           build(Object.assign({}, req, { stages: Object.assign({}, req.stages, sug) }));
         });
@@ -1089,6 +1093,7 @@ document.getElementById("reset-targets").addEventListener("click", () => {
   }
   fid.value = 1; fidVal.value = "1.00";
   for (const cb of document.querySelectorAll("#stage-rows input[type=checkbox]")) { cb.checked = false; cb.dispatchEvent(new Event("change")); }
+  for (const rg of document.querySelectorAll("#stage-rows input[type=range]")) { rg.value = 1; rg.dispatchEvent(new Event("input")); }
   document.getElementById("style").value = STYLE_SOURCE;
   if (placeInfo) fillRules(placeInfo);
   if (ceilInfo) fillCeilings(ceilInfo);
