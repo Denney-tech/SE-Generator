@@ -16,6 +16,8 @@ A swap is fitted where the block stands:
     clear and out of the hull;
   - conveyors: every connection the old block made is kept, or rerouted (routing.py, at the networks stage's
     tier); a swap never joins two networks that were apart;
+  - the placement rules (exposure.py): the new block reached by walking or at least seen where the knobs want
+    it (a DLC block must be seen, by default): a requirement refuses a placement, a preference ranks it;
   - a mirrored twin takes the mirror of its twin's placement where that fits.
 What's in the way is released by the knobs: armour the skin stage regenerated (skin fidelity below 1) makes room,
 conveyor pieces go and are rerouted from the networks stage's swap tier (below 0.95). Functional blocks in the way
@@ -30,7 +32,7 @@ import numpy as np
 from .. import blueprint
 from ..analyze.model import defs
 from ..lib import armorfit, symmetry
-from . import routing
+from . import exposure, routing
 from .adjust import FLAME, Site, flame_cells, tier
 from .skin import cells_of
 
@@ -116,6 +118,8 @@ class Swapper:
         self.done = {}                  # id(old) -> the new anchor (for its mirror twin)
         self.twin_of = {}
         self.notes = collections.Counter()
+        self.rules = ctx.get("rules")
+        self.quota = exposure.Quota(self.rules, self.site) if self.rules is not None else None
 
     def _tier(self, stage):
         return tier(self.fid(stage))
@@ -187,11 +191,17 @@ class Swapper:
             cand = {"grid": a["grid"], "key": new_key, "min": list(mn), "fwd": f, "up": u}
             blockers = self._check(a, cand, old_cells, own_flame, other_flame)
             hard = [x for x in blockers if not (x[1] is not None and x[0] == "block" and self._removable(x[1]))]
+            pen = 0
+            if self.rules is not None and self.rules.ruled(new_key):
+                fail, pen = exposure.judge(self.rules, self.quota, new_key, a["grid"],
+                                           exposure.exposure(s, cells_of(cand), ignore=old_cells))
+                if fail:
+                    hard = hard + [("rule", fail, None)]
             ports = {(c, v) for c, v, _ in routing.ports_of(cand)}
             lost = len(conn - ports)
             mirror = 0 if want is None or (new_key, f, u, tuple(mn)) == want else 1
             shift = int(np.abs(np.array(mn) - np.array(a["min"])).sum())
-            scored.append(((len(hard), mirror, lost, turn, len(blockers), shift), cand, blockers, hard))
+            scored.append(((len(hard), pen, mirror, lost, turn, len(blockers), shift), cand, blockers, hard))
         scored.sort(key=lambda x: x[0])
         tried = []
         _, groups = self._nets() if conn or routing.ports_of(a) else (None, {})
@@ -203,7 +213,7 @@ class Swapper:
             tried.append((score, why))
         # what's in the way of the placement that keeps every connection and the facing (the natural one) says the
         # most; else what stopped the best that was tried
-        natural = sorted((x for x in scored if x[0][2] == 0), key=lambda x: (x[0][3], x[0][0], x[0][1], x[0][5]))
+        natural = sorted((x for x in scored if x[0][3] == 0), key=lambda x: (x[0][4], x[0][0], x[0][2], x[0][6]))
         if natural and natural[0][3]:
             return self._describe(a, new_key, natural[0][3])
         if tried:
@@ -294,6 +304,8 @@ class Swapper:
                 del self.changes[mark:]
                 return [("joins networks", None, None)]
         self.done[id(a)] = new
+        if self.quota is not None:
+            self.quota.took(new["key"], new["grid"], exposure.exposure(s, cells_of(new)))
         self.notes["moved" if (new["min"], new["fwd"], new["up"]) != (a["min"], a["fwd"], a["up"]) else "same place"] += 1
         return None
 
@@ -312,6 +324,8 @@ class Swapper:
                 else:
                     why = "%s stage, %s tier: moving it is the shift tier (not built yet)" % (st, self._tier(st))
                 by["%s (%s)" % (b["key"].split("/", 1)[1] or b["key"], why)] += 1
+            elif kind == "rule":
+                by[exposure.why(b, new_key, self.rules, a["grid"])] += 1
             elif kind == "room":
                 by["room cells (re-zoning isn't built yet)"] += 1
             elif kind == "sub-grid":

@@ -42,7 +42,7 @@ from .. import blockstyle, blueprint
 from ..analyze.model import defs
 from ..analyze.shell import ship_axes, ship_dir
 from ..lib import armorfit, symmetry
-from . import routing, systems
+from . import exposure, routing, systems
 from .skin import _volume, cells_of
 
 TOLERANCE = 0.02                   # a target counts as met within 2 %
@@ -50,6 +50,7 @@ TIERS = [(0.95, "keep"), (0.7, "swap"), (0.5, "shift"), (0.3, "re-place"), (0.0,
 FLAME = 3                          # cells ahead of a thruster's flame face that must be clear
 ROUTE_TRIES = 30                   # best-scoring placements tried for a connection before giving up
 CHOOSE_FROM = 8                    # placements compared for the least conveyor once one connects
+RULE_WEIGHT = 1000                 # a placement rule missed (exposure.judge's penalty) outweighs any distance
 OWNER = {"accel": "placement", "thrust": "placement", "cargo": "placement", "power": "placement",
          "storage": "placement", "h2": "placement", "o2": "placement", "turrets": "placement",
          "weapons": "placement", "drills": "modules", "welders": "modules", "grinders": "modules",
@@ -123,11 +124,23 @@ class Site:
             for c in cells_of(a):
                 w = R @ (np.array(c, float) * s) + p
                 self.others.add(tuple(int(v) for v in np.rint(R0.T @ (w - p0) / s0)))
-        # the rooms (cells people use): never a conveyor or a cargo container
-        self.rooms = set()
-        for room in (design["plan"].get("rooms") or []):
-            for w in room["cells"]:
-                self.rooms.add(tuple(int(v) for v in np.rint(R0.T @ (np.array(w, float) - p0) / s0)))
+        # The plan has the rooms and the walk as the viewer draws them (analyze.overlay): cell centres in the first
+        # grid's frame, in metres; to the world, then this grid's cells.
+        Rf, pf, _ = poses[min(poses)]
+
+        def cell(w):
+            world = Rf @ np.array(w, float) + pf
+            return tuple(int(v) for v in np.rint(R0.T @ (world - p0) / s0))
+        room_sets = [{cell(w) for w in room["cells"]} for room in (design["plan"].get("rooms") or [])]
+        walk = design["plan"].get("walk")
+        # the walk space: the cells a character stands in (the walk model); never a conveyor, a container or a
+        # machine. Without a walk (small grid: not walked yet), every room's cells.
+        self.rooms = {cell(w) for w in walk} if walk is not None else set().union(*room_sets)
+        # what a character sees from there: the rooms the walk enters (every cell of them), and the walk itself
+        self.seen = set(self.rooms)
+        for r in room_sets:
+            if r & self.rooms:
+                self.seen |= r
         fr = design["plan"]["frame"]
         self.f, self.u, self.r = ship_axes(fr)
         self.axis = "xyz".index(fr["left_right_axis"])
@@ -157,7 +170,8 @@ class Site:
         return c not in self.occ and c not in self.others and not self.inside(c) and c not in self.flame
 
     def dead(self, c):
-        """Dead space: an empty cell inside the hull that no room uses."""
+        """Dead space: an empty cell inside the hull that no character walks (rooms' voids and machinery space
+        included: sealed air nobody stands in)."""
         return c not in self.occ and c not in self.others and self.inside(c) and c not in self.rooms and c not in self.flame
 
     def mirror_cell(self, c):
@@ -297,12 +311,14 @@ def _mirror(site, key, cells, fwd, up, fits):
 
 
 def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_each, have, want, symmetric, changes,
-          value_of=lambda v, m: v):
+          value_of=lambda v, m: v, facings=None):
     """Add copies of template (in mirrored pairs when symmetric) until value_of(have, mass) is closest to want.
     candidates: minimum cells to try; fits(key, min, fwd, up) -> cells or None; score(cells) lower is better;
-    nets: joins(anchor) -> the network an addition must join holds such a block (None: no connection needed).
+    nets: joins(anchor) -> the network an addition must join holds such a block (None: no connection needed);
+    facings: the (fwd, up) a copy may take (default: the template's).
     Returns (added, have, mass, why-not or None)."""
-    key, fwd, up = template["key"], template["fwd"], template["up"]
+    key = template["key"]
+    facings = facings or [(template["fwd"], template["up"])]
     mass = site.mass
     added = 0
     while True:
@@ -315,21 +331,23 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
             return added, have, mass, None
         opts = []
         for mn in candidates():
-            cells = fits(key, mn, fwd, up)
-            if cells is None:
-                continue
-            pair = _mirror(site, key, cells, fwd, up, fits) if symmetric else ()
-            if pair is None:
-                continue
-            # blocks come in whole steps (a mirrored pair, or one on the mirror plane): only a step that lands
-            # closer to the target than now is taken, the closest first
-            n = 2 if pair else 1
-            after = value_of(have + n * value_each, mass + n * mass_each)
-            if abs(after - want) >= abs(now_v - want):
-                continue
-            opts.append(((round(abs(after - want) / max(abs(want) * 0.01, 1e-12)), score(cells)), mn, cells, pair))
+            for fwd, up in facings:
+                cells = fits(key, mn, fwd, up)
+                if cells is None:
+                    continue
+                pair = _mirror(site, key, cells, fwd, up, fits) if symmetric else ()
+                if pair is None:
+                    continue
+                # blocks come in whole steps (a mirrored pair, or one on the mirror plane): only a step that lands
+                # closer to the target than now is taken, the closest first
+                n = 2 if pair else 1
+                after = value_of(have + n * value_each, mass + n * mass_each)
+                if abs(after - want) >= abs(now_v - want):
+                    continue
+                opts.append(((round(abs(after - want) / max(abs(want) * 0.01, 1e-12)), score(cells)), mn, cells, pair,
+                             fwd, up))
         if not opts:
-            fits_any = any(fits(key, mn, fwd, up) is not None for mn in candidates())
+            fits_any = any(fits(key, mn, f, u) is not None for mn in candidates() for f, u in facings)
             if fits_any:                                  # room, but every step overshoots: the nearest is now
                 site.notes.append("%s: %.4g is the nearest whole step to %.4g%s" % (
                     key.split("/")[1], now_v, want, " (a mirrored pair is too big a step: --auto asymmetric may get "
@@ -337,7 +355,7 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
                 return added, have, mass, None
         opts.sort(key=lambda o: o[0])
 
-        def attempt(mn, pair):
+        def attempt(mn, pair, fwd, up):
             """Place and join the block and its twin, one after the other (so the twin's route can join its
             sibling's); the conveyor pieces used, or None (rolled back) when either can't be joined."""
             blocks = [_block(template, key, mn, fwd, up, site)] + ([_block(template, *pair, site)] if pair else [])
@@ -351,22 +369,30 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
                     site.apply_route(r, changes)
             return sum(1 for k, a in changes[mark:] if a["stage"] == "networks"), blocks
 
-        # the placements that connect with the least conveyor (the anti-flooding rule), placement score breaking ties
+        # the placements that connect with the least conveyor (the anti-flooding rule), placement score breaking ties;
+        # a placement rule's preference ranks them (RULE_WEIGHT classes), and when every place of the preferred
+        # class fails to connect, the next class is tried (a preference, not a requirement)
+        tries, per = [], collections.Counter()
+        for o in opts:
+            cls = int(o[0][1] // RULE_WEIGHT)
+            if per[cls] < (ROUTE_TRIES if nets is not None else 1):
+                per[cls] += 1
+                tries.append(o)
         best = None
-        for rank, (sc, mn, cells, pair) in enumerate(opts[:ROUTE_TRIES if nets is not None else 1]):
+        for rank, (sc, mn, cells, pair, fwd, up) in enumerate(tries):
             state, mark = site.snapshot(), len(changes)
-            used, blocks = attempt(mn, pair)
+            used, blocks = attempt(mn, pair, fwd, up)
             site.restore(state)
             del changes[mark:]
             if used is None:
                 continue
             if best is None or (used, rank) < best[0]:
-                best = ((used, rank), mn, pair)
+                best = ((used, rank), mn, pair, fwd, up)
             if used == 0 or (nets is not None and rank >= CHOOSE_FROM and best is not None):
                 break
         placed_one = False
         if best is not None:
-            used, blocks = attempt(best[1], best[2])
+            used, blocks = attempt(best[1], best[2], best[3], best[4])
             have += value_each * len(blocks)
             mass += mass_each * len(blocks)
             added += len(blocks)
@@ -374,6 +400,25 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
         if not placed_one:
             why = "no more room" if not opts else "no placement could be joined to its conveyor network"
             return added, have, mass, why
+
+
+def restyle_turn_free():
+    from .restyle import TURN_FREE
+    return TURN_FREE
+
+
+def _upright_turns(tmpl):
+    """The template's facing and its three other turns about its up (a machine whose use doesn't hang on its
+    facing, kept upright: the model's walkways and look stay the right way up)."""
+    from .restyle import facings
+    return [x for x in facings(tmpl, tmpl["key"]) if x[2] <= 1][:4]
+
+
+def _quota(site):
+    """The access rules' counts on this site (stages/exposure.py), made once."""
+    if getattr(site, "quota", None) is None:
+        site.quota = exposure.Quota(site.ctx["rules"], site)
+    return site.quota
 
 
 def _styled(site, tmpl):
@@ -555,7 +600,35 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
         R = blueprint.block_basis(fwd, up)
         return tuple(int(x) for x in np.rint(R @ np.array(armorfit.DIRS[name], float)))
 
+    rules = site.ctx.get("rules")
+    ruled = rules is not None and rules.ruled(key)
+    quota = _quota(site) if ruled else None
+    seen, pen_of, refused = [len(changes)], {}, collections.Counter()
+
+    def counted():
+        """Additions since the last look count toward the access rule's count (a rolled-back try doesn't)."""
+        seen[0] = min(seen[0], len(changes))
+        for kind, x in changes[seen[0]:]:
+            if kind == "add" and x["key"] == key:
+                quota.took(key, x["grid"], exposure.exposure(site, cells_of(x)))
+        seen[0] = len(changes)
+
+    def ruled_fit(kk, cells):
+        """The placement rules (stages/exposure.py): None when a requirement refuses the cells, else the cells."""
+        if not ruled or cells is None:
+            return cells
+        counted()
+        fail, pen = exposure.judge(rules, quota, kk, site.gi, exposure.exposure(site, cells))
+        if fail:
+            refused[fail] += 1
+            return None
+        pen_of[tuple(cells)] = pen
+        return cells
+
     def fits(kk, mn, fwd, up):
+        return ruled_fit(kk, fits_shape(kk, mn, fwd, up))
+
+    def fits_shape(kk, mn, fwd, up):
         cells = cells_of({"key": kk, "min": list(mn), "fwd": fwd, "up": up})
         if k["place"] == "inside":
             return cells if all(site.dead(c) for c in cells) else None
@@ -587,7 +660,7 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
         p = np.array(cells, float)
         dist = float(np.min(np.linalg.norm(near[:, None, :] - p[None, :, :], axis=2)))
         stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
-        return dist + 2.0 * stick
+        return RULE_WEIGHT * pen_of.get(tuple(cells), 0) + dist + 2.0 * stick
 
     def candidates():
         if k["place"] == "inside":
@@ -595,13 +668,21 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
                     if site.dead(tuple(int(v) for v in x + site.lo))]
         return _shell(site)
 
+    facings = None
+    if k["place"] == "inside" and key.split("/")[0] in restyle_turn_free():
+        facings = [(f, u) for f, u, turn in _upright_turns(tmpl)]
     added, have, mass, why = _grow(site, tmpl, fits, candidates, score, joins, t, k["value"](key),
-                                   float(defs()[key].get("mass") or 0), now[target], want, symmetric, changes)
+                                   float(defs()[key].get("mass") or 0), now[target], want, symmetric, changes,
+                                   facings=facings)
     site.mass = mass
+    if ruled:
+        counted()
     if why:
         where = "in the hull's dead space" if k["place"] == "inside" else "on the hull"
-        return "%s %s for %s%s after adding %d: %.1f of %.1f %s" % (
-            why, where, "mirrored " if symmetric else "", key.split("/")[1], added, have, want, k["unit"])
+        return "%s %s for %s%s after adding %d: %.1f of %.1f %s%s" % (
+            why, where, "mirrored " if symmetric else "", key.split("/")[1], added, have, want, k["unit"],
+            "".join("; %d places refused because %s" % (n, exposure.why(f, key, rules, site.gi))
+                    for f, n in refused.items()))
     return None
 
 
@@ -740,8 +821,13 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             lines.append("  %s: source %.2f, wanted %.2f: %s (%s stage, %s tier)" % (target, src, wanted, why, stage, t))
             if "hydrogen" in why:
                 opts.add("ion")
-            if "no more room" in why or "joined" in why or "no more could be removed" in why:
+            if "no more room" in why or "joined" in why or "no more could be removed" in why or "refused because" in why:
                 opts.update(["most", "asymmetric"] if symmetric else ["most"])
+            if "refused because" in why:
+                lines.append("    (the placement rules refused places: relax the rule where it's set (placement access or "
+                             "visibility, e.g. --visibility style:dlc=visible makes a DLC block's visibility a preference), "
+                             "or keep the block's own style; placing into rooms beside the walk needs re-zoning, not "
+                             "built yet)")
             if t == "keep" and ("joined" in why or "hydrogen" in why or "no more room" in why):
                 lines.append("    (at the keep tier nothing existing changes: additions mount on the design's own blocks and "
                              "conveyors can't pass through the hull; --stage %s=0.8 allows swapping hull armour for "

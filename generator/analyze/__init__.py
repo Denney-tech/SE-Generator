@@ -36,9 +36,10 @@ def _rooms_summary(model, a):
                        "sides": sorted(str(s) for s in d["sides"])} for d in a["doors"]]}
 
 
-def overlay(m, fr, a, lay):
+def overlay(m, fr, a, lay, walk_cells=None):
     """What the viewer draws over a design: rooms (cell centres in the first grid's frame, metres) with
-    their labels, the forward and up directions, and the mirror plane."""
+    their labels, the cells a character walks (the walk model's reached cells, large grid), the forward and up
+    directions, and the mirror plane."""
     import numpy as np
     g = m.main
     S = g.size
@@ -51,6 +52,8 @@ def overlay(m, fr, a, lay):
         rooms.append({"label": lay["rooms"][i]["label"] if lay else "room", "cells": [world(c) for c in sorted(r)]})
     from .model import DIRS
     ov = {"cell": S, "rooms": rooms}
+    if walk_cells is not None:
+        ov["walk"] = [world(c) for c in walk_cells]
     if fr:
         ax = "xyz".index(fr["left_right_axis"])
         normal = np.zeros(3)
@@ -97,6 +100,7 @@ def analyse(src, keep_overlay=False):
         run("stock", lambda: stock.analyse(m, a))
     if fr and a and res.get("networks"):
         run("layout", lambda: layout.analyse(m, fr, a, res["networks"]))
+    walk_cells = (res.get("walk") or {}).pop("_cells", None)
     for k, v in res.items():
         if k == "air":
             out[k] = _rooms_summary(m, v) if v else None
@@ -104,5 +108,5 @@ def analyse(src, keep_overlay=False):
             out[k] = v
     out["seconds"] = round(time.time() - t0, 1)
     if keep_overlay and res.get("air"):
-        out["overlay"] = overlay(m, res.get("frame"), res["air"], res.get("layout"))
+        out["overlay"] = overlay(m, res.get("frame"), res["air"], res.get("layout"), walk_cells)
     return out

@@ -479,7 +479,7 @@ async function knobs() {
       } else if (k.type === "set" && k.source === "dlcs") {
         input = document.createElement("span"); input.className = "note";
         input.textContent = `all ${(sc.dlcs || []).length} (Build panel)`;
-      } else if (k.type === "layers" && k.source === "styles") {
+      } else if (k.type === "layers" && (k.source === "styles" || k.source === "rules")) {
         input = document.createElement("span"); input.className = "note"; input.textContent = "layers (Build panel)";
       } else {
         input = document.createElement("span"); input.className = "note"; input.textContent = "(" + k.type + ")";
@@ -570,6 +570,7 @@ async function loadDesign(src) {
       sr.appendChild(div);
     }
     fillBlocks(d.blocks);
+    fillRules(d.placement);
     document.getElementById("build-controls").hidden = false;
     presetBuild();
   } catch (e) {
@@ -673,6 +674,101 @@ function setDlcs(ids) {                 // "all", "none" or a list of allowed id
 document.getElementById("dlc-all").addEventListener("click", () => setDlcs("all"));
 document.getElementById("dlc-none").addEventListener("click", () => setDlcs("none"));
 
+// ---- placement rules (stages/exposure.py): access (the walk reaches it) and visibility (the fallback), in layers
+const RULE_OPTIONS = {
+  access: [["any", "any"], ["pathable", "prefer pathable"], ["pathable!", "must be pathable"],
+    ["pathable:1/hidden", "1 pathable, rest hidden"], ["pathable:1/any", "1 pathable, rest any"],
+    ["hidden", "prefer hidden"], ["hidden!", "must be hidden"]],
+  visibility: [["any", "any"], ["visible", "prefer visible"], ["visible!", "must be visible"]] };
+const RULE_LABEL = { access: "Reached by walking", visibility: "Seen (when not reached)" };
+const RULE_LEVEL = { class: "Per class", size: "Per grid size", grid: "Per grid role", style: "Per style (any DLC, a DLC, a mod)",
+  family: "Per family", purpose: "Per purpose", type: "Per block type", block: "Per block" };
+let placeInfo = null;
+
+function ruleSelect(knob, value, inherit) {
+  const opts = RULE_OPTIONS[knob].slice();
+  if (value && !opts.some(([v]) => v === value)) opts.push([value, value]);
+  const sel = document.createElement("select");
+  sel.innerHTML = (inherit ? `<option value="">(inherit)</option>` : "") +
+    opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+  sel.value = value || "";
+  sel.addEventListener("change", rulesSummary);
+  return sel;
+}
+
+function fillRules(p) {
+  placeInfo = p;
+  for (const knob of ["access", "visibility"]) {
+    const host = document.getElementById(knob + "-rules");
+    host.className = "rule-layers";
+    host.innerHTML = `<h3>${RULE_LABEL[knob]}</h3>`;
+    const dflt = p.defaults[knob] || { global: "any" };
+    const g = document.createElement("div");
+    g.className = "knob";
+    g.innerHTML = `<label>Global</label>`;
+    const gs = ruleSelect(knob, dflt.global || "any", false);
+    gs.dataset.level = "global";
+    g.appendChild(gs);
+    host.appendChild(g);
+    for (const lv of p.levels) {
+      const rows = p.layers[lv] || [];
+      if (!rows.length) continue;
+      const det = document.createElement("details");
+      det.dataset.level = lv;
+      det.innerHTML = `<summary>${RULE_LEVEL[lv] || lv} <span class="note"></span></summary><table><tbody></tbody></table>`;
+      const tb = det.querySelector("tbody");
+      for (const r of rows) {
+        const tr = document.createElement("tr");
+        tr.dataset.name = r.name;
+        const label = lv === "block" ? r.name.split("/")[1] || r.name : (lv === "style" ? (p.names[r.name] || r.name) : r.name);
+        tr.innerHTML = `<td title="${r.name}">${label}</td><td class="note" title="blocks · reached by walking · seen">${r.n} · ${r.pathable} · ${r.visible}</td><td></td>`;
+        tr.children[2].appendChild(ruleSelect(knob, (dflt[lv] || {})[r.name] || "", true));
+        tb.appendChild(tr);
+        if ((dflt[lv] || {})[r.name]) det.open = true;
+      }
+      host.appendChild(det);
+    }
+  }
+  rulesSummary();
+}
+
+function rulesRequest() {
+  if (!placeInfo) return null;
+  const out = {};
+  for (const knob of ["access", "visibility"]) {
+    const host = document.getElementById(knob + "-rules");
+    const spec = { global: host.querySelector('select[data-level="global"]').value || "any" };
+    for (const det of host.querySelectorAll("details[data-level]")) {
+      for (const tr of det.querySelectorAll("tr[data-name]")) {
+        const v = tr.querySelector("select").value;
+        tr.classList.toggle("set", !!v);
+        if (v) (spec[det.dataset.level] ||= {})[tr.dataset.name] = v;
+      }
+      const k = det.querySelectorAll("tr.set").length;
+      det.querySelector("summary .note").textContent = k ? `· ${k} set` : "";
+    }
+    out[knob] = spec;
+  }
+  return JSON.stringify(out) === JSON.stringify(placeInfo.defaults) ? null : out;
+}
+
+function rulesSummary() {
+  const r = rulesRequest();
+  document.getElementById("place-sum").textContent = r ? "· changed from the defaults" : "· the defaults";
+}
+
+function setRule(knob, lv, name, value) {                // a preset: LAYER:NAME=RULE or global=RULE
+  const host = document.getElementById(knob + "-rules");
+  if (lv === "global") { host.querySelector('select[data-level="global"]').value = value; return; }
+  for (const tr of host.querySelectorAll(`details[data-level="${lv}"] tr[data-name]`)) {
+    if (tr.dataset.name !== name) continue;
+    const sel = tr.querySelector("select");
+    if (![...sel.options].some(o => o.value === value)) sel.add(new Option(value, value));
+    sel.value = value;
+    tr.closest("details").open = true;
+  }
+}
+
 // a build preset from the URL, once: &targets=cargo=x1.2,accel.back=+50%25&fidelity=1&stages=placement=0.8&build
 let presetDone = false;
 function presetBuild() {
@@ -700,6 +796,15 @@ function presetBuild() {
     }
   }
   if (q.has("dlcs")) setDlcs(["all", "none"].includes(q.get("dlcs")) ? q.get("dlcs") : q.get("dlcs").split(","));
+  // &access=type:Assembler=pathable:1/hidden&visibility=style:dlc=visible
+  for (const knob of ["access", "visibility"]) {
+    for (const part of (q.get(knob) || "").split(",").filter(Boolean)) {
+      const at = part.slice(0, part.lastIndexOf("=")), v = part.slice(part.lastIndexOf("=") + 1);
+      if (at === "global") setRule(knob, "global", "", v);
+      else setRule(knob, at.slice(0, at.indexOf(":")), at.slice(at.indexOf(":") + 1), v);
+    }
+    if (q.has(knob)) { document.getElementById("place-rules").open = true; rulesSummary(); }
+  }
   if (q.has("style") || q.has("layers") || q.has("dlcs")) { document.getElementById("block-prefs").open = true; blockSummary(); }
   for (const part of (q.get("stages") || "").split(",").filter(Boolean)) {
     const [s, v] = part.split("=");
@@ -722,7 +827,7 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
   Object.assign(stages, stageOverride);
   return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
-    auto: [...new Set(extraAuto)], blocks: blocksRequest() };
+    auto: [...new Set(extraAuto)], blocks: blocksRequest(), placement: rulesRequest() };
 }
 
 const OPTION_TEXT = { most: "Take what fits", asymmetric: "Allow unpaired blocks", ion: "Ion thrusters instead of hydrogen" };
@@ -844,6 +949,7 @@ document.getElementById("reset-targets").addEventListener("click", () => {
   fid.value = 1; fidVal.value = "1.00";
   for (const cb of document.querySelectorAll("#stage-rows input[type=checkbox]")) { cb.checked = false; cb.dispatchEvent(new Event("change")); }
   document.getElementById("style").value = STYLE_SOURCE;
+  if (placeInfo) fillRules(placeInfo);
   for (const sel of document.querySelectorAll("#style-layers select")) sel.value = "";
   setDlcs("all");
 });

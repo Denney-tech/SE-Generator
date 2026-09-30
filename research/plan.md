@@ -179,6 +179,29 @@ modules.
     - functional blocks in the way wait for the shift tier, and room space for re-zoning.
 
     `--auto most` takes the swaps that fit; a per-block style layer keeps a block as it was.
+  - **Placement rules: reached by walking, or at least seen** (the owner, 2026-09-30;
+    `stages/exposure.py`, knobs `placement.access` and `placement.visibility`):
+    - Vanilla assemblers may sit out of reach, tucked in dead space. The access knob sets whether
+      the walk reaches a block: any, pathable or hidden. It can apply to all the blocks a layer
+      covers or to a count of them, e.g. "one assembler pathable, the rest hidden". It's a
+      preference, or a must with "!".
+    - DLC blocks are mostly functionally the same as their base blocks (no pay to win), so their
+      worth is their look. The visibility knob is the fallback: at least one face seen from a room
+      the walk enters, or from the outside.
+    - The defaults:
+      - any DLC block must be visible;
+      - the industrial assembler and refinery prefer pathable.
+    - Layers: global, class, grid size, grid role, style (any DLC, a DLC, a mod), family,
+      purpose, type, block.
+    - They apply where the engine places or moves a block: target additions (production, power
+      and storage try their four upright turns) and style swaps. Kept blocks stay where the
+      source put them.
+    - A must that can't be met pauses the build. A preference ranks placements and falls back.
+    - Walk space is the walk model's reached cells (large grid; small grid: the rooms). Dead
+      space is the empty hull cells no one walks.
+    - Placing into a room beside the walk needs re-zoning, not built yet.
+    - `python -m generator exposure <src>` lists each block's reach and visibility as placed:
+      the statistics for calibrating the defaults.
   - **Blocks with their own walkways, and other quirks** (the owner, 2026-09-29): some blocks
     carry built-in catwalks and stairs, e.g. the industrial refinery and assembler. Pathing through
     them must be modelled so that catwalk levels join where they can and aren't needlessly cut off.

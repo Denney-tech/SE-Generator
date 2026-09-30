@@ -10,7 +10,8 @@ API
   GET  /api/analysis?src=...         the phase 1 analysis: {text, report, overlay (rooms, frame)}
   POST /api/upload (file)            load any file with grids: auto-converted to blueprints ({kind, sources})
   GET  /api/design?src=...           a source's design: targets with the source's values, stages, fidelity tiers
-  POST /api/build {src, fidelity, stages, targets, symmetric, auto, check, blocks {dlcs, style {global, class, size, grid, family, purpose, type, block}}}
+  POST /api/build {src, fidelity, stages, targets, symmetric, auto, check, blocks {dlcs, style {global, class, size, grid, family, purpose, type, block}},
+                   placement {access, visibility: {global, class, size, grid, style, family, purpose, type, block}}}
                                      build it: built (scene_src, targets, verify, check, log), paused (report,
                                      options) or cant (message)
 """
@@ -171,6 +172,7 @@ def api_design():
             "release": engine.RELEASE, "tiers": adjust.TIERS,
             "stage_order": ["envelope", "zoning", "placement", "networks", "skin", "finish", "modules", "docked"]}
     body["blocks"] = block_options(d)
+    body["placement"] = placement_options(d)
     from . import report
     return Response(json.dumps(body, default=report._default), mimetype="application/json")
 
@@ -212,6 +214,38 @@ def block_options(d):
                        for lv, v in layers.items()}}
 
 
+def placement_options(d):
+    """The Build panel's placement rules (stages/exposure.py): the defaults, and each layer's names in this design
+    with how many of its blocks the walk reaches and how many are seen, as the source placed them."""
+    import collections
+    from . import blockstyle
+    from .analyze.model import lib
+    from .stages import exposure
+    m = exposure.measure(d)
+    main = next(g for g in d["grids"] if g["role"] == "main")
+    rows = {lv: collections.defaultdict(lambda: {"n": 0, "pathable": 0, "visible": 0}) for lv in exposure.LEVELS[1:]}
+    for key, v in m.items():
+        e = lib().get(key) or {}
+        names = {"class": [d["class"]], "size": ["Large" if main["size"] == "large" else "Small"], "grid": ["main"],
+                 "style": [blockstyle.style_of(key)] + (["dlc"] if blockstyle.dlcs_of(key) else []),
+                 "family": [e.get("family") or "uncatalogued"], "purpose": e.get("purposes") or [],
+                 "type": [key.split("/")[0]], "block": [key]}
+        for lv, ns in names.items():
+            for n in ns:
+                for k in ("n", "pathable", "visible"):
+                    rows[lv][n][k] += v[k]
+    dflt = exposure.defaults()
+    for knob, layers in dflt.items():                      # a default set at a name this design hasn't still shows
+        for lv, entries in layers.items():
+            if lv != "global":
+                for n in entries:
+                    rows[lv].setdefault(n, {"n": 0, "pathable": 0, "visible": 0})
+    return {"levels": list(exposure.LEVELS[1:]), "defaults": dflt,
+            "layers": {lv: [dict(name=n, **v) for n, v in sorted(r.items(), key=lambda kv: (-kv[1]["n"], kv[0]))]
+                       for lv, r in rows.items()},
+            "names": {"dlc": "any DLC block", **{x["id"]: x["name"] for x in blockstyle.styles()}}}
+
+
 @app.route("/api/build", methods=["POST"])
 def api_build():
     """Build a design: {src, fidelity, stages {stage: fidelity}, targets {target: spec}, symmetric, auto [..], check}.
@@ -222,7 +256,8 @@ def api_build():
         r = reproduce.build(b.get("src", ""), float(b.get("fidelity", 1.0)), int(b.get("seed", 1)),
                             {k: float(v) for k, v in (b.get("stages") or {}).items()} or None,
                             b.get("targets") or None, bool(b.get("symmetric", True)), tuple(b.get("auto") or ()),
-                            check=bool(b.get("check")), blocks=b.get("blocks") or None)
+                            check=bool(b.get("check")), blocks=b.get("blocks") or None,
+                            placement=b.get("placement") or None)
     except (OSError, ValueError, KeyError) as e:
         return jsonify({"status": "error", "message": str(e)}), 400
     if r.get("status") == "built":

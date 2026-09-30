@@ -60,7 +60,13 @@
   .paused pre { white-space: pre-wrap; margin: 0 0 6px; font: 11px/1.45 ui-monospace, Consolas, monospace; }
   .paused button { margin: 2px 4px 2px 0; }
   #stage-rows .knob { grid-template-columns: 1fr 22px 110px; }
-  #style-layers details { padding: 2px 0 2px 8px; }
+  #style-layers details, .rule-layers details { padding: 2px 0 2px 8px; }
+  .rule-layers summary { font-weight: 400; color: var(--muted); }
+  .rule-layers h3 { font-size: 12px; margin: 8px 0 2px; }
+  .rule-layers table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .rule-layers td { padding: 2px 3px; border-top: 1px solid var(--line); word-break: break-word; }
+  .rule-layers select { width: 100%; padding: 1px 3px; font-size: 12px; }
+  .rule-layers tr.set td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   #style-layers summary { font-weight: 400; color: var(--muted); }
   #style-layers table { width: 100%; border-collapse: collapse; font-size: 12px; }
   #style-layers td { padding: 2px 3px; border-top: 1px solid var(--line); word-break: break-word; }
@@ -124,6 +130,15 @@
           <p class="note">All are allowed by default: the generator doesn't know what a player owns, and the game refuses
             to paste a blueprint that needs a DLC they lack. Narrow it to build for players without some. ● marks the
             DLCs this design uses.</p>
+        </details>
+        <details id="place-rules"><summary>Placement rules <span class="note" id="place-sum"></span></summary>
+          <p class="note">Where the engine puts or moves a block (target additions, style swaps): whether the walk
+            reaches it (pathable), or else at least one face is seen from a room or the outside (visible). Set a rule
+            for all the blocks a layer covers, or a count of them (pathable:1/hidden: one on the walk, the rest
+            tucked away); "!" makes it a must. The most specific layer set wins. Blocks kept from the source stay put.
+            The Now column: blocks · reached by walking · seen, as the source placed them.</p>
+          <div id="access-rules"></div>
+          <div id="visibility-rules"></div>
         </details>
         <table id="targets"><thead><tr><th>Target</th><th>Source</th><th>Change</th><th></th><th>Wanted</th></tr></thead>
           <tbody></tbody></table>

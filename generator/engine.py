@@ -46,15 +46,19 @@ class TargetsUnmet(Exception):
 _stage_errors = (_register(),)
 
 
-def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None):
+def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None,
+        placement=None):
     """The stages in order: {stage: [anchor dicts placed]}, and a log of what each stage did. fidelity is the
     master; stage_fidelity overrides it per stage; targets ({target: spec}) are met after the stages place
     their blocks, by the least flexible action each owning stage's fidelity allows (stages/adjust.py).
     blocks: the block style and DLC preferences (blockstyle.Prefs spec), applied before the targets so that
-    additions copy the restyled blocks and follow the same preferences."""
+    additions copy the restyled blocks and follow the same preferences. placement: the placement rules
+    (stages/exposure.Rules spec: access and visibility), for every block the engine places or moves."""
     placed, log = {}, []
     prefs = blockstyle.Prefs(blocks, design)
-    ctx = {"seed": seed, "fidelity": fidelity, "placed": placed, "prefs": prefs}
+    from .stages import exposure
+    ctx = {"seed": seed, "fidelity": fidelity, "placed": placed, "prefs": prefs,
+           "rules": exposure.Rules(placement, design)}
     stage_fidelity = stage_fidelity or {}
 
     def fid(stage):
@@ -130,6 +134,7 @@ def export(design, placed, grid_xml=None):
     return b'<?xml version="1.0"?>\n' + ET.tostring(root, encoding="utf-8")
 
 
-def build(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None):
-    placed, log, ctx = run(design, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks)
+def build(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None,
+          placement=None):
+    placed, log, ctx = run(design, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks, placement)
     return export(design, placed, ctx.get("grid_xml")), log

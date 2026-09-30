@@ -116,6 +116,7 @@ def extract(src, out_dir=None):
                           "armour_poses": ((report.get("shell") or {}).get("armour") or {}).get("pose_list"),
                           "palette": (report.get("style") or {}).get("palette")},
               "plan": {"frame": report.get("frame"), "rooms": (overlay or {}).get("rooms"),
+                       "walk": (overlay or {}).get("walk"),
                        "labels": [x["label"] for x in (report.get("layout") or {}).get("rooms", [])]},
               "blueprint": {"root": dict(root.attrib), "grids_at": grids_at, "xml": ET.tostring(bp_head, encoding="unicode")},
               "grids": grids, "anchors": anchors, "envelope": envelope,

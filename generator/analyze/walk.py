@@ -161,6 +161,8 @@ def analyse(model, fr, airres):
             usable += 1
         else:
             blocked.append({"key": b.key, "at": [int(v) for v in b.min]})
-    return {"reached_cells": len(reached), "rooms_reached": rooms, "usable": usable, "blocked": blocked,
+    back = (lambda c: tuple(int(v) for v in (Q.T @ np.array(c)))) if Q is not None else (lambda c: tuple(int(v) for v in c))
+    return {"_cells": sorted(back(c) for c in reached),          # the design's walk space (analyze.overlay; not reported)
+            "reached_cells": len(reached), "rooms_reached": rooms, "usable": usable, "blocked": blocked,
             "turned": fr["up"] if Q is not None else None,
             "starts": {"helms": len(helms), "entrances": len(entrances), "spawns": len(spawns)}, "ladder_columns": ladders}

@@ -13,6 +13,8 @@
   python -m generator gamedata refresh|check             the game's prefabs and world grids as blueprints (build/game)
   python -m generator reproduce <source> [--fidelity F] [--stage S=F] [--target T=SPEC] [--no-symmetry] [--auto OPT] [--no-check]
                                   [--dlcs all|none|ID,..] [--style source|base|DLC|mod:NAME] [--style-at LAYER:NAME=STYLE]
+                                  [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE]
+  python -m generator exposure <source>                  which blocks the walk reaches and which are seen, by type
                                                          extract its design, rebuild it, verify against the source
                                                          (and the game's check-bp): build/designs/<name>/
   python -m generator calibrate [--write]                fit the analysis against the designs' titles (research/calibration.md)
@@ -56,6 +58,13 @@ def main():
     rp.add_argument("--auto", action="append", default=[], help="an automatic adjustment a paused build offers")
     rp.add_argument("--dlcs", help="DLCs the build may use: all (default), none, or a comma-separated list of ids")
     rp.add_argument("--style", help="the global block style: source (default), base, a DLC id or mod:NAME")
+    rp.add_argument("--access", action="append", default=[],
+                    help="placement rule, global=RULE or LAYER:NAME=RULE; RULE: any|pathable|hidden[:COUNT][/REST][!], "
+                         "e.g. type:Assembler=pathable:1/hidden")
+    rp.add_argument("--visibility", action="append", default=[],
+                    help="placement rule (the fallback), e.g. style:dlc=visible! (the default), global=visible")
+    ex = sub.add_parser("exposure")
+    ex.add_argument("source")
     rp.add_argument("--style-at", action="append", default=[],
                     help="a more specific style layer, LAYER:NAME=STYLE (layers: class, size, grid, family, purpose, "
                          "type, block), e.g. family:thrusters=SparksOfTheFuture, grid:docked=base")
@@ -119,7 +128,19 @@ def main():
         sys.exit(reproduce.run(a.source, a.fidelity, a.seed, check=not a.no_check,
                                stage_fidelity={k: float(v) for k, v in (s.split("=", 1) for s in a.stage)},
                                targets=dict(t.split("=", 1) for t in a.target), symmetric=not a.no_symmetry,
-                               auto=tuple(a.auto), blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at)))
+                               auto=tuple(a.auto), blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
+                               placement=reproduce.placement_arg(a.access, a.visibility)))
+    elif a.cmd == "exposure":
+        from . import design as design_mod
+        from .stages import exposure
+        d, _ = design_mod.cached(a.source)
+        m = exposure.measure(d)
+        rules = exposure.Rules(None, d)
+        print("%s: %d kinds of block the placement rules cover (main grid, as the source placed them)" % (d["name"], len(m)))
+        print("  %-48s %5s %9s %8s   %s" % ("block", "n", "pathable", "visible", "default rules (access; visibility)"))
+        for k, v in sorted(m.items(), key=lambda kv: (-kv[1]["n"], kv[0])):
+            print("  %-48s %5d %9d %8d   %s; %s" % (k[:48], v["n"], v["pathable"], v["visible"], rules.access(k).text(),
+                                                  rules.visibility(k).text()))
     elif a.cmd == "calibrate":
         from . import calibrate
         calibrate.run(write=a.write)

@@ -21,25 +21,29 @@ from . import blockstyle, design as design_mod, engine, verify
 from .stages import systems
 
 
-def tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks=None):
+def tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks=None, placement=None):
+    from .stages import exposure
     tag = "fidelity-%.2f" % fidelity
     prefs = blockstyle.Prefs(blocks).spec()          # (the design's class and grids don't change the spec)
-    if targets or stage_fidelity or not symmetric or auto or prefs:
+    rules = exposure.Rules(placement).spec()
+    if targets or stage_fidelity or not symmetric or auto or prefs or rules:
         key = (sorted((targets or {}).items()), sorted((stage_fidelity or {}).items()), symmetric, sorted(auto or ()))
         if prefs:
             key += (json.dumps(prefs, sort_keys=True),)
+        if rules:
+            key += ("rules", json.dumps(rules, sort_keys=True))
         tag += "-" + hashlib.sha1(repr(key).encode()).hexdigest()[:8]
     return tag
 
 
 def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), check=False,
-          compare=True, blocks=None):
+          compare=True, blocks=None, placement=None):
     t = time.time()
     d, out_dir = design_mod.cached(src)
     res = {"name": d["name"], "src": src, "design_seconds": round(time.time() - t, 1), "stages": d["stages"],
            "anchors": len(d["anchors"])}
     try:
-        xml, log = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks)
+        xml, log = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks, placement)
     except engine.NotReleasable as e:
         res.update(status="cant", message=str(e))
         return res
@@ -47,7 +51,7 @@ def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetri
         res.update(status="paused", report=e.report["lines"], options=e.report["options"],
                    allow=e.report.get("allow") or [], stages_suggested=e.report.get("stages") or {})
         return res
-    dest = os.path.join(out_dir, tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks))
+    dest = os.path.join(out_dir, tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks, placement))
     os.makedirs(dest, exist_ok=True)
     bp = os.path.join(dest, "bp.sbc")
     open(bp, "wb").write(xml)
@@ -95,8 +99,34 @@ def blocks_arg(dlcs=None, style=None, layers=()):
     return spec or None
 
 
-def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None):
-    r = build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check=check, blocks=blocks)
+def placement_arg(access=(), visibility=()):
+    """The CLI's placement rules over their defaults: --access LAYER:NAME=RULE or global=RULE (the same for
+    --visibility), e.g. --access type:Assembler=pathable:1/hidden --visibility style:dlc=visible."""
+    from .stages import exposure
+    if not access and not visibility:
+        return None
+    spec = exposure.defaults()
+    for knob, items in (("access", access), ("visibility", visibility)):
+        layers = dict(spec.get(knob) or {"global": "any"})
+        for x in items:
+            at, v = x.rsplit("=", 1)
+            if at == "global":
+                layers["global"] = v
+                continue
+            lv, name = at.split(":", 1)
+            lv = {"grid size": "size", "grid role": "grid"}.get(lv, lv)
+            if lv not in exposure.LEVELS or lv == "global":
+                raise SystemExit("error: --%s takes global=RULE or LAYER:NAME=RULE (layers: %s)" % (knob, ", ".join(exposure.LEVELS[1:])))
+            exposure.parse(v, knob)
+            layers[lv] = dict(layers.get(lv) or {}, **{name: v})
+        spec[knob] = layers
+    return spec
+
+
+def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None,
+        placement=None):
+    r = build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check=check, blocks=blocks,
+              placement=placement)
     print("%s: %d anchors (%s)" % (r["name"], r["anchors"], ", ".join("%s %d" % kv for kv in r["stages"].items() if kv[1])))
     if r["status"] == "cant":
         print("  can't build at fidelity %.2f: %s" % (fidelity, r["message"]))

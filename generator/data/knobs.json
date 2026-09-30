@@ -606,6 +606,55 @@
     ],
     "step": 0.05,
     "default": 0.2
+   },
+   {
+    "id": "access",
+    "label": "Reached by walking",
+    "type": "layers",
+    "source": "rules",
+    "levels": [
+     "global",
+     "class",
+     "grid size",
+     "grid role",
+     "style",
+     "family",
+     "purpose",
+     "type",
+     "block"
+    ],
+    "default": {
+     "global": "any",
+     "block": {
+      "Assembler/LargeAssemblerIndustrial": "pathable",
+      "Refinery/LargeRefineryIndustrial": "pathable"
+     }
+    },
+    "help": "Whether the player's walking path reaches a block the engine places: any, pathable or hidden (tucked in dead space), for all the blocks a layer entry covers or a count of them (pathable:1/hidden: one on the walk, the rest tucked away); '!' makes it a requirement. The industrial assembler and refinery prefer pathable (their catwalks); vanilla blocks may sit anywhere."
+   },
+   {
+    "id": "visibility",
+    "label": "Seen (the fallback)",
+    "type": "layers",
+    "source": "rules",
+    "levels": [
+     "global",
+     "class",
+     "grid size",
+     "grid role",
+     "style",
+     "family",
+     "purpose",
+     "type",
+     "block"
+    ],
+    "default": {
+     "global": "any",
+     "style": {
+      "dlc": "visible!"
+     }
+    },
+    "help": "When a block isn't reached by walking, whether at least one face is open to a room or the outside. A DLC block's worth is its look, so any DLC block must be visible by default."
    }
   ]
  },
