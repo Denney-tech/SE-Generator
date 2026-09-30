@@ -9,6 +9,9 @@
   python -m generator analyse --corpus [--only id,..]    every corpus and sample blueprint: build/generator/analysis/<id>.json
   python -m generator convert <file> [--out DIR]          any file with grids (prefab, .sbcB5, .bin, folder) as blueprints
   python -m generator gamedata refresh|check             the game's prefabs and world grids as blueprints (build/game)
+  python -m generator reproduce <source> [--fidelity F] [--no-check]
+                                                         extract its design, rebuild it, verify against the source
+                                                         (and the game's check-bp): build/designs/<name>/
   python -m generator calibrate [--write]                fit the analysis against the designs' titles (research/calibration.md)
 
 A source is a path to a bp.sbc or prefab, 'corpus:<workshop id>' or 'local:<blueprint folder>'.
@@ -36,6 +39,11 @@ def main():
     sub.add_parser("catalogue")
     sub.add_parser("convert", add_help=False)
     sub.add_parser("gamedata", add_help=False)
+    rp = sub.add_parser("reproduce")
+    rp.add_argument("source")
+    rp.add_argument("--fidelity", type=float, default=1.0)
+    rp.add_argument("--seed", type=int, default=1)
+    rp.add_argument("--no-check", action="store_true")
     ca = sub.add_parser("calibrate")
     ca.add_argument("--write", action="store_true")
     an = sub.add_parser("analyse")
@@ -79,6 +87,9 @@ def main():
             print(report.text(r))
         else:
             ap.error("analyse needs a source or --corpus")
+    elif a.cmd == "reproduce":
+        from . import reproduce
+        sys.exit(reproduce.run(a.source, a.fidelity, a.seed, check=not a.no_check))
     elif a.cmd == "calibrate":
         from . import calibrate
         calibrate.run(write=a.write)

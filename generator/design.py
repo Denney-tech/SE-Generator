@@ -1,0 +1,138 @@
+"""A design: what the engine builds from (plan: "a class, a role mix, a sub-class, a profile, a plan,
+anchors and a seed").
+
+  extract(src) -> design dict, saved as build/designs/<name>/design.json
+
+  class, sub_class, roles    from the analysis (analyze/roles.py)
+  profile                    the design's measured knob values (aggregate.measures: hull ratios, armour mix,
+                             heavy share, symmetry, palette, clutter ...) and its armour poses and palette
+  plan                       its frame (forward, up, mirror plane) and rooms (cells and labels)
+  blueprint, grids           the blueprint's and each grid's own fields (name, pose, flags, groups, the
+                             conveyor and oxygen caches), as saved: the frame the anchors are placed in
+  anchors                    every block, exactly as saved (its whole element: settings, toolbars,
+                             inventory), owned by the stage that places it:
+                               skin       armour (the hull's surface and fill)
+                               zoning     doors (the room graph)
+                               networks   conveyors, junctions, sorters
+                               finish     lights, trim, screens, decor
+                               placement  every other block of the main grid (the functional blocks)
+                               modules    blocks of the grids joints carry
+                               docked     blocks of docked craft
+At fidelity 1 the engine keeps every anchor (an exact reproduction); lower fidelity releases the anchors of
+stage after stage for the engine to regenerate from the profile (engine.py).
+"""
+import json
+import os
+import xml.etree.ElementTree as ET
+
+from . import aggregate, analyze, blueprint, convert, paths
+from .analyze import model as model_mod
+from .analyze.shell import is_armour
+from .analyze.style import CLUTTER
+
+DESIGNS = os.path.join(paths.BUILD, "designs")
+FINISH = CLUTTER | {"exterior lights", "armour panels", "windows"}
+
+
+def source_blueprint(src, work):
+    """The source as a blueprint file (prefabs, worlds and binaries converted)."""
+    path = blueprint.find(src)
+    want = None
+    if "#" in os.path.basename(path):
+        path, want = path.rsplit("#", 1)
+    kind = convert.detect(path)
+    if kind == "blueprint":
+        return path
+    got = convert.to_blueprints(path, work, want)
+    return got[0][1]
+
+
+def stage_of(b, g, model):
+    if g is not model.main:
+        root = g
+        while root.parent is not None:
+            root = root.parent
+        return "modules" if root is model.main else "docked"
+    fam = b.lib.get("family")
+    if is_armour(b):
+        return "skin"
+    if b.type in ("Door", "AdvancedDoor", "AirtightSlideDoor", "AirtightHangarDoor"):
+        return "zoning"
+    if fam == "conveyors" or b.type in ("Conveyor", "ConveyorConnector", "ConveyorSorter"):
+        return "networks"
+    if fam in FINISH:
+        return "finish"
+    return "placement"
+
+
+def extract(src, out_dir=None):
+    name = convert.safe(src.replace(":", "_").replace("/", "_"))
+    out_dir = out_dir or os.path.join(DESIGNS, name)
+    os.makedirs(out_dir, exist_ok=True)
+    path = source_blueprint(src, os.path.join(out_dir, "source"))
+    report = analyze.analyse(path, keep_overlay=True)
+    overlay = report.pop("overlay", None)
+    root = ET.parse(path).getroot()
+    bp = root.find(".//ShipBlueprint")
+    xml_grids = list(bp.find("CubeGrids"))
+    m = model_mod.Model(path)                       # the same grids and blocks, in the same order
+    assert len(m.grids) == len(xml_grids), "grid order differs between the reader and the XML"
+    anchors, grids = [], []
+    for gi, (ge, g) in enumerate(zip(xml_grids, m.grids)):
+        cb = ge.find("CubeBlocks")
+        elems = list(cb) if cb is not None else []
+        assert len(elems) == len(g.blocks), "block order differs in grid %d" % gi
+        for bi, (be, b) in enumerate(zip(elems, g.blocks)):
+            anchors.append({"grid": gi, "order": bi, "stage": stage_of(b, g, m), "key": b.key,
+                            "min": [int(v) for v in b.min], "fwd": b.fwd, "up": b.up,
+                            "xml": ET.tostring(be, encoding="unicode")})
+        children = list(ge)
+        at = children.index(cb) if cb is not None else len(children)
+        head = ET.Element(ge.tag, ge.attrib)
+        for c in children:
+            if c is not cb:
+                head.append(c)
+        role = "main" if g is m.main else ("module" if g.parent is not None else "docked")
+        grids.append({"index": gi, "role": role, "name": g.name, "size": "large" if g.large else "small",
+                      "blocks_at": at, "xml": ET.tostring(head, encoding="unicode")})
+    bp_head = ET.Element(bp.tag, bp.attrib)
+    grids_at = 0
+    for i, c in enumerate(bp):
+        if c.tag == "CubeGrids":
+            grids_at = i
+        else:
+            bp_head.append(c)
+    ro = report.get("roles") or {}
+    design = {"source": src, "name": report["name"], "class": ro.get("class"), "grid": ro.get("grid"),
+              "sub_class": (ro.get("sub_class") or {}).get("name"), "roles": ro.get("roles"),
+              "profile": {"measures": aggregate.measures(report),
+                          "armour_poses": ((report.get("shell") or {}).get("armour") or {}).get("pose_list"),
+                          "palette": (report.get("style") or {}).get("palette")},
+              "plan": {"frame": report.get("frame"), "rooms": (overlay or {}).get("rooms"),
+                       "labels": [x["label"] for x in (report.get("layout") or {}).get("rooms", [])]},
+              "blueprint": {"root": dict(root.attrib), "grids_at": grids_at, "xml": ET.tostring(bp_head, encoding="unicode")},
+              "grids": grids, "anchors": anchors,
+              "stages": {s: sum(1 for a in anchors if a["stage"] == s) for s in
+                         ("skin", "zoning", "networks", "finish", "placement", "modules", "docked")}}
+    json.dump(design, open(os.path.join(out_dir, "design.json"), "w", encoding="utf-8"), default=_default)
+    return design, out_dir
+
+
+def _default(o):
+    try:
+        import numpy as np
+        if isinstance(o, np.integer):
+            return int(o)
+        if isinstance(o, np.floating):
+            return float(o)
+        if isinstance(o, np.ndarray):
+            return o.tolist()
+    except ImportError:
+        pass
+    if isinstance(o, (set, tuple)):
+        return list(o)
+    raise TypeError(type(o))
+
+
+def load(path):
+    return json.load(open(path, encoding="utf-8"))

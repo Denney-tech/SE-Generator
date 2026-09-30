@@ -1,0 +1,83 @@
+"""The engine: a design in, a blueprint out, stage by stage.
+
+  build(design, fidelity=1.0) -> blueprint XML (bytes)
+
+Stages run in the pipeline's order (plan: envelope, zoning, systems, placement, networks, skin, finish,
+modules, docked, stock, export). Each stage places the blocks it owns: its anchors (exact placements from
+the design) while the fidelity keeps them, else what it generates from the design's profile. Fidelity
+releases stages in the plan's order, skin first, then fittings, then rooms, then the hull (RELEASE: a
+stage's anchors are kept at or above its threshold). At fidelity 1 every anchor is kept: an exact
+reproduction. A released stage that can't generate yet says so (NotReleasable) instead of guessing.
+
+Stock (inventories), toolbars and settings travel inside each block's anchor; they are released with it.
+"""
+import xml.etree.ElementTree as ET
+
+from . import convert  # noqa: F401  (registers the xsi and xsd prefixes for writing)
+
+ORDER = ["envelope", "zoning", "systems", "placement", "networks", "skin", "finish", "modules", "docked", "stock"]
+# a stage keeps its anchors while fidelity >= its threshold
+RELEASE = {"skin": 1.0, "finish": 1.0, "placement": 0.75, "networks": 0.75, "modules": 0.75, "docked": 0.75,
+           "zoning": 0.5, "envelope": 0.25, "systems": 0.25, "stock": 0.75}
+GENERATORS = {}          # stage -> fn(design, released anchors, context) -> [anchor-like dicts]; phase 2b onward
+
+
+class NotReleasable(Exception):
+    """A stage asked to regenerate what it can't generate yet."""
+
+
+def keeps(stage, fidelity):
+    return fidelity >= RELEASE.get(stage, 0.0)
+
+
+def run(design, fidelity=1.0, seed=1):
+    """The stages in order: {stage: [anchor dicts placed]}, and a log of what each stage did."""
+    placed, log = {}, []
+    ctx = {"seed": seed, "fidelity": fidelity, "placed": placed}
+    by_stage = {}
+    for a in design["anchors"]:
+        by_stage.setdefault(a["stage"], []).append(a)
+    for stage in ORDER:
+        mine = by_stage.get(stage, [])
+        if keeps(stage, fidelity):
+            placed[stage] = list(mine)
+            log.append((stage, "kept %d anchors" % len(mine)))
+            continue
+        gen = GENERATORS.get(stage)
+        if gen is None:
+            if not mine:
+                placed[stage] = []
+                log.append((stage, "nothing to place"))
+                continue
+            raise NotReleasable("the %s stage can't regenerate its %d blocks yet (fidelity %.2f releases it below %.2f)"
+                                % (stage, len(mine), fidelity, RELEASE[stage]))
+        placed[stage] = gen(design, mine, ctx)
+        log.append((stage, "generated %d blocks (released %d anchors)" % (len(placed[stage]), len(mine))))
+    return placed, log
+
+
+def export(design, placed):
+    """The placed blocks written as a blueprint: the design's blueprint and grid fields, and each grid's
+    blocks in their saved order (anchors) or after them (generated)."""
+    bp = ET.fromstring(design["blueprint"]["xml"])
+    grids = ET.Element("CubeGrids")
+    bp.insert(design["blueprint"].get("grids_at", len(bp)), grids)          # where the blueprint had it
+    per_grid = {}
+    for blocks in placed.values():
+        for a in blocks:
+            per_grid.setdefault(a["grid"], []).append(a)
+    for g in design["grids"]:
+        ge = ET.fromstring(g["xml"])
+        cb = ET.Element("CubeBlocks")
+        for a in sorted(per_grid.get(g["index"], []), key=lambda a: (a.get("order", 1 << 30), a.get("key", ""))):
+            cb.append(ET.fromstring(a["xml"]))
+        ge.insert(g["blocks_at"], cb)
+        grids.append(ge)
+    root = ET.Element("Definitions")
+    ET.SubElement(root, "ShipBlueprints").append(bp)
+    return b'<?xml version="1.0"?>\n' + ET.tostring(root, encoding="utf-8")
+
+
+def build(design, fidelity=1.0, seed=1):
+    placed, log = run(design, fidelity, seed)
+    return export(design, placed), log
