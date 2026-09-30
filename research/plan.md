@@ -167,6 +167,33 @@ modules.
 
     Kept blocks swap from the swap tier; added and generated blocks follow the style at any
     fidelity.
+  - **Blocks with their own walkways, and other quirks** (the owner, 2026-09-29): some blocks
+    carry built-in catwalks and stairs, e.g. the industrial refinery and assembler. Pathing through
+    them must be modelled so that catwalk levels join where they can and aren't needlessly cut off.
+    - A refinery against a wall that blocks an upper deck isn't a rule violation. But these
+      blocks are a chance to join catwalk levels through their stairs.
+    - Other DLC blocks have similar and other cosmetic quirks.
+    - Statistics from the corpus calibrate the placement rules. There are 45 industrial
+      refineries and 106 industrial assemblers in 44 blueprints across the corpus, sample and
+      game prefabs.
+
+    Findings: the meshes carry the walkways. The industrial refinery has standing surfaces at
+    each cell level and steps between them; the assembler has two upper levels. The walk model
+    (lib/walkmodel.py) stands on floors at a cell's bottom and climbs only "Stairs" blocks, so
+    the in-block stairs aren't climbed yet.
+
+    The work:
+    1. **Walk ports per block**, read from the mesh like conveyor ports: which face is open to
+       walk through at which height, and which of its levels join inside it (generic step
+       climbing within a block's own geometry, not just "Stairs" subtypes).
+    2. **A style swap must keep the walk ports too**: the swap rule adds walk ports to type,
+       size, conveyor ports and function. Today the industrial refinery and assembler aren't
+       swaps anyway (their conveyor ports and size differ).
+    3. **Learned placement:** per block, how often each walk port meets a walkway (joined,
+       walled off, open to a room), and which levels such blocks join. Placement then prefers
+       joining catwalk levels through them, as a soft score, not a rule.
+    4. **Other quirks as data**, each learned the same way: overhangs past the block's cells,
+       faces meant to show (inset and sci-fi fronts), light and exhaust directions.
   - **Mod blocks** join the swaps once added (`catalogue --add-mod`, read by OfflineBaker
     with the mod loaded):
     - A mod is a style set of its own.
