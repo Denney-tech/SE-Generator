@@ -451,9 +451,10 @@ async function knobs() {
       const id = "knob-" + stage + "-" + k.id;
       const lab = document.createElement("label");
       lab.htmlFor = id; lab.textContent = k.label; lab.title = k.help || "";
-      if (k.learned) {                     // the corpus's range for this knob (calibrate.py), per class
-        const lines = Object.entries(k.learned.by_class).map(([c, [lo, med, hi]]) =>
-          `${c}: ${med} (${lo}–${hi})`);
+      // the corpus's range for this knob (calibrate.py per class; space.py per zone)
+      const by = k.learned && (k.learned.by_class || k.learned.by_zone);
+      if (by) {
+        const lines = Object.entries(by).map(([c, [lo, med, hi]]) => `${c}: ${med} (${lo}–${hi})`);
         lab.title = (lab.title ? lab.title + "\n\n" : "") + `Learned from the corpus (${k.learned.measure}), median (10th–90th percentile):\n` + lines.join("\n");
         lab.textContent += " ◦";
       }
@@ -526,6 +527,8 @@ function rowChanged(mode, n) {
 async function loadDesign(src) {
   const st = document.getElementById("design-status");
   document.getElementById("build-controls").hidden = true;
+  document.getElementById("gen-bar").hidden = true;             // a new source: nothing generated from it yet
+  document.getElementById("view-switch").hidden = true;
   document.getElementById("build-result").innerHTML = "";
   st.textContent = "Reading the design (the first time takes a moment) ...";
   designInfo = null;
@@ -573,6 +576,7 @@ async function loadDesign(src) {
     fillRules(d.placement);
     fillCeilings(d.placement.ceiling);
     document.getElementById("build-controls").hidden = false;
+    document.getElementById("gen-bar").hidden = false;
     presetBuild();
   } catch (e) {
     st.textContent = "failed: " + e.message;
@@ -902,7 +906,7 @@ async function build(req) {
   const st = document.getElementById("build-status"), out = document.getElementById("build-result");
   const btn = document.getElementById("build");
   btn.disabled = true;
-  st.textContent = "Building ...";
+  st.textContent = "Generating ...";
   out.innerHTML = "";
   try {
     const r = await (await fetch("/api/build", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -956,7 +960,7 @@ async function build(req) {
       out.appendChild(box);
       return;
     }
-    st.textContent = `built in ${r.seconds} s`;
+    st.textContent = `generated in ${r.seconds} s`;
     let html = "";
     if (r.targets) {
       html += "<table><tr><th>Target</th><th>Source</th><th>Wanted</th><th>Built</th></tr>";
@@ -995,7 +999,7 @@ async function build(req) {
 async function showBuild(on) {
   document.getElementById("view-build").setAttribute("aria-pressed", on);
   document.getElementById("view-src").setAttribute("aria-pressed", !on);
-  if (on && buildSrc) await load(buildSrc, { asBuild: true, keepCamera: true, label: "the build" });
+  if (on && buildSrc) await load(buildSrc, { asBuild: true, keepCamera: true, label: "the generated ship" });
   else if (designSrc) await load(designSrc, { asBuild: true, keepCamera: true, label: "the source" });
 }
 

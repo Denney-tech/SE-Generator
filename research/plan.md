@@ -177,6 +177,18 @@ modules.
     - skin fidelity below 1 lets regenerated armour make room;
     - networks below 0.95 lets conveyor pieces go and reroute;
     - functional blocks in the way wait for the shift tier, and room space for re-zoning.
+  - **To do: ranked choice** (the owner, 2026-09-30). A style setting becomes an ordered list,
+    not one style. Mixed use is common in real designs, and some DLCs cover only part of a
+    category: Sparks of the Future has ion and atmospheric thrusters but no hydrogen.
+    - Each layer entry takes a ranking, e.g. thrusters: Sparks of the Future → Heavy Industry
+      → base.
+    - A block takes the first style in the ranking it comes in and that the DLC filter allows,
+      then the next.
+    - "As the source" can sit anywhere in the list, e.g. Sparks of the Future → source, which
+      restyles only what Sparks covers.
+    - Needed: the viewer's style rows become ranked pickers (add, remove, reorder), the
+      shorthand and CLI get a list form (`SparksOfTheFuture>HeavyIndustry>base`), and the
+      corpus reports which style mixes real designs use per family.
 
     `--auto most` takes the swaps that fit; a per-block style layer keeps a block as it was.
   - **Placement rules: reached by walking, or at least seen** (the owner, 2026-09-30;
@@ -322,6 +334,30 @@ modules.
      on external clamps and pads, and the parent's style or their own. The parent gets what they
      need: a hangar zone and doors for inside craft, pads or connector arms for outside ones.
      Phase 1 measures docked craft in the corpus (`generator/analyze/modules.py`).
+   - **To do: tailoring child grids** (the owner, 2026-09-30):
+     - **Focus picker:** with a carrier (or any design with docked craft) loaded, a drop-down
+       lists the main ship and each docked ship. The one picked is what the side panel's
+       knobs, targets and rules act on. The render always shows every ship at once.
+     - **Docked ships:** each starts as "inherit from the parent", with overrides for size,
+       shape and purpose (class, sub-class, role mix, style), and a docking preference:
+       hangar bay, landing pad, or exterior connector.
+     - **The carrier:** whether it has airtight hangars, landing pads, or exterior docking
+       connectors, and how many of each.
+     - **Clearance:** any change to the carrier or a docked ship re-checks that every
+       docked ship still fits its place and its way in and out (a hangar's door and the
+       space in front of it, a pad's approach, a connector's reach). A change that breaks
+       clearance pauses and reports, like the other targets.
+     - **Merge-block docking rings (experimental):** rare in the corpus.
+       - A ship's exterior door meets a station's exterior door. Merge blocks around the
+         doors seal what was a leaky walkway into an airtight joint, and connectors carry
+         the conveyors.
+       - Key behaviour: two grids joined by merge blocks become one grid, and any other
+         blocks whose mounting faces touch across the join are merged too. Disabling the
+         merge blocks then can't separate those faces: the ship is stuck.
+       - So this style is an experimental option, and the generator must keep every
+         non-merge mounting face across the join apart (a one-cell gap, or faces that
+         don't mount).
+       - The corpus examples are the reference; the analysis should flag them.
 9. **Stock:** fill the grid's inventories with content right for its class, role, zone and
    purpose. Knobs control how much (share of volume), what (items per role and zone: ore, ingots,
    components, ammo, tools, bottles, food, uranium, ice), and where (which containers, by zone and
@@ -378,6 +414,19 @@ what makes the UI live.
      bay, food production, oxygen farms, the fore bay, and an office or suite. It must pass the
      new generator's checks and your visual inspection. Old blueprints and old checks aren't
      reused.
+   - **Zone targets** (the owner asked, 2026-09-30, how to add a galley, O2 or algae farms,
+     farm plots and irrigation to the III as a build variant): this is where they come in.
+     - Zones join the targets: add or remove a zone of a kind, with its kit, e.g. a galley
+       (food processor, dispensers, storage), oxygen or algae farms, and farm plots with
+       irrigation and their water and ice supply.
+     - Zone kits are learned from the corpus (the blocks each zone label holds), and the
+       systems stage sizes them (crew, food, oxygen).
+     - Needs room generation: the zoning stage at the re-place tier (below 0.5) makes or
+       moves rooms, stretches the hull when the owner allows, keeps the walk connected (the
+       hard rule), and honours the ceiling knob and the placement rules.
+     - The III's food variant is the first test case.
+     - Target additions today only use dead space, which the III doesn't have. They pause
+       and say so.
 4. **Random and fleets:**
    - A random design sampler: class, sub-class and role mix first, then the profile from
      corpus-learned ranges.
@@ -389,6 +438,25 @@ what makes the UI live.
    definitions. Attach and detach in the UI. The game's props (world-start set pieces,
    `research/game-content.md`) are references for decorative modules. Docked craft: secondary
    designs generated with a design and docked to it, for every class.
+   - **Rooms and modules on their own** (the owner, 2026-09-30):
+     - **Generate:** the generator makes a room (a galley, a lab, a hangar bay, an airlock)
+       or a module (a turret, a rig, a dish) by itself, described by the usual class
+       definitions: large or small grid; for a ship, station, base or rover; its role
+       (military, mining, ...); its size. It's randomised by the generator like a design.
+     - **Library:** on request it's saved to a data directory (`generator/data/rooms/`,
+       `.../modules/`), with its spec, as a blueprint. A saved room loads and views like any
+       blueprint.
+     - **Adding one to a design:** it honours the parent's design rules (style and ranked
+       styles, palette, DLC filter, placement rules, ceilings), as the parent's own stages
+       would.
+     - **Freespace room:** added where the user puts it.
+     - **Zone filled from the library:** when a design gets a new zone, a saved room that
+       fits the spec goes in first, then is massaged into place: resized, doors and walk
+       fixed to join the parent's walk, conveyors and power joined, restyled to the
+       parent.
+     - **Game props and set pieces** (`build/game`, world starts) can seed the library,
+       through a filter: whole rooms or modules, free of scenario scripting and terrain
+       fixtures, within the DLC filter.
 6. **Classes:** stations (static), ground bases (gravity; voxel contact through OfflineBaker's
    bake), rovers (wheels, suspension), small grid throughout.
 

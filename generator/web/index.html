@@ -78,8 +78,15 @@
   button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
   main { position: relative; }
   canvas { display: block; width: 100%; height: 100%; }
-  #status { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; }
+  #status { position: absolute; right: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none;
+    text-align: right; max-width: 45%; }
   #toolbar { position: absolute; right: 12px; top: 10px; display: flex; gap: 6px; }
+  #view-switch { position: absolute; left: 12px; top: 10px; display: flex; gap: 6px; align-items: center; }
+  #gen-bar { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 6px; align-items: center; max-width: 50%; }
+  #view-switch[hidden], #gen-bar[hidden] { display: none; }
+  #view-switch .note, #gen-bar .note { background: color-mix(in srgb, var(--bg) 70%, transparent); padding: 2px 6px;
+    border-radius: 4px; }
+  button.primary { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 </style>
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.min.js" } }
@@ -105,9 +112,37 @@
       <div id="room-legend"></div>
       <pre id="analysis" hidden></pre>
     </div>
+    <h2>Cutaway</h2>
+    <div id="cutaway">
+      <div class="cut"><input type="checkbox" id="cut-x"><label for="cut-x">X</label>
+        <input type="range" id="pos-x" step="0.5" aria-label="X plane position"><input type="number" id="val-x" step="0.5" value="0.25" aria-label="X plane position (m)">
+        <button id="flip-x" title="Flip which side is cut (when not following the camera)">Flip</button></div>
+      <div class="cut"><input type="checkbox" id="cut-y"><label for="cut-y">Y</label>
+        <input type="range" id="pos-y" step="0.5" aria-label="Y plane position"><input type="number" id="val-y" step="0.5" value="0.25" aria-label="Y plane position (m)">
+        <button id="flip-y" title="Flip which side is cut (when not following the camera)">Flip</button></div>
+      <div class="cut"><input type="checkbox" id="cut-z"><label for="cut-z">Z</label>
+        <input type="range" id="pos-z" step="0.5" aria-label="Z plane position"><input type="number" id="val-z" step="0.5" value="0.25" aria-label="Z plane position (m)">
+        <button id="flip-z" title="Flip which side is cut (when not following the camera)">Flip</button></div>
+      <div class="cut"><span></span><span></span>
+        <input type="range" id="cut-fade" min="0" max="1" step="0.01" value="0.1" aria-label="Cut side opacity">
+        <input type="number" id="val-fade" min="0" max="1" step="0.01" value="0.10" aria-label="Cut side opacity"><label for="val-fade" style="font-weight:400;color:var(--muted);font-size:12px">opacity</label></div>
+      <div class="knob"><label for="cut-auto">Fade the side facing me</label>
+        <input type="checkbox" id="cut-auto" checked></div>
+      <div class="knob"><label for="cut-show">Show the planes</label>
+        <input type="checkbox" id="cut-show" checked></div>
+      <p class="note">Axes are the blueprint's own: X left–right, Y up–down, Z fore–aft (in the builder's grid).
+        Positions are in metres and snap to small-grid cell faces (every 0.5 m; large-grid faces are every fifth
+        one), so a cut lies between blocks rather than through them. Sub-grids at other poses won't line up.</p>
+    </div>
+    <h2>Knobs</h2>
+    <p class="note">The knobs are listed from the schema. They drive the engine from phase 1 on; in phase 0 the
+      viewer shows loaded blueprints.</p>
+    <div id="knobs"></div>
     <h2>Build</h2>
     <div id="build-box">
       <p class="note" id="design-status">Load a blueprint to build from it.</p>
+      <p class="note">Set the targets and knobs here, then Generate ship (bottom left of the view). The switch at the
+        view's top left shows the source or the generated ship.</p>
       <div id="build-controls" hidden>
         <p class="note">Targets change what the design provides; fidelity is how far the engine may bend its
           blocks to get there (1 keep: add or remove only · 0.8 swap · 0.6 shift · 0.4 re-place · 0.2 style only).</p>
@@ -150,39 +185,9 @@
         </details>
         <table id="targets"><thead><tr><th>Target</th><th>Source</th><th>Change</th><th></th><th>Wanted</th></tr></thead>
           <tbody></tbody></table>
-        <div class="row" style="margin-top:8px"><button id="build">Build</button><button id="reset-targets">Reset</button>
-          <span class="note" id="build-status"></span></div>
         <div id="build-result"></div>
-        <div class="row" id="view-switch" hidden style="margin-top:6px"><span class="note">View:</span>
-          <button id="view-src" aria-pressed="false">Source</button><button id="view-build" aria-pressed="true">Build</button></div>
       </div>
     </div>
-    <h2>Cutaway</h2>
-    <div id="cutaway">
-      <div class="cut"><input type="checkbox" id="cut-x"><label for="cut-x">X</label>
-        <input type="range" id="pos-x" step="0.5" aria-label="X plane position"><input type="number" id="val-x" step="0.5" value="0.25" aria-label="X plane position (m)">
-        <button id="flip-x" title="Flip which side is cut (when not following the camera)">Flip</button></div>
-      <div class="cut"><input type="checkbox" id="cut-y"><label for="cut-y">Y</label>
-        <input type="range" id="pos-y" step="0.5" aria-label="Y plane position"><input type="number" id="val-y" step="0.5" value="0.25" aria-label="Y plane position (m)">
-        <button id="flip-y" title="Flip which side is cut (when not following the camera)">Flip</button></div>
-      <div class="cut"><input type="checkbox" id="cut-z"><label for="cut-z">Z</label>
-        <input type="range" id="pos-z" step="0.5" aria-label="Z plane position"><input type="number" id="val-z" step="0.5" value="0.25" aria-label="Z plane position (m)">
-        <button id="flip-z" title="Flip which side is cut (when not following the camera)">Flip</button></div>
-      <div class="cut"><span></span><span></span>
-        <input type="range" id="cut-fade" min="0" max="1" step="0.01" value="0.1" aria-label="Cut side opacity">
-        <input type="number" id="val-fade" min="0" max="1" step="0.01" value="0.10" aria-label="Cut side opacity"><label for="val-fade" style="font-weight:400;color:var(--muted);font-size:12px">opacity</label></div>
-      <div class="knob"><label for="cut-auto">Fade the side facing me</label>
-        <input type="checkbox" id="cut-auto" checked></div>
-      <div class="knob"><label for="cut-show">Show the planes</label>
-        <input type="checkbox" id="cut-show" checked></div>
-      <p class="note">Axes are the blueprint's own: X left–right, Y up–down, Z fore–aft (in the builder's grid).
-        Positions are in metres and snap to small-grid cell faces (every 0.5 m; large-grid faces are every fifth
-        one), so a cut lies between blocks rather than through them. Sub-grids at other poses won't line up.</p>
-    </div>
-    <h2>Knobs</h2>
-    <p class="note">The knobs are listed from the schema. They drive the engine from phase 1 on; in phase 0 the
-      viewer shows loaded blueprints.</p>
-    <div id="knobs"></div>
   </aside>
   <main>
     <canvas id="view"></canvas>
@@ -190,6 +195,13 @@
       <button id="fit" title="Frame the design">Frame</button>
       <button id="grid" title="Show the cell grid">Grid</button>
     </div>
+    <div id="view-switch" hidden><span class="note">View:</span>
+      <button id="view-src" aria-pressed="false" title="The loaded blueprint as it is">Source</button>
+      <button id="view-build" aria-pressed="true" title="The ship the last Generate made">Generated</button></div>
+    <div id="gen-bar" hidden>
+      <button id="build" class="primary" title="Build the design with the targets and knobs set in the panel (regenerates the ship)">Generate ship</button>
+      <button id="reset-targets" title="Put every target and build knob back to the source's">Reset settings</button>
+      <span class="note" id="build-status"></span></div>
     <div id="status"></div>
   </main>
 </div>
