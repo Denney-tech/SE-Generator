@@ -131,12 +131,20 @@
             to paste a blueprint that needs a DLC they lack. Narrow it to build for players without some. ● marks the
             DLCs this design uses.</p>
         </details>
+        <details id="ceilings"><summary>Rooms and ceilings <span class="note" id="ceil-sum"></span></summary>
+          <p class="note">A room's open air over its walk is room space, never dead space: a production hall's
+            headroom, a hangar's volume, room for lights on walls and ceilings. "As built" keeps each room as the source
+            made it; a height (cells, the walk's own counting as one) lets the engine use the air above it once the
+            zoning stage's fidelity lets rooms change (below 0.95). Rooms: this design's, their tallest open air;
+            learned: the corpus's (median, 10th–90th percentile).</p>
+          <div id="ceiling-rules" class="rule-layers"></div>
+        </details>
         <details id="place-rules"><summary>Placement rules <span class="note" id="place-sum"></span></summary>
           <p class="note">Where the engine puts or moves a block (target additions, style swaps): whether the walk
             reaches it (pathable), or else at least one face is seen from a room or the outside (visible). Set a rule
             for all the blocks a layer covers, or a count of them (pathable:1/hidden: one on the walk, the rest
             tucked away); "!" makes it a must. The most specific layer set wins. Blocks kept from the source stay put.
-            The Now column: blocks · reached by walking · seen, as the source placed them.</p>
+            The Now column: blocks · reached by walking · seen · a whole side seen, as the source placed them.</p>
           <div id="access-rules"></div>
           <div id="visibility-rules"></div>
         </details>

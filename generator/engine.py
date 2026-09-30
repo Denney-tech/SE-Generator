@@ -57,8 +57,9 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     placed, log = {}, []
     prefs = blockstyle.Prefs(blocks, design)
     from .stages import exposure
-    ctx = {"seed": seed, "fidelity": fidelity, "placed": placed, "prefs": prefs,
-           "rules": exposure.Rules(placement, design)}
+    rules = exposure.Rules(placement, design)
+    ctx = {"seed": seed, "fidelity": fidelity, "placed": placed, "prefs": prefs, "rules": rules,
+           "ceiling": rules.ceiling}
     stage_fidelity = stage_fidelity or {}
 
     def fid(stage):

@@ -197,8 +197,23 @@ modules.
       and storage try their four upright turns) and style swaps. Kept blocks stay where the
       source put them.
     - A must that can't be met pauses the build. A preference ranks placements and falls back.
-    - Walk space is the walk model's reached cells (large grid; small grid: the rooms). Dead
-      space is the empty hull cells no one walks.
+    - Walk space is the walk model's reached cells (large grid; small grid: the rooms).
+    - **Open air and ceilings** (the owner, 2026-09-30; `stages/space.py`):
+      - Rooms may need ceilings taller than one cell: a production hall where the industrial
+        machines are seen whole, a hangar for smaller craft to fly in, lights on walls and
+        ceilings.
+      - So the open air the walk is in (empty cells, or ones air and sight pass: catwalks,
+        stairs, railings, joined to the walk) is room space, never dead space.
+      - Dead space is only the empty hull cells that air doesn't reach (voids behind walls and
+        machinery).
+      - Visibility counts the open air; a new level, "face", means a whole side seen. The
+        industrial assembler and refinery default to face~visible: a whole side if they can, at
+        least one face.
+      - The ceiling knob (zoning, per zone) is the open air kept over each walk level. "As
+        built" by default; a height lets the engine use the air above it once zoning fidelity
+        allows rooms to change. Raising a ceiling is room generation, not built yet.
+      - `python -m generator rooms <src> | --corpus` measures each room's walk, open air and
+        ceiling height. The corpus run writes each zone's learned heights to the knob.
     - Placing into a room beside the walk needs re-zoning, not built yet.
     - `python -m generator exposure <src>` lists each block's reach and visibility as placed:
       the statistics for calibrating the defaults.

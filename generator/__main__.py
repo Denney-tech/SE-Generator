@@ -13,8 +13,9 @@
   python -m generator gamedata refresh|check             the game's prefabs and world grids as blueprints (build/game)
   python -m generator reproduce <source> [--fidelity F] [--stage S=F] [--target T=SPEC] [--no-symmetry] [--auto OPT] [--no-check]
                                   [--dlcs all|none|ID,..] [--style source|base|DLC|mod:NAME] [--style-at LAYER:NAME=STYLE]
-                                  [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE]
+                                  [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] [--ceiling ZONE=N]
   python -m generator exposure <source>                  which blocks the walk reaches and which are seen, by type
+  python -m generator rooms <source> | --corpus           rooms' walk, open air and ceiling heights (the ceiling knob's statistics)
                                                          extract its design, rebuild it, verify against the source
                                                          (and the game's check-bp): build/designs/<name>/
   python -m generator calibrate [--write]                fit the analysis against the designs' titles (research/calibration.md)
@@ -63,8 +64,14 @@ def main():
                          "e.g. type:Assembler=pathable:1/hidden")
     rp.add_argument("--visibility", action="append", default=[],
                     help="placement rule (the fallback), e.g. style:dlc=visible! (the default), global=visible")
+    rp.add_argument("--ceiling", action="append", default=[],
+                    help="rooms' open air kept over the walk: global=N or ZONE=N (cells; 'source': as built), e.g. hangar=4")
     ex = sub.add_parser("exposure")
     ex.add_argument("source")
+    ro = sub.add_parser("rooms")
+    ro.add_argument("source", nargs="?")
+    ro.add_argument("--corpus", action="store_true", help="every design: research/corpus/rooms.json, the ceiling statistics")
+    ro.add_argument("--only", help="comma-separated sources (with --corpus)")
     rp.add_argument("--style-at", action="append", default=[],
                     help="a more specific style layer, LAYER:NAME=STYLE (layers: class, size, grid, family, purpose, "
                          "type, block), e.g. family:thrusters=SparksOfTheFuture, grid:docked=base")
@@ -129,7 +136,7 @@ def main():
                                stage_fidelity={k: float(v) for k, v in (s.split("=", 1) for s in a.stage)},
                                targets=dict(t.split("=", 1) for t in a.target), symmetric=not a.no_symmetry,
                                auto=tuple(a.auto), blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
-                               placement=reproduce.placement_arg(a.access, a.visibility)))
+                               placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling)))
     elif a.cmd == "exposure":
         from . import design as design_mod
         from .stages import exposure
@@ -137,10 +144,21 @@ def main():
         m = exposure.measure(d)
         rules = exposure.Rules(None, d)
         print("%s: %d kinds of block the placement rules cover (main grid, as the source placed them)" % (d["name"], len(m)))
-        print("  %-48s %5s %9s %8s   %s" % ("block", "n", "pathable", "visible", "default rules (access; visibility)"))
+        print("  %-48s %5s %9s %8s %6s   %s" % ("block", "n", "pathable", "visible", "face", "default rules (access; visibility)"))
         for k, v in sorted(m.items(), key=lambda kv: (-kv[1]["n"], kv[0])):
-            print("  %-48s %5d %9d %8d   %s; %s" % (k[:48], v["n"], v["pathable"], v["visible"], rules.access(k).text(),
-                                                  rules.visibility(k).text()))
+            print("  %-48s %5d %9d %8d %6d   %s; %s" % (k[:48], v["n"], v["pathable"], v["visible"], v["face"],
+                                                       rules.access(k).text(), rules.visibility(k).text()))
+    elif a.cmd == "rooms":
+        from .stages import space
+        if a.corpus:
+            sys.exit(space.corpus(a.only.split(",") if a.only else None))
+        from . import design as design_mod
+        d, _ = design_mod.cached(a.source)
+        print("%s: rooms (walk cells, open-air cells, ceiling height over the walk in cells: median, min-max)" % d["name"])
+        for r in space.stats(d):
+            h = r["heights"]
+            print("  %-14s walk %4d  open %5d  ceiling %4.1f  (%d-%d)" % (r["label"], r["walk"], r["open"], h["median"],
+                                                                         h["min"], h["max"]))
     elif a.cmd == "calibrate":
         from . import calibrate
         calibrate.run(write=a.write)

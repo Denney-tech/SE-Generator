@@ -571,6 +571,7 @@ async function loadDesign(src) {
     }
     fillBlocks(d.blocks);
     fillRules(d.placement);
+    fillCeilings(d.placement.ceiling);
     document.getElementById("build-controls").hidden = false;
     presetBuild();
   } catch (e) {
@@ -679,7 +680,8 @@ const RULE_OPTIONS = {
   access: [["any", "any"], ["pathable", "prefer pathable"], ["pathable!", "must be pathable"],
     ["pathable:1/hidden", "1 pathable, rest hidden"], ["pathable:1/any", "1 pathable, rest any"],
     ["hidden", "prefer hidden"], ["hidden!", "must be hidden"]],
-  visibility: [["any", "any"], ["visible", "prefer visible"], ["visible!", "must be visible"]] };
+  visibility: [["any", "any"], ["visible", "prefer visible"], ["visible!", "must be visible"],
+    ["face~visible", "prefer a whole side, a face at least"], ["face", "prefer a whole side"], ["face!", "must show a whole side"]] };
 const RULE_LABEL = { access: "Reached by walking", visibility: "Seen (when not reached)" };
 const RULE_LEVEL = { class: "Per class", size: "Per grid size", grid: "Per grid role", style: "Per style (any DLC, a DLC, a mod)",
   family: "Per family", purpose: "Per purpose", type: "Per block type", block: "Per block" };
@@ -721,7 +723,7 @@ function fillRules(p) {
         const tr = document.createElement("tr");
         tr.dataset.name = r.name;
         const label = lv === "block" ? r.name.split("/")[1] || r.name : (lv === "style" ? (p.names[r.name] || r.name) : r.name);
-        tr.innerHTML = `<td title="${r.name}">${label}</td><td class="note" title="blocks · reached by walking · seen">${r.n} · ${r.pathable} · ${r.visible}</td><td></td>`;
+        tr.innerHTML = `<td title="${r.name}">${label}</td><td class="note" title="blocks · reached by walking · seen · a whole side seen">${r.n} · ${r.pathable} · ${r.visible} · ${r.face}</td><td></td>`;
         tr.children[2].appendChild(ruleSelect(knob, (dflt[lv] || {})[r.name] || "", true));
         tb.appendChild(tr);
         if ((dflt[lv] || {})[r.name]) det.open = true;
@@ -730,6 +732,58 @@ function fillRules(p) {
     }
   }
   rulesSummary();
+}
+
+// ---- ceilings (stages/space.py, zoning.ceiling): open air kept over the walk, globally and per zone
+let ceilInfo = null;
+function ceilSelect(value, inherit) {
+  const sel = document.createElement("select");
+  sel.innerHTML = (inherit ? `<option value="">(inherit)</option>` : "") + `<option value="source">as built</option>` +
+    [1, 2, 3, 4, 5, 6, 8, 10].map(n => `<option value="${n}">${n} cell${n > 1 ? "s" : ""}</option>`).join("");
+  sel.value = value === undefined || value === null ? "" : String(value);
+  sel.addEventListener("change", ceilSummary);
+  return sel;
+}
+
+function fillCeilings(c) {
+  ceilInfo = c;
+  const host = document.getElementById("ceiling-rules");
+  host.innerHTML = "";
+  const g = document.createElement("div");
+  g.className = "knob";
+  g.innerHTML = "<label>Global</label>";
+  const gs = ceilSelect(c.default.global ?? "source", false);
+  gs.dataset.level = "global";
+  g.appendChild(gs);
+  host.appendChild(g);
+  const t = document.createElement("table");
+  t.innerHTML = "<tbody></tbody>";
+  for (const z of c.zones) {
+    const tr = document.createElement("tr");
+    tr.dataset.name = z.zone;
+    const l = c.learned[z.zone];
+    tr.innerHTML = `<td>${z.zone}</td><td class="note" title="rooms · tallest open air (cells) · learned from the corpus">${z.rooms} · ${z.heights.join(",")}${l ? ` · ${l[1]} (${l[0]}–${l[2]})` : ""}</td><td></td>`;
+    tr.children[2].appendChild(ceilSelect((c.default.zone || {})[z.zone], true));
+    t.tBodies[0].appendChild(tr);
+  }
+  host.appendChild(t);
+  ceilSummary();
+}
+
+function ceilRequest() {
+  if (!ceilInfo) return null;
+  const host = document.getElementById("ceiling-rules");
+  const spec = { global: host.querySelector('select[data-level="global"]').value || "source" };
+  for (const tr of host.querySelectorAll("tr[data-name]")) {
+    const v = tr.querySelector("select").value;
+    tr.classList.toggle("set", !!v);
+    if (v) (spec.zone ||= {})[tr.dataset.name] = v;
+  }
+  return JSON.stringify(spec) === JSON.stringify(ceilInfo.default) ? null : spec;
+}
+
+function ceilSummary() {
+  document.getElementById("ceil-sum").textContent = ceilRequest() ? "· changed" : "· as built";
 }
 
 function rulesRequest() {
@@ -749,7 +803,9 @@ function rulesRequest() {
     }
     out[knob] = spec;
   }
-  return JSON.stringify(out) === JSON.stringify(placeInfo.defaults) ? null : out;
+  const ceiling = ceilRequest();
+  if (ceiling) out.ceiling = ceiling;
+  return !ceiling && JSON.stringify(out) === JSON.stringify(placeInfo.defaults) ? null : out;
 }
 
 function rulesSummary() {
@@ -796,6 +852,15 @@ function presetBuild() {
     }
   }
   if (q.has("dlcs")) setDlcs(["all", "none"].includes(q.get("dlcs")) ? q.get("dlcs") : q.get("dlcs").split(","));
+  // &ceiling=global=2,hangar=4
+  for (const part of (q.get("ceiling") || "").split(",").filter(Boolean)) {
+    const [z, v] = part.split("=");
+    const host = document.getElementById("ceiling-rules");
+    if (z === "global") host.querySelector('select[data-level="global"]').value = v;
+    for (const tr of host.querySelectorAll("tr[data-name]")) if (tr.dataset.name === z) tr.querySelector("select").value = v;
+    document.getElementById("ceilings").open = true;
+  }
+  if (q.has("ceiling")) ceilSummary();
   // &access=type:Assembler=pathable:1/hidden&visibility=style:dlc=visible
   for (const knob of ["access", "visibility"]) {
     for (const part of (q.get(knob) || "").split(",").filter(Boolean)) {
@@ -950,6 +1015,7 @@ document.getElementById("reset-targets").addEventListener("click", () => {
   for (const cb of document.querySelectorAll("#stage-rows input[type=checkbox]")) { cb.checked = false; cb.dispatchEvent(new Event("change")); }
   document.getElementById("style").value = STYLE_SOURCE;
   if (placeInfo) fillRules(placeInfo);
+  if (ceilInfo) fillCeilings(ceilInfo);
   for (const sel of document.querySelectorAll("#style-layers select")) sel.value = "";
   setDlcs("all");
 });

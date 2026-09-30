@@ -42,7 +42,7 @@ from .. import blockstyle, blueprint
 from ..analyze.model import defs
 from ..analyze.shell import ship_axes, ship_dir
 from ..lib import armorfit, symmetry
-from . import exposure, routing, systems
+from . import exposure, routing, space, systems
 from .skin import _volume, cells_of
 
 TOLERANCE = 0.02                   # a target counts as met within 2 %
@@ -131,16 +131,18 @@ class Site:
         def cell(w):
             world = Rf @ np.array(w, float) + pf
             return tuple(int(v) for v in np.rint(R0.T @ (world - p0) / s0))
-        room_sets = [{cell(w) for w in room["cells"]} for room in (design["plan"].get("rooms") or [])]
+        self.room_sets = [{cell(w) for w in room["cells"]} for room in (design["plan"].get("rooms") or [])]
+        self.room_labels = [room.get("label") or "room" for room in (design["plan"].get("rooms") or [])]
         walk = design["plan"].get("walk")
-        # the walk space: the cells a character stands in (the walk model); never a conveyor, a container or a
-        # machine. Without a walk (small grid: not walked yet), every room's cells.
-        self.rooms = {cell(w) for w in walk} if walk is not None else set().union(*room_sets)
-        # what a character sees from there: the rooms the walk enters (every cell of them), and the walk itself
-        self.seen = set(self.rooms)
-        for r in room_sets:
-            if r & self.rooms:
-                self.seen |= r
+        # the room space (stages/space.py): the walk (the cells a character stands in; small grid, not walked yet:
+        # every room's cells), the open air it's in (a tall room's upper air is room space, not dead space), and
+        # the cells kept clear: the walk and the open air up to each zone's ceiling (zoning.ceiling)
+        self.space = space.Space(self, design, self.room_sets, self.room_labels,
+                                 {cell(w) for w in walk} if walk is not None else None,
+                                 ctx.get("ceiling"), tier(fid("zoning")))
+        self.walk = self.space.walk
+        self.seen = self.space.open
+        self.rooms = self.space.kept          # never a conveyor, a container or a machine
         fr = design["plan"]["frame"]
         self.f, self.u, self.r = ship_axes(fr)
         self.axis = "xyz".index(fr["left_right_axis"])
@@ -170,8 +172,8 @@ class Site:
         return c not in self.occ and c not in self.others and not self.inside(c) and c not in self.flame
 
     def dead(self, c):
-        """Dead space: an empty cell inside the hull that no character walks (rooms' voids and machinery space
-        included: sealed air nobody stands in)."""
+        """Dead space: an empty cell inside the hull that the room space doesn't keep: a void behind walls and
+        machinery (the open air doesn't reach it), or open air above a zone's ceiling once rooms may change."""
         return c not in self.occ and c not in self.others and self.inside(c) and c not in self.rooms and c not in self.flame
 
     def mirror_cell(self, c):

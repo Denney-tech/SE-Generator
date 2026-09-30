@@ -520,6 +520,20 @@
      "report"
     ],
     "default": "reach it"
+   },
+   {
+    "id": "ceiling",
+    "label": "Ceiling height (cells)",
+    "type": "layers",
+    "source": "zones",
+    "levels": [
+     "global",
+     "zone"
+    ],
+    "default": {
+     "global": "source"
+    },
+    "help": "The open air kept over each walk level, by zone (hall, engineering, hangar, quarters ...): a tall room's upper air (a production hall with its machines seen whole, a hangar for smaller craft to fly in, room for lights on walls and ceilings) is room space, never dead space. 'source' keeps each room as built; a height N (the walk's cell counts as one) lets the engine use the air above it once the zoning stage's fidelity lets rooms change (below 0.95)."
    }
   ]
  },
@@ -652,9 +666,13 @@
      "global": "any",
      "style": {
       "dlc": "visible!"
+     },
+     "block": {
+      "Assembler/LargeAssemblerIndustrial": "face~visible",
+      "Refinery/LargeRefineryIndustrial": "face~visible"
      }
     },
-    "help": "When a block isn't reached by walking, whether at least one face is open to a room or the outside. A DLC block's worth is its look, so any DLC block must be visible by default."
+    "help": "When a block isn't reached by walking, whether it's seen: 'visible' a face open to a room's air or the outside, 'face' a whole side of it. A DLC block's worth is its look, so any DLC block must be visible by default; the industrial assembler and refinery prefer a whole side seen (face~visible: a whole side if it can, a face at least)."
    }
   ]
  },

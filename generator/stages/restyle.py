@@ -327,7 +327,8 @@ class Swapper:
             elif kind == "rule":
                 by[exposure.why(b, new_key, self.rules, a["grid"])] += 1
             elif kind == "room":
-                by["room cells (re-zoning isn't built yet)"] += 1
+                by["room space: the walk or open air under the zone's ceiling (the ceiling knob, with zoning "
+                   "fidelity below 0.95, frees the air above it)"] += 1
             elif kind == "sub-grid":
                 by["cells of a sub-grid"] += 1
             elif kind == "flame":

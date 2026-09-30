@@ -223,7 +223,7 @@ def placement_options(d):
     from .stages import exposure
     m = exposure.measure(d)
     main = next(g for g in d["grids"] if g["role"] == "main")
-    rows = {lv: collections.defaultdict(lambda: {"n": 0, "pathable": 0, "visible": 0}) for lv in exposure.LEVELS[1:]}
+    rows = {lv: collections.defaultdict(lambda: {"n": 0, "pathable": 0, "visible": 0, "face": 0}) for lv in exposure.LEVELS[1:]}
     for key, v in m.items():
         e = lib().get(key) or {}
         names = {"class": [d["class"]], "size": ["Large" if main["size"] == "large" else "Small"], "grid": ["main"],
@@ -232,15 +232,29 @@ def placement_options(d):
                  "type": [key.split("/")[0]], "block": [key]}
         for lv, ns in names.items():
             for n in ns:
-                for k in ("n", "pathable", "visible"):
+                for k in ("n", "pathable", "visible", "face"):
                     rows[lv][n][k] += v[k]
     dflt = exposure.defaults()
     for knob, layers in dflt.items():                      # a default set at a name this design hasn't still shows
         for lv, entries in layers.items():
             if lv != "global":
                 for n in entries:
-                    rows[lv].setdefault(n, {"n": 0, "pathable": 0, "visible": 0})
+                    rows[lv].setdefault(n, {"n": 0, "pathable": 0, "visible": 0, "face": 0})
+    from .stages import space
+    zones = collections.defaultdict(lambda: {"rooms": 0, "walk": 0, "heights": []})
+    for r in space.stats(d):
+        z = zones[r["label"]]
+        z["rooms"] += 1
+        z["walk"] += r["walk"]
+        z["heights"].append(r["heights"]["max"])
+    learned = {}
+    for x in json.load(open(os.path.join(paths.DATA, "knobs.json"), encoding="utf-8"))["zoning"]["knobs"]:
+        if x["id"] == "ceiling":
+            learned = (x.get("learned") or {}).get("by_zone", {})
     return {"levels": list(exposure.LEVELS[1:]), "defaults": dflt,
+            "ceiling": {"default": space.ceiling_default(), "learned": learned,
+                        "zones": [{"zone": k, "rooms": v["rooms"], "walk": v["walk"], "max": max(v["heights"]),
+                                   "heights": sorted(v["heights"])} for k, v in sorted(zones.items(), key=lambda kv: -kv[1]["walk"])]},
             "layers": {lv: [dict(name=n, **v) for n, v in sorted(r.items(), key=lambda kv: (-kv[1]["n"], kv[0]))]
                        for lv, r in rows.items()},
             "names": {"dlc": "any DLC block", **{x["id"]: x["name"] for x in blockstyle.styles()}}}

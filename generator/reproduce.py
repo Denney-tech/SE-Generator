@@ -99,13 +99,27 @@ def blocks_arg(dlcs=None, style=None, layers=()):
     return spec or None
 
 
-def placement_arg(access=(), visibility=()):
+def placement_arg(access=(), visibility=(), ceiling=()):
     """The CLI's placement rules over their defaults: --access LAYER:NAME=RULE or global=RULE (the same for
-    --visibility), e.g. --access type:Assembler=pathable:1/hidden --visibility style:dlc=visible."""
-    from .stages import exposure
-    if not access and not visibility:
+    --visibility), e.g. --access type:Assembler=pathable:1/hidden --visibility style:dlc=visible; and the rooms'
+    ceilings, --ceiling global=2 or ZONE=N (source: as built)."""
+    from .stages import exposure, space
+    if not access and not visibility and not ceiling:
         return None
     spec = exposure.defaults()
+    if ceiling:
+        c = dict(space.ceiling_default())
+        for x in ceiling:
+            z, v = x.split("=", 1)
+            if z == "global":
+                c["global"] = v
+            else:
+                c["zone"] = dict(c.get("zone") or {}, **{z: v})
+        try:
+            space.parse_ceiling(c)
+        except ValueError as e:
+            raise SystemExit("error: --ceiling: %s" % e)
+        spec["ceiling"] = c
     for knob, items in (("access", access), ("visibility", visibility)):
         layers = dict(spec.get(knob) or {"global": "any"})
         for x in items:
