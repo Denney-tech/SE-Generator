@@ -13,28 +13,43 @@ import time
 from . import design as design_mod, engine, verify
 
 
-def run(src, fidelity=1.0, seed=1, check=True):
+def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None, symmetric=True, auto=()):
     t = time.time()
     d, out_dir = design_mod.extract(src)
     print("%s: %d anchors (%s) in %.1f s" % (d["name"], len(d["anchors"]),
                                              ", ".join("%s %d" % kv for kv in d["stages"].items() if kv[1]), time.time() - t))
     try:
-        xml, log = engine.build(d, fidelity, seed)
+        xml, log = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto)
     except engine.NotReleasable as e:
         print("  can't build at fidelity %.2f: %s" % (fidelity, e))
         return 2
+    except engine.TargetsUnmet as e:
+        print("  paused: " + str(e).replace("\n", "\n  "))
+        return 3
     for stage, what in log:
         print("  %-10s %s" % (stage, what))
-    dest = os.path.join(out_dir, "fidelity-%.2f" % fidelity)
+    tag = "fidelity-%.2f" % fidelity
+    if targets or stage_fidelity:
+        import hashlib
+        tag += "-" + hashlib.sha1(repr((sorted((targets or {}).items()), sorted((stage_fidelity or {}).items()),
+                                         symmetric, sorted(auto))).encode()).hexdigest()[:8]
+    dest = os.path.join(out_dir, tag)
     os.makedirs(dest, exist_ok=True)
     bp = os.path.join(dest, "bp.sbc")
     open(bp, "wb").write(xml)
     src_bp = design_mod.source_blueprint(src, os.path.join(out_dir, "source"))
-    cats, diffs = verify.compare(bp, src_bp)
-    m, n, pct = verify.summary(cats)
+    if targets:
+        from .stages import systems
+        from . import design as design_mod2
+        print("  targets (meeting targets changes the build: field matching against the source is skipped):")
+        cats, diffs = {}, []
+    else:
+        cats, diffs = verify.compare(bp, src_bp)
+    m, n, pct = verify.summary(cats) if cats else (0, 0, 100.0)
     for c, (cm, cn) in cats.items():
         print("  %-11s %6d / %-6d %7.2f%%" % (c, cm, cn, 100.0 * cm / cn if cn else 100.0))
-    print("  %-11s %6d / %-6d %7.2f%%" % ("TOTAL", m, n, pct))
+    if cats:
+        print("  %-11s %6d / %-6d %7.2f%%" % ("TOTAL", m, n, pct))
     for cat, what in diffs[:15]:
         print("   [%s] %s" % (cat, what))
     ok = m == n

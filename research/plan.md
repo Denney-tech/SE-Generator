@@ -110,6 +110,38 @@ modules.
   remains, which gives a same-style ship (aim 5). A random ship (aim 1) samples the profile too,
   from ranges learned from the corpus. So aims 1 to 5 are one engine with different amounts of
   data.
+- **Targets and flexibility** (the owner, 2026-09-29, refining the fidelity knob):
+  - **Target knobs** modify what the anchors provide: thrust per direction and type, power,
+    gas, cargo, armaments, tools, production, crew and life support, docked craft. Each defaults
+    to the source's measured value, so an untouched build is the source. A target is set
+    relative (×source, +n) or absolute (m/s², m³, count), either way, with a symmetry toggle:
+    on, additions and removals come in mirrored pairs (an odd count takes the mirror plane).
+  - **Fidelity is the anchors' flexibility**: how far the engine may bend them to meet the
+    targets. It always uses the least flexible action that works, on a five-tier ladder:
+    1. ~1.0 **keep**: add or remove only; nothing existing moves.
+    2. ~0.8 **swap**: replace in place with a same-footprint variant (another size or kind of
+       the same cell footprint).
+    3. ~0.6 **shift**: move within its own zone or room.
+    4. ~0.4 **re-place**: remove and place anywhere the rules allow.
+    5. ~0.2 and below **style only**: the anchors are examples, not placements.
+  - **Scope**: a master fidelity sets every stage; each stage (hull, rooms, systems, placement,
+    networks, skin, finish, modules, docked) has its own override, e.g. hull 1.0 with systems
+    0.4 keeps the shape and reworks the machinery.
+  - **When a target can't be met** within the allowed flexibility: the engine pauses and
+    reports what's unmet and why, suggests what the user can adjust (lower a stage's fidelity,
+    allow hull growth, use dead space, lower the target), and offers those as automatic
+    adjustments to apply; it never silently misses a target or silently relaxes an anchor.
+  - **Systems**: the systems stage always computes the requirements from the design's ratios
+    (thrust-to-mass per direction, power margin, cargo share, crew, role kit). From fidelity 0.75
+    down to 0.5 the source's own parts list is taken as the solution; below that the stage
+    chooses blocks to meet the requirements.
+  - **Placement** follows the learned statistics (zones, walls, facing, clustering, distance to
+    doors), with loose connection rules that guarantee what must connect does (conveyors,
+    power, access): a block may go anywhere at very low priority, and conveyor routing costs
+    enough per junction that it never floods a volume.
+  - **Verification** below fidelity 1: the build meets its targets within tolerance, every
+    block is reachable and connected, the sealed rooms hold, check-bp is clean; plus renders
+    for the owner's review.
 - **This answers "how do the branches splice?":** they don't. The OFSV ships are treated like any
   other blueprint: reverse-engineered into a design like the rest of the corpus. The branches stay
   as references and supersede nothing. Rules only enter the engine if `rules-classification.md`

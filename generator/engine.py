@@ -36,19 +36,32 @@ def keeps(stage, fidelity):
     return fidelity >= RELEASE.get(stage, 0.0)
 
 
+class TargetsUnmet(Exception):
+    """The targets can't be met within the allowed flexibility: .report says what and offers adjustments."""
+    def __init__(self, report):
+        super().__init__("\n".join(report["lines"]))
+        self.report = report
+
+
 _stage_errors = (_register(),)
 
 
-def run(design, fidelity=1.0, seed=1):
-    """The stages in order: {stage: [anchor dicts placed]}, and a log of what each stage did."""
+def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=()):
+    """The stages in order: {stage: [anchor dicts placed]}, and a log of what each stage did. fidelity is the
+    master; stage_fidelity overrides it per stage; targets ({target: spec}) are met after the stages place
+    their blocks, by the least flexible action each owning stage's fidelity allows (stages/adjust.py)."""
     placed, log = {}, []
     ctx = {"seed": seed, "fidelity": fidelity, "placed": placed}
+    stage_fidelity = stage_fidelity or {}
+
+    def fid(stage):
+        return stage_fidelity.get(stage, fidelity)
     by_stage = {}
     for a in design["anchors"]:
         by_stage.setdefault(a["stage"], []).append(a)
     for stage in ORDER:
         mine = by_stage.get(stage, [])
-        if keeps(stage, fidelity):
+        if keeps(stage, fid(stage)):
             if stage == "envelope" and design.get("envelope"):
                 ctx["envelope"] = design["envelope"]          # the hull's surface, for the skin
             placed[stage] = list(mine)
@@ -61,18 +74,25 @@ def run(design, fidelity=1.0, seed=1):
                 log.append((stage, "nothing to place"))
                 continue
             raise NotReleasable("the %s stage can't regenerate its %d blocks yet (fidelity %.2f releases it below %.2f)"
-                                % (stage, len(mine), fidelity, RELEASE[stage]))
+                                % (stage, len(mine), fid(stage), RELEASE[stage]))
         try:
             placed[stage] = gen(design, mine, ctx)
         except _stage_errors as e:
             raise NotReleasable(str(e))
         log.append((stage, "generated %d blocks (released %d anchors)" % (len(placed[stage]), len(mine))))
+    if targets:
+        from .stages import adjust
+        try:
+            adjust.adjust(design, placed, ctx, targets, symmetric, auto, fid)
+        except adjust.TargetsUnmet as e:
+            raise TargetsUnmet(e.report)
     for note in ctx.get("notes", []):
         log.append(("note", note))
-    return placed, log
+    ctx["log"] = log
+    return placed, log, ctx
 
 
-def export(design, placed):
+def export(design, placed, grid_xml=None):
     """The placed blocks written as a blueprint: the design's blueprint and grid fields, and each grid's
     blocks in their saved order (anchors) or after them (generated)."""
     bp = ET.fromstring(design["blueprint"]["xml"])
@@ -83,7 +103,7 @@ def export(design, placed):
         for a in blocks:
             per_grid.setdefault(a["grid"], []).append(a)
     for g in design["grids"]:
-        ge = ET.fromstring(g["xml"])
+        ge = ET.fromstring((grid_xml or {}).get(g["index"]) or g["xml"])
         cb = ET.Element("CubeBlocks")
         for a in sorted(per_grid.get(g["index"], []), key=lambda a: (a.get("order", 1 << 30), a.get("key", ""))):
             cb.append(ET.fromstring(a["xml"]))
@@ -94,6 +114,6 @@ def export(design, placed):
     return b'<?xml version="1.0"?>\n' + ET.tostring(root, encoding="utf-8")
 
 
-def build(design, fidelity=1.0, seed=1):
-    placed, log = run(design, fidelity, seed)
-    return export(design, placed), log
+def build(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=()):
+    placed, log, ctx = run(design, fidelity, seed, stage_fidelity, targets, symmetric, auto)
+    return export(design, placed, ctx.get("grid_xml")), log

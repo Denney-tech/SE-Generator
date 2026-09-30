@@ -9,7 +9,7 @@
   python -m generator analyse --corpus [--only id,..]    every corpus and sample blueprint: build/generator/analysis/<id>.json
   python -m generator convert <file> [--out DIR]          any file with grids (prefab, .sbcB5, .bin, folder) as blueprints
   python -m generator gamedata refresh|check             the game's prefabs and world grids as blueprints (build/game)
-  python -m generator reproduce <source> [--fidelity F] [--no-check]
+  python -m generator reproduce <source> [--fidelity F] [--stage S=F] [--target T=SPEC] [--no-symmetry] [--auto OPT] [--no-check]
                                                          extract its design, rebuild it, verify against the source
                                                          (and the game's check-bp): build/designs/<name>/
   python -m generator calibrate [--write]                fit the analysis against the designs' titles (research/calibration.md)
@@ -44,6 +44,10 @@ def main():
     rp.add_argument("--fidelity", type=float, default=1.0)
     rp.add_argument("--seed", type=int, default=1)
     rp.add_argument("--no-check", action="store_true")
+    rp.add_argument("--target", action="append", default=[], help="target=spec, e.g. accel.forward=x1.5, cargo=+20%%")
+    rp.add_argument("--stage", action="append", default=[], help="stage=fidelity, e.g. placement=0.8")
+    rp.add_argument("--no-symmetry", action="store_true")
+    rp.add_argument("--auto", action="append", default=[], help="an automatic adjustment a paused build offers")
     ca = sub.add_parser("calibrate")
     ca.add_argument("--write", action="store_true")
     an = sub.add_parser("analyse")
@@ -89,7 +93,10 @@ def main():
             ap.error("analyse needs a source or --corpus")
     elif a.cmd == "reproduce":
         from . import reproduce
-        sys.exit(reproduce.run(a.source, a.fidelity, a.seed, check=not a.no_check))
+        sys.exit(reproduce.run(a.source, a.fidelity, a.seed, check=not a.no_check,
+                               stage_fidelity={k: float(v) for k, v in (s.split("=", 1) for s in a.stage)},
+                               targets=dict(t.split("=", 1) for t in a.target), symmetric=not a.no_symmetry,
+                               auto=tuple(a.auto)))
     elif a.cmd == "calibrate":
         from . import calibrate
         calibrate.run(write=a.write)
