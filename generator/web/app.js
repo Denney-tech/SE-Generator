@@ -919,9 +919,15 @@ function saveMsgPlace() {
   try { localStorage.setItem(MSG_KEY, JSON.stringify(msgPlace)); } catch (e) { /* storage off: this page load keeps it */ }
 }
 
-function snapMsg() {                      // inside the render: any part off it snaps back to the edge
+function snapMsg(sizing = false) {        // inside the render: any part off it snaps back to the edge
   if (msgEl.hidden) return;
   const host = msgEl.parentElement, W = host.clientWidth, H = host.clientHeight;
+  if (sizing) {                           // a resize stops at the edge: the size gives way, the place stays
+    const left = Math.max(0, msgEl.offsetLeft), top = Math.max(0, msgEl.offsetTop);
+    if (left + msgEl.offsetWidth > W) msgEl.style.width = Math.max(W - left, 0) + "px";
+    if (top + msgEl.offsetHeight > H) msgEl.style.height = Math.max(H - top, 0) + "px";
+    return;
+  }
   const w = Math.min(msgEl.offsetWidth, W), h = Math.min(msgEl.offsetHeight, H);
   if (w !== msgEl.offsetWidth) msgEl.style.width = w + "px";
   if (h !== msgEl.offsetHeight) msgEl.style.height = h + "px";
@@ -960,7 +966,7 @@ msgHead.addEventListener("pointermove", e => {
 for (const ev of ["pointerup", "pointercancel"]) {
   msgHead.addEventListener(ev, () => { if (!msgDrag) return; msgDrag = null; snapMsg(); saveMsgPlace(); });
 }
-new ResizeObserver(() => { if (!msgEl.hidden && !msgDrag) { snapMsg(); saveMsgPlace(); } }).observe(msgEl);
+new ResizeObserver(() => { if (!msgEl.hidden && !msgDrag) { snapMsg(true); saveMsgPlace(); } }).observe(msgEl);
 window.addEventListener("resize", () => { snapMsg(); saveMsgPlace(); });
 
 async function build(req) {
