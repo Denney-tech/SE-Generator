@@ -533,7 +533,108 @@
     "default": {
      "global": "source"
     },
-    "help": "The open air kept over each walk level, by zone (hall, engineering, hangar, quarters ...): a tall room's upper air (a production hall with its machines seen whole, a hangar for smaller craft to fly in, room for lights on walls and ceilings) is room space, never dead space. 'source' keeps each room as built; a height N (the walk's cell counts as one) lets the engine use the air above it once the zoning stage's fidelity lets rooms change (below 0.95)."
+    "help": "The open air kept over each walk level, by zone (hall, engineering, hangar, quarters ...): a tall room's upper air (a production hall with its machines seen whole, a hangar for smaller craft to fly in, room for lights on walls and ceilings) is room space, never dead space. 'source' keeps each room as built; a height N (the walk's cell counts as one) lets the engine use the air above it once the zoning stage's fidelity lets rooms change (below 0.95).",
+    "learned": {
+     "measure": "a room's tallest open air over its walk, in cells (10th, median, 90th percentile, rooms)",
+     "by_zone": {
+      "airlock": [
+       1,
+       1.0,
+       4,
+       262
+      ],
+      "armory": [
+       1,
+       1.5,
+       3,
+       8
+      ],
+      "bathroom": [
+       1,
+       1.0,
+       2,
+       11
+      ],
+      "bridge": [
+       1,
+       2.0,
+       4,
+       120
+      ],
+      "cargo hold": [
+       1,
+       2.0,
+       4,
+       160
+      ],
+      "engineering": [
+       1,
+       1.0,
+       4,
+       176
+      ],
+      "farm": [
+       1,
+       1.0,
+       2,
+       19
+      ],
+      "galley": [
+       1,
+       1.5,
+       2,
+       4
+      ],
+      "hall": [
+       1,
+       2.0,
+       5,
+       127
+      ],
+      "hangar": [
+       1,
+       2.0,
+       3,
+       69
+      ],
+      "lab": [
+       1,
+       2.0,
+       4,
+       13
+      ],
+      "medbay": [
+       1,
+       1.0,
+       2,
+       21
+      ],
+      "office": [
+       1,
+       1.0,
+       3,
+       42
+      ],
+      "passage": [
+       1,
+       1.0,
+       3,
+       261
+      ],
+      "production": [
+       1,
+       2.0,
+       3,
+       19
+      ],
+      "quarters": [
+       1,
+       1.0,
+       3,
+       75
+      ]
+     }
+    }
    }
   ]
  },
