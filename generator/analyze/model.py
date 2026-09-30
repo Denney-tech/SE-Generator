@@ -28,6 +28,7 @@ def defs():
     global _DEFS
     if _DEFS is None:
         _DEFS = json.load(open(os.path.join(paths.REFERENCE, "blocks_ext.json"), encoding="utf-8"))
+        _DEFS.update(catalogue.mod_defs()[0])         # added mods' blocks (catalogue.add_mod)
     return _DEFS
 
 

@@ -1,6 +1,7 @@
 """The game's own grids, cached as blueprints: prefabs and the grids in its world starts.
 
-  python -m generator gamedata refresh     re-read the game content: build/game/ and research/corpus/game.json
+  python -m generator gamedata refresh     re-read the game content: build/game/, research/corpus/game.json and
+                                           generator/data/dlcs.json (the DLCs, and which armour skins need one)
   python -m generator gamedata check       which sources changed since the last refresh (after a game update);
                                            exit code 1 when a refresh is due
 
@@ -192,6 +193,9 @@ def world_blueprints(path, out_dir, origin=None):
 # ---- refresh and check
 
 def refresh():
+    from . import blockstyle
+    d = blockstyle.refresh()                 # the DLC list and the armour skins' DLCs (generator/data/dlcs.json)
+    print("DLCs: %d, armour skins needing one: %d" % (len(d["dlcs"]), len(d["skins"])))
     rows, sources = [], {}
     files, prefab_sources = prefab_files()
     refs, ref_files = references(set(files))

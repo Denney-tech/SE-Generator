@@ -1,0 +1,165 @@
+{
+ "dlcs": [
+  {
+   "app": "573160",
+   "id": "DeluxeEdition",
+   "name": "Deluxe Edition",
+   "order": 0
+  },
+  {
+   "app": "999999990",
+   "id": "PreorderPack",
+   "name": "Pre-order Pack",
+   "order": 0
+  },
+  {
+   "app": "999999991",
+   "id": "CompleteEdition",
+   "name": "Complete Edition",
+   "order": 0
+  },
+  {
+   "app": "1049790",
+   "id": "DecorativeBlocks",
+   "name": "Decorative Pack 1",
+   "order": 1
+  },
+  {
+   "app": "1084680",
+   "id": "StylePack",
+   "name": "Style Pack",
+   "order": 2
+  },
+  {
+   "app": "1135960",
+   "id": "Economy",
+   "name": "Economy Deluxe",
+   "order": 3
+  },
+  {
+   "app": "1167910",
+   "id": "DecorativeBlocks2",
+   "name": "Decorative Pack 2",
+   "order": 4
+  },
+  {
+   "app": "1241550",
+   "id": "Frostbite",
+   "name": "Frostbite",
+   "order": 5
+  },
+  {
+   "app": "1307680",
+   "id": "SparksOfTheFuture",
+   "name": "Sparks Of The Future",
+   "order": 6
+  },
+  {
+   "app": "1374610",
+   "id": "ScrapRace",
+   "name": "Wasteland",
+   "order": 7
+  },
+  {
+   "app": "1475830",
+   "id": "Warfare1",
+   "name": "Warfare 1",
+   "order": 8
+  },
+  {
+   "app": "1676100",
+   "id": "HeavyIndustry",
+   "name": "Heavy Industry",
+   "order": 9
+  },
+  {
+   "app": "1783760",
+   "id": "Warfare2",
+   "name": "Warfare 2",
+   "order": 10
+  },
+  {
+   "app": "1958640",
+   "id": "Automatons",
+   "name": "Automatons",
+   "order": 11
+  },
+  {
+   "app": "2504720",
+   "id": "DecorativeBlocks3",
+   "name": "Decorative Pack 3",
+   "order": 12
+  },
+  {
+   "app": "2569770",
+   "id": "Anniversary",
+   "name": "Anniversary",
+   "order": 0
+  },
+  {
+   "app": "2914120",
+   "id": "Signal",
+   "name": "Signal Pack",
+   "order": 13
+  },
+  {
+   "app": "3066290",
+   "id": "Contact",
+   "name": "Contact Pack",
+   "order": 14
+  },
+  {
+   "app": "3601770",
+   "id": "Fieldwork",
+   "name": "Fieldwork Pack",
+   "order": 15
+  },
+  {
+   "app": "3858380",
+   "id": "ApexSurvival",
+   "name": "Apex Survival Pack",
+   "order": 16
+  },
+  {
+   "app": "4116960",
+   "id": "CoreSystems",
+   "name": "Core Systems Pack",
+   "order": 17
+  },
+  {
+   "app": "4502100",
+   "id": "Economy2",
+   "name": "Economy 2 Pack",
+   "order": 18
+  },
+  {
+   "app": "4835530",
+   "id": "Prosperity",
+   "name": "Prosperity Pack",
+   "order": 19
+  }
+ ],
+ "skins": {
+  "CarbonFibre_Armor": "StylePack",
+  "Concrete_Armor": "ScrapRace",
+  "DigitalCamouflage_Armor": "StylePack",
+  "Disco_Armor": "Economy",
+  "Dust_Armor": "ScrapRace",
+  "Frozen_Armor": "Frostbite",
+  "Glamour_Armor": "Economy",
+  "Golden_Armor": "DeluxeEdition",
+  "Hazard_Armor": "HeavyIndustry",
+  "Heavy_Rust_Armor": "ScrapRace",
+  "Mossy_Armor": "StylePack",
+  "Neon_Colorable_Lights": "SparksOfTheFuture",
+  "Neon_Colorable_Surface": "SparksOfTheFuture",
+  "Plastic": "Automatons",
+  "Retrofuture_Armor": "ScrapRace",
+  "SciFi_Armor": "SparksOfTheFuture",
+  "Silver_Armor": "Economy",
+  "Wartorn": "DecorativeBlocks3",
+  "Wood_Armor": "StylePack",
+  "WoodlandCamo_Armor": "Warfare2"
+ },
+ "source": "Data\\Game\\DLCs.sbc"
+}

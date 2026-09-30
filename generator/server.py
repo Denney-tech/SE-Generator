@@ -10,7 +10,7 @@ API
   GET  /api/analysis?src=...         the phase 1 analysis: {text, report, overlay (rooms, frame)}
   POST /api/upload (file)            load any file with grids: auto-converted to blueprints ({kind, sources})
   GET  /api/design?src=...           a source's design: targets with the source's values, stages, fidelity tiers
-  POST /api/build {src, fidelity, stages, targets, symmetric, auto, check}
+  POST /api/build {src, fidelity, stages, targets, symmetric, auto, check, blocks {dlcs, style {global, class, size, grid, family, purpose, type, block}}}
                                      build it: built (scene_src, targets, verify, check, log), paused (report,
                                      options) or cant (message)
 """
@@ -29,10 +29,9 @@ _mesh = None
 
 
 def defs():
-    global _defs
-    if _defs is None:
-        _defs = json.load(open(os.path.join(paths.REFERENCE, "blocks_ext.json"), encoding="utf-8"))
-    return _defs
+    """The block definitions: the game's, and every added mod's (catalogue.add_mod)."""
+    from .analyze.model import defs as model_defs
+    return model_defs()
 
 
 def mesh_store():
@@ -171,8 +170,46 @@ def api_design():
             "stages": d["stages"], "rows": systems.rows(m), "mass_t": m["mass"] / 1000.0,
             "release": engine.RELEASE, "tiers": adjust.TIERS,
             "stage_order": ["envelope", "zoning", "placement", "networks", "skin", "finish", "modules", "docked"]}
+    body["blocks"] = block_options(d)
     from . import report
     return Response(json.dumps(body, default=report._default), mimetype="application/json")
+
+
+def block_options(d):
+    """The Build panel's block knobs: every DLC (the source's use of each), the style sets, and each style layer
+    (blockstyle.LEVELS) with the names this design has at it: how many blocks that could change style, their
+    styles now, and the styles they can take."""
+    import collections
+    from . import blockstyle
+    from .analyze.model import lib
+    used = collections.Counter(x for a in d["anchors"] for x in blockstyle.dlcs_of(a["key"]))
+    skins = collections.Counter()
+    grid_of = {g["index"]: ("Large" if g["size"] == "large" else "Small", g["role"]) for g in d["grids"]}
+    layers = {lv: collections.defaultdict(lambda: {"blocks": 0, "now": collections.Counter(), "can": set()})
+              for lv in blockstyle.LEVELS if lv != "global"}
+    for a in d["anchors"]:
+        m = blockstyle.SKIN.search(a["xml"])
+        if m and blockstyle.skin_dlc(m.group(1)):
+            skins[blockstyle.skin_dlc(m.group(1))] += 1
+        sw = blockstyle.swaps(a["key"])
+        if not sw:
+            continue
+        e = lib().get(a["key"]) or {}
+        size, role = grid_of.get(a["grid"], ("Large", "main"))
+        names = {"class": [d["class"]], "size": [size], "grid": [role], "family": [e.get("family") or "uncatalogued"],
+                 "purpose": e.get("purposes") or [], "type": [a["key"].split("/")[0]], "block": [a["key"]]}
+        can = {blockstyle.style_of(x) for x in [a["key"]] + sw}
+        for lv, ns in names.items():
+            for n in ns:
+                x = layers[lv][n]
+                x["blocks"] += 1
+                x["now"][blockstyle.style_of(a["key"])] += 1
+                x["can"] |= can
+    return {"dlcs": [dict(x, used=used.get(x["id"], 0), skins_used=skins.get(x["id"], 0)) for x in blockstyle.dlcs()],
+            "styles": blockstyle.styles(), "levels": [lv for lv in blockstyle.LEVELS if lv != "global"],
+            "layers": {lv: [{"name": n, "blocks": x["blocks"], "now": dict(x["now"]), "can": sorted(x["can"])}
+                            for n, x in sorted(v.items(), key=lambda kv: (-kv[1]["blocks"], kv[0]))]
+                       for lv, v in layers.items()}}
 
 
 @app.route("/api/build", methods=["POST"])
@@ -185,7 +222,7 @@ def api_build():
         r = reproduce.build(b.get("src", ""), float(b.get("fidelity", 1.0)), int(b.get("seed", 1)),
                             {k: float(v) for k, v in (b.get("stages") or {}).items()} or None,
                             b.get("targets") or None, bool(b.get("symmetric", True)), tuple(b.get("auto") or ()),
-                            check=bool(b.get("check")))
+                            check=bool(b.get("check")), blocks=b.get("blocks") or None)
     except (OSError, ValueError, KeyError) as e:
         return jsonify({"status": "error", "message": str(e)}), 400
     if r.get("status") == "built":
@@ -195,7 +232,11 @@ def api_build():
 
 @app.route("/api/schema")
 def api_schema():
-    return jsonify(schema.load())
+    from . import blockstyle
+    sc = schema.load()
+    sc["styles"] = blockstyle.styles()
+    sc["dlcs"] = blockstyle.dlcs()
+    return jsonify(sc)
 
 
 def serve(port=8765, open_browser=False):

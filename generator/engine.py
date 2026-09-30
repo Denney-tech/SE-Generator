@@ -13,7 +13,7 @@ Stock (inventories), toolbars and settings travel inside each block's anchor; th
 """
 import xml.etree.ElementTree as ET
 
-from . import convert  # noqa: F401  (registers the xsi and xsd prefixes for writing)
+from . import blockstyle, convert  # noqa: F401  (convert registers the xsi and xsd prefixes for writing)
 
 ORDER = ["envelope", "zoning", "systems", "placement", "networks", "skin", "finish", "modules", "docked", "stock"]
 # a stage keeps its anchors while fidelity >= its threshold
@@ -46,12 +46,15 @@ class TargetsUnmet(Exception):
 _stage_errors = (_register(),)
 
 
-def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=()):
+def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None):
     """The stages in order: {stage: [anchor dicts placed]}, and a log of what each stage did. fidelity is the
     master; stage_fidelity overrides it per stage; targets ({target: spec}) are met after the stages place
-    their blocks, by the least flexible action each owning stage's fidelity allows (stages/adjust.py)."""
+    their blocks, by the least flexible action each owning stage's fidelity allows (stages/adjust.py).
+    blocks: the block style and DLC preferences (blockstyle.Prefs spec), applied before the targets so that
+    additions copy the restyled blocks and follow the same preferences."""
     placed, log = {}, []
-    ctx = {"seed": seed, "fidelity": fidelity, "placed": placed}
+    prefs = blockstyle.Prefs(blocks, design)
+    ctx = {"seed": seed, "fidelity": fidelity, "placed": placed, "prefs": prefs}
     stage_fidelity = stage_fidelity or {}
 
     def fid(stage):
@@ -80,12 +83,15 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         except _stage_errors as e:
             raise NotReleasable(str(e))
         log.append((stage, "generated %d blocks (released %d anchors)" % (len(placed[stage]), len(mine))))
-    if targets:
-        from .stages import adjust
-        try:
+    from .stages import adjust
+    own = {id(a) for a in design["anchors"]}
+    generated = {id(a) for blocks in placed.values() for a in blocks if id(a) not in own}
+    try:
+        blockstyle.apply(design, placed, ctx, prefs, fid, generated)
+        if targets:
             adjust.adjust(design, placed, ctx, targets, symmetric, auto, fid)
-        except adjust.TargetsUnmet as e:
-            raise TargetsUnmet(e.report)
+    except adjust.TargetsUnmet as e:
+        raise TargetsUnmet(e.report)
     for note in ctx.get("notes", []):
         log.append(("note", note))
     ctx["log"] = log
@@ -94,10 +100,20 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
 
 def export(design, placed, grid_xml=None):
     """The placed blocks written as a blueprint: the design's blueprint and grid fields, and each grid's
-    blocks in their saved order (anchors) or after them (generated)."""
+    blocks in their saved order (anchors) or after them (generated). The <DLC> list is the blocks' own, as the
+    game writes it (the game refuses a paste by it)."""
     bp = ET.fromstring(design["blueprint"]["xml"])
     grids = ET.Element("CubeGrids")
     bp.insert(design["blueprint"].get("grids_at", len(bp)), grids)          # where the blueprint had it
+    old = [e for e in bp.findall("DLC")]
+    for e in old:
+        bp.remove(e)
+    at = list(bp).index(grids)
+    for i, d in enumerate(blockstyle.blueprint_dlcs([a["key"] for blocks in placed.values() for a in blocks],
+                                                    [e.text for e in old])):
+        e = ET.Element("DLC")
+        e.text = d
+        bp.insert(at + i, e)
     per_grid = {}
     for blocks in placed.values():
         for a in blocks:
@@ -114,6 +130,6 @@ def export(design, placed, grid_xml=None):
     return b'<?xml version="1.0"?>\n' + ET.tostring(root, encoding="utf-8")
 
 
-def build(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=()):
-    placed, log, ctx = run(design, fidelity, seed, stage_fidelity, targets, symmetric, auto)
+def build(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None):
+    placed, log, ctx = run(design, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks)
     return export(design, placed, ctx.get("grid_xml")), log

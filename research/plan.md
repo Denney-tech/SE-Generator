@@ -142,6 +142,37 @@ modules.
   - **Verification** below fidelity 1: the build meets its targets within tolerance, every
     block is reachable and connected, the sealed rooms hold, check-bp is clean; plus renders
     for the owner's review.
+- **Block style and DLCs** (the owner, 2026-09-29; `generator/blockstyle.py`):
+  - **DLC filter:** every DLC is allowed by default. The tool is independent of what a player
+    owns, and the game refuses to paste a blueprint whose blocks need a DLC they lack. A build
+    writes its `<DLC>` list from its blocks, as the game does. Narrowing the filter swaps
+    blocks for an allowed style where the stage's fidelity allows; otherwise the build pauses
+    and names the blocks. Armour skins' DLCs count too (removed at the swap tier).
+  - **Style:** knobs in layers, broad to specific, with the most specific one set winning:
+    1. global;
+    2. class;
+    3. grid size;
+    4. grid role (main, modules, docked craft);
+    5. family;
+    6. purpose;
+    7. block type;
+    8. block.
+
+    A style is "as the source", the base game, a DLC's look or an added mod's. Zones join the
+    layers when blocks are assigned to rooms.
+  - **A style swap** keeps the block's type, size, conveyor ports and function:
+    - the sci-fi, industrial and reskinned versions;
+    - the Warfare 2 modular thruster;
+    - the heavy industry pipes.
+
+    Kept blocks swap from the swap tier; added and generated blocks follow the style at any
+    fidelity.
+  - **Mod blocks** join the swaps once added (`catalogue --add-mod`, read by OfflineBaker
+    with the mod loaded):
+    - A mod is a style set of its own.
+    - A mod block swaps with a vanilla block of the same type, size, ports and function
+      (thrusters, power, tanks, production, weapons, tools), or with the blocks its entry
+      names in `restyles`.
 - **This answers "how do the branches splice?":** they don't. The OFSV ships are treated like any
   other blueprint: reverse-engineered into a design like the rest of the corpus. The branches stay
   as references and supersede nothing. Rules only enter the engine if `rules-classification.md`
@@ -149,7 +180,8 @@ modules.
 - **Extensible, modded blocks included:** every block the generator knows is data (a catalogue
   entry: family, themes, zones, roles, placement role, orientation and working faces, ports,
   airtight faces, mesh, palette categories, tell-tale roles). A user can add modded blocks:
-  - automatically: an OfflineBaker dump with the mod loaded (definitions, dummies, meshes);
+  - automatically: an OfflineBaker dump with the mod loaded (definitions, dummies, meshes):
+    `python -m generator catalogue --add-mod <mod folder | workshop id>`;
   - or by hand: an entry file per mod.
   Added blocks get every feature the vanilla ones have. The generator doesn't have to classify
   modded blocks by itself; it suggests families and themes from the dump, and the user confirms.

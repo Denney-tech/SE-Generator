@@ -1,46 +1,53 @@
 """Reproduction and target builds (plan, phase 2): a source's design extracted (once), built, and checked.
 
   python -m generator reproduce <source> [--fidelity F] [--stage S=F] [--target T=SPEC] [--no-symmetry] [--auto OPT]
+                                        [--dlcs all|none|ID,..] [--style S] [--style-family FAMILY=S]
   build(src, ...) -> result dict            the same, for the viewer (/api/build)
 
-A build writes build/designs/<name>/<tag>/bp.sbc (tag: the fidelity, and a hash of the targets and stage
-fidelities when there are any). Without targets it's verified field by field against the source (verify.py);
+A build writes build/designs/<name>/<tag>/bp.sbc (tag: the fidelity, and a hash of the targets, stage
+fidelities and block preferences when there are any). blocks: the block style and DLC preferences
+(blockstyle.Prefs: {dlcs, style, families}). Without targets it's verified field by field against the source (verify.py);
 with targets, meeting them changes the build, so the result lists each target's source, wanted and built value
 instead. The game's check-bp runs when asked (problems the source has too are the source's own).
 Result: {status: built | paused | cant, name, bp, log [(stage, text)], targets [{target, source, wanted, built}],
 verify {category: [matched, total]}, check {ok, text}, report (paused: lines, options)}.
 """
 import hashlib
+import json
 import os
 import time
 
-from . import design as design_mod, engine, verify
+from . import blockstyle, design as design_mod, engine, verify
 from .stages import systems
 
 
-def tag_of(fidelity, stage_fidelity, targets, symmetric, auto):
+def tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks=None):
     tag = "fidelity-%.2f" % fidelity
-    if targets or stage_fidelity or not symmetric or auto:
-        tag += "-" + hashlib.sha1(repr((sorted((targets or {}).items()), sorted((stage_fidelity or {}).items()),
-                                         symmetric, sorted(auto or ()))).encode()).hexdigest()[:8]
+    prefs = blockstyle.Prefs(blocks).spec()          # (the design's class and grids don't change the spec)
+    if targets or stage_fidelity or not symmetric or auto or prefs:
+        key = (sorted((targets or {}).items()), sorted((stage_fidelity or {}).items()), symmetric, sorted(auto or ()))
+        if prefs:
+            key += (json.dumps(prefs, sort_keys=True),)
+        tag += "-" + hashlib.sha1(repr(key).encode()).hexdigest()[:8]
     return tag
 
 
 def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), check=False,
-          compare=True):
+          compare=True, blocks=None):
     t = time.time()
     d, out_dir = design_mod.cached(src)
     res = {"name": d["name"], "src": src, "design_seconds": round(time.time() - t, 1), "stages": d["stages"],
            "anchors": len(d["anchors"])}
     try:
-        xml, log = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto)
+        xml, log = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks)
     except engine.NotReleasable as e:
         res.update(status="cant", message=str(e))
         return res
     except engine.TargetsUnmet as e:
-        res.update(status="paused", report=e.report["lines"], options=e.report["options"])
+        res.update(status="paused", report=e.report["lines"], options=e.report["options"],
+                   allow=e.report.get("allow") or [], stages_suggested=e.report.get("stages") or {})
         return res
-    dest = os.path.join(out_dir, tag_of(fidelity, stage_fidelity, targets, symmetric, auto))
+    dest = os.path.join(out_dir, tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks))
     os.makedirs(dest, exist_ok=True)
     bp = os.path.join(dest, "bp.sbc")
     open(bp, "wb").write(xml)
@@ -68,8 +75,28 @@ def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetri
     return res
 
 
-def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None, symmetric=True, auto=()):
-    r = build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check=check)
+def blocks_arg(dlcs=None, style=None, layers=()):
+    """The CLI's block preferences: --dlcs all|none|ID,.. (none: base game only), --style S (the global layer),
+    --style-at LAYER:NAME=S (a more specific layer: class, size, grid, family, purpose, type, block)."""
+    spec = {}
+    if dlcs:
+        spec["dlcs"] = "all" if dlcs == "all" else [] if dlcs == "none" else [x.strip() for x in dlcs.split(",") if x.strip()]
+    st = {}
+    if style:
+        st["global"] = style
+    for x in layers:
+        at, v = x.rsplit("=", 1)
+        lv, name = at.split(":", 1)
+        if lv not in blockstyle.LEVELS or lv == "global":
+            raise SystemExit("error: --style-at takes a layer of %s, not %r" % (", ".join(blockstyle.LEVELS[1:]), lv))
+        st.setdefault(lv, {})[name] = v
+    if st:
+        spec["style"] = st
+    return spec or None
+
+
+def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None):
+    r = build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check=check, blocks=blocks)
     print("%s: %d anchors (%s)" % (r["name"], r["anchors"], ", ".join("%s %d" % kv for kv in r["stages"].items() if kv[1])))
     if r["status"] == "cant":
         print("  can't build at fidelity %.2f: %s" % (fidelity, r["message"]))

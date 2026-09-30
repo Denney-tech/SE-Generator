@@ -38,7 +38,7 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
-from .. import blueprint
+from .. import blockstyle, blueprint
 from ..analyze.model import defs
 from ..analyze.shell import ship_axes, ship_dir
 from ..lib import armorfit, symmetry
@@ -376,6 +376,18 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
             return added, have, mass, why
 
 
+def _styled(site, tmpl):
+    """The template an addition copies, in the build's preferred style (blockstyle): None when neither it nor any
+    other style of it is allowed."""
+    prefs = site.ctx.get("prefs")
+    if prefs is None:
+        return tmpl
+    key = prefs.choose(tmpl["key"], tmpl.get("grid"))
+    if key is None or key == tmpl["key"]:
+        return None if key is None else tmpl
+    return dict(tmpl, key=key, xml=blockstyle._swap_xml(tmpl["xml"], key))
+
+
 def _shell(site):
     out = set()
     for c in site.occ:
@@ -400,7 +412,11 @@ def _thrust(site, dname, want_accel, now, symmetric, auto, t, changes):
         siblings, kind = non_h2, kind_of(non_h2[0])
     siblings = [a for a in siblings if kind_of(a) == kind]
     key = collections.Counter(a["key"] for a in siblings).most_common(1)[0][0]
-    tmpl = next(a for a in siblings if a["key"] == key)
+    tmpl = _styled(site, next(a for a in siblings if a["key"] == key))
+    if tmpl is None:
+        return "the thrusters pushing %s (%s) need %s, which the DLC filter excludes, and come in no allowed style" % (
+            dname, key.split("/")[1], ", ".join(blockstyle.dlcs_of(key)))
+    key = tmpl["key"]
     nets = None
     if kind == "Hydrogen":
         nets = lambda a: a["key"].startswith("OxygenGenerator/") or (
@@ -524,7 +540,11 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
     if not have_blocks:
         return "the design has no %s to copy (a new kind of block is the systems stage's choice below fidelity 0.5)" % target
     key = collections.Counter(a["key"] for a in have_blocks).most_common(1)[0][0]
-    tmpl = next(a for a in have_blocks if a["key"] == key)
+    tmpl = _styled(site, next(a for a in have_blocks if a["key"] == key))
+    if tmpl is None:
+        return "the design's %s (%s) need %s, which the DLC filter excludes, and come in no allowed style" % (
+            target, key.split("/")[1], ", ".join(blockstyle.dlcs_of(key)))
+    key = tmpl["key"]
     joins = _joins(site, k["join"], key) if routing.ports_of(tmpl) else None
     near = np.array([c for a in have_blocks for c in cells_of(a)], float)
     occ = np.array(list(site.occ), float)

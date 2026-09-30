@@ -60,6 +60,15 @@
   .paused pre { white-space: pre-wrap; margin: 0 0 6px; font: 11px/1.45 ui-monospace, Consolas, monospace; }
   .paused button { margin: 2px 4px 2px 0; }
   #stage-rows .knob { grid-template-columns: 1fr 22px 110px; }
+  #style-layers details { padding: 2px 0 2px 8px; }
+  #style-layers summary { font-weight: 400; color: var(--muted); }
+  #style-layers table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  #style-layers td { padding: 2px 3px; border-top: 1px solid var(--line); word-break: break-word; }
+  #style-layers select { width: 100%; padding: 1px 3px; font-size: 12px; }
+  #style-layers tr.set td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  #dlc-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; margin-top: 6px; font-size: 12px; }
+  #dlc-list label { display: flex; gap: 5px; align-items: center; color: var(--ink); }
+  #dlc-list .uses { color: var(--accent); }
   button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
   main { position: relative; }
   canvas { display: block; width: 100%; height: 100%; }
@@ -102,6 +111,20 @@
         <details id="stage-fid"><summary>Per-stage fidelity</summary><div id="stage-rows"></div></details>
         <div class="knob"><label for="sym">Mirrored additions and removals</label><input type="checkbox" id="sym" checked></div>
         <div class="knob"><label for="chk">Run the game's check (slower)</label><input type="checkbox" id="chk"></div>
+        <details id="block-prefs"><summary>Block style and DLCs <span class="note" id="block-sum"></span></summary>
+          <div class="knob"><label for="style">Style (global)</label><select id="style"></select></div>
+          <p class="note">Blocks that come in several looks (sci-fi, industrial, reskinned, an added mod's) take the style
+            of the most specific layer set below, else the global one. Kept blocks change from the swap tier (a stage
+            fidelity below 0.95); blocks the engine adds or generates follow it at any fidelity. A swap never changes
+            what a block does, its size or its conveyor ports.</p>
+          <div id="style-layers"></div>
+          <div class="row" style="margin-top:8px"><span style="color:var(--muted)">DLCs allowed</span>
+            <button id="dlc-all">All</button><button id="dlc-none">None</button><span class="note" id="dlc-count"></span></div>
+          <div id="dlc-list"></div>
+          <p class="note">All are allowed by default: the generator doesn't know what a player owns, and the game refuses
+            to paste a blueprint that needs a DLC they lack. Narrow it to build for players without some. ● marks the
+            DLCs this design uses.</p>
+        </details>
         <table id="targets"><thead><tr><th>Target</th><th>Source</th><th>Change</th><th></th><th>Wanted</th></tr></thead>
           <tbody></tbody></table>
         <div class="row" style="margin-top:8px"><button id="build">Build</button><button id="reset-targets">Reset</button>

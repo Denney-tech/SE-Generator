@@ -189,7 +189,17 @@ def style(site, size):
             straight, bend = straight or DUCT[size][0], bend or DUCT[size][1]
         out[kind] = {"straight": straight or JUNCTION[size], "bend": bend or JUNCTION[size]}
     out["outside"] = out.get("outside") or out["inside"]
+    prefs = site.ctx.get("prefs")
+    if prefs is not None:                                   # the build's block style and DLC preferences
+        for kind in out:
+            out[kind] = {shape: prefs.choose(key, site.gi) or prefer(site, JUNCTION[size]) for shape, key in out[kind].items()}
     return out
+
+
+def prefer(site, key):
+    """A piece in the build's preferred style (the base junction when nothing else is allowed)."""
+    prefs = site.ctx.get("prefs")
+    return (prefs.choose(key, site.gi) if prefs is not None else None) or key
 
 
 def build_pieces(site, route_, pal, size, new_eid):
@@ -212,7 +222,7 @@ def build_pieces(site, route_, pal, size, new_eid):
         key = pal[kind]["straight" if dout == din else "bend"]
         o = _orient(key, dirs)
         if o is None:                                             # the style's piece can't: a junction can
-            key = JUNCTION[size]
+            key = prefer(site, JUNCTION[size])
             o = _orient(key, dirs)
         c = colour
         if kind == "hull":

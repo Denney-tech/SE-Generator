@@ -57,6 +57,39 @@
    }
   ]
  },
+ "blocks": {
+  "label": "Block style and DLCs",
+  "knobs": [
+   {
+    "id": "dlcs",
+    "label": "DLCs allowed",
+    "type": "set",
+    "source": "dlcs",
+    "default": "all",
+    "help": "Every DLC is allowed by default: the generator doesn't know what a player owns, and the game refuses to paste a blueprint that needs a DLC they lack (the blueprint lists what it needs). Narrow it to build for players without some."
+   },
+   {
+    "id": "style",
+    "label": "Block style",
+    "type": "layers",
+    "source": "styles",
+    "levels": [
+     "global",
+     "class",
+     "grid size",
+     "grid role",
+     "family",
+     "purpose",
+     "type",
+     "block"
+    ],
+    "default": {
+     "global": "source"
+    },
+    "help": "The look for blocks that come in several (sci-fi, industrial, reskinned, a mod's), in layers from broad to specific: global, per class, per grid size, per grid role (main, modules, docked craft), per family, per purpose, per block type and per block; the most specific set wins, 'source' keeps each block's own. Kept blocks change from the swap tier (a stage fidelity below 0.95); added and generated blocks follow it at any fidelity."
+   }
+  ]
+ },
  "envelope": {
   "label": "Hull",
   "knobs": [

@@ -4,12 +4,15 @@
   python -m generator info <source>                      a blueprint's grids and blocks
   python -m generator render <source> <out.png>          a headless render (the offline rasteriser)
   python -m generator catalogue                          rebuild the block library (generator/data/blocks)
+  python -m generator catalogue --add-mod <dir|workshop id> [--name N] [--dump FILE]
+                                                         add a mod's blocks (read by OfflineBaker with the mod loaded)
   python -m generator suggest <Type/Subtype>             a modded block's suggested family and themes
   python -m generator analyse <source> [--json out]      reverse-engineer a blueprint (phase 1 analysis)
   python -m generator analyse --corpus [--only id,..]    every corpus and sample blueprint: build/generator/analysis/<id>.json
   python -m generator convert <file> [--out DIR]          any file with grids (prefab, .sbcB5, .bin, folder) as blueprints
   python -m generator gamedata refresh|check             the game's prefabs and world grids as blueprints (build/game)
   python -m generator reproduce <source> [--fidelity F] [--stage S=F] [--target T=SPEC] [--no-symmetry] [--auto OPT] [--no-check]
+                                  [--dlcs all|none|ID,..] [--style source|base|DLC|mod:NAME] [--style-at LAYER:NAME=STYLE]
                                                          extract its design, rebuild it, verify against the source
                                                          (and the game's check-bp): build/designs/<name>/
   python -m generator calibrate [--write]                fit the analysis against the designs' titles (research/calibration.md)
@@ -36,7 +39,10 @@ def main():
     r.add_argument("source")
     r.add_argument("out")
     r.add_argument("--ppm", type=float, default=8)
-    sub.add_parser("catalogue")
+    cg = sub.add_parser("catalogue")
+    cg.add_argument("--add-mod", help="a mod folder or Workshop id")
+    cg.add_argument("--name", help="the mod's name in the library (default: its id)")
+    cg.add_argument("--dump", help="an existing OfflineBaker dump-blocks-ext file with the mod loaded")
     sub.add_parser("convert", add_help=False)
     sub.add_parser("gamedata", add_help=False)
     rp = sub.add_parser("reproduce")
@@ -48,6 +54,11 @@ def main():
     rp.add_argument("--stage", action="append", default=[], help="stage=fidelity, e.g. placement=0.8")
     rp.add_argument("--no-symmetry", action="store_true")
     rp.add_argument("--auto", action="append", default=[], help="an automatic adjustment a paused build offers")
+    rp.add_argument("--dlcs", help="DLCs the build may use: all (default), none, or a comma-separated list of ids")
+    rp.add_argument("--style", help="the global block style: source (default), base, a DLC id or mod:NAME")
+    rp.add_argument("--style-at", action="append", default=[],
+                    help="a more specific style layer, LAYER:NAME=STYLE (layers: class, size, grid, family, purpose, "
+                         "type, block), e.g. family:thrusters=SparksOfTheFuture, grid:docked=base")
     ca = sub.add_parser("calibrate")
     ca.add_argument("--write", action="store_true")
     an = sub.add_parser("analyse")
@@ -73,6 +84,18 @@ def main():
         for g in m["grids"]:
             print("  %-30s %s grid, %s, %d blocks" % (g["name"][:30], "large" if g["size"] == 2.5 else "small",
                                                     "static" if g["static"] else "dynamic", len(g["blocks"])))
+    elif a.cmd == "catalogue" and (a.add_mod or a.dump):
+        from . import blockstyle, catalogue
+        name, entries = catalogue.add_mod(a.add_mod, a.name, a.dump)
+        from .analyze import model
+        model._DEFS = model._LIB = None
+        swaps = {k: blockstyle.swaps(k) for k in entries}
+        print("%s: %d blocks added (generator/data/blocks/mods/%s.json; check the suggested families)" % (
+            name, len(entries), name))
+        print("  %d swap with another style of the same block:" % sum(1 for v in swaps.values() if v))
+        for k, v in sorted(swaps.items()):
+            if v:
+                print("    %s <-> %s" % (k.split("/", 1)[1], ", ".join(x.split("/", 1)[1] or x for x in v[:4])))
     elif a.cmd == "catalogue":
         from . import catalogue
         lib = catalogue.build()
@@ -96,7 +119,7 @@ def main():
         sys.exit(reproduce.run(a.source, a.fidelity, a.seed, check=not a.no_check,
                                stage_fidelity={k: float(v) for k, v in (s.split("=", 1) for s in a.stage)},
                                targets=dict(t.split("=", 1) for t in a.target), symmetric=not a.no_symmetry,
-                               auto=tuple(a.auto)))
+                               auto=tuple(a.auto), blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at)))
     elif a.cmd == "calibrate":
         from . import calibrate
         calibrate.run(write=a.write)

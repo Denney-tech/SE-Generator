@@ -16,13 +16,24 @@ CATEGORIES = ("blocks", "colour", "names", "settings", "automation", "state", "i
 
 
 def compare(generated, reference):
+    """The reference's DLC list is the one the game writes from its blocks (engine.export writes it so): a source
+    whose own list is missing or stale (a prefab, an old blueprint) is noted, not counted against the build."""
+    from . import blockstyle
     keep = lib_verify.rename
     lib_verify.rename = lambda s: s                   # exact names
+    gen, ref = bpdump.load(generated), bpdump.load(reference)
+    need = blockstyle.blueprint_dlcs(["%s/%s" % (b["type"], b["subtype"]) for g in ref["grids"] for b in g["blocks"]],
+                                     ref["meta"]["dlc"])
+    notes = []
+    if sorted(need) != sorted(ref["meta"]["dlc"]):
+        notes.append(("note", "the source lists DLCs %s; its blocks need %s (the build lists those, as the game "
+                      "would)" % (ref["meta"]["dlc"] or "none", need or "none")))
+        ref["meta"]["dlc"] = need
     try:
-        sc = lib_verify.compare(bpdump.load(generated), bpdump.load(reference), None)
+        sc = lib_verify.compare(gen, ref, None)
     finally:
         lib_verify.rename = keep
-    return {c: sc.cats.get(c, (0, 0)) for c in CATEGORIES}, sc.diffs
+    return {c: sc.cats.get(c, (0, 0)) for c in CATEGORIES}, notes + sc.diffs
 
 
 def check_bp(path):

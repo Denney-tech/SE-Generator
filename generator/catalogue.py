@@ -16,9 +16,17 @@ Entry (one per "Type/Subtype"):
    use_faces, ports, airtight, sealed_faces, mass, dlcs, excluded, mesh: bool, source: "vanilla" | mod name}
 
 Modded blocks: generator/data/blocks/mods/<mod>.json holds {"Type/Subtype": entry} with the fields above
-(any missing field takes a default). An OfflineBaker dump with the mod loaded (`dump-blocks-ext`,
-`dump-meshes`) supplies size, ports, dummies and meshes; `suggest()` proposes family and themes from the
-type and name, for the user to confirm. Added blocks get every feature vanilla blocks have.
+(any missing field takes a default), and <mod>.ext.json the blocks' definitions in blocks_ext's layout (size,
+centre, conveyor ports, dummies, airtightness, DLCs, stats), which analysis.model.defs() merges with the
+game's. `add_mod()` writes both from an OfflineBaker dump with the mod loaded (`dump-blocks-ext --mod`):
+
+  python -m generator catalogue --add-mod <mod folder | workshop id> [--name NAME] [--dump FILE]
+
+`suggest()` proposes each new block's family and themes from its type and name, for the user to confirm (an
+entry the user already edited keeps its family, themes and zones). Added blocks get every feature vanilla
+blocks have, the block style swaps included (blockstyle.py: a mod is a style set of its own; a mod block
+swaps with a vanilla block of the same type, size, ports and function, or with the blocks its entry names in
+"restyles": ["Type/Subtype", ...], the mod author's or user's word that it's the same block in another look).
 """
 import glob
 import json
@@ -141,6 +149,8 @@ def load():
     p = os.path.join(BLOCKS, "vanilla.json")
     lib = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else build()
     for f in sorted(glob.glob(os.path.join(MODS, "*.json"))):
+        if f.endswith(".ext.json"):
+            continue
         mod = os.path.splitext(os.path.basename(f))[0]
         for key, e in json.load(open(f, encoding="utf-8")).items():
             entry = dict(DEFAULT)
@@ -151,6 +161,68 @@ def load():
                 entry["purposes"] = purposes(key)
             lib[key] = entry
     return lib
+
+
+def mod_defs():
+    """{key: definition} of every added mod's blocks (<mod>.ext.json), and {mod: its meta}."""
+    defs, meta = {}, {}
+    for f in sorted(glob.glob(os.path.join(MODS, "*.ext.json"))):
+        mod = os.path.basename(f)[:-len(".ext.json")]
+        d = json.load(open(f, encoding="utf-8"))
+        meta[mod] = d.pop("_mod", {})
+        defs.update(d)
+    return defs, meta
+
+
+def _dump(mod, out):
+    import subprocess
+    from .convert import OFFLINE_BAKER
+    if not os.path.exists(OFFLINE_BAKER):
+        raise SystemExit("error: OfflineBaker isn't built (%s): it loads the mod to read its blocks" % OFFLINE_BAKER)
+    r = subprocess.run([OFFLINE_BAKER, "dump-blocks-ext", out, "--mod", mod], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit("error: OfflineBaker couldn't load the mod: %s" % (r.stderr or r.stdout).strip())
+    return out
+
+
+def add_mod(mod=None, name=None, dump=None):
+    """A mod's blocks into the library: <name>.ext.json (definitions) and <name>.json (entries). mod: its folder
+    or Workshop id (dumped with OfflineBaker), or dump: an existing dump-blocks-ext file."""
+    if dump is None:
+        os.makedirs(paths.BUILD, exist_ok=True)
+        dump = _dump(mod, os.path.join(paths.BUILD, "mod_dump_%s.json" % re.sub(r"\W+", "_", str(mod))[-40:]))
+    raw = json.load(open(dump, encoding="utf-8"))
+    mine = {k: v for k, v in raw.items() if v.get("mod")}
+    if not mine:
+        raise SystemExit("error: the dump holds no mod blocks (was it made with --mod?)")
+    ids = sorted({v["mod"] for v in mine.values()})
+    name = name or re.sub(r"[^\w.-]+", "_", ids[0])
+    os.makedirs(MODS, exist_ok=True)
+    ext_path, lib_path = os.path.join(MODS, name + ".ext.json"), os.path.join(MODS, name + ".json")
+    defs = dict(mine)
+    defs["_mod"] = {"name": name, "ids": ids, "source": str(mod or dump), "blocks": len(mine)}
+    json.dump(defs, open(ext_path, "w", encoding="utf-8"), indent=0, sort_keys=True)
+    old = json.load(open(lib_path, encoding="utf-8")) if os.path.exists(lib_path) else {}
+    groups = game_groups()
+    out = {}
+    for key, d in sorted(mine.items()):
+        e = old.get(key, {})
+        guess = suggest(key) if "family" not in e else {}
+        entry = {"grid": d.get("cube_size", "Large"), "size": d["size"], "mass": d.get("mass"), "dlcs": d.get("dlcs", []),
+                 "ports": len(d.get("conveyor_ports") or []), "airtight": d.get("airtight"), "purposes": purposes(key),
+                 "family": e.get("family", guess.get("family", "uncatalogued")),
+                 "themes": e.get("themes", guess.get("themes", [])), "excluded": e.get("excluded"),
+                 "variant_group": groups.get(key, {}).get("variant_group")}
+        if not d.get("public", True):
+            entry["excluded"] = entry["excluded"] or "not public (the mod hides it from the build menu)"
+        for k in ("zones", "roles", "restyles", "use_faces", "sealed_faces"):
+            if k in e:
+                entry[k] = e[k]
+        if guess:
+            entry["suggested"] = guess["why"]
+        out[key] = entry
+    json.dump(out, open(lib_path, "w", encoding="utf-8"), indent=1, sort_keys=True)
+    return name, out
 
 
 def suggest(key, ext=None):

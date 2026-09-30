@@ -473,8 +473,14 @@ async function knobs() {
         let choices = k.choices || [];
         if (k.source === "classes") choices = Object.keys(sc.classes).filter(c => !c.startsWith("_"));
         if (k.source === "sub_classes") choices = Object.values(sc.classes).flatMap(c => Object.keys(c.sub_classes || {}));
+        if (k.source === "styles") choices = ["source", ...(sc.styles || []).map(s => s.id)];
         for (const c of choices) { const o = document.createElement("option"); o.textContent = c; input.appendChild(o); }
         input.value = k.default;
+      } else if (k.type === "set" && k.source === "dlcs") {
+        input = document.createElement("span"); input.className = "note";
+        input.textContent = `all ${(sc.dlcs || []).length} (Build panel)`;
+      } else if (k.type === "layers" && k.source === "styles") {
+        input = document.createElement("span"); input.className = "note"; input.textContent = "layers (Build panel)";
       } else {
         input = document.createElement("span"); input.className = "note"; input.textContent = "(" + k.type + ")";
       }
@@ -563,12 +569,109 @@ async function loadDesign(src) {
       rg.addEventListener("input", () => { rg.title = parseFloat(rg.value).toFixed(2); });
       sr.appendChild(div);
     }
+    fillBlocks(d.blocks);
     document.getElementById("build-controls").hidden = false;
     presetBuild();
   } catch (e) {
     st.textContent = "failed: " + e.message;
   }
 }
+
+// ---- block style and DLC preferences (blockstyle.py): a preferred style, per-family overrides, the DLC filter
+const STYLE_SOURCE = "source";
+const LEVEL_LABEL = { class: "Per class", size: "Per grid size", grid: "Per grid role (main, modules, docked craft)",
+  family: "Per family", purpose: "Per purpose", type: "Per block type", block: "Per block" };
+function styleName(id) {
+  if (id === STYLE_SOURCE) return "As the source";
+  return (designInfo?.blocks.styles.find(s => s.id === id) || {}).name || (id.startsWith("mod:") ? "Mod: " + id.slice(4) : id);
+}
+
+function fillBlocks(b) {
+  const sel = document.getElementById("style");
+  sel.innerHTML = "";
+  for (const st of [{ id: STYLE_SOURCE }, ...b.styles]) {
+    const o = document.createElement("option");
+    o.value = st.id;
+    o.textContent = styleName(st.id) + (st.blocks ? ` (${st.blocks})` : "");
+    sel.appendChild(o);
+  }
+  const host = document.getElementById("style-layers");
+  host.innerHTML = "";
+  for (const lv of b.levels) {
+    const rows = b.layers[lv] || [];
+    if (!rows.length) continue;
+    const det = document.createElement("details");
+    det.dataset.level = lv;
+    det.innerHTML = `<summary>${LEVEL_LABEL[lv] || lv} <span class="note"></span></summary><table><tbody></tbody></table>`;
+    const tb = det.querySelector("tbody");
+    for (const r of rows) {
+      const tr = document.createElement("tr");
+      tr.dataset.name = r.name;
+      const now = Object.entries(r.now).map(([st, n]) => `${n} ${styleName(st)}`).join(" · ");
+      const label = lv === "block" ? r.name.split("/")[1] || r.name : r.name;
+      const opts = [`<option value="">(inherit)</option>`, `<option value="${STYLE_SOURCE}">As the source</option>`,
+        ...r.can.map(st => `<option value="${st}">${styleName(st)}</option>`)];
+      tr.innerHTML = `<td title="${r.name}">${label}</td><td class="note">${now}</td><td><select aria-label="${label} style">${opts.join("")}</select></td>`;
+      tr.querySelector("select").addEventListener("change", blockSummary);
+      tb.appendChild(tr);
+    }
+    host.appendChild(det);
+  }
+  if (!host.children.length) host.innerHTML = `<p class="note">No block in this design comes in another style.</p>`;
+  const list = document.getElementById("dlc-list");
+  list.innerHTML = "";
+  for (const x of b.dlcs) {
+    const lab = document.createElement("label");
+    const uses = x.used + x.skins_used;
+    lab.title = `${x.blocks} blocks${x.skins ? `, ${x.skins} armour skins` : ""} need it` + (uses ? `; this design uses ${x.used} blocks${x.skins_used ? " and " + x.skins_used + " skinned blocks" : ""}` : "");
+    lab.innerHTML = `<input type="checkbox" checked value="${x.id}"><span>${x.name}</span>${uses ? '<span class="uses">●</span>' : ""}`;
+    lab.querySelector("input").addEventListener("change", blockSummary);
+    list.appendChild(lab);
+  }
+  sel.onchange = blockSummary;
+  blockSummary();
+}
+
+function blocksRequest() {
+  const boxes = [...document.querySelectorAll("#dlc-list input")];
+  const on = boxes.filter(b => b.checked).map(b => b.value);
+  const style = { global: document.getElementById("style").value || STYLE_SOURCE };
+  let n = 0;
+  for (const det of document.querySelectorAll("#style-layers details[data-level]")) {
+    for (const tr of det.querySelectorAll("tr[data-name]")) {
+      const v = tr.querySelector("select").value;
+      tr.classList.toggle("set", !!v);
+      if (v) { (style[det.dataset.level] ||= {})[tr.dataset.name] = v; n++; }
+    }
+    const k = det.querySelectorAll("tr.set").length;
+    det.querySelector("summary .note").textContent = k ? `· ${k} set` : "";
+  }
+  const dlcs = on.length === boxes.length ? "all" : on;
+  if (dlcs === "all" && style.global === STYLE_SOURCE && !n) return null;
+  return { dlcs, style };
+}
+
+function layerCount(r) {
+  return r ? Object.entries(r.style).filter(([k]) => k !== "global").reduce((n, [, v]) => n + Object.keys(v).length, 0) : 0;
+}
+
+function blockSummary() {
+  const boxes = [...document.querySelectorAll("#dlc-list input")];
+  const off = boxes.filter(b => !b.checked).length;
+  document.getElementById("dlc-count").textContent = off ? `${boxes.length - off} of ${boxes.length}` : `all ${boxes.length}`;
+  const r = blocksRequest(), bits = [];
+  if (r && r.style.global !== STYLE_SOURCE) bits.push(styleName(r.style.global));
+  if (layerCount(r)) bits.push(layerCount(r) + " layer overrides");
+  if (off) bits.push(off + " DLCs off");
+  document.getElementById("block-sum").textContent = bits.length ? "· " + bits.join(", ") : "";
+}
+
+function setDlcs(ids) {                 // "all", "none" or a list of allowed ids
+  for (const b of document.querySelectorAll("#dlc-list input")) b.checked = ids === "all" || (ids !== "none" && ids.includes(b.value));
+  blockSummary();
+}
+document.getElementById("dlc-all").addEventListener("click", () => setDlcs("all"));
+document.getElementById("dlc-none").addEventListener("click", () => setDlcs("none"));
 
 // a build preset from the URL, once: &targets=cargo=x1.2,accel.back=+50%25&fidelity=1&stages=placement=0.8&build
 let presetDone = false;
@@ -587,6 +690,17 @@ function presetBuild() {
     tr.querySelector("input").dispatchEvent(new Event("input"));
   }
   if (q.has("fidelity")) { fid.value = q.get("fidelity"); fidVal.value = parseFloat(fid.value).toFixed(2); }
+  // &style=base&layers=family:thrusters=SparksOfTheFuture,grid:docked=base&dlcs=none|all|Warfare2,Contact
+  if (q.has("style")) document.getElementById("style").value = q.get("style");
+  for (const part of (q.get("layers") || "").split(",").filter(Boolean)) {
+    const lv = part.slice(0, part.indexOf(":")), rest = part.slice(part.indexOf(":") + 1);
+    const name = rest.slice(0, rest.lastIndexOf("=")), st = rest.slice(rest.lastIndexOf("=") + 1);
+    for (const tr of document.querySelectorAll(`#style-layers details[data-level="${lv}"] tr[data-name]`)) {
+      if (tr.dataset.name === name) { tr.querySelector("select").value = st; tr.closest("details").open = true; }
+    }
+  }
+  if (q.has("dlcs")) setDlcs(["all", "none"].includes(q.get("dlcs")) ? q.get("dlcs") : q.get("dlcs").split(","));
+  if (q.has("style") || q.has("layers") || q.has("dlcs")) { document.getElementById("block-prefs").open = true; blockSummary(); }
   for (const part of (q.get("stages") || "").split(",").filter(Boolean)) {
     const [s, v] = part.split("=");
     const cb = document.getElementById("sfo-" + s), rg = document.getElementById("sf-" + s);
@@ -608,7 +722,7 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
   Object.assign(stages, stageOverride);
   return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
-    auto: [...new Set(extraAuto)] };
+    auto: [...new Set(extraAuto)], blocks: blocksRequest() };
 }
 
 const OPTION_TEXT = { most: "Take what fits", asymmetric: "Allow unpaired blocks", ion: "Ion thrusters instead of hydrogen" };
@@ -642,17 +756,32 @@ async function build(req) {
         b.addEventListener("click", () => build(Object.assign({}, req, { auto: [...(req.auto || []), o] })));
         box.appendChild(b);
       }
-      // the report's suggested stage fidelity (e.g. --stage placement=0.8), as a one-click adjustment
-      for (const m of r.report.join("\n").matchAll(/--stage (\w+)=([0-9.]+)/g)) {
+      // the report's suggested stage fidelities (e.g. --stage placement=0.8), as one one-click adjustment
+      const sug = Object.assign({}, r.stages_suggested || {});
+      for (const m of r.report.join("\n").matchAll(/--stage (\w+)=([0-9.]+)/g)) sug[m[1]] = parseFloat(m[2]);
+      if (Object.keys(sug).length) {
         const b = document.createElement("button");
-        b.textContent = `Apply: ${m[1]} fidelity ${m[2]}`;
+        b.textContent = "Apply: " + Object.entries(sug).map(([st, v]) => `${st} fidelity ${v}`).join(", ");
         b.addEventListener("click", () => {
-          const cb = document.getElementById("sfo-" + m[1]), rg = document.getElementById("sf-" + m[1]);
-          if (cb && rg) { cb.checked = true; rg.disabled = false; rg.value = m[2]; }
-          build(Object.assign({}, req, { stages: Object.assign({}, req.stages, { [m[1]]: parseFloat(m[2]) }) }));
+          for (const [st, v] of Object.entries(sug)) {
+            const cb = document.getElementById("sfo-" + st), rg = document.getElementById("sf-" + st);
+            if (cb && rg) { cb.checked = true; rg.disabled = false; rg.value = v; }
+          }
+          build(Object.assign({}, req, { stages: Object.assign({}, req.stages, sug) }));
         });
         box.appendChild(b);
-        break;
+      }
+      // DLCs the filter excluded that the build needs: allow them
+      if ((r.allow || []).length) {
+        const names = r.allow.map(id => (designInfo.blocks.dlcs.find(x => x.id === id) || { name: id }).name);
+        const b = document.createElement("button");
+        b.textContent = "Allow: " + names.join(", ");
+        b.addEventListener("click", () => {
+          for (const box of document.querySelectorAll("#dlc-list input")) if (r.allow.includes(box.value)) box.checked = true;
+          blockSummary();
+          build(Object.assign({}, req, { blocks: blocksRequest() }));
+        });
+        box.appendChild(b);
       }
       out.appendChild(box);
       return;
@@ -714,6 +843,9 @@ document.getElementById("reset-targets").addEventListener("click", () => {
   }
   fid.value = 1; fidVal.value = "1.00";
   for (const cb of document.querySelectorAll("#stage-rows input[type=checkbox]")) { cb.checked = false; cb.dispatchEvent(new Event("change")); }
+  document.getElementById("style").value = STYLE_SOURCE;
+  for (const sel of document.querySelectorAll("#style-layers select")) sel.value = "";
+  setDlcs("all");
 });
 document.getElementById("view-src").addEventListener("click", () => showBuild(false));
 document.getElementById("view-build").addEventListener("click", () => showBuild(true));
