@@ -1,0 +1,234 @@
+"""Conveyor routing for added blocks: the loose connection rule (the owner, 2026-09-29) — every added block with
+conveyor ports is joined to the network it needs, anywhere if it must, but never by flooding a volume.
+
+  ports_of(anchor) -> [(cell, outward dir, small)]
+  Networks(site)                         the main grid's conveyor networks as placed (ports facing across a face)
+  route(site, starts, net, tier) -> Route | None
+
+A route is a shortest path (Dijkstra, with turns) from the added block's free ports to a free-facing port of
+the wanted network, through cells that cost:
+  empty cell inside the hull (dead space, not a room)      1
+  hull armour, swapped for an armoured duct                1.5   (from the swap tier, fidelity 0.7, down)
+  open space outside the hull                              20    (allowed, at very low priority)
+  a turn                                                   0.5
+Never: rooms and walkways (entrances never obstruct pathing), other blocks, other grids, flame paths. A route
+longer than MAX_LEN (a share of the design's length, at least MIN_LEN cells) isn't taken: the build pauses
+instead of filling a volume with conveyor.
+Pieces are the source's own style: per kind of cell (inside, hull, outside), the straight, bend and
+junction pieces it uses most (an armoured duct in the hull; a junction for any piece the style lacks).
+"""
+import collections
+import heapq
+import xml.etree.ElementTree as ET
+
+import numpy as np
+
+from .. import blueprint
+from ..analyze.model import defs
+from ..lib import armorfit
+from .skin import cells_of
+
+NEIGH = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+COST = {"inside": 1.0, "hull": 1.5, "outside": 20.0}
+TURN = 0.5
+MIN_LEN, LEN_SHARE = 6, 0.6
+JUNCTION = {"Large": "Conveyor/LargeBlockConveyor", "Small": "Conveyor/SmallBlockConveyor"}
+DUCT = {"Large": ("ConveyorConnector/ConveyorTubeDuct", "ConveyorConnector/ConveyorTubeDuctCurved"),
+        "Small": ("ConveyorConnector/ConveyorTubeDuctSmall", "ConveyorConnector/ConveyorTubeDuctSmallCurved")}
+
+
+def ports_of(a):
+    d = defs().get(a["key"])
+    if not d:
+        return []
+    size = np.array(d["size"], int)
+    R = blueprint.block_basis(a["fwd"], a["up"])
+    ext = np.rint(np.abs(R) @ size).astype(int)
+    centre = np.array(a["min"], float) + (ext - 1) / 2.0
+    out = []
+    for p in d.get("conveyor_ports") or []:
+        c = np.array(p["cell"], float) + np.array(d["center"], float)
+        cell = tuple(int(v) for v in np.rint(centre + R @ (c - (size - 1) / 2.0)))
+        v = tuple(int(x) for x in np.rint(R @ np.array(armorfit.DIRS[p["dir"]], float)))
+        out.append((cell, v, p["small"]))
+    return out
+
+
+class Networks:
+    """The main grid's conveyor networks: net id per block, and each network's free-facing ports."""
+
+    def __init__(self, site):
+        blocks = [a for a in site.anchors if a["grid"] == site.gi and defs().get(a["key"], {}).get("conveyor_ports")]
+        at = {}
+        for a in blocks:
+            for cell, v, small in ports_of(a):
+                at[(cell, v)] = a
+        parent = {id(a): id(a) for a in blocks}
+
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+        for (cell, v), a in at.items():
+            o = at.get(((cell[0] + v[0], cell[1] + v[1], cell[2] + v[2]), (-v[0], -v[1], -v[2])))
+            if o is not None and o is not a:
+                parent[find(id(a))] = find(id(o))
+        self.of = {id(a): find(id(a)) for a in blocks}
+        self.blocks = blocks
+        self.at = at
+
+    def members(self, test):
+        """Network ids holding a block that passes test(anchor)."""
+        return {self.of[id(a)] for a in self.blocks if test(a)}
+
+    def open_ports(self, nets, site):
+        """(facing cell, direction into the port) for every port of these networks that faces an empty cell."""
+        out = {}
+        for (cell, v), a in self.at.items():
+            if self.of[id(a)] not in nets:
+                continue
+            f = (cell[0] + v[0], cell[1] + v[1], cell[2] + v[2])
+            if f in site.occ and site.occ[f] is not None:
+                continue                         # faces another block (connected or walled)
+            out[f] = (-v[0], -v[1], -v[2])
+        return out
+
+
+class Route:
+    def __init__(self, cells, cost):
+        self.cells = cells        # [(cell, dir in, dir out, kind)]
+        self.cost = cost
+
+
+def _kind(site, c, tier, rooms):
+    if c in rooms or c in site.others or c in site.flame:
+        return None
+    a = site.occ.get(c)
+    if a is not None:
+        if tier != "keep" and a.get("stage") == "skin" and len(cells_of(a)) == 1:
+            return "hull"
+        return None
+    return "inside" if site.inside(c) else "outside"
+
+
+def route(site, starts, goals, tier, rooms=frozenset(), max_len=None):
+    """starts: [(cell, dir)] the first cells out of the new block's ports and the direction into them;
+    goals: {facing cell: dir into the network's port}. Returns the cheapest Route, or None."""
+    if not goals:
+        return None
+    L = max(MIN_LEN, int(LEN_SHARE * max(np.ptp(np.array(list(site.occ)), axis=0)))) if max_len is None else max_len
+    heap, best = [], {}
+    for cell, d in starts:
+        k = _kind(site, cell, tier, rooms)
+        if k is None:
+            continue
+        heapq.heappush(heap, (COST[k], 1, cell, d, ((cell, d, k),)))
+    while heap:
+        cost, n, c, din, path = heapq.heappop(heap)
+        if best.get((c, din), 1e18) <= cost:
+            continue
+        best[(c, din)] = cost
+        if c in goals:
+            dout = goals[c]
+            if dout != (-din[0], -din[1], -din[2]):
+                cells = [(p[0], p[1], None, p[2]) for p in path]
+                cells[-1] = (c, din, dout, path[-1][2])
+                for i in range(len(cells) - 1):
+                    cells[i] = (cells[i][0], cells[i][1], cells[i + 1][1], cells[i][3])
+                return Route(cells, cost + (TURN if dout != din else 0))
+        if n >= L:
+            continue
+        for dout in NEIGH:
+            if dout == (-din[0], -din[1], -din[2]):
+                continue
+            m = (c[0] + dout[0], c[1] + dout[1], c[2] + dout[2])
+            k = _kind(site, m, tier, rooms)
+            if k is None or any(p[0] == m for p in path):
+                continue
+            heapq.heappush(heap, (cost + COST[k] + (TURN if dout != din else 0), n + 1, m, dout, path + ((m, dout, k),)))
+    return None
+
+
+def _orient(key, dirs):
+    """An orientation (fwd, up) of piece key whose ports are exactly the grid directions `dirs` (a subset
+    for junction-like pieces with more ports than needed), or None."""
+    d = defs()[key]
+    want = set(dirs)
+    for f, u, R in armorfit.orientations():
+        got = {tuple(int(x) for x in np.rint(R @ np.array(armorfit.DIRS[p["dir"]], float))) for p in d["conveyor_ports"]}
+        if (len(got) == 2 and got == want) or (len(got) > 2 and want <= got):
+            return f, u
+    return None
+
+
+def style(site, size):
+    """{kind: {"straight": key, "bend": key}}: the source's conveyor pieces per kind of cell."""
+    use = {k: collections.Counter() for k in ("inside", "hull", "outside")}
+    for a in site.anchors:
+        if a["grid"] != site.gi or not a["key"].split("/")[0] in ("Conveyor", "ConveyorConnector"):
+            continue
+        c = cells_of(a)[0]
+        kind = "hull" if any(n not in site.occ and not site.inside(n)
+                             for n in [(c[0] + d[0], c[1] + d[1], c[2] + d[2]) for d in NEIGH]) else "inside"
+        use[kind][a["key"]] += 1
+    out = {}
+    for kind, cnt in use.items():
+        straight = bend = None
+        for key, _ in cnt.most_common():
+            ports = defs()[key]["conveyor_ports"]
+            if len(ports) == 2:
+                opp = armorfit.DIRS[ports[0]["dir"]] == tuple(-x for x in armorfit.DIRS[ports[1]["dir"]])
+                if opp and straight is None:
+                    straight = key
+                if not opp and bend is None:
+                    bend = key
+            elif len(ports) > 2 and straight is None and bend is None:
+                straight = bend = key
+        if kind == "hull" and (straight is None or bend is None):
+            straight, bend = straight or DUCT[size][0], bend or DUCT[size][1]
+        out[kind] = {"straight": straight or JUNCTION[size], "bend": bend or JUNCTION[size]}
+    out["outside"] = out.get("outside") or out["inside"]
+    return out
+
+
+def build_pieces(site, route_, pal, size, new_eid):
+    """The route as conveyor anchors, and the hull cells it swaps. A piece's saved fields are the game's for
+    its type (type, subtype, entity, position, orientation, colour, builder); its colour is the source's
+    conveyors' (or, swapped into the hull, the armour's it replaces), so the skin looks the same."""
+    conv = [a for a in site.anchors if a["grid"] == site.gi and a["key"].split("/")[0] in ("Conveyor", "ConveyorConnector")]
+    col = collections.Counter()
+    built_by = None
+    for a in conv or site.anchors:
+        e = ET.fromstring(a["xml"])
+        c = e.find("ColorMaskHSV")
+        if c is not None:
+            col[tuple(c.get(k) for k in "xyz")] += 1
+        built_by = built_by or e.findtext("BuiltBy")
+    colour = col.most_common(1)[0][0] if col else None
+    out, replaced = [], []
+    for cell, din, dout, kind in route_.cells:
+        dirs = {(-din[0], -din[1], -din[2]), dout}
+        key = pal[kind]["straight" if dout == din else "bend"]
+        o = _orient(key, dirs)
+        if o is None:                                             # the style's piece can't: a junction can
+            key = JUNCTION[size]
+            o = _orient(key, dirs)
+        c = colour
+        if kind == "hull":
+            old = ET.fromstring(site.occ[cell]["xml"]).find("ColorMaskHSV")
+            c = tuple(old.get(k) for k in "xyz") if old is not None else colour
+            replaced.append(cell)
+        e = ET.Element("MyObjectBuilder_CubeBlock", {"{http://www.w3.org/2001/XMLSchema-instance}type":
+                                                      "MyObjectBuilder_" + key.split("/")[0]})
+        ET.SubElement(e, "SubtypeName").text = key.split("/", 1)[1]
+        ET.SubElement(e, "EntityId").text = new_eid()
+        ET.SubElement(e, "Min", {"x": str(cell[0]), "y": str(cell[1]), "z": str(cell[2])})
+        ET.SubElement(e, "BlockOrientation", {"Forward": o[0], "Up": o[1]})
+        if c:
+            ET.SubElement(e, "ColorMaskHSV", {"x": c[0], "y": c[1], "z": c[2]})
+        if built_by:
+            ET.SubElement(e, "BuiltBy").text = built_by
+        out.append({"grid": site.gi, "stage": "networks", "key": key, "min": list(cell), "fwd": o[0], "up": o[1],
+                    "xml": ET.tostring(e, encoding="unicode")})
+    return out, replaced
