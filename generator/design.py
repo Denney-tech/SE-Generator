@@ -9,9 +9,13 @@ anchors and a seed").
   plan                       its frame (forward, up, mirror plane) and rooms (cells and labels)
   blueprint, grids           the blueprint's and each grid's own fields (name, pose, flags, groups, the
                              conveyor and oxygen caches), as saved: the frame the anchors are placed in
+  envelope                   the hull's surface: for each armour cell of the main grid, which of its N^3 sample
+                             points the armour fills (the piece's real mesh, lib/armorfit), packed; the hull
+                             volume at sub-cell resolution, which the envelope stage keeps until fidelity 0.25
   anchors                    every block, exactly as saved (its whole element: settings, toolbars,
                              inventory), owned by the stage that places it:
-                               skin       armour (the hull's surface and fill)
+                               skin       armour (the hull's surface and fill; armour panels are plating
+                                          and go with the finish)
                                zoning     doors (the room graph)
                                networks   conveyors, junctions, sorters
                                finish     lights, trim, screens, decor
@@ -54,6 +58,8 @@ def stage_of(b, g, model):
             root = root.parent
         return "modules" if root is model.main else "docked"
     fam = b.lib.get("family")
+    if is_armour(b) and "Panel" in b.subtype:
+        return "finish"                   # plating over a frame, too thin to be hull volume
     if is_armour(b):
         return "skin"
     if b.type in ("Door", "AdvancedDoor", "AirtightSlideDoor", "AirtightHangarDoor"):
@@ -103,6 +109,7 @@ def extract(src, out_dir=None):
         else:
             bp_head.append(c)
     ro = report.get("roles") or {}
+    envelope = hull_surface(m, anchors)
     design = {"source": src, "name": report["name"], "class": ro.get("class"), "grid": ro.get("grid"),
               "sub_class": (ro.get("sub_class") or {}).get("name"), "roles": ro.get("roles"),
               "profile": {"measures": aggregate.measures(report),
@@ -111,11 +118,34 @@ def extract(src, out_dir=None):
               "plan": {"frame": report.get("frame"), "rooms": (overlay or {}).get("rooms"),
                        "labels": [x["label"] for x in (report.get("layout") or {}).get("rooms", [])]},
               "blueprint": {"root": dict(root.attrib), "grids_at": grids_at, "xml": ET.tostring(bp_head, encoding="unicode")},
-              "grids": grids, "anchors": anchors,
+              "grids": grids, "anchors": anchors, "envelope": envelope,
               "stages": {s: sum(1 for a in anchors if a["stage"] == s) for s in
                          ("skin", "zoning", "networks", "finish", "placement", "modules", "docked")}}
     json.dump(design, open(os.path.join(out_dir, "design.json"), "w", encoding="utf-8"), default=_default)
     return design, out_dir
+
+
+def hull_surface(m, anchors):
+    """{grid, n, cells, occ}: each main-grid armour cell's filled sample points (N^3 bits, hex), from the piece
+    in it (stages/shapes.py: its mesh's occupancy in its orientation; a full cell for armour the library has
+    no single-cell mesh for)."""
+    import numpy as np
+    from .lib import armorfit
+    from .stages.shapes import shapes
+    gi = m.grids.index(m.main)
+    ss = shapes("Large" if m.main.large else "Small")
+    full = np.ones(armorfit.N ** 3, bool)
+    cells, occ = [], []
+    from .stages.skin import cells_of
+    for a in anchors:
+        if a["grid"] != gi or a["stage"] != "skin":
+            continue
+        cs = cells_of(a)
+        o = ss.occ(a["key"].split("/", 1)[1], a["fwd"], a["up"]) if len(cs) == 1 else None
+        for c in cs:
+            cells.append(list(c))
+            occ.append(np.packbits(o if o is not None else full).tobytes().hex())
+    return {"grid": gi, "n": armorfit.N, "cells": cells, "occ": occ}
 
 
 def _default(o):

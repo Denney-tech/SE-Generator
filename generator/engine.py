@@ -17,9 +17,15 @@ from . import convert  # noqa: F401  (registers the xsi and xsd prefixes for wri
 
 ORDER = ["envelope", "zoning", "systems", "placement", "networks", "skin", "finish", "modules", "docked", "stock"]
 # a stage keeps its anchors while fidelity >= its threshold
-RELEASE = {"skin": 1.0, "finish": 1.0, "placement": 0.75, "networks": 0.75, "modules": 0.75, "docked": 0.75,
+RELEASE = {"skin": 1.0, "finish": 0.75, "placement": 0.75, "networks": 0.75, "modules": 0.75, "docked": 0.75,
            "zoning": 0.5, "envelope": 0.25, "systems": 0.25, "stock": 0.75}
-GENERATORS = {}          # stage -> fn(design, released anchors, context) -> [anchor-like dicts]; phase 2b onward
+GENERATORS = {}          # stage -> fn(design, released anchors, context) -> [anchor-like dicts]
+
+
+def _register():
+    from .stages import skin
+    GENERATORS["skin"] = skin.generate
+    return skin.NotReleasable
 
 
 class NotReleasable(Exception):
@@ -28,6 +34,9 @@ class NotReleasable(Exception):
 
 def keeps(stage, fidelity):
     return fidelity >= RELEASE.get(stage, 0.0)
+
+
+_stage_errors = (_register(),)
 
 
 def run(design, fidelity=1.0, seed=1):
@@ -40,6 +49,8 @@ def run(design, fidelity=1.0, seed=1):
     for stage in ORDER:
         mine = by_stage.get(stage, [])
         if keeps(stage, fidelity):
+            if stage == "envelope" and design.get("envelope"):
+                ctx["envelope"] = design["envelope"]          # the hull's surface, for the skin
             placed[stage] = list(mine)
             log.append((stage, "kept %d anchors" % len(mine)))
             continue
@@ -51,8 +62,13 @@ def run(design, fidelity=1.0, seed=1):
                 continue
             raise NotReleasable("the %s stage can't regenerate its %d blocks yet (fidelity %.2f releases it below %.2f)"
                                 % (stage, len(mine), fidelity, RELEASE[stage]))
-        placed[stage] = gen(design, mine, ctx)
+        try:
+            placed[stage] = gen(design, mine, ctx)
+        except _stage_errors as e:
+            raise NotReleasable(str(e))
         log.append((stage, "generated %d blocks (released %d anchors)" % (len(placed[stage]), len(mine))))
+    for note in ctx.get("notes", []):
+        log.append(("note", note))
     return placed, log
 
 
