@@ -330,7 +330,10 @@ async function analyse() {
     if (a.overlay) drawOverlay(a.overlay);
     st.textContent = `done in ${((performance.now() - t) / 1000).toFixed(1)} s`;
   } catch (e) {
-    st.textContent = "failed: " + e.message;
+    st.textContent = "failed";
+    const pre = document.createElement("pre");
+    pre.textContent = e.message;
+    showMsg("error", "Generation failed").appendChild(pre);
   } finally {
     btn.disabled = false;
   }
@@ -528,6 +531,7 @@ async function loadDesign(src) {
   const st = document.getElementById("design-status");
   document.getElementById("build-controls").hidden = true;
   document.getElementById("gen-bar").hidden = true;             // a new source: nothing generated from it yet
+  clearMsg();
   document.getElementById("view-switch").hidden = true;
   document.getElementById("build-result").innerHTML = "";
   st.textContent = "Reading the design (the first time takes a moment) ...";
@@ -901,6 +905,64 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
 
 const OPTION_TEXT = { most: "Take what fits", asymmetric: "Allow unpaired blocks", ion: "Ion thrusters instead of hydrogen" };
 
+// ---- the generation message (a pause, can't build, an error): a panel over the render, moved by its header and
+// resized from its corner (longer text scrolls inside). Dropped partly off the render, it snaps to the edge; it
+// keeps its place and size (this page's storage) when the message changes or comes back, and hides once cleared.
+const msgEl = document.getElementById("gen-msg"), msgHead = document.getElementById("gen-msg-head");
+const MSG_KEY = "se-generator.gen-msg";
+let msgPlace = null;
+try { msgPlace = JSON.parse(localStorage.getItem(MSG_KEY) || "null"); } catch (e) { msgPlace = null; }
+
+function saveMsgPlace() {
+  if (msgEl.hidden) return;
+  msgPlace = { left: msgEl.offsetLeft, top: msgEl.offsetTop, width: msgEl.offsetWidth, height: msgEl.offsetHeight };
+  try { localStorage.setItem(MSG_KEY, JSON.stringify(msgPlace)); } catch (e) { /* storage off: this page load keeps it */ }
+}
+
+function snapMsg() {                      // inside the render: any part off it snaps back to the edge
+  if (msgEl.hidden) return;
+  const host = msgEl.parentElement, W = host.clientWidth, H = host.clientHeight;
+  const w = Math.min(msgEl.offsetWidth, W), h = Math.min(msgEl.offsetHeight, H);
+  if (w !== msgEl.offsetWidth) msgEl.style.width = w + "px";
+  if (h !== msgEl.offsetHeight) msgEl.style.height = h + "px";
+  msgEl.style.left = Math.min(Math.max(0, msgEl.offsetLeft), W - w) + "px";
+  msgEl.style.top = Math.min(Math.max(0, msgEl.offsetTop), H - h) + "px";
+}
+
+function showMsg(kind, title) {           // the message's body, emptied, for the caller to fill
+  const body = document.getElementById("gen-msg-body");
+  body.innerHTML = "";
+  body.scrollTop = 0;
+  msgEl.className = kind;
+  document.getElementById("gen-msg-title").textContent = title;
+  if (msgEl.hidden && msgPlace) {
+    for (const k of ["left", "top", "width", "height"]) msgEl.style[k] = msgPlace[k] + "px";
+  }
+  msgEl.hidden = false;
+  requestAnimationFrame(() => { snapMsg(); saveMsgPlace(); });
+  return body;
+}
+
+function clearMsg() { msgEl.hidden = true; }
+
+let msgDrag = null;
+msgHead.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  msgDrag = { x: e.clientX - msgEl.offsetLeft, y: e.clientY - msgEl.offsetTop };
+  msgHead.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+msgHead.addEventListener("pointermove", e => {
+  if (!msgDrag) return;
+  msgEl.style.left = (e.clientX - msgDrag.x) + "px";
+  msgEl.style.top = (e.clientY - msgDrag.y) + "px";
+});
+for (const ev of ["pointerup", "pointercancel"]) {
+  msgHead.addEventListener(ev, () => { if (!msgDrag) return; msgDrag = null; snapMsg(); saveMsgPlace(); });
+}
+new ResizeObserver(() => { if (!msgEl.hidden && !msgDrag) { snapMsg(); saveMsgPlace(); } }).observe(msgEl);
+window.addEventListener("resize", () => { snapMsg(); saveMsgPlace(); });
+
 async function build(req) {
   if (!designSrc) return;
   const st = document.getElementById("build-status"), out = document.getElementById("build-result");
@@ -912,15 +974,16 @@ async function build(req) {
     const r = await (await fetch("/api/build", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req) })).json();
     if (r.status === "error" || r.status === "cant") {
-      st.textContent = "";
-      out.innerHTML = `<div class="paused"><pre></pre></div>`;
-      out.querySelector("pre").textContent = (r.status === "cant" ? "Can't build at this fidelity: " : "Error: ") + r.message;
+      st.textContent = r.status === "cant" ? "can't generate" : "error";
+      const body = showMsg(r.status, r.status === "cant" ? "Can't generate at this fidelity" : "Generation error");
+      const pre = document.createElement("pre");
+      pre.textContent = r.message;
+      body.appendChild(pre);
       return;
     }
     if (r.status === "paused") {
-      st.textContent = "paused";
-      const box = document.createElement("div");
-      box.className = "paused";
+      st.textContent = "paused (see the message)";
+      const box = showMsg("paused", "Generation paused: what's unmet, and what you can do");
       const pre = document.createElement("pre");
       pre.textContent = r.report.join("\n");
       box.appendChild(pre);
@@ -957,9 +1020,9 @@ async function build(req) {
         });
         box.appendChild(b);
       }
-      out.appendChild(box);
       return;
     }
+    clearMsg();
     st.textContent = `generated in ${r.seconds} s`;
     let html = "";
     if (r.targets) {
@@ -990,7 +1053,10 @@ async function build(req) {
     document.getElementById("view-switch").hidden = false;
     await showBuild(true);
   } catch (e) {
-    st.textContent = "failed: " + e.message;
+    st.textContent = "failed";
+    const pre = document.createElement("pre");
+    pre.textContent = e.message;
+    showMsg("error", "Generation failed").appendChild(pre);
   } finally {
     btn.disabled = false;
   }
