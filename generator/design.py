@@ -166,3 +166,20 @@ def _default(o):
 
 def load(path):
     return json.load(open(path, encoding="utf-8"))
+
+
+def cached(src):
+    """The design of a source, extracted once: re-extracted only when the source file or the generator's own
+    analysis and design code changed since."""
+    name = convert.safe(src.replace(":", "_").replace("/", "_"))
+    out_dir = os.path.join(DESIGNS, name)
+    path = os.path.join(out_dir, "design.json")
+    if os.path.exists(path):
+        src_path = blueprint.find(src).split("#")[0]
+        here = os.path.dirname(os.path.abspath(__file__))
+        code = [os.path.join(here, "design.py")] + [os.path.join(here, "analyze", f) for f in os.listdir(os.path.join(here, "analyze"))
+                                                    if f.endswith(".py")]
+        newest = max([os.path.getmtime(src_path)] + [os.path.getmtime(f) for f in code]) if os.path.exists(src_path) else 0
+        if os.path.getmtime(path) >= newest:
+            return load(path), out_dir
+    return extract(src, out_dir)

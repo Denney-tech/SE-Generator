@@ -9,6 +9,10 @@ API
   GET  /api/schema                   the knob schema (classes, roles, profile knobs) for the knob panel
   GET  /api/analysis?src=...         the phase 1 analysis: {text, report, overlay (rooms, frame)}
   POST /api/upload (file)            load any file with grids: auto-converted to blueprints ({kind, sources})
+  GET  /api/design?src=...           a source's design: targets with the source's values, stages, fidelity tiers
+  POST /api/build {src, fidelity, stages, targets, symmetric, auto, check}
+                                     build it: built (scene_src, targets, verify, check, log), paused (report,
+                                     options) or cant (message)
 """
 import json
 import os
@@ -149,6 +153,44 @@ def api_upload():
     except (ValueError, OSError) as e:
         return jsonify({"error": "could not convert %s: %s" % (f.filename, e)}), 400
     return jsonify({"kind": convert.detect(src), "sources": [{"src": "file:" + p, "name": n} for n, p in got]})
+
+
+@app.route("/api/design")
+def api_design():
+    """A source's design (extracted once, cached): its class, stages, and the targets it can be built to, with the
+    source's values (the Build panel's table)."""
+    from . import design as design_mod, engine
+    from .stages import adjust, systems
+    src = request.args.get("src", "")
+    try:
+        d, _ = design_mod.cached(src)
+    except (OSError, StopIteration, ValueError, KeyError) as e:
+        return jsonify({"error": "could not read the design of %s: %s" % (src, e)}), 400
+    m = systems.measure(d, d["anchors"])
+    body = {"src": src, "name": d["name"], "class": d["class"], "sub_class": d["sub_class"], "grid": d["grid"],
+            "stages": d["stages"], "rows": systems.rows(m), "mass_t": m["mass"] / 1000.0,
+            "release": engine.RELEASE, "tiers": adjust.TIERS,
+            "stage_order": ["envelope", "zoning", "placement", "networks", "skin", "finish", "modules", "docked"]}
+    from . import report
+    return Response(json.dumps(body, default=report._default), mimetype="application/json")
+
+
+@app.route("/api/build", methods=["POST"])
+def api_build():
+    """Build a design: {src, fidelity, stages {stage: fidelity}, targets {target: spec}, symmetric, auto [..], check}.
+    Returns reproduce.build's result; a built one carries scene_src, the build as a source to view."""
+    from . import report, reproduce
+    b = request.get_json(force=True) or {}
+    try:
+        r = reproduce.build(b.get("src", ""), float(b.get("fidelity", 1.0)), int(b.get("seed", 1)),
+                            {k: float(v) for k, v in (b.get("stages") or {}).items()} or None,
+                            b.get("targets") or None, bool(b.get("symmetric", True)), tuple(b.get("auto") or ()),
+                            check=bool(b.get("check")))
+    except (OSError, ValueError, KeyError) as e:
+        return jsonify({"status": "error", "message": str(e)}), 400
+    if r.get("status") == "built":
+        r["scene_src"] = "file:" + r["bp"]
+    return Response(json.dumps(r, default=report._default), mimetype="application/json")
 
 
 @app.route("/api/schema")

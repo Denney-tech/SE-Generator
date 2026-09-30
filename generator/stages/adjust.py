@@ -309,6 +309,10 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
         now_v = value_of(have, mass)
         if now_v >= want * (1 - TOLERANCE):
             return added, have, mass, None
+        # when even the smallest step (one block) would land no closer, this is the nearest whole step, room or not
+        if abs(value_of(have + value_each, mass + mass_each) - want) >= abs(now_v - want):
+            site.notes.append("%s: %.4g is the nearest whole step to %.4g" % (key.split("/")[1], now_v, want))
+            return added, have, mass, None
         opts = []
         for mn in candidates():
             cells = fits(key, mn, fwd, up)

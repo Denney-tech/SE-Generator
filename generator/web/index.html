@@ -44,6 +44,23 @@
   #room-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 12px; color: var(--muted); }
   #room-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
     margin-right: 4px; vertical-align: -1px; background: var(--c); }
+  #targets { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #targets th { text-align: left; font-weight: 600; color: var(--muted); padding: 2px 3px; }
+  #targets td { padding: 2px 3px; border-top: 1px solid var(--line); }
+  #targets td.num { text-align: right; white-space: nowrap; }
+  #targets select, #targets input { padding: 1px 3px; font-size: 12px; }
+  #targets input { width: 58px; }
+  #targets tr.changed td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  #build-result { margin-top: 8px; font-size: 12px; }
+  #build-result table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #build-result td, #build-result th { padding: 2px 4px; border-top: 1px solid var(--line); text-align: right; }
+  #build-result td:first-child, #build-result th:first-child { text-align: left; }
+  .met { color: #7fcf7f; } .short { color: #e0a05a; }
+  .paused { border: 1px solid #e0a05a; border-radius: 5px; padding: 8px; margin-top: 6px; }
+  .paused pre { white-space: pre-wrap; margin: 0 0 6px; font: 11px/1.45 ui-monospace, Consolas, monospace; }
+  .paused button { margin: 2px 4px 2px 0; }
+  #stage-rows .knob { grid-template-columns: 1fr 22px 110px; }
+  button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
   main { position: relative; }
   canvas { display: block; width: 100%; height: 100%; }
   #status { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; }
@@ -72,6 +89,27 @@
         <input type="checkbox" id="show-frame" checked></div>
       <div id="room-legend"></div>
       <pre id="analysis" hidden></pre>
+    </div>
+    <h2>Build</h2>
+    <div id="build-box">
+      <p class="note" id="design-status">Load a blueprint to build from it.</p>
+      <div id="build-controls" hidden>
+        <p class="note">Targets change what the design provides; fidelity is how far the engine may bend its
+          blocks to get there (1 keep: add or remove only · 0.8 swap · 0.6 shift · 0.4 re-place · 0.2 style only).</p>
+        <div class="row" style="margin:6px 0"><label for="fid" style="color:var(--muted);width:64px">Fidelity</label>
+          <input type="range" id="fid" min="0" max="1" step="0.05" value="1" style="flex:1">
+          <input type="number" id="fid-val" min="0" max="1" step="0.05" value="1.00" style="width:62px" aria-label="Fidelity value"></div>
+        <details id="stage-fid"><summary>Per-stage fidelity</summary><div id="stage-rows"></div></details>
+        <div class="knob"><label for="sym">Mirrored additions and removals</label><input type="checkbox" id="sym" checked></div>
+        <div class="knob"><label for="chk">Run the game's check (slower)</label><input type="checkbox" id="chk"></div>
+        <table id="targets"><thead><tr><th>Target</th><th>Source</th><th>Change</th><th></th><th>Wanted</th></tr></thead>
+          <tbody></tbody></table>
+        <div class="row" style="margin-top:8px"><button id="build">Build</button><button id="reset-targets">Reset</button>
+          <span class="note" id="build-status"></span></div>
+        <div id="build-result"></div>
+        <div class="row" id="view-switch" hidden style="margin-top:6px"><span class="note">View:</span>
+          <button id="view-src" aria-pressed="false">Source</button><button id="view-build" aria-pressed="true">Build</button></div>
+      </div>
     </div>
     <h2>Cutaway</h2>
     <div id="cutaway">

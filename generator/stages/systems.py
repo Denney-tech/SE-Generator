@@ -145,6 +145,36 @@ def targets(design, spec=None):
     return out
 
 
+def measure_file(bp_path, design):
+    """What a built blueprint provides, in its design's frame (the build's own blocks, read back)."""
+    from ..analyze import model as model_mod
+    m = model_mod.Model(bp_path)
+    main = m.main
+    anchors = []
+    for gi, g in enumerate(m.grids):
+        if g is not main and g.parent is None:
+            continue                                   # docked craft don't count
+        for b in g.blocks:
+            anchors.append({"grid": gi if g is not main else next(x["index"] for x in design["grids"] if x["role"] == "main"),
+                            "key": b.key, "fwd": b.fwd, "up": b.up, "min": [int(v) for v in b.min]})
+    return measure(design, anchors)
+
+
+UNITS = {"accel": "m/s²", "thrust": "N", "power": "MW", "storage": "MWh", "h2": "L", "o2": "L", "cargo": "m³", "mass": "kg"}
+
+
+def rows(m):
+    """The targets a user can set, with their source values and units (the viewer's table)."""
+    out = []
+    for d in DIRS6:
+        out.append({"target": "accel." + d, "value": m["accel." + d], "unit": "m/s²", "group": "thrust"})
+    for k, g in (("power", "power"), ("storage", "power"), ("h2", "gas"), ("o2", "gas"), ("cargo", "cargo")):
+        out.append({"target": k, "value": m[k], "unit": UNITS[k], "group": g})
+    for k in COUNTS:
+        out.append({"target": k, "value": m[k], "unit": "", "group": "count"})
+    return out
+
+
 def text(m):
     lines = ["mass %.1f t" % (m["mass"] / 1000.0),
              "accel (m/s²): " + ", ".join("%s %.2f" % (d, m["accel." + d]) for d in DIRS6),

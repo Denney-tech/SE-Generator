@@ -336,9 +336,15 @@ async function analyse() {
   }
 }
 
-async function load(src) {
-  status.textContent = "Loading " + src + " ...";
+async function load(src, opts = {}) {
+  status.textContent = "Loading " + (opts.label || src) + " ...";
   currentSrc = src;
+  if (!opts.asBuild) {                                 // a new source: its design fills the Build panel
+    designSrc = src;
+    buildSrc = null;
+    document.getElementById("view-switch").hidden = true;
+    loadDesign(src);
+  }
   clearOverlay();
   document.getElementById("analysis").hidden = true;
   document.getElementById("analysis-status").textContent = "";
@@ -388,7 +394,7 @@ async function load(src) {
   document.getElementById("info").innerHTML =
     `<b>${s.name || "(unnamed)"}</b>${s.author ? " by " + s.author : ""}<br>${s.blocks} blocks, ${s.grids} grid${s.grids > 1 ? "s" : ""}, ${Object.keys(s.keys).length} block types`;
   status.textContent = `${n} blocks drawn. Drag to orbit, right-drag to pan, wheel to zoom.`;
-  frame();
+  if (!opts.keepCamera) frame();
   rangeCutaway();
 }
 
@@ -480,6 +486,237 @@ async function knobs() {
     host.appendChild(d);
   }
 }
+
+// ---- the Build panel (phase 2): targets, fidelity, the build, and the engine's pause report with its options
+let designSrc = null, buildSrc = null, designInfo = null;
+const MODES = [["x", "×"], ["+%", "+%"], ["-%", "−%"], ["+", "+"], ["-", "−"], ["=", "="]];
+const LABELS = { "accel.forward": "Forward accel.", "accel.back": "Reverse accel.", "accel.left": "Left accel.",
+  "accel.right": "Right accel.", "accel.up": "Up accel.", "accel.down": "Down accel.", power: "Power", storage: "Batteries",
+  h2: "Hydrogen", o2: "Oxygen", cargo: "Cargo", turrets: "Turrets", weapons: "Fixed weapons", drills: "Drills",
+  welders: "Welders", grinders: "Grinders", refineries: "Refineries", assemblers: "Assemblers", crew: "Crew places" };
+
+function fmt(v, unit) {
+  if (v === null || v === undefined) return "–";
+  const a = Math.abs(v);
+  const s = unit === "L" ? (a >= 1e6 ? (v / 1e6).toFixed(2) + " ML" : (v / 1e3).toFixed(0) + " kL")
+    : unit === "" ? String(Math.round(v)) : (a >= 100 ? v.toFixed(0) : v.toFixed(2)) + " " + unit;
+  return s;
+}
+
+function specOf(mode, n) {
+  if (isNaN(n)) return null;
+  return { x: "x" + n, "+%": "+" + n + "%", "-%": "-" + n + "%", "+": "+" + n, "-": "-" + n, "=": "=" + n }[mode];
+}
+
+function wantedOf(v, mode, n) {
+  if (isNaN(n)) return v;
+  return { x: v * n, "+%": v * (1 + n / 100), "-%": v * (1 - n / 100), "+": v + n, "-": v - n, "=": n }[mode];
+}
+
+function rowChanged(mode, n) {
+  return !isNaN(n) && !((mode === "x" && n === 1) || (["+%", "-%", "+", "-"].includes(mode) && n === 0));
+}
+
+async function loadDesign(src) {
+  const st = document.getElementById("design-status");
+  document.getElementById("build-controls").hidden = true;
+  document.getElementById("build-result").innerHTML = "";
+  st.textContent = "Reading the design (the first time takes a moment) ...";
+  designInfo = null;
+  try {
+    const d = await (await fetch("/api/design?src=" + encodeURIComponent(src))).json();
+    if (src !== designSrc) return;                     // another source was loaded meanwhile
+    if (d.error) { st.textContent = d.error; return; }
+    designInfo = d;
+    st.textContent = `${d.name}: ${d.class}, ${d.grid} grid, ${d.sub_class}; ${d.mass_t.toFixed(0)} t`;
+    const tb = document.querySelector("#targets tbody");
+    tb.innerHTML = "";
+    for (const r of d.rows) {
+      const tr = document.createElement("tr");
+      tr.dataset.target = r.target;
+      tr.dataset.value = r.value;
+      tr.dataset.unit = r.unit;
+      const sel = MODES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
+      tr.innerHTML = `<td>${LABELS[r.target] || r.target}</td><td class="num">${fmt(r.value, r.unit)}</td>
+        <td><select aria-label="${LABELS[r.target]} change">${sel}</select></td>
+        <td><input type="number" step="any" value="1" aria-label="${LABELS[r.target]} amount"></td><td class="num wanted"></td>`;
+      const s = tr.querySelector("select"), i = tr.querySelector("input");
+      const upd = () => {
+        const n = parseFloat(i.value);
+        tr.querySelector(".wanted").textContent = rowChanged(s.value, n) ? fmt(wantedOf(r.value, s.value, n), r.unit) : "";
+        tr.classList.toggle("changed", rowChanged(s.value, n));
+      };
+      s.addEventListener("change", () => { i.value = s.value === "x" ? 1 : s.value === "=" ? r.value.toPrecision(4) : 0; upd(); });
+      i.addEventListener("input", upd);
+      tb.appendChild(tr);
+    }
+    const sr = document.getElementById("stage-rows");
+    sr.innerHTML = "";
+    for (const stage of d.stage_order) {
+      const div = document.createElement("div");
+      div.className = "knob";
+      div.innerHTML = `<label for="sf-${stage}">${stage}</label><input type="checkbox" id="sfo-${stage}" aria-label="Override ${stage}">
+        <input type="range" id="sf-${stage}" min="0" max="1" step="0.05" value="1" disabled>`;
+      const cb = div.querySelector("input[type=checkbox]"), rg = div.querySelector("input[type=range]");
+      cb.addEventListener("change", () => { rg.disabled = !cb.checked; });
+      rg.title = "1.00";
+      rg.addEventListener("input", () => { rg.title = parseFloat(rg.value).toFixed(2); });
+      sr.appendChild(div);
+    }
+    document.getElementById("build-controls").hidden = false;
+    presetBuild();
+  } catch (e) {
+    st.textContent = "failed: " + e.message;
+  }
+}
+
+// a build preset from the URL, once: &targets=cargo=x1.2,accel.back=+50%25&fidelity=1&stages=placement=0.8&build
+let presetDone = false;
+function presetBuild() {
+  const q = new URLSearchParams(location.search);
+  if (presetDone || !q.has("build")) return;
+  presetDone = true;
+  for (const part of (q.get("targets") || "").split(",").filter(Boolean)) {
+    const [t, spec] = part.split("=", 2).length === 2 ? [part.slice(0, part.indexOf("=")), part.slice(part.indexOf("=") + 1)] : [part, ""];
+    const tr = document.querySelector(`#targets tbody tr[data-target="${t}"]`);
+    const m = spec.match(/^(x|\+|-|=)?([0-9.]+)(%)?$/);
+    if (!tr || !m) continue;
+    const mode = m[1] === "x" ? "x" : m[1] === "=" ? "=" : (m[1] || "=") + (m[3] ? "%" : "");
+    tr.querySelector("select").value = mode;
+    tr.querySelector("input").value = m[2];
+    tr.querySelector("input").dispatchEvent(new Event("input"));
+  }
+  if (q.has("fidelity")) { fid.value = q.get("fidelity"); fidVal.value = parseFloat(fid.value).toFixed(2); }
+  for (const part of (q.get("stages") || "").split(",").filter(Boolean)) {
+    const [s, v] = part.split("=");
+    const cb = document.getElementById("sfo-" + s), rg = document.getElementById("sf-" + s);
+    if (cb && rg) { cb.checked = true; rg.disabled = false; rg.value = v; }
+  }
+  build(buildRequest());
+}
+
+function buildRequest(extraAuto = [], stageOverride = {}) {
+  const targets = {};
+  for (const tr of document.querySelectorAll("#targets tbody tr")) {
+    const mode = tr.querySelector("select").value, n = parseFloat(tr.querySelector("input").value);
+    if (rowChanged(mode, n)) targets[tr.dataset.target] = specOf(mode, n);
+  }
+  const stages = {};
+  for (const stage of (designInfo?.stage_order || [])) {
+    if (document.getElementById("sfo-" + stage).checked) stages[stage] = parseFloat(document.getElementById("sf-" + stage).value);
+  }
+  Object.assign(stages, stageOverride);
+  return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
+    symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
+    auto: [...new Set(extraAuto)] };
+}
+
+const OPTION_TEXT = { most: "Take what fits", asymmetric: "Allow unpaired blocks", ion: "Ion thrusters instead of hydrogen" };
+
+async function build(req) {
+  if (!designSrc) return;
+  const st = document.getElementById("build-status"), out = document.getElementById("build-result");
+  const btn = document.getElementById("build");
+  btn.disabled = true;
+  st.textContent = "Building ...";
+  out.innerHTML = "";
+  try {
+    const r = await (await fetch("/api/build", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req) })).json();
+    if (r.status === "error" || r.status === "cant") {
+      st.textContent = "";
+      out.innerHTML = `<div class="paused"><pre></pre></div>`;
+      out.querySelector("pre").textContent = (r.status === "cant" ? "Can't build at this fidelity: " : "Error: ") + r.message;
+      return;
+    }
+    if (r.status === "paused") {
+      st.textContent = "paused";
+      const box = document.createElement("div");
+      box.className = "paused";
+      const pre = document.createElement("pre");
+      pre.textContent = r.report.join("\n");
+      box.appendChild(pre);
+      for (const o of r.options) {
+        const b = document.createElement("button");
+        b.textContent = "Apply: " + (OPTION_TEXT[o] || o);
+        b.addEventListener("click", () => build(Object.assign({}, req, { auto: [...(req.auto || []), o] })));
+        box.appendChild(b);
+      }
+      // the report's suggested stage fidelity (e.g. --stage placement=0.8), as a one-click adjustment
+      for (const m of r.report.join("\n").matchAll(/--stage (\w+)=([0-9.]+)/g)) {
+        const b = document.createElement("button");
+        b.textContent = `Apply: ${m[1]} fidelity ${m[2]}`;
+        b.addEventListener("click", () => {
+          const cb = document.getElementById("sfo-" + m[1]), rg = document.getElementById("sf-" + m[1]);
+          if (cb && rg) { cb.checked = true; rg.disabled = false; rg.value = m[2]; }
+          build(Object.assign({}, req, { stages: Object.assign({}, req.stages, { [m[1]]: parseFloat(m[2]) }) }));
+        });
+        box.appendChild(b);
+        break;
+      }
+      out.appendChild(box);
+      return;
+    }
+    st.textContent = `built in ${r.seconds} s`;
+    let html = "";
+    if (r.targets) {
+      html += "<table><tr><th>Target</th><th>Source</th><th>Wanted</th><th>Built</th></tr>";
+      for (const t of r.targets) {
+        const unit = (designInfo.rows.find(x => x.target === t.target) || {}).unit ?? "";
+        const ok = Math.abs(t.built - t.wanted) <= 0.02 * Math.abs(t.wanted) + 1e-9;
+        html += `<tr><td>${LABELS[t.target] || t.target}</td><td>${fmt(t.source, unit)}</td><td>${fmt(t.wanted, unit)}</td>
+          <td class="${ok ? "met" : "short"}">${fmt(t.built, unit)}</td></tr>`;
+      }
+      html += "</table>";
+    }
+    if (r.verify) {
+      let m = 0, n = 0;
+      for (const [cm, cn] of Object.values(r.verify)) { m += cm; n += cn; }
+      html += `<p>Matches the source: ${m} / ${n} fields (${(100 * m / Math.max(n, 1)).toFixed(2)} %)</p>`;
+    }
+    if (r.check) html += `<p class="${r.check.ok === false ? "short" : "met"}">Game check: ${r.check.text}</p>`;
+    out.innerHTML = html;
+    const det = document.createElement("details");
+    det.innerHTML = "<summary>Build log</summary>";
+    const pre = document.createElement("pre");
+    pre.style.cssText = "white-space:pre-wrap;font:11px/1.4 ui-monospace,Consolas,monospace";
+    pre.textContent = r.log.map(([s, t]) => s.padEnd(10) + " " + t).join("\n");
+    det.appendChild(pre);
+    out.appendChild(det);
+    buildSrc = r.scene_src;
+    document.getElementById("view-switch").hidden = false;
+    await showBuild(true);
+  } catch (e) {
+    st.textContent = "failed: " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function showBuild(on) {
+  document.getElementById("view-build").setAttribute("aria-pressed", on);
+  document.getElementById("view-src").setAttribute("aria-pressed", !on);
+  if (on && buildSrc) await load(buildSrc, { asBuild: true, keepCamera: true, label: "the build" });
+  else if (designSrc) await load(designSrc, { asBuild: true, keepCamera: true, label: "the source" });
+}
+
+const fid = document.getElementById("fid"), fidVal = document.getElementById("fid-val");
+fid.addEventListener("input", () => { fidVal.value = parseFloat(fid.value).toFixed(2); });
+fidVal.addEventListener("input", () => { const v = parseFloat(fidVal.value); if (!isNaN(v)) fid.value = Math.min(1, Math.max(0, v)); });
+fidVal.addEventListener("change", () => { fidVal.value = parseFloat(fid.value).toFixed(2); });
+document.getElementById("build").addEventListener("click", () => build(buildRequest()));
+document.getElementById("reset-targets").addEventListener("click", () => {
+  for (const tr of document.querySelectorAll("#targets tbody tr")) {
+    tr.querySelector("select").value = "x";
+    tr.querySelector("input").value = 1;
+    tr.querySelector(".wanted").textContent = "";
+    tr.classList.remove("changed");
+  }
+  fid.value = 1; fidVal.value = "1.00";
+  for (const cb of document.querySelectorAll("#stage-rows input[type=checkbox]")) { cb.checked = false; cb.dispatchEvent(new Event("change")); }
+});
+document.getElementById("view-src").addEventListener("click", () => showBuild(false));
+document.getElementById("view-build").addEventListener("click", () => showBuild(true));
 
 document.getElementById("fit").addEventListener("click", frame);
 document.getElementById("analyse").addEventListener("click", analyse);
