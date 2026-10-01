@@ -89,6 +89,14 @@
   #status { position: absolute; right: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none;
     text-align: right; max-width: 45%; }
   #toolbar { position: absolute; right: 12px; top: 10px; display: flex; gap: 6px; }
+  /* the frame's legend: what the arrows and the outline over the design are */
+  #axis-legend { position: absolute; right: 12px; bottom: 30px; font-size: 12px; line-height: 1.5; pointer-events: none;
+    background: color-mix(in srgb, var(--bg) 75%, transparent); border: 1px solid var(--line, #444); border-radius: 6px;
+    padding: 4px 8px; }
+  #axis-legend[hidden] { display: none; }
+  #axis-legend .sw { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; }
+  #axis-legend .sw.box { height: 9px; border: 2px solid; background: none; width: 10px; }
+  @media (max-width: 1000px) { #axis-legend { bottom: 76px; } }
   #view-switch { position: absolute; left: 12px; top: 10px; display: flex; gap: 6px; align-items: center; }
   #gen-bar { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 6px; align-items: center; max-width: 50%; }
   #view-switch[hidden], #gen-bar[hidden] { display: none; }
@@ -237,6 +245,11 @@
       <button id="reset-targets" title="Put every target and build knob back to the source's">Reset settings</button>
       <span class="note" id="build-status"></span></div>
     <div id="status"></div>
+    <div id="axis-legend" hidden aria-label="What the arrows over the design show">
+      <div><span class="sw" style="background:#ff5a36"></span>Forward (the long arrow: the bow)</div>
+      <div><span class="sw" style="background:#6fcf6f"></span>Up (the short arrow)</div>
+      <div><span class="sw box" style="border-color:#6fa6e6"></span>Mirror plane (left and right)</div>
+      <div class="note" id="axis-legend-src"></div></div>
     <div id="gen-msg" hidden role="alertdialog" aria-labelledby="gen-msg-title">
       <div id="gen-msg-head" title="Drag to move; resize from the bottom right corner">
         <span id="gen-msg-title"></span><span class="note">drag · resize ◢</span></div>

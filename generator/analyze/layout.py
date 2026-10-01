@@ -47,7 +47,10 @@ it: the AD-09's self-building drill string (the welders that print its pipe, the
 it down, the drill head) is one drilling rig. Neither kind is air: they're in the overlay and the report, not the
 generator's plan rooms.
 Craft spaces (craft_spaces()): a landing pad or an open hangar is open space, outside the hull's envelope, so it's
-no room. Connectors mark them (the owner: a connector is a key indicator of a docking area), and so does a docked
+no room. Open pads come first: a connector facing up with open sky over it (no block within HEADROOM cells above)
+is a landing position, and its pad is the deck around it: the empty cells of its layer with the deck beneath and
+the same headroom above, up to the railings and walls (a station's top deck, a small pad on an arm). The connectors
+facing up on one pad are its landing positions (neighbouring connectors are one position: a craft's pair). Connectors mark them (the owner: a connector is a key indicator of a docking area), and so does a docked
 craft. From the cell in front of each connector (and each docked craft's cells in the open), the sheltered open
 space floods out: empty cells that have the hull within SHELTER_REACH cells in at least SHELTER_SIDES of the six
 directions (a pad walled round, a bay with a roof and a floor), taking in the exterior-deck cells it touches. Its
@@ -108,6 +111,7 @@ WALKWAY = 0.5                        # a hub at least this share walked is a hal
 SHELTER_REACH = 10                   # cells to look for the hull, each way, from a craft space's cell
 SHELTER_SIDES = 4                    # the hull this many ways round makes open space sheltered (a pad, a bay)
 OPEN_ABOVE = 0.5                     # a craft space this open along up is a landing pad
+HEADROOM = 10                        # cells of open sky over a landing pad
 MIN_SPACE = 4                        # a craft space has at least this many cells
 MIN_BAY = 32                         # a roofed craft space this big is an open hangar; smaller, a docking bay
 APPROACH = 3                         # clear cells ahead of an exterior port
@@ -294,12 +298,45 @@ def craft_spaces(model, fr, zone_of, craft):
     def inside_box(c):
         return all(lo[i] <= c[i] <= hi[i] for i in range(3))
 
+    def sky(c):
+        return not any((c[0] + up[0] * k, c[1] + up[1] * k, c[2] + up[2] * k) in occ for k in range(1, HEADROOM + 1))
+
+    # open pads: an up-facing connector under open sky, and the deck around it
+    pads, pad_of = [], {}
+    for b in g.blocks:
+        if b.type != "ShipConnector" or b.vec("Forward") != tuple(up):
+            continue
+        for start in _front_cells(b):
+            if start in pad_of:
+                pads[pad_of[start]]["seeds"].append(b)
+                continue
+            if start in occ or not sky(start) or not inside_box(start):
+                continue
+            cells, todo = {start}, [start]
+            while todo:
+                c = todo.pop()
+                for d in NEIGH:
+                    if np.dot(d, up) != 0:
+                        continue                        # the deck's own layer
+                    n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+                    deck_n = zone_of.get(n) == "exterior deck"     # an exterior deck's catwalks are part of the pad
+                    if n in cells or (n in occ and not deck_n) or not inside_box(n) or (n in zone_of and not deck_n):
+                        continue
+                    if (n[0] - up[0], n[1] - up[1], n[2] - up[2]) not in occ or not sky(n):
+                        continue                        # no deck under it, or no sky over it
+                    cells.add(n)
+                    todo.append(n)
+            for c in cells:
+                pad_of[c] = len(pads)
+            pads.append({"cells": cells, "seeds": [b], "pad": True})
+            break
     seeds = []
     for b in g.blocks:
         if b.type == "ShipConnector":
-            seeds += [(c, b) for c in _front_cells(b) if c not in occ or zone_of.get(c) == "exterior deck"]
+            seeds += [(c, b) for c in _front_cells(b) if (c not in occ or zone_of.get(c) == "exterior deck")
+                      and c not in pad_of]
     seeds += [(c, None) for c in craft if c not in occ and c not in zone_of]
-    owner, spaces = {}, []
+    owner, spaces = dict(pad_of), list(pads)
     for start, b in seeds:
         if start in owner:
             if b is not None:
@@ -318,7 +355,8 @@ def craft_spaces(model, fr, zone_of, craft):
                 if n in cells or not inside_box(n) or (n in occ and zone_of.get(n) != "exterior deck"):
                     continue                        # an exterior deck's catwalks are part of the space
                 if n in owner:
-                    merged.add(owner[n])
+                    if not (spaces[owner[n]] or {}).get("pad"):
+                        merged.add(owner[n])        # two sheltered floods that meet are one space; a pad stays its own
                     continue
                 z = zone_of.get(n)
                 if z is not None and z != "exterior deck":
@@ -341,13 +379,26 @@ def craft_spaces(model, fr, zone_of, craft):
             continue                                # a gap in front of a connector: a port, not a space
         cells = sp["cells"]
         above = sum(1 for c in cells if not hits(c, up)) / len(cells)
-        lab = "landing pad" if above >= OPEN_ABOVE else "open hangar" if len(cells) >= MIN_BAY else "docking bay"
+        if sp.get("pad"):
+            lab = "landing pad"
+        else:
+            lab = "landing pad" if above >= OPEN_ABOVE else "open hangar" if len(cells) >= MIN_BAY else "docking bay"
+        # landing positions: the up-facing connectors, neighbours (a craft's pair) counted once
+        ups = [b for b in sp["seeds"] if b.vec("Forward") == tuple(up)]
+        groups = []
+        for b in ups:
+            c = tuple(int(v) for v in b.min)
+            g_ = next((x for x in groups if any(max(abs(c[i] - y[i]) for i in range(3)) <= 1 for y in x)), None)
+            if g_ is None:
+                groups.append([c])
+            else:
+                g_.append(c)
         for c in cells:
             if zone_of.get(c) == "exterior deck":
                 relabel[c] = lab
         out.append({"room": None, "open": True, "label": lab, "kind": parent(lab), "open_above": round(above, 2),
-                    "connectors": len(sp["seeds"]), "cells": sorted(c for c in cells if c not in zone_of),
-                    "_all": cells})
+                    "connectors": len(sp["seeds"]), "positions": len(groups),
+                    "cells": sorted(c for c in cells if c not in zone_of), "_all": cells})
     return out, relabel
 
 
@@ -762,5 +813,5 @@ def analyse(model, fr, airres, net, walk=None):
             "subgrids": [{k: v for k, v in z.items() if k != "cells"} for z in subs],
             "machinery": [{k: v for k, v in z.items() if k not in ("cells", "room", "machinery")} for z in machines],
             "craft_spaces": [{"label": sp["label"], "cells": len(sp["_all"]), "open_above": sp["open_above"],
-                              "connectors": sp["connectors"]} for sp in spaces],
+                              "connectors": sp["connectors"], "positions": sp["positions"]} for sp in spaces],
             "connectors": {"purposes": ports, "unexplained": odd}}

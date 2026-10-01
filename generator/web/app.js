@@ -324,6 +324,7 @@ function clearOverlay() {
   overlay = new THREE.Group();
   scene.add(overlay);
   roomsGroup = frameGroup = null;
+  document.getElementById("axis-legend").hidden = true;
   zoneMeshes = [];
   document.getElementById("room-legend").innerHTML = "";
 }
@@ -366,6 +367,7 @@ function drawOverlay(ov) {
     frameGroup.traverse(o => { if (o.material) { o.material.depthTest = false; o.renderOrder = 4; } });
     frameGroup.visible = document.getElementById("show-frame").checked;
     overlay.add(frameGroup);
+    showAxisLegend(f);
   }
   overlay.userData.cell = ov.cell;
   applyZones();
@@ -1323,7 +1325,19 @@ document.getElementById("zone-cut").addEventListener("change", applyZoneCut);
   });
 }
 document.getElementById("show-rooms").addEventListener("change", e => { if (roomsGroup) roomsGroup.visible = e.target.checked; });
-document.getElementById("show-frame").addEventListener("change", e => { if (frameGroup) frameGroup.visible = e.target.checked; });
+document.getElementById("show-frame").addEventListener("change", e => {
+  if (frameGroup) frameGroup.visible = e.target.checked;
+  document.getElementById("axis-legend").hidden = !(frameGroup && e.target.checked);
+});
+
+// the legend for the frame drawn over the design (bottom right of the view): which arrow is which
+function showAxisLegend(f) {
+  const el = document.getElementById("axis-legend");
+  el.hidden = !document.getElementById("show-frame").checked;
+  const sig = shownAnalysis?.text?.match(/frame: forward (\w+), up (\w+) \(([^)]*)\)/);
+  document.getElementById("axis-legend-src").textContent = sig
+    ? `the grid's ${sig[1]} is forward and ${sig[2]} is up (from: ${sig[3]})` : "";
+}
 document.getElementById("grid").addEventListener("click", () => {
   if (gridHelper) { scene.remove(gridHelper); gridHelper = null; return; }
   gridHelper = new THREE.GridHelper(400, 160, 0x445060, 0x2a3038);

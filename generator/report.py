@@ -81,7 +81,9 @@ def text(r):
                 "%s x%d" % kv for kv in collections.Counter(z["label"] for z in lay["subgrids"]).most_common()))
         if lay.get("craft_spaces"):
             L.append("  craft spaces (open to space): " + ", ".join(
-                "%s (%d cells, %.0f %% open above, %d connectors)" % (x["label"], x["cells"], 100 * x["open_above"], x["connectors"])
+                "%s (%d cells, %.0f %% open above, %d connectors%s)" % (
+                    x["label"], x["cells"], 100 * x["open_above"], x["connectors"],
+                    ", %d landing positions" % x["positions"] if x.get("positions") else "")
                 for x in lay["craft_spaces"]))
         co = lay.get("connectors") or {}
         if co.get("purposes"):
