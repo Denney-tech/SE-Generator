@@ -36,12 +36,33 @@ def tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks=None, plac
     return tag
 
 
+def stretch_arg(text):
+    """--stretch AT:CELLS -> {"at", "by"} (None without it)."""
+    if not text:
+        return None
+    at, _, by = text.rpartition(":")
+    try:
+        return {"at": at or "auto", "by": int(by)}
+    except ValueError:
+        raise SystemExit("--stretch takes AT:CELLS, e.g. auto:2, 0.5:3 or 50%%:2 (got %r)" % text)
+
+
 def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), check=False,
-          compare=True, blocks=None, placement=None):
+          compare=True, blocks=None, placement=None, stretch=None):
     t = time.time()
+    original, note = src, None
+    if stretch:
+        from . import stretch as stretch_mod
+        try:
+            path, note = stretch_mod.make(src, stretch)
+        except ValueError as e:
+            return {"name": src, "src": src, "status": "cant", "message": str(e), "stages": {}, "anchors": 0}
+        src = "file:" + path
     d, out_dir = design_mod.cached(src)
     res = {"name": d["name"], "src": src, "design_seconds": round(time.time() - t, 1), "stages": d["stages"],
            "anchors": len(d["anchors"])}
+    if note:
+        res["stretch"] = note
     try:
         xml, log = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks, placement)
     except engine.NotReleasable as e:
@@ -60,14 +81,15 @@ def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetri
         want = systems.targets(d, targets)
         built = systems.measure_file(bp, d)
         res["targets"] = [{"target": k, "source": s, "wanted": w, "built": built.get(k)} for k, (s, w) in want.items()]
-    elif compare:
+    elif compare and not stretch:
         src_bp = design_mod.source_blueprint(src, os.path.join(out_dir, "source"))
         cats, diffs = verify.compare(bp, src_bp)
         res["verify"] = {c: list(v) for c, v in cats.items()}
         res["diffs"] = [list(x) for x in diffs[:15]]
-    if min([fidelity] + list((stage_fidelity or {}).values())) < 1.0:
-        src_bp = design_mod.source_blueprint(src, os.path.join(out_dir, "source"))
-        ok, lines = verify.variant_check(bp, src_bp)
+    if stretch or min([fidelity] + list((stage_fidelity or {}).values())) < 1.0:
+        _, orig_dir = design_mod.cached(original)
+        src_bp = design_mod.source_blueprint(original, os.path.join(orig_dir, "source"))
+        ok, lines = verify.variant_check(bp, src_bp, grow=bool(stretch))
         res["variant"] = {"ok": ok, "lines": lines}
     if check:
         good, text, problems = verify.check_bp(bp)
@@ -142,9 +164,12 @@ def placement_arg(access=(), visibility=(), ceiling=()):
 
 
 def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None,
-        placement=None):
+        placement=None, stretch=None):
     r = build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check=check, blocks=blocks,
-              placement=placement)
+              placement=placement, stretch=stretch)
+    if r["status"] == "cant" and not r.get("stages"):
+        print("can't stretch %s: %s" % (src, r["message"]))
+        return 2
     print("%s: %d anchors (%s)" % (r["name"], r["anchors"], ", ".join("%s %d" % kv for kv in r["stages"].items() if kv[1])))
     if r["status"] == "cant":
         print("  can't build at fidelity %.2f: %s" % (fidelity, r["message"]))
@@ -152,6 +177,8 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
     if r["status"] == "paused":
         print("  paused: " + "\n  ".join(r["report"]))
         return 3
+    if r.get("stretch"):
+        print("  stretch    " + r["stretch"])
     for stage, what in r["log"]:
         print("  %-10s %s" % (stage, what))
     ok = True

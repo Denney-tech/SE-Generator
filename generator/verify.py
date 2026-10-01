@@ -41,9 +41,11 @@ def check_bp(path):
     if not os.path.exists(convert.OFFLINE_BAKER):
         return None, "OfflineBaker isn't built", []
     p = subprocess.run([convert.OFFLINE_BAKER, "check-bp", path], capture_output=True, text=True, timeout=900)
-    text = (p.stdout + p.stderr).strip().splitlines()
+    # the verdict is on stdout; stderr can carry noise (a log file another OfflineBaker run holds)
+    out = p.stdout.strip().splitlines()
+    text = out + p.stderr.strip().splitlines()
     problems = sorted(line.strip() for line in text if line.strip().startswith("problem:"))
-    return p.returncode == 0, text[-1] if text else "", problems
+    return p.returncode == 0, (out[-1] if out else text[-1] if text else ""), problems
 
 
 def summary(cats):
@@ -52,8 +54,9 @@ def summary(cats):
     return m, n, 100.0 * m / n if n else 100.0
 
 
-def variant_check(generated, reference):
-    """A variant (built below fidelity 1) checked against its source where it must not change: the rooms (how many,
+def variant_check(generated, reference, grow=False):
+    """A variant (built below fidelity 1, or stretched: grow=True lets its room and walk cells grow) checked against
+    its source where it must not change: the rooms (how many,
     the share of their air that's sealed, their cells), the walk (cells reached, in-person blocks usable) and the conveyor networks (how
     many hold machines, and the largest). (ok, [lines])."""
     from . import analyze
@@ -70,7 +73,14 @@ def variant_check(generated, reference):
     lines, ok = [], True
     for k, v in want.items():
         g = got.get(k)
-        same = g == v if k != "largest network" else g is not None and v is not None and g >= v * 0.9
+        if k == "largest network":
+            same = g is not None and v is not None and g >= v * 0.9
+        elif grow and k in ("room cells", "walk cells", "usable in person"):
+            same = g is not None and v is not None and g >= v          # a stretch grows them, never shrinks them
+        elif grow and k == "sealed share":
+            same = g is not None and v is not None and abs(g - v) <= 0.03
+        else:
+            same = g == v
         if not same:
             ok = False
         lines.append("%-24s %s%s" % (k, g, "" if same else "   (source %s)" % v))

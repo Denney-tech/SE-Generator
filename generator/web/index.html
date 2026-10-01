@@ -178,6 +178,12 @@
           <input type="range" id="fid" min="0" max="1" step="0.05" value="1" style="flex:1">
           <input type="number" id="fid-val" min="0" max="1" step="0.05" value="1.00" style="width:62px" aria-label="Fidelity value"></div>
         <details id="stage-fid"><summary>Per-stage fidelity</summary><div id="stage-rows"></div></details>
+        <div class="knob"><label for="seed" title="Below fidelity 0.75 machines move; each seed is another variant">Variant seed</label>
+          <input type="number" id="seed" min="1" step="1" value="1" style="width:70px"></div>
+        <div class="knob"><label for="stretch-by" title="Lengthen the hull by repeating one of its own cross-sections (0: off)">Stretch (cells)</label>
+          <span><input type="number" id="stretch-by" min="0" max="20" step="1" value="0" style="width:56px">
+          at <input type="text" id="stretch-at" value="auto" style="width:64px" aria-label="Stretch at"
+            title="auto (the best cut), a share of the length from the bow (0.5 or 50%), or a station"></span></div>
         <div class="knob"><label for="sym">Mirrored additions and removals</label><input type="checkbox" id="sym" checked></div>
         <div class="knob"><label for="chk">Run the game's check (slower)</label><input type="checkbox" id="chk"></div>
         <details id="block-prefs"><summary>Block style and DLCs <span class="note" id="block-sum"></span></summary>

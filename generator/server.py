@@ -293,7 +293,8 @@ def placement_options(d):
 
 @app.route("/api/build", methods=["POST"])
 def api_build():
-    """Build a design: {src, fidelity, stages {stage: fidelity}, targets {target: spec}, symmetric, auto [..], check}.
+    """Build a design: {src, fidelity, seed, stages {stage: fidelity}, targets {target: spec}, symmetric, auto [..], check,
+    stretch {at, by}}.
     Returns reproduce.build's result; a built one carries scene_src, the build as a source to view."""
     from . import report, reproduce
     b = request.get_json(force=True) or {}
@@ -302,7 +303,7 @@ def api_build():
                             {k: float(v) for k, v in (b.get("stages") or {}).items()} or None,
                             b.get("targets") or None, bool(b.get("symmetric", True)), tuple(b.get("auto") or ()),
                             check=bool(b.get("check")), blocks=b.get("blocks") or None,
-                            placement=b.get("placement") or None)
+                            placement=b.get("placement") or None, stretch=b.get("stretch") or None)
     except (OSError, ValueError, KeyError) as e:
         return jsonify({"status": "error", "message": str(e)}), 400
     if r.get("status") == "built":

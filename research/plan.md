@@ -821,6 +821,34 @@ Fidelity below 0.75 used to stop with "the placement stage can't regenerate its 
   Also: a networks stage that rebuilds whole networks from scratch, and the finish stage (lights, panels,
   windows).
 
+### Built: stretch (2026-10-01)
+The first edit on a loaded design that makes room (Phase 3: "edits ... stretch"; hull growth is the owner's call,
+so it's an explicit knob: `reproduce --stretch AT:CELLS`, and Stretch in the viewer's Build section).
+- **How it works:** builders repeat cross-sections along a hull, so the stretch repeats a slice the design already
+  repeats. A cut needs:
+  - no block straddling it;
+  - every block in the slice one cell thick along forward, with an identical twin in the slice beside it;
+  - every block that isn't repeated ("left out" of the copies) in connected runs that touch one kind of air at
+    most: one room (which grows), the dead space, or the open space. That's counted through blocks air passes
+    (railings, screens) and against the next slice forward;
+  - no conveyor blocks left out, and joints, connectors and merge blocks are never copied.
+  Cuts are scored by the room air they cross, how near midship they are, and how few blocks are left out.
+- **What moves:** the copies take fresh entity ids. Everything forward of the cut moves forward: blocks, group
+  cells, and the sub-grids and docked craft attached there. Grid caches the game rebuilds (conveyor lines, oxygen
+  rooms, deformation) are dropped. The stretched blueprint becomes the source the analysis and the engine run on,
+  so fidelity, targets and variants all work on it.
+- **Variant check:** it lets room and walk cells grow, but nothing may leak or come apart.
+- **Results:**
+  - The IVf, Vf and VIi stretch cleanly through their cargo decks (8–9 cuts each, nothing left out). Check-bp is
+    clean, and a +3 render is seamless.
+  - The Starhold stretches through a hand-built section.
+  - The III, the Red Team frigate, the Stellar Horizon and the Void Station have no clean cut: their hull shape or
+    walls change every slice.
+- **Next for shaped hulls:** synthesise the inserted slices' armour (the skin fitter on the stretched envelope)
+  instead of copying.
+- Also fixed: check-bp read its verdict from the last line of stdout and stderr together. A log-file clash between
+  two OfflineBaker runs put a stack trace there; it now reads stdout.
+
 ### Calibration: craft spaces and connectors (2026-10-01)
 Built (`analyze/layout.py`), from the calibration queue below:
 - **Craft spaces:** a landing pad or an open hangar is open space outside the hull's envelope, so it was never a

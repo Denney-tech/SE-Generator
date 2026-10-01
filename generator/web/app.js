@@ -1010,7 +1010,8 @@ function setRule(knob, lv, name, value) {                // a preset: LAYER:NAME
   }
 }
 
-// a build preset from the URL, once: &targets=cargo=x1.2,accel.back=+50%25&fidelity=1&stages=placement=0.8&build
+// a build preset from the URL, once: &targets=cargo=x1.2,accel.back=+50%25&fidelity=1&stages=placement=0.8&seed=2
+// &stretch=auto:2&build
 let presetDone = false;
 function presetBuild() {
   const q = new URLSearchParams(location.search);
@@ -1027,6 +1028,13 @@ function presetBuild() {
     tr.querySelector("input").dispatchEvent(new Event("input"));
   }
   if (q.has("fidelity")) { fid.value = q.get("fidelity"); fidVal.value = parseFloat(fid.value).toFixed(2); }
+  // &seed=3&stretch=auto:2 (AT:CELLS)
+  if (q.has("seed")) document.getElementById("seed").value = q.get("seed");
+  if (q.has("stretch")) {
+    const s = q.get("stretch"), i = s.lastIndexOf(":");
+    document.getElementById("stretch-at").value = i > 0 ? s.slice(0, i) : "auto";
+    document.getElementById("stretch-by").value = s.slice(i + 1);
+  }
   // &style=base&layers=family:thrusters=SparksOfTheFuture,grid:docked=base&dlcs=none|all|Warfare2,Contact
   if (q.has("style")) document.getElementById("style").value = q.get("style");
   for (const part of (q.get("layers") || "").split(",").filter(Boolean)) {
@@ -1077,7 +1085,13 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
   Object.assign(stages, stageOverride);
   return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
-    auto: [...new Set(extraAuto)], blocks: blocksRequest(), placement: rulesRequest() };
+    auto: [...new Set(extraAuto)], blocks: blocksRequest(), placement: rulesRequest(),
+    seed: Math.max(1, parseInt(document.getElementById("seed").value) || 1), stretch: stretchRequest() };
+}
+
+function stretchRequest() {               // {at, by}, or null when the stretch is off
+  const by = parseInt(document.getElementById("stretch-by").value) || 0;
+  return by > 0 ? { at: document.getElementById("stretch-at").value.trim() || "auto", by } : null;
 }
 
 const OPTION_TEXT = { most: "Take what fits", asymmetric: "Allow unpaired blocks", ion: "Ion thrusters instead of hydrogen" };
@@ -1225,6 +1239,19 @@ async function build(req) {
     }
     if (r.check) html += `<p class="${r.check.ok === false ? "short" : "met"}">Game check: ${r.check.text}</p>`;
     out.innerHTML = html;
+    if (r.stretch) {
+      const p = document.createElement("p");
+      p.textContent = r.stretch.charAt(0).toUpperCase() + r.stretch.slice(1);
+      out.appendChild(p);
+    }
+    if (r.variant) {                                // what a variant keeps from its source (verify.variant_check)
+      const p = document.createElement("p");
+      p.className = r.variant.ok ? "met" : "short";
+      const changed = r.variant.lines.filter(l => l.includes("(source"));
+      p.textContent = r.variant.ok ? "Variant check: rooms, walk and conveyor networks hold as in the source"
+        : "Variant check: changed from the source: " + changed.map(l => l.replace(/\s+/g, " ").trim()).join("; ");
+      out.appendChild(p);
+    }
     const det = document.createElement("details");
     det.innerHTML = "<summary>Build log</summary>";
     const pre = document.createElement("pre");
