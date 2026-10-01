@@ -13,7 +13,13 @@ for production ...). A room is:
             air: a few people between two doors), with no zone of its own (its top vote under STRONG) and no
             helm seat in it. A big or furnished room with a door to the outside keeps its own label: a bridge
             (a seat that flies the ship makes the bow's small bridge a bridge, whatever its doors), a hangar
-  hall      a hub (three or more doors) that's mostly walkway: at least half its cells walked (the walk
+  exterior  a room open to space: leaky (the gas flood from outside reaches it) with at least EXTERIOR_SHARE
+            of its cells beside open space (a deck, a recess, a catwalk round the hull; a ship that simply isn't
+            airtight has leaky rooms inside its hull, and those keep their labels). It's never a hall: it's an
+            `exterior deck` unless the blocks in it vote for a zone (two of them). A docked craft that stands in
+            it, with no craft door to make it a hangar, gets a `docking bay`: the room's cells beside the craft,
+            one bay a craft (a deck with two craft on it has two)
+  hall      an interior hub (three or more doors) that's mostly walkway: at least half its cells walked (the walk
             model), or the blocks *in* it (not on its walls) give its top zone under HALL_DENSITY votes a cell. A
             corridor lined with machinery is still a corridor
   else      its top vote, or `passage` with none
@@ -70,6 +76,7 @@ VOTES = {
 CRAFT_DOOR_M = 5.0                   # a door this wide and tall lets a craft through (the 10 x 5 m Gate)
 AIRLOCK_M3 = 8 * 2.5 ** 3            # an airlock's air: up to 8 large cells (125 m³)
 STRONG = 6                           # a top vote this strong is a zone of its own (3 blocks in it, or 6 on its walls)
+EXTERIOR_SHARE = 0.35                # a leaky room this much beside open space is outside (corpus: 0 inside, 0.4+ out)
 HELM_CLAIM = 3                       # a helm seat claims a big room's cells as strongly as this many blocks
 HALL_DENSITY = 0.15                  # a hub is a hall while its top zone has under this many votes a cell
 SPLIT_M3 = 24 * 2.5 ** 3             # rooms with more air than this (24 large cells) are split into zones
@@ -112,20 +119,52 @@ def _craft_door(b):
     return side[1] >= CRAFT_DOOR_M
 
 
-def _craft_cells(model):
-    """{main-grid cell: docked grid count} for the air the docked craft stand in: every separate grid (not one a
-    joint carries) and what its joints carry, block centres carried into the main grid's cells."""
-    from .modules import subtree, world
+def _main_cells(model, grids):
+    """The main grid's cells the blocks of some grids stand in (block centres carried into its frame)."""
+    from .modules import world
     g = model.main
     R, pos = np.asarray(g.R, float), np.asarray(g.pos, float)
-    out = collections.Counter()
+    return {tuple(int(x) for x in np.rint(R.T @ (world(b) - pos) / g.size)) for s in grids for b in s.blocks}
+
+
+def _craft_cells(model):
+    """{main-grid cell: {docked craft (its root grid's index)}} for the air the docked craft stand in: every
+    separate grid (not one a joint carries) and what its joints carry."""
+    from .modules import subtree
+    out = collections.defaultdict(set)
     for root in model.grids:
-        if root is g or root.parent is not None:
+        if root is model.main or root.parent is not None:
             continue
-        cells = {tuple(int(x) for x in np.rint(R.T @ (world(b) - pos) / g.size)) for s in subtree(root) for b in s.blocks}
-        for c in cells:
-            out[c] += 1
+        for c in _main_cells(model, subtree(root)):
+            out[c].add(root.index)
     return out
+
+
+def subgrid_zones(model, bridge=False):
+    """Zones for the blocks the main grid's joints carry (a tank pod on a hinge, a turret, a drill rig): each
+    joint's subtree voted like a room's blocks, drawn over the cells it stands in. A seat on a joint (a gunner's
+    turret, a crane cab) is auxiliary controls when the main grid has a bridge (bridge=True)."""
+    from .modules import subtree
+    out = []
+    for child in model.main.children:
+        grids = subtree(child)
+        votes = collections.Counter(z for sg in grids for b in sg.blocks for z in [_family_zone(b)] if z)
+        if not votes:
+            continue
+        lab = votes.most_common(1)[0][0]
+        if lab == "bridge" and bridge:
+            lab = "auxiliary controls"
+        out.append({"room": None, "grid": child.index, "label": lab, "kind": parent(lab),
+                    "blocks": sum(len(sg.blocks) for sg in grids), "cells": sorted(_main_cells(model, grids))})
+    return out
+
+
+def _exterior(airres, i, r):
+    if airres["sealed"][i]:
+        return False
+    op = airres["env"]["open"]
+    near = sum(1 for c in r if any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in op for d in NEIGH))
+    return near >= EXTERIOR_SHARE * len(r)
 
 
 def _blocks_of(g, r):
@@ -252,7 +291,7 @@ def _main_bridge(g, zone_of, forward):
 
 
 def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None):
-    """(room rows, {cell: zone label}). up, forward: the design's in grid axes (its decks are levels along up); walk:
+    """(room rows, {cell: zone label}, {docking bay cell: its craft's grid index}). up, forward: the design's in grid axes (its decks are levels along up); walk:
     the cells a character stands in (walk.py), when walked."""
     walk = walk or set()
     g = model.main
@@ -262,7 +301,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None):
             if s != "space":
                 degree[s] += 1
     transit = {a["room"] for a in net["automation"]["airlocks"]}       # a door out and a door in
-    out, zone_of = [], {}
+    out, zone_of, bay_of = [], {}, {}      # bay_of: a docking bay cell's craft (one bay a craft)
     vol = g.size ** 3
     craft = _craft_cells(model)
     for i, r in enumerate(airres["rooms"]):
@@ -282,8 +321,22 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None):
         bay = ((big and any(b.lib.get("family") == "hangar doors" for b in doors)) or
                (held > 0 and any(_craft_door(b) for b in doors)))
         helm = any(z == "bridge" and w == 2 and b.type == "Cockpit" for b, z, w in voters)
+        outside = _exterior(airres, i, r)
+        docks = {}                         # a cell beside a docked craft in an exterior room: that craft's bay
+        if outside and not bay and held:
+            for c in r:
+                ids = set()
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        for dz in (-1, 0, 1):
+                            ids |= craft.get((c[0] + dx, c[1] + dy, c[2] + dz), set())
+                if ids:
+                    docks[c] = bay_of[c] = min(ids)
         if bay:
             label = "hangar"
+        elif outside:
+            top_in = inside.most_common(1)[0] if inside else (None, 0)
+            label = top_in[0] if top_in[1] >= 4 else "docking bay" if len(docks) == len(r) else "exterior deck"
         elif i in transit and len(r) * vol <= AIRLOCK_M3 and top < STRONG and not helm:
             label = "airlock"
         elif degree[i] >= 3 and (sum(1 for c in r if c in walk) / max(len(r), 1) >= WALKWAY or
@@ -293,16 +346,22 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None):
             label = own
         zones = None
         if big and label != "airlock" and len(votes) > 0:
-            z = _split(g, r, voters, "hangar" if bay else "hall" if degree[i] >= 2 or label == "hall" else label, walk)
+            rest = "hangar" if bay else label if outside else "hall" if degree[i] >= 2 or label == "hall" else label
+            z = _split(g, r, voters, rest, walk)
+            z.update({c: "docking bay" for c in docks})
             counts = collections.Counter(z.values())
             if len(counts) > 1:
                 zones = dict(counts.most_common())
             zone_of.update(z)
+        elif docks and label != "docking bay":
+            zone_of.update({c: "docking bay" if c in docks else label for c in r})
+            zones = dict(collections.Counter(zone_of[c] for c in r).most_common())
         if zones is None:
             zone_of.update({c: label for c in r})
         out.append({"room": i, "cells": len(r), "label": label, "votes": dict(votes.most_common(4)),
                     "doors": degree[i], "hub": degree[i] >= 3, "transit": i in transit,
-                    "decks": len({int(np.dot(c, up)) for c in r}), "zones": zones})
+                    "decks": len({int(np.dot(c, up)) for c in r}), "zones": zones,
+                    "exterior": outside, "docked": len(set().union(*(craft[c] for c in r if c in craft))) if held else 0})
     aux = _main_bridge(g, zone_of, forward)
     if aux:
         zone_of.update(aux)
@@ -314,7 +373,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None):
                 row["label"] = "auxiliary controls"
     for row in out:
         row["kind"] = parent(row["label"])
-    return out, zone_of
+    return out, zone_of, bay_of
 
 
 def placement(model, fr, airres, room_rows):
@@ -381,19 +440,33 @@ def placement(model, fr, airres, room_rows):
 
 
 def analyse(model, fr, airres, net, walk=None):
-    rr, zone_of = rooms(model, airres, net, DIRS[fr["up"]] if fr else (0, 1, 0), set(walk or ()),
+    rr, zone_of, bay_of = rooms(model, airres, net, DIRS[fr["up"]] if fr else (0, 1, 0), set(walk or ()),
                         DIRS[fr["forward"]] if fr else None)
     rows, summary = placement(model, fr, airres, (rr, zone_of))
     # the zones' cells (the overlay's rooms and the design's), kept out of the report
     zones = []
     for row in rr:
         r = airres["rooms"][row["room"]]
-        if row["zones"]:
-            by = collections.defaultdict(list)
-            for c in r:
-                by[zone_of[c]].append(c)
-            for lab, cs in sorted(by.items(), key=lambda kv: -len(kv[1])):
+        if row["zones"] or any(c in bay_of for c in r):     # each zone a connected part; each craft its own bay
+            parts = []
+            for lab in set((zone_of[c], bay_of.get(c)) for c in r):
+                cells = {c for c in r if (zone_of[c], bay_of.get(c)) == lab}
+                while cells:
+                    part, todo = [], [cells.pop()]
+                    while todo:
+                        x = todo.pop()
+                        part.append(x)
+                        for d in NEIGH:
+                            n = (x[0] + d[0], x[1] + d[1], x[2] + d[2])
+                            if n in cells:
+                                cells.discard(n)
+                                todo.append(n)
+                    parts.append((lab[0], part))
+            for lab, cs in sorted(parts, key=lambda kv: -len(kv[1])):
                 zones.append({"room": row["room"], "label": lab, "kind": parent(lab), "cells": cs})
         else:
             zones.append({"room": row["room"], "label": row["label"], "kind": parent(row["label"]), "cells": list(r)})
-    return {"rooms": rr, "placement": summary, "blocks": rows, "_zones": zones}
+    subs = subgrid_zones(model, any(z == "bridge" for z in zone_of.values()))
+    zones += subs
+    return {"rooms": rr, "placement": summary, "blocks": rows, "_zones": zones,
+            "subgrids": [{k: v for k, v in z.items() if k != "cells"} for z in subs]}

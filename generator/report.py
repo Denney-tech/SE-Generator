@@ -75,6 +75,10 @@ def text(r):
             z = x.get("zones")
             return "%s (%d%s)" % (x["label"], x["cells"], ": " + ", ".join("%s %d" % kv for kv in list(z.items())[:5]) if z else "")
         L.append("  rooms: " + ", ".join(room(x) for x in sorted(lay["rooms"], key=lambda x: -x["cells"])[:12]))
+        if lay.get("subgrids"):
+            import collections
+            L.append("  sub-grid zones (what the joints carry): " + ", ".join(
+                "%s x%d" % kv for kv in collections.Counter(z["label"] for z in lay["subgrids"]).most_common()))
     w = r.get("walk")
     if w:
         if "skipped" in w:

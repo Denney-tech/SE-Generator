@@ -276,7 +276,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -301,8 +301,8 @@
 },
 {
 "label": "hall",
-"walk": 186,
-"open": 582,
+"walk": 183,
+"open": 579,
 "heights": {
 "median": 1.0,
 "max": 17,
@@ -315,6 +315,18 @@
 "label": "quarters",
 "walk": 9,
 "open": 9,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:1679574279",
+"cls": "station"
+},
+{
+"label": "hall",
+"walk": 3,
+"open": 3,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -480,7 +492,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 60,
 "open": 80,
 "heights": {
@@ -540,7 +552,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 60,
 "open": 80,
 "heights": {
@@ -552,7 +564,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 60,
 "open": 80,
 "heights": {
@@ -564,7 +576,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 60,
 "open": 80,
 "heights": {
@@ -624,7 +636,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 11,
 "open": 21,
 "heights": {
@@ -636,7 +648,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 13,
 "open": 13,
 "heights": {
@@ -648,7 +660,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 16,
 "open": 16,
 "heights": {
@@ -661,23 +673,11 @@
 },
 {
 "label": "hall",
-"walk": 141,
-"open": 282,
+"walk": 129,
+"open": 266,
 "heights": {
 "median": 2.0,
 "max": 4,
-"min": 1
-},
-"src": "corpus:2892670108",
-"cls": "rover"
-},
-{
-"label": "auxiliary controls",
-"walk": 17,
-"open": 36,
-"heights": {
-"median": 2.0,
-"max": 2,
 "min": 1
 },
 "src": "corpus:2892670108",
@@ -696,6 +696,30 @@
 "cls": "rover"
 },
 {
+"label": "auxiliary controls",
+"walk": 9,
+"open": 18,
+"heights": {
+"median": 2.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:2892670108",
+"cls": "rover"
+},
+{
+"label": "auxiliary controls",
+"walk": 8,
+"open": 17,
+"heights": {
+"median": 2.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:2892670108",
+"cls": "rover"
+},
+{
 "label": "office",
 "walk": 8,
 "open": 14,
@@ -708,9 +732,33 @@
 "cls": "rover"
 },
 {
+"label": "hall",
+"walk": 5,
+"open": 8,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "corpus:2892670108",
+"cls": "rover"
+},
+{
+"label": "hall",
+"walk": 5,
+"open": 6,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "corpus:2892670108",
+"cls": "rover"
+},
+{
 "label": "quarters",
 "walk": 3,
-"open": 11,
+"open": 5,
 "heights": {
 "median": 4.0,
 "max": 4,
@@ -720,7 +768,19 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "hall",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "corpus:2892670108",
+"cls": "rover"
+},
+{
+"label": "exterior deck",
 "walk": 6,
 "open": 7,
 "heights": {
@@ -732,7 +792,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -744,7 +804,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -756,7 +816,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 28,
 "open": 30,
 "heights": {
@@ -792,7 +852,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 6,
 "open": 7,
 "heights": {
@@ -804,7 +864,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -829,8 +889,20 @@
 },
 {
 "label": "quarters",
-"walk": 18,
-"open": 32,
+"walk": 11,
+"open": 20,
+"heights": {
+"median": 2.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:2892670108",
+"cls": "rover"
+},
+{
+"label": "quarters",
+"walk": 7,
+"open": 12,
 "heights": {
 "median": 2.0,
 "max": 3,
@@ -852,7 +924,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 11,
 "open": 21,
 "heights": {
@@ -864,7 +936,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 12,
 "open": 12,
 "heights": {
@@ -876,7 +948,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 17,
 "open": 17,
 "heights": {
@@ -888,7 +960,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 9,
 "open": 9,
 "heights": {
@@ -1104,11 +1176,11 @@
 "cls": "ship"
 },
 {
-"label": "hall",
-"walk": 18,
-"open": 24,
+"label": "bridge",
+"walk": 29,
+"open": 45,
 "heights": {
-"median": 1.0,
+"median": 2.0,
 "max": 2,
 "min": 1
 },
@@ -1116,11 +1188,11 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
-"walk": 29,
-"open": 45,
+"label": "hall",
+"walk": 12,
+"open": 18,
 "heights": {
-"median": 2.0,
+"median": 1.0,
 "max": 2,
 "min": 1
 },
@@ -1141,10 +1213,34 @@
 },
 {
 "label": "hall",
-"walk": 48,
-"open": 71,
+"walk": 3,
+"open": 3,
 "heights": {
 "median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:2925064011",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 3,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:2925064011",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 38,
+"open": 61,
+"heights": {
+"median": 2.0,
 "max": 3,
 "min": 1
 },
@@ -1153,11 +1249,35 @@
 },
 {
 "label": "office",
-"walk": 26,
-"open": 38,
+"walk": 16,
+"open": 18,
 "heights": {
 "median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:2925064011",
+"cls": "ship"
+},
+{
+"label": "office",
+"walk": 10,
+"open": 20,
+"heights": {
+"median": 2.0,
 "max": 3,
+"min": 2
+},
+"src": "corpus:2925064011",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 10,
+"open": 10,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "corpus:2925064011",
@@ -1165,8 +1285,20 @@
 },
 {
 "label": "cargo hold",
-"walk": 2,
-"open": 4,
+"walk": 1,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:2925064011",
+"cls": "ship"
+},
+{
+"label": "cargo hold",
+"walk": 1,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -1236,7 +1368,7 @@
 "cls": "ship"
 },
 {
-"label": "production",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -1332,7 +1464,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 4,
 "heights": {
@@ -1344,7 +1476,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 12,
 "open": 15,
 "heights": {
@@ -1392,9 +1524,9 @@
 "cls": "ship"
 },
 {
-"label": "hall",
-"walk": 12,
-"open": 12,
+"label": "engineering",
+"walk": 7,
+"open": 7,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -1404,9 +1536,21 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
-"walk": 7,
-"open": 7,
+"label": "hall",
+"walk": 6,
+"open": 6,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3360816659",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 6,
+"open": 6,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -1476,7 +1620,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 10,
 "heights": {
@@ -1525,11 +1669,35 @@
 },
 {
 "label": "office",
-"walk": 38,
-"open": 44,
+"walk": 34,
+"open": 38,
 "heights": {
 "median": 1.0,
 "max": 2,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
+"label": "office",
+"walk": 2,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
+"label": "office",
+"walk": 2,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "corpus:3565415240",
@@ -1561,8 +1729,8 @@
 },
 {
 "label": "hall",
-"walk": 118,
-"open": 132,
+"walk": 113,
+"open": 127,
 "heights": {
 "median": 1.0,
 "max": 8,
@@ -1573,12 +1741,24 @@
 },
 {
 "label": "office",
-"walk": 18,
-"open": 36,
+"walk": 5,
+"open": 10,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
+"label": "office",
+"walk": 11,
+"open": 24,
 "heights": {
 "median": 2.0,
 "max": 3,
-"min": 1
+"min": 2
 },
 "src": "corpus:3565415240",
 "cls": "station"
@@ -1586,7 +1766,7 @@
 {
 "label": "cargo hold",
 "walk": 6,
-"open": 12,
+"open": 11,
 "heights": {
 "median": 2.5,
 "max": 9,
@@ -1596,9 +1776,9 @@
 "cls": "station"
 },
 {
-"label": "auxiliary controls",
-"walk": 3,
-"open": 5,
+"label": "office",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -1620,9 +1800,9 @@
 "cls": "station"
 },
 {
-"label": "engineering",
-"walk": 2,
-"open": 2,
+"label": "auxiliary controls",
+"walk": 3,
+"open": 3,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -1634,7 +1814,55 @@
 {
 "label": "lab",
 "walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
+"label": "engineering",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
+"label": "engineering",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
+"label": "hall",
+"walk": 3,
 "open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
+"label": "hall",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -1753,8 +1981,8 @@
 },
 {
 "label": "hall",
-"walk": 70,
-"open": 83,
+"walk": 47,
+"open": 60,
 "heights": {
 "median": 1.0,
 "max": 3,
@@ -1764,9 +1992,9 @@
 "cls": "station"
 },
 {
-"label": "office",
-"walk": 12,
-"open": 15,
+"label": "hall",
+"walk": 20,
+"open": 20,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -1776,9 +2004,57 @@
 "cls": "station"
 },
 {
+"label": "office",
+"walk": 8,
+"open": 11,
+"heights": {
+"median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
+"label": "farm",
+"walk": 3,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
+"label": "office",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
+"label": "office",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
 "label": "cargo hold",
 "walk": 2,
-"open": 9,
+"open": 4,
 "heights": {
 "median": 2.0,
 "max": 2,
@@ -1788,7 +2064,7 @@
 "cls": "station"
 },
 {
-"label": "farm",
+"label": "hall",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -1824,7 +2100,7 @@
 "cls": "station"
 },
 {
-"label": "farm",
+"label": "exterior deck",
 "walk": 29,
 "open": 130,
 "heights": {
@@ -1836,7 +2112,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 24,
 "open": 134,
 "heights": {
@@ -1860,7 +2136,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 9,
 "open": 18,
 "heights": {
@@ -1872,7 +2148,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 9,
 "open": 18,
 "heights": {
@@ -1896,7 +2172,7 @@
 "cls": "station"
 },
 {
-"label": "farm",
+"label": "exterior deck",
 "walk": 29,
 "open": 130,
 "heights": {
@@ -1908,7 +2184,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 24,
 "open": 136,
 "heights": {
@@ -2149,8 +2425,8 @@
 },
 {
 "label": "medbay",
-"walk": 15,
-"open": 15,
+"walk": 12,
+"open": 12,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -2172,7 +2448,19 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "medbay",
+"walk": 3,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3576283730",
+"cls": "ship"
+},
+{
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -2268,7 +2556,7 @@
 "cls": "rover"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 19,
 "open": 27,
 "heights": {
@@ -2401,10 +2689,22 @@
 },
 {
 "label": "hall",
-"walk": 13,
-"open": 13,
+"walk": 8,
+"open": 8,
 "heights": {
 "median": 1.0,
+"max": 3,
+"min": 1
+},
+"src": "corpus:3607699942",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 5,
+"open": 5,
+"heights": {
+"median": 2.0,
 "max": 3,
 "min": 1
 },
@@ -2497,10 +2797,22 @@
 },
 {
 "label": "hall",
-"walk": 24,
-"open": 24,
+"walk": 12,
+"open": 12,
 "heights": {
-"median": 1.5,
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "corpus:3607699942",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 12,
+"open": 12,
+"heights": {
+"median": 1.0,
 "max": 4,
 "min": 1
 },
@@ -2724,12 +3036,72 @@
 "cls": "ship"
 },
 {
-"label": "hall",
-"walk": 60,
-"open": 80,
+"label": "exterior deck",
+"walk": 19,
+"open": 37,
 "heights": {
 "median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:3607699942",
+"cls": "ship"
+},
+{
+"label": "docking bay",
+"walk": 17,
+"open": 17,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3607699942",
+"cls": "ship"
+},
+{
+"label": "docking bay",
+"walk": 13,
+"open": 15,
+"heights": {
+"median": 1.0,
+"max": 3,
+"min": 1
+},
+"src": "corpus:3607699942",
+"cls": "ship"
+},
+{
+"label": "exterior deck",
+"walk": 9,
+"open": 9,
+"heights": {
+"median": 3.0,
 "max": 5,
+"min": 1
+},
+"src": "corpus:3607699942",
+"cls": "ship"
+},
+{
+"label": "exterior deck",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 2.0,
+"max": 2,
+"min": 2
+},
+"src": "corpus:3607699942",
+"cls": "ship"
+},
+{
+"label": "exterior deck",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "corpus:3607699942",
@@ -2760,7 +3132,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -2772,7 +3144,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -2796,7 +3168,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -2808,7 +3180,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -2820,7 +3192,7 @@
 "cls": "ship"
 },
 {
-"label": "farm",
+"label": "exterior deck",
 "walk": 1,
 "open": 8,
 "heights": {
@@ -2832,7 +3204,7 @@
 "cls": "ship"
 },
 {
-"label": "hall",
+"label": "exterior deck",
 "walk": 13,
 "open": 15,
 "heights": {
@@ -2844,7 +3216,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -2856,7 +3228,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 21,
 "open": 50,
 "heights": {
@@ -2868,7 +3240,7 @@
 "cls": "ship"
 },
 {
-"label": "auxiliary controls",
+"label": "exterior deck",
 "walk": 3,
 "open": 7,
 "heights": {
@@ -2881,8 +3253,20 @@
 },
 {
 "label": "hall",
-"walk": 113,
-"open": 125,
+"walk": 63,
+"open": 74,
+"heights": {
+"median": 1.0,
+"max": 3,
+"min": 1
+},
+"src": "corpus:3608435872",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 50,
+"open": 51,
 "heights": {
 "median": 1.0,
 "max": 3,
@@ -2952,7 +3336,7 @@
 "cls": "ship"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 9,
 "open": 9,
 "heights": {
@@ -2964,7 +3348,7 @@
 "cls": "ship"
 },
 {
-"label": "medbay",
+"label": "exterior deck",
 "walk": 7,
 "open": 7,
 "heights": {
@@ -3002,7 +3386,7 @@
 {
 "label": "hall",
 "walk": 564,
-"open": 1111,
+"open": 1073,
 "heights": {
 "median": 1.0,
 "max": 6,
@@ -3012,12 +3396,12 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
-"walk": 40,
-"open": 254,
+"label": "production",
+"walk": 6,
+"open": 41,
 "heights": {
-"median": 1.0,
-"max": 3,
+"median": 2.5,
+"max": 6,
 "min": 1
 },
 "src": "corpus:566384576",
@@ -3025,10 +3409,10 @@
 },
 {
 "label": "production",
-"walk": 10,
-"open": 96,
+"walk": 4,
+"open": 38,
 "heights": {
-"median": 4.0,
+"median": 5.0,
 "max": 6,
 "min": 1
 },
@@ -3055,6 +3439,126 @@
 "median": 2.0,
 "max": 2,
 "min": 2
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "engineering",
+"walk": 9,
+"open": 9,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "engineering",
+"walk": 9,
+"open": 9,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "engineering",
+"walk": 2,
+"open": 9,
+"heights": {
+"median": 2.0,
+"max": 2,
+"min": 2
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "engineering",
+"walk": 2,
+"open": 9,
+"heights": {
+"median": 2.0,
+"max": 2,
+"min": 2
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "engineering",
+"walk": 2,
+"open": 5,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "engineering",
+"walk": 2,
+"open": 5,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "engineering",
+"walk": 4,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "engineering",
+"walk": 4,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "engineering",
+"walk": 3,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "engineering",
+"walk": 3,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
 },
 "src": "corpus:566384576",
 "cls": "ship"
@@ -3098,7 +3602,7 @@
 {
 "label": "hangar",
 "walk": 16,
-"open": 25,
+"open": 16,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -3132,7 +3636,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -3144,9 +3648,9 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
-"walk": 11,
-"open": 24,
+"label": "exterior deck",
+"walk": 4,
+"open": 9,
 "heights": {
 "median": 2.0,
 "max": 3,
@@ -3156,9 +3660,21 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
-"open": 7,
+"open": 8,
+"heights": {
+"median": 2.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "exterior deck",
+"walk": 3,
+"open": 3,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -3180,7 +3696,19 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
+"walk": 4,
+"open": 7,
+"heights": {
+"median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "exterior deck",
 "walk": 4,
 "open": 5,
 "heights": {
@@ -3192,7 +3720,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 6,
 "heights": {
@@ -3204,7 +3732,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 27,
 "open": 27,
 "heights": {
@@ -3216,7 +3744,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -3228,7 +3756,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -3240,7 +3768,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -3252,7 +3780,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 6,
 "heights": {
@@ -3276,7 +3804,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 7,
 "heights": {
@@ -3288,9 +3816,9 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
-"walk": 11,
-"open": 24,
+"label": "exterior deck",
+"walk": 4,
+"open": 9,
 "heights": {
 "median": 2.0,
 "max": 3,
@@ -3300,7 +3828,31 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
+"walk": 4,
+"open": 8,
+"heights": {
+"median": 2.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "exterior deck",
+"walk": 3,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "exterior deck",
 "walk": 4,
 "open": 5,
 "heights": {
@@ -3312,7 +3864,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -3492,7 +4044,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -3504,7 +4056,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 2,
 "heights": {
@@ -3516,7 +4068,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -3528,7 +4080,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 2,
 "heights": {
@@ -3540,7 +4092,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -3720,7 +4272,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -3732,7 +4284,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 2,
 "heights": {
@@ -3744,7 +4296,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -3756,7 +4308,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 2,
 "heights": {
@@ -3768,7 +4320,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -3828,7 +4380,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -3840,7 +4392,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -3864,7 +4416,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -4128,21 +4680,9 @@
 "cls": "ship"
 },
 {
-"label": "quarters",
-"walk": 4,
-"open": 4,
-"heights": {
-"median": 1.0,
-"max": 1,
-"min": 1
-},
-"src": "sample:3721804051",
-"cls": "ship"
-},
-{
 "label": "cargo hold",
-"walk": 7,
-"open": 7,
+"walk": 5,
+"open": 5,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -4155,6 +4695,42 @@
 "label": "lab",
 "walk": 4,
 "open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3721804051",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3721804051",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3721804051",
+"cls": "ship"
+},
+{
+"label": "cargo hold",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -4189,8 +4765,20 @@
 },
 {
 "label": "cargo hold",
-"walk": 5,
-"open": 5,
+"walk": 4,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3721804051",
+"cls": "ship"
+},
+{
+"label": "cargo hold",
+"walk": 1,
+"open": 1,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -4237,8 +4825,20 @@
 },
 {
 "label": "cargo hold",
-"walk": 5,
-"open": 5,
+"walk": 4,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3721804051",
+"cls": "ship"
+},
+{
+"label": "cargo hold",
+"walk": 1,
+"open": 1,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -4477,8 +5077,20 @@
 },
 {
 "label": "farm",
-"walk": 30,
-"open": 30,
+"walk": 15,
+"open": 15,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "sample:3721804051",
+"cls": "ship"
+},
+{
+"label": "farm",
+"walk": 15,
+"open": 15,
 "heights": {
 "median": 2.0,
 "max": 3,
@@ -4489,8 +5101,20 @@
 },
 {
 "label": "auxiliary controls",
-"walk": 32,
-"open": 36,
+"walk": 16,
+"open": 18,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3721804051",
+"cls": "ship"
+},
+{
+"label": "auxiliary controls",
+"walk": 16,
+"open": 18,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -4572,7 +5196,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -4584,7 +5208,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -4728,7 +5352,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -4740,7 +5364,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -4896,7 +5520,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -4908,7 +5532,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -4920,7 +5544,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -4932,7 +5556,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -4944,7 +5568,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -4956,7 +5580,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -4968,7 +5592,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -4980,7 +5604,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -5065,8 +5689,8 @@
 },
 {
 "label": "hall",
-"walk": 72,
-"open": 74,
+"walk": 42,
+"open": 42,
 "heights": {
 "median": 2.0,
 "max": 7,
@@ -5076,9 +5700,21 @@
 "cls": "ship"
 },
 {
+"label": "hall",
+"walk": 23,
+"open": 25,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "sample:3604169005",
+"cls": "ship"
+},
+{
 "label": "quarters",
-"walk": 17,
-"open": 21,
+"walk": 13,
+"open": 13,
 "heights": {
 "median": 3.0,
 "max": 3,
@@ -5106,6 +5742,66 @@
 "heights": {
 "median": 1.0,
 "max": 2,
+"min": 1
+},
+"src": "sample:3604169005",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 2,
+"open": 4,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "sample:3604169005",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 2,
+"open": 4,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "sample:3604169005",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 3,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3604169005",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 2.5,
+"max": 4,
+"min": 1
+},
+"src": "sample:3604169005",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 2.5,
+"max": 4,
 "min": 1
 },
 "src": "sample:3604169005",
@@ -5208,7 +5904,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -5220,7 +5916,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -5232,7 +5928,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -5244,7 +5940,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -5256,7 +5952,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 3,
 "open": 5,
 "heights": {
@@ -5268,7 +5964,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 5,
 "heights": {
@@ -5280,7 +5976,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -5292,7 +5988,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -5412,7 +6108,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -5424,7 +6120,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -5461,8 +6157,8 @@
 },
 {
 "label": "hall",
-"walk": 371,
-"open": 611,
+"walk": 327,
+"open": 537,
 "heights": {
 "median": 1.0,
 "max": 6,
@@ -5472,11 +6168,47 @@
 "cls": "ship"
 },
 {
-"label": "auxiliary controls",
-"walk": 42,
-"open": 78,
+"label": "hall",
+"walk": 33,
+"open": 58,
 "heights": {
 "median": 1.0,
+"max": 3,
+"min": 1
+},
+"src": "sample:3638703699",
+"cls": "ship"
+},
+{
+"label": "auxiliary controls",
+"walk": 26,
+"open": 39,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "sample:3638703699",
+"cls": "ship"
+},
+{
+"label": "auxiliary controls",
+"walk": 16,
+"open": 19,
+"heights": {
+"median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "sample:3638703699",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 11,
+"open": 14,
+"heights": {
+"median": 2.0,
 "max": 3,
 "min": 1
 },
@@ -5521,11 +6253,23 @@
 },
 {
 "label": "hangar",
-"walk": 128,
-"open": 298,
+"walk": 83,
+"open": 213,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "sample:3638703699",
+"cls": "ship"
+},
+{
+"label": "hangar",
+"walk": 45,
+"open": 85,
 "heights": {
 "median": 1.0,
-"max": 3,
+"max": 2,
 "min": 1
 },
 "src": "sample:3638703699",
@@ -5760,7 +6504,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -5964,7 +6708,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -6312,7 +7056,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -6336,7 +7080,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -6360,7 +7104,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -6420,7 +7164,7 @@
 "cls": "station"
 },
 {
-"label": "armory",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -6432,7 +7176,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -6469,8 +7213,20 @@
 },
 {
 "label": "hall",
-"walk": 15,
-"open": 16,
+"walk": 10,
+"open": 10,
+"heights": {
+"median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "sample:3631049268",
+"cls": "station"
+},
+{
+"label": "hall",
+"walk": 5,
+"open": 6,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -6504,7 +7260,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 4,
 "open": 11,
 "heights": {
@@ -6516,7 +7272,7 @@
 "cls": "station"
 },
 {
-"label": "production",
+"label": "exterior deck",
 "walk": 9,
 "open": 23,
 "heights": {
@@ -6553,8 +7309,20 @@
 },
 {
 "label": "production",
-"walk": 8,
-"open": 8,
+"walk": 4,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3674853108",
+"cls": "station"
+},
+{
+"label": "production",
+"walk": 4,
+"open": 4,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -6565,11 +7333,35 @@
 },
 {
 "label": "cargo hold",
-"walk": 10,
-"open": 10,
+"walk": 7,
+"open": 7,
+"heights": {
+"median": 2.0,
+"max": 2,
+"min": 1
+},
+"src": "sample:3674853108",
+"cls": "station"
+},
+{
+"label": "cargo hold",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
-"max": 2,
+"max": 1,
+"min": 1
+},
+"src": "sample:3674853108",
+"cls": "station"
+},
+{
+"label": "cargo hold",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "sample:3674853108",
@@ -6601,8 +7393,44 @@
 },
 {
 "label": "quarters",
-"walk": 8,
-"open": 8,
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3674853108",
+"cls": "station"
+},
+{
+"label": "quarters",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3674853108",
+"cls": "station"
+},
+{
+"label": "quarters",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3674853108",
+"cls": "station"
+},
+{
+"label": "quarters",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -6696,7 +7524,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -6984,7 +7812,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 11,
 "open": 56,
 "heights": {
@@ -6996,7 +7824,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 34,
 "open": 184,
 "heights": {
@@ -7044,7 +7872,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -7056,7 +7884,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 12,
 "open": 12,
 "heights": {
@@ -7392,7 +8220,7 @@
 "cls": "station"
 },
 {
-"label": "hall",
+"label": "engineering",
 "walk": 75,
 "open": 104,
 "heights": {
@@ -7404,24 +8232,12 @@
 "cls": "station"
 },
 {
-"label": "hall",
-"walk": 18,
-"open": 60,
-"heights": {
-"median": 1.5,
-"max": 3,
-"min": 1
-},
-"src": "sample:3689082536",
-"cls": "station"
-},
-{
 "label": "quarters",
-"walk": 2,
-"open": 7,
+"walk": 20,
+"open": 67,
 "heights": {
 "median": 1.0,
-"max": 1,
+"max": 3,
 "min": 1
 },
 "src": "sample:3689082536",
@@ -7440,7 +8256,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -7452,7 +8268,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 4,
 "open": 5,
 "heights": {
@@ -7464,7 +8280,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -7476,7 +8292,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -7488,7 +8304,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -7500,7 +8316,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -7512,7 +8328,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -7526,7 +8342,7 @@
 {
 "label": "hall",
 "walk": 45,
-"open": 50,
+"open": 46,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -7537,8 +8353,8 @@
 },
 {
 "label": "office",
-"walk": 15,
-"open": 19,
+"walk": 10,
+"open": 10,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -7550,6 +8366,18 @@
 {
 "label": "auxiliary controls",
 "walk": 4,
+"open": 5,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3766685311",
+"cls": "station"
+},
+{
+"label": "office",
+"walk": 5,
 "open": 5,
 "heights": {
 "median": 1.0,
@@ -7584,9 +8412,9 @@
 "cls": "station"
 },
 {
-"label": "quarters",
-"walk": 7,
-"open": 7,
+"label": "office",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -7596,9 +8424,21 @@
 "cls": "station"
 },
 {
-"label": "office",
-"walk": 2,
-"open": 2,
+"label": "quarters",
+"walk": 6,
+"open": 6,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3766685311",
+"cls": "station"
+},
+{
+"label": "quarters",
+"walk": 1,
+"open": 1,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -7632,7 +8472,7 @@
 "cls": "station"
 },
 {
-"label": "hall",
+"label": "exterior deck",
 "walk": 127,
 "open": 221,
 "heights": {
@@ -7680,6 +8520,18 @@
 "cls": "station"
 },
 {
+"label": "hall",
+"walk": 20,
+"open": 20,
+"heights": {
+"median": 1.5,
+"max": 4,
+"min": 1
+},
+"src": "sample:3729890206",
+"cls": "station"
+},
+{
 "label": "engineering",
 "walk": 4,
 "open": 4,
@@ -7693,11 +8545,23 @@
 },
 {
 "label": "hall",
-"walk": 24,
-"open": 24,
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.5,
-"max": 4,
+"max": 2,
+"min": 1
+},
+"src": "sample:3729890206",
+"cls": "station"
+},
+{
+"label": "hall",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.5,
+"max": 2,
 "min": 1
 },
 "src": "sample:3729890206",
@@ -7717,11 +8581,35 @@
 },
 {
 "label": "cargo hold",
-"walk": 5,
-"open": 6,
+"walk": 2,
+"open": 3,
+"heights": {
+"median": 3.0,
+"max": 3,
+"min": 3
+},
+"src": "sample:3729890206",
+"cls": "station"
+},
+{
+"label": "cargo hold",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 2.0,
-"max": 3,
+"max": 2,
+"min": 2
+},
+"src": "sample:3729890206",
+"cls": "station"
+},
+{
+"label": "cargo hold",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "sample:3729890206",
@@ -7753,8 +8641,8 @@
 },
 {
 "label": "hall",
-"walk": 17,
-"open": 18,
+"walk": 8,
+"open": 9,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -7782,6 +8670,30 @@
 "heights": {
 "median": 1.0,
 "max": 4,
+"min": 1
+},
+"src": "sample:3729890206",
+"cls": "station"
+},
+{
+"label": "hall",
+"walk": 7,
+"open": 7,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3729890206",
+"cls": "station"
+},
+{
+"label": "hall",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "sample:3729890206",
@@ -7932,7 +8844,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 16,
 "open": 18,
 "heights": {
@@ -7944,7 +8856,7 @@
 "cls": "station"
 },
 {
-"label": "production",
+"label": "exterior deck",
 "walk": 1,
 "open": 3,
 "heights": {
@@ -7956,7 +8868,7 @@
 "cls": "station"
 },
 {
-"label": "production",
+"label": "exterior deck",
 "walk": 1,
 "open": 3,
 "heights": {
@@ -7968,7 +8880,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -8040,7 +8952,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -8198,7 +9110,7 @@
 {
 "label": "cargo hold",
 "walk": 4,
-"open": 26,
+"open": 21,
 "heights": {
 "median": 2.5,
 "max": 3,
@@ -8353,8 +9265,20 @@
 },
 {
 "label": "quarters",
-"walk": 4,
-"open": 4,
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3618710979",
+"cls": "rover"
+},
+{
+"label": "quarters",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -8460,7 +9384,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -8484,7 +9408,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -8496,7 +9420,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 13,
 "open": 13,
 "heights": {
@@ -8544,7 +9468,7 @@
 "cls": "rover"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 16,
 "open": 28,
 "heights": {
@@ -8604,7 +9528,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -8616,7 +9540,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 13,
 "open": 13,
 "heights": {
@@ -8628,7 +9552,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -8688,7 +9612,7 @@
 "cls": "rover"
 },
 {
-"label": "galley",
+"label": "lab",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -8700,7 +9624,7 @@
 "cls": "rover"
 },
 {
-"label": "lab",
+"label": "galley",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -8808,7 +9732,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 11,
 "open": 13,
 "heights": {
@@ -8880,7 +9804,7 @@
 "cls": "rover"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -8916,7 +9840,7 @@
 "cls": "rover"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9072,7 +9996,7 @@
 "cls": "ship"
 },
 {
-"label": "medbay",
+"label": "exterior deck",
 "walk": 12,
 "open": 15,
 "heights": {
@@ -9096,7 +10020,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -9108,7 +10032,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9120,7 +10044,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9132,7 +10056,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9144,7 +10068,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9156,7 +10080,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9228,7 +10152,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9253,8 +10177,8 @@
 },
 {
 "label": "hall",
-"walk": 161,
-"open": 164,
+"walk": 158,
+"open": 161,
 "heights": {
 "median": 1.0,
 "max": 4,
@@ -9265,11 +10189,23 @@
 },
 {
 "label": "quarters",
-"walk": 48,
-"open": 52,
+"walk": 25,
+"open": 25,
 "heights": {
 "median": 1.0,
 "max": 4,
+"min": 1
+},
+"src": "sample:3661689336",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 23,
+"open": 27,
+"heights": {
+"median": 1.0,
+"max": 2,
 "min": 1
 },
 "src": "sample:3661689336",
@@ -9290,7 +10226,19 @@
 {
 "label": "office",
 "walk": 8,
-"open": 12,
+"open": 11,
+"heights": {
+"median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "sample:3661689336",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 3,
+"open": 3,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -9397,11 +10345,35 @@
 },
 {
 "label": "hall",
-"walk": 12,
-"open": 12,
+"walk": 4,
+"open": 4,
 "heights": {
 "median": 1.0,
 "max": 4,
+"min": 1
+},
+"src": "sample:3661689336",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 4,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "sample:3661689336",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 4,
+"open": 4,
+"heights": {
+"median": 2.0,
+"max": 3,
 "min": 1
 },
 "src": "sample:3661689336",
@@ -9457,8 +10429,20 @@
 },
 {
 "label": "hall",
-"walk": 4,
-"open": 4,
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 2.5,
+"max": 4,
+"min": 1
+},
+"src": "sample:3661689336",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 2.5,
 "max": 4,
@@ -9600,7 +10584,7 @@
 "cls": "ship"
 },
 {
-"label": "medbay",
+"label": "exterior deck",
 "walk": 4,
 "open": 9,
 "heights": {
@@ -9685,8 +10669,8 @@
 },
 {
 "label": "hall",
-"walk": 30,
-"open": 61,
+"walk": 28,
+"open": 40,
 "heights": {
 "median": 2.0,
 "max": 3,
@@ -9702,6 +10686,18 @@
 "heights": {
 "median": 2.0,
 "max": 3,
+"min": 1
+},
+"src": "game:prefabs/Argentavis_mk.1",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 2,
+"open": 21,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/Argentavis_mk.1",
@@ -9744,7 +10740,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9756,7 +10752,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9792,7 +10788,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 7,
 "open": 7,
 "heights": {
@@ -9840,7 +10836,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9864,7 +10860,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9900,7 +10896,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9972,7 +10968,7 @@
 "cls": "ship"
 },
 {
-"label": "production",
+"label": "exterior deck",
 "walk": 27,
 "open": 30,
 "heights": {
@@ -10152,7 +11148,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -10212,7 +11208,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -10236,7 +11232,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -10260,7 +11256,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 2,
 "heights": {
@@ -10332,7 +11328,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -10369,8 +11365,20 @@
 },
 {
 "label": "hall",
-"walk": 16,
-"open": 16,
+"walk": 8,
+"open": 8,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Eco_Ship_AmbassadorExplorer",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 8,
+"open": 8,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -10393,8 +11401,44 @@
 },
 {
 "label": "hall",
-"walk": 6,
-"open": 6,
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Eco_Ship_AmbassadorExplorer",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Eco_Ship_AmbassadorExplorer",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Eco_Ship_AmbassadorExplorer",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 1,
+"open": 1,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -10464,7 +11508,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 3,
 "heights": {
@@ -10476,7 +11520,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 3,
 "heights": {
@@ -10536,7 +11580,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -10548,7 +11592,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -10596,7 +11640,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -10752,7 +11796,7 @@
 "cls": "ship"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 7,
 "open": 27,
 "heights": {
@@ -10944,9 +11988,9 @@
 "cls": "ship"
 },
 {
-"label": "cargo hold",
-"walk": 10,
-"open": 10,
+"label": "bridge",
+"walk": 6,
+"open": 7,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -10956,9 +12000,9 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
-"walk": 6,
-"open": 7,
+"label": "cargo hold",
+"walk": 10,
+"open": 10,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -11052,7 +12096,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 3,
 "heights": {
@@ -11064,7 +12108,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 3,
 "heights": {
@@ -11232,9 +12276,21 @@
 "cls": "station"
 },
 {
+"label": "bathroom",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 2.0,
+"max": 2,
+"min": 2
+},
+"src": "game:prefabs/Economy_Outpost_10",
+"cls": "station"
+},
+{
 "label": "quarters",
-"walk": 4,
-"open": 4,
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -11244,13 +12300,13 @@
 "cls": "station"
 },
 {
-"label": "bathroom",
+"label": "quarters",
 "walk": 2,
 "open": 2,
 "heights": {
-"median": 2.0,
-"max": 2,
-"min": 2
+"median": 1.0,
+"max": 1,
+"min": 1
 },
 "src": "game:prefabs/Economy_Outpost_10",
 "cls": "station"
@@ -11268,7 +12324,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 34,
 "open": 40,
 "heights": {
@@ -11292,7 +12348,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 8,
 "open": 11,
 "heights": {
@@ -11364,7 +12420,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 17,
 "open": 25,
 "heights": {
@@ -11376,7 +12432,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 23,
 "open": 44,
 "heights": {
@@ -11424,7 +12480,7 @@
 "cls": "station"
 },
 {
-"label": "quarters",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -11436,7 +12492,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 18,
 "open": 25,
 "heights": {
@@ -11448,7 +12504,7 @@
 "cls": "station"
 },
 {
-"label": "quarters",
+"label": "exterior deck",
 "walk": 21,
 "open": 33,
 "heights": {
@@ -11460,7 +12516,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 22,
 "open": 43,
 "heights": {
@@ -11532,7 +12588,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 5,
 "open": 6,
 "heights": {
@@ -11556,7 +12612,7 @@
 "cls": "station"
 },
 {
-"label": "lab",
+"label": "exterior deck",
 "walk": 21,
 "open": 30,
 "heights": {
@@ -11628,7 +12684,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 5,
 "open": 6,
 "heights": {
@@ -11652,7 +12708,7 @@
 "cls": "station"
 },
 {
-"label": "lab",
+"label": "exterior deck",
 "walk": 21,
 "open": 30,
 "heights": {
@@ -11676,7 +12732,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -11700,7 +12756,7 @@
 "cls": "station"
 },
 {
-"label": "bridge",
+"label": "exterior deck",
 "walk": 18,
 "open": 24,
 "heights": {
@@ -11713,10 +12769,10 @@
 },
 {
 "label": "hall",
-"walk": 33,
-"open": 36,
+"walk": 29,
+"open": 32,
 "heights": {
-"median": 1.0,
+"median": 2.0,
 "max": 2,
 "min": 1
 },
@@ -11736,7 +12792,19 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "hall",
+"walk": 4,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Economy_Outpost_13_Pirate",
+"cls": "station"
+},
+{
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -11760,7 +12828,7 @@
 "cls": "station"
 },
 {
-"label": "bridge",
+"label": "exterior deck",
 "walk": 18,
 "open": 23,
 "heights": {
@@ -11773,8 +12841,8 @@
 },
 {
 "label": "hall",
-"walk": 48,
-"open": 50,
+"walk": 45,
+"open": 47,
 "heights": {
 "median": 1.0,
 "max": 5,
@@ -11796,6 +12864,18 @@
 "cls": "station"
 },
 {
+"label": "office",
+"walk": 5,
+"open": 6,
+"heights": {
+"median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "game:prefabs/Economy_Outpost_14",
+"cls": "station"
+},
+{
 "label": "cargo hold",
 "walk": 3,
 "open": 3,
@@ -11808,12 +12888,12 @@
 "cls": "station"
 },
 {
-"label": "office",
-"walk": 5,
-"open": 6,
+"label": "hall",
+"walk": 3,
+"open": 3,
 "heights": {
 "median": 1.0,
-"max": 2,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/Economy_Outpost_14",
@@ -11856,7 +12936,7 @@
 "cls": "station"
 },
 {
-"label": "medbay",
+"label": "exterior deck",
 "walk": 15,
 "open": 34,
 "heights": {
@@ -11869,11 +12949,11 @@
 },
 {
 "label": "hall",
-"walk": 40,
-"open": 44,
+"walk": 31,
+"open": 31,
 "heights": {
 "median": 1.0,
-"max": 2,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/Economy_SpaceStation_10",
@@ -11904,6 +12984,18 @@
 "cls": "station"
 },
 {
+"label": "hall",
+"walk": 9,
+"open": 9,
+"heights": {
+"median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "game:prefabs/Economy_SpaceStation_10",
+"cls": "station"
+},
+{
 "label": "cargo hold",
 "walk": 7,
 "open": 7,
@@ -11928,7 +13020,7 @@
 "cls": "station"
 },
 {
-"label": "medbay",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -11941,8 +13033,8 @@
 },
 {
 "label": "hall",
-"walk": 56,
-"open": 61,
+"walk": 54,
+"open": 59,
 "heights": {
 "median": 1.0,
 "max": 7,
@@ -11965,8 +13057,8 @@
 },
 {
 "label": "quarters",
-"walk": 5,
-"open": 5,
+"walk": 3,
+"open": 3,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -11979,6 +13071,30 @@
 "label": "bridge",
 "walk": 4,
 "open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Economy_SpaceStation_11",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Economy_SpaceStation_11",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -12012,7 +13128,7 @@
 "cls": "ship"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 10,
 "open": 11,
 "heights": {
@@ -12096,7 +13212,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 21,
 "open": 24,
 "heights": {
@@ -12156,18 +13272,6 @@
 "cls": "station"
 },
 {
-"label": "auxiliary controls",
-"walk": 12,
-"open": 12,
-"heights": {
-"median": 1.0,
-"max": 1,
-"min": 1
-},
-"src": "game:prefabs/Economy_SpaceStation_12",
-"cls": "station"
-},
-{
 "label": "hall",
 "walk": 22,
 "open": 22,
@@ -12180,7 +13284,31 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "auxiliary controls",
+"walk": 6,
+"open": 6,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Economy_SpaceStation_12",
+"cls": "station"
+},
+{
+"label": "auxiliary controls",
+"walk": 6,
+"open": 6,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Economy_SpaceStation_12",
+"cls": "station"
+},
+{
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12252,7 +13380,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -12302,7 +13430,7 @@
 {
 "label": "auxiliary controls",
 "walk": 2,
-"open": 5,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -12336,7 +13464,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -12420,7 +13548,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -12492,7 +13620,7 @@
 "cls": "station"
 },
 {
-"label": "galley",
+"label": "exterior deck",
 "walk": 7,
 "open": 13,
 "heights": {
@@ -12541,8 +13669,8 @@
 },
 {
 "label": "office",
-"walk": 3,
-"open": 3,
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -12576,7 +13704,19 @@
 "cls": "station"
 },
 {
-"label": "galley",
+"label": "office",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Economy_SpaceStation_15_Pirate",
+"cls": "station"
+},
+{
+"label": "exterior deck",
 "walk": 6,
 "open": 11,
 "heights": {
@@ -12588,7 +13728,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -12600,7 +13740,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 2,
 "open": 3,
 "heights": {
@@ -12612,7 +13752,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12624,7 +13764,7 @@
 "cls": "ship"
 },
 {
-"label": "medbay",
+"label": "exterior deck",
 "walk": 6,
 "open": 6,
 "heights": {
@@ -12636,7 +13776,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -12648,7 +13788,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 2,
 "open": 3,
 "heights": {
@@ -12660,7 +13800,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12672,7 +13812,7 @@
 "cls": "ship"
 },
 {
-"label": "medbay",
+"label": "exterior deck",
 "walk": 6,
 "open": 6,
 "heights": {
@@ -12708,7 +13848,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12756,7 +13896,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12792,7 +13932,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12840,7 +13980,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12864,7 +14004,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12888,7 +14028,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12972,7 +14112,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -12984,7 +14124,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -13069,8 +14209,8 @@
 },
 {
 "label": "hall",
-"walk": 4,
-"open": 4,
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -13080,7 +14220,19 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "hall",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Haunted Section",
+"cls": "ship"
+},
+{
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13116,7 +14268,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 6,
 "open": 6,
 "heights": {
@@ -13128,7 +14280,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -13140,9 +14292,33 @@
 "cls": "station"
 },
 {
+"label": "docking bay",
+"walk": 3,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Hydro Tanker",
+"cls": "ship"
+},
+{
 "label": "quarters",
-"walk": 5,
-"open": 5,
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Hydro Tanker",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 1,
+"open": 1,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -13224,19 +14400,7 @@
 "cls": "ship"
 },
 {
-"label": "production",
-"walk": 3,
-"open": 3,
-"heights": {
-"median": 1.0,
-"max": 1,
-"min": 1
-},
-"src": "game:prefabs/Encounter Mercenary Wreckage",
-"cls": "ship"
-},
-{
-"label": "passage",
+"label": "docking bay",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13248,7 +14412,43 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "docking bay",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Mercenary Wreckage",
+"cls": "ship"
+},
+{
+"label": "docking bay",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Mercenary Wreckage",
+"cls": "ship"
+},
+{
+"label": "exterior deck",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Mercenary Wreckage",
+"cls": "ship"
+},
+{
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13296,7 +14496,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13306,18 +14506,6 @@
 },
 "src": "game:prefabs/Encounter Minefield",
 "cls": "ship"
-},
-{
-"label": "hall",
-"walk": 14,
-"open": 14,
-"heights": {
-"median": 1.0,
-"max": 1,
-"min": 1
-},
-"src": "game:prefabs/Encounter Mining Outpost",
-"cls": "base"
 },
 {
 "label": "office",
@@ -13332,7 +14520,43 @@
 "cls": "base"
 },
 {
+"label": "hall",
+"walk": 9,
+"open": 9,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Mining Outpost",
+"cls": "base"
+},
+{
+"label": "hall",
+"walk": 3,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Mining Outpost",
+"cls": "base"
+},
+{
 "label": "cargo hold",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Mining Outpost",
+"cls": "base"
+},
+{
+"label": "hall",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -13356,7 +14580,7 @@
 "cls": "base"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13452,9 +14676,9 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
-"walk": 1,
-"open": 1,
+"label": "office",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -13464,9 +14688,9 @@
 "cls": "ship"
 },
 {
-"label": "office",
-"walk": 2,
-"open": 2,
+"label": "engineering",
+"walk": 1,
+"open": 1,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -13488,7 +14712,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13500,7 +14724,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13584,7 +14808,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13632,7 +14856,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13644,7 +14868,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13680,7 +14904,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13728,7 +14952,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -13740,7 +14964,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13752,7 +14976,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13764,7 +14988,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13800,7 +15024,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13848,7 +15072,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -13860,7 +15084,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13872,7 +15096,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13884,7 +15108,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -13896,7 +15120,7 @@
 "cls": "ship"
 },
 {
-"label": "medbay",
+"label": "exterior deck",
 "walk": 9,
 "open": 11,
 "heights": {
@@ -13920,7 +15144,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 7,
 "open": 8,
 "heights": {
@@ -13932,7 +15156,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -13944,7 +15168,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -13968,7 +15192,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 3,
 "open": 4,
 "heights": {
@@ -13981,11 +15205,23 @@
 },
 {
 "label": "office",
-"walk": 85,
-"open": 88,
+"walk": 53,
+"open": 56,
 "heights": {
 "median": 1.0,
 "max": 3,
+"min": 1
+},
+"src": "game:prefabs/Encounter Salvage station",
+"cls": "ship"
+},
+{
+"label": "office",
+"walk": 32,
+"open": 32,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/Encounter Salvage station",
@@ -14040,7 +15276,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -14124,7 +15360,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -14184,7 +15420,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -14232,7 +15468,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -14244,7 +15480,7 @@
 "cls": "ship"
 },
 {
-"label": "medbay",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -14292,7 +15528,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -14304,7 +15540,7 @@
 "cls": "ship"
 },
 {
-"label": "medbay",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -14376,7 +15612,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -14388,7 +15624,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -14436,7 +15672,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -14496,7 +15732,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -14520,9 +15756,9 @@
 "cls": "ship"
 },
 {
-"label": "hall",
-"walk": 10,
-"open": 10,
+"label": "office",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -14532,9 +15768,21 @@
 "cls": "ship"
 },
 {
-"label": "office",
-"walk": 2,
-"open": 2,
+"label": "hall",
+"walk": 7,
+"open": 7,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Vulture vessel",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 3,
+"open": 3,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -14556,7 +15804,7 @@
 "cls": "ship"
 },
 {
-"label": "quarters",
+"label": "exterior deck",
 "walk": 7,
 "open": 7,
 "heights": {
@@ -14592,7 +15840,7 @@
 "cls": "base"
 },
 {
-"label": "auxiliary controls",
+"label": "exterior deck",
 "walk": 40,
 "open": 52,
 "heights": {
@@ -14628,7 +15876,7 @@
 "cls": "base"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 12,
 "open": 12,
 "heights": {
@@ -14640,7 +15888,7 @@
 "cls": "base"
 },
 {
-"label": "armory",
+"label": "exterior deck",
 "walk": 25,
 "open": 44,
 "heights": {
@@ -14676,7 +15924,7 @@
 "cls": "ship"
 },
 {
-"label": "auxiliary controls",
+"label": "exterior deck",
 "walk": 41,
 "open": 53,
 "heights": {
@@ -14712,7 +15960,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 14,
 "open": 14,
 "heights": {
@@ -14724,7 +15972,7 @@
 "cls": "ship"
 },
 {
-"label": "armory",
+"label": "exterior deck",
 "walk": 25,
 "open": 44,
 "heights": {
@@ -14772,7 +16020,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 2,
 "heights": {
@@ -14796,9 +16044,33 @@
 "cls": "station"
 },
 {
-"label": "quarters",
+"label": "bathroom",
 "walk": 2,
-"open": 3,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_BioResearch",
+"cls": "station"
+},
+{
+"label": "quarters",
+"walk": 1,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_BioResearch",
+"cls": "station"
+},
+{
+"label": "quarters",
+"walk": 1,
+"open": 1,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -14809,8 +16081,8 @@
 },
 {
 "label": "cargo hold",
-"walk": 4,
-"open": 4,
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -14820,9 +16092,9 @@
 "cls": "station"
 },
 {
-"label": "bathroom",
+"label": "cargo hold",
 "walk": 2,
-"open": 4,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -14844,7 +16116,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -14880,7 +16152,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 2,
 "heights": {
@@ -14904,9 +16176,33 @@
 "cls": "station"
 },
 {
-"label": "quarters",
+"label": "bathroom",
 "walk": 2,
-"open": 3,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_BioResearchB",
+"cls": "station"
+},
+{
+"label": "quarters",
+"walk": 1,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_BioResearchB",
+"cls": "station"
+},
+{
+"label": "quarters",
+"walk": 1,
+"open": 1,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -14917,8 +16213,8 @@
 },
 {
 "label": "cargo hold",
-"walk": 4,
-"open": 4,
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -14928,9 +16224,9 @@
 "cls": "station"
 },
 {
-"label": "bathroom",
+"label": "cargo hold",
 "walk": 2,
-"open": 4,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -14952,7 +16248,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -14964,7 +16260,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 10,
 "open": 10,
 "heights": {
@@ -14976,7 +16272,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 10,
 "open": 10,
 "heights": {
@@ -15013,8 +16309,20 @@
 },
 {
 "label": "quarters",
-"walk": 10,
-"open": 10,
+"walk": 6,
+"open": 6,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_FactorumWarship",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 4,
+"open": 4,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -15073,8 +16381,20 @@
 },
 {
 "label": "quarters",
-"walk": 10,
-"open": 10,
+"walk": 6,
+"open": 6,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_FactorumWarshipB",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 4,
+"open": 4,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -15133,8 +16453,20 @@
 },
 {
 "label": "quarters",
-"walk": 10,
-"open": 10,
+"walk": 6,
+"open": 6,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_FactorumWarshipC",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 4,
+"open": 4,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -15193,8 +16525,20 @@
 },
 {
 "label": "quarters",
-"walk": 10,
-"open": 10,
+"walk": 6,
+"open": 6,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_FactorumWarshipD",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 4,
+"open": 4,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -15240,7 +16584,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -15265,8 +16609,8 @@
 },
 {
 "label": "quarters",
-"walk": 51,
-"open": 56,
+"walk": 47,
+"open": 52,
 "heights": {
 "median": 1.0,
 "max": 5,
@@ -15288,9 +16632,33 @@
 "cls": "ship"
 },
 {
+"label": "quarters",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_HighProfileTransport",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_HighProfileTransport",
+"cls": "ship"
+},
+{
 "label": "hall",
-"walk": 14,
-"open": 18,
+"walk": 8,
+"open": 12,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -15303,6 +16671,30 @@
 "label": "auxiliary controls",
 "walk": 6,
 "open": 6,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_HighProfileTransport",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 4,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_HighProfileTransport",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -15336,7 +16728,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -15360,7 +16752,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -15385,8 +16777,8 @@
 },
 {
 "label": "quarters",
-"walk": 51,
-"open": 56,
+"walk": 47,
+"open": 52,
 "heights": {
 "median": 1.0,
 "max": 5,
@@ -15408,9 +16800,33 @@
 "cls": "ship"
 },
 {
+"label": "quarters",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_HighProfileTransportB",
+"cls": "ship"
+},
+{
+"label": "quarters",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_HighProfileTransportB",
+"cls": "ship"
+},
+{
 "label": "hall",
-"walk": 14,
-"open": 18,
+"walk": 8,
+"open": 12,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -15423,6 +16839,30 @@
 "label": "auxiliary controls",
 "walk": 6,
 "open": 6,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_HighProfileTransportB",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 4,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/GE_HighProfileTransportB",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -15456,7 +16896,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -15660,7 +17100,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 3,
 "open": 9,
 "heights": {
@@ -15684,7 +17124,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 14,
 "open": 19,
 "heights": {
@@ -15768,9 +17208,9 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "auxiliary controls",
 "walk": 52,
-"open": 141,
+"open": 144,
 "heights": {
 "median": 1.0,
 "max": 3,
@@ -15804,7 +17244,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 3,
 "open": 9,
 "heights": {
@@ -15828,7 +17268,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 14,
 "open": 19,
 "heights": {
@@ -15864,7 +17304,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 25,
 "open": 35,
 "heights": {
@@ -15876,7 +17316,7 @@
 "cls": "base"
 },
 {
-"label": "lab",
+"label": "exterior deck",
 "walk": 34,
 "open": 48,
 "heights": {
@@ -15912,7 +17352,7 @@
 "cls": "base"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 25,
 "open": 35,
 "heights": {
@@ -15924,7 +17364,7 @@
 "cls": "base"
 },
 {
-"label": "lab",
+"label": "exterior deck",
 "walk": 34,
 "open": 48,
 "heights": {
@@ -15936,7 +17376,7 @@
 "cls": "base"
 },
 {
-"label": "auxiliary controls",
+"label": "exterior deck",
 "walk": 18,
 "open": 29,
 "heights": {
@@ -15960,7 +17400,7 @@
 "cls": "base"
 },
 {
-"label": "armory",
+"label": "exterior deck",
 "walk": 8,
 "open": 12,
 "heights": {
@@ -15972,7 +17412,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -16008,7 +17448,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 2,
 "heights": {
@@ -16116,7 +17556,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 5,
 "open": 5,
 "heights": {
@@ -16128,7 +17568,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 5,
 "open": 5,
 "heights": {
@@ -16248,7 +17688,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -16284,7 +17724,7 @@
 "cls": "ship"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -16344,7 +17784,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 29,
 "open": 33,
 "heights": {
@@ -16356,7 +17796,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 3,
 "open": 10,
 "heights": {
@@ -16368,7 +17808,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -16428,7 +17868,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 29,
 "open": 33,
 "heights": {
@@ -16440,7 +17880,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 3,
 "open": 10,
 "heights": {
@@ -16452,7 +17892,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -16572,24 +18012,12 @@
 "cls": "station"
 },
 {
-"label": "hall",
-"walk": 21,
-"open": 38,
+"label": "bridge",
+"walk": 22,
+"open": 42,
 "heights": {
 "median": 1.0,
 "max": 2,
-"min": 1
-},
-"src": "game:prefabs/P14_FrozenSalvageYard",
-"cls": "station"
-},
-{
-"label": "bridge",
-"walk": 1,
-"open": 4,
-"heights": {
-"median": 1.0,
-"max": 1,
 "min": 1
 },
 "src": "game:prefabs/P14_FrozenSalvageYard",
@@ -16608,24 +18036,12 @@
 "cls": "station"
 },
 {
-"label": "hall",
-"walk": 21,
-"open": 38,
+"label": "bridge",
+"walk": 22,
+"open": 42,
 "heights": {
 "median": 1.0,
 "max": 2,
-"min": 1
-},
-"src": "game:prefabs/P14_SalvageYard",
-"cls": "station"
-},
-{
-"label": "bridge",
-"walk": 1,
-"open": 4,
-"heights": {
-"median": 1.0,
-"max": 1,
 "min": 1
 },
 "src": "game:prefabs/P14_SalvageYard",
@@ -16644,24 +18060,24 @@
 "cls": "station"
 },
 {
-"label": "quarters",
-"walk": 1,
-"open": 4,
-"heights": {
-"median": 1.0,
-"max": 1,
-"min": 1
-},
-"src": "game:prefabs/P15_PirateStronghold",
-"cls": "station"
-},
-{
 "label": "office",
 "walk": 2,
 "open": 3,
 "heights": {
 "median": 2.5,
 "max": 4,
+"min": 1
+},
+"src": "game:prefabs/P15_PirateStronghold",
+"cls": "station"
+},
+{
+"label": "quarters",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/P15_PirateStronghold",
@@ -16704,24 +18120,24 @@
 "cls": "station"
 },
 {
-"label": "quarters",
-"walk": 1,
-"open": 4,
-"heights": {
-"median": 1.0,
-"max": 1,
-"min": 1
-},
-"src": "game:prefabs/P15_PirateStrongholdFrozen",
-"cls": "station"
-},
-{
 "label": "office",
 "walk": 2,
 "open": 3,
 "heights": {
 "median": 2.5,
 "max": 4,
+"min": 1
+},
+"src": "game:prefabs/P15_PirateStrongholdFrozen",
+"cls": "station"
+},
+{
+"label": "quarters",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/P15_PirateStrongholdFrozen",
@@ -16764,7 +18180,7 @@
 "cls": "base"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 4,
 "heights": {
@@ -16788,7 +18204,7 @@
 "cls": "base"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 4,
 "heights": {
@@ -16860,7 +18276,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 16,
 "open": 17,
 "heights": {
@@ -16884,7 +18300,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 16,
 "open": 17,
 "heights": {
@@ -16908,7 +18324,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -16932,7 +18348,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -16956,7 +18372,7 @@
 "cls": "ship"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 5,
 "open": 5,
 "heights": {
@@ -16980,7 +18396,7 @@
 "cls": "ship"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 5,
 "open": 5,
 "heights": {
@@ -17064,7 +18480,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 7,
 "open": 8,
 "heights": {
@@ -17100,7 +18516,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -17172,7 +18588,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 6,
 "open": 7,
 "heights": {
@@ -17184,7 +18600,7 @@
 "cls": "station"
 },
 {
-"label": "farm",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -17244,7 +18660,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 13,
 "open": 16,
 "heights": {
@@ -17256,7 +18672,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 6,
 "open": 6,
 "heights": {
@@ -17268,7 +18684,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 21,
 "open": 38,
 "heights": {
@@ -17280,7 +18696,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -17340,7 +18756,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 13,
 "open": 16,
 "heights": {
@@ -17352,7 +18768,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 6,
 "open": 6,
 "heights": {
@@ -17364,7 +18780,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 21,
 "open": 38,
 "heights": {
@@ -17376,7 +18792,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -17400,7 +18816,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 16,
 "heights": {
@@ -17412,7 +18828,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 4,
 "open": 5,
 "heights": {
@@ -17436,7 +18852,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 16,
 "heights": {
@@ -17448,7 +18864,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 4,
 "open": 5,
 "heights": {
@@ -17484,7 +18900,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 10,
 "open": 10,
 "heights": {
@@ -17520,7 +18936,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 10,
 "open": 10,
 "heights": {
@@ -17568,7 +18984,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 4,
 "heights": {
@@ -17616,7 +19032,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 4,
 "heights": {
@@ -17712,7 +19128,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 9,
 "open": 17,
 "heights": {
@@ -17736,7 +19152,7 @@
 "cls": "station"
 },
 {
-"label": "production",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -17772,7 +19188,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 9,
 "open": 17,
 "heights": {
@@ -17796,7 +19212,7 @@
 "cls": "station"
 },
 {
-"label": "production",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -17856,7 +19272,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -17904,7 +19320,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -17976,7 +19392,7 @@
 "cls": "ship"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 1,
 "open": 2,
 "heights": {
@@ -17988,7 +19404,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -18036,7 +19452,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18072,7 +19488,7 @@
 "cls": "station"
 },
 {
-"label": "medbay",
+"label": "exterior deck",
 "walk": 9,
 "open": 13,
 "heights": {
@@ -18084,7 +19500,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 5,
 "open": 6,
 "heights": {
@@ -18096,7 +19512,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 4,
 "heights": {
@@ -18144,7 +19560,7 @@
 "cls": "ship"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 1,
 "open": 4,
 "heights": {
@@ -18180,7 +19596,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18216,7 +19632,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18228,7 +19644,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18240,7 +19656,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18264,7 +19680,7 @@
 "cls": "ship"
 },
 {
-"label": "auxiliary controls",
+"label": "exterior deck",
 "walk": 4,
 "open": 6,
 "heights": {
@@ -18276,7 +19692,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18288,7 +19704,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -18300,7 +19716,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18324,7 +19740,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18396,7 +19812,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -18420,7 +19836,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18432,7 +19848,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18504,7 +19920,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18540,7 +19956,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 5,
 "heights": {
@@ -18626,7 +20042,7 @@
 {
 "label": "cargo hold",
 "walk": 1,
-"open": 3,
+"open": 1,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -18636,7 +20052,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -18648,7 +20064,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -18696,7 +20112,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18708,7 +20124,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -18745,8 +20161,8 @@
 },
 {
 "label": "hall",
-"walk": 49,
-"open": 53,
+"walk": 45,
+"open": 49,
 "heights": {
 "median": 1.0,
 "max": 4,
@@ -18768,6 +20184,18 @@
 "cls": "ship"
 },
 {
+"label": "hall",
+"walk": 4,
+"open": 4,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/RE26_Mercenary2",
+"cls": "ship"
+},
+{
 "label": "auxiliary controls",
 "walk": 1,
 "open": 2,
@@ -18780,7 +20208,7 @@
 "cls": "ship"
 },
 {
-"label": "armory",
+"label": "exterior deck",
 "walk": 5,
 "open": 7,
 "heights": {
@@ -18792,7 +20220,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -18864,7 +20292,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 4,
 "open": 5,
 "heights": {
@@ -18888,7 +20316,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -18924,7 +20352,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -18948,7 +20376,7 @@
 "cls": "station"
 },
 {
-"label": "farm",
+"label": "exterior deck",
 "walk": 4,
 "open": 4,
 "heights": {
@@ -18984,7 +20412,7 @@
 "cls": "station"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 6,
 "open": 7,
 "heights": {
@@ -18996,7 +20424,7 @@
 "cls": "station"
 },
 {
-"label": "farm",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -19068,7 +20496,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 7,
 "open": 19,
 "heights": {
@@ -19092,7 +20520,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 2,
 "heights": {
@@ -19140,7 +20568,7 @@
 "cls": "base"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 4,
 "heights": {
@@ -19164,7 +20592,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -19188,7 +20616,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 5,
 "open": 9,
 "heights": {
@@ -19308,7 +20736,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 7,
 "open": 19,
 "heights": {
@@ -19344,7 +20772,7 @@
 "cls": "station"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -19368,7 +20796,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 2,
 "heights": {
@@ -19416,7 +20844,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -19440,7 +20868,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "exterior deck",
 "walk": 5,
 "open": 9,
 "heights": {
@@ -19560,7 +20988,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -19584,7 +21012,7 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
+"label": "exterior deck",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -19632,7 +21060,7 @@
 "cls": "ship"
 },
 {
-"label": "passage",
+"label": "exterior deck",
 "walk": 2,
 "open": 2,
 "heights": {

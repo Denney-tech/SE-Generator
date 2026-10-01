@@ -596,6 +596,32 @@ Built (`analyze/layout.py`):
 
   The hangars that were only connectors are gone, so the real bays raised the hangar median from 2 to 3.
 
+The owner's next review: halls are interior spaces. The Stellar Horizon's port deck is outside the hull. It
+isn't a hangar or a landing pad, but it has a docking bay for each of the two mining drones on it. And the
+tanks on its hinged sub-grids had no zone.
+
+Built (`analyze/layout.py`):
+- **Exterior rooms:** a leaky room is exterior when at least EXTERIOR_SHARE (0.35) of its cells are beside
+  open space. The corpus splits cleanly: leaky rooms inside a ship that isn't airtight sit near 0; decks and
+  recesses sit at 0.4 and above. An exterior room is never a hall: it's an `exterior deck` unless two blocks in
+  it vote for a zone.
+- **Docking bays:** a docked craft in an exterior room (no craft door, so not a hangar) gets a `docking bay`
+  of the room's cells beside it, one bay per craft. Zones are now one per connected part of a label, so the
+  port deck shows two bays (19 and 15 cells).
+- **Sub-grid zones:** each joint's subtree (a tank pod on a hinge, a turret, a rig) gets a zone from its
+  blocks' votes, drawn over the cells it stands in. The Stellar Horizon's four tank pods are engineering. A seat
+  on a joint is auxiliary controls when the main grid has a bridge (the Red Team frigate's two). These zones
+  are in the overlay and the report (`layout.subgrids`), not the generator's plan rooms: they aren't air the
+  main grid keeps clear.
+- **Recalibrated** (1756 rooms):
+  - **Exterior decks:** 363, most of them former `passage` rooms (277 before, 89 now).
+  - **Hangars:** 79 → 35. The ones lost were 1–2 cell pockets outside hangar doors, labelled by the doors on
+    their walls. The real bays stay hangars.
+  - **Docking bays:** 6.
+  - **Halls:** 255, median ceiling 2.
+  - **Flagged case:** sample 3637050112's 12-cell "medbay" is now an exterior deck. It's open to space, and the
+    medical block is in its wall, not in it.
+
 Still to do: **backups in other zone types** (calibrate on the corpus first). Candidates:
 - a second engineering space (backup reactors or batteries, emergency power);
 - a second medbay or survival-kit station;

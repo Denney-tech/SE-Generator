@@ -115,7 +115,9 @@ def extract(src, out_dir=None):
               "profile": {"measures": aggregate.measures(report),
                           "armour_poses": ((report.get("shell") or {}).get("armour") or {}).get("pose_list"),
                           "palette": (report.get("style") or {}).get("palette")},
-              "plan": {"frame": report.get("frame"), "rooms": (overlay or {}).get("rooms"),
+              "plan": {"frame": report.get("frame"),
+                       # the air's zones; a sub-grid's zone (what a joint carries) isn't air the main grid keeps
+                       "rooms": [r for r in (overlay or {}).get("rooms") or [] if r.get("grid") is None] if overlay else None,
                        "walk": (overlay or {}).get("walk"),
                        "labels": [x["label"] for x in (report.get("layout") or {}).get("rooms", [])]},
               "blueprint": {"root": dict(root.attrib), "grids_at": grids_at, "xml": ET.tostring(bp_head, encoding="unicode")},
