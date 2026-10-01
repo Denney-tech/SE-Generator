@@ -460,6 +460,67 @@ what makes the UI live.
 6. **Classes:** stations (static), ground bases (gravity; voxel contact through OfflineBaker's
    bake), rovers (wheels, suspension), small grid throughout.
 
+## Queued work (the owner, 2026-09-30, for the next session)
+
+### Viewer: analysis that stays put
+- **Analyse automatically**, both the source and the generated ship.
+  - Cache each analysis so switching views (Source / Generated) shows it without
+    re-running.
+  - Re-analyse the generated ship when it's regenerated, not when settings are tweaked.
+  - Nothing else clears the caches or the analysis settings: only loading another source
+    blueprint, or regenerating, replaces what they hold.
+- **Cutaway by zone:** besides highlighting the analysis zones, an option cuts away
+  everything outside them, so only the highlighted zones' blocks show.
+- **Selectable zones:**
+  - Zones are clickable, in the legend and in the render. Several can be selected, and only
+    the selected ones are highlighted, or kept by the zone cutaway.
+  - None selected means all are shown.
+- **The view settings carry across Source and Generated:** highlighted rooms, the
+  forward/up vectors, the cutaway planes, the zone cutaway and the zone selection. They
+  reset only when the source blueprint changes.
+  - When the two views have different zone lists, the selection is kept by zone identity
+    (label and place). A selected zone missing from one view is simply absent there, never
+    an error, and comes back when switching to the view that has it.
+
+### Bug: which way a grid faces
+- In the game, players often can't tell which way they're building on a grid, so a design's
+  front and up are its intent, not any fixed axis of the grid.
+- The tool must work out each grid's facing within its blueprint, for every grid,
+  sub-grids and separate grids alike. Today `analyze/frame.py` finds forward, up and the
+  mirror plane for the main grid only. The walk turns that grid upright
+  (`analyze/walk.upright`), but nothing else uses the frame for the other grids.
+- Where it matters:
+  - **The viewer:** the render should stand a design on its own up, not the first grid's
+    +Y. The orbit limits (no turning past upside down) then follow the design's up.
+  - **The analysis:** wherever it reasons about floors, ceilings and walls (rooms, the
+    walk, ceilings in `stages/space.py`, the placement statistics), it must use the
+    grid's own up, or a sideways or upside-down build is misread.
+  - **Sub-grids and separate grids:** each takes a frame of its own (a turret's or a
+    docked ship's up isn't the parent's). Where a grid has nothing to go by (a rig, a
+    pod), it takes the parent's frame through its joint.
+
+### Bug: greedy airlock and hall zones
+On some game prefabs and blueprints the zone labels overreach:
+- a large airtight bridge or command deck with doors straight to the exterior (no real
+  airlock, unlike the OFSV III's) labelled one big airlock;
+- a large hangar labelled an airlock;
+- a bridge or engineering area swallowed into one huge hall (part of it is a hall).
+
+The cause is in `analyze/layout.py`:
+- a room with a door to space and one to another room becomes `airlock`, whatever its
+  size or contents;
+- a room with three or more doors becomes `hall`, before its own block votes are weighed.
+
+The fix:
+- An airlock needs to be small and a pass-through (two doors, little else); a big room
+  with an exterior door keeps the label its blocks vote for (bridge, hangar).
+- A hall must be mostly walkway; a hub room full of consoles or machines keeps its vote.
+- A room that's really several zones (a hall with a bridge or an engineering bay off it)
+  is split where its block votes cluster (multi-zone rooms), not labelled whole.
+- Review the edge cases by hand first: list every room labelled airlock or hall above a
+  size (`research/corpus/rooms.json` has them, with their source) and check them in the
+  viewer. Then recalibrate.
+
 ## Decisions
 - **UI:** a local web page (Flask plus three.js) opened in your browser, not a desktop app.
   There's nothing to install, and it fits the headless tests. The UI grows with every phase and
