@@ -50,3 +50,28 @@ def summary(cats):
     m = sum(v[0] for v in cats.values())
     n = sum(v[1] for v in cats.values())
     return m, n, 100.0 * m / n if n else 100.0
+
+
+def variant_check(generated, reference):
+    """A variant (built below fidelity 1) checked against its source where it must not change: the rooms (how many,
+    the share of their air that's sealed, their cells), the walk (cells reached, in-person blocks usable) and the conveyor networks (how
+    many hold machines, and the largest). (ok, [lines])."""
+    from . import analyze
+
+    def facts(path):
+        r = analyze.analyse("file:" + path)
+        a, w = r.get("air") or {}, r.get("walk") or {}
+        nets = ((r.get("networks") or {}).get("conveyors") or {}).get("networks") or []
+        working = [n for n in nets if n.get("contents")]
+        return {"rooms": len(a.get("rooms") or []), "sealed share": a.get("sealed_share"), "room cells": a.get("room_cells"),
+                "walk cells": w.get("reached_cells"), "usable in person": w.get("usable"),
+                "networks with machines": len(working), "largest network": max((n["blocks"] for n in working), default=0)}
+    got, want = facts(generated), facts(reference)
+    lines, ok = [], True
+    for k, v in want.items():
+        g = got.get(k)
+        same = g == v if k != "largest network" else g is not None and v is not None and g >= v * 0.9
+        if not same:
+            ok = False
+        lines.append("%-24s %s%s" % (k, g, "" if same else "   (source %s)" % v))
+    return ok, lines

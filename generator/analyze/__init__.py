@@ -54,6 +54,7 @@ def overlay(m, fr, a, lay, walk_cells=None, zones=None):
             rooms.append({"label": z["label"], "kind": z.get("kind", z["label"]), "room": z["room"],
                           **({"grid": z["grid"]} if z.get("grid") is not None else {}),
                           **({"machinery": True} if z.get("machinery") else {}),
+                          **({"open": True} if z.get("open") else {}),
                           "cells": [world(c) for c in sorted(z["cells"])]})
     else:
         for i, r in enumerate(a["rooms"]):

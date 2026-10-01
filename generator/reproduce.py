@@ -21,9 +21,9 @@ from . import blockstyle, design as design_mod, engine, verify
 from .stages import systems
 
 
-def tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks=None, placement=None):
+def tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks=None, placement=None, seed=1):
     from .stages import exposure
-    tag = "fidelity-%.2f" % fidelity
+    tag = "fidelity-%.2f" % fidelity + ("-seed%d" % seed if seed != 1 else "")
     prefs = blockstyle.Prefs(blocks).spec()          # (the design's class and grids don't change the spec)
     rules = exposure.Rules(placement).spec()
     if targets or stage_fidelity or not symmetric or auto or prefs or rules:
@@ -51,7 +51,7 @@ def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetri
         res.update(status="paused", report=e.report["lines"], options=e.report["options"],
                    allow=e.report.get("allow") or [], stages_suggested=e.report.get("stages") or {})
         return res
-    dest = os.path.join(out_dir, tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks, placement))
+    dest = os.path.join(out_dir, tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks, placement, seed))
     os.makedirs(dest, exist_ok=True)
     bp = os.path.join(dest, "bp.sbc")
     open(bp, "wb").write(xml)
@@ -65,6 +65,10 @@ def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetri
         cats, diffs = verify.compare(bp, src_bp)
         res["verify"] = {c: list(v) for c, v in cats.items()}
         res["diffs"] = [list(x) for x in diffs[:15]]
+    if min([fidelity] + list((stage_fidelity or {}).values())) < 1.0:
+        src_bp = design_mod.source_blueprint(src, os.path.join(out_dir, "source"))
+        ok, lines = verify.variant_check(bp, src_bp)
+        res["variant"] = {"ok": ok, "lines": lines}
     if check:
         good, text, problems = verify.check_bp(bp)
         if good is False:
@@ -163,6 +167,10 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
         for cat, what in r.get("diffs", []):
             print("   [%s] %s" % (cat, what))
         ok = m == n
+    if "variant" in r:
+        print("  variant check (what a variant keeps from its source): %s" % ("ok" if r["variant"]["ok"] else "CHANGED"))
+        for line in r["variant"]["lines"]:
+            print("    " + line)
     if "check" in r:
         print("  check-bp: %s" % r["check"]["text"])
         ok = ok and r["check"]["ok"] is not False

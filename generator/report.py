@@ -79,6 +79,15 @@ def text(r):
             import collections
             L.append("  sub-grid zones (what the joints carry): " + ", ".join(
                 "%s x%d" % kv for kv in collections.Counter(z["label"] for z in lay["subgrids"]).most_common()))
+        if lay.get("craft_spaces"):
+            L.append("  craft spaces (open to space): " + ", ".join(
+                "%s (%d cells, %.0f %% open above, %d connectors)" % (x["label"], x["cells"], 100 * x["open_above"], x["connectors"])
+                for x in lay["craft_spaces"]))
+        co = lay.get("connectors") or {}
+        if co.get("purposes"):
+            L.append("  connectors: " + ", ".join("%s %d" % kv for kv in co["purposes"].items()) + (
+                "; unexplained (review): " + ", ".join("%s on grid %d at %s" % (x["subtype"], x["grid"], tuple(x["cell"]))
+                                                     for x in co["unexplained"][:6]) if co.get("unexplained") else ""))
         if lay.get("machinery"):
             import collections
             L.append("  machinery zones (outside rooms): " + ", ".join(

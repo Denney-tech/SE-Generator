@@ -7,7 +7,12 @@ modules, docked, stock, export). Each stage places the blocks it owns: its ancho
 the design) while the fidelity keeps them, else what it generates from the design's profile. Fidelity
 releases stages in the plan's order, skin first, then fittings, then rooms, then the hull (RELEASE: a
 stage's anchors are kept at or above its threshold). At fidelity 1 every anchor is kept: an exact
-reproduction. A released stage that can't generate yet says so (NotReleasable) instead of guessing.
+reproduction. A released stage that can't generate yet says so (NotReleasable) instead of guessing, when its own
+fidelity was set below its threshold; released only by the master fidelity, it keeps its anchors and the log
+says so (a master fidelity of 0.6 moves the machines without asking the modules stage for what it can't do).
+Placement regenerates after every stage has placed (stages/placement.py: machines shift within their zone, or are
+re-placed anywhere the rules allow; their conveyors rerouted at the networks stage's tier), before the style
+swaps and the targets.
 
 Stock (inventories), toolbars and settings travel inside each block's anchor; they are released with it.
 """
@@ -30,6 +35,11 @@ def _register():
 
 class NotReleasable(Exception):
     """A stage asked to regenerate what it can't generate yet."""
+
+
+def _tier(f):
+    from .stages.adjust import tier
+    return tier(f)
 
 
 def keeps(stage, fidelity):
@@ -67,8 +77,18 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     by_stage = {}
     for a in design["anchors"]:
         by_stage.setdefault(a["stage"], []).append(a)
+    regen = []
     for stage in ORDER:
         mine = by_stage.get(stage, [])
+        if stage == "placement" and not keeps(stage, fid(stage)) and fid(stage) >= 0.3:
+            placed[stage] = list(mine)                     # moved once every stage has placed (below)
+            regen.append(stage)
+            continue
+        if stage == "networks" and not keeps(stage, fid(stage)) and fid(stage) >= 0.3:
+            placed[stage] = list(mine)                     # its pieces stay; what moves is rerouted at its tier
+            log.append((stage, "kept %d pieces; moved blocks are rerouted at the %s tier" % (
+                len(mine), _tier(fid(stage)))))
+            continue
         if keeps(stage, fid(stage)):
             if stage == "envelope" and design.get("envelope"):
                 ctx["envelope"] = design["envelope"]          # the hull's surface, for the skin
@@ -81,6 +101,11 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                 placed[stage] = []
                 log.append((stage, "nothing to place"))
                 continue
+            if stage not in stage_fidelity:
+                placed[stage] = list(mine)
+                log.append((stage, "kept %d anchors: the master fidelity %.2f releases it below %.2f, but it can't "
+                                   "regenerate yet" % (len(mine), fidelity, RELEASE[stage])))
+                continue
             raise NotReleasable("the %s stage can't regenerate its %d blocks yet (fidelity %.2f releases it below %.2f)"
                                 % (stage, len(mine), fid(stage), RELEASE[stage]))
         try:
@@ -89,6 +114,10 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             raise NotReleasable(str(e))
         log.append((stage, "generated %d blocks (released %d anchors)" % (len(placed[stage]), len(mine))))
     from .stages import adjust
+    if regen:
+        from .stages import placement as placement_mod
+        for note in placement_mod.regenerate(design, placed, ctx, fid, symmetric):
+            log.append(("placement", note))
     own = {id(a) for a in design["anchors"]}
     generated = {id(a) for blocks in placed.values() for a in blocks if id(a) not in own}
     try:

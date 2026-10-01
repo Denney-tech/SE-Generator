@@ -118,7 +118,8 @@ def extract(src, out_dir=None):
               "plan": {"frame": report.get("frame"),
                        # the air's zones; a sub-grid's or machinery zone (blocks, not air) isn't kept clear
                        "rooms": [r for r in (overlay or {}).get("rooms") or []
-                                 if r.get("grid") is None and not r.get("machinery")] if overlay else None,
+                                 if r.get("grid") is None and not r.get("machinery") and not r.get("open")]
+                                if overlay else None,
                        "walk": (overlay or {}).get("walk"),
                        "labels": [x["label"] for x in (report.get("layout") or {}).get("rooms", [])]},
               "blueprint": {"root": dict(root.attrib), "grids_at": grids_at, "xml": ET.tostring(bp_head, encoding="unicode")},

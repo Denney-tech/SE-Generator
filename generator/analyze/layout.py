@@ -46,6 +46,18 @@ its mount, the mechanisms beside it (pistons, rotors, connectors, merge blocks, 
 it: the AD-09's self-building drill string (the welders that print its pipe, the pistons and connectors that walk
 it down, the drill head) is one drilling rig. Neither kind is air: they're in the overlay and the report, not the
 generator's plan rooms.
+Craft spaces (craft_spaces()): a landing pad or an open hangar is open space, outside the hull's envelope, so it's
+no room. Connectors mark them (the owner: a connector is a key indicator of a docking area), and so does a docked
+craft. From the cell in front of each connector (and each docked craft's cells in the open), the sheltered open
+space floods out: empty cells that have the hull within SHELTER_REACH cells in at least SHELTER_SIDES of the six
+directions (a pad walled round, a bay with a roof and a floor), taking in the exterior-deck cells it touches. Its
+label is by shape: `landing pad` when OPEN_ABOVE of it is open along up, else an `open hangar` (a hangar's subtype:
+a bay open to space) when it holds MIN_BAY cells or more, else a `docking bay`.
+Connectors (connectors()): each gets a purpose: `craft` (a docked craft at it), `docking` (in or opening onto a
+docking area: a hangar, open hangar, landing pad, docking bay), `apparatus` (on a tool rig's sub-grids, or mating with the
+design's own blocks: the AD-09's drill string linked to its conveyors), `port` (facing open space with room to approach: an exterior
+docking or transfer port on the hull, or a docking arm's on a joint), `link` (facing another connector of its
+own grid: a conveyor link or an ejector chain), or `unexplained`, which the report lists for review.
 
 Placement, per block of the main grid that isn't structure (armour, trim, catwalks, walls, floors):
   family       the block library's family
@@ -93,9 +105,16 @@ REACH_M = 5.0                        # a voting block claims the room's cells th
 MIN_ZONE_M3 = 2 * 2.5 ** 3           # a zone smaller than this joins the zone beside it
 WALK_CLAIM = 3.0                     # a walked cell joins a zone when its blocks claim it this strongly (two near)
 WALKWAY = 0.5                        # a hub at least this share walked is a hall
+SHELTER_REACH = 10                   # cells to look for the hull, each way, from a craft space's cell
+SHELTER_SIDES = 4                    # the hull this many ways round makes open space sheltered (a pad, a bay)
+OPEN_ABOVE = 0.5                     # a craft space this open along up is a landing pad
+MIN_SPACE = 4                        # a craft space has at least this many cells
+MIN_BAY = 32                         # a roofed craft space this big is an open hangar; smaller, a docking bay
+APPROACH = 3                         # clear cells ahead of an exterior port
+DOCKING = {"hangar", "open hangar", "landing pad", "docking bay"}
 RIGS = {"Drill": "drilling rig", "ShipWelder": "welding rig", "ShipGrinder": "grinding rig"}
 # subtype: its kind (the analysis and the generator share it)
-SUBTYPES = {"auxiliary controls": "bridge", **{v: "tool rig" for v in RIGS.values()}}
+SUBTYPES = {"auxiliary controls": "bridge", "open hangar": "hangar", **{v: "tool rig" for v in RIGS.values()}}
 ROOM_ONLY = {"hangar", "armory"}      # zones only a room can be (machinery and sub-grid zones never are)
 MACHINE_MIN = 2                      # a machinery zone has at least this many voting blocks
 APPARATUS = {"ExtendedPistonBase", "PistonBase", "MotorStator", "MotorAdvancedStator", "MotorSuspension",
@@ -241,6 +260,155 @@ def subgrid_zones(model, bridge=False):
         out.append({"room": None, "grid": child.index, "label": lab, "kind": parent(lab),
                     "blocks": sum(len(sg.blocks) for sg in grids), "cells": sorted(_main_cells(model, grids))})
     return out
+
+
+def _front_cells(b):
+    """The cells in front of a block's Forward face (a connector's mating face)."""
+    f = b.vec("Forward")
+    cells = set(b.cells())
+    return [(c[0] + f[0], c[1] + f[1], c[2] + f[2]) for c in cells
+            if (c[0] + f[0], c[1] + f[1], c[2] + f[2]) not in cells]
+
+
+def craft_spaces(model, fr, zone_of, craft):
+    """The craft spaces in the open (the docstring): ([{label, kind, cells, open, seeds}], {main cell: zone label}
+    for the exterior-deck cells they take in)."""
+    g = model.main
+    occ = g.occ
+    up = DIRS[fr["up"]] if fr else (0, 1, 0)
+    lo, hi = g.lo - 1, g.hi + 1
+
+    def hits(c, d):
+        for k in range(1, SHELTER_REACH + 1):
+            if (c[0] + d[0] * k, c[1] + d[1] * k, c[2] + d[2] * k) in occ:
+                return True
+        return False
+
+    shelter = {}
+
+    def sheltered(c):
+        if c not in shelter:
+            shelter[c] = sum(hits(c, d) for d in NEIGH) >= SHELTER_SIDES
+        return shelter[c]
+
+    def inside_box(c):
+        return all(lo[i] <= c[i] <= hi[i] for i in range(3))
+
+    seeds = []
+    for b in g.blocks:
+        if b.type == "ShipConnector":
+            seeds += [(c, b) for c in _front_cells(b) if c not in occ or zone_of.get(c) == "exterior deck"]
+    seeds += [(c, None) for c in craft if c not in occ and c not in zone_of]
+    owner, spaces = {}, []
+    for start, b in seeds:
+        if start in owner:
+            if b is not None:
+                spaces[owner[start]]["seeds"].append(b)
+            continue
+        deck = zone_of.get(start) == "exterior deck"
+        if not inside_box(start) or not (sheltered(start) or deck) or (start in occ and not deck):
+            continue
+        k = len(spaces)
+        cells, todo = {start}, [start]
+        merged = set()
+        while todo:
+            c = todo.pop()
+            for d in NEIGH:
+                n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+                if n in cells or not inside_box(n) or (n in occ and zone_of.get(n) != "exterior deck"):
+                    continue                        # an exterior deck's catwalks are part of the space
+                if n in owner:
+                    merged.add(owner[n])
+                    continue
+                z = zone_of.get(n)
+                if z is not None and z != "exterior deck":
+                    continue                        # a room's air (a hangar's inside) isn't open space
+                if z is None and not sheltered(n):
+                    continue
+                cells.add(n)
+                todo.append(n)
+        sp = {"cells": cells, "seeds": [b] if b is not None else []}
+        for j in sorted(merged):                    # two seeds' floods that met are one space
+            sp["cells"] |= spaces[j]["cells"]
+            sp["seeds"] += spaces[j]["seeds"]
+            spaces[j] = None
+        for c in sp["cells"]:
+            owner[c] = k
+        spaces.append(sp)
+    out, relabel = [], {}
+    for sp in spaces:
+        if sp is None or len(sp["cells"]) < MIN_SPACE:
+            continue                                # a gap in front of a connector: a port, not a space
+        cells = sp["cells"]
+        above = sum(1 for c in cells if not hits(c, up)) / len(cells)
+        lab = "landing pad" if above >= OPEN_ABOVE else "open hangar" if len(cells) >= MIN_BAY else "docking bay"
+        for c in cells:
+            if zone_of.get(c) == "exterior deck":
+                relabel[c] = lab
+        out.append({"room": None, "open": True, "label": lab, "kind": parent(lab), "open_above": round(above, 2),
+                    "connectors": len(sp["seeds"]), "cells": sorted(c for c in cells if c not in zone_of),
+                    "_all": cells})
+    return out, relabel
+
+
+def connectors(model, zone_of, spaces, rig_grids=frozenset()):
+    """Each connector's purpose (the docstring): ({purpose: count}, [unexplained: {subtype, grid, cell}])."""
+    from .modules import subtree, world
+    g = model.main
+    R, pos = np.asarray(g.R, float), np.asarray(g.pos, float)
+
+    def main_cell(x):
+        return tuple(int(v) for v in np.rint(R.T @ (np.asarray(x, float) - pos) / g.size))
+    own = {}                                       # main cell: "joint" (a sub-grid the design's joints carry) or "craft"
+    for root in model.grids:
+        if root is g:
+            continue
+        top = root
+        while top.parent is not None:
+            top = top.parent
+        tag = "joint" if top is g else "craft"
+        for b in root.blocks:
+            own.setdefault(main_cell(world(b)), (tag, root.index))
+    space_of = {}
+    for sp in spaces:
+        for c in sp["_all"]:
+            space_of[c] = sp["label"]
+    counts, odd = collections.Counter(), []
+    tree = {id(sg) for sg in subtree(g)}
+    for sg in model.grids:
+        if id(sg) not in tree:
+            continue
+        for b in sg.blocks:
+            if b.type != "ShipConnector":
+                continue
+            if sg is g:
+                front = _front_cells(b)
+            else:
+                f = np.asarray(sg.R, float) @ np.array(b.vec("Forward"), float) * sg.size
+                front = [main_cell(world(b) + f)]
+            near = set()
+            for c in front:
+                near.add(c)
+                near.update((c[0] + d[0], c[1] + d[1], c[2] + d[2]) for d in NEIGH)
+            others = {c: t for c in near for t in [own.get(c)] if t is not None and t[1] != sg.index}
+            if any(t[0] == "craft" for t in others.values()):
+                purpose = "craft"
+            elif any(space_of.get(c) or (zone_of.get(c) in DOCKING) for c in near):
+                purpose = "docking"
+            elif sg is g and any(g.occ.get(c) is not None and g.occ[c] is not b and g.occ[c].type == "ShipConnector"
+                                 for c in front):
+                purpose = "link"                    # facing another of its own connectors: a conveyor link, an ejector chain
+            elif (sg.index in rig_grids or any(t[0] == "joint" for t in others.values())
+                  or (sg is not g and any(c in g.occ for c in front))):
+                purpose = "apparatus"               # a rig's, or it mates with the design's own blocks
+            elif sg is not g or all(not any((c[0] + v[0] * k, c[1] + v[1] * k, c[2] + v[2] * k) in g.occ
+                                            for k in range(APPROACH)) for c in front for v in [b.vec("Forward")]):
+                purpose = "port"                    # facing open space: an exterior port, or a docking arm's
+            else:
+                purpose = "unexplained"
+                odd.append({"subtype": b.subtype, "grid": sg.index, "cell": [int(v) for v in b.min]})
+            counts[purpose] += 1
+    return dict(counts.most_common()), odd
 
 
 def _exterior(airres, i, r):
@@ -526,6 +694,19 @@ def placement(model, fr, airres, room_rows):
 def analyse(model, fr, airres, net, walk=None):
     rr, zone_of, bay_of = rooms(model, airres, net, DIRS[fr["up"]] if fr else (0, 1, 0), set(walk or ()),
                         DIRS[fr["forward"]] if fr else None)
+    spaces, relabel = craft_spaces(model, fr, zone_of, _craft_cells(model)) if fr else ([], {})
+    if relabel:                                    # exterior-deck cells a craft space takes in
+        zone_of.update(relabel)
+        for row in rr:
+            r = airres["rooms"][row["room"]]
+            if not any(c in relabel for c in r):
+                continue
+            counts = collections.Counter(zone_of[c] for c in r)
+            if len(counts) > 1:
+                row["zones"] = dict(counts.most_common())
+            else:
+                row["label"], row["zones"] = next(iter(counts)), None
+            row["kind"] = parent(row["label"])
     rows, summary = placement(model, fr, airres, (rr, zone_of))
     # the zones' cells (the overlay's rooms and the design's), kept out of the report
     zones = []
@@ -551,6 +732,10 @@ def analyse(model, fr, airres, net, walk=None):
         else:
             zones.append({"room": row["room"], "label": row["label"], "kind": parent(row["label"]), "cells": list(r)})
     subs = subgrid_zones(model, any(z == "bridge" for z in zone_of.values()))
+    from .modules import subtree
+    rigs = {sg.index for z in subs if z["kind"] == "tool rig" for c in model.main.children if c.index == z["grid"]
+            for sg in subtree(c)}
+    ports, odd = connectors(model, zone_of, spaces, rigs)
     machines = machinery_zones(model, zone_of)
     # a rig on a joint is one apparatus: its mount, the mechanisms beside it and the rig tools near it join it
     g = model.main
@@ -572,7 +757,10 @@ def analyse(model, fr, airres, net, walk=None):
                 machines.remove(m)
                 grew = True
         z["cells"] = sorted(cells)
-    zones += subs + machines
+    zones += subs + machines + [{k: v for k, v in sp.items() if k != "_all"} for sp in spaces if sp["cells"]]
     return {"rooms": rr, "placement": summary, "blocks": rows, "_zones": zones,
             "subgrids": [{k: v for k, v in z.items() if k != "cells"} for z in subs],
-            "machinery": [{k: v for k, v in z.items() if k not in ("cells", "room", "machinery")} for z in machines]}
+            "machinery": [{k: v for k, v in z.items() if k not in ("cells", "room", "machinery")} for z in machines],
+            "craft_spaces": [{"label": sp["label"], "cells": len(sp["_all"]), "open_above": sp["open_above"],
+                              "connectors": sp["connectors"]} for sp in spaces],
+            "connectors": {"purposes": ports, "unexplained": odd}}

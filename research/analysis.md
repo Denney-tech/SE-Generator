@@ -8,20 +8,20 @@ Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recent
 
 | Design | Set | Class | Blocks | Sub-class | Roles (top) | Rooms |
 |---|---|---|---|---|---|---|
-| Salvage_Planetary_RescueRover | game | base, large | 192 | outpost | habitat 0.39, command 0.34, refinement 0.27 | office, passage |
-| P16_FrozenRover | game | base, large | 194 | outpost | habitat 0.39, command 0.34, refinement 0.27 | office, passage |
-| P17_RustedRover | game | base, large | 194 | outpost | habitat 0.39, command 0.34, refinement 0.27 | office, passage |
-| AD-09 Drilling Platform | corpus | base, large | 592 | mining_base | construction 0.26, mining 0.24, refinement 0.23, production 0.15 | passage |
-| Encounter Mining Outpost | game | base, large | 815 | outpost | military 0.26, habitat 0.23, escort 0.17, trade 0.12 | quarters, hall, engineering, airlock, passage, engineering, engineering |
-| GE_Ambush | game | base, large | 1453 | outpost | habitat 0.23, military 0.21, refinement 0.20, escort 0.15 | bridge, engineering, bridge, passage, passage, passage, armory, bridge |
-| GE_StorageFacilityB | game | base, large | 3334 | fortress | military 0.43, escort 0.24, production 0.11, exploration 0.11 | bridge, airlock, cargo hold, cargo hold, lab, bridge, bridge |
-| GE_StorageFacility | game | base, large | 3354 | fortress | military 0.44, escort 0.24, production 0.11, exploration 0.11 | bridge, airlock, cargo hold, cargo hold, lab, bridge, bridge |
-| Moldwarp | sample | rover, large | 133 | mining_rover | mining 0.31, habitat 0.28, refinement 0.17, logistics 0.13 | engineering, farm, hangar |
-| MB Talpa | sample | rover, large | 388 | mining_rover | mining 0.19, habitat 0.17, military 0.17, logistics 0.12 | airlock, airlock, engineering |
-| Scavenger | corpus | rover, large | 1416 | mobile_base | habitat 0.12, survey 0.11, salvage 0.10, military 0.10 | bridge, engineering, passage, engineering, cargo hold, engineering, cargo hold, cargo hold … |
-| [IMU] Mobile Ore Locator & Extractor | sample | rover, large | 1527 | mobile_base | mining 0.17, habitat 0.16, survey 0.11, military 0.10 | airlock, airlock, bathroom, office, airlock, quarters, quarters, quarters … |
-| Vesta mobile base | corpus | rover, large | 3238 | mobile_base | habitat 0.20, refinement 0.19, military 0.15, survey 0.13 | bathroom, bathroom, passage, passage, passage, hall, passage, passage … |
-| MBV Elmo | sample | rover, large | 4063 | mobile_base | habitat 0.14, military 0.11, trade 0.11, refinement 0.09 | airlock, cargo hold, airlock, airlock, airlock, passage, cargo hold, airlock … |
+| Salvage_Planetary_RescueRover | game | base, large | 192 | outpost | habitat 0.39, command 0.34, refinement 0.27 | office, exterior deck |
+| P16_FrozenRover | game | base, large | 194 | outpost | habitat 0.39, command 0.34, refinement 0.27 | office, exterior deck |
+| P17_RustedRover | game | base, large | 194 | outpost | habitat 0.39, command 0.34, refinement 0.27 | office, exterior deck |
+| AD-09 Drilling Platform | corpus | base, large | 592 | mining_base | construction 0.26, mining 0.24, refinement 0.23, production 0.15 | exterior deck |
+| Encounter Mining Outpost | game | base, large | 815 | outpost | military 0.26, habitat 0.23, escort 0.17, trade 0.12 | quarters, hall, engineering, airlock, exterior deck, exterior deck, engineering |
+| GE_Ambush | game | base, large | 1453 | outpost | habitat 0.23, military 0.21, refinement 0.20, escort 0.15 | bridge, engineering, exterior deck, passage, passage, exterior deck, exterior deck, auxiliary controls |
+| GE_StorageFacilityB | game | base, large | 3334 | fortress | military 0.43, escort 0.24, production 0.11, exploration 0.11 | auxiliary controls, airlock, exterior deck, exterior deck, exterior deck, exterior deck, bridge |
+| GE_StorageFacility | game | base, large | 3354 | fortress | military 0.44, escort 0.24, production 0.11, exploration 0.11 | auxiliary controls, airlock, exterior deck, exterior deck, exterior deck, bridge, auxiliary controls |
+| Moldwarp | sample | rover, large | 133 | mining_rover | mining 0.31, habitat 0.28, refinement 0.17, logistics 0.13 | engineering, farm, exterior deck |
+| MB Talpa | sample | rover, large | 388 | mining_rover | mining 0.19, habitat 0.17, military 0.17, logistics 0.12 | hall, airlock, exterior deck |
+| Scavenger | corpus | rover, large | 1416 | mobile_base | habitat 0.12, survey 0.11, salvage 0.10, military 0.10 | bridge, engineering, passage, engineering, cargo hold, exterior deck, cargo hold, cargo hold … |
+| [IMU] Mobile Ore Locator & Extractor | sample | rover, large | 1527 | mobile_base | mining 0.17, habitat 0.16, survey 0.11, military 0.10 | hall, hall, bathroom, office, airlock, quarters, quarters, quarters … |
+| Vesta mobile base | corpus | rover, large | 3238 | mobile_base | habitat 0.20, refinement 0.19, military 0.15, survey 0.13 | bathroom, bathroom, exterior deck, exterior deck, exterior deck, hall, exterior deck, exterior deck … |
+| MBV Elmo | sample | rover, large | 4063 | mobile_base | habitat 0.14, military 0.11, trade 0.11, refinement 0.09 | hangar, cargo hold, quarters, hall, hangar, passage, cargo hold, airlock … |
 | RespawnRover | game | rover, small | 116 | scout_rover | logistics 1.00 |  |
 | (Script) LCC-1 Light Combat Crawler | sample | rover, small | 143 | scout_rover | military 0.50, command 0.50 |  |
 | Eco_Rover_LunarScoutMk2 | game | rover, small | 143 | scout_rover | logistics 1.00 |  |
@@ -32,18 +32,18 @@ Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recent
 | H-4102 Trailer | corpus | rover, small | 254 | mobile_base | habitat 1.00 |  |
 | 1 Drill Harvester | corpus | rover, small | 255 | mining_rover | mining 0.68, habitat 0.32 |  |
 | Yurei MK2 | sample | rover, small | 280 | mobile_base | logistics 0.30, habitat 0.29, military 0.24, mining 0.17 |  |
-| KSH Mining Rover | corpus | rover, small | 292 | mining_rover | mining 0.67, logistics 0.33 | engineering |
+| KSH Mining Rover | corpus | rover, small | 292 | mining_rover | mining 0.67, logistics 0.33 | exterior deck |
 | T-4110-A0 Buffalo | corpus | rover, small | 334 | mobile_base | logistics 0.38, habitat 0.38, command 0.23 |  |
 | MULES.MK3 (Blueprint & Trailer Edition) | corpus | rover, small | 343 | mining_rover | habitat 0.58, mining 0.42 | engineering |
-| Driller Carier 02 | corpus | rover, small | 430 | mining_rover | mining 0.47, habitat 0.23, trade 0.15, survey 0.15 | engineering, engineering, engineering |
+| Driller Carier 02 | corpus | rover, small | 430 | mining_rover | mining 0.47, habitat 0.23, trade 0.15, survey 0.15 | exterior deck, engineering, engineering |
 | Drill Rover Ver 1.0 | corpus | rover, small | 528 | mining_rover | mining 0.79, habitat 0.21 | cargo hold, engineering, cargo hold, cargo hold |
 | TTD UT-75 Mole MKII 2025 | corpus | rover, small | 828 | mining_rover | mining 0.56, trade 0.23, logistics 0.22 | bridge, bridge, engineering, engineering, engineering, engineering, cargo hold, cargo hold … |
-| Exploration Rover Mk3 (Revival) | sample | rover, small | 1657 | mobile_base | military 0.37, habitat 0.37, logistics 0.27 | bridge, engineering, engineering, engineering, engineering, passage |
-| Brahmin MHDC-1 | corpus | rover, small | 1803 | mining_rover | mining 0.65, trade 0.19, survey 0.17 | airlock, airlock, cargo hold, cargo hold |
-| Kelth C3420 Tempest | sample | rover, small | 2364 | mobile_base | habitat 0.30, command 0.28, survey 0.22, mining 0.20 | bridge, cargo hold, passage, passage, bridge, cargo hold, passage, passage |
+| Exploration Rover Mk3 (Revival) | sample | rover, small | 1657 | mobile_base | military 0.37, habitat 0.37, logistics 0.27 | bridge, engineering, engineering, engineering, engineering, exterior deck |
+| Brahmin MHDC-1 | corpus | rover, small | 1803 | mining_rover | mining 0.65, trade 0.19, survey 0.17 | bridge, airlock, cargo hold, cargo hold |
+| Kelth C3420 Tempest | sample | rover, small | 2364 | mobile_base | habitat 0.30, command 0.28, survey 0.22, mining 0.20 | bridge, cargo hold, passage, passage, auxiliary controls, cargo hold, passage, passage |
 | Madon GATER | corpus | rover, small | 4019 | mining_rover | mining 0.30, logistics 0.23, trade 0.19, habitat 0.18 | passage, engineering, engineering, engineering, engineering, cargo hold, cargo hold, cargo hold … |
 | LargeContainer_Mk-14 | game | ship, large | 19 | drone |  |  |
-| Repair_EscapePod | game | ship, large | 45 | drone | habitat 1.00 | engineering |
+| Repair_EscapePod | game | ship, large | 45 | drone | habitat 1.00 | exterior deck |
 | Q1L-QUARTZ-B class miner (no mods) | corpus | ship, large | 47 | miner | mining 0.57, habitat 0.25, logistics 0.18 |  |
 | LargeContainer_Mk-5 | game | ship, large | 49 | drone |  |  |
 | LargeContainer_Mk-6 | game | ship, large | 49 | drone |  | cargo hold |
@@ -61,7 +61,7 @@ Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recent
 | Salvage_Planetary_EscapePod | game | ship, large | 80 | drone | habitat 0.46, logistics 0.30, transport 0.24 | engineering |
 | Salvage_Space_EscapePod | game | ship, large | 80 | drone | habitat 0.46, logistics 0.30, transport 0.24 | engineering |
 | LargeContainer_Mk-7 | game | ship, large | 81 | drone | habitat 1.00 | airlock, airlock |
-| Trade1 | game | ship, large | 82 | fighter | military 0.45, escort 0.30, relay 0.26 | cargo hold, passage |
+| Trade1 | game | ship, large | 82 | fighter | military 0.45, escort 0.30, relay 0.26 | cargo hold, exterior deck |
 | DS_Gunboat_B | game | ship, large | 83 | fighter | military 0.74, escort 0.26 |  |
 | Salvage_Planetary_SmallTransport | game | ship, large | 84 | drone |  | bridge |
 | Salvage_Space_SmallTransport | game | ship, large | 84 | drone |  | bridge |
@@ -73,45 +73,45 @@ Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recent
 | LargeContainer_Mk-9 | game | ship, large | 98 | drone |  | engineering |
 | Salvage_Planetary_MoonHopper | game | ship, large | 99 | drone |  | bridge |
 | Salvage_Space_MoonHopper | game | ship, large | 99 | drone |  | bridge |
-| Encounter RespawnShip | game | ship, large | 105 | drone | refinement 0.41, production 0.31, habitat 0.28 | medbay |
+| Encounter RespawnShip | game | ship, large | 105 | drone | refinement 0.41, production 0.31, habitat 0.28 | exterior deck |
 | RespawnSpace | game | ship, large | 115 | drone | logistics 1.00 | engineering |
 | DS_Harbinger | game | ship, large | 116 | fighter | military 0.71, escort 0.29 |  |
 | DS_Adjudicator | game | ship, large | 118 | fighter | military 0.75, escort 0.25 |  |
-| Salvage_Planetary_RookGunship | game | ship, large | 120 | fighter | military 0.61, logistics 0.39 | airlock, airlock, bridge, passage |
-| Salvage_Space_RookGunship | game | ship, large | 120 | fighter | military 0.61, logistics 0.39 | airlock, airlock, bridge, passage |
+| Salvage_Planetary_RookGunship | game | ship, large | 120 | fighter | military 0.61, logistics 0.39 | airlock, airlock, exterior deck, exterior deck |
+| Salvage_Space_RookGunship | game | ship, large | 120 | fighter | military 0.61, logistics 0.39 | airlock, airlock, exterior deck, exterior deck |
 | Eco_Ship_R3StartSkiff | game | ship, large | 122 | fighter | habitat 0.35, military 0.33, logistics 0.33 | cargo hold |
 | Salvage_Planetary_PatrolCraft | game | ship, large | 126 | fighter | military 0.59, logistics 0.22, escort 0.18 |  |
 | Salvage_Space_PatrolCraft | game | ship, large | 126 | fighter | military 0.59, logistics 0.22, escort 0.18 |  |
-| RE15_PrivateSailWreck | game | ship, large | 127 | fighter | military 0.45, escort 0.30, relay 0.24 | cargo hold, passage |
+| RE15_PrivateSailWreck | game | ship, large | 127 | fighter | military 0.45, escort 0.30, relay 0.24 | cargo hold, exterior deck |
 | Bounty_AutomatedPatrolCraft | game | ship, large | 128 | fighter | military 0.59, logistics 0.23, escort 0.19 |  |
 | Salvage_Planetary_OldProspector | game | ship, large | 128 | drone | habitat 1.00 | cargo hold |
 | Salvage_Space_OldProspector | game | ship, large | 128 | drone | habitat 1.00 | cargo hold |
 | LargeContainer_Mk-12 | game | ship, large | 129 | drone | habitat 1.00 | cargo hold |
 | Incisor_mk.1 | game | ship, large | 131 | fighter | military 1.00 |  |
-| C20_Trade_PrivateSail | game | ship, large | 137 | fighter | military 0.45, escort 0.30, relay 0.24 | cargo hold, passage |
-| Salvage_Planetary_IonShuttle | game | ship, large | 140 | drone | refinement 1.00 | cargo hold, engineering |
-| Salvage_Space_IonShuttle | game | ship, large | 140 | drone | refinement 1.00 | cargo hold, engineering |
-| Wayfinder Shuttle | sample | ship, large | 142 | fighter | logistics 0.56, military 0.44 | engineering, passage |
+| C20_Trade_PrivateSail | game | ship, large | 137 | fighter | military 0.45, escort 0.30, relay 0.24 | cargo hold, exterior deck |
+| Salvage_Planetary_IonShuttle | game | ship, large | 140 | drone | refinement 1.00 | cargo hold, exterior deck |
+| Salvage_Space_IonShuttle | game | ship, large | 140 | drone | refinement 1.00 | cargo hold, exterior deck |
+| Wayfinder Shuttle | sample | ship, large | 142 | fighter | logistics 0.56, military 0.44 | engineering, exterior deck |
 | GE_Reclaimer | game | ship, large | 151 | fighter | military 0.74, escort 0.26 |  |
-| LargeContainer_Mk-10 | game | ship, large | 152 | drone | refinement 1.00 | cargo hold, engineering |
+| LargeContainer_Mk-10 | game | ship, large | 152 | drone | refinement 1.00 | cargo hold, exterior deck |
 | DS_PirateCorsair | game | ship, large | 153 | fighter | military 0.60, command 0.40 | cargo hold |
-| Eco_Ship_Pirate_RookGunship | game | ship, large | 169 | fighter | military 0.37, logistics 0.21, escort 0.15, habitat 0.14 | airlock, airlock, airlock, cargo hold |
-| Bounty_RookGunship | game | ship, large | 170 | fighter | military 0.38, logistics 0.22, escort 0.14, habitat 0.13 | airlock, airlock, airlock, passage |
+| Eco_Ship_Pirate_RookGunship | game | ship, large | 169 | fighter | military 0.37, logistics 0.21, escort 0.15, habitat 0.14 | airlock, airlock, bridge, exterior deck |
+| Bounty_RookGunship | game | ship, large | 170 | fighter | military 0.38, logistics 0.22, escort 0.14, habitat 0.13 | airlock, airlock, bridge, exterior deck |
 | C51_Derelict_Shuttle | game | ship, large | 170 | drone | habitat 0.54, survey 0.46 | cargo hold |
-| Eco_Ship_RookGunship | game | ship, large | 170 | fighter | military 0.36, logistics 0.21, escort 0.15, habitat 0.14 | airlock, airlock, airlock, cargo hold |
+| Eco_Ship_RookGunship | game | ship, large | 170 | fighter | military 0.36, logistics 0.21, escort 0.15, habitat 0.14 | airlock, airlock, bridge, exterior deck |
 | P26_HaulerWreck | game | ship, large | 173 | fighter | military 1.00 | cargo hold |
 | P26_HaulerWreckFrozen | game | ship, large | 173 | fighter | military 1.00 | cargo hold |
-| Repair_Observatory | game | ship, large | 173 | shuttle | habitat 0.59, transport 0.21, logistics 0.20 | office, passage |
+| Repair_Observatory | game | ship, large | 173 | shuttle | habitat 0.59, transport 0.21, logistics 0.20 | office, exterior deck |
 | Encounter Imp A | game | ship, large | 179 | fighter | military 0.42, logistics 0.25, escort 0.19, trade 0.14 | bridge |
-| RE12_D2HaulerWreck | game | ship, large | 179 | fighter | military 1.00 | engineering, passage |
+| RE12_D2HaulerWreck | game | ship, large | 179 | fighter | military 1.00 | exterior deck, exterior deck |
 | DS_PrivateerDrone | game | ship, large | 182 | fighter | military 0.70, escort 0.29 |  |
-| [ORE] C-10-2 | corpus | ship, large | 185 | utility | habitat 0.17, military 0.13, salvage 0.13, refinement 0.11 | engineering, quarters, production |
+| [ORE] C-10-2 | corpus | ship, large | 185 | utility | habitat 0.17, military 0.13, salvage 0.13, refinement 0.11 | engineering, quarters, exterior deck |
 | Encounter Imp B | game | ship, large | 185 | fighter | military 0.42, logistics 0.25, escort 0.19, trade 0.14 | bridge |
 | C00_Builder_Hauler | game | ship, large | 186 | fighter | military 1.00 | cargo hold |
 | Salvage_Space_B980Wreck | game | ship, large | 186 | shuttle | habitat 0.63, transport 0.37 | bridge |
-| Eco_Ship_H01Prospector | game | ship, large | 187 | miner | mining 0.32, refinement 0.19, habitat 0.17, logistics 0.13 | engineering, hangar |
+| Eco_Ship_H01Prospector | game | ship, large | 187 | miner | mining 0.32, refinement 0.19, habitat 0.17, logistics 0.13 | engineering, exterior deck |
 | Bounty_D2Hauler | game | ship, large | 201 | fighter | military 0.44, escort 0.29, exploration 0.27 | engineering |
-| Trade2 | game | ship, large | 201 | fighter | military 0.30, habitat 0.20, escort 0.20, relay 0.17 | cargo hold, hangar |
+| Trade2 | game | ship, large | 201 | fighter | military 0.30, habitat 0.20, escort 0.20, relay 0.17 | cargo hold, exterior deck |
 | RE11_SolarBargeWreck | game | ship, large | 205 | drone |  |  |
 | Salvage_Planetary_AeroShuttle | game | ship, large | 207 | drone | habitat 1.00 | engineering |
 | Salvage_Space_AeroShuttle | game | ship, large | 207 | drone | habitat 1.00 | engineering |
@@ -119,148 +119,148 @@ Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recent
 | Encounter Ghoul Corvette B | game | ship, large | 209 | fighter | military 0.58, logistics 0.22, escort 0.19 | engineering |
 | Encounter Ghoul Corvette C | game | ship, large | 210 | fighter | military 0.58, logistics 0.22, escort 0.19 | engineering |
 | RE08_LostTradeRunner | game | ship, large | 211 | fighter | command 0.37, habitat 0.32, military 0.31 | cargo hold |
-| C40_Pirate_Vulture | game | ship, large | 212 | fighter | military 1.00 | cargo hold, passage |
-| P29_WreckedHopper | game | ship, large | 229 | fighter | military 0.38, habitat 0.37, escort 0.25 | cargo hold, engineering, engineering |
-| P27_TradeRunnerWreck | game | ship, large | 230 | fighter | military 1.00 | bridge, cargo hold, bridge, engineering |
+| C40_Pirate_Vulture | game | ship, large | 212 | fighter | military 1.00 | cargo hold, exterior deck |
+| P29_WreckedHopper | game | ship, large | 229 | fighter | military 0.38, habitat 0.37, escort 0.25 | cargo hold, engineering, exterior deck |
+| P27_TradeRunnerWreck | game | ship, large | 230 | fighter | military 1.00 | bridge, cargo hold, exterior deck, engineering |
 | C23_Trade_SolarBarge | game | ship, large | 232 | drone |  |  |
-| C55_Derelict_CommercialHopper | game | ship, large | 239 | bomber | military 0.39, habitat 0.36, escort 0.26 | engineering |
-| Encounter Hydro Tanker | game | ship, large | 248 | bomber | logistics 0.23, habitat 0.21, military 0.18, trade 0.15 | quarters, hangar |
+| C55_Derelict_CommercialHopper | game | ship, large | 239 | bomber | military 0.39, habitat 0.36, escort 0.26 | exterior deck |
+| Encounter Hydro Tanker | game | ship, large | 248 | bomber | logistics 0.23, habitat 0.21, military 0.18, trade 0.15 | quarters, exterior deck |
 | P18_FrozenShuttle | game | ship, large | 251 | bomber | habitat 0.59, military 0.41 | bridge, bridge |
 | P19_RustedShuttle | game | ship, large | 251 | bomber | habitat 0.59, military 0.41 | bridge, bridge |
 | RE06_ScienceShuttle | game | ship, large | 258 | bomber | habitat 0.35, military 0.19, survey 0.19, transport 0.15 | quarters |
 | C30_Military_Escort | game | ship, large | 275 | bomber | military 0.72, escort 0.28 | engineering, engineering |
 | Vesta-class Patrol Boat | corpus | ship, large | 280 | bomber | military 0.43, logistics 0.18, escort 0.17, production 0.11 | engineering |
 | C10_Mining_Carriage | game | ship, large | 283 | bomber | military 0.60, escort 0.40 | bridge |
-| Eco_Ship_JClassCourier | game | ship, large | 289 | bomber | habitat 0.38, trade 0.21, military 0.20, exploration 0.20 | airlock, engineering, passage |
-| Eco_Ship_Pirate_JClassCourier | game | ship, large | 291 | bomber | military 0.33, habitat 0.23, trade 0.17, escort 0.14 | airlock, cargo hold, passage |
+| Eco_Ship_JClassCourier | game | ship, large | 289 | bomber | habitat 0.38, trade 0.21, military 0.20, exploration 0.20 | airlock, engineering, exterior deck |
+| Eco_Ship_Pirate_JClassCourier | game | ship, large | 291 | bomber | military 0.33, habitat 0.23, trade 0.17, escort 0.14 | airlock, cargo hold, exterior deck |
 | HighProfileEscort | game | ship, large | 293 | bomber | military 0.69, escort 0.31 | cargo hold |
-| RE07_PirateSmuggler | game | ship, large | 300 | bomber | military 0.47, escort 0.33, trade 0.20 | cargo hold, cargo hold |
+| RE07_PirateSmuggler | game | ship, large | 300 | bomber | military 0.47, escort 0.33, trade 0.20 | cargo hold, exterior deck |
 | DS_M2_Barrage | game | ship, large | 305 | bomber | military 0.68, escort 0.32 | bridge |
-| Salvage_Planetary_FreighterBridge | game | ship, large | 306 | drone | habitat 1.00 | engineering, bridge, hangar |
-| Salvage_Space_FreighterBridge | game | ship, large | 306 | drone | habitat 1.00 | engineering, bridge, hangar |
+| Salvage_Planetary_FreighterBridge | game | ship, large | 306 | drone | habitat 1.00 | engineering, bridge, exterior deck |
+| Salvage_Space_FreighterBridge | game | ship, large | 306 | drone | habitat 1.00 | engineering, bridge, exterior deck |
 | Eco_Ship_B980Hauler | game | ship, large | 314 | shuttle | habitat 0.46, logistics 0.32, transport 0.22 | bridge, airlock |
-| Mining2 | game | ship, large | 322 | bomber | refinement 0.27, military 0.25, escort 0.17, trade 0.15 | cargo hold, passage |
+| Mining2 | game | ship, large | 322 | bomber | refinement 0.27, military 0.25, escort 0.17, trade 0.15 | cargo hold, exterior deck |
 | C41_Pirate_Carriage | game | ship, large | 329 | bomber | military 0.68, escort 0.32 | bridge |
-| Encounter Skyheart A | game | ship, large | 332 | bomber | military 0.54, relay 0.24, escort 0.22 | airlock, engineering, engineering, engineering, passage, medbay |
-| Encounter Skyheart B | game | ship, large | 333 | bomber | military 0.54, relay 0.24, escort 0.22 | airlock, engineering, engineering, engineering, passage, medbay |
+| Encounter Skyheart A | game | ship, large | 332 | bomber | military 0.54, relay 0.24, escort 0.22 | hall, engineering, engineering, exterior deck, passage, exterior deck |
+| Encounter Skyheart B | game | ship, large | 333 | bomber | military 0.54, relay 0.24, escort 0.22 | hall, engineering, engineering, exterior deck, passage, exterior deck |
 | RE16_CorvetteWreck | game | ship, large | 333 | bomber | military 0.41, escort 0.19, logistics 0.15, habitat 0.15 | hall, cargo hold, bathroom |
-| RE21_AssemblyBarge | game | ship, large | 342 | bomber | military 0.46, escort 0.31, production 0.23 | airlock, bridge, passage, passage |
-| Encounter Mining Vessel | game | ship, large | 347 | miner | mining 0.27, logistics 0.13, habitat 0.12, military 0.12 | airlock, bridge |
+| RE21_AssemblyBarge | game | ship, large | 342 | bomber | military 0.46, escort 0.31, production 0.23 | cargo hold, bridge, passage, exterior deck |
+| Encounter Mining Vessel | game | ship, large | 347 | miner | mining 0.27, logistics 0.13, habitat 0.12, military 0.12 | engineering, bridge |
 | Salvage_Planetary_FreighterAft | game | ship, large | 347 | explorer | logistics 0.51, exploration 0.49 |  |
-| BossDroneL 1RL.2GT.1MT.2IT | game | ship, large | 363 | bomber | military 0.46, logistics 0.20, escort 0.19, habitat 0.15 | airlock, airlock, engineering, engineering |
-| Encounter Vulture vessel | game | ship, large | 366 | bomber | military 0.34, habitat 0.20, logistics 0.15, escort 0.14 | airlock, airlock, quarters, engineering |
+| BossDroneL 1RL.2GT.1MT.2IT | game | ship, large | 363 | bomber | military 0.46, logistics 0.20, escort 0.19, habitat 0.15 | engineering, bridge, exterior deck, engineering |
+| Encounter Vulture vessel | game | ship, large | 366 | bomber | military 0.34, habitat 0.20, logistics 0.15, escort 0.14 | quarters, bridge, exterior deck, engineering |
 | DS_AutomatedGunShip | game | ship, large | 368 | bomber | military 0.69, escort 0.31 | bridge |
-| OFSV III | corpus | ship, large | 370 | utility | mining 0.15, habitat 0.13, refinement 0.11, salvage 0.11 | bathroom, hall, airlock, bridge, quarters, passage |
+| OFSV III | corpus | ship, large | 370 | utility | mining 0.15, habitat 0.13, refinement 0.11, salvage 0.11 | bathroom, hall, airlock, bridge, quarters, exterior deck |
 | RE18_AutonomousGunShip | game | ship, large | 370 | bomber | military 0.69, escort 0.31 | bridge |
 | Bounty_PirateHaulframe | game | ship, large | 372 | bomber | military 0.34, escort 0.25, logistics 0.22, habitat 0.20 | bathroom |
 | Encounter Droneyard | game | ship, large | 374 | bomber | habitat 0.28, construction 0.20, military 0.16, escort 0.11 | engineering |
-| Eco_Ship_H1IndustrialCorvette | game | ship, large | 388 | bomber | military 0.36, habitat 0.18, escort 0.15, logistics 0.12 | airlock, airlock, airlock, airlock |
+| Eco_Ship_H1IndustrialCorvette | game | ship, large | 388 | bomber | military 0.36, habitat 0.18, escort 0.15, logistics 0.12 | hall, bridge, airlock, airlock |
 | Eco_Ship_HaulFrameC | game | ship, large | 390 | drone | logistics 0.57, habitat 0.43 | engineering |
-| RE09_PirateCutter | game | ship, large | 394 | bomber | military 0.44, escort 0.19, habitat 0.12, trade 0.12 | cargo hold, passage |
+| RE09_PirateCutter | game | ship, large | 394 | bomber | military 0.44, escort 0.19, habitat 0.12, trade 0.12 | cargo hold, exterior deck |
 | C22_Trade_Merchant | game | ship, large | 397 | bomber | military 0.60, escort 0.40 | cargo hold |
 | Eco_Ship_HaulFrameJ | game | ship, large | 400 | explorer | logistics 0.33, exploration 0.26, habitat 0.23, trade 0.17 | engineering |
 | Eco_Ship_Pirate_HaulFrameJ | game | ship, large | 400 | bomber | military 0.29, logistics 0.20, exploration 0.15, habitat 0.14 | engineering |
-| Bounty_PirateHeavyTowship | game | ship, large | 413 | bomber | military 0.61, escort 0.39 | cargo hold, passage |
-| Encounter Ponos-F1 | game | ship, large | 426 | shuttle | habitat 0.29, transport 0.23, logistics 0.20, refinement 0.16 | production, production, bridge, engineering, engineering, engineering, passage |
+| Bounty_PirateHeavyTowship | game | ship, large | 413 | bomber | military 0.61, escort 0.39 | cargo hold, exterior deck |
+| Encounter Ponos-F1 | game | ship, large | 426 | shuttle | habitat 0.29, transport 0.23, logistics 0.20, refinement 0.16 | production, production, bridge, engineering, engineering, engineering, exterior deck |
 | C11_Mining_Puller | game | ship, large | 431 | bomber | military 0.40, command 0.33, escort 0.27 | bridge |
-| Encounter Ambasador A | game | ship, large | 435 | carrier | logistics 0.34, hangar 0.31, military 0.19, habitat 0.17 | engineering, engineering, engineering, medbay |
-| Encounter Stingray II A | game | ship, large | 452 | bomber | military 0.35, logistics 0.17, habitat 0.17, escort 0.16 | passage, medbay, engineering, passage, cargo hold |
-| Encounter Stingray II B | game | ship, large | 452 | bomber | military 0.35, logistics 0.17, habitat 0.17, escort 0.16 | passage, medbay, engineering, passage, cargo hold |
-| P20_FrozenExplorer | game | ship, large | 468 | miner | mining 0.24, refinement 0.23, trade 0.18, transport 0.18 | cargo hold, passage, passage, cargo hold, bridge, passage, cargo hold, engineering |
-| P21_RustedExplorer | game | ship, large | 468 | miner | mining 0.24, refinement 0.23, trade 0.18, transport 0.18 | cargo hold, passage, passage, cargo hold, bridge, passage, cargo hold, engineering |
-| RE02_Hullbreaker | game | ship, large | 482 | bomber | salvage 0.39, military 0.24, command 0.21, relay 0.15 | passage |
-| RE14_StratoFreighterWreck | game | ship, large | 487 | carrier | hangar 0.27, habitat 0.24, transport 0.18, logistics 0.17 | engineering, hangar, hangar, hangar |
-| StratoFreighter | sample | ship, large | 504 | carrier | hangar 0.27, habitat 0.23, logistics 0.19, transport 0.18 | quarters, engineering, engineering, hangar, hangar |
-| RE10_Privateer | game | ship, large | 525 | corvette | military 0.50, escort 0.24, habitat 0.13, transport 0.13 | engineering, bridge, passage |
-| Trade3 | game | ship, large | 526 | corvette | military 0.20, habitat 0.19, production 0.15, escort 0.13 | cargo hold, passage, cargo hold, passage |
+| Encounter Ambasador A | game | ship, large | 435 | carrier | logistics 0.34, hangar 0.31, military 0.19, habitat 0.17 | exterior deck, exterior deck, exterior deck, exterior deck |
+| Encounter Stingray II A | game | ship, large | 452 | bomber | military 0.35, logistics 0.17, habitat 0.17, escort 0.16 | passage, medbay, engineering, exterior deck, cargo hold |
+| Encounter Stingray II B | game | ship, large | 452 | bomber | military 0.35, logistics 0.17, habitat 0.17, escort 0.16 | passage, medbay, engineering, exterior deck, cargo hold |
+| P20_FrozenExplorer | game | ship, large | 468 | miner | mining 0.24, refinement 0.23, trade 0.18, transport 0.18 | cargo hold, passage, passage, cargo hold, exterior deck, exterior deck, cargo hold, engineering |
+| P21_RustedExplorer | game | ship, large | 468 | miner | mining 0.24, refinement 0.23, trade 0.18, transport 0.18 | cargo hold, passage, passage, cargo hold, exterior deck, exterior deck, cargo hold, engineering |
+| RE02_Hullbreaker | game | ship, large | 482 | bomber | salvage 0.39, military 0.24, command 0.21, relay 0.15 | exterior deck |
+| RE14_StratoFreighterWreck | game | ship, large | 487 | carrier | hangar 0.27, habitat 0.24, transport 0.18, logistics 0.17 | exterior deck, exterior deck, exterior deck, exterior deck |
+| StratoFreighter | sample | ship, large | 504 | carrier | hangar 0.27, habitat 0.23, logistics 0.19, transport 0.18 | hangar, engineering, engineering, exterior deck, exterior deck |
+| RE10_Privateer | game | ship, large | 525 | corvette | military 0.50, escort 0.24, habitat 0.13, transport 0.13 | engineering, bridge, exterior deck |
+| Trade3 | game | ship, large | 526 | corvette | military 0.20, habitat 0.19, production 0.15, escort 0.13 | cargo hold, passage, cargo hold, exterior deck |
 | Eco_Ship_HorizonForge | game | ship, large | 552 | corvette | habitat 0.24, refinement 0.23, logistics 0.20, transport 0.11 | bridge, airlock, production, engineering |
-| Eco_Ship_LunarArk | game | ship, large | 553 | explorer | logistics 0.18, habitat 0.17, production 0.15, exploration 0.12 | airlock, engineering, airlock, engineering, airlock |
-| Encounter Haunted Section | game | ship, large | 561 | corvette | habitat 0.47, military 0.23, trade 0.15, escort 0.15 | farm, passage, passage, hall, passage, passage, engineering |
+| Eco_Ship_LunarArk | game | ship, large | 553 | explorer | logistics 0.18, habitat 0.17, production 0.15, exploration 0.12 | airlock, engineering, hall, engineering, quarters |
+| Encounter Haunted Section | game | ship, large | 561 | corvette | habitat 0.47, military 0.23, trade 0.15, escort 0.15 | farm, passage, passage, hall, exterior deck, passage, engineering |
 | Encounter MushStation A | game | ship, large | 561 | corvette | habitat 0.36, military 0.24, logistics 0.24, escort 0.16 | engineering |
 | Encounter MushStation B | game | ship, large | 562 | corvette | habitat 0.35, military 0.25, logistics 0.23, escort 0.17 | engineering |
-| Encounter Ambasador B | game | ship, large | 573 | corvette | military 0.23, salvage 0.19, habitat 0.17, hangar 0.16 | engineering, engineering, engineering, medbay |
-| Eco_Ship_HF3NarrowframeFreighter | game | ship, large | 584 | shuttle | habitat 0.31, production 0.23, exploration 0.23, transport 0.23 | quarters, airlock, engineering, passage |
+| Encounter Ambasador B | game | ship, large | 573 | corvette | military 0.23, salvage 0.19, habitat 0.17, hangar 0.16 | exterior deck, exterior deck, exterior deck, exterior deck |
+| Eco_Ship_HF3NarrowframeFreighter | game | ship, large | 584 | shuttle | habitat 0.31, production 0.23, exploration 0.23, transport 0.23 | quarters, hall, engineering, passage |
 | Encounter Blue frame | game | ship, large | 612 | corvette | military 0.38, construction 0.31, salvage 0.31 |  |
-| C12_Mining_Armed_Tender | game | ship, large | 617 | corvette | military 0.32, escort 0.19, refinement 0.18, transport 0.17 | airlock, airlock, cargo hold |
-| C42_Pirate_SalvageCarrier | game | ship, large | 635 | corvette | military 0.35, escort 0.19, transport 0.18, production 0.15 | airlock, airlock, production, cargo hold |
-| Bounty_MilitaryEnforcer | game | ship, large | 644 | corvette | military 0.59, escort 0.25, trade 0.17 | bridge, passage |
-| C01_Builder_MUP | game | ship, large | 644 | corvette | habitat 0.29, military 0.20, transport 0.16, escort 0.13 | airlock, airlock, production |
-| C33_Military_Enforcer | game | ship, large | 646 | corvette | military 0.59, escort 0.25, trade 0.17 | bridge, passage |
-| Encounter Pirate Raider | game | ship, large | 648 | corvette | habitat 0.23, military 0.20, refinement 0.18, escort 0.13 | airlock, cargo hold, passage, passage, engineering, engineering, cargo hold, cargo hold |
-| R.U.S.T._Freighter | game | ship, large | 649 | corvette | military 0.22, escort 0.16, production 0.16, habitat 0.16 | hall, airlock, bridge, cargo hold, cargo hold |
-| Encounter RS-1217 Transporter A | game | ship, large | 663 | corvette | military 1.00 | hall, passage, passage |
-| Military2 | game | ship, large | 691 | corvette | military 0.33, escort 0.22, production 0.15, construction 0.12 | engineering, airlock, passage, cargo hold, passage, cargo hold, passage |
-| Encounter Minefield | game | ship, large | 728 | corvette | habitat 0.23, military 0.14, mining 0.11, logistics 0.10 | passage, cargo hold, cargo hold, passage |
-| RE29_OldSalvager | game | ship, large | 749 | freighter | logistics 0.60, trade 0.40 | bridge, cargo hold, quarters, passage, airlock, engineering |
-| Eco_Ship_WaylineSutler | game | ship, large | 756 | corvette | habitat 0.42, military 0.20, exploration 0.20, transport 0.19 | hall, airlock, engineering, bridge, cargo hold, quarters, passage, passage |
-| Bounty_MilitaryMissileFrigate | game | ship, large | 768 | corvette | military 0.69, escort 0.31 | bridge, passage |
+| C12_Mining_Armed_Tender | game | ship, large | 617 | corvette | military 0.32, escort 0.19, refinement 0.18, transport 0.17 | engineering, airlock, exterior deck |
+| C42_Pirate_SalvageCarrier | game | ship, large | 635 | corvette | military 0.35, escort 0.19, transport 0.18, production 0.15 | cargo hold, airlock, production, exterior deck |
+| Bounty_MilitaryEnforcer | game | ship, large | 644 | corvette | military 0.59, escort 0.25, trade 0.17 | bridge, exterior deck |
+| C01_Builder_MUP | game | ship, large | 644 | corvette | habitat 0.29, military 0.20, transport 0.16, escort 0.13 | bridge, airlock, exterior deck |
+| C33_Military_Enforcer | game | ship, large | 646 | corvette | military 0.59, escort 0.25, trade 0.17 | bridge, exterior deck |
+| Encounter Pirate Raider | game | ship, large | 648 | corvette | habitat 0.23, military 0.20, refinement 0.18, escort 0.13 | hall, cargo hold, exterior deck, exterior deck, engineering, engineering, cargo hold, cargo hold |
+| R.U.S.T._Freighter | game | ship, large | 649 | corvette | military 0.22, escort 0.16, production 0.16, habitat 0.16 | hall, airlock, bridge, cargo hold, exterior deck |
+| Encounter RS-1217 Transporter A | game | ship, large | 663 | corvette | military 1.00 | hall, exterior deck, exterior deck |
+| Military2 | game | ship, large | 691 | corvette | military 0.33, escort 0.22, production 0.15, construction 0.12 | engineering, cargo hold, passage, cargo hold, exterior deck, cargo hold, exterior deck |
+| Encounter Minefield | game | ship, large | 728 | corvette | habitat 0.23, military 0.14, mining 0.11, logistics 0.10 | exterior deck, cargo hold, cargo hold, exterior deck |
+| RE29_OldSalvager | game | ship, large | 749 | freighter | logistics 0.60, trade 0.40 | bridge, cargo hold, quarters, passage, hangar, engineering |
+| Eco_Ship_WaylineSutler | game | ship, large | 756 | corvette | habitat 0.42, military 0.20, exploration 0.20, transport 0.19 | hall, hall, engineering, auxiliary controls, cargo hold, quarters, passage, passage |
+| Bounty_MilitaryMissileFrigate | game | ship, large | 768 | corvette | military 0.69, escort 0.31 | bridge, exterior deck |
 | C02_Builder_MobileShipyard | game | ship, large | 768 | corvette | military 0.44, escort 0.29, production 0.27 | cargo hold, passage, passage, passage, passage, cargo hold, cargo hold, cargo hold |
-| C32_Military_MissileFrigate | game | ship, large | 769 | corvette | military 0.74, escort 0.26 | bridge, bridge, passage |
-| Encounter Red A | game | ship, large | 834 | corvette | hangar 0.20, military 0.18, habitat 0.17, escort 0.12 | hall, hall, hangar, engineering, quarters, engineering, cargo hold, bridge … |
-| Encounter Red B | game | ship, large | 838 | corvette | hangar 0.18, military 0.17, habitat 0.15, escort 0.11 | hall, hall, hangar, quarters, engineering, cargo hold, bridge, passage … |
-| NPC Series CBC - SH-34 Cachalot | sample | ship, large | 844 | corvette | refinement 0.24, habitat 0.23, production 0.13, mining 0.08 | engineering, hall, quarters, cargo hold, hall, bridge, bridge |
+| C32_Military_MissileFrigate | game | ship, large | 769 | corvette | military 0.74, escort 0.26 | auxiliary controls, bridge, exterior deck |
+| Encounter Red A | game | ship, large | 834 | corvette | hangar 0.20, military 0.18, habitat 0.17, escort 0.12 | hangar, hall, exterior deck, engineering, quarters, engineering, cargo hold, bridge … |
+| Encounter Red B | game | ship, large | 838 | corvette | hangar 0.18, military 0.17, habitat 0.15, escort 0.11 | hangar, hall, exterior deck, quarters, engineering, cargo hold, bridge, exterior deck … |
+| NPC Series CBC - SH-34 Cachalot | sample | ship, large | 844 | corvette | refinement 0.24, habitat 0.23, production 0.13, mining 0.08 | engineering, hall, quarters, cargo hold, hall, exterior deck, exterior deck |
 | Eradicator_mk.1 | game | ship, large | 854 | corvette | military 0.64, escort 0.36 | engineering, passage |
-| RE26_Mercenary2 | game | ship, large | 854 | corvette | habitat 0.26, military 0.21, transport 0.16, escort 0.14 | quarters, hall, armory, passage, passage, passage |
-| RE13_WreckedHauler | game | ship, large | 873 | corvette | habitat 0.34, military 0.29, escort 0.19, transport 0.17 | bridge, bridge, bridge |
-| Eco_Ship_HeavyModuleFreighter | game | ship, large | 878 | corvette | military 0.29, exploration 0.29, logistics 0.21, escort 0.20 | engineering, airlock, cargo hold |
-| Eco_Ship_AmbassadorExplorer | game | ship, large | 903 | carrier | habitat 0.21, hangar 0.14, exploration 0.12, logistics 0.11 | engineering, bridge, hall, airlock, hall, hangar, hangar |
-| Encounter Section-F | game | ship, large | 971 | corvette | habitat 0.39, military 0.24, transport 0.19, escort 0.18 | hall, passage, engineering, quarters, quarters, cargo hold, bridge, passage |
-| RE25_DistressedVessel | game | ship, large | 997 | corvette | habitat 0.41, military 0.26, escort 0.17, transport 0.15 | hall, bridge, passage, passage, quarters, engineering, engineering |
-| EF-01 Imperative Frigate | sample | ship, large | 999 | corvette | military 0.42, habitat 0.15, escort 0.14, logistics 0.11 | bridge, passage, passage |
-| Encounter Corvette B | game | ship, large | 1000 | utility | construction 0.17, hangar 0.15, military 0.13, logistics 0.12 | office, hall, passage, hangar, engineering, hall, hall, passage … |
-| Encounter HEC Debris A | game | ship, large | 1034 | corvette | military 0.43, hangar 0.28, escort 0.16, relay 0.13 | passage, passage, engineering |
-| Encounter HEC Debris B | game | ship, large | 1036 | corvette | military 0.43, hangar 0.28, escort 0.16, relay 0.13 | passage, passage, engineering |
-| [RED] Adventure class Frigate | sample | ship, large | 1052 | corvette | military 0.26, hangar 0.21, escort 0.14, logistics 0.12 | engineering, hall, airlock, airlock, hangar, hangar, hangar, passage … |
-| Economy_SpaceStation_14 | game | ship, large | 1059 | freighter | trade 0.28, survey 0.19, habitat 0.18, refinement 0.13 | bridge, airlock, airlock, passage, engineering, passage, production, passage |
-| Economy_SpaceStation_14_Pirate | game | ship, large | 1070 | freighter | trade 0.26, survey 0.17, habitat 0.17, refinement 0.12 | airlock, bridge, airlock, passage, production, passage, engineering |
-| DSE - Fortuna Mobile Industrial base | corpus | ship, large | 1075 | utility | military 0.16, mining 0.15, construction 0.13, trade 0.12 | hangar, quarters, passage, production, production, engineering, engineering |
-| Encounter Stealth pirate station | game | ship, large | 1084 | corvette | military 0.24, habitat 0.19, escort 0.17, transport 0.11 | quarters, airlock, airlock, cargo hold, passage, passage |
-| Encounter Salvage station | game | ship, large | 1117 | corvette | habitat 0.26, military 0.23, escort 0.16, salvage 0.14 | office, airlock, passage, passage, passage |
+| RE26_Mercenary2 | game | ship, large | 854 | corvette | habitat 0.26, military 0.21, transport 0.16, escort 0.14 | quarters, hall, exterior deck, exterior deck, passage, passage |
+| RE13_WreckedHauler | game | ship, large | 873 | corvette | habitat 0.34, military 0.29, escort 0.19, transport 0.17 | auxiliary controls, bridge, exterior deck |
+| Eco_Ship_HeavyModuleFreighter | game | ship, large | 878 | corvette | military 0.29, exploration 0.29, logistics 0.21, escort 0.20 | engineering, airlock, exterior deck |
+| Eco_Ship_AmbassadorExplorer | game | ship, large | 903 | carrier | habitat 0.21, hangar 0.14, exploration 0.12, logistics 0.11 | engineering, bridge, hall, hangar, hall, exterior deck, exterior deck |
+| Encounter Section-F | game | ship, large | 971 | corvette | habitat 0.39, military 0.24, transport 0.19, escort 0.18 | quarters, passage, engineering, quarters, quarters, cargo hold, bridge, exterior deck |
+| RE25_DistressedVessel | game | ship, large | 997 | corvette | habitat 0.41, military 0.26, escort 0.17, transport 0.15 | hall, bridge, exterior deck, exterior deck, quarters, engineering, engineering |
+| EF-01 Imperative Frigate | sample | ship, large | 999 | corvette | military 0.42, habitat 0.15, escort 0.14, logistics 0.11 | bridge, exterior deck, exterior deck |
+| Encounter Corvette B | game | ship, large | 1000 | utility | construction 0.17, hangar 0.15, military 0.13, logistics 0.12 | office, hangar, passage, exterior deck, engineering, hall, hall, passage … |
+| Encounter HEC Debris A | game | ship, large | 1034 | corvette | military 0.43, hangar 0.28, escort 0.16, relay 0.13 | passage, passage, exterior deck |
+| Encounter HEC Debris B | game | ship, large | 1036 | corvette | military 0.43, hangar 0.28, escort 0.16, relay 0.13 | passage, passage, exterior deck |
+| [RED] Adventure class Frigate | sample | ship, large | 1052 | corvette | military 0.26, hangar 0.21, escort 0.14, logistics 0.12 | engineering, hall, hangar, airlock, exterior deck, exterior deck, exterior deck, exterior deck … |
+| Economy_SpaceStation_14 | game | ship, large | 1059 | freighter | trade 0.28, survey 0.19, habitat 0.18, refinement 0.13 | bridge, airlock, hall, passage, engineering, passage, production, exterior deck |
+| Economy_SpaceStation_14_Pirate | game | ship, large | 1070 | freighter | trade 0.26, survey 0.17, habitat 0.17, refinement 0.12 | airlock, bridge, hall, passage, production, exterior deck, engineering |
+| DSE - Fortuna Mobile Industrial base | corpus | ship, large | 1075 | utility | military 0.16, mining 0.15, construction 0.13, trade 0.12 | exterior deck, quarters, passage, production, production, engineering, engineering |
+| Encounter Stealth pirate station | game | ship, large | 1084 | corvette | military 0.24, habitat 0.19, escort 0.17, transport 0.11 | quarters, airlock, airlock, cargo hold, exterior deck, exterior deck |
+| Encounter Salvage station | game | ship, large | 1117 | corvette | habitat 0.26, military 0.23, escort 0.16, salvage 0.14 | office, cargo hold, exterior deck, passage, passage |
 | Vesta Class Survival Ship | corpus | ship, large | 1148 | corvette | military 0.25, refinement 0.23, production 0.11, mining 0.10 | engineering, engineering, engineering, passage |
-| Economy_SpaceStation_11 | game | ship, large | 1166 | freighter | habitat 0.34, trade 0.33, logistics 0.20, survey 0.14 | quarters, airlock, cargo hold |
-| Eco_Ship_B60BulkFreighter | game | ship, large | 1208 | corvette | habitat 0.26, military 0.18, production 0.15, escort 0.12 | airlock, engineering, bridge, airlock, passage, hangar, engineering, hangar … |
-| Economy_SpaceStation_11_Pirate | game | ship, large | 1222 | freighter | trade 0.25, habitat 0.18, military 0.18, logistics 0.15 | cargo hold, bridge, airlock, passage |
-| Encounter Corvette A | game | ship, large | 1229 | utility | mining 0.18, military 0.15, construction 0.14, hangar 0.13 | office, hall, passage, hangar, engineering, hall, hall, passage … |
-| Eco_Ship_RST6Salvador | game | ship, large | 1237 | corvette | refinement 0.22, habitat 0.19, military 0.13, logistics 0.11 | bridge, airlock, hall, hall, quarters, office, cargo hold, passage … |
+| Economy_SpaceStation_11 | game | ship, large | 1166 | freighter | habitat 0.34, trade 0.33, logistics 0.20, survey 0.14 | quarters, engineering, exterior deck |
+| Eco_Ship_B60BulkFreighter | game | ship, large | 1208 | corvette | habitat 0.26, military 0.18, production 0.15, escort 0.12 | hall, engineering, bridge, engineering, passage, exterior deck, exterior deck, exterior deck … |
+| Economy_SpaceStation_11_Pirate | game | ship, large | 1222 | freighter | trade 0.25, habitat 0.18, military 0.18, logistics 0.15 | cargo hold, bridge, engineering, exterior deck |
+| Encounter Corvette A | game | ship, large | 1229 | utility | mining 0.18, military 0.15, construction 0.14, hangar 0.13 | office, hangar, passage, exterior deck, engineering, hall, hall, passage … |
+| Eco_Ship_RST6Salvador | game | ship, large | 1237 | corvette | refinement 0.22, habitat 0.19, military 0.13, logistics 0.11 | bridge, hall, office, hall, quarters, office, cargo hold, passage … |
 | Encounter Mercenary Wreckage | game | ship, large | 1282 | corvette | military 0.22, habitat 0.18, escort 0.13, refinement 0.13 | cargo hold, cargo hold, engineering, engineering, engineering, engineering, engineering, office … |
-| P22_FrozenColonyShip | game | ship, large | 1285 | shuttle | transport 0.51, refinement 0.49 | passage, passage, passage, passage, quarters, cargo hold, passage |
-| P23_RustedColonyShip | game | ship, large | 1285 | shuttle | transport 0.51, refinement 0.49 | passage, passage, passage, passage, quarters, cargo hold, passage |
+| P22_FrozenColonyShip | game | ship, large | 1285 | shuttle | transport 0.51, refinement 0.49 | passage, passage, exterior deck, exterior deck, quarters, exterior deck, passage |
+| P23_RustedColonyShip | game | ship, large | 1285 | shuttle | transport 0.51, refinement 0.49 | passage, passage, exterior deck, exterior deck, quarters, exterior deck, passage |
 | STR Hound | sample | ship, large | 1293 | corvette | military 0.37, escort 0.15, habitat 0.13, exploration 0.11 | engineering, engineering, airlock, engineering, passage, passage, engineering, engineering … |
-| Encounter Prometheus A | game | ship, large | 1322 | corvette | habitat 0.20, military 0.20, logistics 0.14, escort 0.13 | quarters, engineering, engineering, engineering, engineering, engineering |
-| Encounter Prometheus B | game | ship, large | 1322 | corvette | habitat 0.20, military 0.20, logistics 0.14, escort 0.13 | quarters, engineering, engineering, engineering, engineering, engineering |
-| [A_V_I] Stormcutter Class - Corvette MK-1 | sample | ship, large | 1354 | corvette | military 0.22, habitat 0.12, escort 0.10, construction 0.10 | airlock, engineering, quarters, medbay, hall, engineering, airlock |
-| [SCRN] Vesta Sloop | corpus | ship, large | 1396 | frigate | military 0.23, exploration 0.17, logistics 0.16, command 0.13 | hall, engineering, bathroom, medbay, engineering, engineering |
-| GE_AmbushB | game | ship, large | 1462 | frigate | habitat 0.29, military 0.26, escort 0.19, production 0.14 | bridge, engineering, bridge, passage, passage, passage, armory, bridge |
-| Mining3 | game | ship, large | 1484 | frigate | military 0.28, refinement 0.24, escort 0.18, mining 0.17 | passage, cargo hold, cargo hold, passage, engineering |
-| Red Ship Prototech Refit | corpus | ship, large | 1534 | frigate | military 0.39, habitat 0.16, escort 0.15, production 0.10 | quarters, hall, bridge, airlock, airlock, engineering, airlock, passage … |
+| Encounter Prometheus A | game | ship, large | 1322 | corvette | habitat 0.20, military 0.20, logistics 0.14, escort 0.13 | quarters, engineering, exterior deck, exterior deck, exterior deck, exterior deck |
+| Encounter Prometheus B | game | ship, large | 1322 | corvette | habitat 0.20, military 0.20, logistics 0.14, escort 0.13 | quarters, engineering, exterior deck, exterior deck, exterior deck, exterior deck |
+| [A_V_I] Stormcutter Class - Corvette MK-1 | sample | ship, large | 1354 | corvette | military 0.22, habitat 0.12, escort 0.10, construction 0.10 | cargo hold, engineering, quarters, medbay, hall, engineering, cargo hold |
+| [SCRN] Vesta Sloop | corpus | ship, large | 1396 | frigate | military 0.23, exploration 0.17, logistics 0.16, command 0.13 | engineering, engineering, bathroom, medbay, engineering, engineering |
+| GE_AmbushB | game | ship, large | 1462 | frigate | habitat 0.29, military 0.26, escort 0.19, production 0.14 | bridge, engineering, exterior deck, passage, passage, exterior deck, exterior deck, auxiliary controls |
+| Mining3 | game | ship, large | 1484 | frigate | military 0.28, refinement 0.24, escort 0.18, mining 0.17 | passage, cargo hold, exterior deck, passage, engineering |
+| Red Ship Prototech Refit | corpus | ship, large | 1534 | frigate | military 0.39, habitat 0.16, escort 0.15, production 0.10 | quarters, cargo hold, bridge, hall, hall, engineering, airlock, exterior deck … |
 | Vesta | corpus | ship, large | 1790 | frigate | refinement 0.35, production 0.26, transport 0.22, military 0.16 | engineering |
-| The Pilgrims Curiosity | game | ship, large | 1937 | frigate | habitat 0.22, military 0.19, escort 0.14, hangar 0.13 | passage, airlock, hall, bridge, quarters, quarters, office, airlock … |
-| Argentavis_mk.1 | game | ship, large | 2194 | frigate | construction 0.32, military 0.25, escort 0.17, production 0.16 | hall, engineering, quarters, airlock, airlock, passage, passage |
-| Red Team Exploration Frigate | corpus | ship, large | 2482 | frigate | military 0.29, habitat 0.18, survey 0.15, escort 0.12 | airlock, airlock, bridge, engineering, passage, engineering, airlock, engineering … |
+| The Pilgrims Curiosity | game | ship, large | 1937 | frigate | habitat 0.22, military 0.19, escort 0.14, hangar 0.13 | passage, hangar, hall, bridge, quarters, quarters, office, airlock … |
+| Argentavis_mk.1 | game | ship, large | 2194 | frigate | construction 0.32, military 0.25, escort 0.17, production 0.16 | hall, engineering, quarters, airlock, airlock, exterior deck, exterior deck |
+| Red Team Exploration Frigate | corpus | ship, large | 2482 | frigate | military 0.29, habitat 0.18, survey 0.15, escort 0.12 | hall, auxiliary controls, bridge, engineering, passage, engineering, airlock, engineering … |
 | Military3 | game | ship, large | 2713 | frigate | military 0.51, escort 0.29, trade 0.20 | passage, bridge, passage, passage, hall, armory, engineering, engineering … |
-| GE_FactorumWarshipC | game | ship, large | 3045 | frigate | military 0.48, escort 0.24, transport 0.17, exploration 0.11 | passage, cargo hold, bridge, passage, passage, bridge, passage, hall … |
-| GE_FactorumWarshipD | game | ship, large | 3058 | frigate | military 0.48, escort 0.24, transport 0.17, exploration 0.11 | passage, cargo hold, bridge, passage, passage, bridge, passage, hall … |
-| GE_FactorumWarship | game | ship, large | 3071 | frigate | military 0.48, escort 0.24, transport 0.17, exploration 0.11 | passage, cargo hold, bridge, passage, passage, bridge, passage, hall … |
-| GE_FactorumWarshipB | game | ship, large | 3106 | frigate | military 0.48, escort 0.24, transport 0.17, exploration 0.11 | passage, cargo hold, bridge, passage, passage, bridge, passage, hall … |
-| GE_HighProfileTransport | game | ship, large | 3401 | frigate | military 0.29, escort 0.18, transport 0.14, survey 0.13 | hall, passage, passage, passage, passage, passage, cargo hold, quarters … |
-| GE_HighProfileTransportB | game | ship, large | 3425 | frigate | military 0.30, escort 0.19, transport 0.14, survey 0.14 | hall, passage, passage, passage, passage, passage, cargo hold, quarters … |
-| CLV-25 Hitori Aviation Cruiser | sample | ship, large | 3501 | frigate | military 0.16, construction 0.11, hangar 0.09, habitat 0.09 | airlock, airlock, airlock, passage, airlock, cargo hold, airlock, airlock … |
-| Stellar Horizon 2_0 | corpus | ship, large | 4049 | destroyer | military 0.12, mining 0.12, habitat 0.09, survey 0.08 | airlock, airlock, airlock, airlock, quarters, airlock, airlock, airlock … |
-| IRW Empire - Assault Carrier (Vesta Class) | corpus | ship, large | 4273 | carrier | hangar 0.16, logistics 0.15, military 0.15, exploration 0.12 | engineering, airlock, passage, engineering, airlock, hall, passage, engineering … |
-| LIM Jotunn Planetary Assault Ship | sample | ship, large | 4360 | carrier | habitat 0.15, construction 0.14, hangar 0.12, military 0.11 | engineering, quarters, passage, hall, airlock, quarters, quarters, airlock … |
-| [MCI] Ithaca-Class Light Cruiser | sample | ship, large | 4975 | destroyer | military 0.20, construction 0.16, hangar 0.12, command 0.11 | engineering, cargo hold, hall, bridge, passage, office, passage, passage … |
+| GE_FactorumWarshipC | game | ship, large | 3045 | frigate | military 0.48, escort 0.24, transport 0.17, exploration 0.11 | passage, cargo hold, auxiliary controls, passage, passage, bridge, passage, hall … |
+| GE_FactorumWarshipD | game | ship, large | 3058 | frigate | military 0.48, escort 0.24, transport 0.17, exploration 0.11 | passage, cargo hold, auxiliary controls, passage, passage, bridge, passage, hall … |
+| GE_FactorumWarship | game | ship, large | 3071 | frigate | military 0.48, escort 0.24, transport 0.17, exploration 0.11 | passage, cargo hold, auxiliary controls, passage, passage, bridge, passage, hall … |
+| GE_FactorumWarshipB | game | ship, large | 3106 | frigate | military 0.48, escort 0.24, transport 0.17, exploration 0.11 | passage, cargo hold, auxiliary controls, passage, passage, bridge, passage, hangar … |
+| GE_HighProfileTransport | game | ship, large | 3401 | frigate | military 0.29, escort 0.18, transport 0.14, survey 0.13 | hall, passage, passage, passage, exterior deck, passage, cargo hold, quarters … |
+| GE_HighProfileTransportB | game | ship, large | 3425 | frigate | military 0.30, escort 0.19, transport 0.14, survey 0.14 | hall, passage, passage, passage, exterior deck, passage, cargo hold, quarters … |
+| CLV-25 Hitori Aviation Cruiser | sample | ship, large | 3501 | frigate | military 0.16, construction 0.11, hangar 0.09, habitat 0.09 | hall, airlock, airlock, passage, hangar, cargo hold, airlock, airlock … |
+| Stellar Horizon 2_0 | corpus | ship, large | 4049 | destroyer | military 0.12, mining 0.12, habitat 0.09, survey 0.08 | auxiliary controls, bridge, airlock, hall, quarters, airlock, airlock, hall … |
+| IRW Empire - Assault Carrier (Vesta Class) | corpus | ship, large | 4273 | carrier | hangar 0.16, logistics 0.15, military 0.15, exploration 0.12 | engineering, airlock, passage, engineering, hangar, hall, passage, engineering … |
+| LIM Jotunn Planetary Assault Ship | sample | ship, large | 4360 | carrier | habitat 0.15, construction 0.14, hangar 0.12, military 0.11 | engineering, quarters, passage, hall, hangar, quarters, quarters, airlock … |
+| [MCI] Ithaca-Class Light Cruiser | sample | ship, large | 4975 | destroyer | military 0.20, construction 0.16, hangar 0.12, command 0.11 | engineering, cargo hold, hangar, bridge, passage, office, passage, passage … |
 | Raza | corpus | ship, large | 5146 | destroyer | military 0.17, habitat 0.14, survey 0.11, logistics 0.09 | airlock, cargo hold, hall, hall, farm, cargo hold, engineering, quarters … |
-| ECC Sagitta Reach | sample | ship, large | 5502 | destroyer | military 0.14, habitat 0.11, survey 0.10, construction 0.08 | airlock, airlock, passage, airlock, passage, airlock, cargo hold, hall … |
-| Hestia-Class Colony Ship (Large,ORIG) | corpus | ship, large | 6556 | carrier | habitat 0.17, refinement 0.17, exploration 0.13, military 0.12 | hall, airlock, passage, hall, bridge, airlock, passage, passage … |
-| Ogun - 01 Mobile Refinery | sample | ship, large | 6798 | cruiser | refinement 0.12, habitat 0.12, command 0.11, military 0.11 | passage, passage, bridge, engineering, hall, passage, airlock, airlock … |
+| ECC Sagitta Reach | sample | ship, large | 5502 | destroyer | military 0.14, habitat 0.11, survey 0.10, construction 0.08 | airlock, engineering, passage, hall, passage, hall, cargo hold, engineering … |
+| Hestia-Class Colony Ship (Large,ORIG) | corpus | ship, large | 6556 | carrier | habitat 0.17, refinement 0.17, exploration 0.13, military 0.12 | hall, engineering, passage, hangar, hangar, engineering, passage, passage … |
+| Ogun - 01 Mobile Refinery | sample | ship, large | 6798 | cruiser | refinement 0.12, habitat 0.12, command 0.11, military 0.11 | passage, passage, auxiliary controls, engineering, hall, passage, airlock, hall … |
 | [AXT] Auger Assault Ship_ | sample | ship, large | 6887 | cruiser | military 0.36, hangar 0.23, escort 0.13, command 0.11 | engineering, engineering, engineering, engineering, engineering, engineering, engineering, engineering … |
 | Heavy Cruiser Vesta GFHS-1397 | corpus | ship, large | 8393 | carrier | refinement 0.14, survey 0.13, military 0.10, exploration 0.09 | hall, passage, passage, passage, hall, engineering, engineering, hall … |
-| (MCI) Atlas-Class Mobile Logistics Hub | sample | ship, large | 9378 | carrier | trade 0.10, refinement 0.10, habitat 0.10, construction 0.09 | airlock, office, office, hall, quarters, office, bridge, production … |
+| (MCI) Atlas-Class Mobile Logistics Hub | sample | ship, large | 9378 | carrier | trade 0.10, refinement 0.10, habitat 0.10, construction 0.09 | hangar, office, office, hangar, quarters, office, auxiliary controls, production … |
 | STAR TREK-VESTA CLASS | corpus | ship, large | 34271 | carrier | hangar 0.20, military 0.20, exploration 0.20, survey 0.15 | engineering, passage, passage, passage, passage, passage, quarters, passage … |
-| [AXT] Gallant Cruiser | sample | ship, large | 41990 | cruiser | military 0.22, hangar 0.10, survey 0.09, logistics 0.09 | engineering, airlock, passage, passage, passage, airlock, hangar, passage … |
-| Star Wars - Venator Star Destroyer | sample | ship, large | 62295 | carrier | military 0.19, refinement 0.14, hangar 0.12, exploration 0.12 | airlock, passage, airlock, production, airlock, passage, passage, passage … |
-| Star Wars - Resolute Star Destroyer | sample | ship, large | 62295 | carrier | military 0.19, refinement 0.14, hangar 0.12, exploration 0.12 | airlock, passage, airlock, production, airlock, passage, passage, passage … |
-| LIM Bengal Fleet Carrier | sample | ship, large | 75361 | carrier | military 0.16, construction 0.12, refinement 0.10, survey 0.10 | airlock, airlock, passage, bridge, airlock, airlock, airlock, passage … |
+| [AXT] Gallant Cruiser | sample | ship, large | 41990 | cruiser | military 0.22, hangar 0.10, survey 0.09, logistics 0.09 | engineering, cargo hold, passage, passage, passage, hall, hangar, passage … |
+| Star Wars - Venator Star Destroyer | sample | ship, large | 62295 | carrier | military 0.19, refinement 0.14, hangar 0.12, exploration 0.12 | hall, passage, airlock, production, airlock, passage, passage, passage … |
+| Star Wars - Resolute Star Destroyer | sample | ship, large | 62295 | carrier | military 0.19, refinement 0.14, hangar 0.12, exploration 0.12 | hall, passage, airlock, production, airlock, passage, passage, passage … |
+| LIM Bengal Fleet Carrier | sample | ship, large | 75361 | carrier | military 0.16, construction 0.12, refinement 0.10, survey 0.10 | hall, auxiliary controls, passage, auxiliary controls, office, hall, airlock, passage … |
 | Container_MK-7 | game | ship, small | 17 | drone |  |  |
 | Container_MK-15 | game | ship, small | 18 | drone | habitat 1.00 |  |
 | Container_MK-20 | game | ship, small | 21 | drone |  |  |
@@ -362,7 +362,7 @@ Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recent
 | C13_Mining_SurveyDrone | game | ship, small | 209 | explorer | survey 1.00 |  |
 | DS_Pirate_Bandit | game | ship, small | 209 | fighter | military 1.00 |  |
 | Eco_Ship_Jackdaw | game | ship, small | 213 | utility | salvage 0.53, logistics 0.31, trade 0.17 |  |
-| Snub Fighter | game | ship, small | 214 | fighter | military 0.61, escort 0.21, mining 0.18 | hangar |
+| Snub Fighter | game | ship, small | 214 | fighter | military 0.61, escort 0.21, mining 0.18 | engineering |
 | DroneS 2GG.1GT | game | ship, small | 219 | fighter | military 1.00 |  |
 | Light patrol drone | game | ship, small | 219 | fighter | military 1.00 |  |
 | Hostile Miner | game | ship, small | 222 | miner | mining 0.59, military 0.41 |  |
@@ -371,7 +371,7 @@ Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recent
 | GE_Debris_Tube | game | ship, small | 231 | fighter | military 0.57, logistics 0.43 |  |
 | C03_Builder_TugDrone | game | ship, small | 233 | bomber | military 1.00 |  |
 | Insinuator_mk.1 | game | ship, small | 233 | bomber | military 0.60, escort 0.40 | engineering |
-| C34_Military_Munitions_Drone | game | ship, small | 244 | bomber | military 0.66, escort 0.34 | passage |
+| C34_Military_Munitions_Drone | game | ship, small | 244 | bomber | military 0.66, escort 0.34 | exterior deck |
 | DS_Assault_Support | game | ship, small | 249 | bomber | military 0.73, escort 0.27 |  |
 | RE23_BioRoid | game | ship, small | 249 | miner | mining 0.40, logistics 0.33, survey 0.28 |  |
 | Weld - NoveHorizon 02 | corpus | ship, small | 251 | bomber | logistics 0.27, salvage 0.27, construction 0.26, military 0.20 |  |
@@ -401,7 +401,7 @@ Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recent
 | Bounty_RogueWarden2 | game | ship, small | 372 | bomber | military 0.77, escort 0.23 |  |
 | Bounty_RogueWarden1 | game | ship, small | 373 | bomber | military 0.77, escort 0.23 |  |
 | CAT Easy Start Carrier | corpus | ship, small | 383 | miner | mining 0.36, trade 0.18, habitat 0.15, refinement 0.12 | engineering |
-| O.S.C. Vesta-Class Superiority Fighter | corpus | ship, small | 393 | bomber | military 1.00 | hangar, engineering, passage, hangar, hangar, engineering, engineering, hangar … |
+| O.S.C. Vesta-Class Superiority Fighter | corpus | ship, small | 393 | bomber | military 1.00 | passage, engineering, passage, passage, bridge, engineering, engineering, auxiliary controls … |
 | Cursor | game | ship, small | 398 | bomber | military 1.00 |  |
 | DoM_Blue02 | game | ship, small | 401 | bomber | military 1.00 |  |
 | DoM_Blue04 | game | ship, small | 401 | bomber | military 1.00 |  |
@@ -410,14 +410,14 @@ Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recent
 | Encounter Shuttle | game | ship, small | 404 | bomber | military 0.67, relay 0.33 |  |
 | RE30_CrazedMiner | game | ship, small | 413 | miner | mining 0.39, military 0.36, logistics 0.24 |  |
 | MG-72H Mini Miner H | corpus | ship, small | 441 | miner | mining 0.62, logistics 0.38 | engineering, engineering |
-| UV-119R2 (Modernized Recon) | corpus | ship, small | 454 | explorer | logistics 0.32, exploration 0.30, relay 0.21, military 0.17 | engineering, passage |
+| UV-119R2 (Modernized Recon) | corpus | ship, small | 454 | explorer | logistics 0.32, exploration 0.30, relay 0.21, military 0.17 | engineering, exterior deck |
 | Eco_Ship_WardenStrikeCraft | game | ship, small | 472 | bomber | military 0.55, logistics 0.24, escort 0.20 |  |
 | Cepheus A-60 Atlas - Starship | sample | ship, small | 491 | bomber | military 0.42, mining 0.17, escort 0.16, trade 0.13 |  |
 | Freetype Vesta | corpus | ship, small | 566 | drone | logistics 1.00 |  |
 | Enforcer_mk.2 | game | ship, small | 568 | corvette | military 0.81, escort 0.19 | cargo hold, engineering, cargo hold, engineering |
 | Stinging_Adversary_mk.1 | game | ship, small | 610 | corvette | military 1.00 | office, engineering, engineering |
 | WHI - Taskmaster Spacer | corpus | ship, small | 616 | utility | salvage 0.52, construction 0.48 | passage, cargo hold, cargo hold, passage |
-| RE20_MoonmothShuttle | game | ship, small | 656 | corvette | habitat 0.55, military 0.46 | engineering, bridge, passage, bridge, bridge |
+| RE20_MoonmothShuttle | game | ship, small | 656 | corvette | habitat 0.55, military 0.46 | engineering, bridge, passage, auxiliary controls, auxiliary controls |
 | [Loki] Additional Thruster Enhancement | sample | ship, small | 671 | drone | logistics 1.00 | engineering, engineering, passage |
 | Tusk | game | ship, small | 671 | corvette | military 1.00 | engineering, passage, passage |
 | Tusk_mk.1 | game | ship, small | 671 | corvette | military 1.00 | engineering, passage, passage |
@@ -451,7 +451,7 @@ Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recent
 | GE_FactorumGunPlatform_A | game | station, large | 44 | command_station | military 1.00 |  |
 | GE_FactorumGunPlatform_B | game | station, large | 44 | command_station | military 1.00 |  |
 | GE_FactorumGunPlatform_C | game | station, large | 44 | command_station | military 1.00 |  |
-| LargeContainer_Mk-3 | game | station, large | 48 | relay_station |  | hangar |
+| LargeContainer_Mk-3 | game | station, large | 48 | relay_station |  | cargo hold |
 | HaulContainer_L_4 | game | station, large | 49 | relay_station |  |  |
 | HaulContainer_L_5 | game | station, large | 49 | relay_station |  |  |
 | HaulContainer_L_6 | game | station, large | 49 | relay_station |  |  |
@@ -460,120 +460,120 @@ Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recent
 | Salvage_Planetary_SmallHomestead | game | station, large | 60 | outpost | habitat 1.00 | cargo hold |
 | HaulContainer_L_2 | game | station, large | 76 | relay_station |  |  |
 | Repair_PerimeterGun | game | station, large | 78 | command_station | military 0.62, escort 0.38 |  |
-| Salvage_Space_HabModule | game | station, large | 90 | outpost | habitat 0.67, transport 0.33 | office, bathroom, airlock, passage |
+| Salvage_Space_HabModule | game | station, large | 90 | outpost | habitat 0.67, transport 0.33 | office, bathroom, airlock, exterior deck |
 | P24_Alien1 | game | station, large | 100 | relay_station |  |  |
-| Repair_OxygenFarm | game | station, large | 103 | outpost | habitat 0.71, logistics 0.29 | cargo hold, farm |
+| Repair_OxygenFarm | game | station, large | 103 | outpost | habitat 0.71, logistics 0.29 | cargo hold, exterior deck |
 | RE27_OldRelayAntenna | game | station, large | 112 | relay_station | relay 1.00 |  |
 | HaulContainer_L_1 | game | station, large | 116 | relay_station |  |  |
-| Repair_Lab | game | station, large | 121 | outpost | habitat 0.77, trade 0.23 | cargo hold, passage |
+| Repair_Lab | game | station, large | 121 | outpost | habitat 0.77, trade 0.23 | cargo hold, exterior deck |
 | Repair_Satellite | game | station, large | 131 | relay_station | relay 1.00 |  |
 | Repair_Satellite2 | game | station, large | 131 | relay_station | relay 1.00 |  |
-| GE_DroneRelayC | game | station, large | 150 | relay_station |  | passage |
+| GE_DroneRelayC | game | station, large | 150 | relay_station |  | exterior deck |
 | GE_DroneRelayA | game | station, large | 152 | relay_station |  | engineering |
 | HaulContainer_XL_1 | game | station, large | 154 | trade_hub | trade 1.00 |  |
 | HaulContainer_L_3 | game | station, large | 168 | relay_station | logistics 1.00 |  |
 | GE_DroneRelayB | game | station, large | 176 | relay_station |  | passage, passage, passage, passage |
-| Encounter Safehouse station | game | station, large | 177 | outpost | habitat 0.57, military 0.21, logistics 0.21 | engineering, passage |
-| Salvage_Planetary_Satellite | game | station, large | 177 | relay_station | relay 1.00 | office, cargo hold |
-| Salvage_Space_Satellite | game | station, large | 177 | relay_station | relay 1.00 | office, cargo hold |
+| Encounter Safehouse station | game | station, large | 177 | outpost | habitat 0.57, military 0.21, logistics 0.21 | engineering, exterior deck |
+| Salvage_Planetary_Satellite | game | station, large | 177 | relay_station | relay 1.00 | office, exterior deck |
+| Salvage_Space_Satellite | game | station, large | 177 | relay_station | relay 1.00 | office, exterior deck |
 | RE28_PirateBeacon | game | station, large | 210 | relay_station | relay 0.69, military 0.31 |  |
-| P1_SupplyPost | game | station, large | 216 | refinery_station | military 0.50, production 0.50 | cargo hold, passage |
-| P1_SupplyPost_Moon | game | station, large | 216 | refinery_station | military 0.50, production 0.50 | cargo hold, passage |
-| RE04_SafehouseStation | game | station, large | 221 | outpost | habitat 1.00 | airlock, cargo hold, medbay, passage, passage |
+| P1_SupplyPost | game | station, large | 216 | refinery_station | military 0.50, production 0.50 | cargo hold, exterior deck |
+| P1_SupplyPost_Moon | game | station, large | 216 | refinery_station | military 0.50, production 0.50 | cargo hold, exterior deck |
+| RE04_SafehouseStation | game | station, large | 221 | outpost | habitat 1.00 | cargo hold, cargo hold, exterior deck, exterior deck, exterior deck |
 | RE01_FactorumRelaySatellite | game | station, large | 224 | relay_station | relay 1.00 |  |
 | HaulContainer_XL_4 | game | station, large | 228 | trade_hub | trade 1.00 |  |
-| Encounter RoidStation | game | station, large | 233 | outpost | habitat 0.58, hangar 0.22, logistics 0.20 | cargo hold, engineering, hangar, passage |
+| Encounter RoidStation | game | station, large | 233 | outpost | habitat 0.58, hangar 0.22, logistics 0.20 | cargo hold, exterior deck, exterior deck, exterior deck |
 | HaulContainer_XL_3 | game | station, large | 258 | trade_hub | trade 1.00 | cargo hold, cargo hold, cargo hold, cargo hold |
 | GE_ZoneSubStationA | game | station, large | 262 | relay_station | military 0.50, escort 0.32, relay 0.18 |  |
-| Salvage_Planetary_AbandonedFarm | game | station, large | 268 | outpost | habitat 0.79, production 0.21 | office, farm, engineering, farm |
+| Salvage_Planetary_AbandonedFarm | game | station, large | 268 | outpost | habitat 0.79, production 0.21 | office, farm, exterior deck, exterior deck |
 | GE_SmallShipyard_Empty | game | station, large | 275 | relay_station |  |  |
 | HaulContainer_XL_2 | game | station, large | 290 | trade_hub | trade 1.00 |  |
 | GE_FreightPlateB | game | station, large | 299 | command_station | military 1.00 | cargo hold |
-| P28_LogisticsPost | game | station, large | 309 | relay_station | relay 0.58, logistics 0.42 | airlock, airlock, passage, passage |
-| Encounter Severed Bow | game | station, large | 311 | outpost | habitat 0.48, trade 0.18, transport 0.17, military 0.17 | cargo hold, quarters, engineering, hall, engineering |
-| Salvage_Space_Agripost | game | station, large | 313 | outpost | habitat 0.79, production 0.21 | farm, hangar |
-| RE24_PirateHideout | game | station, large | 316 | outpost | habitat 0.31, military 0.30, escort 0.22, trade 0.18 | cargo hold, airlock, passage, cargo hold |
+| P28_LogisticsPost | game | station, large | 309 | relay_station | relay 0.58, logistics 0.42 | airlock, airlock, exterior deck, exterior deck |
+| Encounter Severed Bow | game | station, large | 311 | outpost | habitat 0.48, trade 0.18, transport 0.17, military 0.17 | cargo hold, quarters, engineering, hall, exterior deck |
+| Salvage_Space_Agripost | game | station, large | 313 | outpost | habitat 0.79, production 0.21 | farm, exterior deck |
+| RE24_PirateHideout | game | station, large | 316 | outpost | habitat 0.31, military 0.30, escort 0.22, trade 0.18 | cargo hold, hall, exterior deck, exterior deck |
 | GE_Debris_Ambush | game | station, large | 322 | outpost |  |  |
-| P30_AbandonedFarmstead | game | station, large | 323 | outpost | habitat 0.78, production 0.22 | office, farm, engineering, farm |
-| P7_FieldResearchOutpost | game | station, large | 341 | outpost | habitat 0.42, military 0.35, escort 0.23 | airlock, airlock |
-| P7_FieldResearchOutpost_Moon | game | station, large | 341 | outpost | habitat 0.42, military 0.35, escort 0.23 | airlock, airlock |
-| Encounter Hermit Station | game | station, large | 345 | outpost | habitat 0.28, military 0.23, escort 0.16, trade 0.15 | cargo hold, cargo hold, cargo hold, passage |
+| P30_AbandonedFarmstead | game | station, large | 323 | outpost | habitat 0.78, production 0.22 | office, farm, exterior deck, exterior deck |
+| P7_FieldResearchOutpost | game | station, large | 341 | outpost | habitat 0.42, military 0.35, escort 0.23 | cargo hold, airlock |
+| P7_FieldResearchOutpost_Moon | game | station, large | 341 | outpost | habitat 0.42, military 0.35, escort 0.23 | cargo hold, airlock |
+| Encounter Hermit Station | game | station, large | 345 | outpost | habitat 0.28, military 0.23, escort 0.16, trade 0.15 | cargo hold, cargo hold, exterior deck, exterior deck |
 | GE_ZoneSubStationB | game | station, large | 345 | relay_station | military 0.42, escort 0.33, relay 0.24 |  |
 | Encounter Habitat Pods | game | station, large | 354 | outpost | habitat 0.41, trade 0.25, transport 0.21, military 0.13 | quarters |
-| Encounter Debris A | game | station, large | 383 | outpost | military 0.54, habitat 0.46 | bridge, engineering |
-| Encounter Debris B | game | station, large | 383 | outpost | military 0.42, habitat 0.35, relay 0.23 | bridge, engineering |
-| RE03_PirateOutpost | game | station, large | 391 | outpost | military 0.35, habitat 0.26, escort 0.25, trade 0.15 | airlock, cargo hold, airlock, armory, passage, armory |
-| P14_SalvageYard | game | station, large | 393 | outpost | military 0.40, habitat 0.28, escort 0.19, transport 0.14 | engineering, bridge, passage |
-| GE_ZoneSubStationC | game | station, large | 395 | relay_station | military 0.54, relay 0.46 | armory, passage |
-| P14_FrozenSalvageYard | game | station, large | 396 | outpost | military 0.40, habitat 0.28, escort 0.19, transport 0.14 | engineering, bridge, passage |
+| Encounter Debris A | game | station, large | 383 | outpost | military 0.54, habitat 0.46 | bridge, exterior deck |
+| Encounter Debris B | game | station, large | 383 | outpost | military 0.42, habitat 0.35, relay 0.23 | bridge, exterior deck |
+| RE03_PirateOutpost | game | station, large | 391 | outpost | military 0.35, habitat 0.26, escort 0.25, trade 0.15 | airlock, cargo hold, airlock, armory, exterior deck, armory |
+| P14_SalvageYard | game | station, large | 393 | outpost | military 0.40, habitat 0.28, escort 0.19, transport 0.14 | engineering, bridge, exterior deck |
+| GE_ZoneSubStationC | game | station, large | 395 | relay_station | military 0.54, relay 0.46 | exterior deck, exterior deck |
+| P14_FrozenSalvageYard | game | station, large | 396 | outpost | military 0.40, habitat 0.28, escort 0.19, transport 0.14 | engineering, bridge, exterior deck |
 | P11_VanguardOutpost | game | station, large | 406 | outpost | military 0.36, escort 0.24, habitat 0.21, trade 0.19 | cargo hold |
 | P11_VanguardOutpost_Moon | game | station, large | 406 | outpost | military 0.36, escort 0.24, habitat 0.21, trade 0.19 | cargo hold |
 | GE_SmallShipyard | game | station, large | 424 | command_station | military 1.00 |  |
-| Day 6 - 'Centurion' Rogue - Sec Tower | sample | station, large | 449 | outpost | military 0.23, production 0.23, habitat 0.21, relay 0.18 | bridge, airlock, passage |
+| Day 6 - 'Centurion' Rogue - Sec Tower | sample | station, large | 449 | outpost | military 0.23, production 0.23, habitat 0.21, relay 0.18 | bridge, hall, exterior deck |
 | UES - Landing Pad 1 | sample | station, large | 483 | trade_hub | logistics 0.58, trade 0.42 |  |
 | CHAVDAR - D3-2 Small Outpost | sample | station, large | 492 | outpost | habitat 0.22, refinement 0.13, survey 0.12, logistics 0.10 | quarters, quarters, quarters, engineering, airlock, galley, hall, airlock … |
 | P13_PirateRelayPost | game | station, large | 501 | outpost | military 0.45, escort 0.24, habitat 0.18, production 0.13 | airlock, cargo hold, production, cargo hold |
 | P13_PirateRelayPostFrozen | game | station, large | 501 | outpost | military 0.45, escort 0.24, habitat 0.18, production 0.13 | airlock, cargo hold, production, cargo hold |
 | GE_FreightPlateA | game | station, large | 516 | command_station | military 0.60, logistics 0.40 | cargo hold, passage, cargo hold |
-| RE19_PirateDepot | game | station, large | 516 | outpost | military 0.48, habitat 0.31, escort 0.21 | hall, hall, quarters, passage, passage |
-| P5_ProspectingStation | game | station, large | 565 | outpost | military 0.27, habitat 0.24, refinement 0.18, escort 0.18 | cargo hold, airlock, passage |
-| P5_ProspectingStation_Moon | game | station, large | 565 | outpost | military 0.27, habitat 0.24, refinement 0.18, escort 0.18 | cargo hold, airlock, passage |
-| P10_MilitaryBarracks | game | station, large | 625 | outpost | habitat 0.29, military 0.24, transport 0.17, escort 0.16 | airlock, quarters, airlock, bridge, engineering, cargo hold, passage |
-| P10_MilitaryBarracks_Moon | game | station, large | 625 | outpost | habitat 0.29, military 0.24, transport 0.17, escort 0.16 | airlock, quarters, airlock, bridge, engineering, cargo hold, passage |
-| P4_ProcessingPlant | game | station, large | 626 | refinery_station | military 0.26, refinement 0.26, habitat 0.18, escort 0.18 | cargo hold, passage, engineering, engineering, engineering |
-| P4_ProcessingPlant_Moon | game | station, large | 626 | refinery_station | military 0.26, refinement 0.26, habitat 0.18, escort 0.18 | cargo hold, passage, engineering, engineering, engineering |
-| RE17_FracturedStation | game | station, large | 626 | outpost | habitat 0.75, transport 0.25 | passage, passage, passage, passage, passage, passage, quarters |
-| P8_ShippingPlatform | game | station, large | 640 | outpost | habitat 0.34, military 0.29, escort 0.19, production 0.18 | bridge, engineering, cargo hold, production, cargo hold |
-| P8_ShippingPlatform_Moon | game | station, large | 640 | outpost | habitat 0.34, military 0.29, escort 0.19, production 0.18 | bridge, engineering, cargo hold, production, cargo hold |
+| RE19_PirateDepot | game | station, large | 516 | outpost | military 0.48, habitat 0.31, escort 0.21 | hangar, hall, quarters, exterior deck, exterior deck |
+| P5_ProspectingStation | game | station, large | 565 | outpost | military 0.27, habitat 0.24, refinement 0.18, escort 0.18 | cargo hold, airlock, exterior deck |
+| P5_ProspectingStation_Moon | game | station, large | 565 | outpost | military 0.27, habitat 0.24, refinement 0.18, escort 0.18 | cargo hold, airlock, exterior deck |
+| P10_MilitaryBarracks | game | station, large | 625 | outpost | habitat 0.29, military 0.24, transport 0.17, escort 0.16 | airlock, quarters, hall, bridge, exterior deck, exterior deck, exterior deck |
+| P10_MilitaryBarracks_Moon | game | station, large | 625 | outpost | habitat 0.29, military 0.24, transport 0.17, escort 0.16 | airlock, quarters, hall, bridge, exterior deck, exterior deck, exterior deck |
+| P4_ProcessingPlant | game | station, large | 626 | refinery_station | military 0.26, refinement 0.26, habitat 0.18, escort 0.18 | cargo hold, exterior deck, engineering, engineering, exterior deck |
+| P4_ProcessingPlant_Moon | game | station, large | 626 | refinery_station | military 0.26, refinement 0.26, habitat 0.18, escort 0.18 | cargo hold, exterior deck, engineering, engineering, exterior deck |
+| RE17_FracturedStation | game | station, large | 626 | outpost | habitat 0.75, transport 0.25 | passage, passage, exterior deck, passage, exterior deck, exterior deck, quarters |
+| P8_ShippingPlatform | game | station, large | 640 | outpost | habitat 0.34, military 0.29, escort 0.19, production 0.18 | bridge, exterior deck, cargo hold, exterior deck, cargo hold |
+| P8_ShippingPlatform_Moon | game | station, large | 640 | outpost | habitat 0.34, military 0.29, escort 0.19, production 0.18 | bridge, exterior deck, cargo hold, exterior deck, cargo hold |
 | P2_StorageDepot | game | station, large | 662 | command_station | military 0.36, escort 0.24, mining 0.21, production 0.18 | cargo hold |
 | P2_StorageDepot_Moon | game | station, large | 662 | command_station | military 0.36, escort 0.24, mining 0.21, production 0.18 | cargo hold |
-| RE05_StagingStation | game | station, large | 687 | command_station | military 0.39, logistics 0.35, escort 0.26 | cargo hold |
-| P6_OreProcessingFacility | game | station, large | 806 | refinery_station | military 0.31, escort 0.21, refinement 0.19, trade 0.14 | cargo hold, cargo hold, airlock, passage |
-| P6_OreProcessingFacility_Moon | game | station, large | 806 | refinery_station | military 0.31, escort 0.21, refinement 0.19, trade 0.14 | cargo hold, cargo hold, airlock, passage |
+| RE05_StagingStation | game | station, large | 687 | command_station | military 0.39, logistics 0.35, escort 0.26 | hangar |
+| P6_OreProcessingFacility | game | station, large | 806 | refinery_station | military 0.31, escort 0.21, refinement 0.19, trade 0.14 | cargo hold, cargo hold, airlock, exterior deck |
+| P6_OreProcessingFacility_Moon | game | station, large | 806 | refinery_station | military 0.31, escort 0.21, refinement 0.19, trade 0.14 | cargo hold, cargo hold, airlock, exterior deck |
 | P12_MilitaryWatchtower | game | station, large | 822 | trade_hub | military 0.46, escort 0.30, trade 0.24 | bridge |
 | P12_MilitaryWatchtower_Moon | game | station, large | 822 | trade_hub | military 0.46, escort 0.30, trade 0.24 | bridge |
-| Economy_Outpost_11 | game | station, large | 895 | outpost | habitat 0.35, trade 0.25, logistics 0.15, survey 0.12 | airlock, cargo hold, airlock, airlock, airlock, cargo hold, cargo hold |
-| Economy_Outpost_12 | game | station, large | 900 | outpost | habitat 0.41, trade 0.35, survey 0.24 | hall, airlock, airlock, engineering, passage, passage, lab |
-| P15_PirateStronghold | game | station, large | 915 | outpost | military 0.34, habitat 0.24, escort 0.16, transport 0.13 | airlock, airlock, passage, passage, engineering, engineering |
-| P15_PirateStrongholdFrozen | game | station, large | 915 | outpost | military 0.34, habitat 0.24, escort 0.16, transport 0.13 | airlock, airlock, passage, passage, engineering, engineering |
-| Economy_Outpost_12_Pirate | game | station, large | 935 | trade_hub | trade 0.42, habitat 0.29, survey 0.29 | hall, airlock, airlock, engineering, passage, passage, lab |
-| Economy_SpaceStation_15 | game | station, large | 998 | outpost | trade 0.36, habitat 0.30, survey 0.22, transport 0.13 | airlock, quarters, hall, galley |
-| P9_RegionalHeadquarters | game | station, large | 1010 | trade_hub | trade 0.33, military 0.31, escort 0.20, production 0.16 | airlock, airlock, passage |
-| P9_RegionalHeadquarters_Moon | game | station, large | 1010 | trade_hub | trade 0.33, military 0.31, escort 0.20, production 0.16 | airlock, airlock, passage |
-| Economy_SpaceStation_15_Pirate | game | station, large | 1022 | outpost | trade 0.26, habitat 0.21, survey 0.16, military 0.15 | airlock, quarters, hall, galley, passage |
+| Economy_Outpost_11 | game | station, large | 895 | outpost | habitat 0.35, trade 0.25, logistics 0.15, survey 0.12 | engineering, cargo hold, hall, hall, engineering, exterior deck, exterior deck |
+| Economy_Outpost_12 | game | station, large | 900 | outpost | habitat 0.41, trade 0.35, survey 0.24 | hall, engineering, engineering, engineering, exterior deck, passage, exterior deck |
+| P15_PirateStronghold | game | station, large | 915 | outpost | military 0.34, habitat 0.24, escort 0.16, transport 0.13 | cargo hold, cargo hold, passage, passage, engineering, engineering |
+| P15_PirateStrongholdFrozen | game | station, large | 915 | outpost | military 0.34, habitat 0.24, escort 0.16, transport 0.13 | cargo hold, cargo hold, passage, passage, engineering, engineering |
+| Economy_Outpost_12_Pirate | game | station, large | 935 | trade_hub | trade 0.42, habitat 0.29, survey 0.29 | hall, engineering, engineering, engineering, exterior deck, passage, exterior deck |
+| Economy_SpaceStation_15 | game | station, large | 998 | outpost | trade 0.36, habitat 0.30, survey 0.22, transport 0.13 | engineering, quarters, hall, exterior deck |
+| P9_RegionalHeadquarters | game | station, large | 1010 | trade_hub | trade 0.33, military 0.31, escort 0.20, production 0.16 | cargo hold, airlock, exterior deck |
+| P9_RegionalHeadquarters_Moon | game | station, large | 1010 | trade_hub | trade 0.33, military 0.31, escort 0.20, production 0.16 | cargo hold, airlock, exterior deck |
+| Economy_SpaceStation_15_Pirate | game | station, large | 1022 | outpost | trade 0.26, habitat 0.21, survey 0.16, military 0.15 | engineering, quarters, hall, exterior deck, passage |
 | RE22_Modules_A | game | station, large | 1039 | outpost | habitat 0.53, transport 0.24, logistics 0.23 | quarters, engineering |
-| P3_ManufacturingFacility | game | station, large | 1055 | command_station | military 0.46, escort 0.31, production 0.23 | cargo hold, passage, passage, passage, passage |
-| P3_ManufacturingFacility_Moon | game | station, large | 1055 | command_station | military 0.46, escort 0.31, production 0.23 | cargo hold, passage, passage, passage, passage |
+| P3_ManufacturingFacility | game | station, large | 1055 | command_station | military 0.46, escort 0.31, production 0.23 | cargo hold, exterior deck, exterior deck, exterior deck, exterior deck |
+| P3_ManufacturingFacility_Moon | game | station, large | 1055 | command_station | military 0.46, escort 0.31, production 0.23 | cargo hold, exterior deck, exterior deck, exterior deck, exterior deck |
 | RE22_Modules_B | game | station, large | 1056 | outpost | habitat 0.41, military 0.25, production 0.12, transport 0.12 | quarters, engineering |
-| HBC - Research Station Kilo | sample | station, large | 1069 | outpost | habitat 0.15, survey 0.11, refinement 0.11, military 0.10 | airlock, airlock, airlock, airlock, airlock, airlock, airlock, airlock … |
-| Economy_Outpost_13 | game | station, large | 1073 | trade_hub | trade 0.40, survey 0.34, habitat 0.26 | lab, airlock, hall, bridge, engineering, passage, engineering, engineering … |
-| Economy_SpaceStation_13 | game | station, large | 1077 | outpost | trade 0.41, habitat 0.36, survey 0.23 | airlock, airlock, lab, airlock, quarters, passage, passage |
-| Economy_Outpost_11_Pirate | game | station, large | 1089 | outpost | trade 0.39, habitat 0.32, military 0.14, survey 0.14 | airlock, cargo hold, engineering, quarters, cargo hold, quarters, engineering, cargo hold |
-| Day 14 - 'Farpoint' - Airbase | sample | station, large | 1092 | outpost | hangar 0.51, habitat 0.30, military 0.18 | passage, passage, hangar, hangar, hangar |
-| Economy_Outpost_13_Pirate | game | station, large | 1147 | trade_hub | trade 0.38, habitat 0.24, survey 0.23, military 0.14 | airlock, airlock, airlock, bridge, engineering, passage, engineering, engineering … |
+| HBC - Research Station Kilo | sample | station, large | 1069 | outpost | habitat 0.15, survey 0.11, refinement 0.11, military 0.10 | quarters, office, hall, airlock, engineering, airlock, hall, quarters … |
+| Economy_Outpost_13 | game | station, large | 1073 | trade_hub | trade 0.40, survey 0.34, habitat 0.26 | lab, hall, office, bridge, engineering, exterior deck, engineering, engineering … |
+| Economy_SpaceStation_13 | game | station, large | 1077 | outpost | trade 0.41, habitat 0.36, survey 0.23 | hall, airlock, lab, engineering, quarters, passage, exterior deck |
+| Economy_Outpost_11_Pirate | game | station, large | 1089 | outpost | trade 0.39, habitat 0.32, military 0.14, survey 0.14 | engineering, cargo hold, engineering, exterior deck, exterior deck, exterior deck, engineering, exterior deck |
+| Day 14 - 'Farpoint' - Airbase | sample | station, large | 1092 | outpost | hangar 0.51, habitat 0.30, military 0.18 | exterior deck, exterior deck, exterior deck, exterior deck, exterior deck |
+| Economy_Outpost_13_Pirate | game | station, large | 1147 | trade_hub | trade 0.38, habitat 0.24, survey 0.23, military 0.14 | airlock, hall, cargo hold, bridge, engineering, exterior deck, engineering, engineering … |
 | RE22_Modules_C | game | station, large | 1167 | outpost | habitat 0.42, transport 0.15, logistics 0.12, military 0.10 | quarters, engineering |
 | P25_Alien2 | game | station, large | 1235 | refinery_station |  |  |
-| Economy_Outpost_10 | game | station, large | 1245 | outpost | habitat 0.43, trade 0.42, survey 0.15 | passage, airlock, airlock, airlock, quarters, passage, passage, passage … |
-| Economy_Outpost_14 | game | station, large | 1319 | trade_hub | trade 0.40, habitat 0.27, survey 0.22, medical 0.11 | hall, airlock, bridge, passage, medbay, passage |
-| Economy_SpaceStation_10 | game | station, large | 1513 | trade_hub | trade 0.30, survey 0.23, habitat 0.20, refinement 0.15 | hall, quarters, engineering, passage, airlock, passage, passage, engineering … |
+| Economy_Outpost_10 | game | station, large | 1245 | outpost | habitat 0.43, trade 0.42, survey 0.15 | passage, hall, hall, airlock, quarters, passage, exterior deck, passage … |
+| Economy_Outpost_14 | game | station, large | 1319 | trade_hub | trade 0.40, habitat 0.27, survey 0.22, medical 0.11 | hall, cargo hold, bridge, passage, exterior deck, passage |
+| Economy_SpaceStation_10 | game | station, large | 1513 | trade_hub | trade 0.30, survey 0.23, habitat 0.20, refinement 0.15 | hall, quarters, engineering, passage, cargo hold, passage, passage, engineering … |
 | GE_ListeningPostC | game | station, large | 1529 | outpost | military 0.28, habitat 0.20, escort 0.16, trade 0.10 | hall, passage, passage, passage, passage, passage, passage, passage … |
 | GE_ListeningPostB | game | station, large | 1554 | outpost | military 0.28, habitat 0.20, escort 0.16, trade 0.10 | hall, passage, passage, passage, passage, passage, passage, passage … |
-| GE_ListeningPost | game | station, large | 1562 | outpost | military 0.30, habitat 0.22, escort 0.17, trade 0.11 | cargo hold, airlock, passage, passage, passage, passage, passage, passage … |
-| GE_DroneDepotA | game | station, large | 1787 | outpost | habitat 0.38, military 0.26, transport 0.20, survey 0.17 | engineering, quarters, lab, engineering, passage |
-| GE_DroneDepotB | game | station, large | 1876 | outpost | habitat 0.42, transport 0.21, survey 0.18, exploration 0.18 | engineering, quarters, lab, engineering, passage |
-| Economy_SpaceStation_12 | game | station, large | 1877 | outpost | habitat 0.34, trade 0.30, refinement 0.19, survey 0.18 | hall, airlock, engineering, airlock, passage, passage |
-| Frontier Beacon Aurora | sample | station, large | 2147 | outpost | habitat 0.32, refinement 0.16, logistics 0.15, production 0.15 | airlock, airlock, hall, quarters, airlock, airlock, airlock, airlock … |
-| GE_LogisticsFacility | game | station, large | 3249 | refinery_station | military 0.30, escort 0.19, habitat 0.17, refinement 0.13 | hall, hall, cargo hold, cargo hold, engineering, bridge, bridge, bridge … |
-| GE_LogisticsFacilityB | game | station, large | 3362 | refinery_station | military 0.33, escort 0.21, habitat 0.18, refinement 0.14 | hall, hall, cargo hold, cargo hold, engineering, cargo hold, bridge, bridge … |
-| Procyon Forge Works | sample | station, large | 3954 | refinery_station | trade 0.17, refinement 0.14, military 0.10, survey 0.10 | hall, hall, airlock, passage, hall, hall, hall, airlock … |
+| GE_ListeningPost | game | station, large | 1562 | outpost | military 0.30, habitat 0.22, escort 0.17, trade 0.11 | cargo hold, hall, passage, passage, passage, passage, passage, passage … |
+| GE_DroneDepotA | game | station, large | 1787 | outpost | habitat 0.38, military 0.26, transport 0.20, survey 0.17 | bridge, quarters, lab, engineering, exterior deck |
+| GE_DroneDepotB | game | station, large | 1876 | outpost | habitat 0.42, transport 0.21, survey 0.18, exploration 0.18 | bridge, quarters, lab, engineering, exterior deck |
+| Economy_SpaceStation_12 | game | station, large | 1877 | outpost | habitat 0.34, trade 0.30, refinement 0.19, survey 0.18 | hall, engineering, engineering, bridge, passage, exterior deck |
+| Frontier Beacon Aurora | sample | station, large | 2147 | outpost | habitat 0.32, refinement 0.16, logistics 0.15, production 0.15 | engineering, hall, hall, quarters, airlock, airlock, airlock, office … |
+| GE_LogisticsFacility | game | station, large | 3249 | refinery_station | military 0.30, escort 0.19, habitat 0.17, refinement 0.13 | hall, hall, cargo hold, cargo hold, exterior deck, auxiliary controls, bridge, auxiliary controls … |
+| GE_LogisticsFacilityB | game | station, large | 3362 | refinery_station | military 0.33, escort 0.21, habitat 0.18, refinement 0.14 | hall, hall, cargo hold, cargo hold, exterior deck, auxiliary controls, bridge, auxiliary controls … |
+| Procyon Forge Works | sample | station, large | 3954 | refinery_station | trade 0.17, refinement 0.14, military 0.10, survey 0.10 | production, hall, airlock, passage, hall, hall, production, cargo hold … |
 | Vesta Class Exploration Mk0 | corpus | station, large | 4321 | refinery_station | mining 0.28, salvage 0.28, refinement 0.21, production 0.12 | engineering, passage, cargo hold, medbay, passage |
-| GE_BioResearch | game | station, large | 4827 | command_station | military 0.24, habitat 0.18, survey 0.14, mining 0.14 | cargo hold, cargo hold, passage, cargo hold, bridge, passage, passage, bridge … |
-| GE_BioResearchB | game | station, large | 4841 | command_station | military 0.24, habitat 0.19, survey 0.14, mining 0.14 | cargo hold, cargo hold, passage, cargo hold, bridge, passage, passage, bridge … |
-| Icarus III (C-U1) | sample | station, large | 5104 | refinery_station | refinement 0.14, trade 0.14, military 0.11, logistics 0.09 | airlock, quarters, airlock, engineering, engineering, office, passage, passage … |
-| Starhold Command Bastion | sample | station, large | 10737 | refinery_station | refinement 0.17, military 0.15, survey 0.13, habitat 0.11 | hall, airlock, bridge, hall, farm, hangar, engineering, quarters … |
+| GE_BioResearch | game | station, large | 4827 | command_station | military 0.24, habitat 0.18, survey 0.14, mining 0.14 | cargo hold, cargo hold, exterior deck, exterior deck, exterior deck, passage, passage, bridge … |
+| GE_BioResearchB | game | station, large | 4841 | command_station | military 0.24, habitat 0.19, survey 0.14, mining 0.14 | cargo hold, cargo hold, exterior deck, exterior deck, exterior deck, passage, passage, bridge … |
+| Icarus III (C-U1) | sample | station, large | 5104 | refinery_station | refinement 0.14, trade 0.14, military 0.11, logistics 0.09 | hall, quarters, airlock, engineering, engineering, office, passage, passage … |
+| Starhold Command Bastion | sample | station, large | 10737 | refinery_station | refinement 0.17, military 0.15, survey 0.13, habitat 0.11 | hall, hall, bridge, hall, farm, passage, engineering, quarters … |
 | Void Station | corpus | station, large | 13702 | refinery_station | habitat 0.15, transport 0.15, mining 0.14, production 0.13 | passage, passage, passage, passage, passage, passage, passage, hall … |
-| Chiron Planet Defense Pulse Cannon | sample | station, large | 16784 | command_station | military 0.50, hangar 0.26, escort 0.15, relay 0.09 | passage, engineering, hall, bridge, airlock, engineering, engineering, engineering … |
-| Heighsteel Omnibowser | corpus | station, large | 17550 | shipyard | construction 0.14, habitat 0.12, refinement 0.12, salvage 0.12 | passage, hall, airlock, passage, airlock, airlock, hall, office … |
+| Chiron Planet Defense Pulse Cannon | sample | station, large | 16784 | command_station | military 0.50, hangar 0.26, escort 0.15, relay 0.09 | passage, engineering, hall, auxiliary controls, hall, engineering, engineering, engineering … |
+| Heighsteel Omnibowser | corpus | station, large | 17550 | shipyard | construction 0.14, habitat 0.12, refinement 0.12, salvage 0.12 | passage, hall, office, passage, airlock, engineering, hall, office … |
 | Vesta Class Empty Shell | corpus | station, large | 29594 | command_station |  | passage, passage, passage, passage, passage, passage, passage, passage … |
 | Container_MK-6 | game | station, small | 20 | relay_station |  |  |
 | Container_MK-23 | game | station, small | 22 | outpost | habitat 1.00 |  |
@@ -605,13 +605,13 @@ Player-built designs (the owner's subscriptions and the Workshop sample) and the
 | Measure | base, large grid (1) | rover, large grid (6) | rover, small grid (16) | ship, large grid (35) | ship, small grid (26) | station, large grid (14) | station, small grid (1) | all (99) |
 |---|---|---|---|---|---|---|---|---|
 | blocks | 592 (592–592) | 1472 (260–3650) | 338 (184–2084) | 2482 (223–38902) | 359 (156–1654) | 4138 (486–17320) | 311 (311–311) | 999 (185–14318) |
-| hull.length_width | 1.14 (1.14–1.14) | 2.24 (1.80–3.12) | 1.90 (1.17–2.75) | 1.79 (0.96–3.59) | 1.62 (1.02–2.38) | 1.25 (0.77–2.44) | 2.89 (2.89–2.89) | 1.73 (0.99–3.15) |
-| hull.length_height | 0.57 (0.57–0.57) | 3.06 (2.51–3.42) | 2.46 (1.55–3.71) | 2.86 (1.55–4.65) | 2.60 (1.41–3.85) | 1.92 (0.43–3.08) | 3.71 (3.71–3.71) | 2.67 (1.27–4.05) |
+| hull.length_width | 1.14 (1.14–1.14) | 2.24 (1.80–3.12) | 1.90 (1.17–2.75) | 1.82 (1.24–3.59) | 1.62 (1.02–2.38) | 1.29 (1.00–2.44) | 2.89 (2.89–2.89) | 1.78 (1.00–3.15) |
+| hull.length_height | 0.57 (0.57–0.57) | 3.06 (2.51–3.42) | 2.46 (1.55–3.71) | 3.17 (2.03–4.65) | 2.60 (1.41–3.85) | 1.92 (0.47–3.08) | 3.71 (3.71–3.71) | 2.67 (1.41–4.19) |
 | hull.fill | 0.10 (0.10–0.10) | 0.39 (0.34–0.47) | 0.39 (0.29–0.51) | 0.27 (0.12–0.43) | 0.36 (0.24–0.53) | 0.15 (0.09–0.24) | 0.45 (0.45–0.45) | 0.30 (0.12–0.47) |
-| hull.section_fill | 0.53 (0.53–0.53) | 0.71 (0.66–0.80) | 0.70 (0.57–0.82) | 0.65 (0.43–0.77) | 0.71 (0.53–0.80) | 0.58 (0.37–0.70) | 0.76 (0.76–0.76) | 0.68 (0.47–0.80) |
-| hull.bow | 0.06 (0.06–0.06) | 0.50 (0.37–0.60) | 0.42 (0.26–0.61) | 0.27 (0.12–0.50) | 0.27 (0.13–0.47) | 0.19 (0.09–0.27) | 0.44 (0.44–0.44) | 0.28 (0.12–0.55) |
-| hull.stern | 0.14 (0.14–0.14) | 0.55 (0.40–0.76) | 0.42 (0.27–0.71) | 0.36 (0.10–0.80) | 0.35 (0.19–0.77) | 0.13 (0.05–0.39) | 0.48 (0.48–0.48) | 0.35 (0.11–0.79) |
-| symmetry | 0.42 (0.42–0.42) | 0.92 (0.60–0.97) | 0.97 (0.79–1.00) | 0.98 (0.85–0.99) | 1.00 (0.87–1.00) | 0.79 (0.38–0.95) | 0.99 (0.99–0.99) | 0.97 (0.61–1.00) |
+| hull.section_fill | 0.53 (0.53–0.53) | 0.71 (0.66–0.80) | 0.70 (0.57–0.82) | 0.65 (0.46–0.77) | 0.71 (0.53–0.80) | 0.60 (0.37–0.71) | 0.76 (0.76–0.76) | 0.68 (0.50–0.80) |
+| hull.bow | 0.06 (0.06–0.06) | 0.50 (0.37–0.57) | 0.42 (0.26–0.61) | 0.27 (0.12–0.50) | 0.27 (0.13–0.47) | 0.19 (0.10–0.27) | 0.44 (0.44–0.44) | 0.28 (0.12–0.54) |
+| hull.stern | 0.14 (0.14–0.14) | 0.58 (0.40–0.76) | 0.42 (0.27–0.71) | 0.39 (0.10–0.80) | 0.35 (0.19–0.77) | 0.13 (0.05–0.39) | 0.48 (0.48–0.48) | 0.36 (0.11–0.79) |
+| symmetry | 0.42 (0.42–0.42) | 0.92 (0.60–0.97) | 0.97 (0.79–1.00) | 0.98 (0.88–0.99) | 1.00 (0.87–1.00) | 0.83 (0.38–0.97) | 0.99 (0.99–0.99) | 0.98 (0.66–1.00) |
 | armour.share | 0.67 (0.67–0.67) | 0.50 (0.16–0.63) | 0.69 (0.53–0.81) | 0.66 (0.43–0.80) | 0.55 (0.32–0.84) | 0.76 (0.29–0.86) | 0.73 (0.73–0.73) | 0.65 (0.36–0.83) |
 | armour.heavy_share | 0.00 (0.00–0.00) | 0.05 (0.00–0.12) | 0.08 (0.00–0.83) | 0.02 (0.00–0.26) | 0.00 (0.00–0.14) | 0.03 (0.00–0.57) | 0.00 (0.00–0.00) | 0.01 (0.00–0.34) |
 | armour.mix.cube | 0.67 (0.67–0.67) | 0.36 (0.07–0.53) | 0.28 (0.11–0.45) | 0.37 (0.09–0.58) | 0.18 (0.07–0.53) | 0.47 (0.35–0.65) | 0.22 (0.22–0.22) | 0.34 (0.08–0.60) |
@@ -638,13 +638,13 @@ Player-built designs (the owner's subscriptions and the Workshop sample) and the
 | Measure | base, large grid (7) | rover, small grid (4) | ship, large grid (184) | ship, small grid (143) | station, large grid (131) | station, small grid (18) | all (487) |
 |---|---|---|---|---|---|---|---|
 | blocks | 815 (193–3342) | 168 (124–196) | 318 (82–1218) | 167 (54–401) | 341 (30–1235) | 33 (26–66) | 214 (49–1057) |
-| hull.length_width | 1.47 (1.19–2.33) | 1.68 (1.48–1.93) | 1.31 (0.70–2.08) | 1.08 (0.57–1.86) | 1.33 (1.00–2.00) | 1.27 (1.00–2.07) | 1.26 (0.73–2.00) |
-| hull.length_height | 1.78 (1.50–2.00) | 1.42 (1.19–2.30) | 2.35 (1.03–3.67) | 1.88 (0.65–2.57) | 1.38 (0.77–2.14) | 1.17 (0.75–2.37) | 1.88 (0.80–3.00) |
+| hull.length_width | 1.47 (1.19–2.33) | 1.68 (1.48–1.93) | 1.32 (0.77–2.09) | 1.17 (0.65–2.00) | 1.33 (1.00–2.00) | 1.27 (1.00–2.07) | 1.29 (0.79–2.00) |
+| hull.length_height | 1.78 (1.50–2.00) | 1.42 (1.19–2.30) | 2.35 (1.12–3.67) | 1.80 (0.79–2.59) | 1.38 (0.77–2.14) | 1.17 (0.75–2.37) | 1.88 (0.83–3.00) |
 | hull.fill | 0.17 (0.12–0.39) | 0.40 (0.34–0.48) | 0.29 (0.14–0.41) | 0.32 (0.20–0.49) | 0.23 (0.08–0.53) | 0.71 (0.46–0.92) | 0.30 (0.13–0.50) |
-| hull.section_fill | 0.48 (0.42–0.77) | 0.71 (0.65–0.74) | 0.70 (0.54–0.80) | 0.71 (0.61–0.85) | 0.64 (0.47–0.87) | 0.94 (0.80–1.00) | 0.70 (0.52–0.86) |
-| hull.bow | 0.13 (0.07–0.21) | 0.18 (0.12–0.21) | 0.19 (0.05–0.44) | 0.17 (0.05–0.43) | 0.24 (0.04–0.63) | 0.61 (0.10–1.00) | 0.20 (0.05–0.53) |
-| hull.stern | 0.31 (0.15–0.52) | 0.37 (0.28–0.67) | 0.27 (0.07–0.59) | 0.29 (0.08–0.60) | 0.24 (0.04–0.64) | 0.62 (0.10–1.00) | 0.27 (0.06–0.63) |
-| symmetry | 0.68 (0.46–0.81) | 0.98 (0.96–1.00) | 0.94 (0.64–0.99) | 0.99 (0.77–1.00) | 0.81 (0.41–1.00) | 0.98 (0.84–1.00) | 0.95 (0.53–1.00) |
+| hull.section_fill | 0.48 (0.42–0.77) | 0.71 (0.65–0.74) | 0.70 (0.54–0.81) | 0.71 (0.61–0.87) | 0.64 (0.47–0.87) | 0.94 (0.80–1.00) | 0.70 (0.52–0.86) |
+| hull.bow | 0.13 (0.07–0.21) | 0.18 (0.12–0.21) | 0.19 (0.05–0.44) | 0.16 (0.05–0.38) | 0.24 (0.04–0.63) | 0.61 (0.10–1.00) | 0.19 (0.05–0.53) |
+| hull.stern | 0.31 (0.15–0.52) | 0.37 (0.28–0.67) | 0.27 (0.07–0.59) | 0.27 (0.09–0.60) | 0.24 (0.04–0.64) | 0.62 (0.10–1.00) | 0.26 (0.06–0.62) |
+| symmetry | 0.68 (0.46–0.81) | 0.98 (0.96–1.00) | 0.94 (0.64–0.99) | 0.99 (0.65–1.00) | 0.81 (0.41–1.00) | 0.98 (0.84–1.00) | 0.94 (0.54–1.00) |
 | armour.share | 0.59 (0.53–0.64) | 0.67 (0.62–0.75) | 0.64 (0.53–0.76) | 0.73 (0.56–0.82) | 0.58 (0.45–0.77) | 0.64 (0.51–0.88) | 0.65 (0.51–0.80) |
 | armour.heavy_share | 0.04 (0.03–0.06) | 0.01 (0.00–0.70) | 0.04 (0.00–0.37) | 0.05 (0.00–0.32) | 0.00 (0.00–0.57) | 0.00 (0.00–0.18) | 0.03 (0.00–0.39) |
 | armour.mix.cube | 0.39 (0.10–0.66) | 0.10 (0.07–0.15) | 0.18 (0.03–0.42) | 0.11 (0.00–0.27) | 0.42 (0.00–0.69) | 0.04 (0.00–0.26) | 0.17 (0.00–0.55) |
@@ -664,114 +664,114 @@ Player-built designs (the owner's subscriptions and the Workshop sample) and the
 | conveyor.networks | 7 (1–18) | 6 (5–8) | 3 (1–11) | 1 (1–3) | 3 (1–9) | 1 (1–2) | 2 (1–9) |
 | conveyor.sorters | 0 (0–0) | 0 (0–1) | 0 (0–0) | 0 (0–0) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
 | stock.share | 0.26 (0.20–0.35) | 0.50 (0.15–0.57) | 0.33 (0.00–0.60) | 0.62 (0.00–1.00) | 0.22 (0.00–0.52) | 0.50 (0.00–0.55) | 0.36 (0.00–0.89) |
-| walk.usable_share | 0.71 (0.36–0.92) | – | 1.00 (0.34–1.00) | – | 0.94 (0.16–1.00) | – | 1.00 (0.31–1.00) |
+| walk.usable_share | 0.71 (0.36–0.92) | – | 1.00 (0.34–1.00) | – | 0.95 (0.23–1.00) | – | 1.00 (0.31–1.00) |
 
 ## Zones learned from rooms
 
-1014 rooms over the corpus. Families that share a room at least 1.5 times as often as chance (lift, with the number of rooms) — the zoning stage's starting zones:
+1398 rooms over the corpus. Families that share a room at least 1.5 times as often as chance (lift, with the number of rooms) — the zoning stage's starting zones:
 
-- **AI automation**: parachutes 4.7 (8), projectors 3.6 (16), command furniture 3.2 (50), comms control 3.1 (42), interior turrets 3.0 (19), lab screens and billboards 3.0 (18)
-- **air**: food processors 2.6 (25), turret control 2.4 (16), survival kits 2.2 (47), desks 2.0 (84), jump drives 2.0 (32), irrigation 2.0 (12)
-- **air ducts**: food dispensers 3.8 (21), laboratory decor 3.0 (12), command furniture 2.9 (68), kitchen 2.9 (20), bathrooms 2.8 (70), AI automation 2.8 (37)
-- **attitude**: remote control 5.5 (18), jump drives 4.3 (18), gravity 4.0 (30), parachutes 3.8 (6), logistics 3.6 (6), explosives 3.5 (3)
-- **automation**: AI automation 2.3 (68), food dispensers 2.2 (28), sound 2.1 (26), exhausts 2.1 (4), decoys 2.1 (4), air ducts 2.0 (92)
-- **bathrooms**: food dispensers 4.0 (28), kitchen 3.7 (32), laboratory decor 3.3 (17), entertainment 3.2 (27), couches 3.1 (64), beds and cryo 3.0 (131)
-- **beds and cryo**: bathrooms 3.0 (131), entertainment 3.0 (35), kitchen 2.8 (33), desks 2.8 (83), couches 2.8 (78), survival kits 2.7 (42)
-- **button panels**: hangar doors 2.3 (34), explosives 2.3 (8), sound 2.2 (30), food dispensers 2.0 (28), entertainment 2.0 (33), medical 1.9 (68)
-- **cargo**: parachutes 2.3 (16), AI automation 2.0 (74), sensors 2.0 (32), jump drives 2.0 (37), remote control 1.9 (28), interior turrets 1.9 (49)
-- **cockpits and seats**: turret control 3.2 (16), launchers 2.6 (27), survival kits 2.5 (41), parachutes 2.5 (11), projectors 2.4 (29), programmable blocks 2.4 (62)
-- **command furniture**: food dispensers 4.7 (31), entertainment 4.0 (31), comms control 3.3 (78), lab screens and billboards 3.2 (34), kitchen 3.2 (26), AI automation 3.2 (50)
-- **comms**: remote control 5.0 (15), solar 4.2 (6), sensors 3.4 (11), programmable blocks 2.8 (23), attitude 2.6 (18), exterior lights 2.5 (19)
-- **comms control**: entertainment 3.3 (23), food dispensers 3.3 (19), command furniture 3.3 (78), heat vents 3.1 (16), AI automation 3.1 (42), lab screens and billboards 2.9 (27)
-- **control and access panels**: entertainment 4.1 (29), food dispensers 3.7 (22), turret control 3.4 (10), laboratory decor 3.3 (14), lab screens and billboards 3.1 (29), freight 3.0 (82)
-- **conveyors**: turret control 2.0 (20), tools 1.9 (15), food processors 1.9 (27), logistics 1.8 (17), farms 1.7 (22), attitude 1.7 (74)
-- **couches**: food dispensers 6.9 (32), entertainment 6.9 (38), planters 6.8 (33), kitchen 5.0 (28), desks 4.9 (70), lab screens and billboards 4.2 (31)
-- **damaged conduits**: lab screens and billboards 3.3 (5), food dispensers 3.2 (3), planters 3.0 (3), survival kits 2.6 (4), medical 2.5 (6), furniture 2.2 (12)
-- **decoys**: thrusters 2.7 (4), automation 2.1 (4), beds and cryo 2.1 (3), inset storage 1.8 (3), gas 1.7 (3), doors 1.7 (6)
-- **desks**: kitchen 6.7 (40), food dispensers 5.3 (26), planters 5.3 (27), entertainment 4.9 (29), couches 4.9 (70), laboratory decor 4.8 (17)
-- **docking**: hangar doors 4.5 (23), turrets 3.1 (17), tools 3.1 (6), jump drives 2.8 (16), parachutes 2.8 (6), turret control 2.5 (6)
-- **doors**: decoys 1.7 (6), entertainment 1.6 (45), planters 1.6 (39)
-- **entertainment**: food dispensers 7.9 (15), kitchen 7.8 (18), planters 7.0 (14), couches 6.9 (38), food processors 5.8 (8), heat vents 5.3 (9)
-- **exhausts**: heat vents 14.1 (3), automation 2.1 (4)
-- **explosives**: interior turrets 4.5 (3), attitude 3.5 (3), medical 3.0 (3), button panels 2.3 (8), air ducts 2.1 (3), gas 2.1 (6)
-- **exterior lights**: parachutes 4.2 (7), sound 3.8 (14), turrets 3.8 (16), entertainment 3.8 (17), jump drives 3.6 (16), logistics 3.4 (6)
-- **farms**: irrigation 17.3 (8), food processors 9.4 (7), solar 6.5 (3), mechanisms 2.2 (3), comms 1.9 (4), desks 1.9 (6)
-- **food dispensers**: laboratory decor 11.4 (13), kitchen 9.3 (18), planters 8.4 (14), entertainment 7.9 (15), couches 6.9 (32), lab screens and billboards 6.7 (17)
-- **food processors**: irrigation 19.4 (10), farms 9.4 (7), entertainment 5.8 (8), logistics 5.5 (3), turret control 5.2 (3), laboratory decor 4.8 (4)
-- **freight**: food dispensers 3.3 (24), lab screens and billboards 3.1 (36), control and access panels 3.0 (82), AI automation 3.0 (51), couches 2.9 (62), comms control 2.9 (77)
-- **furniture**: food dispensers 4.3 (39), entertainment 3.6 (40), planters 3.1 (30), lab screens and billboards 3.1 (45), couches 2.8 (76), laboratory decor 2.7 (18)
-- **gas**: parachutes 3.1 (16), jump drives 2.7 (38), turret control 2.4 (14), survival kits 2.3 (43), power generation 2.2 (74), explosives 2.1 (6)
-- **gravity**: jump drives 4.4 (18), attitude 4.0 (30), power generation 3.2 (32), remote control 3.1 (10), sound 3.0 (10), tools 3.0 (4)
-- **hangar doors**: turret control 4.8 (4), tools 4.5 (3), docking 4.5 (23), mechanisms 3.1 (7), projectors 3.0 (6), turrets 2.7 (5)
-- **heat vents**: exhausts 14.1 (3), turret control 7.0 (5), mechanisms 6.3 (12), logistics 5.9 (4), projectors 5.3 (9), entertainment 5.3 (9)
-- **inset storage**: kitchen 3.2 (45), planters 3.2 (38), entertainment 3.0 (41), food dispensers 3.0 (34), couches 2.7 (90), bathrooms 2.7 (135)
-- **interior turrets**: explosives 4.5 (3), sound 3.5 (9), heat vents 3.4 (8), AI automation 3.0 (19), projectors 2.8 (9), hangar doors 2.5 (7)
-- **irrigation**: food processors 19.4 (10), farms 17.3 (8), turret control 11.3 (4), laboratory decor 7.8 (4), sensors 5.5 (4), survival kits 5.2 (6)
-- **jump drives**: parachutes 5.9 (5), power generation 4.7 (26), gravity 4.4 (18), attitude 4.3 (18), neon 4.0 (13), remote control 3.9 (7)
-- **kitchen**: food dispensers 9.3 (18), planters 8.4 (17), entertainment 7.8 (18), desks 6.7 (40), laboratory decor 6.4 (9), couches 5.0 (28)
-- **lab screens and billboards**: laboratory decor 8.7 (16), food dispensers 6.7 (17), planters 5.3 (14), heat vents 4.4 (10), entertainment 4.3 (13), couches 4.2 (31)
+- **AI automation**: comms control 3.6 (41), freight 3.5 (50), control and access panels 3.3 (38), interior turrets 2.9 (14), jump drives 2.8 (10), command furniture 2.7 (42)
+- **air**: jump drives 2.6 (33), decoys 2.6 (4), food processors 2.6 (19), turret control 2.5 (12), gravity 2.4 (52), survival kits 2.2 (37)
+- **air ducts**: food dispensers 3.5 (17), explosives 3.0 (4), control and access panels 2.7 (52), bathrooms 2.5 (55), AI automation 2.4 (30), planters 2.4 (14)
+- **attitude**: remote control 5.5 (14), gravity 4.8 (28), jump drives 4.6 (15), parachutes 4.2 (5), power generation 3.9 (29), logistics 3.8 (5)
+- **automation**: exhausts 2.5 (4), sound 2.4 (28), AI automation 2.4 (63), remote control 2.2 (22), turrets 2.2 (26), explosives 2.1 (6)
+- **bathrooms**: laboratory decor 4.3 (17), food dispensers 3.6 (19), beds and cryo 3.3 (109), couches 3.3 (54), kitchen 3.0 (20), entertainment 2.9 (18)
+- **beds and cryo**: bathrooms 3.3 (109), couches 3.2 (74), entertainment 2.8 (24), survival kits 2.7 (32), desks 2.5 (64), kitchen 2.3 (21)
+- **button panels**: explosives 3.4 (10), hangar doors 2.9 (26), damaged conduits 2.5 (17), medical 2.3 (62), laboratory decor 2.2 (18), turret control 2.1 (11)
+- **cargo**: sensors 2.4 (29), AI automation 2.4 (71), jump drives 2.2 (32), attitude 2.2 (60), turret control 2.1 (12), heat vents 2.1 (27)
+- **cockpits and seats**: turret control 3.8 (14), launchers 2.7 (21), parachutes 2.6 (9), sensors 2.5 (20), programmable blocks 2.5 (53), comms control 2.3 (68)
+- **command furniture**: food dispensers 3.2 (20), comms control 3.0 (72), entertainment 2.7 (20), AI automation 2.7 (42), air ducts 2.3 (62), projectors 2.3 (18)
+- **comms**: sensors 5.2 (12), solar 5.0 (5), remote control 4.7 (10), jump drives 3.3 (9), irrigation 3.2 (3), power generation 2.7 (17)
+- **comms control**: AI automation 3.6 (41), entertainment 3.4 (18), command furniture 3.0 (72), heat vents 2.9 (14), freight 2.9 (63), control and access panels 2.5 (43)
+- **control and access panels**: explosives 4.9 (6), entertainment 3.9 (21), AI automation 3.3 (38), freight 3.3 (73), turret control 3.3 (7), lab screens and billboards 3.0 (24)
+- **conveyors**: tools 2.2 (15), food processors 2.1 (26), farms 2.1 (25), turret control 2.0 (16), decoys 1.9 (5), attitude 1.9 (76)
+- **couches**: planters 7.1 (31), entertainment 6.9 (30), food dispensers 6.6 (24), turret control 4.1 (7), laboratory decor 4.0 (11), desks 3.8 (48)
+- **damaged conduits**: lab screens and billboards 7.2 (9), food dispensers 5.6 (4), planters 3.5 (3), survival kits 3.4 (4), medical 3.3 (6), mechanisms 2.9 (3)
+- **decoys**: thrusters 4.2 (5), freight 3.5 (3), screens 3.0 (3), air 2.6 (4), gas 2.2 (3), conveyors 1.9 (5)
+- **desks**: planters 4.6 (22), kitchen 4.1 (21), couches 3.8 (48), entertainment 3.3 (16), food dispensers 3.2 (13), turret control 3.1 (6)
+- **docking**: hangar doors 6.8 (21), exhausts 5.3 (3), turrets 3.6 (15), parachutes 3.6 (6), mechanisms 3.5 (19), jump drives 3.5 (16)
+- **doors**: gravity 1.7 (71), entertainment 1.7 (38), air 1.6 (277), survival kits 1.6 (50), heat vents 1.6 (33), medical 1.6 (76)
+- **entertainment**: food dispensers 9.5 (13), planters 7.3 (12), couches 6.9 (30), heat vents 6.8 (10), kitchen 5.7 (10), projectors 4.7 (8)
+- **exhausts**: heat vents 16.3 (3), docking 5.3 (3), automation 2.5 (4), gas 2.2 (3), air 2.0 (3), cargo 1.7 (3)
+- **explosives**: mechanisms 8.8 (4), projectors 7.6 (3), interior turrets 5.8 (3), control and access panels 4.9 (6), button panels 3.4 (10), air ducts 3.0 (4)
+- **exterior lights**: sound 4.4 (14), turrets 4.3 (14), entertainment 3.1 (11), jump drives 3.1 (11), food dispensers 3.1 (9), mechanisms 3.1 (13)
+- **farms**: irrigation 17.6 (6), food processors 12.1 (7), entertainment 3.1 (3), conveyors 2.1 (25), air 2.0 (14), comms 1.9 (3)
+- **food dispensers**: entertainment 9.5 (13), laboratory decor 9.3 (8), planters 8.0 (11), couches 6.6 (24), kitchen 6.2 (9), damaged conduits 5.6 (4)
+- **food processors**: irrigation 19.9 (7), farms 12.1 (7), kitchen 4.7 (5), planters 4.0 (4), entertainment 4.0 (4), survival kits 3.7 (5)
+- **freight**: decoys 3.5 (3), AI automation 3.5 (50), control and access panels 3.3 (73), furniture 2.9 (109), comms control 2.9 (63), lab screens and billboards 2.8 (28)
+- **furniture**: food dispensers 4.2 (32), entertainment 3.4 (31), planters 3.1 (28), lab screens and billboards 3.0 (39), freight 2.9 (109), control and access panels 2.8 (83)
+- **gas**: parachutes 3.2 (13), irrigation 3.1 (12), survival kits 2.8 (41), jump drives 2.7 (30), gravity 2.6 (50), damaged conduits 2.5 (14)
+- **gravity**: jump drives 5.9 (18), attitude 4.8 (28), power generation 4.8 (34), tools 4.0 (4), production 2.8 (24), sensors 2.7 (7)
+- **hangar doors**: docking 6.8 (21), turrets 4.7 (5), mechanisms 4.4 (6), sound 3.9 (4), survival kits 3.3 (5), button panels 2.9 (26)
+- **heat vents**: exhausts 16.3 (3), entertainment 6.8 (10), mechanisms 5.0 (9), projectors 3.9 (6), programmable blocks 3.8 (13), neon 3.8 (9)
+- **inset storage**: entertainment 3.0 (33), planters 2.8 (31), couches 2.6 (78), kitchen 2.6 (31), AI automation 2.5 (59), bathrooms 2.5 (105)
+- **interior turrets**: explosives 5.8 (3), AI automation 2.9 (14), lab screens and billboards 2.7 (9), hangar doors 2.6 (4), exterior lights 2.5 (12), comms 2.4 (9)
+- **irrigation**: food processors 19.9 (7), farms 17.6 (6), planters 5.1 (3), neon 4.2 (4), comms 3.2 (3), gas 3.1 (12)
+- **jump drives**: gravity 5.9 (18), power generation 5.3 (21), attitude 4.6 (15), logistics 4.3 (3), docking 3.5 (16), sensors 3.5 (5)
+- **kitchen**: planters 6.3 (11), food dispensers 6.2 (9), entertainment 5.7 (10), food processors 4.7 (5), desks 4.1 (21), bathrooms 3.0 (20)
+- **lab screens and billboards**: laboratory decor 7.3 (11), damaged conduits 7.2 (9), medical 4.2 (21), planters 3.7 (9), neon 3.1 (12), control and access panels 3.0 (24)
 
 What rooms of each label hold (block families, count):
 
-- **engineering**: conveyors 3224, attitude 1416, thrusters 931, interior lights and inset decor 841, power storage 539, gas 536, cargo 328, power generation 215
-- **hall**: conveyors 1509, interior lights and inset decor 1274, doors 384, screens 204, automation 189, production 166, gas 147, hangar doors 141
-- **airlock**: conveyors 1018, interior lights and inset decor 961, doors 448, air 221, screens 180, inset storage 178, button panels 174, air ducts 165
-- **cargo hold**: conveyors 482, interior lights and inset decor 395, cargo 299, freight 220, inset storage 199, furniture 136, doors 121, automation 114
-- **bridge**: interior lights and inset decor 338, command furniture 252, conveyors 177, cockpits and seats 173, automation 163, air ducts 136, screens 97, thrusters 91
-- **passage**: conveyors 704, decoys 594, interior lights and inset decor 275, thrusters 191, doors 150, neon 50, button panels 39, tools 33
-- **quarters**: conveyors 250, interior lights and inset decor 233, beds and cryo 215, couches 97, inset storage 78, doors 71, screens 49, desks 49
-- **office**: desks 144, interior lights and inset decor 123, conveyors 75, screens 59, programmable blocks 50, automation 38, doors 32, cockpits and seats 27
-- **production**: conveyors 213, production 185, interior lights and inset decor 63, neon 35, thrusters 21, doors 12, logistics 12, cargo 10
-- **hangar**: conveyors 164, docking 61, interior lights and inset decor 54, hangar doors 33, button panels 25, doors 11, thrusters 11, AI automation 6
-- **farm**: conveyors 98, farms 81, interior lights and inset decor 52, inset storage 19, doors 14, tools 12, air 9, thrusters 8
-- **medbay**: conveyors 148, interior lights and inset decor 32, medical 20, button panels 16, doors 14, survival kits 6, power storage 6, thrusters 5
-- **lab**: interior lights and inset decor 42, lab screens and billboards 31, conveyors 25, laboratory decor 12, doors 9, desks 7, screens 7, medical 5
-- **bathroom**: bathrooms 21, furniture 16, conveyors 15, interior lights and inset decor 11, doors 8, automation 6, exterior lights 4, beds and cryo 3
+- **engineering**: conveyors 3235, attitude 1503, thrusters 934, interior lights and inset decor 802, gas 596, power storage 521, air 266, cargo 248
+- **hall**: interior lights and inset decor 1380, conveyors 1268, doors 561, screens 282, automation 220, furniture 193, cargo 187, button panels 156
+- **cargo hold**: conveyors 474, cargo 384, interior lights and inset decor 375, inset storage 273, freight 239, thrusters 132, doors 131, furniture 112
+- **bridge**: interior lights and inset decor 299, command furniture 232, cockpits and seats 225, conveyors 148, screens 127, automation 105, air ducts 97, thrusters 87
+- **exterior deck**: conveyors 425, interior lights and inset decor 419, doors 166, button panels 106, thrusters 79, screens 74, neon 68, furniture 67
+- **quarters**: beds and cryo 412, conveyors 307, interior lights and inset decor 269, couches 174, inset storage 90, doors 79, air ducts 60, automation 52
+- **passage**: conveyors 767, decoys 594, thrusters 153, interior lights and inset decor 144, doors 47, tools 33, mechanisms 22, automation 20
+- **hangar**: conveyors 605, hangar doors 305, interior lights and inset decor 295, docking 101, doors 63, button panels 45, automation 40, neon 32
+- **office**: desks 349, interior lights and inset decor 195, conveyors 93, programmable blocks 86, screens 67, automation 53, doors 50, inset storage 32
+- **auxiliary controls**: interior lights and inset decor 157, command furniture 137, conveyors 85, cockpits and seats 68, automation 67, air ducts 51, comms control 38, furniture 29
+- **production**: production 356, conveyors 226, interior lights and inset decor 64, cargo 27, neon 19, thrusters 14, automation 11, logistics 10
+- **airlock**: doors 108, conveyors 105, interior lights and inset decor 84, air 66, inset storage 40, gas 37, button panels 33, cargo 26
+- **farm**: conveyors 128, farms 95, interior lights and inset decor 84, irrigation 35, gas 19, planters 15, doors 13, air 11
+- **medbay**: conveyors 158, interior lights and inset decor 30, medical 16, button panels 9, doors 7, power storage 6, survival kits 5, screens 4
 
 ## Placement (pooled per family)
 
 | Family | Blocks (designs) | Zones | Station | Height | Lateral | Facing | Clustered | Door |
 |---|---|---|---|---|---|---|---|---|
-| conveyors | 17615 (397) | hull 0.74, exterior 0.19, hall 0.02 | 0.50 (0.18–0.83) | 0.50 (0.24–0.70) | 0.22 (0.00–0.64) | forward 0.20, down 0.18 | 0.95 | 8 (3–29) |
-| interior lights and inset decor | 7668 (444) | exterior 0.35, hull 0.22, hall 0.13 | 0.53 (0.21–0.86) | 0.56 (0.27–0.81) | 0.20 (0.00–0.72) | down 0.26, back 0.17 | 0.25 | 5 (2–24) |
-| thrusters | 6966 (410) | exterior 0.79, hull 0.17, engineering 0.03 | 0.62 (0.25–0.90) | 0.47 (0.20–0.77) | 0.40 (0.00–0.80) | down 0.22, back 0.21 | 0.69 | 8 (3–30) |
-| attitude | 2921 (366) | hull 0.76, engineering 0.12, exterior 0.09 | 0.62 (0.24–0.87) | 0.52 (0.24–0.67) | 0.14 (0.02–0.57) | forward 0.38, down 0.19 | 0.81 | 9 (3–20) |
+| conveyors | 17615 (397) | hull 0.74, exterior 0.19, hall 0.02 | 0.50 (0.18–0.83) | 0.50 (0.24–0.70) | 0.21 (0.00–0.62) | forward 0.20, down 0.18 | 0.95 | 8 (3–29) |
+| interior lights and inset decor | 7668 (444) | exterior 0.35, hull 0.22, hall 0.12 | 0.53 (0.21–0.86) | 0.56 (0.27–0.81) | 0.20 (0.00–0.72) | down 0.26, up 0.17 | 0.25 | 5 (2–24) |
+| thrusters | 6966 (410) | exterior 0.79, hull 0.17, engineering 0.03 | 0.62 (0.25–0.90) | 0.46 (0.20–0.77) | 0.40 (0.00–0.80) | down 0.22, back 0.21 | 0.69 | 8 (3–30) |
+| attitude | 2921 (366) | hull 0.76, engineering 0.15, exterior 0.09 | 0.61 (0.24–0.86) | 0.52 (0.24–0.67) | 0.14 (0.02–0.58) | forward 0.38, down 0.20 | 0.81 | 9 (3–20) |
 | power storage | 2373 (522) | hull 0.82, exterior 0.17, engineering 0.00 | 0.59 (0.29–0.80) | 0.43 (0.20–0.79) | 0.29 (0.00–0.65) | forward 0.24, left 0.21 | 0.62 | 7 (3–24) |
-| cargo | 1965 (461) | hull 0.64, exterior 0.30, airlock 0.02 | 0.50 (0.25–0.79) | 0.50 (0.15–0.73) | 0.18 (0.00–0.62) | forward 0.32, left 0.17 | 0.47 | 6 (2–15) |
-| gas | 1930 (351) | hull 0.66, exterior 0.29, hall 0.02 | 0.56 (0.26–0.83) | 0.46 (0.23–0.67) | 0.17 (0.00–0.57) | left 0.22, up 0.19 | 0.60 | 6 (2–13) |
-| automation | 1777 (419) | hull 0.80, exterior 0.17, hall 0.01 | 0.56 (0.27–0.81) | 0.50 (0.23–0.71) | 0.17 (0.00–0.57) | forward 0.19, back 0.18 | 0.42 | 4 (1–12) |
-| doors | 1586 (288) | hull 0.77, exterior 0.23 | 0.50 (0.20–0.77) | 0.51 (0.31–0.75) | 0.15 (0.00–0.53) | back 0.24, forward 0.23 | 0.27 | 0 (0–0) |
-| docking | 1313 (366) | exterior 0.85, hull 0.10, airlock 0.03 | 0.54 (0.15–0.90) | 0.40 (0.04–0.67) | 0.10 (0.00–0.71) | up 0.23, forward 0.22 | 0.29 | 7 (2–21) |
-| neon | 1208 (89) | exterior 0.70, airlock 0.06, bridge 0.04 | 0.52 (0.19–0.85) | 0.60 (0.21–0.84) | 0.21 (0.00–0.75) | left 0.26, right 0.20 | 0.80 | 7 (2–25) |
-| screens | 1120 (162) | exterior 0.32, hall 0.17, airlock 0.13 | 0.47 (0.13–0.80) | 0.57 (0.28–0.81) | 0.15 (0.00–0.67) | forward 0.22, right 0.19 | 0.35 | 4 (1–22) |
-| exterior lights | 1000 (272) | exterior 0.84, hull 0.09, airlock 0.04 | 0.39 (0.06–0.82) | 0.50 (0.18–0.83) | 0.33 (0.00–0.71) | forward 0.35, down 0.23 | 0.15 | 7 (2–24) |
-| mechanisms | 883 (152) | exterior 0.84, airlock 0.08, hull 0.05 | 0.50 (0.12–0.87) | 0.45 (0.11–0.76) | 0.24 (0.00–0.75) | up 0.23, forward 0.23 | 0.08 | 7 (3–19) |
-| production | 847 (109) | hull 0.56, exterior 0.20, hall 0.12 | 0.55 (0.20–0.79) | 0.46 (0.19–0.67) | 0.25 (0.03–0.50) | down 0.27, forward 0.18 | 0.84 | 7 (3–15) |
-| button panels | 840 (257) | exterior 0.25, airlock 0.17, hull 0.14 | 0.49 (0.19–0.78) | 0.50 (0.21–0.74) | 0.17 (0.00–0.64) | back 0.26, forward 0.23 | 0.06 | 2 (1–7) |
-| turrets | 819 (247) | exterior 1.00 | 0.50 (0.20–0.83) | 0.55 (0.18–0.89) | 0.38 (0.00–0.86) | forward 0.56, back 0.15 | 0.04 | 9 (5–20) |
-| comms | 760 (472) | exterior 0.88, hull 0.11, engineering 0.01 | 0.53 (0.11–0.90) | 0.53 (0.17–0.90) | 0.00 (0.00–0.60) | forward 0.19, right 0.19 | 0.08 | 8 (4–15) |
-| decoys | 760 (81) | passage 0.78, exterior 0.13, hull 0.09 | 0.60 (0.45–0.70) | 0.59 (0.50–0.63) | 0.35 (0.29–0.37) | left 0.42, right 0.42 | 0.83 | 19 (8–25) |
-| furniture | 746 (152) | cargo hold 0.18, exterior 0.17, airlock 0.17 | 0.53 (0.25–0.82) | 0.51 (0.28–0.71) | 0.24 (0.02–0.60) | forward 0.30, back 0.23 | 0.28 | 3 (1–14) |
-| air | 740 (263) | airlock 0.29, hall 0.18, engineering 0.13 | 0.50 (0.21–0.77) | 0.53 (0.29–0.74) | 0.14 (0.00–0.50) | forward 0.24, down 0.17 | 0.17 | 3 (1–6) |
-| command furniture | 731 (135) | bridge 0.34, exterior 0.24, airlock 0.12 | 0.52 (0.19–0.81) | 0.55 (0.32–0.77) | 0.17 (0.03–0.57) | left 0.24, right 0.22 | 0.43 | 5 (2–20) |
-| air ducts | 722 (123) | hull 0.40, airlock 0.18, exterior 0.18 | 0.54 (0.24–0.87) | 0.56 (0.30–0.83) | 0.11 (0.00–0.50) | back 0.32, forward 0.24 | 0.69 | 4 (2–11) |
-| inset storage | 721 (205) | cargo hold 0.24, airlock 0.20, hull 0.19 | 0.54 (0.23–0.75) | 0.55 (0.35–0.75) | 0.20 (0.06–0.50) | right 0.29, left 0.26 | 0.19 | 3 (1–7) |
-| power generation | 713 (238) | hull 0.56, exterior 0.23, engineering 0.14 | 0.58 (0.30–0.82) | 0.44 (0.22–0.67) | 0.17 (0.00–0.50) | forward 0.26, back 0.24 | 0.40 | 6 (2–11) |
-| beds and cryo | 674 (224) | quarters 0.31, airlock 0.18, hall 0.13 | 0.51 (0.27–0.73) | 0.55 (0.36–0.74) | 0.22 (0.06–0.50) | forward 0.27, back 0.26 | 0.44 | 3 (1–8) |
-| cockpits and seats | 672 (324) | bridge 0.26, exterior 0.19, hall 0.14 | 0.36 (0.08–0.67) | 0.58 (0.33–0.76) | 0.09 (0.00–0.39) | forward 0.67, left 0.15 | 0.18 | 4 (2–9) |
-| freight | 640 (151) | hull 0.38, exterior 0.22, airlock 0.15 | 0.52 (0.27–0.77) | 0.50 (0.28–0.68) | 0.24 (0.06–0.57) | right 0.27, left 0.26 | 0.39 | 5 (2–18) |
-| control and access panels | 595 (210) | exterior 0.51, airlock 0.11, cargo hold 0.09 | 0.52 (0.19–0.85) | 0.56 (0.22–0.85) | 0.21 (0.00–0.67) | right 0.23, left 0.23 | 0.10 | 4 (1–19) |
-| comms control | 552 (261) | hull 0.52, exterior 0.34, airlock 0.05 | 0.57 (0.21–0.88) | 0.53 (0.25–0.80) | 0.17 (0.00–0.60) | right 0.21, left 0.20 | 0.16 | 6 (2–23) |
-| desks | 503 (87) | airlock 0.30, office 0.29, hall 0.18 | 0.50 (0.23–0.72) | 0.57 (0.36–0.72) | 0.14 (0.02–0.50) | back 0.29, forward 0.28 | 0.65 | 3 (1–6) |
-| AI automation | 461 (188) | hull 0.83, exterior 0.07, airlock 0.05 | 0.57 (0.29–0.77) | 0.50 (0.29–0.70) | 0.14 (0.00–0.50) | forward 0.62, back 0.14 | 0.38 | 5 (2–13) |
+| cargo | 1965 (461) | hull 0.64, exterior 0.30, cargo hold 0.03 | 0.50 (0.25–0.79) | 0.50 (0.16–0.73) | 0.18 (0.00–0.62) | forward 0.31, back 0.18 | 0.47 | 6 (2–15) |
+| gas | 1930 (351) | hull 0.66, exterior 0.29, engineering 0.04 | 0.57 (0.27–0.83) | 0.46 (0.23–0.67) | 0.17 (0.00–0.57) | left 0.22, up 0.19 | 0.60 | 6 (2–13) |
+| automation | 1777 (419) | hull 0.80, exterior 0.17, engineering 0.01 | 0.55 (0.27–0.81) | 0.50 (0.23–0.70) | 0.17 (0.00–0.57) | back 0.19, forward 0.19 | 0.42 | 4 (1–12) |
+| doors | 1586 (288) | hull 0.77, exterior 0.23 | 0.50 (0.19–0.77) | 0.51 (0.31–0.75) | 0.15 (0.00–0.50) | back 0.24, forward 0.23 | 0.27 | 0 (0–0) |
+| docking | 1313 (366) | exterior 0.85, hull 0.10, hangar 0.04 | 0.55 (0.15–0.90) | 0.40 (0.04–0.67) | 0.10 (0.00–0.71) | up 0.23, forward 0.22 | 0.29 | 7 (2–21) |
+| neon | 1208 (89) | exterior 0.70, hall 0.07, exterior deck 0.06 | 0.53 (0.21–0.86) | 0.60 (0.22–0.84) | 0.21 (0.00–0.71) | left 0.25, right 0.21 | 0.80 | 7 (2–25) |
+| screens | 1120 (162) | exterior 0.32, hall 0.22, bridge 0.10 | 0.47 (0.13–0.78) | 0.57 (0.28–0.81) | 0.17 (0.00–0.67) | forward 0.21, right 0.20 | 0.35 | 4 (1–22) |
+| exterior lights | 1000 (272) | exterior 0.84, hull 0.09, hall 0.02 | 0.40 (0.06–0.82) | 0.50 (0.18–0.83) | 0.33 (0.00–0.71) | forward 0.35, down 0.24 | 0.15 | 7 (2–24) |
+| mechanisms | 883 (152) | exterior 0.84, hall 0.06, hull 0.05 | 0.50 (0.12–0.87) | 0.46 (0.11–0.75) | 0.25 (0.00–0.75) | forward 0.24, up 0.23 | 0.08 | 7 (3–19) |
+| production | 847 (109) | hull 0.56, production 0.22, exterior 0.20 | 0.55 (0.20–0.79) | 0.46 (0.19–0.67) | 0.25 (0.00–0.50) | down 0.27, back 0.19 | 0.84 | 7 (3–15) |
+| button panels | 840 (257) | exterior 0.25, hall 0.16, hull 0.14 | 0.49 (0.19–0.78) | 0.50 (0.21–0.74) | 0.17 (0.00–0.62) | back 0.26, right 0.23 | 0.06 | 2 (1–7) |
+| turrets | 819 (247) | exterior 1.00 | 0.50 (0.17–0.85) | 0.55 (0.18–0.89) | 0.38 (0.00–0.86) | forward 0.58, back 0.15 | 0.04 | 9 (5–20) |
+| comms | 760 (472) | exterior 0.88, hull 0.11, engineering 0.01 | 0.53 (0.11–0.90) | 0.53 (0.15–0.90) | 0.00 (0.00–0.60) | right 0.20, forward 0.19 | 0.08 | 8 (4–15) |
+| decoys | 760 (81) | passage 0.78, exterior 0.13, hull 0.09 | 0.60 (0.46–0.70) | 0.59 (0.50–0.63) | 0.35 (0.29–0.37) | left 0.42, right 0.42 | 0.83 | 19 (8–25) |
+| furniture | 746 (152) | hall 0.26, exterior 0.17, cargo hold 0.15 | 0.53 (0.22–0.81) | 0.51 (0.28–0.71) | 0.24 (0.02–0.60) | forward 0.32, right 0.23 | 0.28 | 3 (1–14) |
+| air | 740 (263) | engineering 0.34, hall 0.13, hull 0.10 | 0.51 (0.21–0.77) | 0.53 (0.29–0.74) | 0.14 (0.00–0.50) | forward 0.24, down 0.17 | 0.17 | 3 (1–6) |
+| command furniture | 731 (135) | bridge 0.32, exterior 0.24, auxiliary controls 0.19 | 0.51 (0.18–0.81) | 0.55 (0.32–0.77) | 0.17 (0.03–0.57) | left 0.24, right 0.22 | 0.43 | 5 (2–20) |
+| air ducts | 722 (123) | hull 0.40, exterior 0.18, engineering 0.11 | 0.54 (0.24–0.87) | 0.56 (0.30–0.83) | 0.11 (0.00–0.50) | back 0.32, forward 0.24 | 0.69 | 4 (2–11) |
+| inset storage | 721 (205) | cargo hold 0.36, hull 0.19, hall 0.17 | 0.53 (0.23–0.74) | 0.55 (0.35–0.75) | 0.20 (0.06–0.50) | right 0.29, left 0.26 | 0.19 | 3 (1–7) |
+| power generation | 713 (238) | hull 0.56, exterior 0.23, engineering 0.19 | 0.57 (0.27–0.82) | 0.44 (0.22–0.67) | 0.16 (0.00–0.50) | forward 0.27, back 0.24 | 0.40 | 6 (2–11) |
+| beds and cryo | 674 (224) | quarters 0.60, cargo hold 0.10, engineering 0.05 | 0.51 (0.27–0.73) | 0.55 (0.36–0.74) | 0.22 (0.06–0.50) | forward 0.27, back 0.26 | 0.44 | 3 (1–8) |
+| cockpits and seats | 672 (324) | bridge 0.33, exterior 0.19, hall 0.10 | 0.34 (0.08–0.68) | 0.58 (0.33–0.76) | 0.09 (0.00–0.38) | forward 0.65, left 0.16 | 0.18 | 4 (2–9) |
+| freight | 640 (151) | hull 0.38, exterior 0.22, cargo hold 0.20 | 0.52 (0.27–0.77) | 0.50 (0.28–0.68) | 0.24 (0.06–0.57) | right 0.26, left 0.26 | 0.39 | 5 (2–18) |
+| control and access panels | 595 (210) | exterior 0.51, hall 0.13, cargo hold 0.10 | 0.51 (0.17–0.85) | 0.56 (0.23–0.85) | 0.24 (0.00–0.67) | right 0.24, left 0.23 | 0.10 | 4 (1–19) |
+| comms control | 552 (261) | hull 0.52, exterior 0.34, bridge 0.05 | 0.57 (0.20–0.88) | 0.53 (0.25–0.80) | 0.17 (0.00–0.59) | right 0.21, left 0.21 | 0.16 | 6 (2–23) |
+| desks | 503 (87) | office 0.69, quarters 0.10, hall 0.05 | 0.50 (0.22–0.71) | 0.57 (0.36–0.72) | 0.14 (0.02–0.50) | forward 0.29, back 0.28 | 0.65 | 3 (1–6) |
+| AI automation | 461 (188) | hull 0.83, exterior 0.07, cargo hold 0.03 | 0.56 (0.28–0.77) | 0.50 (0.29–0.70) | 0.14 (0.00–0.50) | forward 0.63, back 0.16 | 0.38 | 5 (2–13) |
 | hangar doors | 440 (29) | exterior 0.79, hull 0.21 | 0.56 (0.08–0.89) | 0.50 (0.29–0.63) | 0.14 (0.02–0.46) | forward 0.35, back 0.25 | 0.99 | 0 (0–0) |
-| tools | 410 (64) | hull 0.50, exterior 0.42, passage 0.05 | 0.38 (0.09–0.84) | 0.50 (0.20–0.75) | 0.50 (0.00–0.62) | up 0.36, forward 0.30 | 0.59 | 9 (3–47) |
-| solar | 352 (96) | exterior 0.99, hull 0.01 | 0.48 (0.10–0.83) | 0.58 (0.20–0.88) | 0.53 (0.00–0.84) | up 0.29, down 0.23 | 0.51 | 12 (6–20) |
-| interior turrets | 349 (144) | exterior 0.77, hull 0.07, airlock 0.07 | 0.49 (0.12–0.82) | 0.53 (0.21–0.83) | 0.25 (0.00–0.75) | forward 0.40, back 0.23 | 0.02 | 5 (2–13) |
-| heat vents | 345 (57) | hull 0.52, exterior 0.48 | 0.58 (0.24–0.82) | 0.50 (0.26–0.75) | 0.29 (0.05–0.60) | right 0.20, forward 0.19 | 0.36 | 7 (2–18) |
-| sensors | 343 (183) | exterior 0.90, hull 0.08, hall 0.01 | 0.39 (0.06–0.92) | 0.50 (0.12–0.90) | 0.00 (0.00–0.67) | forward 0.48, back 0.20 | 0.02 | 6 (2–16) |
-| couches | 322 (89) | quarters 0.29, hall 0.20, airlock 0.19 | 0.56 (0.26–0.82) | 0.59 (0.36–0.78) | 0.20 (0.04–0.50) | forward 0.28, left 0.25 | 0.35 | 3 (1–7) |
-| programmable blocks | 316 (141) | hull 0.32, office 0.15, exterior 0.11 | 0.49 (0.18–0.76) | 0.51 (0.25–0.73) | 0.19 (0.00–0.56) | forward 0.25, left 0.22 | 0.29 | 3 (1–8) |
+| tools | 410 (64) | hull 0.50, exterior 0.42, passage 0.05 | 0.41 (0.09–0.84) | 0.50 (0.20–0.75) | 0.50 (0.00–0.62) | up 0.36, forward 0.28 | 0.59 | 9 (3–47) |
+| solar | 352 (96) | exterior 0.99, hull 0.01 | 0.48 (0.10–0.83) | 0.58 (0.20–0.88) | 0.52 (0.00–0.84) | up 0.28, down 0.22 | 0.51 | 12 (6–20) |
+| interior turrets | 349 (144) | exterior 0.77, armory 0.09, hull 0.07 | 0.49 (0.14–0.82) | 0.54 (0.21–0.83) | 0.24 (0.00–0.75) | forward 0.41, back 0.24 | 0.02 | 5 (2–13) |
+| heat vents | 345 (57) | hull 0.52, exterior 0.48 | 0.57 (0.23–0.82) | 0.50 (0.26–0.75) | 0.25 (0.05–0.60) | forward 0.21, right 0.19 | 0.36 | 7 (2–18) |
+| sensors | 343 (183) | exterior 0.90, hull 0.08, hall 0.01 | 0.41 (0.06–0.92) | 0.50 (0.12–0.88) | 0.00 (0.00–0.67) | forward 0.48, back 0.20 | 0.02 | 6 (2–16) |
+| couches | 322 (89) | quarters 0.52, hall 0.16, hull 0.13 | 0.56 (0.24–0.82) | 0.59 (0.36–0.78) | 0.20 (0.04–0.50) | forward 0.30, left 0.25 | 0.35 | 3 (1–7) |
+| programmable blocks | 316 (141) | hull 0.32, office 0.27, exterior 0.11 | 0.48 (0.17–0.73) | 0.51 (0.25–0.73) | 0.19 (0.04–0.56) | forward 0.25, back 0.22 | 0.29 | 3 (1–8) |
 
 ## Networks
 

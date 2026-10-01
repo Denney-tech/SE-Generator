@@ -786,6 +786,88 @@ Built (`analyze/layout.py`):
 - **To do:** the AD-09 has no walk (nothing to start from). An open-frame design's catwalks and ladders could
   seed the walk from where a jetpack lands.
 
+### Built: the placement stage regenerates (2026-10-01)
+Fidelity below 0.75 used to stop with "the placement stage can't regenerate its blocks yet". Now:
+- **Shift tier** (placement 0.5–0.75): a share of the machines moves, growing as the fidelity falls. **Re-place
+  tier** (0.3–0.5): all of them may move. The seed picks which ones and where, so each seed is another variant
+  (`stages/placement.py`; the seed is in the build's tag).
+- **What moves:** machines (production, cargo, tanks, power, batteries, gyros, jump drives, gas generators,
+  upgrade modules). What doesn't: structure, thrusters, weapons, tools, doors, anything outside the hull, and
+  anything used in person (lockers, cargo terminals, weapon racks: their use side isn't modelled for moves yet).
+- **Pocket moves:** machines in the hull's dead space move within their pocket (shift) or anywhere in the hull
+  (re-place). Dead space never touches a room's air, so rooms are untouched.
+- **Exchanges:** machines in or on a room swap places with a same-footprint machine that:
+  - seals every face the other sealed toward the room's air;
+  - holds air the same way (both solid, or both letting it through);
+  - carries every conveyor connection the other made (a container that passes the conveyors through is only
+    replaced by one that passes them too).
+  Within the room at the shift tier; across rooms, or with a hull machine, at re-place.
+- **Kept with every move:** entity ids, settings, inventories and groups, so toolbars, timers and event
+  controllers still work the machine; mirrored twins move together; the placement rules judge each new place;
+  and each machine keeps its reach and sight from the walk.
+- **Conveyors:** networks are kept whole and never joined. At the networks stage's re-place tier, an affected
+  network's pieces that aren't a room's wall come out and are rerouted around the new places. Routes stay out
+  of every room's air.
+- **Master fidelity:** below 0.75 it moves the machines and regenerates the skin. Stages that can't regenerate
+  yet (finish, modules, docked; zoning, envelope and systems lower down) keep their anchors and the log says so.
+  Setting such a stage's own fidelity below its threshold still stops with "can't regenerate yet".
+- **Variant check** (`verify.variant_check`, every build below fidelity 1): the built blueprint is analysed and
+  compared with its source on room count, sealed share, room cells, walk cells, blocks usable in person,
+  networks holding machines, and the largest network.
+- **Results:** hand-built ships pack their machines into room walls with pass-through conveyors, so they vary
+  little: the III almost not at all, the Red Team frigate in 4 machines. Designs with dead space vary properly:
+  the Void Station moves 31 machines and makes 2 exchanges at re-place, with the variant check clean.
+- **Next:** room generation (the zoning stage's shift and re-place tiers), which frees hand-built ships to vary.
+  Also: a networks stage that rebuilds whole networks from scratch, and the finish stage (lights, panels,
+  windows).
+
+### Calibration: craft spaces and connectors (2026-10-01)
+Built (`analyze/layout.py`), from the calibration queue below:
+- **Craft spaces:** a landing pad or an open hangar is open space outside the hull's envelope, so it was never a
+  room; only its leaky corners showed, as exterior deck.
+  - **Seeds:** connectors (and docked craft standing in the open).
+  - **The space:** from each seed, the sheltered open space floods out: empty cells with the hull within 10
+    cells in at least 4 of the 6 directions. It takes in the exterior-deck cells it touches.
+  - **Labels:** `landing pad` when half or more is open along up; else an `open hangar` (a hangar's subtype)
+    from 32 cells; else a `docking bay`. Spaces under 4 cells are gaps in front of a port, not spaces.
+  - These zones are open space: in the overlay and the report, not the generator's plan rooms yet.
+- **Red Team frigate:** the protected stern landing pad (116 cells, 75 % open above), the open hangar abeam
+  (87 cells, roofed, the full width of the ship) and a belly docking bay (24 cells). Its exterior-deck
+  fragments now belong to the pad and the hangar.
+- **Stellar Horizon:** its starboard top deck is a landing pad (133 cells), next to the side control seats and
+  the landing gear the owner described as docking clamps for larger craft.
+- **Connector purposes:**
+  - `craft`: a docked craft is at it.
+  - `docking`: in or opening onto a docking area.
+  - `apparatus`: on a tool rig's sub-grids, or mating with the design's own blocks. The AD-09's drill string
+    connectors are this.
+  - `link`: facing another connector of its own grid (a conveyor link, an ejector chain).
+  - `port`: facing open space with room to approach. An exterior docking or transfer port, or a docking arm's
+    (the III's two).
+  - `unexplained`: everything else, listed for review.
+- **Corpus sweep** (586 designs, no errors):
+  - craft spaces: 38 landing pads, 34 docking bays, 26 open hangars (rooms recalibrated, 1756: exterior deck
+    363 → 312, now landing pad 20, open hangar 27, docking bay 10);
+  - connectors: port 566, docking 228, apparatus 72, craft 23, link 17, unexplained 60 in 41 designs. The
+    unexplained ones are listed in `research/connectors-review.md`. One is the Stellar Horizon's connector in
+    the stern cargo hall's floor.
+
+### Calibration queue (the owner, 2026-10-01)
+- **Red Team Exploration Frigate** (corpus 3608435872): a protected landing pad on the stern deck, and an open
+  hangar (a landing bay) abeam of the ship. Both are partly zoned as exterior deck. Landing pads and open bays
+  need labels of their own: open to space by design, holding (or sized for) a craft.
+- **Connectors mark docking areas** (the owner): a connector is a key indicator of a docking area (hangar,
+  docking bay, landing pad), though not the only one. It should support those zones (with a craft in place or
+  not), and the analysis should flag every connector that isn't part of a docking-related zone (a cargo
+  transfer port, an ejector, or a missed bay) for review. After the 2026-10-01 fix, connectors don't create
+  hangar zones by themselves; they still need to count as evidence.
+  - Not every connector outside a docking zone is a miss. The AD-09's connectors link its drill apparatus (its
+    own sub-grids, on the piston string) to the grid's conveyor system. So each connector gets a purpose:
+    - **docking:** in or beside a docking-related zone, or holding a docked craft;
+    - **apparatus link:** mating with, or sitting on, a sub-grid the design's own joints carry;
+    - **transfer port:** on the hull, joined to the cargo network, with no craft or bay;
+    - **unexplained:** the ones flagged for review.
+
 Still to do: **backups in other zone types** (calibrate on the corpus first). Candidates:
 - a second engineering space (backup reactors or batteries, emergency power);
 - a second medbay or survival-kit station;
