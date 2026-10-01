@@ -142,6 +142,68 @@ modules.
   - **Verification** below fidelity 1: the build meets its targets within tolerance, every
     block is reachable and connected, the sealed rooms hold, check-bp is clean; plus renders
     for the owner's review.
+- **The selected grid, crew complement and ship complement** (the owner, 2026-10-01):
+  - **Selected grid:** a picker over the design's grid tree. It starts at the main grid and descends
+    through everything joined to it: sub-grids on joints (nested to any depth) and connected grids
+    (docked craft, and what they carry in turn).
+    - The selected grid is the one whose knobs, targets and rules the side panel edits. The render
+      always shows every grid.
+    - An edit to one grid can change the grids joined to it, mainly reshaping for clearance:
+      - a docked ship made bigger needs a bigger bay;
+      - a carrier's hull change must keep every bay's way in and out.
+    - Each such change is bound by that grid's own fidelity. When it isn't allowed, the build pauses
+      and reports, like any target.
+    - This replaces the child-grid tailoring's "focus picker" (Pipeline, stage 8) and is the same
+      control.
+  - **Per-grid fidelity** (a loaded blueprint): fidelity is set at three levels.
+    - A master fidelity covers the whole build.
+    - Each grid has its own override, so a design can keep its main grid exactly while
+      regenerating one docked craft, or the reverse.
+    - Each stage has an override within a grid.
+    - The most specific setting wins, as with the style and placement knobs: grid and stage, then
+      grid, then stage, then master. A grid's fidelity covers what its edits may do to its joined
+      grids' anchors. A docked craft's anchors bend only as far as its own fidelity allows, not the
+      carrier's.
+  - **Crew complement** (on the selected grid):
+    - **The knob:** how many crew the grid carries.
+    - **What scales with it:** each facility the crew needs scales by a weighted relationship. It is
+      either a ratio (beds or cryo pods per crew member, galley size per crew, food and oxygen
+      production per crew) or a flat rate (one medbay up to N crew, a minimum of one toilet).
+    - **The facilities:** beds and cryo pods; the galley's size (kitchen and dining area); O2, algae
+      and food production (farms, plots, irrigation and their supply); toilets and showers;
+      stations (the seats and consoles where a crew member works); recreation areas.
+    - **Each relationship is a knob** with the usual layers. Its default is learned: the corpus
+      gives each facility's ratio or flat rate against crew, by class and role. A loaded blueprint
+      starts from its own measured values.
+    - **Measuring crew:** today `roles.py` gives a crew count. The survey needs per-facility counts
+      for every design (beds, cryo, galley cells, farms, toilets, showers, stations, recreation),
+      which is the same survey procedure as Phase 5's module survey.
+    - **Changing the complement** is a set of zone targets (Phase 3): more crew means more quarters,
+      a bigger galley and more farms. So it needs room generation, and pauses and reports until that
+      exists.
+  - **Ship complement** (on the main grid: any design with docked craft is a carrier for this,
+    whatever its class):
+    - **What it lists:** how many ships are docked or connected, with each one's specs, read-only:
+      name, class and sub-class, grid size, block count, roles, dimensions, how it docks (connector,
+      merge block, landing gear) and where (hangar, pad, exterior connector, docking bay; its
+      place on the hull).
+    - **What you can change:** only the number of ships and each one's name. Everything else about
+      a ship is changed by selecting that ship.
+    - **On the Stellar Horizon:** the main grid shows three ships, the two mining drones in their
+      port-deck docking bays and the craft in the top-deck hangar. Selecting one lets you change
+      its size, how it docks or where. The main grid then tries to make room: reshape the bay,
+      move the connector, clear the approach, as far as the main grid's fidelity allows.
+    - **Changing the count:** fewer ships removes docked grids. More ships generates new craft,
+      or copies an existing one (Phase 5). Each new ship needs a place, which the carrier knobs
+      (hangars, pads, connectors) and clearance decide.
+  - **Where they're built:**
+    - **Phase 3:** the selected-grid picker and per-grid fidelity (the viewer already lists
+      grids; the engine runs per grid); the ship complement's read-only display, names and
+      removals (the analysis already measures docked craft); the crew complement's measurement
+      and display, then its zone targets with room generation.
+    - **Phase 5:** adding ships and editing a selected ship's size, docking and place, with the
+      carrier's accommodation and clearance checks. This shares the module survey's analysis
+      (docking methods and places) and the child-grid tailoring below.
 - **Block style and DLCs** (the owner, 2026-09-29; `generator/blockstyle.py`):
   - **DLC filter:** every DLC is allowed by default. The tool is independent of what a player
     owns, and the game refuses to paste a blueprint whose blocks need a DLC they lack. A build
@@ -335,9 +397,8 @@ modules.
      need: a hangar zone and doors for inside craft, pads or connector arms for outside ones.
      Phase 1 measures docked craft in the corpus (`generator/analyze/modules.py`).
    - **To do: tailoring child grids** (the owner, 2026-09-30):
-     - **Focus picker:** with a carrier (or any design with docked craft) loaded, a drop-down
-       lists the main ship and each docked ship. The one picked is what the side panel's
-       knobs, targets and rules act on. The render always shows every ship at once.
+     - **Focus picker:** now the selected grid (Targets and flexibility: "The selected grid,
+       crew complement and ship complement"), over the whole grid tree, with per-grid fidelity.
      - **Docked ships:** each starts as "inherit from the parent", with overrides for size,
        shape and purpose (class, sub-class, role mix, style), and a docking preference:
        hangar bay, landing pad, or exterior connector.
@@ -414,6 +475,9 @@ what makes the UI live.
      bay, food production, oxygen farms, the fore bay, and an office or suite. It must pass the
      new generator's checks and your visual inspection. Old blueprints and old checks aren't
      reused.
+   - **Selected grid, per-grid fidelity, crew and ship complement** (the owner, 2026-10-01):
+     the parts listed for Phase 3 under "The selected grid, crew complement and ship
+     complement". The crew complement's changes are zone targets, below.
    - **Zone targets** (the owner asked, 2026-09-30, how to add a galley, O2 or algae farms,
      farm plots and irrigation to the III as a build variant): this is where they come in.
      - Zones join the targets: add or remove a zone of a kind, with its kit, e.g. a galley
@@ -457,6 +521,9 @@ what makes the UI live.
      - **Game props and set pieces** (`build/game`, world starts) can seed the library,
        through a filter: whole rooms or modules, free of scenario scripting and terrain
        fixtures, within the DLC filter.
+   - **Ship complement, the editing half** (the owner, 2026-10-01): adding ships, and changing
+     a selected ship's size, docking and place, with the carrier making room. See "The selected
+     grid, crew complement and ship complement".
    - **Apparatus sub-grids** (the owner, 2026-10-01): working machines built from joints, beyond
      a payload on a mount. Each one is a module kind with a mechanism, a function and its control.
      - **Phase 5 starts with a survey, not a fixed list:**
