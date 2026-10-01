@@ -1,8 +1,11 @@
 """Frame: which way the design faces, which way is up, and its mirror plane.
 
 Forward, from the strongest signal present:
+  main      the cockpit the builder set as the main cockpit (the game flies the grid from it)
   helm      the seats that fly it (cockpits whose definition enables ship control), each facing its
-            Forward
+            Forward. Seats disagree on a bridge (consoles along its sides, the helm at its front), so of
+            the ways they face, the one the main engines push wins ("helm and thrust") when they push it
+            ENGINE_MARGIN times harder than the way most seats face; else the most seats
   thrust    the direction the thrusters push hardest square to up (a thruster's flame leaves its Front,
             so it pushes Backward): a ship's main engines push it forward; thrust along up only lifts
             (hover and VTOL thrusters on an atmospheric ship or a drone)
@@ -36,6 +39,7 @@ import numpy as np
 from .model import DIRS, VEC2DIR
 
 HELM_WEIGHT = {"Cockpit": 3.0, "RemoteControl": 1.0}
+ENGINE_MARGIN = 1.5      # thrust picks among the seats' ways only when its push is this clear (not a balanced ship)
 # blocks placed upright for a character: their Up is the design's up
 UPRIGHT_TYPES = {"Door", "AirtightSlideDoor", "CryoChamber", "MedicalRoom", "Cockpit", "SurvivalKit", "Ladder2"}
 UPRIGHT_FAMILIES = {"catwalks", "stairs and ramps", "furniture", "desks", "beds and cryo", "cockpits and seats",
@@ -56,6 +60,7 @@ def _helms(g):
 def forward_up(g):
     votes, ups, remote = collections.Counter(), collections.Counter(), collections.Counter()
     helms = _helms(g)
+    main = [b for b in helms if getattr(b, "main", False) and b.type != "RemoteControl"]
     for b in helms:
         if b.type == "RemoteControl":                 # arbitrary facing: forward only as a last resort, never up
             remote[b.vec("Forward")] += 1
@@ -81,10 +86,15 @@ def forward_up(g):
         return collections.Counter({k: v for k, v in c.items() if np.dot(k, up) == 0})
     signal = "long axis"
     lift = push and np.dot(push.most_common(1)[0][0], up) != 0
-    if votes:
+    if main:
+        fwd, up = main[0].vec("Forward"), main[0].vec("Up")
+        signal = up_signal = "main cockpit"
+    elif votes:
         fwd = votes.most_common(1)[0][0]
-        signal = "helm"
-        if push and push.most_common(1)[0][0] == fwd:
+        signal = "helm" if push.get(fwd) != max(square(push).values() or [0]) else "helm and thrust"
+        engines = square(push).most_common(1)[0][0] if square(push) else None
+        if engines is not None and engines in votes and push[engines] >= ENGINE_MARGIN * push.get(fwd, 0.0):
+            fwd = engines
             signal = "helm and thrust"
     elif square(push):
         # thrust along up lifts the craft (hover and VTOL thrusters on an atmospheric ship or a drone): the
@@ -105,11 +115,11 @@ def forward_up(g):
     if abs(np.dot(up, fwd)) > 0:           # a helm facing up (a lander's seat): take the grid's up, else any
         up = next(v for v in ((0, 1, 0), (0, 0, -1), (1, 0, 0)) if np.dot(v, fwd) == 0)
     total = sum(push.values())
-    main = push.get(fwd, 0.0)
+    ahead = push.get(fwd, 0.0)
     return {"forward": VEC2DIR[fwd], "up": VEC2DIR[tuple(up)], "right": VEC2DIR[tuple(int(x) for x in np.cross(fwd, up))],
             "signal": signal, "up_signal": up_signal, "helms": len(helms),
             "thrust_n": {VEC2DIR[k]: round(v) for k, v in push.items()},
-            "forward_thrust_share": round(main / total, 3) if total else None}
+            "forward_thrust_share": round(ahead / total, 3) if total else None}
 
 
 def mirror(g):
@@ -178,7 +188,7 @@ def frames(model, main_frame=None):
 
     def own(g):
         fu = forward_up(g)
-        if fu["signal"].startswith("helm") or (fu["signal"] == "thrust" and fu["up_signal"] != "grid"):
+        if fu["signal"].startswith(("helm", "main")) or (fu["signal"] == "thrust" and fu["up_signal"] != "grid"):
             return fu
         return None
 

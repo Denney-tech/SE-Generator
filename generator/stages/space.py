@@ -8,7 +8,8 @@
     .height    {open cell: cells above the walk level under it} (0: the walk's own cell)
     .zone      {open cell: its room's label} (the layout's labels: hall, engineering, quarters, hangar ...)
     .kept      the cells the engine keeps clear: the walk, and the open air up to each zone's ceiling
-  ceiling knob (zoning.ceiling): {"global": "source" | N, "zone": {label: "source" | N}}. N is the ceiling in
+  ceiling knob (zoning.ceiling): {"global": "source" | N, "zone": {label: "source" | N}} (a subtype's label falls
+    back to its kind's: auxiliary controls to bridge, analyze/layout.SUBTYPES). N is the ceiling in
     cells (the walk's cell counts as one): open air below it is kept clear; above it the engine may place blocks
     once the zoning stage's fidelity lets rooms change (below 0.95; at the keep tier every room stays as the
     source built it, "source" keeps it at any fidelity). Raising a ceiling (clearing blocks) is room generation,
@@ -24,6 +25,7 @@ import os
 import numpy as np
 
 from .. import paths
+from ..analyze import layout
 from ..analyze.model import lib
 from ..lib import armorfit
 
@@ -101,7 +103,8 @@ class Space:
         self.ceiling = ceil
         self.kept = set(self.walk)
         for c in self.open:
-            n = ceil["zone"].get(self.zone[c], ceil["global"])
+            z = self.zone[c]                 # a subtype (auxiliary controls) takes its kind's ceiling unless it has one
+            n = ceil["zone"].get(z, ceil["zone"].get(layout.parent(z), ceil["global"]))
             if zoning_tier == "keep" or n == "source" or self.height[c] < n:
                 self.kept.add(c)
 

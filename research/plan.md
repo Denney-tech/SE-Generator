@@ -545,6 +545,69 @@ The fix:
   size (`research/corpus/rooms.json` has them, with their source) and check them in the
   viewer. Then recalibrate.
 
+### Calibration: the Stellar Horizon (2026-10-01)
+The owner's review of the Stellar Horizon 2_0 (corpus 3607699942) found four misreadings:
+- **Flying sideways:** five bridge seats, three facing to port (side consoles), one to starboard and one to the bow.
+  The most seats won. Now (`analyze/frame.py`):
+  - the game's main cockpit (IsMainCockpit, set in 25 corpus blueprints) wins outright;
+  - else, of the ways the seats face, the one the main engines push wins when they push it at least
+    ENGINE_MARGIN (1.5) times harder than the way most seats face. The margin keeps a ship with balanced
+    thrust (the Star Trek Vesta) on its seats.
+  - Across 586 designs, 6 frames change. Each was checked: the Stellar Horizon, the Fortuna (its own named
+    cockpit), the Vesta base, the Centurion, the EF-01 frigate and the Argentavis (the last three by their
+    main cockpits).
+- **The forward bridge as an airlock:** a small room with a door to space, whose votes (two helm seats) fell
+  just under STRONG. A room with a helm seat in it is never an airlock.
+- **Hangar zones that weren't hangars:** connectors voted `hangar`, so every connector claimed a hangar zone in
+  the room it stood in or on. Connectors no longer vote: they dock craft outside the hull, or move cargo.
+- **The top-deck hangar as a hall:** its roof opens through two Gates (Door/LargeBlockGate, 10 × 5 m, family
+  `doors`), not hangar doors, and a docked craft stands in it. A room is now also a hangar when a docked craft
+  (a separate grid held by a connector, merge block or landing gear) stands in its air and a craft door is in
+  its walls: a hangar door, or a door at least CRAFT_DOOR_M (5 m) across both ways. A Gate alone isn't enough:
+  the Stellar Horizon's stern cargo hall has one too.
+- Also fixed: the verifier's grid labels looped on two grids whose joints each hold the other (this design
+  saves such a pair). The Stellar Horizon now reproduces at fidelity 1 at 100 %.
+
+The owner's follow-up: the Stellar Horizon's side seats are meant to fly it sideways, docking the larger craft
+that don't fit its bays on the big landing gear beside them. They're **auxiliary controls**, not the bridge.
+The same holds for the OFSV IV-VI: the tower is the bridge, and the bow cockpit is an auxiliary flight station
+for aligning the front tools.
+
+Built (`analyze/layout.py`):
+- **Subtypes:** SUBTYPES maps a subtype's label to its kind. `auxiliary controls` is a bridge that isn't the
+  main one, and `parent(label)` gives the kind. Room rows and overlay zones carry `kind`. The ceiling knob falls
+  back from a subtype to its kind (`stages/space.py`), so auxiliary controls inherit the bridge's ceiling unless
+  set.
+- **The main bridge:** of the bridge zones, the one that scores most. Each helm seat in or on a zone scores 2
+  when it faces the bow and 1 when it faces aside; each other command block scores 1. The game's main cockpit
+  flag doesn't decide it: on the IV-VI it's the bow seat. It still sets the facing, which agrees there.
+- **A lone helm seat claims a station** in a big room (HELM_CLAIM 3): the IV-VI bow cockpit gets a 6-cell
+  auxiliary zone in the forward hall.
+- **Checked:** the IVf, Vf and VIi (tower = bridge, bow = auxiliary controls) and the Stellar Horizon (the bow
+  room = bridge; the port room and the starboard station = auxiliary controls).
+- **Recalibrated** (1637 rooms):
+
+  | Label | Before | After | Ceiling now |
+  |---|---|---|---|
+  | hangar | 94 | 79 | median 3 (1–5) |
+  | airlock | 120 | 112 | |
+  | bridge | 163 | 150 | |
+  | auxiliary controls | | 56 | median 2 (1–3) |
+
+  The hangars that were only connectors are gone, so the real bays raised the hangar median from 2 to 3.
+
+Still to do: **backups in other zone types** (calibrate on the corpus first). Candidates:
+- a second engineering space (backup reactors or batteries, emergency power);
+- a second medbay or survival-kit station;
+- backup life support (a second O2/H2 farm or generator room);
+- a secondary armory, and auxiliary cargo.
+
+Each would be a subtype (`auxiliary <kind>`, or a named one like `emergency power`). It needs a rule for which
+zone of its kind is the main one: the biggest, the most furnished, or the one on the main conveyor network, with
+the others separate or isolated by sorters. The generator then uses the pair: a zone target names a kind and,
+optionally, how many auxiliaries; placement rules and knobs set at the kind apply to its subtypes unless
+overridden (the same override tiers as the style and placement knobs).
+
 ## Decisions
 - **UI:** a local web page (Flask plus three.js) opened in your browser, not a desktop app.
   There's nothing to install, and it fits the headless tests. The UI grows with every phase and

@@ -145,10 +145,22 @@
 },
 {
 "label": "hall",
-"walk": 18,
-"open": 25,
+"walk": 11,
+"open": 16,
 "heights": {
 "median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:1180794207",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 7,
+"open": 11,
+"heights": {
+"median": 2.0,
 "max": 2,
 "min": 1
 },
@@ -276,21 +288,9 @@
 "cls": "ship"
 },
 {
-"label": "engineering",
-"walk": 2,
-"open": 4,
-"heights": {
-"median": 1.0,
-"max": 1,
-"min": 1
-},
-"src": "corpus:1269285428",
-"cls": "ship"
-},
-{
-"label": "hall",
-"walk": 6,
-"open": 6,
+"label": "bridge",
+"walk": 8,
+"open": 10,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -492,7 +492,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 26,
 "open": 26,
 "heights": {
@@ -504,7 +504,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 26,
 "open": 26,
 "heights": {
@@ -576,7 +576,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 26,
 "open": 26,
 "heights": {
@@ -588,7 +588,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 26,
 "open": 26,
 "heights": {
@@ -661,8 +661,8 @@
 },
 {
 "label": "hall",
-"walk": 154,
-"open": 306,
+"walk": 141,
+"open": 282,
 "heights": {
 "median": 2.0,
 "max": 4,
@@ -672,11 +672,23 @@
 "cls": "rover"
 },
 {
-"label": "bridge",
-"walk": 18,
-"open": 42,
+"label": "auxiliary controls",
+"walk": 17,
+"open": 36,
 "heights": {
 "median": 2.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:2892670108",
+"cls": "rover"
+},
+{
+"label": "bridge",
+"walk": 14,
+"open": 30,
+"heights": {
+"median": 3.0,
 "max": 5,
 "min": 1
 },
@@ -1093,20 +1105,8 @@
 },
 {
 "label": "hall",
-"walk": 36,
-"open": 42,
-"heights": {
-"median": 1.0,
-"max": 2,
-"min": 1
-},
-"src": "corpus:2925064011",
-"cls": "ship"
-},
-{
-"label": "office",
-"walk": 12,
-"open": 14,
+"walk": 18,
+"open": 24,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -1117,10 +1117,22 @@
 },
 {
 "label": "bridge",
-"walk": 7,
-"open": 23,
+"walk": 29,
+"open": 45,
 "heights": {
 "median": 2.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:2925064011",
+"cls": "ship"
+},
+{
+"label": "office",
+"walk": 8,
+"open": 10,
+"heights": {
+"median": 1.0,
 "max": 2,
 "min": 1
 },
@@ -1332,7 +1344,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "engineering",
 "walk": 12,
 "open": 15,
 "heights": {
@@ -1345,11 +1357,23 @@
 },
 {
 "label": "quarters",
-"walk": 29,
-"open": 47,
+"walk": 27,
+"open": 42,
 "heights": {
 "median": 1.0,
 "max": 3,
+"min": 1
+},
+"src": "corpus:3350227733",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 3,
+"open": 6,
+"heights": {
+"median": 1.0,
+"max": 2,
 "min": 1
 },
 "src": "corpus:3350227733",
@@ -1537,8 +1561,8 @@
 },
 {
 "label": "hall",
-"walk": 121,
-"open": 135,
+"walk": 118,
+"open": 132,
 "heights": {
 "median": 1.0,
 "max": 8,
@@ -1566,6 +1590,18 @@
 "heights": {
 "median": 2.5,
 "max": 9,
+"min": 1
+},
+"src": "corpus:3565415240",
+"cls": "station"
+},
+{
+"label": "auxiliary controls",
+"walk": 3,
+"open": 5,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "corpus:3565415240",
@@ -1800,7 +1836,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "engineering",
 "walk": 24,
 "open": 134,
 "heights": {
@@ -1872,7 +1908,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "engineering",
 "walk": 24,
 "open": 136,
 "heights": {
@@ -2100,7 +2136,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -2113,8 +2149,20 @@
 },
 {
 "label": "medbay",
-"walk": 24,
-"open": 24,
+"walk": 15,
+"open": 15,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:3576283730",
+"cls": "ship"
+},
+{
+"label": "auxiliary controls",
+"walk": 9,
+"open": 9,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -2245,10 +2293,10 @@
 },
 {
 "label": "engineering",
-"walk": 82,
-"open": 414,
+"walk": 76,
+"open": 408,
 "heights": {
-"median": 1.0,
+"median": 2.0,
 "max": 6,
 "min": 1
 },
@@ -2256,12 +2304,36 @@
 "cls": "ship"
 },
 {
-"label": "hall",
-"walk": 17,
-"open": 17,
+"label": "bridge",
+"walk": 6,
+"open": 6,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "corpus:359055115",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 14,
+"open": 14,
 "heights": {
 "median": 1.0,
 "max": 3,
+"min": 1
+},
+"src": "corpus:3605755705",
+"cls": "ship"
+},
+{
+"label": "hall",
+"walk": 3,
+"open": 3,
+"heights": {
+"median": 1.0,
+"max": 2,
 "min": 1
 },
 "src": "corpus:3605755705",
@@ -2292,7 +2364,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 8,
 "open": 8,
 "heights": {
@@ -2304,7 +2376,7 @@
 "cls": "ship"
 },
 {
-"label": "airlock",
+"label": "bridge",
 "walk": 7,
 "open": 7,
 "heights": {
@@ -2400,7 +2472,7 @@
 "cls": "ship"
 },
 {
-"label": "hall",
+"label": "hangar",
 "walk": 12,
 "open": 12,
 "heights": {
@@ -2425,10 +2497,10 @@
 },
 {
 "label": "hall",
-"walk": 33,
-"open": 33,
+"walk": 24,
+"open": 24,
 "heights": {
-"median": 2.0,
+"median": 1.5,
 "max": 4,
 "min": 1
 },
@@ -2436,13 +2508,25 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
+"walk": 9,
+"open": 9,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 2
+},
+"src": "corpus:3607699942",
+"cls": "ship"
+},
+{
+"label": "quarters",
 "walk": 2,
 "open": 2,
 "heights": {
-"median": 2.0,
+"median": 1.5,
 "max": 2,
-"min": 2
+"min": 1
 },
 "src": "corpus:3607699942",
 "cls": "ship"
@@ -2784,7 +2868,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 3,
 "open": 7,
 "heights": {
@@ -2808,7 +2892,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 10,
 "open": 10,
 "heights": {
@@ -2893,8 +2977,8 @@
 },
 {
 "label": "hall",
-"walk": 63,
-"open": 179,
+"walk": 59,
+"open": 174,
 "heights": {
 "median": 3.0,
 "max": 4,
@@ -2904,9 +2988,21 @@
 "cls": "station"
 },
 {
+"label": "bridge",
+"walk": 4,
+"open": 5,
+"heights": {
+"median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "corpus:368213336",
+"cls": "station"
+},
+{
 "label": "hall",
-"walk": 569,
-"open": 1116,
+"walk": 564,
+"open": 1111,
 "heights": {
 "median": 1.0,
 "max": 6,
@@ -2941,12 +3037,24 @@
 },
 {
 "label": "quarters",
-"walk": 27,
-"open": 67,
+"walk": 23,
+"open": 56,
 "heights": {
 "median": 2.0,
 "max": 3,
 "min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
+"label": "auxiliary controls",
+"walk": 9,
+"open": 20,
+"heights": {
+"median": 2.0,
+"max": 2,
+"min": 2
 },
 "src": "corpus:566384576",
 "cls": "ship"
@@ -2976,12 +3084,24 @@
 "cls": "ship"
 },
 {
+"label": "bridge",
+"walk": 41,
+"open": 69,
+"heights": {
+"median": 2.0,
+"max": 3,
+"min": 1
+},
+"src": "corpus:566384576",
+"cls": "ship"
+},
+{
 "label": "hangar",
-"walk": 57,
-"open": 74,
+"walk": 16,
+"open": 25,
 "heights": {
 "median": 1.0,
-"max": 3,
+"max": 2,
 "min": 1
 },
 "src": "corpus:566384576",
@@ -3205,10 +3325,10 @@
 },
 {
 "label": "engineering",
-"walk": 28,
-"open": 37,
+"walk": 22,
+"open": 29,
 "heights": {
-"median": 1.0,
+"median": 1.5,
 "max": 2,
 "min": 1
 },
@@ -3217,11 +3337,11 @@
 },
 {
 "label": "bridge",
-"walk": 3,
-"open": 3,
+"walk": 9,
+"open": 11,
 "heights": {
 "median": 1.0,
-"max": 1,
+"max": 2,
 "min": 1
 },
 "src": "corpus:664793732",
@@ -3756,21 +3876,9 @@
 "cls": "ship"
 },
 {
-"label": "hall",
-"walk": 58,
-"open": 58,
-"heights": {
-"median": 1.0,
-"max": 4,
-"min": 1
-},
-"src": "sample:3721804051",
-"cls": "ship"
-},
-{
 "label": "bridge",
-"walk": 14,
-"open": 16,
+"walk": 29,
+"open": 31,
 "heights": {
 "median": 2.0,
 "max": 3,
@@ -3780,7 +3888,19 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "hall",
+"walk": 43,
+"open": 43,
+"heights": {
+"median": 1.0,
+"max": 4,
+"min": 1
+},
+"src": "sample:3721804051",
+"cls": "ship"
+},
+{
+"label": "auxiliary controls",
 "walk": 19,
 "open": 19,
 "heights": {
@@ -3792,7 +3912,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 32,
 "open": 42,
 "heights": {
@@ -3840,7 +3960,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 18,
 "open": 18,
 "heights": {
@@ -3900,7 +4020,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 28,
 "open": 28,
 "heights": {
@@ -4236,7 +4356,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 6,
 "open": 6,
 "heights": {
@@ -4368,7 +4488,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 32,
 "open": 36,
 "heights": {
@@ -4729,8 +4849,8 @@
 },
 {
 "label": "hall",
-"walk": 11,
-"open": 11,
+"walk": 9,
+"open": 9,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -4741,8 +4861,8 @@
 },
 {
 "label": "bridge",
-"walk": 8,
-"open": 8,
+"walk": 10,
+"open": 10,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -4945,8 +5065,8 @@
 },
 {
 "label": "hall",
-"walk": 75,
-"open": 77,
+"walk": 72,
+"open": 74,
 "heights": {
 "median": 2.0,
 "max": 7,
@@ -4981,11 +5101,11 @@
 },
 {
 "label": "bridge",
-"walk": 6,
-"open": 8,
+"walk": 9,
+"open": 11,
 "heights": {
 "median": 1.0,
-"max": 1,
+"max": 2,
 "min": 1
 },
 "src": "sample:3604169005",
@@ -5076,7 +5196,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -5233,10 +5353,10 @@
 },
 {
 "label": "hall",
-"walk": 17,
-"open": 17,
+"walk": 13,
+"open": 13,
 "heights": {
-"median": 1.0,
+"median": 2.0,
 "max": 4,
 "min": 1
 },
@@ -5245,8 +5365,8 @@
 },
 {
 "label": "bridge",
-"walk": 6,
-"open": 6,
+"walk": 10,
+"open": 10,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -5316,7 +5436,7 @@
 "cls": "ship"
 },
 {
-"label": "airlock",
+"label": "cargo hold",
 "walk": 20,
 "open": 20,
 "heights": {
@@ -5340,9 +5460,9 @@
 "cls": "ship"
 },
 {
-"label": "airlock",
-"walk": 413,
-"open": 744,
+"label": "hall",
+"walk": 371,
+"open": 611,
 "heights": {
 "median": 1.0,
 "max": 6,
@@ -5352,9 +5472,21 @@
 "cls": "ship"
 },
 {
+"label": "auxiliary controls",
+"walk": 42,
+"open": 78,
+"heights": {
+"median": 1.0,
+"max": 3,
+"min": 1
+},
+"src": "sample:3638703699",
+"cls": "ship"
+},
+{
 "label": "lab",
 "walk": 19,
-"open": 26,
+"open": 23,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -5376,7 +5508,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 9,
 "open": 9,
 "heights": {
@@ -5388,9 +5520,9 @@
 "cls": "ship"
 },
 {
-"label": "airlock",
+"label": "hangar",
 "walk": 128,
-"open": 311,
+"open": 298,
 "heights": {
 "median": 1.0,
 "max": 3,
@@ -5400,11 +5532,23 @@
 "cls": "ship"
 },
 {
-"label": "hall",
-"walk": 115,
-"open": 306,
+"label": "hangar",
+"walk": 77,
+"open": 221,
 "heights": {
 "median": 2.0,
+"max": 6,
+"min": 1
+},
+"src": "sample:3638703699",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 38,
+"open": 79,
+"heights": {
+"median": 3.0,
 "max": 7,
 "min": 1
 },
@@ -5473,8 +5617,8 @@
 },
 {
 "label": "office",
-"walk": 37,
-"open": 37,
+"walk": 35,
+"open": 35,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -5484,9 +5628,21 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "galley",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3638703699",
+"cls": "ship"
+},
+{
+"label": "auxiliary controls",
 "walk": 20,
-"open": 25,
+"open": 22,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -5496,7 +5652,7 @@
 "cls": "ship"
 },
 {
-"label": "airlock",
+"label": "cargo hold",
 "walk": 20,
 "open": 20,
 "heights": {
@@ -5520,7 +5676,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 9,
 "open": 9,
 "heights": {
@@ -5568,7 +5724,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 3,
 "open": 5,
 "heights": {
@@ -5628,7 +5784,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 3,
 "open": 5,
 "heights": {
@@ -5892,7 +6048,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 10,
 "open": 10,
 "heights": {
@@ -5953,8 +6109,8 @@
 },
 {
 "label": "hall",
-"walk": 123,
-"open": 124,
+"walk": 115,
+"open": 116,
 "heights": {
 "median": 1.0,
 "max": 9,
@@ -5965,8 +6121,8 @@
 },
 {
 "label": "bridge",
-"walk": 9,
-"open": 9,
+"walk": 17,
+"open": 17,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -6144,7 +6300,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 15,
 "open": 15,
 "heights": {
@@ -6217,11 +6373,23 @@
 },
 {
 "label": "hall",
-"walk": 68,
-"open": 75,
+"walk": 59,
+"open": 66,
 "heights": {
 "median": 1.0,
 "max": 3,
+"min": 1
+},
+"src": "sample:1122302152",
+"cls": "station"
+},
+{
+"label": "bridge",
+"walk": 9,
+"open": 9,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "sample:1122302152",
@@ -6564,7 +6732,7 @@
 "cls": "station"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 57,
 "open": 57,
 "heights": {
@@ -6950,7 +7118,7 @@
 {
 "label": "bridge",
 "walk": 2,
-"open": 11,
+"open": 10,
 "heights": {
 "median": 2.0,
 "max": 2,
@@ -7380,7 +7548,7 @@
 "cls": "station"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 4,
 "open": 5,
 "heights": {
@@ -7646,7 +7814,7 @@
 {
 "label": "hall",
 "walk": 34,
-"open": 38,
+"open": 40,
 "heights": {
 "median": 1.0,
 "max": 5,
@@ -7837,10 +8005,22 @@
 },
 {
 "label": "bridge",
-"walk": 12,
-"open": 13,
+"walk": 10,
+"open": 11,
 "heights": {
 "median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "sample:3618841712",
+"cls": "station"
+},
+{
+"label": "auxiliary controls",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.5,
 "max": 2,
 "min": 1
 },
@@ -8029,11 +8209,23 @@
 },
 {
 "label": "cargo hold",
-"walk": 40,
-"open": 40,
+"walk": 30,
+"open": 30,
 "heights": {
 "median": 1.0,
 "max": 2,
+"min": 1
+},
+"src": "sample:3618710979",
+"cls": "rover"
+},
+{
+"label": "bridge",
+"walk": 10,
+"open": 10,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "sample:3618710979",
@@ -8461,8 +8653,8 @@
 },
 {
 "label": "hall",
-"walk": 48,
-"open": 57,
+"walk": 42,
+"open": 51,
 "heights": {
 "median": 1.0,
 "max": 3,
@@ -8474,11 +8666,23 @@
 {
 "label": "office",
 "walk": 11,
-"open": 15,
+"open": 12,
 "heights": {
 "median": 1.0,
 "max": 2,
 "min": 1
+},
+"src": "sample:3623368564",
+"cls": "rover"
+},
+{
+"label": "bridge",
+"walk": 6,
+"open": 9,
+"heights": {
+"median": 3.0,
+"max": 3,
+"min": 3
 },
 "src": "sample:3623368564",
 "cls": "rover"
@@ -8604,7 +8808,7 @@
 "cls": "rover"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 11,
 "open": 13,
 "heights": {
@@ -8712,7 +8916,7 @@
 "cls": "rover"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -9181,11 +9385,11 @@
 },
 {
 "label": "bridge",
-"walk": 7,
-"open": 7,
+"walk": 13,
+"open": 14,
 "heights": {
 "median": 1.0,
-"max": 2,
+"max": 5,
 "min": 1
 },
 "src": "sample:3661689336",
@@ -9193,11 +9397,23 @@
 },
 {
 "label": "hall",
-"walk": 19,
-"open": 20,
+"walk": 12,
+"open": 12,
 "heights": {
 "median": 1.0,
-"max": 5,
+"max": 4,
+"min": 1
+},
+"src": "sample:3661689336",
+"cls": "ship"
+},
+{
+"label": "engineering",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "sample:3661689336",
@@ -9277,11 +9493,11 @@
 },
 {
 "label": "hall",
-"walk": 18,
-"open": 19,
+"walk": 15,
+"open": 16,
 "heights": {
-"median": 1.5,
-"max": 5,
+"median": 1.0,
+"max": 3,
 "min": 1
 },
 "src": "sample:3661689336",
@@ -9294,6 +9510,18 @@
 "heights": {
 "median": 1.0,
 "max": 1,
+"min": 1
+},
+"src": "sample:3661689336",
+"cls": "ship"
+},
+{
+"label": "auxiliary controls",
+"walk": 3,
+"open": 5,
+"heights": {
+"median": 2.0,
+"max": 5,
 "min": 1
 },
 "src": "sample:3661689336",
@@ -9372,7 +9600,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "medbay",
 "walk": 4,
 "open": 9,
 "heights": {
@@ -9444,7 +9672,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "medbay",
 "walk": 2,
 "open": 5,
 "heights": {
@@ -9457,8 +9685,8 @@
 },
 {
 "label": "hall",
-"walk": 40,
-"open": 71,
+"walk": 30,
+"open": 61,
 "heights": {
 "median": 2.0,
 "max": 3,
@@ -9469,12 +9697,12 @@
 },
 {
 "label": "bridge",
-"walk": 8,
-"open": 23,
+"walk": 18,
+"open": 35,
 "heights": {
 "median": 2.0,
 "max": 3,
-"min": 2
+"min": 1
 },
 "src": "game:prefabs/Argentavis_mk.1",
 "cls": "ship"
@@ -9626,7 +9854,7 @@
 {
 "label": "bridge",
 "walk": 5,
-"open": 38,
+"open": 32,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -9696,7 +9924,7 @@
 "cls": "ship"
 },
 {
-"label": "airlock",
+"label": "bridge",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -9757,11 +9985,23 @@
 },
 {
 "label": "cargo hold",
-"walk": 26,
-"open": 26,
+"walk": 21,
+"open": 21,
 "heights": {
 "median": 1.0,
 "max": 3,
+"min": 1
+},
+"src": "game:prefabs/C02_Builder_MobileShipyard",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 5,
+"open": 5,
+"heights": {
+"median": 1.0,
+"max": 2,
 "min": 1
 },
 "src": "game:prefabs/C02_Builder_MobileShipyard",
@@ -9853,8 +10093,8 @@
 },
 {
 "label": "engineering",
-"walk": 35,
-"open": 37,
+"walk": 33,
+"open": 35,
 "heights": {
 "median": 1.0,
 "max": 4,
@@ -9867,6 +10107,18 @@
 "label": "cargo hold",
 "walk": 2,
 "open": 3,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/C12_Mining_Armed_Tender",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 2,
+"open": 2,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -9925,8 +10177,8 @@
 },
 {
 "label": "engineering",
-"walk": 19,
-"open": 19,
+"walk": 10,
+"open": 10,
 "heights": {
 "median": 1.0,
 "max": 3,
@@ -9937,8 +10189,20 @@
 },
 {
 "label": "bridge",
+"walk": 9,
+"open": 9,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/C30_Military_Escort",
+"cls": "ship"
+},
+{
+"label": "bridge",
 "walk": 5,
-"open": 34,
+"open": 32,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -10021,11 +10285,23 @@
 },
 {
 "label": "cargo hold",
-"walk": 36,
-"open": 39,
+"walk": 34,
+"open": 37,
 "heights": {
 "median": 1.0,
 "max": 4,
+"min": 1
+},
+"src": "game:prefabs/C42_Pirate_SalvageCarrier",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/C42_Pirate_SalvageCarrier",
@@ -10104,9 +10380,21 @@
 "cls": "ship"
 },
 {
+"label": "bridge",
+"walk": 15,
+"open": 15,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Eco_Ship_AmbassadorExplorer",
+"cls": "ship"
+},
+{
 "label": "hall",
-"walk": 21,
-"open": 21,
+"walk": 6,
+"open": 6,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -10140,7 +10428,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 3,
 "open": 3,
 "heights": {
@@ -10248,7 +10536,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -10260,7 +10548,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -10308,7 +10596,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -10369,8 +10657,8 @@
 },
 {
 "label": "hall",
-"walk": 19,
-"open": 20,
+"walk": 17,
+"open": 18,
 "heights": {
 "median": 1.0,
 "max": 3,
@@ -10380,9 +10668,21 @@
 "cls": "ship"
 },
 {
+"label": "bridge",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Eco_Ship_HF3NarrowframeFreighter",
+"cls": "ship"
+},
+{
 "label": "engineering",
-"walk": 20,
-"open": 23,
+"walk": 19,
+"open": 22,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -10392,12 +10692,36 @@
 "cls": "ship"
 },
 {
+"label": "bridge",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Eco_Ship_HaulFrameC",
+"cls": "ship"
+},
+{
 "label": "engineering",
-"walk": 20,
-"open": 23,
+"walk": 19,
+"open": 22,
 "heights": {
 "median": 1.0,
 "max": 2,
+"min": 1
+},
+"src": "game:prefabs/Eco_Ship_HaulFrameJ",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/Eco_Ship_HaulFrameJ",
@@ -10501,8 +10825,8 @@
 },
 {
 "label": "engineering",
-"walk": 11,
-"open": 11,
+"walk": 10,
+"open": 10,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -10513,10 +10837,10 @@
 },
 {
 "label": "bridge",
-"walk": 4,
-"open": 5,
+"walk": 5,
+"open": 6,
 "heights": {
-"median": 1.5,
+"median": 1.0,
 "max": 2,
 "min": 1
 },
@@ -10585,11 +10909,23 @@
 },
 {
 "label": "engineering",
-"walk": 25,
-"open": 28,
+"walk": 24,
+"open": 27,
 "heights": {
 "median": 1.0,
 "max": 2,
+"min": 1
+},
+"src": "game:prefabs/Eco_Ship_Pirate_HaulFrameJ",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/Eco_Ship_Pirate_HaulFrameJ",
@@ -10609,8 +10945,8 @@
 },
 {
 "label": "cargo hold",
-"walk": 12,
-"open": 12,
+"walk": 10,
+"open": 10,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -10621,10 +10957,10 @@
 },
 {
 "label": "bridge",
-"walk": 4,
-"open": 5,
+"walk": 6,
+"open": 7,
 "heights": {
-"median": 1.5,
+"median": 1.0,
 "max": 2,
 "min": 1
 },
@@ -10644,7 +10980,7 @@
 "cls": "ship"
 },
 {
-"label": "airlock",
+"label": "bridge",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -10764,7 +11100,7 @@
 "cls": "ship"
 },
 {
-"label": "airlock",
+"label": "bridge",
 "walk": 2,
 "open": 2,
 "heights": {
@@ -10777,11 +11113,23 @@
 },
 {
 "label": "hall",
-"walk": 19,
-"open": 22,
+"walk": 12,
+"open": 15,
 "heights": {
 "median": 1.0,
 "max": 3,
+"min": 1
+},
+"src": "game:prefabs/Eco_Ship_WaylineSutler",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 7,
+"open": 7,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/Eco_Ship_WaylineSutler",
@@ -10944,7 +11292,7 @@
 "cls": "station"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 8,
 "open": 11,
 "heights": {
@@ -11616,9 +11964,9 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
-"walk": 4,
-"open": 4,
+"label": "quarters",
+"walk": 5,
+"open": 5,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -11628,9 +11976,9 @@
 "cls": "ship"
 },
 {
-"label": "quarters",
-"walk": 5,
-"open": 5,
+"label": "bridge",
+"walk": 4,
+"open": 4,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -11808,7 +12156,7 @@
 "cls": "station"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 12,
 "open": 12,
 "heights": {
@@ -11952,7 +12300,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 2,
 "open": 5,
 "heights": {
@@ -12036,7 +12384,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 8,
 "open": 8,
 "heights": {
@@ -12192,9 +12540,9 @@
 "cls": "station"
 },
 {
-"label": "bridge",
-"walk": 2,
-"open": 2,
+"label": "office",
+"walk": 3,
+"open": 3,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -12204,9 +12552,21 @@
 "cls": "station"
 },
 {
-"label": "office",
-"walk": 3,
-"open": 3,
+"label": "bridge",
+"walk": 1,
+"open": 1,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Economy_SpaceStation_15_Pirate",
+"cls": "station"
+},
+{
+"label": "auxiliary controls",
+"walk": 1,
+"open": 1,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -12348,7 +12708,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12396,7 +12756,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12432,7 +12792,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12480,7 +12840,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 1,
 "open": 1,
 "heights": {
@@ -12541,11 +12901,23 @@
 },
 {
 "label": "engineering",
-"walk": 25,
-"open": 27,
+"walk": 16,
+"open": 18,
 "heights": {
 "median": 1.0,
 "max": 3,
+"min": 1
+},
+"src": "game:prefabs/Encounter Droneyard",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 9,
+"open": 9,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/Encounter Droneyard",
@@ -12888,12 +13260,24 @@
 "cls": "ship"
 },
 {
-"label": "cargo hold",
-"walk": 26,
-"open": 28,
+"label": "hall",
+"walk": 17,
+"open": 19,
 "heights": {
 "median": 1.0,
 "max": 4,
+"min": 1
+},
+"src": "game:prefabs/Encounter Minefield",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 9,
+"open": 9,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/Encounter Minefield",
@@ -13033,8 +13417,20 @@
 },
 {
 "label": "hall",
-"walk": 32,
-"open": 32,
+"walk": 26,
+"open": 26,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Pirate Raider",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 6,
+"open": 6,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -13585,8 +13981,8 @@
 },
 {
 "label": "office",
-"walk": 89,
-"open": 92,
+"walk": 85,
+"open": 88,
 "heights": {
 "median": 1.0,
 "max": 3,
@@ -13599,6 +13995,18 @@
 "label": "quarters",
 "walk": 4,
 "open": 5,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Salvage station",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 4,
+"open": 4,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -13909,8 +14317,20 @@
 },
 {
 "label": "hall",
-"walk": 51,
-"open": 51,
+"walk": 46,
+"open": 46,
+"heights": {
+"median": 1.0,
+"max": 1,
+"min": 1
+},
+"src": "game:prefabs/Encounter Stealth pirate station",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 5,
+"open": 7,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -13922,7 +14342,7 @@
 {
 "label": "quarters",
 "walk": 3,
-"open": 4,
+"open": 3,
 "heights": {
 "median": 1.0,
 "max": 1,
@@ -14172,7 +14592,7 @@
 "cls": "base"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 40,
 "open": 52,
 "heights": {
@@ -14232,7 +14652,7 @@
 "cls": "base"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 20,
 "open": 25,
 "heights": {
@@ -14256,7 +14676,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 41,
 "open": 53,
 "heights": {
@@ -14316,7 +14736,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 20,
 "open": 25,
 "heights": {
@@ -14364,7 +14784,7 @@
 "cls": "station"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 29,
 "open": 38,
 "heights": {
@@ -14472,7 +14892,7 @@
 "cls": "station"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 29,
 "open": 38,
 "heights": {
@@ -14568,7 +14988,7 @@
 "cls": "station"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 14,
 "open": 16,
 "heights": {
@@ -14628,7 +15048,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 14,
 "open": 16,
 "heights": {
@@ -14676,7 +15096,7 @@
 "cls": "ship"
 },
 {
-"label": "hall",
+"label": "hangar",
 "walk": 73,
 "open": 132,
 "heights": {
@@ -14688,7 +15108,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 14,
 "open": 16,
 "heights": {
@@ -14748,7 +15168,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 14,
 "open": 16,
 "heights": {
@@ -14880,7 +15300,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 6,
 "open": 6,
 "heights": {
@@ -14892,7 +15312,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 7,
 "open": 7,
 "heights": {
@@ -15000,7 +15420,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 6,
 "open": 6,
 "heights": {
@@ -15012,7 +15432,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 7,
 "open": 7,
 "heights": {
@@ -15204,7 +15624,7 @@
 "cls": "station"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 52,
 "open": 138,
 "heights": {
@@ -15228,7 +15648,7 @@
 "cls": "station"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 4,
 "open": 5,
 "heights": {
@@ -15372,7 +15792,7 @@
 "cls": "station"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 4,
 "open": 5,
 "heights": {
@@ -15480,7 +15900,7 @@
 "cls": "base"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 19,
 "open": 21,
 "heights": {
@@ -15516,7 +15936,7 @@
 "cls": "base"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 18,
 "open": 29,
 "heights": {
@@ -15840,12 +16260,24 @@
 "cls": "ship"
 },
 {
-"label": "cargo hold",
-"walk": 43,
-"open": 211,
+"label": "hall",
+"walk": 41,
+"open": 209,
 "heights": {
 "median": 5.0,
 "max": 6,
+"min": 1
+},
+"src": "game:prefabs/Mining3",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/Mining3",
@@ -16645,8 +17077,20 @@
 },
 {
 "label": "cargo hold",
-"walk": 18,
-"open": 18,
+"walk": 15,
+"open": 15,
+"heights": {
+"median": 1.0,
+"max": 2,
+"min": 1
+},
+"src": "game:prefabs/P29_WreckedHopper",
+"cls": "ship"
+},
+{
+"label": "bridge",
+"walk": 3,
+"open": 3,
 "heights": {
 "median": 1.0,
 "max": 2,
@@ -16777,12 +17221,24 @@
 },
 {
 "label": "bridge",
-"walk": 6,
-"open": 11,
+"walk": 4,
+"open": 9,
 "heights": {
-"median": 2.0,
-"max": 3,
+"median": 1.5,
+"max": 2,
 "min": 1
+},
+"src": "game:prefabs/P3_ManufacturingFacility",
+"cls": "station"
+},
+{
+"label": "auxiliary controls",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 2.5,
+"max": 3,
+"min": 2
 },
 "src": "game:prefabs/P3_ManufacturingFacility",
 "cls": "station"
@@ -16861,12 +17317,24 @@
 },
 {
 "label": "bridge",
-"walk": 6,
-"open": 11,
+"walk": 4,
+"open": 9,
 "heights": {
-"median": 2.0,
-"max": 3,
+"median": 1.5,
+"max": 2,
 "min": 1
+},
+"src": "game:prefabs/P3_ManufacturingFacility_Moon",
+"cls": "station"
+},
+{
+"label": "auxiliary controls",
+"walk": 2,
+"open": 2,
+"heights": {
+"median": 2.5,
+"max": 3,
+"min": 2
 },
 "src": "game:prefabs/P3_ManufacturingFacility_Moon",
 "cls": "station"
@@ -17640,7 +18108,7 @@
 "cls": "station"
 },
 {
-"label": "cargo hold",
+"label": "hangar",
 "walk": 28,
 "open": 34,
 "heights": {
@@ -17796,7 +18264,7 @@
 "cls": "ship"
 },
 {
-"label": "bridge",
+"label": "auxiliary controls",
 "walk": 4,
 "open": 6,
 "heights": {
@@ -18000,7 +18468,7 @@
 "cls": "ship"
 },
 {
-"label": "hall",
+"label": "hangar",
 "walk": 18,
 "open": 20,
 "heights": {
@@ -18289,11 +18757,23 @@
 },
 {
 "label": "bridge",
-"walk": 8,
-"open": 9,
+"walk": 7,
+"open": 7,
 "heights": {
 "median": 1.0,
 "max": 3,
+"min": 1
+},
+"src": "game:prefabs/RE26_Mercenary2",
+"cls": "ship"
+},
+{
+"label": "auxiliary controls",
+"walk": 1,
+"open": 2,
+"heights": {
+"median": 1.0,
+"max": 1,
 "min": 1
 },
 "src": "game:prefabs/RE26_Mercenary2",
@@ -18372,7 +18852,7 @@
 "cls": "ship"
 },
 {
-"label": "hall",
+"label": "hangar",
 "walk": 38,
 "open": 42,
 "heights": {
@@ -18588,7 +19068,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 7,
 "open": 19,
 "heights": {
@@ -18828,7 +19308,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "passage",
 "walk": 7,
 "open": 19,
 "heights": {
@@ -19104,7 +19584,7 @@
 "cls": "ship"
 },
 {
-"label": "hangar",
+"label": "engineering",
 "walk": 1,
 "open": 1,
 "heights": {

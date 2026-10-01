@@ -72,9 +72,8 @@ def load(path):
         if gi in labels:
             return labels[gi]
         par = tops.get(gi)
-        if par is None or par not in cell_of:
-            labels[gi] = "grid#%d" % gi
-        else:
+        labels[gi] = "grid#%d" % gi        # until named: two grids whose joints each hold the other end the loop here
+        if par is not None and par in cell_of:
             pg, mn = cell_of[par]
             labels[gi] = "top@%s%s" % (label(pg), str(mn).replace(" ", ""))
         return labels[gi]

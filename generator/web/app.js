@@ -284,7 +284,7 @@ function clearDesign() {
 }
 
 // ---- analysis overlay (phase 1): rooms by label, drawn through the hull, and the design's frame
-const ROOM_COLOURS = { hall: 0x6fa6e6, bridge: 0xd2a23a, quarters: 0x9c7ae0, airlock: 0xe06a5a, bathroom: 0x5ac8c8,
+const ROOM_COLOURS = { hall: 0x6fa6e6, bridge: 0xd2a23a, "auxiliary controls": 0xead27a, quarters: 0x9c7ae0, airlock: 0xe06a5a, bathroom: 0x5ac8c8,
   medbay: 0xe07aa8, galley: 0xe0a05a, engineering: 0x8fbf5a, production: 0x5a9c6f, "cargo hold": 0xb08a5a,
   hangar: 0x7a8ca0, farm: 0x6fcf6f, lab: 0x5aa0e0, office: 0xc0b070, armory: 0xa05a5a, passage: 0x9098a0 };
 let overlay = new THREE.Group();

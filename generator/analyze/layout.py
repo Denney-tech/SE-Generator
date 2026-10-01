@@ -4,11 +4,15 @@ the placement stage learns its rules from, plan stage 4).
 Room labels: each block in a room (2 votes) or on its walls (1) votes for zones by its family (a helm
 seat for the bridge, beds and cryo for quarters, medical for the medbay, refineries and assemblers
 for production ...). A room is:
+  hangar    a bay for craft, however many doors: a big room (over SPLIT_M3) with a hangar door in its walls,
+            or any room a docked craft stands in (a separate grid held by a connector, merge block or landing
+            gear) with a craft door in its walls (a hangar door, or a door at least CRAFT_DOOR_M across both
+            ways: the Gate). A connector alone is no hangar: it docks craft outside the hull, or moves cargo
   airlock   a pass-through between the outside and the inside (a sealed room with a door to space or to a
             leaky room and one into another sealed room: networks.automation), small (up to AIRLOCK_M3 of
-            air: a few people between two doors) and with no zone of its own (its top vote under STRONG). A
-            big or furnished room with a door to the outside keeps its own label: a bridge, a hangar
-  hangar    a big room (over SPLIT_M3) with a hangar door in its walls: a bay for craft, however many doors
+            air: a few people between two doors), with no zone of its own (its top vote under STRONG) and no
+            helm seat in it. A big or furnished room with a door to the outside keeps its own label: a bridge
+            (a seat that flies the ship makes the bow's small bridge a bridge, whatever its doors), a hangar
   hall      a hub (three or more doors) that's mostly walkway: at least half its cells walked (the walk
             model), or the blocks *in* it (not on its walls) give its top zone under HALL_DENSITY votes a cell. A
             corridor lined with machinery is still a corridor
@@ -19,7 +23,14 @@ cluster. Each claims the room's cells within REACH_M of it; a cell takes the zon
 cells no zone claims are the open space between them: the hangar's bay in a hangar, else the walkway (`hall`).
 A cell a character stands in (the walk) takes a zone only when it's surrounded by it (WALK_CLAIM: a bridge's
 floor between its consoles); else it's the walkway, so a corridor past a machine stays a corridor.
-Zones under MIN_ZONE_M3 join their neighbour.
+Zones under MIN_ZONE_M3 join their neighbour. A helm seat claims as strongly as HELM_CLAIM blocks (a lone
+seat in a hall is a station of its own: the cockpit at the bow of a deck).
+Subtypes (SUBTYPES): a zone of a kind that has a main one and backups. `auxiliary controls` is a bridge that
+isn't the main one: of the bridge zones (connected cells), the main bridge scores most, each helm seat in or
+on it 2 when it faces the bow and 1 when it faces aside (a side station for docking or flying sideways), and
+each other command block (turret, comms, remote controls) 1. The game's main cockpit doesn't decide it: on
+the OFSV IV-VI it's the bow's flight seat, an auxiliary station for aligning the tools, and the tower is the
+bridge. parent(label) gives a subtype's kind.
 
 Placement, per block of the main grid that isn't structure (armour, trim, catwalks, walls, floors):
   family       the block library's family
@@ -52,21 +63,33 @@ VOTES = {
     "engineering": {"power generation", "power storage", "gas", "gravity", "jump drives", "attitude", "air"},
     "production": {"production"},
     "cargo hold": {"cargo", "freight", "inset storage"},
-    "hangar": {"hangar doors", "docking"},
+    "hangar": {"hangar doors"},
     "armory": {"interior turrets"},
     "office": {"desks", "programmable blocks"},
 }
+CRAFT_DOOR_M = 5.0                   # a door this wide and tall lets a craft through (the 10 x 5 m Gate)
 AIRLOCK_M3 = 8 * 2.5 ** 3            # an airlock's air: up to 8 large cells (125 m³)
 STRONG = 6                           # a top vote this strong is a zone of its own (3 blocks in it, or 6 on its walls)
+HELM_CLAIM = 3                       # a helm seat claims a big room's cells as strongly as this many blocks
 HALL_DENSITY = 0.15                  # a hub is a hall while its top zone has under this many votes a cell
 SPLIT_M3 = 24 * 2.5 ** 3             # rooms with more air than this (24 large cells) are split into zones
 REACH_M = 5.0                        # a voting block claims the room's cells this near it (2 large cells)
 MIN_ZONE_M3 = 2 * 2.5 ** 3           # a zone smaller than this joins the zone beside it
 WALK_CLAIM = 3.0                     # a walked cell joins a zone when its blocks claim it this strongly (two near)
 WALKWAY = 0.5                        # a hub at least this share walked is a hall
+SUBTYPES = {"auxiliary controls": "bridge"}      # subtype: its kind (the analysis and the generator share it)
 STRUCTURE = {"light armour", "heavy armour", "armour panels", "railings and trim", "catwalks",
              "walls and pillars", "floors and structural", "trusses, pipes and beams", "corridors and passages",
              "stairs and ramps", "ladders", "windows", "passages", "uncatalogued"}
+
+
+def parent(label):
+    """A zone label's kind: a subtype's parent, else itself."""
+    return SUBTYPES.get(label, label)
+
+
+def _helm(b):
+    return b.type == "Cockpit" and bool(b.d) and b.d.get("stats", {}).get("EnableShipControl", True) is not False
 
 
 def _family_zone(b):
@@ -79,8 +102,34 @@ def _family_zone(b):
     return None
 
 
-def _voters(g, r):
-    """The blocks voting for a room's zones: in it (2 votes), on its walls (1)."""
+def _craft_door(b):
+    """A door a craft passes: a hangar door, or a door whose opening is at least CRAFT_DOOR_M both ways."""
+    if b.lib.get("family") == "hangar doors":
+        return True
+    if b.lib.get("family") != "doors":
+        return False
+    side = sorted(float(x) * b.grid.size for x in b.size)
+    return side[1] >= CRAFT_DOOR_M
+
+
+def _craft_cells(model):
+    """{main-grid cell: docked grid count} for the air the docked craft stand in: every separate grid (not one a
+    joint carries) and what its joints carry, block centres carried into the main grid's cells."""
+    from .modules import subtree, world
+    g = model.main
+    R, pos = np.asarray(g.R, float), np.asarray(g.pos, float)
+    out = collections.Counter()
+    for root in model.grids:
+        if root is g or root.parent is not None:
+            continue
+        cells = {tuple(int(x) for x in np.rint(R.T @ (world(b) - pos) / g.size)) for s in subtree(root) for b in s.blocks}
+        for c in cells:
+            out[c] += 1
+    return out
+
+
+def _blocks_of(g, r):
+    """({id: block} in a room, {id: block} on its walls)."""
     inside = {id(g.occ[c]): g.occ[c] for c in r if c in g.occ}
     walls = {}
     for c in r:
@@ -88,6 +137,17 @@ def _voters(g, r):
             b = g.occ.get((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
             if b is not None and id(b) not in inside:
                 walls[id(b)] = b
+    return inside, walls
+
+
+def _wall_blocks(g, r):
+    inside, walls = _blocks_of(g, r)
+    return list(inside.values()) + list(walls.values())
+
+
+def _voters(g, r):
+    """The blocks voting for a room's zones: in it (2 votes), on its walls (1)."""
+    inside, walls = _blocks_of(g, r)
     out = []
     for bs, w in ((inside, 2), (walls, 1)):
         for b in bs.values():
@@ -112,7 +172,7 @@ def _split(g, r, voters, rest, walk=frozenset()):
     for b, z, w in voters:
         d = np.linalg.norm(C - np.array(b.centre, float), axis=1)
         near = d <= reach
-        weight[near, zones.index(z)] += w * (1.0 - d[near] / (reach + 1.0))
+        weight[near, zones.index(z)] += w * (HELM_CLAIM if _helm(b) else 1) * (1.0 - d[near] / (reach + 1.0))
     best = weight.argmax(1)
     need = np.array([WALK_CLAIM if c in walk else 1.0 for c in cells])
     claimed = weight.max(1) >= need
@@ -152,8 +212,47 @@ def _split(g, r, voters, rest, walk=frozenset()):
     return zone_of
 
 
-def rooms(model, airres, net, up=(0, 1, 0), walk=None):
-    """(room rows, {cell: zone label}). up: the design's up in grid axes (its decks are levels along it); walk:
+def _main_bridge(g, zone_of, forward):
+    """Relabel every bridge zone but the main one `auxiliary controls` (see the docstring); {cell: label} changed."""
+    cells = {c for c, z in zone_of.items() if z == "bridge"}
+    parts, seen = [], set()
+    for c in cells:
+        if c in seen:
+            continue
+        part, todo = [], [c]
+        seen.add(c)
+        while todo:
+            x = todo.pop()
+            part.append(x)
+            for d in NEIGH:
+                n = (x[0] + d[0], x[1] + d[1], x[2] + d[2])
+                if n in cells and n not in seen:
+                    seen.add(n)
+                    todo.append(n)
+        parts.append(part)
+    if len(parts) < 2:
+        return {}
+
+    def score(part):
+        blocks = {}
+        for c in part:
+            for d in ((0, 0, 0),) + tuple(NEIGH):
+                b = g.occ.get((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
+                if b is not None:
+                    blocks[id(b)] = b
+        sc = 0
+        for b in blocks.values():
+            if _helm(b):
+                sc += 2 if forward is not None and b.vec("Forward") == tuple(forward) else 1
+            elif _family_zone(b) == "bridge":
+                sc += 1
+        return sc, len(part)
+    main = max(parts, key=score)
+    return {c: "auxiliary controls" for part in parts if part is not main for c in part}
+
+
+def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None):
+    """(room rows, {cell: zone label}). up, forward: the design's in grid axes (its decks are levels along up); walk:
     the cells a character stands in (walk.py), when walked."""
     walk = walk or set()
     g = model.main
@@ -165,6 +264,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None):
     transit = {a["room"] for a in net["automation"]["airlocks"]}       # a door out and a door in
     out, zone_of = [], {}
     vol = g.size ** 3
+    craft = _craft_cells(model)
     for i, r in enumerate(airres["rooms"]):
         voters = _voters(g, r)
         votes = collections.Counter()
@@ -177,11 +277,15 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None):
             if w == 2:
                 inside[z] += w
         big = len(r) * vol > SPLIT_M3
-        bay = big and any(b.lib.get("family") == "hangar doors" for b, _, _ in voters)
-        if i in transit and len(r) * vol <= AIRLOCK_M3 and top < STRONG:
-            label = "airlock"
-        elif bay:
+        doors = _wall_blocks(g, r)
+        held = sum(1 for c in r if c in craft)
+        bay = ((big and any(b.lib.get("family") == "hangar doors" for b in doors)) or
+               (held > 0 and any(_craft_door(b) for b in doors)))
+        helm = any(z == "bridge" and w == 2 and b.type == "Cockpit" for b, z, w in voters)
+        if bay:
             label = "hangar"
+        elif i in transit and len(r) * vol <= AIRLOCK_M3 and top < STRONG and not helm:
+            label = "airlock"
         elif degree[i] >= 3 and (sum(1 for c in r if c in walk) / max(len(r), 1) >= WALKWAY or
                                  (inside.most_common(1)[0][1] if inside else 0) / max(len(r), 1) < HALL_DENSITY):
             label = "hall"
@@ -199,6 +303,17 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None):
         out.append({"room": i, "cells": len(r), "label": label, "votes": dict(votes.most_common(4)),
                     "doors": degree[i], "hub": degree[i] >= 3, "transit": i in transit,
                     "decks": len({int(np.dot(c, up)) for c in r}), "zones": zones})
+    aux = _main_bridge(g, zone_of, forward)
+    if aux:
+        zone_of.update(aux)
+        for row in out:
+            r = airres["rooms"][row["room"]]
+            if row["zones"]:
+                row["zones"] = dict(collections.Counter(zone_of[c] for c in r).most_common())
+            elif row["label"] == "bridge" and any(c in aux for c in r):
+                row["label"] = "auxiliary controls"
+    for row in out:
+        row["kind"] = parent(row["label"])
     return out, zone_of
 
 
@@ -266,7 +381,8 @@ def placement(model, fr, airres, room_rows):
 
 
 def analyse(model, fr, airres, net, walk=None):
-    rr, zone_of = rooms(model, airres, net, DIRS[fr["up"]] if fr else (0, 1, 0), set(walk or ()))
+    rr, zone_of = rooms(model, airres, net, DIRS[fr["up"]] if fr else (0, 1, 0), set(walk or ()),
+                        DIRS[fr["forward"]] if fr else None)
     rows, summary = placement(model, fr, airres, (rr, zone_of))
     # the zones' cells (the overlay's rooms and the design's), kept out of the report
     zones = []
@@ -277,7 +393,7 @@ def analyse(model, fr, airres, net, walk=None):
             for c in r:
                 by[zone_of[c]].append(c)
             for lab, cs in sorted(by.items(), key=lambda kv: -len(kv[1])):
-                zones.append({"room": row["room"], "label": lab, "cells": cs})
+                zones.append({"room": row["room"], "label": lab, "kind": parent(lab), "cells": cs})
         else:
-            zones.append({"room": row["room"], "label": row["label"], "cells": list(r)})
+            zones.append({"room": row["room"], "label": row["label"], "kind": parent(row["label"]), "cells": list(r)})
     return {"rooms": rr, "placement": summary, "blocks": rows, "_zones": zones}
