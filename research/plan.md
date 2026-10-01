@@ -842,6 +842,11 @@ Fidelity below 0.75 used to stop with "the placement stage can't regenerate its 
 - **Results:** hand-built ships pack their machines into room walls with pass-through conveyors, so they vary
   little: the III almost not at all, the Red Team frigate in 4 machines. Designs with dead space vary properly:
   the Void Station moves 31 machines and makes 2 exchanges at re-place, with the variant check clean.
+- **Performance (to fix):** the 11,000-block sample (3721804051) builds its shift-tier variant in minutes, but
+  its re-place variant didn't finish in 2 hours. Each move's network repair rebuilds the whole grid's conveyor
+  networks several times (routing.Networks per check), and the regrow reroutes piece by piece. Updating networks
+  incrementally (only the ones a move touches), and capping how many networks one move may regrow, should bring it
+  in line.
 - **Next:** room generation (the zoning stage's shift and re-place tiers), which frees hand-built ships to vary.
   Also: a networks stage that rebuilds whole networks from scratch, and the finish stage (lights, panels,
   windows).
