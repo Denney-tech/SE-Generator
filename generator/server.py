@@ -139,19 +139,31 @@ def meshes():
     return Response(body, mimetype="application/octet-stream", headers={"X-Mesh-Index": json.dumps(head)})
 
 
+_analyses = {}
+
+
 @app.route("/api/analysis")
 def api_analysis():
+    """A source's analysis and overlay, kept per file and its modification time (`fresh=1` redoes it)."""
     from . import analyze, report
     src = request.args.get("src", "")
     try:
-        r = analyze.analyse(src, keep_overlay=True)
+        path = blueprint.find(src).split("#")[0]
+        key = (src, os.path.getmtime(path) if os.path.exists(path) else 0)
     except (OSError, StopIteration, ValueError) as e:
         return jsonify({"error": "could not analyse %s: %s" % (src, e)}), 400
-    ov = r.pop("overlay", None)
-    if r.get("layout"):
-        r["layout"].pop("blocks", None)          # per-block rows: the CLI's JSON has them
-    body = json.dumps({"text": report.text(r), "overlay": ov, "report": r}, default=report._default)
-    return Response(body, mimetype="application/json")
+    if key not in _analyses or request.args.get("fresh"):
+        try:
+            r = analyze.analyse(src, keep_overlay=True)
+        except (OSError, StopIteration, ValueError) as e:
+            return jsonify({"error": "could not analyse %s: %s" % (src, e)}), 400
+        ov = r.pop("overlay", None)
+        if r.get("layout"):
+            r["layout"].pop("blocks", None)          # per-block rows: the CLI's JSON has them
+        _analyses[key] = json.dumps({"text": report.text(r), "overlay": ov, "report": r}, default=report._default)
+        while len(_analyses) > 24:                    # the oldest go
+            _analyses.pop(next(iter(_analyses)))
+    return Response(_analyses[key], mimetype="application/json")
 
 
 @app.route("/api/upload", methods=["POST"])

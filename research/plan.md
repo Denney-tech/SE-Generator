@@ -462,7 +462,14 @@ what makes the UI live.
 
 ## Queued work (the owner, 2026-09-30, for the next session)
 
-### Viewer: analysis that stays put
+### Viewer: analysis that stays put (built 2026-10-01)
+Built: every load analyses its view (the source, or the generated ship), kept per view (a regeneration is a
+new analysis; the server keeps analyses per file too); each zone is drawn as its own and is selectable (a
+click in the view, or a label in the legend; "Clear selection"), only the selection highlighted; the zone
+cutaway hides every block outside the zones (the selection, else all), keeping those in or touching them;
+the cutaway planes, the checkboxes, the selection and the zone cutaway carry across Source and Generated
+(the selection matched by label and overlap), and reset with a new source. URL presets &zones=hall,bridge
+and &zonecut. The original notes follow.
 - **Analyse automatically**, both the source and the generated ship.
   - Cache each analysis so switching views (Source / Generated) shows it without
     re-running.

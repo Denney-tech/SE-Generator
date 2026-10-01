@@ -42,6 +42,13 @@
     background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; padding: 8px; margin: 8px 0 0;
     max-height: 420px; overflow: auto; }
   #room-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  #room-legend button.zone { background: none; border: 1px solid transparent; padding: 1px 4px; font-size: 12px;
+    color: var(--muted); }
+  #room-legend button.zone:hover { border-color: var(--line); }
+  #room-legend button.zone.on { border-color: var(--accent); color: var(--ink); }
+  #room-legend button.zone.clear { border-color: var(--line); }
+  #room-legend button.zone:not(.clear)::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+    margin-right: 4px; vertical-align: -1px; background: var(--c); }
   #room-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
     margin-right: 4px; vertical-align: -1px; background: var(--c); }
   #targets { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -125,6 +132,11 @@
         <input type="checkbox" id="show-rooms" checked></div>
       <div class="knob"><label for="show-frame">Show forward, up and the mirror plane</label>
         <input type="checkbox" id="show-frame" checked></div>
+      <div class="knob"><label for="zone-cut">Cut away everything outside the zones (the selected ones, else all)</label>
+        <input type="checkbox" id="zone-cut"></div>
+      <p class="note">The source and the generated ship are analysed when they load; switching between them keeps
+        each one's analysis and these settings. Click a zone in the view, or a label here, to select it (several
+        at once); only the selection is highlighted. Analyse re-runs the shown view's.</p>
       <div id="room-legend"></div>
       <pre id="analysis" hidden></pre>
     </div>

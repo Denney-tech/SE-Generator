@@ -178,18 +178,20 @@ function setupCutawayControls() {
   for (const a of AXES) document.getElementById("flip-" + a).disabled = followCamera;
 }
 
-function rangeCutaway() {
-  // the sliders span the loaded design, each plane starting at its middle
+function rangeCutaway(keep = false) {
+  // the sliders span the loaded design, each plane starting at its middle (switching between the source and
+  // the generated ship, `keep`: the planes stay where they are)
   bounds = new THREE.Box3().setFromObject(design);
   if (bounds.isEmpty()) return;
   for (const a of AXES) {
     const pos = document.getElementById("pos-" + a);
     pos.min = snapDown(bounds.min[a]);             // on the lattice, so the slider's steps are cell faces
     pos.max = snapUp(bounds.max[a]);
-    cut[a].pos = snap((bounds.min[a] + bounds.max[a]) / 2);
+    if (!keep) cut[a].pos = snap((bounds.min[a] + bounds.max[a]) / 2);
     pos.value = cut[a].pos;
     document.getElementById("val-" + a).value = cut[a].pos.toFixed(2);
   }
+  if (keep) { applyCutaway(); return; }
   // a cutaway preset from the URL: &cut=x (at the middle) or &cut=x:1.5,z:-3 (metres)
   const preset = new URLSearchParams(location.search).get("cut");
   if (preset) {
@@ -289,12 +291,40 @@ let overlay = new THREE.Group();
 scene.add(overlay);
 let roomsGroup = null, frameGroup = null, currentSrc = null;
 
+// The analysis of each view, kept so switching between the source and the generated ship doesn't redo it: the
+// source's under its own key, a generated ship's under its source and the generation's count (a regeneration is
+// a new analysis; tweaking settings isn't). Only loading another source clears it.
+const analysisCache = new Map();
+let viewKey = null;                       // the shown view's analysis key
+let shownAnalysis = null;                 // the analysis the overlay shows ({text, overlay})
+// Zones selected (by a click in the render or on the legend): only they are highlighted and, with the zone
+// cutaway, kept. Kept as descriptors (label and cells), so the source's and the generated ship's zones match
+// by label and overlap; a selected zone missing from one view is simply absent there.
+let zoneSel = [];
+let zoneMeshes = [];                      // the shown overlay's zone meshes, each with userData.zone {label, cells}
+
+function cellKey(v) { return v.map(x => Math.round(x * 4) / 4).join(","); }
+
+function zoneMatch(z, d) {               // a view's zone against a selected zone's descriptor
+  if (z.label !== d.label) return false;
+  let n = 0;
+  for (const k of z.keys) if (d.keys.has(k)) n++;
+  return n >= 0.3 * Math.min(z.keys.size, d.keys.size);
+}
+
+function selectedHere() {                // the shown view's zones that are selected (all of them when none are)
+  const zs = zoneMeshes.map(m => m.userData.zone);
+  if (!zoneSel.length) return zs;
+  return zs.filter(z => zoneSel.some(d => zoneMatch(z, d)));
+}
+
 function clearOverlay() {
-  overlay.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  overlay.traverse(o => { if (o.geometry && !o.userData.sharedGeo) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   scene.remove(overlay);
   overlay = new THREE.Group();
   scene.add(overlay);
   roomsGroup = frameGroup = null;
+  zoneMeshes = [];
   document.getElementById("room-legend").innerHTML = "";
 }
 
@@ -302,22 +332,20 @@ function drawOverlay(ov) {
   clearOverlay();
   roomsGroup = new THREE.Group();
   const box = new THREE.BoxGeometry(ov.cell * 0.92, ov.cell * 0.92, ov.cell * 0.92);
-  const byLabel = {};
-  for (const r of ov.rooms) (byLabel[r.label] = byLabel[r.label] || []).push(...r.cells);
-  const legend = document.getElementById("room-legend");
-  for (const [label, cells] of Object.entries(byLabel)) {
-    const colour = ROOM_COLOURS[label] ?? 0xbbbbbb;
+  const m4 = new THREE.Matrix4();
+  ov.rooms.forEach((r, i) => {                 // one mesh per zone: each can be picked
+    const colour = ROOM_COLOURS[r.label] ?? 0xbbbbbb;
     const mat = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.32, depthTest: false, depthWrite: false });
-    const im = new THREE.InstancedMesh(box, mat, cells.length);
-    const m4 = new THREE.Matrix4();
-    cells.forEach((c, i) => im.setMatrixAt(i, m4.makeTranslation(c[0], c[1], c[2])));
+    const im = new THREE.InstancedMesh(box, mat, r.cells.length);
+    r.cells.forEach((c, k) => im.setMatrixAt(k, m4.makeTranslation(c[0], c[1], c[2])));
     im.renderOrder = 3;
+    im.userData.sharedGeo = true;
+    im.userData.zone = { label: r.label, index: i, cells: r.cells, keys: new Set(r.cells.map(cellKey)) };
     roomsGroup.add(im);
-    const sp = document.createElement("span");
-    sp.style.setProperty("--c", "#" + colour.toString(16).padStart(6, "0"));
-    sp.textContent = `${label} (${cells.length})`;
-    legend.appendChild(sp);
-  }
+    zoneMeshes.push(im);
+  });
+  box.userData = {};
+  roomsGroup.userData.box = box;
   roomsGroup.visible = document.getElementById("show-rooms").checked;
   overlay.add(roomsGroup);
   if (ov.frame) {
@@ -339,28 +367,137 @@ function drawOverlay(ov) {
     frameGroup.visible = document.getElementById("show-frame").checked;
     overlay.add(frameGroup);
   }
+  overlay.userData.cell = ov.cell;
+  applyZones();
 }
 
-async function analyse() {
-  if (!currentSrc) return;
-  const btn = document.getElementById("analyse"), st = document.getElementById("analysis-status");
+function applyZones() {                   // highlight the selection, fill the legend, and cut away outside it
+  const sel = new Set(selectedHere());
+  for (const m of zoneMeshes) m.visible = sel.has(m.userData.zone);
+  const legend = document.getElementById("room-legend");
+  legend.innerHTML = "";
+  const byLabel = new Map();
+  for (const m of zoneMeshes) {
+    const z = m.userData.zone, e = byLabel.get(z.label) || { cells: 0, n: 0, on: 0 };
+    e.cells += z.cells.length; e.n += 1; e.on += sel.has(z) && zoneSel.length ? 1 : 0;
+    byLabel.set(z.label, e);
+  }
+  for (const [label, e] of byLabel) {
+    const sp = document.createElement("button");
+    sp.className = "zone" + (e.on ? " on" : "");
+    sp.style.setProperty("--c", "#" + (ROOM_COLOURS[label] ?? 0xbbbbbb).toString(16).padStart(6, "0"));
+    sp.textContent = `${label} (${e.cells}${e.n > 1 ? ` · ${e.n} zones` : ""})`;
+    sp.title = e.on ? `${e.on} of its zones selected: click to clear them` : "Select every zone with this label";
+    sp.addEventListener("click", () => toggleLabel(label));
+    legend.appendChild(sp);
+  }
+  if (zoneSel.length) {
+    const clr = document.createElement("button");
+    clr.className = "zone clear";
+    clr.textContent = `Clear selection (${zoneSel.length})`;
+    clr.addEventListener("click", () => { zoneSel = []; applyZones(); });
+    legend.appendChild(clr);
+  }
+  applyZoneCut();
+}
+
+function describe(z) { return { label: z.label, keys: z.keys }; }
+
+function toggleZone(z) {
+  const i = zoneSel.findIndex(d => zoneMatch(z, d));
+  if (i >= 0) zoneSel.splice(i, 1); else zoneSel.push(describe(z));
+  applyZones();
+}
+
+function toggleLabel(label) {
+  const zs = zoneMeshes.map(m => m.userData.zone).filter(z => z.label === label);
+  const on = zs.filter(z => zoneSel.some(d => zoneMatch(z, d)));
+  if (on.length) zoneSel = zoneSel.filter(d => !on.some(z => zoneMatch(z, d)));
+  else zoneSel.push(...zs.map(describe));
+  applyZones();
+}
+
+// The zone cutaway: every block outside the zones (the selection, else all of them) hidden; blocks in a zone or
+// touching it stay, so a room keeps its walls, floor and what's in it.
+function applyZoneCut() {
+  const on = document.getElementById("zone-cut").checked && zoneMeshes.length > 0;
+  let keep = null;
+  if (on) {
+    keep = new Set();
+    const S = overlay.userData.cell;
+    for (const z of selectedHere()) {
+      for (const c of z.cells) {
+        keep.add(cellKey(c));
+        for (const [dx, dy, dz] of [[S, 0, 0], [-S, 0, 0], [0, S, 0], [0, -S, 0], [0, 0, S], [0, 0, -S]]) {
+          keep.add(cellKey([c[0] + dx, c[1] + dy, c[2] + dz]));
+        }
+      }
+    }
+  }
+  const m4 = new THREE.Matrix4(), off = new THREE.Vector3(), p = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (const im of design.children) {
+    if (!im.isInstancedMesh || im.userData.faded) continue;
+    const orig = im.userData.orig, info = im.userData.info;
+    if (!orig || !info) continue;
+    for (let i = 0; i < im.count; i++) {
+      m4.fromArray(orig, i * 16);
+      let show = true;
+      if (keep) {
+        show = false;
+        const S = info.cell, n = info.size;
+        for (let x = 0; x < n[0] && !show; x++) for (let y = 0; y < n[1] && !show; y++) for (let z = 0; z < n[2] && !show; z++) {
+          off.set((x - (n[0] - 1) / 2) * S, (y - (n[1] - 1) / 2) * S, (z - (n[2] - 1) / 2) * S);
+          p.copy(off).applyMatrix4(m4);
+          if (keep.has(cellKey([p.x, p.y, p.z]))) show = true;
+        }
+      }
+      im.setMatrixAt(i, show ? m4 : zero);
+    }
+    im.instanceMatrix.needsUpdate = true;
+  }
+}
+
+let zonePreset = true;                    // &zones=bridge,engineering and &zonecut, once (a link that shows a view)
+function showAnalysis(a) {
+  shownAnalysis = a;
+  if (zonePreset) {
+    zonePreset = false;
+    const q = new URLSearchParams(location.search);
+    if (q.has("zonecut")) document.getElementById("zone-cut").checked = true;
+    const want = (q.get("zones") || "").split(",").filter(Boolean);
+    if (want.length && a.overlay) {
+      zoneSel = a.overlay.rooms.filter(r => want.includes(r.label))
+        .map(r => ({ label: r.label, keys: new Set(r.cells.map(cellKey)) }));
+    }
+  }
   const out = document.getElementById("analysis");
+  out.textContent = a.text;
+  out.hidden = false;
+  if (a.overlay) drawOverlay(a.overlay); else clearOverlay();
+}
+
+async function analyse(force = false) {
+  if (!currentSrc) return;
+  const key = viewKey || currentSrc, src = currentSrc;
+  const btn = document.getElementById("analyse"), st = document.getElementById("analysis-status");
+  if (!force && analysisCache.has(key)) {
+    showAnalysis(analysisCache.get(key));
+    st.textContent = "analysed (kept)";
+    return;
+  }
   btn.disabled = true;
   st.textContent = "Analysing ...";
   const t = performance.now();
   try {
-    const res = await fetch("/api/analysis?src=" + encodeURIComponent(currentSrc));
+    const res = await fetch("/api/analysis?src=" + encodeURIComponent(src) + (force ? "&fresh=1" : ""));
     const a = await res.json();
-    if (a.error) { st.textContent = a.error; return; }
-    out.textContent = a.text;
-    out.hidden = false;
-    if (a.overlay) drawOverlay(a.overlay);
+    if (a.error) { if (viewKey === key) st.textContent = a.error; return; }
+    analysisCache.set(key, a);
+    if (viewKey !== key) return;          // the view changed meanwhile: it's kept for when it's back
+    showAnalysis(a);
     st.textContent = `done in ${((performance.now() - t) / 1000).toFixed(1)} s`;
   } catch (e) {
-    st.textContent = "failed";
-    const pre = document.createElement("pre");
-    pre.textContent = e.message;
-    showMsg("error", "Generation failed").appendChild(pre);
+    if (viewKey === key) st.textContent = "failed: " + e.message;
   } finally {
     btn.disabled = false;
   }
@@ -369,9 +506,13 @@ async function analyse() {
 async function load(src, opts = {}) {
   status.textContent = "Loading " + (opts.label || src) + " ...";
   currentSrc = src;
+  viewKey = opts.analysisKey || src;
   if (!opts.asBuild) {                                 // a new source: its design fills the Build panel
     designSrc = src;
     buildSrc = null;
+    analysisCache.clear();                             // a new source: its analyses and view settings start over
+    zoneSel = [];
+    document.getElementById("zone-cut").checked = false;
     document.getElementById("view-switch").hidden = true;
     loadDesign(src);
   }
@@ -379,6 +520,7 @@ async function load(src, opts = {}) {
   document.getElementById("analysis").hidden = true;
   document.getElementById("analysis-status").textContent = "";
   document.getElementById("analyse").disabled = false;
+  const sameDesign = !!opts.asBuild;                  // switching views: the cutaway stays where it is
   const res = await fetch("/api/scene?src=" + encodeURIComponent(src));
   const s = await res.json();
   if (s.error) { status.textContent = s.error; return; }
@@ -405,6 +547,8 @@ async function load(src, opts = {}) {
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
     im.userData.key = key;
+    im.userData.orig = im.instanceMatrix.array.slice();        // the zone cutaway hides and restores from these
+    im.userData.info = { size: v.size, cell: v.cell };
     design.add(im);
     // the faded twin: the same instances, only the cut side, see-through and never hiding what's behind it
     const fmat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: true,
@@ -426,7 +570,8 @@ async function load(src, opts = {}) {
   status.textContent = `${n} blocks drawn. Drag to orbit, right-drag to pan, wheel to zoom.`;
   const turned = setDesignFrame(s.frame);
   if (!opts.keepCamera || turned) frame();
-  rangeCutaway();
+  rangeCutaway(sameDesign);
+  analyse();                                          // automatic: kept per view (analysisCache)
 }
 
 async function sources(keep) {
@@ -526,7 +671,7 @@ async function knobs() {
 }
 
 // ---- the Build panel (phase 2): targets, fidelity, the build, and the engine's pause report with its options
-let designSrc = null, buildSrc = null, designInfo = null;
+let designSrc = null, buildSrc = null, designInfo = null, buildCount = 0;
 const MODES = [["x", "×"], ["+%", "+%"], ["-%", "−%"], ["+", "+"], ["-", "−"], ["=", "="]];
 const LABELS = { "accel.forward": "Forward accel.", "accel.back": "Reverse accel.", "accel.left": "Left accel.",
   "accel.right": "Right accel.", "accel.up": "Up accel.", "accel.down": "Down accel.", power: "Power", storage: "Batteries",
@@ -1088,6 +1233,7 @@ async function build(req) {
     det.appendChild(pre);
     out.appendChild(det);
     buildSrc = r.scene_src;
+    buildCount += 1;                                  // the generated ship's analysis is new
     document.getElementById("view-switch").hidden = false;
     await showBuild(true);
   } catch (e) {
@@ -1103,7 +1249,8 @@ async function build(req) {
 async function showBuild(on) {
   document.getElementById("view-build").setAttribute("aria-pressed", on);
   document.getElementById("view-src").setAttribute("aria-pressed", !on);
-  if (on && buildSrc) await load(buildSrc, { asBuild: true, keepCamera: true, label: "the generated ship" });
+  if (on && buildSrc) await load(buildSrc, { asBuild: true, keepCamera: true, label: "the generated ship",
+                                              analysisKey: buildSrc + "#" + buildCount });
   else if (designSrc) await load(designSrc, { asBuild: true, keepCamera: true, label: "the source" });
 }
 
@@ -1132,7 +1279,22 @@ document.getElementById("view-src").addEventListener("click", () => showBuild(fa
 document.getElementById("view-build").addEventListener("click", () => showBuild(true));
 
 document.getElementById("fit").addEventListener("click", frame);
-document.getElementById("analyse").addEventListener("click", analyse);
+document.getElementById("analyse").addEventListener("click", () => analyse(true));
+document.getElementById("zone-cut").addEventListener("change", applyZoneCut);
+// a click (not a drag) on a highlighted zone selects it, or clears it
+{
+  let down = null;
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
+  canvas.addEventListener("pointerup", e => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || !roomsGroup || !roomsGroup.visible) return;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(zoneMeshes.filter(m => m.visible), false)[0];
+    if (hit) toggleZone(hit.object.userData.zone);
+  });
+}
 document.getElementById("show-rooms").addEventListener("change", e => { if (roomsGroup) roomsGroup.visible = e.target.checked; });
 document.getElementById("show-frame").addEventListener("change", e => { if (frameGroup) frameGroup.visible = e.target.checked; });
 document.getElementById("grid").addEventListener("click", () => {
@@ -1152,4 +1314,4 @@ renderer.setAnimationLoop(() => {
 sources();
 knobs();
 const pre = new URLSearchParams(location.search).get("src");
-if (pre) load(pre).then(() => { if (new URLSearchParams(location.search).has("analyse")) analyse(); });
+if (pre) load(pre);                                   // (it analyses as it loads)
