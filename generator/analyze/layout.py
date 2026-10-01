@@ -54,8 +54,8 @@ facing up on one pad are its landing positions (neighbouring connectors are one 
 craft. From the cell in front of each connector (and each docked craft's cells in the open), the sheltered open
 space floods out: empty cells that have the hull within SHELTER_REACH cells in at least SHELTER_SIDES of the six
 directions (a pad walled round, a bay with a roof and a floor), taking in the exterior-deck cells it touches. Its
-label is by shape: `landing pad` when OPEN_ABOVE of it is open along up, else an `open hangar` (a hangar's subtype:
-a bay open to space) when it holds MIN_BAY cells or more, else a `docking bay`.
+label is by shape: an `open hangar` (a hangar's subtype: a bay open to space) when it's roofed (under OPEN_ABOVE of it
+open along up) and holds MIN_BAY cells or more, else a `docking bay`. Only an open pad is a `landing pad`.
 Connectors (connectors()): each gets a purpose: `craft` (a docked craft at it), `docking` (in or opening onto a
 docking area: a hangar, open hangar, landing pad, docking bay), `apparatus` (on a tool rig's sub-grids, or mating with the
 design's own blocks: the AD-09's drill string linked to its conveyors), `port` (facing open space with room to approach: an exterior
@@ -382,7 +382,9 @@ def craft_spaces(model, fr, zone_of, craft):
         if sp.get("pad"):
             lab = "landing pad"
         else:
-            lab = "landing pad" if above >= OPEN_ABOVE else "open hangar" if len(cells) >= MIN_BAY else "docking bay"
+            # a pad is where a craft sets down on a connector under the sky (above); a sheltered space is a roofed bay
+            # (an open hangar) when big, else a docking area, however open it is (the Stellar Horizon's starboard deck)
+            lab = "open hangar" if above < OPEN_ABOVE and len(cells) >= MIN_BAY else "docking bay"
         # landing positions: the up-facing connectors, neighbours (a craft's pair) counted once
         ups = [b for b in sp["seeds"] if b.vec("Forward") == tuple(up)]
         groups = []

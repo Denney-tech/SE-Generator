@@ -947,6 +947,35 @@ Built (`analyze/layout.py`), from the calibration queue below:
     unexplained ones are listed in `research/connectors-review.md`. One is the Stellar Horizon's connector in
     the stern cargo hall's floor.
 
+### Calibration: the Void Station (2026-10-01)
+The owner's description: 4 small pads and 2 medium/large pads (up to 3 small ships each), with 6 docking bays (1 per
+pad), plus a docking bay under the main structure holding the Sherper Tug. The connectors' names agree: "Pad A-D
+Connector 1" (up) and "2" (the bay at the arm's tip); "Pad E/F Connector 1-6" (up, 3 positions of 2), "8" (the
+bay recessed at the deck's end), and "7, 9, 10, 11" (along the platform edges, facing out). Names aren't a rule (most
+designs don't name blocks), only the check.
+- **Before:** each large pad showed 2 of its 3 positions, as thin strips. The small pads were open hangars (the
+  sheltered flood spread between the arms and the core). No small pad's docking bay was found.
+- **Built:**
+  - An up-facing connector with HEADROOM (10) cells of open sky is a landing position. Its pad is the deck
+    around it: the empty cells of that layer with the deck beneath and sky above, up to railings and walls, taking
+    in exterior-deck catwalks.
+  - Neighbouring up connectors are one position (a craft's pair).
+  - These open pads come before the sheltered flood, and a sheltered flood never swallows one.
+- **Now:**
+  - 4 small pads (one position each) and 2 large pads (three positions each).
+  - The large pads' 2 docking bays and the bottom bay, as before.
+  - The Red Team frigate's stern pad is now its open deck layer (35 cells). A 9-cell exterior-deck corner beside it
+    stays separate.
+  - Cross-check on the Stellar Horizon (the owner: it has no landing pad). Its starboard top deck had been a
+    "landing pad" because a sheltered space over half open above was called one. Now only an open pad is a
+    landing pad; a sheltered space is an open hangar (roofed and big) or else a docking bay. The Stellar Horizon's
+    starboard area is a 133-cell docking bay, next to the landing gear the owner described as clamps for larger
+    craft.
+- **Open question for the owner:** the small pads' docking bays (connector 2 at each arm's tip) are physically
+  like the large platforms' edge connectors 7 and 9: flat on an end face, facing open space, with a long clear
+  approach. Both read as `port`. Are 7, 9, 10 and 11 docking points too (then every exposed port with an approach
+  is a docking bay), or something else, and what tells them apart?
+
 ### Calibration queue (the owner, 2026-10-01)
 - **Red Team Exploration Frigate** (corpus 3608435872): a protected landing pad on the stern deck, and an open
   hangar (a landing bay) abeam of the ship. Both are partly zoned as exterior deck. Landing pads and open bays
