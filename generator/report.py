@@ -141,7 +141,9 @@ def text(r):
 
 
 def sources():
-    """Every blueprint the corpus pass reads: the subscribed corpus, then the extra sample (when fetched)."""
+    """Every blueprint the corpus pass reads: the subscribed corpus, then the extra sample (when fetched), then the game
+    set. Never the owner's local blueprints: the OFSV IV-VI and IIIa-e aren't the desired state and don't calibrate the
+    generator (plan, Decisions: calibration data)."""
     out = [("corpus", b["id"]) for b in json.load(open(paths.CORPUS_SURVEY, encoding="utf-8"))["blueprints"]]
     if os.path.exists(paths.SAMPLE_LIST):
         for b in json.load(open(paths.SAMPLE_LIST, encoding="utf-8"))["blueprints"]:
