@@ -872,10 +872,19 @@ so it's an explicit knob: `reproduce --stretch AT:CELLS`, and Stretch in the vie
   - With fitted armour, shaped hulls stretch too. The Void Station has 5 cuts (62 pieces fitted). The Red Team
     frigate stretches near the bow (34 fitted, 10 left out) and the Starhold mid-hull. All pass the variant check
     and check-bp, and the frigate's render is seamless.
-  - The III and the Stellar Horizon still have no clean cut: their interior walls and furniture change every slice.
-- **Next:**
-  - fitting interior structure the same way (walls, floors, catwalks: thin blocks that are prisms along forward);
-  - zone kits placed into the gained room space (Phase 3 zone targets).
+  - Interior structure that tiles along forward (walls, floors, catwalks, railings, windows, beams whose mesh
+    spans the cell) is copied too. Stairs and ladders never are.
+  - **Relaxed cuts:** a block crossing the cut goes wholly to the side holding most of it, and a machine with
+    ports may be left out. The best candidates (6) are built and the first passing the variant check is kept, so
+    nothing unsafe is guessed.
+  - **The III:** only a trivial cut passes (its stern tip). Every midship cut opens a room or splits the network.
+  - **The Stellar Horizon:** none passes; every cut splits a conveyor network.
+  - **Why:** dense hand-built ships wall their rooms with machines and furniture (beds, assemblers, stowage,
+    corridor pieces), so lengthening them is interior generation, not copying.
+- **Next:** zone kits and furnishing. Learn from the corpus what each zone holds (its kit), then place a zone's
+  kit into a room's spare air (big rooms, halls, stretched rooms), keeping the walk connected and every block
+  usable. This is the base of all interior generation (Phase 3 zone targets, the III's galley and farms, and
+  later the IV–VI interiors).
 - Also fixed: check-bp read its verdict from the last line of stdout and stderr together. A log-file clash between
   two OfflineBaker runs put a stack trace there; it now reads stdout.
 

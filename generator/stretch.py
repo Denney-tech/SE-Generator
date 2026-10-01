@@ -14,11 +14,20 @@ cells at one station along the design's forward) is a cut:
     where its cells touch one kind of air at most (one room, which grows; the dead space; the open space), never a
     hole that parts two (a wall between a room and the hull, or space);
   - joints (rotors, hinges, pistons), connectors and merge blocks are never copied;
+  - interior structure that doesn't repeat but tiles along forward (TILES: a wall, a floor, a catwalk, a railing, a
+    window or a beam whose mesh spans its whole cell along forward, as builders lay them in runs) is copied too;
+    stairs and ladders climb, so they never are;
   - single-cell hull armour that doesn't repeat (a hull whose shape changes every slice) isn't left out: its copies
     are fitted (synthesised): the piece's own profile at the cut's face, held along forward, takes the armour
     piece that fills it best (stages/shapes.py), in a pose the source uses where one fits, with the piece's colour,
     texture and weight. The copies meet both neighbours, since the slice's face toward the cut met the next slice.
 Scored by the room air the slice crosses (what the stretch gains), how near midship it is, and its holes.
+Those are the strict cuts, tried first. Dense hand-built designs (the III) have none: every slice is crossed by a
+machine or holds one with conveyor ports. So a cut may also be relaxed: a block crossing it goes wholly to the side
+holding most of it (leaving a gap of the stretch's length at its other end), and a machine with conveyor ports may
+be left out of the copies. Whether that holds isn't guessed: make() builds the best candidates (TRIES) and keeps
+the first that passes the variant check (verify.variant_check: the rooms sealed as before, the walk and the
+conveyor networks whole, room and walk only growing).
 
 The copies take fresh entity ids; everything forward of the cut moves forward by the cells inserted: its blocks,
 the group cells, and the sub-grids and docked craft attached there (their positions). The grid caches the game
@@ -37,6 +46,10 @@ from . import convert  # noqa: F401  (registers the xsi prefix for writing)
 from .analyze import air, frame
 from .analyze.model import DIRS, NEIGH, Model
 
+TILES = {"walls and pillars", "floors and structural", "catwalks", "railings and trim", "corridors and passages",
+         "passages", "windows", "trusses, pipes and beams"}
+TRIES = 6                            # candidate cuts built and checked before giving up
+SPAN = 0.95                          # a mesh spanning this share of its cell along forward tiles along it
 NEVER_COPY = {"MotorStator", "MotorAdvancedStator", "ExtendedPistonBase", "PistonBase", "MotorSuspension",
               "ShipConnector", "MergeBlock", "LandingGear", "MotorRotor", "MotorAdvancedRotor", "PistonTop"}
 
@@ -50,6 +63,30 @@ def _axis(fr):
 def _sig(b, k):
     """A block's identity across a slice: its key, facing and its cells with the forward coordinate dropped."""
     return (b.key, b.fwd, b.up, tuple(sorted(tuple(c[i] for i in range(3) if i != k) for c in b.cells())))
+
+
+_meshes = None
+_extent = {}
+
+
+def _tiles(b, k):
+    """Interior structure that tiles along grid axis k: a TILES family, its mesh spanning its whole cell along k."""
+    global _meshes
+    if b.lib.get("family") not in TILES:
+        return False
+    key = (b.key, b.fwd, b.up, k)
+    if key not in _extent:
+        if _meshes is None:
+            import json
+            from .paths import REFERENCE
+            _meshes = json.load(open(os.path.join(REFERENCE, "meshes.json"), encoding="utf-8"))
+        m = _meshes.get(b.key)
+        if not m or not m.get("tris"):
+            _extent[key] = False
+        else:
+            v = np.array(m["tris"], float).reshape(-1, 3) @ np.asarray(b.R, float).T
+            _extent[key] = float(np.ptp(v[:, k])) >= SPAN * b.grid.size
+    return _extent[key]
 
 
 def _synthesisable(b):
@@ -85,7 +122,8 @@ def _fraction(t, lo_t, hi_t, sign):
     return round((hi_t - t) / span if sign > 0 else (t - lo_t) / span, 3)
 
 
-def candidates(model, fr, airres=None):
+def candidates(model, fr, airres=None, why=None):
+    """The cuts, best first; why (a dict), when given, gets each refused slice's reason."""
     g = model.main
     k, sign = _axis(fr)
     airres = airres or air.analyse(model)
@@ -107,25 +145,31 @@ def candidates(model, fr, airres=None):
     for t in range(lo_t + 1, hi_t):
         # the cut is between slice t and the next one forward (t + sign)
         nxt = t + sign
-        if any(min(span[id(b)]) <= min(t, nxt) and max(span[id(b)]) >= max(t, nxt) for b in by_slice[t]):
-            continue                                     # a block straddles the cut
+        strad = [b for b in by_slice[t] if min(span[id(b)]) <= min(t, nxt) and max(span[id(b)]) >= max(t, nxt)]
+        issues = []
+        if strad:
+            issues.append("straddled by " + ", ".join(sorted({b.subtype or b.type for b in strad})))
+        crossing = {id(b) for b in strad}
         copies, holes, synth = [], [], []
         for b in by_slice[t]:
+            if id(b) in crossing:
+                continue
             thin = span[id(b)][0] == span[id(b)][1]
             twin = thin and (_sig(b, k) in sigs.get(t - 1, ()) or _sig(b, k) in sigs.get(t + 1, ()))
-            if twin and b.type not in NEVER_COPY:
+            if (twin or (thin and _tiles(b, k))) and b.type not in NEVER_COPY:
                 copies.append(b)
             elif _synthesisable(b):
                 synth.append(b)
             else:
                 holes.append(b)
-        if any(b.d and b.d.get("conveyor_ports") for b in holes):
-            continue                                     # a conveyor line may pass the cut there: never left out
+        ported = [b for b in holes if b.d and b.d.get("conveyor_ports")]
+        if ported:                                       # a conveyor line may pass the cut there
+            issues.append("conveyor blocks that don't repeat: " + ", ".join(sorted({b.subtype or b.type for b in ported})))
         # left out of the copies, their cells are empty there. Each connected run of them (in the slice) may touch one
         # kind of air at most: one room (which grows), the dead space or the open space; never two (a wall's hole).
         # The copies' last slice also meets the next slice forward: what's there counts too.
         empty = {c for b in holes for c in b.cells() if c[k] == t}
-        bad = False
+        bad = 0
         seen = set()
         for c0 in empty:
             if c0 in seen:
@@ -155,16 +199,22 @@ def candidates(model, fr, airres=None):
                     elif n not in g.occ:
                         sides.add(("dead",))
             if len(sides) > 1:
-                bad = True
-                break
-        if bad:
-            continue
+                bad += 1
+                blocks = sorted({g.occ[c].subtype or g.occ[c].type for c in run})
+                issues.append("left-out blocks part %s: %s" % (" and ".join(sorted("-".join(map(str, x)) for x in sides)),
+                                                               ", ".join(blocks[:6])))
         room = sum(1 for c in room_cells if c[k] == t)
         if room == 0:
+            if why is not None:
+                why[t] = "no room air in the slice"
             continue                                     # stretching where no room is gains nothing
-        score = room - 2 * len(holes) - 0.25 * len(synth) - 0.5 * abs(t - mid)
+        if why is not None and issues:
+            why[t] = "; ".join(issues)
+        strict = not issues
+        score = (1000 if strict else 0) + room - 2 * len(holes) - 0.25 * len(synth) - 3 * len(strad) - 3 * len(ported) \
+            - 5 * bad - 0.5 * abs(t - mid)
         out.append({"station": t, "score": round(score, 2), "room": room, "copies": len(copies), "holes": len(holes),
-                    "fitted": len(synth),
+                    "fitted": len(synth), "strict": strict, "straddlers": len(strad), "issues": issues,
                     "fraction": _fraction(t, lo_t, hi_t, sign)})
     out.sort(key=lambda x: -x["score"])
     return out
@@ -193,18 +243,32 @@ def make(src, spec, out_root=None):
     k, sign = _axis(fr)
     cands = candidates(model, fr)
     if not cands:
-        raise ValueError("no slice of %s repeats cleanly enough to stretch (every cut crosses a block, or a copy would "
-                         "open a wall)" % model.name)
-    if at == "auto":
-        pick = cands[0]
-    else:
-        # a share of the length from the bow ("0.5", "50%"), or a station (a whole number of cells)
+        raise ValueError("%s has no slice with room air to stretch" % model.name)
+    if at != "auto":
+        # a share of the length from the bow ("0.5", "50%"), or a station (a whole number of cells): the nearest
+        # cuts first, the better ones breaking ties
         a = str(at).strip()
         if a.endswith("%") or "." in a:
             f = float(a.rstrip("%")) / (100.0 if a.endswith("%") else 1.0)
-            pick = min(cands, key=lambda c: (abs(c["fraction"] - f), -c["score"]))
+            cands.sort(key=lambda c: (round(abs(c["fraction"] - f), 2), -c["score"]))
         else:
-            pick = min(cands, key=lambda c: (abs(c["station"] - int(a)), -c["score"]))
+            cands.sort(key=lambda c: (abs(c["station"] - int(a)), -c["score"]))
+    from . import verify
+    tried = []
+    for pick in cands[:TRIES]:
+        out, note = _write(model, path, work, pick, by, k, sign)
+        ok, lines = verify.variant_check(out, path, grow=True)
+        if ok:
+            if not pick["strict"]:
+                note += "; a relaxed cut (%s), checked: rooms sealed, walk and networks whole" % "; ".join(pick["issues"])
+            return out, note
+        tried.append("station %d: %s" % (pick["station"], "; ".join(l.strip() for l in lines if "(source" in l)))
+    raise ValueError("no cut of %s stretches cleanly: the %d best were built and each changed what a stretch must "
+                     "keep (%s)" % (model.name, len(tried), " | ".join(tried)))
+
+
+def _write(model, path, work, pick, by, k, sign):
+    """One stretch written: (path, note)."""
     t = pick["station"]
     dest = os.path.join(work, "stretch-%d-%d" % (t, by))
     os.makedirs(dest, exist_ok=True)
@@ -216,6 +280,12 @@ def make(src, spec, out_root=None):
     blocks_x = list(main.find("CubeBlocks"))
     assert len(blocks_x) == len(model.main.blocks)
     forward = lambda cell: (cell[k] - t) * sign > 0        # noqa: E731  (forward of the cut)
+
+    def ahead(b):
+        """A block moving forward: all of it forward of the cut, or most of a block crossing it."""
+        cs = b.cells()
+        n = sum(1 for c in cs if forward(c))
+        return n == len(cs) or (0 < n and 2 * n > len(cs))
     rng = random.Random(t * 1009 + by)
     used = {e.text for e in root.iter("EntityId") if e.text}
 
@@ -238,11 +308,11 @@ def make(src, spec, out_root=None):
     for b, e in zip(model.main.blocks, blocks_x):
         mn = e.find("Min")
         cells = b.cells()
-        if all(forward(c) for c in cells):
+        if ahead(b):
             _shift_vec(mn, k, by * sign)
             moved += 1
         elif span[id(b)] == (t, t) and b.type not in NEVER_COPY and (
-                _sig(b, k) in sigs.get(t - 1, ()) or _sig(b, k) in sigs.get(t + 1, ())):
+                _sig(b, k) in sigs.get(t - 1, ()) or _sig(b, k) in sigs.get(t + 1, ()) or _tiles(b, k)):
             for i in range(1, by + 1):
                 c = copy.deepcopy(e)
                 _shift_vec(c.find("Min"), k, i * sign)
@@ -305,12 +375,12 @@ def make(src, spec, out_root=None):
         if root_g.parent is not None and root_g.parent is not g:
             continue                                      # moves with its parent's tree
         if root_g.parent is g:
-            anchor = [tuple(int(v) for v in root_g.joint.min)]
+            if not ahead(root_g.joint):
+                continue                                  # its mount stays: so does it
         else:
             pts = [Rw.T @ (world(b) - np.asarray(g.pos, float)) / g.size for b in root_g.blocks]
-            anchor = [tuple(int(round(v)) for v in np.mean(pts, 0))] if pts else []
-        if not anchor or not forward(anchor[0]):
-            continue
+            if not pts or not forward(tuple(int(round(v)) for v in np.mean(pts, 0))):
+                continue
         for sg in subtree(root_g):
             p = grids[sg.index].find("PositionAndOrientation/Position")
             v = np.array([float(p.get(a)) for a in "xyz"]) + step_w
