@@ -55,7 +55,12 @@ craft. From the cell in front of each connector (and each docked craft's cells i
 space floods out: empty cells that have the hull within SHELTER_REACH cells in at least SHELTER_SIDES of the six
 directions (a pad walled round, a bay with a roof and a floor), taking in the exterior-deck cells it touches. Its
 label is by shape: an `open hangar` (a hangar's subtype: a bay open to space) when it's roofed (under OPEN_ABOVE of it
-open along up) and holds MIN_BAY cells or more, else a `docking bay`. Only an open pad is a `landing pad`.
+open along up) and holds MIN_BAY cells or more, else a `docking bay`. Only an open pad is a `landing pad`. A space
+that's mostly open above with no craft in it is no craft space at all: a walkway beside a connector (the Stellar
+Horizon's starboard deck) stays the exterior deck it is.
+Docking clamps: a landing gear or magnetic plate whose pad (its Down) faces sideways or up holds a craft against the
+hull; its docking bay is the open cells at its pad (the Stellar Horizon's starboard gear, which the owner described
+as clamps for craft too big for its bays). One facing down is a foot.
 Connectors (connectors()): each gets a purpose: `craft` (a docked craft at it), `docking` (in or opening onto a
 docking area: a hangar, open hangar, landing pad, docking bay), `apparatus` (on a tool rig's sub-grids, or mating with the
 design's own blocks: the AD-09's drill string linked to its conveyors), `port` (facing open space with room to approach: an exterior
@@ -330,6 +335,21 @@ def craft_spaces(model, fr, zone_of, craft):
                 pad_of[c] = len(pads)
             pads.append({"cells": cells, "seeds": [b], "pad": True})
             break
+    # docking clamps: a landing gear or magnetic plate whose pad (its Down: it mounts by its top) faces sideways or up
+    # holds a craft against the hull; one facing down is a foot. The clamp's docking bay is the open cells at its pad
+    for b in g.blocks:
+        if b.type not in ("LandingGear", "MagneticPlate"):
+            continue
+        pad = b.vec("Down")
+        if np.dot(pad, up) < 0:
+            continue                                    # a foot, for setting down on a surface
+        cells = {(c[0] + pad[0], c[1] + pad[1], c[2] + pad[2]) for c in b.cells()} - set(b.cells())
+        cells = {c for c in cells if c not in occ and c not in pad_of}
+        if not cells:
+            continue
+        for c in cells:
+            pad_of[c] = len(pads)
+        pads.append({"cells": cells, "seeds": [], "clamp": True, "gear": [b]})
     seeds = []
     for b in g.blocks:
         if b.type == "ShipConnector":
@@ -365,25 +385,30 @@ def craft_spaces(model, fr, zone_of, craft):
                     continue
                 cells.add(n)
                 todo.append(n)
-        sp = {"cells": cells, "seeds": [b] if b is not None else []}
+        sp = {"cells": cells, "seeds": [b] if b is not None else [], "craft": b is None}
         for j in sorted(merged):                    # two seeds' floods that met are one space
             sp["cells"] |= spaces[j]["cells"]
             sp["seeds"] += spaces[j]["seeds"]
+            sp["craft"] = sp["craft"] or spaces[j].get("craft")
             spaces[j] = None
         for c in sp["cells"]:
             owner[c] = k
         spaces.append(sp)
     out, relabel = [], {}
     for sp in spaces:
-        if sp is None or len(sp["cells"]) < MIN_SPACE:
+        if sp is None or (len(sp["cells"]) < MIN_SPACE and not sp.get("clamp")):
             continue                                # a gap in front of a connector: a port, not a space
         cells = sp["cells"]
         above = sum(1 for c in cells if not hits(c, up)) / len(cells)
         if sp.get("pad"):
             lab = "landing pad"
+        elif sp.get("clamp"):
+            lab = "docking bay"
+        elif above >= OPEN_ABOVE and not sp.get("craft") and not any(c in craft for c in cells):
+            continue                                # open walkway beside a connector: the deck it is, not a bay
         else:
             # a pad is where a craft sets down on a connector under the sky (above); a sheltered space is a roofed bay
-            # (an open hangar) when big, else a docking area, however open it is (the Stellar Horizon's starboard deck)
+            # (an open hangar) when big, else a docking bay
             lab = "open hangar" if above < OPEN_ABOVE and len(cells) >= MIN_BAY else "docking bay"
         # landing positions: the up-facing connectors, neighbours (a craft's pair) counted once
         ups = [b for b in sp["seeds"] if b.vec("Forward") == tuple(up)]

@@ -968,9 +968,12 @@ designs don't name blocks), only the check.
     stays separate.
   - Cross-check on the Stellar Horizon (the owner: it has no landing pad). Its starboard top deck had been a
     "landing pad" because a sheltered space over half open above was called one. Now only an open pad is a
-    landing pad; a sheltered space is an open hangar (roofed and big) or else a docking bay. The Stellar Horizon's
-    starboard area is a 133-cell docking bay, next to the landing gear the owner described as clamps for larger
-    craft.
+    landing pad; a sheltered space is an open hangar (roofed and big) or else a docking bay. The owner then: the
+    walkway by the starboard docking arm and side controls is just exterior deck; only the landing gear is the
+    docking bay. So a sheltered space mostly open above with no craft in it is no craft space (the walkway stays
+    exterior deck). A landing gear or magnetic plate whose pad (its Down: it mounts by its top) faces sideways or
+    up is a docking clamp, and its docking bay is the open cells at its pad. One facing down is a foot. The Stellar
+    Horizon has three clamps (two starboard, one port, beside the drone bays) and no pad.
 - **Open question for the owner:** the small pads' docking bays (connector 2 at each arm's tip) are physically
   like the large platforms' edge connectors 7 and 9: flat on an end face, facing open space, with a long clear
   approach. Both read as `port`. Are 7, 9, 10 and 11 docking points too (then every exposed port with an approach
