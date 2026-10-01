@@ -23,7 +23,7 @@ import collections
 
 import numpy as np
 
-from .model import NEIGH
+from .model import DIRS, NEIGH
 from .shell import ship_axes, ship_dir
 
 VOTES = {
@@ -56,7 +56,8 @@ def _family_zone(b):
     return None
 
 
-def rooms(model, airres, net):
+def rooms(model, airres, net, up=(0, 1, 0)):
+    """up: the design's up in grid axes (its decks are levels along it, whichever grid axis that is)."""
     g = model.main
     degree = collections.Counter()
     for d in airres["doors"]:
@@ -83,7 +84,7 @@ def rooms(model, airres, net):
                  else votes.most_common(1)[0][0] if votes else "passage")
         out.append({"room": i, "cells": len(r), "label": label, "votes": dict(votes.most_common(4)),
                     "doors": degree[i], "hub": degree[i] >= 3,
-                    "decks": len({c[1] for c in r})})
+                    "decks": len({int(np.dot(c, up)) for c in r})})
     return out
 
 
@@ -150,6 +151,6 @@ def placement(model, fr, airres, room_rows):
 
 
 def analyse(model, fr, airres, net):
-    rr = rooms(model, airres, net)
+    rr = rooms(model, airres, net, DIRS[fr["up"]] if fr else (0, 1, 0))
     rows, summary = placement(model, fr, airres, rr)
     return {"rooms": rr, "placement": summary, "blocks": rows}

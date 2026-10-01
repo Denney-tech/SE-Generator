@@ -21,12 +21,13 @@ import traceback
 from . import air, frame, layout, model as model_mod, modules, networks, roles, shell, stock, style, walk
 
 
-def _rooms_summary(model, a):
+def _rooms_summary(model, a, fr=None):
     g = model.main
+    up = model_mod.DIRS[fr["up"]] if fr else (0, 1, 0)     # decks are levels along the design's up
     rows = []
     for r, sealed in zip(a["rooms"], a["sealed"]):
         rows.append({"cells": len(r), "empty": sum(1 for c in r if c not in g.occ), "sealed": sealed,
-                     "decks": sorted({int(c[1]) for c in r})})
+                     "decks": sorted({int(sum(x * y for x, y in zip(c, up))) for c in r})})
     return {"envelope_cells": len(a["env"]["volume"]), "skin_cells": len(a["env"]["skin"]),
             "enclosed_empty": len(a["env"]["enclosed"]), "rooms": rows, "pockets": len(a["pockets"]),
             "room_cells": sum(len(r) for r in a["rooms"]),
@@ -85,6 +86,8 @@ def analyse(src, keep_overlay=False):
         out["stages"][name] = round(time.time() - t, 2)
 
     run("frame", lambda: frame.analyse(m))
+    if res.get("frame") and len(m.grids) > 1:
+        run("frames", lambda: {i: v for i, v in frame.frames(m, res["frame"])["grids"].items()})
     run("air", lambda: air.analyse(m))
     fr, a = res["frame"], res["air"]
     if fr and a:
@@ -103,7 +106,7 @@ def analyse(src, keep_overlay=False):
     walk_cells = (res.get("walk") or {}).pop("_cells", None)
     for k, v in res.items():
         if k == "air":
-            out[k] = _rooms_summary(m, v) if v else None
+            out[k] = _rooms_summary(m, v, res.get("frame")) if v else None
         else:
             out[k] = v
     out["seconds"] = round(time.time() - t0, 1)

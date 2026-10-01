@@ -482,7 +482,15 @@ what makes the UI live.
     (label and place). A selected zone missing from one view is simply absent there, never
     an error, and comes back when switching to the view that has it.
 
-### Bug: which way a grid faces
+### Bug: which way a grid faces (fixed 2026-10-01)
+Built: `analyze/frame.py frames()` gives every grid a frame, from its own signals, its joint (up is the
+joint's head, away from the mount), or the main grid's carried through the poses. The scene API sends the
+design's up and forward, so the viewer orbits around the design's own up (its polar limits stop at the
+design's poles) and frames it from its own three-quarter view, with the cell grid under it. Deck counts
+use the design's up. Remote controls no longer set up (their facing is arbitrary: the game's drones), and
+thrust along up is lift, not forward. Across the corpus, 136 of 586 designs aren't built with the grid's +Y
+up, every one of them by its cockpits or its interior. Still to do: the analysis of sub-grids beyond the
+main grid (rooms, walk) once it looks inside them.
 - In the game, players often can't tell which way they're building on a grid, so a design's
   front and up are its intent, not any fixed axis of the grid.
 - The tool must work out each grid's facing within its blueprint, for every grid,

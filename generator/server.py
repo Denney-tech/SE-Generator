@@ -87,13 +87,31 @@ def sources():
     return jsonify(out)
 
 
+_frames = {}
+
+
+def scene_frame(src, path, raw):
+    """The design's frame for the render (analyze/frame.py frames(): the main grid's up and forward in the first
+    grid's frame, and every grid's), kept per file and its modification time."""
+    from .analyze import frame, model as model_mod
+    key = (path, os.path.getmtime(path.split("#")[0]) if os.path.exists(path.split("#")[0]) else 0)
+    if key not in _frames:
+        try:
+            _frames[key] = frame.frames(model_mod.Model(src, raw))
+        except Exception as e:                       # noqa: BLE001 - a frame we can't read: the grid's own axes
+            _frames[key] = {"scene": {"up": [0, 1, 0], "forward": [0, 0, -1]}, "grids": {}, "error": str(e)}
+    return _frames[key]
+
+
 @app.route("/api/scene")
 def scene():
     src = request.args.get("src", "")
     try:
-        model = blueprint.read(blueprint.find(src))
+        path = blueprint.find(src)
+        model = blueprint.read(path)
     except (OSError, StopIteration, ValueError) as e:
         return jsonify({"error": "could not read %s: %s" % (src, e)}), 400
+    fr = scene_frame(src, path, model)
     inst = blueprint.instances(model, defs())
     _, index = mesh_store()
     keys = {}
@@ -103,7 +121,8 @@ def scene():
                      "mesh": key in index, "size": d["size"] if d else [1, 1, 1],
                      "glass": "Window" in key or "Glass" in key}
     return jsonify({"name": model["name"], "author": model["author"], "grids": len(model["grids"]),
-                    "blocks": sum(len(g["blocks"]) for g in model["grids"]), "keys": keys})
+                    "blocks": sum(len(g["blocks"]) for g in model["grids"]), "keys": keys,
+                    "frame": fr["scene"], "frames": {str(k): v for k, v in fr["grids"].items()}})
 
 
 @app.route("/api/meshes")

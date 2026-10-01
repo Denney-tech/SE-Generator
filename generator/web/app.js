@@ -216,13 +216,40 @@ function resize() {
 }
 window.addEventListener("resize", resize);
 
+// The design's own up and forward (analyze/frame.py), in the scene's axes: the camera orbits around its up, so a
+// design built on its side or upside down in its grid stands upright, and the orbit stops at its poles.
+const designUp = new THREE.Vector3(0, 1, 0), designFwd = new THREE.Vector3(0, 0, -1);
+function setDesignFrame(f) {
+  const up = new THREE.Vector3(...(f?.up || [0, 1, 0])).normalize();
+  const fwd = new THREE.Vector3(...(f?.forward || [0, 0, -1])).normalize();
+  const changed = !up.equals(designUp);
+  designUp.copy(up);
+  designFwd.copy(fwd);
+  camera.up.copy(up);
+  controls._quat.setFromUnitVectors(camera.up, new THREE.Vector3(0, 1, 0));
+  controls._quatInverse.copy(controls._quat).invert();
+  if (gridHelper) placeGrid();
+  return changed;
+}
+
+function placeGrid() {                    // the cell grid under the design, square to its up
+  const box = new THREE.Box3().setFromObject(design);
+  gridHelper.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), designUp);
+  if (box.isEmpty()) { gridHelper.position.set(0, 0, 0); return; }
+  const c = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  const below = Math.abs(designUp.x) * half.x + Math.abs(designUp.y) * half.y + Math.abs(designUp.z) * half.z;
+  gridHelper.position.copy(c).addScaledVector(designUp, -below);
+}
+
 function frame() {
   const box = new THREE.Box3().setFromObject(design);
   if (box.isEmpty()) return;
   const c = box.getCenter(new THREE.Vector3());
   const r = box.getSize(new THREE.Vector3()).length() / 2;
   controls.target.copy(c);
-  camera.position.copy(c).add(new THREE.Vector3(r * 1.2, r * 0.8, r * 1.6));
+  // a three-quarter view from behind and above, in the design's own frame (right, up, back)
+  const right = new THREE.Vector3().crossVectors(designFwd, designUp).normalize();
+  camera.position.copy(c).addScaledVector(right, r * 1.2).addScaledVector(designUp, r * 0.8).addScaledVector(designFwd, -r * 1.6);
   camera.near = Math.max(r / 500, 0.05);
   camera.far = r * 50;
   camera.updateProjectionMatrix();
@@ -397,7 +424,8 @@ async function load(src, opts = {}) {
   document.getElementById("info").innerHTML =
     `<b>${s.name || "(unnamed)"}</b>${s.author ? " by " + s.author : ""}<br>${s.blocks} blocks, ${s.grids} grid${s.grids > 1 ? "s" : ""}, ${Object.keys(s.keys).length} block types`;
   status.textContent = `${n} blocks drawn. Drag to orbit, right-drag to pan, wheel to zoom.`;
-  if (!opts.keepCamera) frame();
+  const turned = setDesignFrame(s.frame);
+  if (!opts.keepCamera || turned) frame();
   rangeCutaway();
 }
 
@@ -1111,6 +1139,7 @@ document.getElementById("grid").addEventListener("click", () => {
   if (gridHelper) { scene.remove(gridHelper); gridHelper = null; return; }
   gridHelper = new THREE.GridHelper(400, 160, 0x445060, 0x2a3038);
   scene.add(gridHelper);
+  placeGrid();
 });
 
 resize();

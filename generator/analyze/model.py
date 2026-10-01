@@ -103,9 +103,10 @@ class Grid:
 
 
 class Model:
-    def __init__(self, src):
+    def __init__(self, src, raw=None):
+        """src: a source (blueprint.find); raw: its blueprint.read, when the caller has read it already."""
         self.src = src
-        raw = blueprint.read(blueprint.find(src))
+        raw = raw if raw is not None else blueprint.read(blueprint.find(src))
         self.name, self.author, self.path = raw["name"], raw["author"], raw["path"]
         self.grids = [Grid(g, i) for i, g in enumerate(raw["grids"])]
         self.unknown = collections.Counter(b.key for g in self.grids for b in g.blocks if b.d is None)
