@@ -71,7 +71,10 @@ def text(r):
             ai["envelope_cells"], len(ai["rooms"]), ai["room_cells"], 100 * ai["room_share"], 100 * ai["sealed_share"],
             ai["pockets"], len(ai["doors"])))
     if lay:
-        L.append("  rooms: " + ", ".join("%s (%d)" % (x["label"], x["cells"]) for x in sorted(lay["rooms"], key=lambda x: -x["cells"])[:12]))
+        def room(x):
+            z = x.get("zones")
+            return "%s (%d%s)" % (x["label"], x["cells"], ": " + ", ".join("%s %d" % kv for kv in list(z.items())[:5]) if z else "")
+        L.append("  rooms: " + ", ".join(room(x) for x in sorted(lay["rooms"], key=lambda x: -x["cells"])[:12]))
     w = r.get("walk")
     if w:
         if "skipped" in w:

@@ -37,7 +37,7 @@ def _rooms_summary(model, a, fr=None):
                        "sides": sorted(str(s) for s in d["sides"])} for d in a["doors"]]}
 
 
-def overlay(m, fr, a, lay, walk_cells=None):
+def overlay(m, fr, a, lay, walk_cells=None, zones=None):
     """What the viewer draws over a design: rooms (cell centres in the first grid's frame, metres) with
     their labels, the cells a character walks (the walk model's reached cells, large grid), the forward and up
     directions, and the mirror plane."""
@@ -49,8 +49,13 @@ def overlay(m, fr, a, lay, walk_cells=None):
         return [round(float(v), 3) for v in (g.R @ (np.array(c, float) * S) + g.pos)]
 
     rooms = []
-    for i, r in enumerate(a["rooms"]):
-        rooms.append({"label": lay["rooms"][i]["label"] if lay else "room", "cells": [world(c) for c in sorted(r)]})
+    if zones is not None:                  # a big room split into its zones (layout.py): each zone drawn as a room
+        for z in zones:
+            rooms.append({"label": z["label"], "room": z["room"], "cells": [world(c) for c in sorted(z["cells"])]})
+    else:
+        for i, r in enumerate(a["rooms"]):
+            rooms.append({"label": lay["rooms"][i]["label"] if lay else "room", "room": i,
+                          "cells": [world(c) for c in sorted(r)]})
     from .model import DIRS
     ov = {"cell": S, "rooms": rooms}
     if walk_cells is not None:
@@ -102,8 +107,9 @@ def analyse(src, keep_overlay=False):
         run("networks", lambda: networks.analyse(m, a))
         run("stock", lambda: stock.analyse(m, a))
     if fr and a and res.get("networks"):
-        run("layout", lambda: layout.analyse(m, fr, a, res["networks"]))
+        run("layout", lambda: layout.analyse(m, fr, a, res["networks"], (res.get("walk") or {}).get("_cells")))
     walk_cells = (res.get("walk") or {}).pop("_cells", None)
+    zones = (res.get("layout") or {}).pop("_zones", None)
     for k, v in res.items():
         if k == "air":
             out[k] = _rooms_summary(m, v, res.get("frame")) if v else None
@@ -111,5 +117,5 @@ def analyse(src, keep_overlay=False):
             out[k] = v
     out["seconds"] = round(time.time() - t0, 1)
     if keep_overlay and res.get("air"):
-        out["overlay"] = overlay(m, res.get("frame"), res["air"], res.get("layout"), walk_cells)
+        out["overlay"] = overlay(m, res.get("frame"), res["air"], res.get("layout"), walk_cells, zones)
     return out

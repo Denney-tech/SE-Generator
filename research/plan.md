@@ -507,7 +507,16 @@ main grid (rooms, walk) once it looks inside them.
     docked ship's up isn't the parent's). Where a grid has nothing to go by (a rig, a
     pod), it takes the parent's frame through its joint.
 
-### Bug: greedy airlock and hall zones
+### Bug: greedy airlock and hall zones (fixed 2026-10-01)
+Built (`analyze/layout.py`): an airlock must be a small pass-through (up to 8 large cells of air) with no
+zone of its own; a big room with a hangar door is a hangar; a hub is a hall when it's mostly walkway (half
+its cells walked) or the blocks in it vote weakly; and rooms over 24 large cells are split into zones where
+the votes of the blocks in them cluster (walked cells stay walkway unless surrounded), so a deck holding a
+bridge, an engineering bay and a hall shows all three. The zones are the overlay's and the design's rooms.
+Checked on the cases reported: the Starhold's 457-cell "airlock" (a hall with production, armory and
+quarters zones), the Vesta carrier's bay (a hangar), the Gallant cruiser's 1357-cell "airlock" (a hall with
+bridge, engineering and office zones), the Hestia's huge hall (engineering and production zones in it), and
+the III's hall (still a hall). The original notes follow.
 On some game prefabs and blueprints the zone labels overreach:
 - a large airtight bridge or command deck with doors straight to the exterior (no real
   airlock, unlike the OFSV III's) labelled one big airlock;
