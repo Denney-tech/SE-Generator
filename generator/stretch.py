@@ -13,7 +13,11 @@ cells at one station along the design's forward) is a cut:
   - a block that doesn't (a machine, a seat, a thick block ending in the slice) is a hole in the copies, allowed only
     where its cells touch one kind of air at most (one room, which grows; the dead space; the open space), never a
     hole that parts two (a wall between a room and the hull, or space);
-  - joints (rotors, hinges, pistons), connectors and merge blocks are never copied.
+  - joints (rotors, hinges, pistons), connectors and merge blocks are never copied;
+  - single-cell hull armour that doesn't repeat (a hull whose shape changes every slice) isn't left out: its copies
+    are fitted (synthesised): the piece's own profile at the cut's face, held along forward, takes the armour
+    piece that fills it best (stages/shapes.py), in a pose the source uses where one fits, with the piece's colour,
+    texture and weight. The copies meet both neighbours, since the slice's face toward the cut met the next slice.
 Scored by the room air the slice crosses (what the stretch gains), how near midship it is, and its holes.
 
 The copies take fresh entity ids; everything forward of the cut moves forward by the cells inserted: its blocks,
@@ -48,6 +52,33 @@ def _sig(b, k):
     return (b.key, b.fwd, b.up, tuple(sorted(tuple(c[i] for i in range(3) if i != k) for c in b.cells())))
 
 
+def _synthesisable(b):
+    """Single-cell hull armour: its copies can be fitted to its profile."""
+    from .analyze.shell import is_armour
+    return is_armour(b) and len(b.cells()) == 1
+
+
+def _extruded(b, k, sign):
+    """The armour piece filling b's profile at the cut face, held along axis k: (subtype, fwd, up) or None (no
+    material on that face)."""
+    from .lib import armorfit
+    from .stages.shapes import shapes
+    ss = shapes("Large" if b.grid.large else "Small")
+    N = armorfit.N
+    o = ss.occ(b.subtype, b.fwd, b.up)
+    o = np.ones(N ** 3, bool) if o is None else o
+    grid = o.reshape(N, N, N)
+    face = np.take(grid, N - 1 if sign > 0 else 0, axis=k)
+    if not face.any():
+        return None
+    target = np.repeat(np.expand_dims(face, k), N, axis=k).reshape(-1)
+    i, _ = ss.nearest(target)
+    sub, fwd, up = ss.cands[i][:3]
+    if b.subtype in ss.heavy:
+        sub = ss.heavy_of.get(sub, sub)
+    return sub, fwd, up, ss.equivalents[i]
+
+
 def _fraction(t, lo_t, hi_t, sign):
     """A station as a share of the length from the bow (0) to the stern (1)."""
     span = max(hi_t - lo_t, 1)
@@ -78,11 +109,16 @@ def candidates(model, fr, airres=None):
         nxt = t + sign
         if any(min(span[id(b)]) <= min(t, nxt) and max(span[id(b)]) >= max(t, nxt) for b in by_slice[t]):
             continue                                     # a block straddles the cut
-        copies, holes = [], []
+        copies, holes, synth = [], [], []
         for b in by_slice[t]:
             thin = span[id(b)][0] == span[id(b)][1]
             twin = thin and (_sig(b, k) in sigs.get(t - 1, ()) or _sig(b, k) in sigs.get(t + 1, ()))
-            (copies if twin and b.type not in NEVER_COPY else holes).append(b)
+            if twin and b.type not in NEVER_COPY:
+                copies.append(b)
+            elif _synthesisable(b):
+                synth.append(b)
+            else:
+                holes.append(b)
         if any(b.d and b.d.get("conveyor_ports") for b in holes):
             continue                                     # a conveyor line may pass the cut there: never left out
         # left out of the copies, their cells are empty there. Each connected run of them (in the slice) may touch one
@@ -126,8 +162,9 @@ def candidates(model, fr, airres=None):
         room = sum(1 for c in room_cells if c[k] == t)
         if room == 0:
             continue                                     # stretching where no room is gains nothing
-        score = room - 2 * len(holes) - 0.5 * abs(t - mid)
+        score = room - 2 * len(holes) - 0.25 * len(synth) - 0.5 * abs(t - mid)
         out.append({"station": t, "score": round(score, 2), "room": room, "copies": len(copies), "holes": len(holes),
+                    "fitted": len(synth),
                     "fraction": _fraction(t, lo_t, hi_t, sign)})
     out.sort(key=lambda x: -x["score"])
     return out
@@ -195,7 +232,9 @@ def make(src, spec, out_root=None):
         if span[id(b)][0] == span[id(b)][1]:
             sigs[span[id(b)][0]].add(_sig(b, k))
     copies = []
-    moved = 0
+    moved = fitted = 0
+    # the source's armour poses, to prefer among a fitted piece's equivalents
+    poses = collections.Counter((b.subtype, b.fwd, b.up) for b in model.main.blocks if _synthesisable(b))
     for b, e in zip(model.main.blocks, blocks_x):
         mn = e.find("Min")
         cells = b.cells()
@@ -211,6 +250,28 @@ def make(src, spec, out_root=None):
                 if eid is not None:
                     eid.text = new_id()
                 copies.append(c)
+        elif span[id(b)] == (t, t) and _synthesisable(b):
+            fit = _extruded(b, k, sign)
+            if fit is None:
+                continue
+            sub, fwd, up, eq = fit
+            best = max(eq, key=lambda x: poses.get(x, 0))
+            if poses.get(best, 0):
+                sub, fwd, up = best
+            for i in range(1, by + 1):
+                c = copy.deepcopy(e)
+                c.find("SubtypeName").text = sub
+                o = c.find("BlockOrientation")
+                if o is None:
+                    o = ET.SubElement(c, "BlockOrientation")
+                o.set("Forward", fwd)
+                o.set("Up", up)
+                _shift_vec(c.find("Min"), k, i * sign)
+                eid = c.find("EntityId")
+                if eid is not None:
+                    eid.text = new_id()
+                copies.append(c)
+                fitted += 1
     cb = main.find("CubeBlocks")
     for c in copies:
         cb.append(c)
@@ -266,7 +327,8 @@ def make(src, spec, out_root=None):
         elif i.find("SubtypeId") is not None:
             i.find("SubtypeId").text = label
     tree.write(out, encoding="utf-8", xml_declaration=True)
-    note = ("stretched +%d cells at station %d (%.0f %% from the bow): %d blocks copied, %d moved forward, %d grids moved; "
-            "the slice crosses %d room cells, %d blocks left out of the copies (in the hull's dead space)" % (
-                by, t, 100 * pick["fraction"], len(copies), moved, shifted, pick["room"], pick["holes"]))
+    note = ("stretched +%d cells at station %d (%.0f %% from the bow): %d blocks copied (%d of them armour fitted to the "
+            "hull's profile), %d moved forward, %d grids moved; the slice crosses %d room cells, %d blocks left out of "
+            "the copies (where only one kind of air meets them)" % (
+                by, t, 100 * pick["fraction"], len(copies), fitted, moved, shifted, pick["room"], pick["holes"]))
     return out, note

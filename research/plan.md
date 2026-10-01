@@ -831,7 +831,10 @@ so it's an explicit knob: `reproduce --stretch AT:CELLS`, and Stretch in the vie
   - every block that isn't repeated ("left out" of the copies) in connected runs that touch one kind of air at
     most: one room (which grows), the dead space, or the open space. That's counted through blocks air passes
     (railings, screens) and against the next slice forward;
-  - no conveyor blocks left out, and joints, connectors and merge blocks are never copied.
+  - no conveyor blocks left out, and joints, connectors and merge blocks are never copied;
+  - single-cell hull armour that doesn't repeat is fitted instead of left out: its profile at the cut's face, held
+    along forward, takes the armour piece that fills it best, in a pose the source uses, with its colour, texture
+    and weight. The copies meet both neighbours.
   Cuts are scored by the room air they cross, how near midship they are, and how few blocks are left out.
 - **What moves:** the copies take fresh entity ids. Everything forward of the cut moves forward: blocks, group
   cells, and the sub-grids and docked craft attached there. Grid caches the game rebuilds (conveyor lines, oxygen
@@ -841,11 +844,13 @@ so it's an explicit knob: `reproduce --stretch AT:CELLS`, and Stretch in the vie
 - **Results:**
   - The IVf, Vf and VIi stretch cleanly through their cargo decks (8–9 cuts each, nothing left out). Check-bp is
     clean, and a +3 render is seamless.
-  - The Starhold stretches through a hand-built section.
-  - The III, the Red Team frigate, the Stellar Horizon and the Void Station have no clean cut: their hull shape or
-    walls change every slice.
-- **Next for shaped hulls:** synthesise the inserted slices' armour (the skin fitter on the stretched envelope)
-  instead of copying.
+  - With fitted armour, shaped hulls stretch too. The Void Station has 5 cuts (62 pieces fitted). The Red Team
+    frigate stretches near the bow (34 fitted, 10 left out) and the Starhold mid-hull. All pass the variant check
+    and check-bp, and the frigate's render is seamless.
+  - The III and the Stellar Horizon still have no clean cut: their interior walls and furniture change every slice.
+- **Next:**
+  - fitting interior structure the same way (walls, floors, catwalks: thin blocks that are prisms along forward);
+  - zone kits placed into the gained room space (Phase 3 zone targets).
 - Also fixed: check-bp read its verdict from the last line of stdout and stderr together. A log-file clash between
   two OfflineBaker runs put a stack trace there; it now reads stdout.
 
