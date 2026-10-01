@@ -79,6 +79,10 @@ def text(r):
             import collections
             L.append("  sub-grid zones (what the joints carry): " + ", ".join(
                 "%s x%d" % kv for kv in collections.Counter(z["label"] for z in lay["subgrids"]).most_common()))
+        if lay.get("machinery"):
+            import collections
+            L.append("  machinery zones (outside rooms): " + ", ".join(
+                "%s x%d" % kv for kv in collections.Counter(z["label"] for z in lay["machinery"]).most_common()))
     w = r.get("walk")
     if w:
         if "skipped" in w:

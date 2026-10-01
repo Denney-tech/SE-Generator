@@ -37,6 +37,15 @@ on it 2 when it faces the bow and 1 when it faces aside (a side station for dock
 each other command block (turret, comms, remote controls) 1. The game's main cockpit doesn't decide it: on
 the OFSV IV-VI it's the bow's flight seat, an auxiliary station for aligning the tools, and the tower is the
 bridge. parent(label) gives a subtype's kind.
+Machinery zones (machinery_zones()): the voting blocks that stand in no room and on no room's walls (an open-frame
+station's production floor, a ship's batteries packed in its hull) cluster by zone, blocks of a zone within one
+empty cell of each other, and MACHINE_MIN or more make a zone over their own cells. Here tools vote too (RIGS: a
+drilling, welding or grinding rig, kind `tool rig`); in a room they don't (a welder bay is a hangar or workshop).
+Sub-grid zones (subgrid_zones()): each joint's subtree, voted the same way. A rig on a joint is one apparatus with
+its mount, the mechanisms beside it (pistons, rotors, connectors, merge blocks, projectors) and the rig tools near
+it: the AD-09's self-building drill string (the welders that print its pipe, the pistons and connectors that walk
+it down, the drill head) is one drilling rig. Neither kind is air: they're in the overlay and the report, not the
+generator's plan rooms.
 
 Placement, per block of the main grid that isn't structure (armour, trim, catwalks, walls, floors):
   family       the block library's family
@@ -84,7 +93,13 @@ REACH_M = 5.0                        # a voting block claims the room's cells th
 MIN_ZONE_M3 = 2 * 2.5 ** 3           # a zone smaller than this joins the zone beside it
 WALK_CLAIM = 3.0                     # a walked cell joins a zone when its blocks claim it this strongly (two near)
 WALKWAY = 0.5                        # a hub at least this share walked is a hall
-SUBTYPES = {"auxiliary controls": "bridge"}      # subtype: its kind (the analysis and the generator share it)
+RIGS = {"Drill": "drilling rig", "ShipWelder": "welding rig", "ShipGrinder": "grinding rig"}
+# subtype: its kind (the analysis and the generator share it)
+SUBTYPES = {"auxiliary controls": "bridge", **{v: "tool rig" for v in RIGS.values()}}
+ROOM_ONLY = {"hangar", "armory"}      # zones only a room can be (machinery and sub-grid zones never are)
+MACHINE_MIN = 2                      # a machinery zone has at least this many voting blocks
+APPARATUS = {"ExtendedPistonBase", "PistonBase", "MotorStator", "MotorAdvancedStator", "MotorSuspension",
+             "ShipConnector", "MergeBlock", "Projector"}           # mechanisms that join a rig beside them
 STRUCTURE = {"light armour", "heavy armour", "armour panels", "railings and trim", "catwalks",
              "walls and pillars", "floors and structural", "trusses, pipes and beams", "corridors and passages",
              "stairs and ramps", "ladders", "windows", "passages", "uncatalogued"}
@@ -97,6 +112,75 @@ def parent(label):
 
 def _helm(b):
     return b.type == "Cockpit" and bool(b.d) and b.d.get("stats", {}).get("EnableShipControl", True) is not False
+
+
+def _block_zone(b):
+    """A block's vote outside rooms: a tool's rig, else its family's zone. A hangar door out there is a door, not a
+    hangar, and an interior turret on the hull is point defence, not an armory: neither votes."""
+    z = RIGS.get(b.type) or _family_zone(b)
+    return None if z in ROOM_ONLY else z
+
+
+def _near(a, b, gap=2):
+    """Whether two cell sets come within `gap` cells (Chebyshev) of each other."""
+    if not a or not b:
+        return False
+    A, B = np.array(sorted(a)), np.array(sorted(b))
+    if (A.min(0) > B.max(0) + gap).any() or (B.min(0) > A.max(0) + gap).any():     # boxes apart
+        return False
+    for c in A:
+        if (np.abs(B - c).max(1) <= gap).any():
+            return True
+    return False
+
+
+def machinery_zones(model, zone_of):
+    """Zones of the voting blocks outside rooms (the docstring): [{label, kind, blocks, cells, machinery}]. Command
+    blocks out there are equipment (comms gear, remote controls in the hull) unless a helm seat is among them: a
+    station of its own, auxiliary controls when the rooms hold a bridge."""
+    g = model.main
+    near_room = set(zone_of)
+    for c in zone_of:
+        for d in NEIGH:
+            near_room.add((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
+    blocks = [b for b in g.blocks if _block_zone(b) and not any(c in near_room for c in b.cells())]
+    at = {}
+    for i, b in enumerate(blocks):
+        for c in b.cells():
+            at[c] = i
+    up = list(range(len(blocks)))
+
+    def find(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+    span = range(-2, 3)
+    for i, b in enumerate(blocks):
+        z = _block_zone(b)
+        for c in b.cells():
+            for dx in span:
+                for dy in span:
+                    for dz in span:
+                        j = at.get((c[0] + dx, c[1] + dy, c[2] + dz))
+                        if j is not None and j != i and _block_zone(blocks[j]) == z:
+                            up[find(i)] = find(j)
+    groups = collections.defaultdict(list)
+    for i in range(len(blocks)):
+        groups[find(i)].append(blocks[i])
+    out = []
+    for bs in groups.values():
+        if len(bs) < MACHINE_MIN:
+            continue
+        lab = _block_zone(bs[0])
+        if lab == "bridge":
+            if not any(_helm(b) for b in bs):
+                continue
+            if any(z == "bridge" for z in zone_of.values()):
+                lab = "auxiliary controls"
+        out.append({"room": None, "machinery": True, "label": lab, "kind": parent(lab), "blocks": len(bs),
+                    "cells": sorted({c for b in bs for c in b.cells()})})
+    return out
 
 
 def _family_zone(b):
@@ -148,7 +232,7 @@ def subgrid_zones(model, bridge=False):
     out = []
     for child in model.main.children:
         grids = subtree(child)
-        votes = collections.Counter(z for sg in grids for b in sg.blocks for z in [_family_zone(b)] if z)
+        votes = collections.Counter(z for sg in grids for b in sg.blocks for z in [_block_zone(b)] if z)
         if not votes:
             continue
         lab = votes.most_common(1)[0][0]
@@ -467,6 +551,28 @@ def analyse(model, fr, airres, net, walk=None):
         else:
             zones.append({"room": row["room"], "label": row["label"], "kind": parent(row["label"]), "cells": list(r)})
     subs = subgrid_zones(model, any(z == "bridge" for z in zone_of.values()))
-    zones += subs
+    machines = machinery_zones(model, zone_of)
+    # a rig on a joint is one apparatus: its mount, the mechanisms beside it and the rig tools near it join it
+    g = model.main
+    for z in subs:
+        if z["kind"] != "tool rig":
+            continue
+        child = g.children[[c.index for c in g.children].index(z["grid"])]
+        cells = set(z["cells"]) | set(child.joint.cells())
+        grew = True
+        while grew:
+            grew = False
+            for b in g.blocks:
+                if b.type in APPARATUS and not cells.issuperset(b.cells()) and _near(cells, set(b.cells())):
+                    cells |= set(b.cells())
+                    grew = True
+            for m in [m for m in machines if m["kind"] == "tool rig" and _near(cells, set(m["cells"]))]:
+                cells |= set(m["cells"])
+                z["blocks"] += m["blocks"]
+                machines.remove(m)
+                grew = True
+        z["cells"] = sorted(cells)
+    zones += subs + machines
     return {"rooms": rr, "placement": summary, "blocks": rows, "_zones": zones,
-            "subgrids": [{k: v for k, v in z.items() if k != "cells"} for z in subs]}
+            "subgrids": [{k: v for k, v in z.items() if k != "cells"} for z in subs],
+            "machinery": [{k: v for k, v in z.items() if k not in ("cells", "room", "machinery")} for z in machines]}

@@ -622,6 +622,36 @@ Built (`analyze/layout.py`):
   - **Flagged case:** sample 3637050112's 12-cell "medbay" is now an exterior deck. It's open to space, and the
     medical block is in its wall, not in it.
 
+### Calibration: the AD-09 Drilling Platform (2026-10-01)
+A ground station with an automated, self-building drilling apparatus (the owner): a projector and three welders
+at the top of the tower print the drill pipe, two pistons and connectors walk the string down, and an advanced
+rotor turns the drill head. It's open-frame: one 5-cell room, no doors, no walk start. Its production floor (9
+blast furnaces, 4 assemblers), the welders and the drill rig stood in no room, so they had no zone, and tools
+voted for nothing. Up was already right (its catwalks, ladders and stairs).
+
+Built (`analyze/layout.py`):
+- **Machinery zones:** voting blocks in no room and on no room's walls cluster by zone (within one empty
+  cell), two or more making a zone over their own cells. The AD-09's production floor becomes production. On
+  the corpus ships they find hull cargo and engineering, and the VIi's exterior oxygen and algae farm banks.
+  - Command blocks out there are equipment (comms gear, remote controls in the hull), not a zone, unless a helm
+    seat is among them: then they're auxiliary controls when the rooms hold a bridge.
+- **Rigs:** outside rooms, tools vote (RIGS: drilling, welding and grinding rig, kind `tool rig`). In a room
+  they don't: a welder bay stays a hangar or workshop.
+- **Apparatus:** a rig on a joint is one zone with its mount, the mechanisms beside it (pistons, rotors,
+  connectors, merge blocks, projectors) and the rig tools near it. The AD-09's welders, piston string and drill
+  head are one drilling rig (55 blocks). The III's and VIi's tool pistons are a drilling, a welding and a
+  grinding rig each.
+- **Room-only zones:** outside rooms a hangar door is a door, not a hangar, and an interior turret on the hull
+  is point defence, not an armory: neither votes (ROOM_ONLY).
+- **Corpus sweep** (586 designs, no errors):
+  - machinery zones: engineering 567, cargo hold 168, bridge 42 (open cockpits with no room bridge), production 31,
+    welding rig 30, drilling rig 10;
+  - sub-grid zones: engineering 26, auxiliary controls 21, drilling rig 12.
+- **Not plan rooms:** machinery and sub-grid zones are blocks, not air, so they're in the overlay and the report
+  but not the generator's plan rooms.
+- **To do:** the AD-09 has no walk (nothing to start from). An open-frame design's catwalks and ladders could
+  seed the walk from where a jetpack lands.
+
 Still to do: **backups in other zone types** (calibrate on the corpus first). Candidates:
 - a second engineering space (backup reactors or batteries, emergency power);
 - a second medbay or survival-kit station;

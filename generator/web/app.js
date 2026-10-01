@@ -286,7 +286,7 @@ function clearDesign() {
 // ---- analysis overlay (phase 1): rooms by label, drawn through the hull, and the design's frame
 const ROOM_COLOURS = { hall: 0x6fa6e6, bridge: 0xd2a23a, "auxiliary controls": 0xead27a, quarters: 0x9c7ae0, airlock: 0xe06a5a, bathroom: 0x5ac8c8,
   medbay: 0xe07aa8, galley: 0xe0a05a, engineering: 0x8fbf5a, production: 0x5a9c6f, "cargo hold": 0xb08a5a,
-  hangar: 0x7a8ca0, "docking bay": 0xa6b8cc, "exterior deck": 0x7fb0a8, farm: 0x6fcf6f, lab: 0x5aa0e0, office: 0xc0b070, armory: 0xa05a5a, passage: 0x9098a0 };
+  hangar: 0x7a8ca0, "docking bay": 0xa6b8cc, "exterior deck": 0x7fb0a8, "drilling rig": 0xc9773a, "welding rig": 0xd99a4a, "grinding rig": 0xb8653a, farm: 0x6fcf6f, lab: 0x5aa0e0, office: 0xc0b070, armory: 0xa05a5a, passage: 0x9098a0 };
 let overlay = new THREE.Group();
 scene.add(overlay);
 let roomsGroup = null, frameGroup = null, currentSrc = null;
