@@ -457,6 +457,73 @@ what makes the UI live.
      - **Game props and set pieces** (`build/game`, world starts) can seed the library,
        through a filter: whole rooms or modules, free of scenario scripting and terrain
        fixtures, within the DLC filter.
+   - **Apparatus sub-grids** (the owner, 2026-10-01): working machines built from joints, beyond
+     a payload on a mount. Each one is a module kind with a mechanism, a function and its control.
+     - **Phase 5 starts with a survey, not a fixed list:**
+       - Every blueprint the corpus pass analyses (the Workshop corpus, the sample, the game set,
+         the owner's local blueprints) is scanned for its modules, apparatus and the other kinds
+         alike: turrets, rigs, dishes, pods, landing gear, docking arms, hangars and pads.
+       - Each module is described by the same features: its joint chain, payload, control, working
+         envelope and mount. They cluster into kinds.
+       - The kinds found, with counts, ranges and an example blueprint each, go into a module
+         catalogue (`research/modules.md`, data in `research/corpus/modules.json`). Each kind is
+         reviewed by the owner in the viewer before it becomes a generator module, the way the zone
+         labels were.
+       - New blueprints added later rerun the survey, so kinds nobody listed (a crane, a cargo
+         elevator, a folding ramp, a docking clamp, a retractable turret) are found as they turn up.
+       - The examples below are seeds for that survey and its first checks, not its limits.
+     - **What the analysis sees today:** `analyze/modules.py` names a sub-grid by the first payload
+       block it finds (drill rig, solar array, antenna mount, else `structure`). `analyze/layout.py`
+       zones a rig with its mount, the mechanisms beside it and the tools near it as one apparatus
+       (the AD-09's drilling rig). It doesn't read how the joints move together, or what drives them.
+     - **Seed examples** (the survey must find these, and more):
+       - **Self-building extender** (AD-09; the Workshop's self-building space elevators):
+         - a projector holds the next segment's blueprint behind the head;
+         - welders print it;
+         - pistons push, while merge blocks (and connectors) hand the string from one hold to the
+           next, so it grows downward without limit;
+         - timers and a programmable block run the cycle.
+       - **Lift platform** (Stellar Horizon): the tank storage stands on hinged and pistoned
+         sub-grids that lift it up and away from the port deck, for clearance and light over a
+         work area.
+       - **Voxel anchor and mining reach** (OFSV III–VI): the bow pistons anchor the ship to a
+         voxel and drive the drill as deep as the piston stroke and the ship's clearance allow.
+         Pistons stacked through the hull would reach deeper, but they're hard to design around.
+       - **Steerable antenna** (OFSV IV–VI): an antenna array on a rotor (azimuth) and a hinge
+         (elevation). With a custom turret controller bound to them and set up correctly, a player
+         in a control seat aims it like a turret.
+       - **Sun-tracking solar array** (Stellar Horizon): solar panels on rotors and hinges that keep
+         facing the sun, driven by its automation (event controllers, timers or a script: the
+         analysis reads which).
+     - **Analysis:**
+       - Read an apparatus as a chain: joints in order (piston, rotor, hinge, merge or connector
+         holds), their axes, limits and stroke.
+       - Read its payload (tools, tanks, panels, antennas, a platform), and its control: timers,
+         event controllers, programmable blocks, the turret controller and its bindings, sensors,
+         toolbar actions.
+       - Classify it as an extender, lift, anchor and reach, steerable mount, tracker or rig, and
+         measure its working envelope: the volume it sweeps from stowed to fully deployed.
+       - Corpus statistics give the ranges per kind (stroke, rotation limits, how many joints).
+     - **Generation:**
+       - An apparatus is a library module with parameters: stroke (pistons in the chain, including
+         stacked pistons where the hull allows), segment length, rotation limits, and payload.
+       - It is fitted to the hull at a mount the design leaves for it.
+       - It comes with its control, configured: a turret controller bound to its rotor, hinge and
+         payload; a tracker's event controllers; an extender's timer cycle and projector
+         blueprint.
+       - Generated settings carry the same anchors as everything else, so at fidelity 1 the
+         source's own configuration is kept exactly.
+     - **Clearance:** the working envelope is checked against the hull, the walk, other
+       modules and docked craft, at every pose (stowed, deployed, swept). A lift's raised
+       position counts as kept-clear space for the work area it opens (the ceiling knob's open
+       air). An anchor's reach is limited by the ship's own clearance.
+     - **Knobs:**
+       - which apparatus kinds a design gets, with roles suggesting them (mining: anchor and
+         reach; construction: an extender; comms: a steerable antenna);
+       - their size;
+       - whether they're automated or manned;
+       - experimental kinds (stacked pistons through the hull) behind a toggle, like
+         merge-block docking.
 6. **Classes:** stations (static), ground bases (gravity; voxel contact through OfflineBaker's
    bake), rovers (wheels, suspension), small grid throughout.
 
