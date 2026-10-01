@@ -4,7 +4,7 @@ Connectors the analysis can't explain (`analyze/layout.py connectors()`): not at
 opening onto a docking area (hangar, open hangar, landing pad, docking bay), not on a tool rig or mating with
 the design's own blocks, not facing another of its own connectors, and not facing open space with room to
 approach. Each is either a docking area the analysis misses or a use it doesn't know yet. Corpus sweep,
-2026-10-01: [('port', 566), ('docking', 228), ('apparatus', 72), ('unexplained', 60), ('craft', 23), ('link', 17)].
+2026-10-01: [('port', 509), ('docking', 276), ('apparatus', 72), ('unexplained', 69), ('craft', 23), ('link', 17)].
 
 | Source | Design | Connector | Grid | Cell |
 |---|---|---|---|---|
@@ -13,6 +13,9 @@ approach. Each is either a docking area the analysis misses or a use it doesn't 
 | 3576283730 | Raza | LargeBlockInsetConnector | 0 | (-30, -4, 0) |
 | 3576774409 | Madon GATER | SmallBlockInsetConnectorMedium | 0 | (-7, 17, -26) |
 | 3607699942 | Stellar Horizon 2_0 | LargeBlockInsetConnector | 0 | (0, 2, -6) |
+| 3607699942 | Stellar Horizon 2_0 | LargeBlockInsetConnector | 0 | (3, 5, -13) |
+| 3568472077 | [ORE] LK-25 Small Miner | ConnectorSmall | 0 | (-1, -1, -6) |
+| 3568472077 | [ORE] LK-25 Small Miner | ConnectorSmall | 0 | (1, -1, -6) |
 | 3763805839 | SDC M-12 Linebacker MRDV Mk  | SmallBlockInsetConnectorMedium | 0 | (-1, -1, -1) |
 | 3763805839 | SDC M-12 Linebacker MRDV Mk  | SmallBlockInsetConnectorMedium | 0 | (-1, 8, 2) |
 | 3674853108 | Starhold Command Bastion | LargeBlockInsetConnector | 0 | (0, 0, 22) |
@@ -24,9 +27,15 @@ approach. Each is either a docking area the analysis misses or a use it doesn't 
 | 3560032656 | [MCI] Ithaca-Class Light Cru | LargeBlockInsetConnector | 0 | (-6, 1, -19) |
 | 3560032656 | [MCI] Ithaca-Class Light Cru | LargeBlockInsetConnector | 0 | (6, 1, -19) |
 | 3623368564 | [IMU] Mobile Ore Locator & E | LargeBlockInsetConnector | 0 | (-12, 7, 0) |
+| 3623368564 | [IMU] Mobile Ore Locator & E | LargeBlockInsetConnector | 0 | (-10, 7, -2) |
+| 3623368564 | [IMU] Mobile Ore Locator & E | LargeBlockInsetConnector | 0 | (-10, 7, 2) |
 | 3623368564 | [IMU] Mobile Ore Locator & E | LargeBlockInsetConnector | 0 | (0, 9, 0) |
 | 3577651946 | Exploration Rover Mk3 (Reviv | ConnectorSmall | 0 | (0, 1, 32) |
 | 3576591465 | Yurei MK2 | SmallBlockInsetConnectorMedium | 0 | (-2, 5, 11) |
+| 3637050112 | [AXT] Auger Assault Ship_ | LargeBlockInsetConnector | 0 | (0, -14, 0) |
+| 3637050112 | [AXT] Auger Assault Ship_ | LargeBlockInsetConnector | 0 | (0, -10, 0) |
+| 3637050112 | [AXT] Auger Assault Ship_ | LargeBlockInsetConnector | 0 | (0, -6, 0) |
+| 3637050112 | [AXT] Auger Assault Ship_ | LargeBlockInsetConnector | 0 | (0, -2, 0) |
 | 3637050112 | [AXT] Auger Assault Ship_ | LargeBlockInsetConnector | 0 | (-12, -20, 0) |
 | 3637050112 | [AXT] Auger Assault Ship_ | LargeBlockInsetConnector | 0 | (12, -20, 0) |
 | 3637050112 | [AXT] Auger Assault Ship_ | LargeBlockInsetConnector | 0 | (0, -17, -3) |

@@ -974,6 +974,9 @@ designs don't name blocks), only the check.
     exterior deck). A landing gear or magnetic plate whose pad (its Down: it mounts by its top) faces sideways or
     up is a docking clamp, and its docking bay is the open cells at its pad. One facing down is a foot. The Stellar
     Horizon has three clamps (two starboard, one port, beside the drone bays) and no pad.
+  - Corpus sweep after (586 designs, no errors): docking bays 173 (from 34: every side- or up-facing landing gear
+    is now a clamp; worth checking for gear used otherwise), landing pads 68, open hangars 19; connectors port 509,
+    docking 276, apparatus 72, unexplained 69 (`research/connectors-review.md`). Rooms recalibrated (1762).
 - **Open question for the owner:** the small pads' docking bays (connector 2 at each arm's tip) are physically
   like the large platforms' edge connectors 7 and 9: flat on an end face, facing open space, with a long clear
   approach. Both read as `port`. Are 7, 9, 10 and 11 docking points too (then every exposed port with an approach
