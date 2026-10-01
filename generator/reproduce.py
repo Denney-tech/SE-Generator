@@ -89,7 +89,9 @@ def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetri
     if stretch or min([fidelity] + list((stage_fidelity or {}).values())) < 1.0:
         _, orig_dir = design_mod.cached(original)
         src_bp = design_mod.source_blueprint(original, os.path.join(orig_dir, "source"))
-        ok, lines = verify.variant_check(bp, src_bp, grow=bool(stretch))
+        from .stages.adjust import FACILITIES
+        furnished = sum(max(0, (x["built"] or 0) - x["source"]) for x in res.get("targets") or [] if x["target"] in FACILITIES)
+        ok, lines = verify.variant_check(bp, src_bp, grow=bool(stretch), furnished=int(furnished))
         res["variant"] = {"ok": ok, "lines": lines}
     if check:
         good, text, problems = verify.check_bp(bp)

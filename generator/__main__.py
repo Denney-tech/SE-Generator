@@ -79,6 +79,7 @@ def main():
                          "type, block), e.g. family:thrusters=SparksOfTheFuture, grid:docked=base")
     ca = sub.add_parser("calibrate")
     ca.add_argument("--write", action="store_true")
+    sub.add_parser("kits", help="learn the zone kits from the corpus analyses (kits.py)")
     an = sub.add_parser("analyse")
     an.add_argument("source", nargs="?")
     an.add_argument("--json")
@@ -132,6 +133,10 @@ def main():
             print(report.text(r))
         else:
             ap.error("analyse needs a source or --corpus")
+    elif a.cmd == "kits":
+        from . import kits
+        k = kits.learn()
+        print("wrote %s and %s: %d zone kinds" % (kits.OUT_JSON, kits.OUT_MD, len(k)))
     elif a.cmd == "reproduce":
         from . import reproduce
         sys.exit(reproduce.run(a.source, a.fidelity, a.seed, check=not a.no_check,

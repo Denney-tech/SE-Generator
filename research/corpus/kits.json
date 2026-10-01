@@ -1,0 +1,1207 @@
+{
+ "airlock": {
+  "designs": 70,
+  "cells": 5.0,
+  "families": {
+   "air": {
+    "share": 0.53,
+    "count": 1.0,
+    "per_cell": 0.2,
+    "wall": 0.05,
+    "keys": [
+     "AirVent/AirVentFanFull",
+     "AirVent/",
+     "AirVent/AirVentFull"
+    ]
+   },
+   "inset storage": {
+    "share": 0.46,
+    "count": 1.0,
+    "per_cell": 0.183,
+    "wall": 0.07,
+    "keys": [
+     "CargoContainer/LargeBlockLockerRoom",
+     "CargoContainer/LargeBlockLockerRoomCorner",
+     "CargoContainer/LargeBlockInsetBookshelf"
+    ]
+   },
+   "button panels": {
+    "share": 0.39,
+    "count": 1.0,
+    "per_cell": 0.2,
+    "wall": 0.27,
+    "keys": [
+     "ButtonPanel/LargeButtonPanelPedestal",
+     "ButtonPanel/LargeBlockInsetButtonPanel",
+     "ButtonPanel/ButtonPanelLarge"
+    ]
+   },
+   "gas": {
+    "share": 0.31,
+    "count": 1.0,
+    "per_cell": 0.333,
+    "wall": 0.97,
+    "keys": [
+     "OxygenTank/",
+     "OxygenTank/LargeHydrogenTankSmallLab",
+     "OxygenGenerator/"
+    ]
+   },
+   "cargo": {
+    "share": 0.29,
+    "count": 1.0,
+    "per_cell": 0.225,
+    "wall": 0.96,
+    "keys": [
+     "CargoContainer/LargeBlockSmallContainer",
+     "CargoContainer/LargeBlockCargoTerminal",
+     "CargoContainer/LargeBlockLargeContainer"
+    ]
+   }
+  }
+ },
+ "armory": {
+  "designs": 17,
+  "cells": 4.0,
+  "families": {
+   "interior turrets": {
+    "share": 0.53,
+    "count": 2.0,
+    "per_cell": 0.14,
+    "wall": 0.06,
+    "keys": [
+     "InteriorTurret/LargeInteriorTurret"
+    ]
+   }
+  }
+ },
+ "auxiliary controls": {
+  "designs": 60,
+  "cells": 15.0,
+  "families": {
+   "command furniture": {
+    "share": 0.6,
+    "count": 2.0,
+    "per_cell": 0.146,
+    "wall": 0.0,
+    "keys": [
+     "CubeBlock/LargeBlockConsoleModule",
+     "CubeBlock/LargeBlockDeskChairless",
+     "CubeBlock/LargeBlockDeskChairlessCorner"
+    ]
+   },
+   "cockpits and seats": {
+    "share": 0.35,
+    "count": 2.0,
+    "per_cell": 0.071,
+    "wall": 0.0,
+    "keys": [
+     "Cockpit/LargeBlockConsoleModuleInvertedCorner",
+     "Cockpit/OpenCockpitLarge",
+     "Cockpit/LargeBlockSuspendedControlSeat"
+    ]
+   },
+   "comms control": {
+    "share": 0.27,
+    "count": 1.0,
+    "per_cell": 0.104,
+    "wall": 0.39,
+    "keys": [
+     "BroadcastController/LargeBlockBroadcastController",
+     "TransponderBlock/LargeBlockTransponder"
+    ]
+   },
+   "automation": {
+    "share": 0.25,
+    "count": 2.0,
+    "per_cell": 0.071,
+    "wall": 0.97,
+    "keys": [
+     "EventControllerBlock/EventControllerLarge",
+     "TimerBlock/TimerBlockReskinLarge",
+     "TimerBlock/TimerBlockLarge"
+    ]
+   },
+   "furniture": {
+    "share": 0.2,
+    "count": 1.5,
+    "per_cell": 0.046,
+    "wall": 0.0,
+    "keys": [
+     "CubeBlock/Shower",
+     "CubeBlock/StorageShelf1",
+     "CubeBlock/LargeWarningSign5"
+    ]
+   }
+  }
+ },
+ "bathroom": {
+  "designs": 32,
+  "cells": 4.0,
+  "families": {
+   "bathrooms": {
+    "share": 0.94,
+    "count": 1.0,
+    "per_cell": 0.417,
+    "wall": 0.02,
+    "keys": [
+     "Cockpit/LargeBlockBathroom",
+     "Cockpit/LargeBlockBathroomOpen"
+    ]
+   },
+   "furniture": {
+    "share": 0.56,
+    "count": 1.0,
+    "per_cell": 0.417,
+    "wall": 0.04,
+    "keys": [
+     "CubeBlock/Shower",
+     "CubeBlock/LargeWarningSign6"
+    ]
+   }
+  }
+ },
+ "bridge": {
+  "designs": 163,
+  "cells": 13.0,
+  "families": {
+   "cockpits and seats": {
+    "share": 0.74,
+    "count": 1.0,
+    "per_cell": 0.122,
+    "wall": 0.0,
+    "keys": [
+     "Cockpit/LargeBlockConsoleModuleInvertedCorner",
+     "Cockpit/OpenCockpitLarge",
+     "Cockpit/CockpitOpen"
+    ]
+   },
+   "command furniture": {
+    "share": 0.51,
+    "count": 2.0,
+    "per_cell": 0.115,
+    "wall": 0.0,
+    "keys": [
+     "CubeBlock/LargeBlockConsoleModule",
+     "CubeBlock/LargeBlockDeskChairless",
+     "CubeBlock/LargeBlockDeskChairlessCorner"
+    ]
+   },
+   "screens": {
+    "share": 0.31,
+    "count": 1.0,
+    "per_cell": 0.062,
+    "wall": 0.09,
+    "keys": [
+     "TextPanel/LargeLCDPanel",
+     "TextPanel/LargeTextPanel",
+     "TextPanel/LargeFullBlockLCDPanel"
+    ]
+   },
+   "comms control": {
+    "share": 0.31,
+    "count": 1.0,
+    "per_cell": 0.06,
+    "wall": 0.55,
+    "keys": [
+     "BroadcastController/LargeBlockBroadcastController",
+     "TransponderBlock/LargeBlockTransponder",
+     "BroadcastController/SmallBlockBroadcastController"
+    ]
+   },
+   "automation": {
+    "share": 0.29,
+    "count": 2.0,
+    "per_cell": 0.091,
+    "wall": 0.92,
+    "keys": [
+     "EventControllerBlock/EventControllerLarge",
+     "EventControllerBlock/EventControllerSmall",
+     "TimerBlock/TimerBlockLarge"
+    ]
+   },
+   "cargo": {
+    "share": 0.25,
+    "count": 1.0,
+    "per_cell": 0.062,
+    "wall": 0.87,
+    "keys": [
+     "CargoContainer/LargeBlockSmallContainer",
+     "CargoContainer/LargeBlockCargoTerminal",
+     "CargoContainer/LargeBlockLargeIndustrialContainer"
+    ]
+   }
+  }
+ },
+ "cargo hold": {
+  "designs": 174,
+  "cells": 11.5,
+  "families": {
+   "cargo": {
+    "share": 0.57,
+    "count": 2.0,
+    "per_cell": 0.11,
+    "wall": 0.84,
+    "keys": [
+     "CargoContainer/LargeBlockSmallContainer",
+     "CargoContainer/LargeBlockLargeContainer",
+     "CargoContainer/LargeBlockLargeIndustrialContainer"
+    ]
+   },
+   "inset storage": {
+    "share": 0.55,
+    "count": 1.0,
+    "per_cell": 0.1,
+    "wall": 0.06,
+    "keys": [
+     "CargoContainer/LargeBlockLockers",
+     "CargoContainer/LargeBlockLockerRoom",
+     "CargoContainer/LargeBlockLockerRoomCorner"
+    ]
+   },
+   "freight": {
+    "share": 0.38,
+    "count": 2.0,
+    "per_cell": 0.065,
+    "wall": 0.47,
+    "keys": [
+     "CubeBlock/LargeBarrelThree",
+     "CubeBlock/Freight3",
+     "CubeBlock/LargeBarrelStack"
+    ]
+   },
+   "automation": {
+    "share": 0.32,
+    "count": 1.0,
+    "per_cell": 0.087,
+    "wall": 0.95,
+    "keys": [
+     "EventControllerBlock/EventControllerLarge",
+     "TimerBlock/TimerBlockLarge",
+     "EventControllerBlock/EventControllerSmall"
+    ]
+   },
+   "air": {
+    "share": 0.26,
+    "count": 1.0,
+    "per_cell": 0.05,
+    "wall": 0.03,
+    "keys": [
+     "AirVent/AirVentFanFull",
+     "AirVent/AirVentFull",
+     "AirVent/"
+    ]
+   },
+   "beds and cryo": {
+    "share": 0.26,
+    "count": 1.0,
+    "per_cell": 0.067,
+    "wall": 0.0,
+    "keys": [
+     "CryoChamber/LargeBlockInsetBed",
+     "CryoChamber/LargeBlockBed",
+     "CryoChamber/LargeBlockHalfBed"
+    ]
+   },
+   "furniture": {
+    "share": 0.25,
+    "count": 1.0,
+    "per_cell": 0.042,
+    "wall": 0.02,
+    "keys": [
+     "CubeBlock/StorageShelf1",
+     "CubeBlock/Shower",
+     "CubeBlock/StorageShelf3"
+    ]
+   },
+   "power storage": {
+    "share": 0.23,
+    "count": 1.0,
+    "per_cell": 0.083,
+    "wall": 1.0,
+    "keys": [
+     "BatteryBlock/LargeBlockBatteryBlock",
+     "BatteryBlock/LargeBlockBatteryBlockWarfare2",
+     "BatteryBlock/SmallBlockBatteryBlock"
+    ]
+   },
+   "button panels": {
+    "share": 0.22,
+    "count": 1.0,
+    "per_cell": 0.042,
+    "wall": 0.23,
+    "keys": [
+     "ButtonPanel/ButtonPanelLarge",
+     "ButtonPanel/LargeBlockInsetButtonPanel",
+     "ButtonPanel/LargeButtonPanelPedestal"
+    ]
+   },
+   "bathrooms": {
+    "share": 0.21,
+    "count": 1.0,
+    "per_cell": 0.054,
+    "wall": 0.03,
+    "keys": [
+     "Cockpit/LargeBlockBathroom",
+     "Cockpit/LargeBlockBathroomOpen"
+    ]
+   }
+  }
+ },
+ "docking bay": {
+  "designs": 4,
+  "cells": 5.0,
+  "families": {
+   "button panels": {
+    "share": 0.25,
+    "count": 1.0,
+    "per_cell": 0.029,
+    "wall": 1.0,
+    "keys": [
+     "ButtonPanel/LargeBlockInsetButtonPanel"
+    ]
+   },
+   "automation": {
+    "share": 0.25,
+    "count": 1.0,
+    "per_cell": 0.25,
+    "wall": 1.0,
+    "keys": [
+     "TimerBlock/TimerBlockLarge"
+    ]
+   },
+   "air": {
+    "share": 0.25,
+    "count": 1.0,
+    "per_cell": 0.25,
+    "wall": 1.0,
+    "keys": [
+     "AirVent/"
+    ]
+   },
+   "inset storage": {
+    "share": 0.25,
+    "count": 1.0,
+    "per_cell": 0.25,
+    "wall": 0.0,
+    "keys": [
+     "CargoContainer/LargeBlockLockerRoom"
+    ]
+   },
+   "beds and cryo": {
+    "share": 0.25,
+    "count": 1.0,
+    "per_cell": 0.25,
+    "wall": 0.0,
+    "keys": [
+     "CryoChamber/LargeBlockBed"
+    ]
+   },
+   "production": {
+    "share": 0.25,
+    "count": 1.0,
+    "per_cell": 0.25,
+    "wall": 1.0,
+    "keys": [
+     "Assembler/LargeAssembler"
+    ]
+   },
+   "screens": {
+    "share": 0.25,
+    "count": 1.0,
+    "per_cell": 0.25,
+    "wall": 0.0,
+    "keys": [
+     "TextPanel/LargeTextPanel"
+    ]
+   },
+   "interior turrets": {
+    "share": 0.25,
+    "count": 1.0,
+    "per_cell": 0.167,
+    "wall": 1.0,
+    "keys": [
+     "InteriorTurret/LargeInteriorTurret"
+    ]
+   }
+  }
+ },
+ "engineering": {
+  "designs": 196,
+  "cells": 13.0,
+  "families": {
+   "gas": {
+    "share": 0.63,
+    "count": 2.0,
+    "per_cell": 0.125,
+    "wall": 0.86,
+    "keys": [
+     "OxygenGenerator/",
+     "OxygenTank/",
+     "OxygenTank/SmallHydrogenTankSmall"
+    ]
+   },
+   "air": {
+    "share": 0.59,
+    "count": 1.0,
+    "per_cell": 0.088,
+    "wall": 0.04,
+    "keys": [
+     "AirVent/AirVentFanFull",
+     "AirVent/",
+     "AirVent/AirVentFull"
+    ]
+   },
+   "power storage": {
+    "share": 0.45,
+    "count": 2.0,
+    "per_cell": 0.1,
+    "wall": 0.99,
+    "keys": [
+     "BatteryBlock/LargeBlockBatteryBlock",
+     "BatteryBlock/LargeBlockBatteryBlockWarfare2",
+     "BatteryBlock/SmallBlockSmallBatteryBlock"
+    ]
+   },
+   "cargo": {
+    "share": 0.44,
+    "count": 1.0,
+    "per_cell": 0.058,
+    "wall": 0.96,
+    "keys": [
+     "CargoContainer/LargeBlockSmallContainer",
+     "CargoContainer/SmallBlockMediumContainer",
+     "CargoContainer/LargeBlockCargoTerminal"
+    ]
+   },
+   "automation": {
+    "share": 0.4,
+    "count": 2.0,
+    "per_cell": 0.097,
+    "wall": 0.95,
+    "keys": [
+     "EventControllerBlock/EventControllerLarge",
+     "TimerBlock/TimerBlockLarge",
+     "TimerBlock/TimerBlockReskinLarge"
+    ]
+   },
+   "power generation": {
+    "share": 0.34,
+    "count": 2.0,
+    "per_cell": 0.045,
+    "wall": 0.42,
+    "keys": [
+     "Reactor/LargeBlockSmallGenerator",
+     "Reactor/LargeBlockSmallGeneratorWarfare2",
+     "Reactor/SmallBlockSmallGenerator"
+    ]
+   },
+   "button panels": {
+    "share": 0.32,
+    "count": 1.0,
+    "per_cell": 0.062,
+    "wall": 0.12,
+    "keys": [
+     "ButtonPanel/ButtonPanelLarge",
+     "ButtonPanel/LargeButtonPanelPedestal",
+     "ButtonPanel/LargeBlockConsoleModuleButtons"
+    ]
+   },
+   "attitude": {
+    "share": 0.28,
+    "count": 2.0,
+    "per_cell": 0.087,
+    "wall": 0.72,
+    "keys": [
+     "Gyro/LargeBlockGyro",
+     "Gyro/LargeBlockPrototechGyro",
+     "Gyro/SmallBlockGyro"
+    ]
+   },
+   "gravity": {
+    "share": 0.22,
+    "count": 1.0,
+    "per_cell": 0.024,
+    "wall": 0.14,
+    "keys": [
+     "GravityGenerator/",
+     "VirtualMass/VirtualMassLarge"
+    ]
+   }
+  }
+ },
+ "exterior deck": {
+  "designs": 204,
+  "cells": 5.5,
+  "families": {
+   "button panels": {
+    "share": 0.33,
+    "count": 1.0,
+    "per_cell": 0.078,
+    "wall": 0.08,
+    "keys": [
+     "ButtonPanel/ButtonPanelLarge",
+     "ButtonPanel/LargeButtonPanelPedestal",
+     "ButtonPanel/LargeSciFiButtonTerminal"
+    ]
+   }
+  }
+ },
+ "farm": {
+  "designs": 29,
+  "cells": 10.0,
+  "families": {
+   "farms": {
+    "share": 0.48,
+    "count": 4.0,
+    "per_cell": 0.321,
+    "wall": 0.4,
+    "keys": [
+     "FunctionalBlock/LargeBlockFarmPlot",
+     "OxygenFarm/LargeBlockOxygenFarm"
+    ]
+   },
+   "air": {
+    "share": 0.31,
+    "count": 1.0,
+    "per_cell": 0.08,
+    "wall": 0.0,
+    "keys": [
+     "AirVent/AirVentFanFull",
+     "AirVent/AirVentFull",
+     "AirVent/AirVentFan"
+    ]
+   },
+   "cargo": {
+    "share": 0.28,
+    "count": 1.0,
+    "per_cell": 0.143,
+    "wall": 0.9,
+    "keys": [
+     "CargoContainer/LargeBlockCargoTerminal",
+     "CargoContainer/LargeBlockSmallContainer",
+     "CargoContainer/LargeBlockLabCornerDesk"
+    ]
+   },
+   "planters": {
+    "share": 0.24,
+    "count": 1.0,
+    "per_cell": 0.2,
+    "wall": 0.0,
+    "keys": [
+     "Planter/LargeBlockPlanters"
+    ]
+   },
+   "food processors": {
+    "share": 0.24,
+    "count": 1.0,
+    "per_cell": 0.062,
+    "wall": 0.57,
+    "keys": [
+     "Assembler/FoodProcessor"
+    ]
+   },
+   "irrigation": {
+    "share": 0.21,
+    "count": 1.5,
+    "per_cell": 0.07,
+    "wall": 0.09,
+    "keys": [
+     "OxygenGenerator/IrrigationSystem"
+    ]
+   }
+  }
+ },
+ "galley": {
+  "designs": 17,
+  "cells": 4.0,
+  "families": {
+   "kitchen": {
+    "share": 0.59,
+    "count": 1.5,
+    "per_cell": 0.367,
+    "wall": 0.0,
+    "keys": [
+     "Kitchen/LargeBlockKitchen"
+    ]
+   },
+   "food processors": {
+    "share": 0.41,
+    "count": 1.0,
+    "per_cell": 0.25,
+    "wall": 0.0,
+    "keys": [
+     "Assembler/FoodProcessor"
+    ]
+   }
+  }
+ },
+ "hall": {
+  "designs": 111,
+  "cells": 42.0,
+  "families": {
+   "cargo": {
+    "share": 0.62,
+    "count": 1.0,
+    "per_cell": 0.027,
+    "wall": 0.89,
+    "keys": [
+     "CargoContainer/LargeBlockSmallContainer",
+     "CargoContainer/LargeBlockCargoTerminal",
+     "CargoContainer/LargeBlockWeaponRack"
+    ]
+   },
+   "button panels": {
+    "share": 0.62,
+    "count": 1.0,
+    "per_cell": 0.028,
+    "wall": 0.16,
+    "keys": [
+     "ButtonPanel/LargeButtonPanelPedestal",
+     "ButtonPanel/ButtonPanelLarge",
+     "ButtonPanel/LargeBlockInsetButtonPanel"
+    ]
+   },
+   "inset storage": {
+    "share": 0.52,
+    "count": 2.0,
+    "per_cell": 0.033,
+    "wall": 0.23,
+    "keys": [
+     "CargoContainer/LargeBlockLockerRoom",
+     "CargoContainer/LargeBlockLockers",
+     "CargoContainer/LargeBlockInsetBookshelf"
+    ]
+   },
+   "air": {
+    "share": 0.5,
+    "count": 1.0,
+    "per_cell": 0.024,
+    "wall": 0.07,
+    "keys": [
+     "AirVent/AirVentFanFull",
+     "AirVent/",
+     "AirVent/AirVentFull"
+    ]
+   },
+   "furniture": {
+    "share": 0.5,
+    "count": 3.0,
+    "per_cell": 0.034,
+    "wall": 0.01,
+    "keys": [
+     "CubeBlock/StorageShelf1",
+     "CubeBlock/StorageShelf2",
+     "CubeBlock/Shower"
+    ]
+   },
+   "automation": {
+    "share": 0.48,
+    "count": 2.0,
+    "per_cell": 0.029,
+    "wall": 0.96,
+    "keys": [
+     "EventControllerBlock/EventControllerLarge",
+     "TimerBlock/TimerBlockLarge",
+     "TimerBlock/TimerBlockReskinLarge"
+    ]
+   },
+   "freight": {
+    "share": 0.41,
+    "count": 2.0,
+    "per_cell": 0.025,
+    "wall": 0.18,
+    "keys": [
+     "CubeBlock/Freight3",
+     "CubeBlock/Freight2",
+     "CubeBlock/LargeBarrelThree"
+    ]
+   },
+   "gas": {
+    "share": 0.35,
+    "count": 2.0,
+    "per_cell": 0.037,
+    "wall": 0.98,
+    "keys": [
+     "OxygenGenerator/",
+     "OxygenTank/",
+     "OxygenTank/LargeHydrogenTankSmallLab"
+    ]
+   },
+   "power storage": {
+    "share": 0.34,
+    "count": 2.0,
+    "per_cell": 0.034,
+    "wall": 1.0,
+    "keys": [
+     "BatteryBlock/LargeBlockBatteryBlock",
+     "BatteryBlock/LargeBlockBatteryBlockWarfare2",
+     "BatteryBlock/LargeBlockPrototechBattery"
+    ]
+   },
+   "screens": {
+    "share": 0.34,
+    "count": 3.5,
+    "per_cell": 0.048,
+    "wall": 0.15,
+    "keys": [
+     "TextPanel/LargeBlockCorner_LCD_1",
+     "TextPanel/LargeLCDPanel",
+     "TextPanel/LargeFullBlockLCDPanel"
+    ]
+   },
+   "control and access panels": {
+    "share": 0.32,
+    "count": 1.0,
+    "per_cell": 0.024,
+    "wall": 0.0,
+    "keys": [
+     "TerminalBlock/LargeFreezer",
+     "TerminalBlock/LargeCrate",
+     "TerminalBlock/LargeBlockAccessPanel4"
+    ]
+   },
+   "medical": {
+    "share": 0.28,
+    "count": 1.0,
+    "per_cell": 0.014,
+    "wall": 0.49,
+    "keys": [
+     "MedicalRoom/InsetRefillStation",
+     "MedicalRoom/LargeMedicalRoom",
+     "MedicalRoom/LargeMedicalRoomReskin"
+    ]
+   },
+   "couches": {
+    "share": 0.27,
+    "count": 1.5,
+    "per_cell": 0.027,
+    "wall": 0.29,
+    "keys": [
+     "Cockpit/LargeBlockInsetPlantCouch",
+     "Cockpit/LargeBlockCouch",
+     "Cockpit/LargeBlockCouchCorner"
+    ]
+   },
+   "bathrooms": {
+    "share": 0.24,
+    "count": 1.0,
+    "per_cell": 0.024,
+    "wall": 0.03,
+    "keys": [
+     "Cockpit/LargeBlockBathroom",
+     "Cockpit/LargeBlockBathroomOpen"
+    ]
+   },
+   "cockpits and seats": {
+    "share": 0.22,
+    "count": 1.0,
+    "per_cell": 0.016,
+    "wall": 0.03,
+    "keys": [
+     "Cockpit/PassengerSeatLarge",
+     "Cockpit/LargeBlockConsoleModuleInvertedCorner",
+     "Cockpit/LargeBlockConsoleModuleScreens"
+    ]
+   }
+  }
+ },
+ "hangar": {
+  "designs": 25,
+  "cells": 89.0,
+  "families": {
+   "button panels": {
+    "share": 0.72,
+    "count": 1.0,
+    "per_cell": 0.016,
+    "wall": 0.16,
+    "keys": [
+     "ButtonPanel/ButtonPanelLarge",
+     "ButtonPanel/VerticalButtonPanelLarge",
+     "ButtonPanel/LargeButtonPanelPedestal"
+    ]
+   },
+   "gas": {
+    "share": 0.36,
+    "count": 2.0,
+    "per_cell": 0.024,
+    "wall": 1.0,
+    "keys": [
+     "OxygenGenerator/",
+     "OxygenTank/LargeHydrogenTank",
+     "OxygenTank/"
+    ]
+   },
+   "cargo": {
+    "share": 0.32,
+    "count": 2.5,
+    "per_cell": 0.01,
+    "wall": 0.86,
+    "keys": [
+     "CargoContainer/LargeBlockCargoTerminal",
+     "CargoContainer/LargeBlockSmallContainer",
+     "CargoContainer/LargeBlockCargoTerminalHalf"
+    ]
+   },
+   "automation": {
+    "share": 0.32,
+    "count": 1.5,
+    "per_cell": 0.022,
+    "wall": 0.93,
+    "keys": [
+     "SensorBlock/LargeBlockSensorReskin",
+     "TimerBlock/TimerBlockLarge",
+     "SensorBlock/LargeBlockSensor"
+    ]
+   },
+   "air": {
+    "share": 0.28,
+    "count": 1.0,
+    "per_cell": 0.009,
+    "wall": 0.0,
+    "keys": [
+     "AirVent/",
+     "AirVent/AirVentFanFull",
+     "AirVent/AirVentFull"
+    ]
+   },
+   "furniture": {
+    "share": 0.28,
+    "count": 2.0,
+    "per_cell": 0.029,
+    "wall": 0.0,
+    "keys": [
+     "CubeBlock/StorageShelf1",
+     "CubeBlock/StorageShelf2",
+     "CubeBlock/StorageShelf3"
+    ]
+   },
+   "screens": {
+    "share": 0.24,
+    "count": 3.0,
+    "per_cell": 0.011,
+    "wall": 0.0,
+    "keys": [
+     "TextPanel/LargeBlockCorner_LCD_1",
+     "TextPanel/LargeLCDPanel",
+     "TextPanel/TransparentLCDLarge"
+    ]
+   },
+   "inset storage": {
+    "share": 0.2,
+    "count": 1.0,
+    "per_cell": 0.024,
+    "wall": 0.0,
+    "keys": [
+     "CargoContainer/LargeBlockLockerRoom",
+     "CargoContainer/LargeBlockLockers"
+    ]
+   },
+   "interior turrets": {
+    "share": 0.2,
+    "count": 1.0,
+    "per_cell": 0.024,
+    "wall": 0.33,
+    "keys": [
+     "InteriorTurret/LargeInteriorTurret"
+    ]
+   }
+  }
+ },
+ "lab": {
+  "designs": 29,
+  "cells": 8.0,
+  "families": {
+   "lab screens and billboards": {
+    "share": 0.76,
+    "count": 2.0,
+    "per_cell": 0.158,
+    "wall": 0.0,
+    "keys": [
+     "LCDPanelsBlock/MedicalStation",
+     "LCDPanelsBlock/LargeBlockLabDeskMicroscope",
+     "LCDPanelsBlock/LabEquipment3"
+    ]
+   },
+   "laboratory decor": {
+    "share": 0.34,
+    "count": 1.0,
+    "per_cell": 0.134,
+    "wall": 0.0,
+    "keys": [
+     "CubeBlock/LargeBlockLabDesk",
+     "CubeBlock/LargeBlockLabSink"
+    ]
+   },
+   "desks": {
+    "share": 0.24,
+    "count": 1.0,
+    "per_cell": 0.071,
+    "wall": 0.0,
+    "keys": [
+     "Cockpit/LargeBlockLabDeskSeat",
+     "Cockpit/LargeBlockDeskCornerInv",
+     "Cockpit/LargeBlockDesk"
+    ]
+   }
+  }
+ },
+ "medbay": {
+  "designs": 26,
+  "cells": 4.0,
+  "families": {}
+ },
+ "office": {
+  "designs": 71,
+  "cells": 12.0,
+  "families": {
+   "desks": {
+    "share": 0.79,
+    "count": 3.0,
+    "per_cell": 0.239,
+    "wall": 0.0,
+    "keys": [
+     "Cockpit/LargeBlockDesk",
+     "Cockpit/LargeBlockDeskCorner",
+     "Cockpit/LargeBlockLabDeskSeat"
+    ]
+   },
+   "programmable blocks": {
+    "share": 0.42,
+    "count": 2.0,
+    "per_cell": 0.132,
+    "wall": 0.02,
+    "keys": [
+     "MyProgrammableBlock/LargeProgrammableBlockReskin",
+     "MyProgrammableBlock/LargeProgrammableBlock",
+     "MyProgrammableBlock/SmallProgrammableBlock"
+    ]
+   },
+   "inset storage": {
+    "share": 0.3,
+    "count": 1.0,
+    "per_cell": 0.042,
+    "wall": 0.41,
+    "keys": [
+     "CargoContainer/LargeBlockInsetBookshelf",
+     "CargoContainer/LargeBlockLockers",
+     "CargoContainer/LargeBlockLockerRoom"
+    ]
+   },
+   "air": {
+    "share": 0.27,
+    "count": 1.0,
+    "per_cell": 0.05,
+    "wall": 0.1,
+    "keys": [
+     "AirVent/AirVentFanFull",
+     "AirVent/",
+     "AirVent/AirVentFull"
+    ]
+   },
+   "screens": {
+    "share": 0.27,
+    "count": 2.0,
+    "per_cell": 0.053,
+    "wall": 0.07,
+    "keys": [
+     "TextPanel/LargeLCDPanel",
+     "TextPanel/LargeTextPanel",
+     "TextPanel/LargeBlockCorner_LCD_1"
+    ]
+   },
+   "beds and cryo": {
+    "share": 0.23,
+    "count": 1.0,
+    "per_cell": 0.052,
+    "wall": 0.0,
+    "keys": [
+     "CryoChamber/LargeBlockInsetBed",
+     "CryoChamber/LargeBlockBed",
+     "CryoChamber/LargeBlockHalfBed"
+    ]
+   },
+   "automation": {
+    "share": 0.23,
+    "count": 2.0,
+    "per_cell": 0.163,
+    "wall": 0.92,
+    "keys": [
+     "TimerBlock/TimerBlockLarge",
+     "TimerBlock/TimerBlockReskinLarge",
+     "EventControllerBlock/EventControllerLarge"
+    ]
+   },
+   "button panels": {
+    "share": 0.21,
+    "count": 1.0,
+    "per_cell": 0.067,
+    "wall": 0.41,
+    "keys": [
+     "ButtonPanel/LargeBlockInsetButtonPanel",
+     "ButtonPanel/ButtonPanelLarge",
+     "ButtonPanel/LargeBlockConsoleModuleButtons"
+    ]
+   },
+   "furniture": {
+    "share": 0.21,
+    "count": 2.0,
+    "per_cell": 0.05,
+    "wall": 0.0,
+    "keys": [
+     "CubeBlock/LargeBlockBarCounter",
+     "CubeBlock/Shower",
+     "CubeBlock/LargeBlockBarCounterCorner"
+    ]
+   }
+  }
+ },
+ "passage": {
+  "designs": 106,
+  "cells": 5.0,
+  "families": {}
+ },
+ "production": {
+  "designs": 38,
+  "cells": 7.5,
+  "families": {
+   "production": {
+    "share": 0.95,
+    "count": 3.0,
+    "per_cell": 0.242,
+    "wall": 0.47,
+    "keys": [
+     "UpgradeModule/LargeProductivityModule",
+     "UpgradeModule/LargeEffectivenessModule",
+     "Assembler/LargeAssembler"
+    ]
+   },
+   "cargo": {
+    "share": 0.24,
+    "count": 1.0,
+    "per_cell": 0.2,
+    "wall": 1.0,
+    "keys": [
+     "CargoContainer/LargeBlockSmallContainer",
+     "CargoContainer/LargeBlockLargeIndustrialContainer",
+     "CargoContainer/LargeBlockCargoTerminal"
+    ]
+   }
+  }
+ },
+ "quarters": {
+  "designs": 104,
+  "cells": 12.0,
+  "families": {
+   "beds and cryo": {
+    "share": 0.88,
+    "count": 2.0,
+    "per_cell": 0.222,
+    "wall": 0.02,
+    "keys": [
+     "CryoChamber/LargeBlockInsetBed",
+     "CryoChamber/LargeBlockCryoChamber",
+     "CryoChamber/LargeBlockBed"
+    ]
+   },
+   "couches": {
+    "share": 0.51,
+    "count": 2.0,
+    "per_cell": 0.125,
+    "wall": 0.04,
+    "keys": [
+     "Cockpit/LargeBlockCouch",
+     "Cockpit/LargeBlockCouchCorner",
+     "Cockpit/LargeBlockInsetPlantCouch"
+    ]
+   },
+   "inset storage": {
+    "share": 0.39,
+    "count": 1.0,
+    "per_cell": 0.125,
+    "wall": 0.48,
+    "keys": [
+     "CargoContainer/LargeBlockInsetBookshelf",
+     "CargoContainer/LargeBlockLockers",
+     "CargoContainer/LargeBlockLockerRoom"
+    ]
+   },
+   "automation": {
+    "share": 0.27,
+    "count": 1.0,
+    "per_cell": 0.111,
+    "wall": 0.96,
+    "keys": [
+     "EventControllerBlock/EventControllerLarge",
+     "TimerBlock/TimerBlockLarge",
+     "SensorBlock/LargeBlockSensorReskin"
+    ]
+   },
+   "bathrooms": {
+    "share": 0.26,
+    "count": 1.0,
+    "per_cell": 0.077,
+    "wall": 0.0,
+    "keys": [
+     "Cockpit/LargeBlockBathroom",
+     "Cockpit/LargeBlockBathroomOpen"
+    ]
+   },
+   "desks": {
+    "share": 0.22,
+    "count": 2.0,
+    "per_cell": 0.083,
+    "wall": 0.0,
+    "keys": [
+     "Cockpit/LargeBlockDesk",
+     "Cockpit/LargeBlockCaptainDesk",
+     "Cockpit/LargeBlockLabDeskSeat"
+    ]
+   },
+   "cargo": {
+    "share": 0.22,
+    "count": 1.0,
+    "per_cell": 0.07,
+    "wall": 0.81,
+    "keys": [
+     "CargoContainer/LargeBlockSmallContainer",
+     "CargoContainer/LargeBlockLabCornerDesk",
+     "CargoContainer/LargeBlockCargoTerminal"
+    ]
+   },
+   "air": {
+    "share": 0.21,
+    "count": 1.0,
+    "per_cell": 0.05,
+    "wall": 0.11,
+    "keys": [
+     "AirVent/AirVentFanFull",
+     "AirVent/AirVentFull",
+     "AirVent/"
+    ]
+   },
+   "command furniture": {
+    "share": 0.21,
+    "count": 1.0,
+    "per_cell": 0.071,
+    "wall": 0.0,
+    "keys": [
+     "CubeBlock/LargeBlockDeskChairless",
+     "CubeBlock/LargeBlockConsoleModule",
+     "CubeBlock/LargeBlockDeskChairlessCorner"
+    ]
+   },
+   "furniture": {
+    "share": 0.2,
+    "count": 1.0,
+    "per_cell": 0.056,
+    "wall": 0.08,
+    "keys": [
+     "CubeBlock/Shower",
+     "CubeBlock/StorageShelf1",
+     "CubeBlock/LargeBlockBarCounter"
+    ]
+   }
+  }
+ }
+}

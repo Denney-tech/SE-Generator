@@ -888,6 +888,34 @@ so it's an explicit knob: `reproduce --stretch AT:CELLS`, and Stretch in the vie
 - Also fixed: check-bp read its verdict from the last line of stdout and stderr together. A log-file clash between
   two OfflineBaker runs put a stack trace there; it now reads stdout.
 
+### Built: zone kits and furnishing (2026-10-01)
+- **Zone kits** (`generator/kits.py`, `python -m generator kits` -> `research/kits.md`,
+  `research/corpus/kits.json`):
+  - What each kind of zone holds across the corpus (only `report.sources()`), per family: the share of designs,
+    the count, the density per cell, how much stands in the walls, and the blocks used most.
+  - For example, a galley holds kitchens and food processors; a farm holds farm plots or oxygen farms, planters
+    and irrigation; quarters hold beds or cryo, couches, lockers, bathrooms and desks.
+- **Facility targets** (`stages/systems.py` COUNTS; the viewer's target table lists them): kitchens, food
+  processors, farms, irrigation, beds and bathrooms. They're the crew complement's facilities. The zoning stage
+  owns them, because furnishing changes a room: from the swap tier (zoning below 0.95); at keep the build pauses.
+- **Furnishing** (`stages/furnish.py`):
+  - Where: into a room of the piece's zone (a kitchen into the galley), else onto the spare floor of a hall or
+    another big room.
+  - How: on walk cells against a wall, off doorways, upright, its back to the wall, a use face toward the walk.
+    Long pieces stand on floor all along. Mirrored pairs only on a mirror-symmetric design.
+  - Checked: each placement runs the walk model on the ship as furnished so far. Nothing may be cut off and
+    every block used in person must stay usable, the new piece included (a piece can narrow a passage a character
+    no longer fits).
+  - Style: the design's own block of the family, else the kit's most-used block, coloured like the room's other
+    furniture. Conveyor pieces join the main network where a route is found.
+- **Variant check:** furnished pieces may take their own floor and room cells and nudge the sealed share; more
+  blocks usable in person is fine, fewer never.
+- **Results:**
+  - Red Team frigate: 2 kitchens, or 4 farm plots, or an irrigation system, in its hall.
+  - Stellar Horizon: 2 kitchens and 2 beds.
+  - All pass the variant check and check-bp.
+  - The III has no spare floor: its food variant needs room generation.
+
 ### Calibration: craft spaces and connectors (2026-10-01)
 Built (`analyze/layout.py`), from the calibration queue below:
 - **Craft spaces:** a landing pad or an open hangar is open space outside the hull's envelope, so it was never a

@@ -14,6 +14,7 @@ Targets (units):
   cargo              cargo container volume (m³: the game's inventory components, EntityComponents.sbc)
   turrets, weapons   turrets and fixed weapons (count)
   drills, welders, grinders, refineries, assemblers, crew   (count; crew: cryo chambers, beds, seats that fly)
+  kitchens, food processors, farms, irrigation, beds, bathrooms   (count: facilities, furnished into their zones)
 A spec changes a target relative ("x1.5", "+20%", "+2", "-1") or absolute ("=12.5" in the target's unit);
 symmetry (on by default) makes additions and removals come in mirrored pairs.
 """
@@ -35,7 +36,14 @@ COUNTS = {"turrets": lambda k, t, e: e.get("family") in ("turrets", "interior tu
           "grinders": lambda k, t, e: t == "ShipGrinder", "refineries": lambda k, t, e: t == "Refinery",
           "assemblers": lambda k, t, e: t == "Assembler",
           "crew": lambda k, t, e: t == "CryoChamber" or "Bed" in k or
-          (t == "Cockpit" and (defs().get(k) or {}).get("stats", {}).get("EnableShipControl", True))}
+          (t == "Cockpit" and (defs().get(k) or {}).get("stats", {}).get("EnableShipControl", True)),
+          # facilities (the crew complement's; furnish.py places them in their zones)
+          "kitchens": lambda k, t, e: e.get("family") == "kitchen",
+          "food processors": lambda k, t, e: e.get("family") == "food processors",
+          "farms": lambda k, t, e: e.get("family") in ("farms", "planters"),
+          "irrigation": lambda k, t, e: e.get("family") == "irrigation",
+          "beds": lambda k, t, e: e.get("family") == "beds and cryo",
+          "bathrooms": lambda k, t, e: e.get("family") == "bathrooms"}
 _INV = None
 
 

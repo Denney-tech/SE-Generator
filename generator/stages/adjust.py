@@ -42,9 +42,10 @@ from .. import blockstyle, blueprint
 from ..analyze.model import defs
 from ..analyze.shell import ship_axes, ship_dir
 from ..lib import armorfit, symmetry
-from . import exposure, routing, space, systems
+from . import exposure, furnish, routing, space, systems
 from .skin import _volume, cells_of
 
+FACILITIES = ("kitchens", "food processors", "farms", "irrigation", "beds", "bathrooms")
 TOLERANCE = 0.02                   # a target counts as met within 2 %
 TIERS = [(0.95, "keep"), (0.7, "swap"), (0.5, "shift"), (0.3, "re-place"), (0.0, "style only")]
 FLAME = 3                          # cells ahead of a thruster's flame face that must be clear
@@ -54,7 +55,9 @@ RULE_WEIGHT = 1000                 # a placement rule missed (exposure.judge's p
 OWNER = {"accel": "placement", "thrust": "placement", "cargo": "placement", "power": "placement",
          "storage": "placement", "h2": "placement", "o2": "placement", "turrets": "placement",
          "weapons": "placement", "drills": "modules", "welders": "modules", "grinders": "modules",
-         "refineries": "placement", "assemblers": "placement", "crew": "placement"}
+         "refineries": "placement", "assemblers": "placement", "crew": "placement",
+         "kitchens": "zoning", "food processors": "zoning", "farms": "zoning", "irrigation": "zoning",
+         "beds": "zoning", "bathrooms": "zoning"}
 NEIGH = routing.NEIGH
 
 
@@ -786,6 +789,14 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         why = None
         if t == "style only":
             why = "the %s stage's fidelity leaves its anchors as style only: the systems stage chooses (not built yet)" % stage
+        elif target in FACILITIES and wanted > have:
+            from . import furnish
+            why = furnish.add(site, target, wanted, have, symmetric, t, changes)
+        elif target in FACILITIES:
+            blocks = [a for a in site.anchors if a["grid"] == site.gi and furnish.family(a) in furnish.FAMILIES[target]]
+            n, got = _remove(site, blocks, lambda b: 1.0, have, wanted, symmetric, changes)
+            if got > wanted and getattr(site, "removal_blocked", False):
+                why = "no more could be removed after %d: the rest are named by toolbars or have no mirror twin" % n
         elif wanted < have and (fam in ("accel", "thrust") or target in KINDS):
             if fam in ("accel", "thrust"):
                 dname = target.split(".")[1]
