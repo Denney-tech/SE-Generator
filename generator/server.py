@@ -583,6 +583,28 @@ def _log_build(req, res):
         f.write(json.dumps(row, default=report._default) + "\n")
 
 
+@app.route("/api/blocks")
+def api_blocks():
+    """Build mode: every grid's blocks (cells, settings) and frame (edit.blocks)."""
+    from . import edit
+    try:
+        return jsonify(edit.blocks(request.args.get("src", "")))
+    except (OSError, ValueError, KeyError, StopIteration) as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/edit", methods=["POST"])
+def api_edit():
+    """Build mode: {src, edits} -> {src: the edited blueprint as a source, notes, manual}."""
+    from . import edit
+    b = request.get_json(force=True) or {}
+    try:
+        path, notes, manual = edit.apply(b.get("src", ""), b.get("edits") or [])
+    except (OSError, ValueError, KeyError, StopIteration) as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"src": "file:" + path, "notes": notes, "manual": manual})
+
+
 @app.route("/api/schema")
 def api_schema():
     from . import blockstyle

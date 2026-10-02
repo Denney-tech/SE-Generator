@@ -2241,7 +2241,7 @@ document.getElementById("zone-cut").addEventListener("change", applyZoneCut);
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener("pointerup", e => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || !roomsGroup || !roomsGroup.visible) return;
+    if (bm.on || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || !roomsGroup || !roomsGroup.visible) return;
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
@@ -2272,6 +2272,284 @@ document.getElementById("grid").addEventListener("click", () => {
 
 resize();
 setupCutawayControls();
+
+// ---- build mode (phase 7): select, move, rotate and set blocks by hand. Edits are a list the server applies to the
+// blueprint shown when build mode began (edit.py), writing a new one; the view reloads it.
+const DIRV = { Forward: [0, 0, -1], Backward: [0, 0, 1], Left: [-1, 0, 0], Right: [1, 0, 0], Up: [0, 1, 0], Down: [0, -1, 0] };
+const DIRN = Object.fromEntries(Object.entries(DIRV).map(([k, v]) => [v.join(","), k]));
+const BUILD_KEY = "se-generator.build-settings";
+const KEY_ACTIONS = [["forward", "Forward", "KeyW"], ["left", "Left", "KeyA"], ["back", "Back", "KeyS"], ["right", "Right", "KeyD"],
+  ["up", "Up", "Space"], ["down", "Down", "ShiftLeft"]];
+const ROT_KEYS = { PageUp: ["right", 1], PageDown: ["right", -1], Home: ["up", 1], End: ["up", -1], Insert: ["forward", 1], Delete: ["forward", -1] };
+let buildSet = { relative: "camera", palette: "default", keys: Object.fromEntries(KEY_ACTIONS.map(([a, , k]) => [a, k])) };
+try { buildSet = Object.assign(buildSet, JSON.parse(localStorage.getItem(BUILD_KEY) || "{}")); } catch (e) { /* defaults */ }
+function saveBuildSet() { try { localStorage.setItem(BUILD_KEY, JSON.stringify(buildSet)); } catch (e) { /* not kept */ } }
+const bm = { on: false, base: null, src: null, edits: [], grids: [], cellOf: [], sel: null, hl: null, busy: false };
+
+function gridMat(g) {                       // a grid's cell -> scene: R (columns: its axes), pos, size
+  const R = g.R;
+  return new THREE.Matrix4().set(R[0][0], R[0][1], R[0][2], g.pos[0], R[1][0], R[1][1], R[1][2], g.pos[1],
+    R[2][0], R[2][1], R[2][2], g.pos[2], 0, 0, 0, 1);
+}
+async function bmLoadBlocks() {
+  const r = await (await fetch("/api/blocks?src=" + encodeURIComponent(bm.src))).json();
+  if (r.error) { document.getElementById("build-status").textContent = r.error; return; }
+  bm.grids = r.grids;
+  bm.cellOf = r.grids.map(g => {
+    const m = new Map();
+    for (const b of g.blocks) for (const c of b.cells) m.set(c.join(","), b);
+    return m;
+  });
+}
+async function enterBuild() {
+  if (!currentSrc) return;
+  bm.on = true; bm.base = currentSrc; bm.src = currentSrc; bm.edits = []; bm.sel = null;
+  document.body.classList.add("building");
+  document.getElementById("build-ui").hidden = false;
+  document.getElementById("build-mode").setAttribute("aria-pressed", "true");
+  resize();
+  document.getElementById("build-status").textContent = "reading the blocks ...";
+  await bmLoadBlocks();
+  document.getElementById("build-status").textContent = bm.grids.length ? "no edits yet" : "";
+  bmUndoState();
+}
+function exitBuild() {
+  bm.on = false;
+  bmSelect(null);
+  document.body.classList.remove("building");
+  document.getElementById("build-ui").hidden = true;
+  document.getElementById("build-mode").setAttribute("aria-pressed", "false");
+  resize();
+  if (bm.edits.length && bm.src !== bm.base) {         // the edited ship stays in view, as the generated one
+    buildSrc = bm.src; buildCount += 1;
+    document.getElementById("view-switch").hidden = false;
+    document.getElementById("view-build").setAttribute("aria-pressed", "true");
+    document.getElementById("view-src").setAttribute("aria-pressed", "false");
+  }
+}
+function bmUndoState() { document.getElementById("build-undo").disabled = !bm.edits.length || bm.busy; }
+
+function bmPick(e) {                         // the block under the pointer: {g, b} or null
+  const r = canvas.getBoundingClientRect();
+  const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(ndc, camera);
+  const meshes = design.children.filter(o => o.isInstancedMesh && o.visible && !o.userData.faded);
+  const hit = ray.intersectObjects(meshes, false)[0];
+  if (!hit) return null;
+  for (let gi = 0; gi < bm.grids.length; gi++) {
+    const g = bm.grids[gi];
+    const inv = gridMat(g).invert();
+    const p = hit.point.clone().addScaledVector(ray.ray.direction, g.size * 0.3).applyMatrix4(inv).divideScalar(g.size);
+    const b = bm.cellOf[gi].get([Math.round(p.x), Math.round(p.y), Math.round(p.z)].join(","));
+    if (b) return { g: gi, b };
+  }
+  return null;
+}
+function bmSelect(s) {
+  if (bm.hl) { scene.remove(bm.hl); bm.hl.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); bm.hl = null; }
+  bm.sel = s;
+  const pop = document.getElementById("block-pop");
+  if (!s) { pop.hidden = true; return; }
+  const g = bm.grids[s.g], cells = s.b.cells;
+  const mn = [0, 1, 2].map(i => Math.min(...cells.map(c => c[i]))), mx = [0, 1, 2].map(i => Math.max(...cells.map(c => c[i])));
+  const S = g.size, size = mx.map((v, i) => (v - mn[i] + 1) * S * 1.03);
+  const geo = new THREE.BoxGeometry(...size);
+  const grp = new THREE.Group();
+  grp.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false })));
+  grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xffffff })));
+  const centre = new THREE.Vector3(...mn.map((v, i) => (v + mx[i]) / 2 * S));
+  grp.matrixAutoUpdate = false;
+  const M = gridMat(g);
+  grp.matrix.copy(M).multiply(new THREE.Matrix4().makeTranslation(centre.x, centre.y, centre.z));
+  grp.renderOrder = 5;
+  scene.add(grp);
+  bm.hl = grp;
+  // the settings popup beside the view
+  document.getElementById("pop-title").textContent = s.b.name || s.b.key.split("/")[1];
+  document.getElementById("pop-key").textContent = `${s.b.key} · at ${s.b.min.join(", ")} · facing ${s.b.fwd}, up ${s.b.up}` +
+    (s.g ? ` · sub-grid ${s.g}` : "");
+  const host = document.getElementById("pop-fields");
+  host.innerHTML = "";
+  const fields = Object.entries(s.b.settings || {});
+  if (!fields.length) host.innerHTML = '<p class="note">This block has no settings of its own.</p>';
+  for (const [k, v] of fields) {
+    const row = document.createElement("div");
+    row.className = "knob";
+    const id = "pf-" + k;
+    const bool = v === "true" || v === "false";
+    row.innerHTML = `<label for="${id}">${k.replace(/([a-z])([A-Z])/g, "$1 $2")}</label>` + (bool
+      ? `<input type="checkbox" id="${id}" data-field="${k}" ${v === "true" ? "checked" : ""}>`
+      : `<input type="text" id="${id}" data-field="${k}">`);
+    if (!bool) row.querySelector("input").value = v;
+    host.appendChild(row);
+  }
+  document.getElementById("pop-apply").disabled = !fields.length;
+  pop.hidden = false;
+}
+
+async function bmApply(edit, reselect) {     // one edit more: the server rebuilds the blueprint; the view reloads it
+  if (bm.busy) return;
+  bm.busy = true; bmUndoState();
+  const st = document.getElementById("build-status");
+  st.textContent = "applying ...";
+  const edits = edit ? [...bm.edits, edit] : bm.edits;
+  try {
+    const r = await (await fetch("/api/edit", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ src: bm.base, edits }) })).json();
+    if (r.error) { st.textContent = r.error; return; }
+    const refused = (r.notes || []).filter(n => n.startsWith(`edit ${edits.length} `));
+    if (edit && refused.length) {             // refused: not kept, said so
+      st.textContent = refused[0].replace(/^edit \d+ /, "");
+      return;
+    }
+    bm.edits = edits;
+    bm.src = edits.length ? r.src : bm.base;
+    await load(bm.src, { asBuild: true, keepCamera: true, label: "the edited ship" });
+    await bmLoadBlocks();
+    st.textContent = edits.length ? `${edits.length} edit${edits.length > 1 ? "s" : ""}; ${r.manual.length} hand-placed block${r.manual.length === 1 ? "" : "s"} anchored` : "no edits";
+    document.getElementById("build-validate").hidden = !edits.length;
+    if (reselect) {
+      const g = reselect.g, b = bm.cellOf[g]?.get(reselect.at.join(","));
+      bmSelect(b ? { g, b } : null);
+    } else bmSelect(null);
+  } catch (err) {
+    st.textContent = "failed: " + err.message;
+  } finally {
+    bm.busy = false; bmUndoState();
+  }
+}
+
+function gridAxisOf(g, v) {                 // a scene direction as the nearest grid axis (integer vector)
+  const R = g.R;
+  const loc = [0, 1, 2].map(j => R[0][j] * v.x + R[1][j] * v.y + R[2][j] * v.z);   // R^T v
+  const k = [0, 1, 2].reduce((a, b) => Math.abs(loc[b]) > Math.abs(loc[a]) ? b : a, 0);
+  const out = [0, 0, 0]; out[k] = Math.sign(loc[k]) || 1;
+  return out;
+}
+function bmAxes(g) {                         // forward, up, right as grid axes: from the camera or the grid
+  let fwd, up;
+  if (buildSet.relative === "grid") { fwd = designFwd.clone(); up = designUp.clone(); }
+  else {
+    up = camera.up.clone().applyQuaternion(camera.quaternion).normalize();
+    fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+  }
+  const U = gridAxisOf(g, up);
+  // forward: the camera's (or grid's) forward with the up axis taken out
+  const uv = new THREE.Vector3(...U);
+  const R = g.R;
+  const upScene = new THREE.Vector3(R[0][0] * uv.x + R[0][1] * uv.y + R[0][2] * uv.z, R[1][0] * uv.x + R[1][1] * uv.y + R[1][2] * uv.z,
+    R[2][0] * uv.x + R[2][1] * uv.y + R[2][2] * uv.z);
+  const f2 = fwd.clone().addScaledVector(upScene, -fwd.dot(upScene));
+  if (f2.lengthSq() < 1e-6) f2.copy(fwd);
+  const F = gridAxisOf(g, f2);
+  const Rt = [F[1] * U[2] - F[2] * U[1], F[2] * U[0] - F[0] * U[2], F[0] * U[1] - F[1] * U[0]];   // F x U: right
+  return { forward: F, up: U, right: Rt };
+}
+function rotated(name, axis, turns) {        // a direction name turned about an integer axis by 90° steps
+  let v = DIRV[name].slice();
+  for (let t = 0; t < ((turns % 4) + 4) % 4; t++) {
+    const a = axis;                          // v' = a x v + (a.v) a, for a unit axis
+    const d = a[0] * v[0] + a[1] * v[1] + a[2] * v[2];
+    v = [a[1] * v[2] - a[2] * v[1] + d * a[0], a[2] * v[0] - a[0] * v[2] + d * a[1], a[0] * v[1] - a[1] * v[0] + d * a[2]];
+  }
+  return DIRN[v.map(x => Math.round(x)).join(",")];
+}
+
+document.getElementById("build-mode").addEventListener("click", () => bm.on ? exitBuild() : enterBuild());
+document.getElementById("build-exit").addEventListener("click", exitBuild);
+document.getElementById("build-undo").addEventListener("click", () => {
+  if (!bm.edits.length) return;
+  const last = bm.edits[bm.edits.length - 1];
+  bm.edits = bm.edits.slice(0, -1);
+  bmApply(null, last.at ? { g: last.grid, at: last.at } : null);
+});
+document.getElementById("pop-close").addEventListener("click", () => bmSelect(null));
+document.getElementById("pop-apply").addEventListener("click", () => {
+  const s = bm.sel;
+  if (!s) return;
+  const fields = {};
+  for (const i of document.querySelectorAll("#pop-fields input")) {
+    const v = i.type === "checkbox" ? String(i.checked) : i.value;
+    if (v !== (s.b.settings || {})[i.dataset.field]) fields[i.dataset.field] = v;
+  }
+  if (!Object.keys(fields).length) { document.getElementById("build-status").textContent = "nothing changed"; return; }
+  bmApply({ op: "set", grid: s.g, at: s.b.min, fields }, { g: s.g, at: s.b.min });
+});
+document.getElementById("pop-remove").addEventListener("click", () => {
+  const s = bm.sel;
+  if (s) bmApply({ op: "remove", grid: s.g, at: s.b.min }, null);
+});
+{                                            // a click (not a drag) in build mode selects a block
+  let down = null;
+  canvas.addEventListener("pointerdown", e => { if (bm.on) down = [e.clientX, e.clientY]; });
+  canvas.addEventListener("pointerup", e => {
+    if (!bm.on || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || bm.busy) return;
+    down = null;
+    bmSelect(bmPick(e));
+  });
+}
+window.addEventListener("keydown", e => {
+  if (!bm.on || e.target.closest("input, select, textarea")) return;
+  if (e.key === "Escape") { bmSelect(null); return; }
+  if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") { e.preventDefault(); document.getElementById("build-undo").click(); return; }
+  const s = bm.sel;
+  if (!s || bm.busy) return;
+  const g = bm.grids[s.g];
+  const act = Object.entries(buildSet.keys).find(([, code]) => code === e.code)?.[0];
+  if (act) {
+    e.preventDefault();
+    const ax = bmAxes(g);
+    const v = { forward: ax.forward, back: ax.forward.map(x => -x), up: ax.up, down: ax.up.map(x => -x),
+      right: ax.right, left: ax.right.map(x => -x) }[act];
+    const at = s.b.min.map((x, i) => x + v[i]);
+    bmApply({ op: "move", grid: s.g, at: s.b.min, by: v }, { g: s.g, at });
+    return;
+  }
+  if (ROT_KEYS[e.code] || ROT_KEYS[e.key]) {
+    e.preventDefault();
+    const [axisName, turns] = ROT_KEYS[e.code] || ROT_KEYS[e.key];
+    const axis = bmAxes(g)[axisName];
+    bmApply({ op: "rotate", grid: s.g, at: s.b.min, fwd: rotated(s.b.fwd, axis, turns), up: rotated(s.b.up, axis, turns) },
+      { g: s.g, at: s.b.min });
+  }
+});
+// build settings: movement relative to, ghost colours, key bindings
+function bmSettingsUI() {
+  document.getElementById("bs-relative").value = buildSet.relative;
+  document.getElementById("bs-palette").value = buildSet.palette;
+  const host = document.getElementById("bs-keys");
+  host.innerHTML = "";
+  for (const [a, label] of KEY_ACTIONS) {
+    const row = document.createElement("div");
+    row.className = "knob";
+    row.innerHTML = `<label>${label}</label><button type="button">${buildSet.keys[a]}</button>`;
+    const btn = row.querySelector("button");
+    btn.addEventListener("click", () => {
+      btn.textContent = "press a key ...";
+      const take = ev => {
+        ev.preventDefault(); ev.stopPropagation();
+        if (ev.code !== "Escape") { buildSet.keys[a] = ev.code; saveBuildSet(); }
+        window.removeEventListener("keydown", take, true);
+        bmSettingsUI();
+      };
+      window.addEventListener("keydown", take, true);
+    });
+    host.appendChild(row);
+  }
+}
+document.getElementById("build-settings-btn").addEventListener("click", () => {
+  const p = document.getElementById("build-settings");
+  p.hidden = !p.hidden;
+  if (!p.hidden) bmSettingsUI();
+});
+document.getElementById("bs-close").addEventListener("click", () => { document.getElementById("build-settings").hidden = true; });
+document.getElementById("bs-relative").addEventListener("change", e => { buildSet.relative = e.target.value; saveBuildSet(); });
+document.getElementById("bs-palette").addEventListener("change", e => { buildSet.palette = e.target.value; saveBuildSet(); });
+document.getElementById("bs-reset").addEventListener("click", () => {
+  buildSet.keys = Object.fromEntries(KEY_ACTIONS.map(([a, , k]) => [a, k])); saveBuildSet(); bmSettingsUI();
+});
+
 renderer.setAnimationLoop(() => {
   controls.update();
   if (followCamera && solidPlanes.length) orientPlanes();      // the faded side keeps facing the viewer
