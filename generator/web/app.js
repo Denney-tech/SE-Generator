@@ -162,7 +162,7 @@ function gameMaterial(id, faded, pattern = false, skin = "") {
     clippingPlanes: faded ? fadedPlanes : solidPlanes });
   if (faded) Object.assign(mat, { transparent: true, opacity: fadeOpacity, depthWrite: true, clipIntersection: true });
   // an armour pattern is an atlas (16 x 8 cells on a large light armour face): fetched larger, so a cell keeps detail
-  const size = pattern ? Math.min(4096, texSize * 4) : texSize;
+  const size = pattern ? Math.min(4096, texSize * 8) : texSize;
   if (cm) mat.map = gameTexture(cm, true, size);
   if (ng) mat.normalMap = gameTexture(ng, false, size);
   if (add) { mat.emissiveMap = mat.aoMap = gameTexture(add, false, size); mat.emissive.setRGB(0.55, 1.0, 0.6); }

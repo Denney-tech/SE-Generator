@@ -1424,8 +1424,15 @@ up and down is the III's style; `research/tools/sun_survey.py`, `research/sun-bl
     joined, plus 2 of 4 algae farms; 2 work by hand.
 - **"Where are the farm plots?"** The farm plot stood beside a copied thruster in the new
   section. It's now in the hall's lower level, inside the ship: the cutaway shows it.
-- **"The armour pattern looks zoomed in too close."** Waiting for the owner's in-game screenshot
-  to compare.
+- **"The armour pattern looks zoomed in too close."** The owner's in-game screenshot (an 8 × 7
+  platform) showed one atlas's panel layout running across many blocks.
+  - **Cause:** the game's renderer divides a model's UVs by its `PatternScale` as it loads the
+    mesh (`MyMeshes`). The dump didn't, so each square-plate tile showed 4 × 4 cells of its
+    16 × 8 atlas instead of 1.
+  - **Fix:** `ModelDump` divides the UVs as the renderer does; the square plate now spans 1/16 ×
+    1/8. Armour atlases are fetched at 8× the texture setting (4096 at the default), since a
+    block now shows one cell.
+  - **Checked:** an 8 × 7 platform shows the panel layout running across blocks, as in-game.
 
 **Still to do for the IIIc-like galley** (the owner's target):
 - farm "valleys" as the IIIc's: slopes beside the farms so they sit in the roof, not on it;
