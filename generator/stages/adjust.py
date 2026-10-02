@@ -33,6 +33,7 @@ adjustments (`auto`) apply: 'most' (take the most that fits), 'asymmetric' (allo
 (ion thrusters where hydrogen can't be connected).
 """
 import collections
+import os
 import random
 import xml.etree.ElementTree as ET
 
@@ -53,6 +54,8 @@ FLAME = 3                          # cells ahead of a thruster's flame face that
 ROUTE_TRIES = 30                   # best-scoring placements tried for a connection before giving up
 CHOOSE_FROM = 8                    # placements compared for the least conveyor once one connects
 RULE_WEIGHT = 1000                 # a placement rule missed (exposure.judge's penalty) outweighs any distance
+LINE = 50                          # a thruster out of its bank's rows ranks behind any in a row
+BANK_GAP = 2                       # a thruster continues its bank's row with at most a cell's gap (cells apart)
 OWNER = {"accel": "placement", "thrust": "placement", "cargo": "placement", "power": "placement",
          "storage": "placement", "h2": "placement", "o2": "placement", "turrets": "placement",
          "weapons": "placement", "drills": "modules", "welders": "modules", "grinders": "modules",
@@ -360,12 +363,14 @@ def _mirror(site, key, cells, fwd, up, fits):
 
 
 def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_each, have, want, symmetric, changes,
-          value_of=lambda v, m: v, facings=None, twin_counts=None, preferred=None, off=None):
+          value_of=lambda v, m: v, facings=None, twin_counts=None, preferred=None, off=None, displace=None):
     """Add copies of template (in mirrored pairs when symmetric) until value_of(have, mass) is closest to want.
     candidates: minimum cells to try; fits(key, min, fwd, up) -> cells or None; score(cells) lower is better;
     nets: joins(anchor) -> the network an addition must join holds such a block (None: no connection needed);
     facings: the (fwd, up) a copy may take (default: the template's);
     preferred(cells) -> whether a place is the preferred kind (off[0] counts the blocks placed elsewhere);
+    displace(cells) -> anchors a block replaces there (hull plating a thruster takes the slot of): removed first,
+    their mass taken off;
     twin_counts(pair) -> whether a mirrored twin adds to this target too (a sideways thruster's twin pushes the other
     way: it adds to the opposite target, so a lateral pair is one step here, as the III's one-per-flank rule).
     Returns (added, have, mass, why-not or None)."""
@@ -412,7 +417,11 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
             sibling's); the conveyor pieces used, or None (rolled back) when either can't be joined."""
             blocks = [_block(template, key, mn, fwd, up, site)] + ([_block(template, *pair, site)] if pair else [])
             mark = len(changes)
+            gone[0] = 0.0
             for b in blocks:
+                for x in (displace(cells_of(b)) if displace is not None else ()):
+                    gone[0] += float((defs().get(x["key"]) or {}).get("mass") or 0)
+                    site.remove(x, changes)
                 site.add(b, changes, template)
                 if nets is not None:
                     r = site.connect(b, nets, t)
@@ -424,6 +433,7 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
         # the placements that connect with the least conveyor (the anti-flooding rule), placement score breaking ties;
         # a placement rule's preference ranks them (RULE_WEIGHT classes), and when every place of the preferred
         # class fails to connect, the next class is tried (a preference, not a requirement)
+        gone = [0.0]                                      # mass of what the last attempt displaced
         tries, per = [], collections.Counter()
         for o in opts:
             cls = int(o[0][1] // RULE_WEIGHT)
@@ -449,7 +459,7 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
                     cells_of({"key": key, "min": list(best[1]), "fwd": best[3], "up": best[4]})):
                 off[0] += len(blocks)
             have += value_each * (2 if best[2] and (twin_counts is None or twin_counts(best[2])) else 1)
-            mass += mass_each * len(blocks)
+            mass += mass_each * len(blocks) - gone[0]
             added += len(blocks)
             placed_one = True
         if not placed_one:
@@ -526,17 +536,61 @@ def _thrust(site, dname, want_accel, now, symmetric, auto, t, changes):
     sib = np.array([c for a in siblings for c in cells_of(a)], float)
     occ = np.array(list(site.occ), float)
     lo, hi = occ.min(0), occ.max(0)
+    # a bank's nozzle plane: where its thrusters' flame faces lie (the III branch's place_thrusters, generalised:
+    # a new thruster continues a bank, its nozzle face in the bank's plane and in one of its rows)
+    fv = np.rint(blueprint.block_basis(tmpl["fwd"], tmpl["up"]) @ np.array(armorfit.DIRS["Forward"], float)).astype(int)
+    ax = int(np.argmax(np.abs(fv)))
+    sgn = int(fv[ax])
+
+    def face(cells):
+        return max(c[ax] for c in cells) if sgn > 0 else min(c[ax] for c in cells)
+    banks = [(face(cells_of(a)), cells_of(a)) for a in siblings]
+
+    def in_line(cells):
+        f = face(cells)
+        for bf, bc in banks:
+            if bf != f:
+                continue
+            for i in range(3):
+                if i != ax and min(c[i] for c in bc) <= min(c[i] for c in cells) and \
+                        max(c[i] for c in cells) <= max(c[i] for c in bc):
+                    return True                           # the same row: it shares the bank thruster's span there
+        return False
+    # wall slots: from the swap tier, a thruster may take the place of single-cell hull plating (removed first,
+    # as a conveyor duct takes it), so a bank grows along the hull wall rather than standing on it
+    room_air = set().union(*site.room_sets) if site.room_sets else set()
+    near_air = room_air | set(site.walk or ())
+    swap = t != "keep"
+
+    def plating(c):
+        a = site.occ.get(c)
+        # any single-cell armour of the hull: a deep thruster's back cells sit in the wall behind the plating (its
+        # nozzle faces open space: the flame check), and the room check keeps the air sealed
+        return (swap and a is not None and c in site.original and a.get("stage") == "skin" and len(cells_of(a)) == 1
+                and lib_family(a) in ("light armour", "heavy armour"))
+
+    def displace(cells):
+        return [site.occ[c] for c in cells if plating(c)]
 
     def fits(k, mn, fwd, up):
         cells = cells_of({"key": k, "min": list(mn), "fwd": fwd, "up": up})
-        if not all(site.free_out(c) for c in cells):
+        if not all(site.free_out(c) or plating(c) for c in cells):
             return None
         R = blueprint.block_basis(fwd, up)
         front = tuple(int(x) for x in np.rint(R @ np.array(armorfit.DIRS["Forward"], float)))
         back = tuple(-x for x in front)
         cs = set(cells)
-        if not any((c[0] + back[0], c[1] + back[1], c[2] + back[2]) in site.original for c in cells
-                   if (c[0] + back[0], c[1] + back[1], c[2] + back[2]) not in cs):
+        slot = any(plating(c) for c in cells)
+        if slot:
+            # in the wall: its nozzle never meets a room's air or the walk, and a kept block holds it
+            if any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in near_air for c in cells for d in NEIGH
+                   if (c[0] + d[0], c[1] + d[1], c[2] + d[2]) not in cs):
+                return None
+            if not any(n in site.original and n not in cs and not plating(n)
+                       for c in cells for n in ((c[0] + d[0], c[1] + d[1], c[2] + d[2]) for d in NEIGH)):
+                return None
+        elif not any((c[0] + back[0], c[1] + back[1], c[2] + back[2]) in site.original for c in cells
+                     if (c[0] + back[0], c[1] + back[1], c[2] + back[2]) not in cs):
             return None
         for c in cells:
             for k2 in range(1, FLAME + 1):
@@ -549,30 +603,74 @@ def _thrust(site, dname, want_accel, now, symmetric, auto, t, changes):
         p = np.array(cells, float)
         dist = np.min(np.linalg.norm(sib[:, None, :] - p[None, :, :], axis=2))
         stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
-        return dist + 2.0 * stick
+        return (0 if in_line(cells) else LINE) + dist + 2.0 * stick
 
     def bank(cells):
-        """Continuing a bank: touching a thruster pushing the same way, not sticking out of the hull's bounds."""
+        """Continuing a bank: in one of its rows (in_line), at most a cell's gap from it (BANK_GAP), not sticking out
+        of the hull's bounds."""
         p = np.array(cells, float)
         stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
-        return stick == 0 and float(np.min(np.abs(sib[:, None, :] - p[None, :, :]).sum(axis=2))) <= 1
+        return stick == 0 and in_line(cells) and             float(np.min(np.abs(sib[:, None, :] - p[None, :, :]).sum(axis=2))) <= BANK_GAP
+
+    def candidates():
+        return _shell(site) | {c for c in site.original if plating(c)}
+
+    # any roll about the flame axis (a 1-cell thruster's roll doesn't show; a bigger one's fits the slot)
+    facings = [(tmpl["fwd"], u) for u in armorfit.DIRS if not np.dot(armorfit.DIRS[u], armorfit.DIRS[tmpl["fwd"]])]
+    facings.sort(key=lambda fu: fu[1] != tmpl["up"])
+
+    if os.environ.get("GEN_THRUST_DEBUG"):                # why each in-line slot beside the bank is refused
+        seen_ = set()
+        for _, bc in banks:
+            for c in bc:
+                for d in NEIGH:
+                    n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+                    if d[ax] or n in seen_ or n in site.occ and site.occ[n]["key"].startswith("Thrust/"):
+                        continue
+                    seen_.add(n)
+                    a_ = site.occ.get(n)
+                    state = ("free outside" if site.free_out(n) else "plating" if plating(n) else
+                             "inside" if a_ is None and site.inside(n) else
+                             "%s (%s)" % (a_["key"].split("/")[1], a_.get("stage")) if a_ else "other")
+                    why_ = "fits" if any(fits(key, n, f_, u_) for f_, u_ in facings) else "refused"
+                    if why_ == "refused" and plating(n):
+                        fl = [(n[0] + fv[0] * k_, n[1] + fv[1] * k_, n[2] + fv[2] * k_) for k_ in range(1, FLAME + 1)]
+                        bad = [x for x in fl if x in site.occ or x in site.others or site.inside(x)]
+                        air_ = [x for x in ((n[0] + d_[0], n[1] + d_[1], n[2] + d_[2]) for d_ in NEIGH) if x in near_air]
+                        why_ += " (flames hit %s; beside room/walk %s)" % (
+                            [(x, site.occ[x]["key"].split("/")[1] if x in site.occ else "inside/other") for x in bad], air_)
+                    print("  [thrust %s] %s: %s -> %s" % (dname, n, state, why_))
 
     force = float(defs()[key]["stats"]["ForceMagnitude"])
     off = [0]
-    added, have, mass, why = _grow(site, tmpl, fits, lambda: _shell(site), score, nets, t, force,
+    mark0 = len(changes)
+    added, have, mass, why = _grow(site, tmpl, fits, candidates, score, nets, t, force,
                                    float(defs()[key].get("mass") or 0), now["thrust." + dname], want_accel,
                                    symmetric, changes, value_of=lambda v, m: v / max(m, 1),
                                    twin_counts=lambda pair: site.ship(-np.array(armorfit.DIRS[pair[2]])) == dname,
-                                   preferred=bank, off=off)
+                                   preferred=bank, off=off, displace=displace, facings=facings)
+    if os.environ.get("GEN_THRUST_DEBUG"):
+        print("  [thrust %s] %s: started %.4g N / %.4g kg = %.4g, want %.4g; now %.4g / %.4g = %.4g; why %s" % (
+            dname, key, now["thrust." + dname], now["mass"], now["thrust." + dname] / now["mass"], want_accel,
+            have, mass, have / mass, why))
+        for kind_, x in changes[mark0:]:
+            if kind_ == "add" and x["key"] == key:
+                cs_ = cells_of(x)
+                p_ = np.array(cs_, float)
+                print("  [thrust %s] placed %s up %s: in line %s, from the bank %.1f" % (
+                    dname, cs_, x["up"], in_line(cs_), float(np.min(np.abs(sib[:, None, :] - p_[None, :, :]).sum(axis=2)))))
     site.mass = mass
     site.warn_off(off[0], added, "%s thrusters pushing %s" % (key.split("/")[1], dname),
-                  "continuing a bank of the design's own, inside the hull's bounds, flames clear",
+                  "in a row of a bank of the design's own, its nozzle in the bank's plane, at most a cell's gap from "
+                  "it, in the hull's wall or on it, flames clear",
                   ["a longer stretch gives the banks more wall (--stretch AT:CELLS:moulded, :fit tries longer)",
                    "a lower target (--target accel.%s=..., or --keep without accel)" % dname,
                    "--auto asymmetric (single thrusters rather than mirrored pairs)",
                    "place them by hand (manual placement, phase 7)"],
-                  fixes=[fit_fix(), asym_fix() if symmetric else None],
-                  note="extending a bank along the hull wall isn't built yet: no fix is known to put them on a bank")
+                  fixes=[fit_fix(), asym_fix() if symmetric else None] + (
+                      [] if swap else [fix("Let thrusters take hull plating's place in the wall (placement fidelity "
+                                           "0.9: the swap tier)", {"stages": {"placement": 0.9}},
+                                           "--stage placement=0.9", True)]))
     if why:
         return "%s outside the hull for %s%s thrusters after adding %d: %.2f of %.2f m/s²" % (
             why, "mirrored " if symmetric else "", key.split("/")[1], added, have / mass, want_accel) + (
@@ -868,17 +966,23 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     symmetric = symmetric and "asymmetric" not in auto
     changes, unmet = [], []
     # sun blocks: solar panels first (wide flat rows), then the farms (narrow, they fit around them)
-    # furnishings, then sun blocks (solar first: wide rows), then thrust and power: those are sized for the mass
-    # everything before them added
+    # furnishings, then sun blocks (solar first: wide rows), then power and storage, then thrust: sized for the mass
+    # everything before it added
     order = {"solar panels": 0, "oxygen farms": 1, "algae farms": 2}
-    late = {"accel": 5, "thrust": 5, "power": 6, "storage": 6, "h2": 6, "o2": 6}
-    for target, (src, wanted) in sorted(want.items(), key=lambda kv: order.get(kv[0], late.get(kv[0].split(".")[0], -1))):
+    # acceleration last: it's thrust over the mass, and every block added before it (reactors, tanks) is mass
+    late = {"power": 5, "storage": 5, "h2": 5, "o2": 5, "accel": 6, "thrust": 6}
+    items = sorted(want.items(), key=lambda kv: order.get(kv[0], late.get(kv[0].split(".")[0], -1)))
+    # a second pass over acceleration: each direction's thrusters are mass the directions sized before them carry
+    items += [kv for kv in items if kv[0].split(".")[0] in ("accel", "thrust")]
+    for target, (src, wanted) in items:
+        if any(u[0] == target for u in unmet):
+            continue                                      # unmet once: the report has it
         fam = target.split(".")[0]
         if fam in ("accel", "thrust", "power", "storage", "h2", "o2"):
-            # measured as the ship stands now: what earlier targets added counts (a lateral pair pushes both ways)
-            mass = site.mass
+            # measured as the ship stands now: what earlier targets added counts (a lateral pair pushes both ways),
+            # and its mass too (furnishings and sun blocks add mass the running tally doesn't see)
             now = systems.measure(design, [a for a in site.anchors])
-            site.mass = mass
+            site.mass = now["mass"]
         stage = OWNER.get(fam, "placement")
         t = tier(fidelity_of(stage))
         have = now.get(target, 0)

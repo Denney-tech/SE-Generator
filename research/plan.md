@@ -1515,7 +1515,22 @@ up and down is the III's style; `research/tools/sun_survey.py`, `research/sun-bl
     Applying one patches the request, sets the panel's knobs to match, and builds again. A
     warning no fix is known to resolve says so: thruster banks along the hull wall aren't built
     yet.
-  - `--stretch AT:CELLS:moulded:fit[=N]` is opt-in. It retries up to N (4) more stations while
+  - `--stretch AT:CELLS:moulded:fit[=N]` is opt-in.
+- **Thruster banks** (the III branch's `place_thrusters`, generalized into the engine):
+  - **Wall slots:** from the swap tier, a new thruster may take single-cell hull armour's
+    place, which is removed first and its mass taken off. Only the nozzle needs open space; the
+    flame check covers that.
+  - **Never beside a room:** a slot never borders room air or the walk.
+  - **Preferred:** in a row of its bank (nozzle face in the bank's plane, within the bank
+    thruster's span on one other axis), at most a cell's gap away (`BANK_GAP`).
+  - **Ordering:** thrust is sized last, against the measured mass; the running tally missed
+    what furnishings and sun blocks add. A second pass tops up each direction that the later
+    directions' thrusters made heavier.
+  - **On the III:** the stern bank takes its new thrusters in line (4 of 4 at x1.3 forward).
+    The flank banks are hemmed in by machinery and corridors, so lateral thrusters still stand
+    on the roof and warn. The III branch grew the bay there, which still needs the bay to grow.
+- **Viewer and `shot`:** `&view=` / `--view` names the camera's side: front/back, left/right
+  and top/bottom, joined by "-". It retries up to N (4) more stations while
     a warning a longer hull can help remains, and keeps the first build with none (else the
     fewest). On the III's galley the farms reach the flange rows at +7.
 

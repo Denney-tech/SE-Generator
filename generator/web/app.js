@@ -401,9 +401,16 @@ function frame() {
   const c = box.getCenter(new THREE.Vector3());
   const r = box.getSize(new THREE.Vector3()).length() / 2;
   controls.target.copy(c);
-  // a three-quarter view from behind and above, in the design's own frame (right, up, back)
+  // a three-quarter view from behind and above, in the design's own frame (right, up, back); a link may name
+  // another (&view=front-left-bottom: any of front/back, left/right, top/bottom, joined by "-")
   const right = new THREE.Vector3().crossVectors(designFwd, designUp).normalize();
-  camera.position.copy(c).addScaledVector(right, r * 1.2).addScaledVector(designUp, r * 0.8).addScaledVector(designFwd, -r * 1.6);
+  const view = (new URLSearchParams(location.search).get("view") || "back-right-top").toLowerCase().split("-");
+  const along = (pos, neg, w) => view.includes(pos) ? w : view.includes(neg) ? -w : 0;
+  let off = new THREE.Vector3().addScaledVector(right, along("right", "left", 1.2))
+    .addScaledVector(designUp, along("top", "bottom", 0.8)).addScaledVector(designFwd, along("front", "back", 1.6));
+  if (off.lengthSq() < 1e-6) off.copy(right).multiplyScalar(1.2).addScaledVector(designUp, 0.8).addScaledVector(designFwd, -1.6);
+  off.setLength(r * Math.hypot(1.2, 0.8, 1.6));
+  camera.position.copy(c).add(off);
   const zoom = +new URLSearchParams(location.search).get("zoom");   // a link closer in (&zoom=N: N times nearer)
   if (zoom > 1) camera.position.lerp(c, 1 - 1 / zoom);
   camera.near = Math.max(r / 500, 0.05);
@@ -1365,6 +1372,13 @@ function applyFixes(req, fixes) {
         tr.querySelector("select").value = "=";
         tr.querySelector("input").value = m[1];
         tr.querySelector("input").dispatchEvent(new Event("input"));
+      }
+    }
+    if (patch.stages) {
+      next.stages = Object.assign({}, next.stages || {}, patch.stages);
+      for (const [st, v] of Object.entries(patch.stages)) {
+        const cb = document.getElementById("sfo-" + st), rg = document.getElementById("sf-" + st);
+        if (cb && rg) { cb.checked = true; cb.dispatchEvent(new Event("change")); rg.value = v; rg.dispatchEvent(new Event("input")); }
       }
     }
     if ("symmetric" in patch) {

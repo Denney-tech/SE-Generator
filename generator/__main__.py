@@ -56,6 +56,8 @@ def main():
     sh.add_argument("--tex", type=int, default=512)
     sh.add_argument("--rooms", action="store_true", help="the analysis overlay too")
     sh.add_argument("--gpu", action="store_true", help="render on the GPU (else on the CPU, the same everywhere)")
+    sh.add_argument("--view", help="where the camera looks from: front/back, left/right, top/bottom joined by '-', "
+                                   "e.g. back-left-top (the default back-right-top)")
     cg = sub.add_parser("catalogue")
     cg.add_argument("--add-mod", help="a mod folder or Workshop id")
     cg.add_argument("--name", help="the mod's name in the library (default: its id)")
@@ -203,7 +205,7 @@ def main():
         from . import shot
         w, h = (int(x) for x in a.size.lower().split("x"))
         print("wrote", shot.shot(a.source, a.out, zoom=a.zoom, size=(w, h), space=a.space, detail=a.detail, tex=a.tex,
-                                 rooms=a.rooms, gpu=a.gpu))
+                                 rooms=a.rooms, gpu=a.gpu, view=a.view))
     elif a.cmd == "render":
         from . import render
         render.render(blueprint.find(a.source), a.out, a.ppm)

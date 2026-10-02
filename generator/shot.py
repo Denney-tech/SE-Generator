@@ -53,7 +53,7 @@ def _free_port():
 
 
 def shot(source, out, zoom=1.0, size=(1600, 1000), space=False, detail=0, tex=512, rooms=False, gpu=False,
-         port=8765, timeout=600):
+         port=8765, timeout=600, view=None):
     """Screenshot the viewer showing source into out (PNG). Returns out."""
     out = os.path.abspath(out)
     server = None
@@ -70,7 +70,7 @@ def shot(source, out, zoom=1.0, size=(1600, 1000), space=False, detail=0, tex=51
             raise SystemExit("error: the viewer didn't start on port %d" % port)
     query = urllib.parse.urlencode({"src": source, "ui": "0", "rooms": "1" if rooms else "0", "frame": "0",
                                     "zoom": zoom, "surround": "space" if space else "studio", "detail": detail,
-                                    "tex": tex})
+                                    "tex": tex, **({"view": view} if view else {})})
     profile = tempfile.mkdtemp(prefix="se-gen-shot-")
     tmp = out + ".part.png"
     if os.path.exists(tmp):
