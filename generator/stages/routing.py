@@ -118,16 +118,18 @@ def _kind(site, c, tier, rooms, outside=True):
     return "outside" if outside else None
 
 
-def route(site, starts, goals, tier, rooms=frozenset(), max_len=None, outside=True):
+def route(site, starts, goals, tier, rooms=frozenset(), max_len=None, outside=True, feed=False):
     """starts: [(cell, dir)] the first cells out of the new block's ports and the direction into them;
     goals: {facing cell: dir into the network's port}; outside=False keeps the route off the hull's outside (no
-    conveyors sprawling over it: the owner). Returns the cheapest Route, or None."""
+    conveyors sprawling over it: the owner); feed=True still lets its first cell, at the port, stand outside: a
+    junction on the deck beside a farm, turning into the hull (the IIIc's farm feeds). Returns the cheapest Route, or
+    None."""
     if not goals:
         return None
     L = max(MIN_LEN, int(LEN_SHARE * max(np.ptp(np.array(list(site.occ)), axis=0)))) if max_len is None else max_len
     heap, best = [], {}
     for cell, d in starts:
-        k = _kind(site, cell, tier, rooms, outside)
+        k = _kind(site, cell, tier, rooms, outside or feed)
         if k is None:
             continue
         heapq.heappush(heap, (COST[k], 1, cell, d, ((cell, d, k),)))

@@ -397,8 +397,15 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         for cell, v, _ in ports:
             f = (cell[0] + v[0], cell[1] + v[1], cell[2] + v[2])
             b = site.occ.get(f)
-            if b is None or f in sun_cells:
+            if f in sun_cells:
                 return False
+            if b is None:
+                # a feed junction on the deck at the port: it must turn straight into the hull
+                if not site.free_out(f) or not any(
+                        (x := site.occ.get((f[0] + n[0], f[1] + n[1], f[2] + n[2]))) is not None
+                        and x.get("stage") == "skin" and len(cells_of(x)) == 1 for n in NEIGH):
+                    return False
+                continue
             meets = any(pc == f and pv == (-v[0], -v[1], -v[2]) for pc, pv, _ in routing_mod.ports_of(b))
             if not meets and not (b.get("stage") == "skin" and len(cells_of(b)) == 1):
                 return False                              # neither a port nor plating a duct can replace
@@ -412,7 +419,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                   and tuple(int(x) for x in np.array(armorfit.DIRS[sun_cells[(c[0] + v[0], c[1] + v[1], c[2] + v[2])]["fwd"]])) == face)
         axis = tuple(abs(int(v)) for v in n)
         level = (axis, int(np.dot(cells[0], axis))) in planes
-        return (plug, row > 0, row, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
+        beside = sum(1 for c in cells for v in across if (c[0] + v[0], c[1] + v[1], c[2] + v[2]) in sun_cells)
+        return (plug, row > 0, row, beside > 0, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
 
     added, taken = 0, set()
     refused = set()
@@ -475,7 +483,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             if d.get("conveyor_ports"):
                 from .adjust import _joins
                 joins = _joins(site, "main", key)
-                routes = [site.connect(a, joins, t, outside=False, max_len=SUN_ROUTE) if joins else None
+                routes = [site.connect(a, joins, t, outside=False, max_len=SUN_ROUTE, feed=True) if joins else None
                           for a in placed_now]
                 if any(r is None for r in routes):
                     if fallback is None:
