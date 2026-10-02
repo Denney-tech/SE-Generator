@@ -3,6 +3,8 @@
   python -m generator serve [--port 8765] [--open]      the web UI
   python -m generator info <source>                      a blueprint's grids and blocks
   python -m generator render <source> <out.png>          a headless render (the offline rasteriser)
+  python -m generator shot <source> <out.png> [--zoom Z] [--space] [--detail N] [--tex N] [--gpu]
+                                                         an in-game-look screenshot (the viewer, in a headless browser)
   python -m generator catalogue                          rebuild the block library (generator/data/blocks)
   python -m generator catalogue --add-mod <dir|workshop id> [--name N] [--dump FILE]
                                                          add a mod's blocks (read by OfflineBaker with the mod loaded)
@@ -44,6 +46,16 @@ def main():
     r.add_argument("source")
     r.add_argument("out")
     r.add_argument("--ppm", type=float, default=8)
+    sh = sub.add_parser("shot", help="an in-game-look screenshot: the viewer in a headless browser (shot.py)")
+    sh.add_argument("source")
+    sh.add_argument("out")
+    sh.add_argument("--zoom", type=float, default=1.0)
+    sh.add_argument("--size", default="1600x1000")
+    sh.add_argument("--space", action="store_true", help="the game's sky behind (else the studio)")
+    sh.add_argument("--detail", type=int, default=0, choices=(0, 2, 3))
+    sh.add_argument("--tex", type=int, default=512)
+    sh.add_argument("--rooms", action="store_true", help="the analysis overlay too")
+    sh.add_argument("--gpu", action="store_true", help="render on the GPU (else on the CPU, the same everywhere)")
     cg = sub.add_parser("catalogue")
     cg.add_argument("--add-mod", help="a mod folder or Workshop id")
     cg.add_argument("--name", help="the mod's name in the library (default: its id)")
@@ -177,6 +189,11 @@ def main():
     elif a.cmd == "calibrate":
         from . import calibrate
         calibrate.run(write=a.write)
+    elif a.cmd == "shot":
+        from . import shot
+        w, h = (int(x) for x in a.size.lower().split("x"))
+        print("wrote", shot.shot(a.source, a.out, zoom=a.zoom, size=(w, h), space=a.space, detail=a.detail, tex=a.tex,
+                                 rooms=a.rooms, gpu=a.gpu))
     elif a.cmd == "render":
         from . import render
         render.render(blueprint.find(a.source), a.out, a.ppm)

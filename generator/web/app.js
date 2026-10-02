@@ -2,6 +2,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
 
+const link = new URLSearchParams(location.search);   // a link's settings (python -m generator shot uses them)
+if (link.get("ui") === "0") document.body.classList.add("bare");
 const canvas = document.getElementById("view");
 const status = document.getElementById("status");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -32,11 +34,11 @@ const meshMaterials = {};             // material id -> {name, technique, textur
 // the server (/api/texture). Settings are this browser's.
 function stored(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }
 function store(k, v) { try { localStorage.setItem(k, v); } catch { /* private window: not kept */ } }
-let detail = +stored("se-detail", "0");               // the game's LOD: 0 full, 2 medium, 3 low
-let texSize = +stored("se-tex", "512");               // 0: no textures
+let detail = +(link.get("detail") ?? stored("se-detail", "0"));   // the game's LOD: 0 full, 2 medium, 3 low
+let texSize = +(link.get("tex") ?? stored("se-tex", "512"));     // 0: no textures
 const texCache = new Map();
 const pmrem = new THREE.PMREMGenerator(renderer);
-let surround = new URLSearchParams(location.search).get("surround") || stored("se-surround", "studio");   // studio, or space: the game's sky
+let surround = link.get("surround") || stored("se-surround", "studio");   // studio, or space: the game's sky
 const studioEnv = (() => {                            // reflections for metal: a sky-lit room, dark below
   const env = new THREE.Scene();
   const g = new THREE.SphereGeometry(10, 32, 16);

@@ -845,7 +845,12 @@ first; `generator/armor.py`):
   - distance LODs;
   - advanced doors and parts that move while working;
   - armour deformation;
-  - the headless renderer (`render.py`), still on the old meshes.
+  - the headless renderer (`render.py`), still on the old meshes. It stays the quick flat-shaded
+    rasteriser. For the in-game look, `python -m generator shot` (2026-10-02) screenshots the
+    viewer itself in headless Edge or Chrome (`shot.py`), starting a viewer when none is running.
+    - The `&ui=0` link hides the panels.
+    - Other link settings: `zoom`, `surround`, `detail`, `tex`, `rooms`.
+    - CPU rendering (SwiftShader) by default, so it's the same everywhere; `--gpu` is faster.
 
 **Step 1: complete models** (`dump-models` in OfflineBaker, beside `dump-meshes`):
 - **LOD:** a chosen LOD (default the full model) instead of the lowest.

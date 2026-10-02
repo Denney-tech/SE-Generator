@@ -13,6 +13,10 @@
   html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink);
     font: 13px/1.45 "Segoe UI", system-ui, sans-serif; }
   #app { display: grid; grid-template-columns: 340px 1fr; height: 100%; }
+  /* a bare view (&ui=0 in a link: python -m generator shot): only the 3D view */
+  body.bare #app { grid-template-columns: 1fr; }
+  body.bare aside, body.bare #toolbar, body.bare #gen-bar, body.bare #status, body.bare #view-switch,
+  body.bare #axis-legend { display: none !important; }
   aside { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 14px 14px 40px; }
   h1 { font-size: 15px; margin: 0 0 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
   h2 { font-size: 11px; margin: 16px 0 6px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
