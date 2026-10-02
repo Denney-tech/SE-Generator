@@ -14,16 +14,26 @@ Where a piece goes, in order:
   - a cell a character stands in (the walk), empty, against a wall (a block beside it, square to up), never in front
     of a door or in a stairway;
   - taking it must leave the walk as it was but for the piece's own cell, every block used in person still usable,
-    and the piece usable itself: checked with the walk model itself (analyze/walk.py) on the ship as furnished so
-    far, since a piece can narrow a passage a character no longer fits (TRIES places a piece, best first);
+    and the piece usable itself: checked with the walk model itself (analyze/walk.py) on the ship as furnished,
+    since a piece can narrow a passage a character no longer fits. Cheap checks (walk cells still connected, a free
+    use face) pass each piece; the walk model runs after every BATCH of them, and the pieces beside any damage are
+    taken back and their places ruled out (a walk check on a 10,000-block station takes ~16 s);
   - upright (the design's up), its back to the wall where it can be;
-  - the placement rules (exposure.py) judge it, and its mirror twin comes with it when symmetry is on.
+  - the placement rules (exposure.py) judge it, and its mirror twin comes with it when symmetry is on and the mirror
+    is floor too (a one-sided room, like an opened void, takes single pieces).
 A piece copies the design's own block of its family (its style, settings and colour) when it has one; else it's
 the kit's most-used block, coloured like the room's other furniture. A piece with conveyor ports is joined to the
 main network where a route is found; else it's placed unjoined and the notes say so (a galley's kitchen works by
 hand).
 Furnishing changes a room, so it needs the zoning stage's swap tier (fidelity below 0.95); at the keep tier the
 build pauses and says so.
+
+Opening a void (room generation's first step): when no spare floor is left, an unused enclosed space becomes a room.
+The air analysis counts any sealed void with empty cells as a room, reachable or not, so a void beside the walk is a
+room already, only shut. One interior wall block between it and a walk cell (single-cell armour, a wall or a panel;
+never a block with conveyor ports) becomes a door in the design's own door style, facing through. The door seals as
+the wall did, so no room changes but by gaining the walk. The largest such void with MIN_FLOOR cells of floor is
+opened first; the walk model checks that it's reached and nothing else was lost. At most MAX_VOIDS a target.
 """
 import collections
 import os
@@ -46,6 +56,10 @@ FALLBACK_KEYS = {"kitchens": "Kitchen/LargeBlockKitchen", "food processors": "As
                  "farms": "FunctionalBlock/LargeBlockFarmPlot", "irrigation": "OxygenGenerator/IrrigationSystem",
                  "beds": "CryoChamber/LargeBlockInsetBed", "bathrooms": "Cockpit/LargeBlockBathroom"}
 MIRRORED = 0.5                       # a design this mirror-symmetric (its left-right score) furnishes in pairs
+MIN_FLOOR = 4                        # a void needs this many floor cells (empty, a block beneath) to be worth a door
+MAX_VOIDS = 3                        # voids one target may open
+WALLS = {"light armour", "heavy armour", "armour panels", "walls and pillars", "floors and structural"}
+BATCH = 6                            # pieces placed between walk-model checks (each check is the slow part)
 TRIES = 12                           # places a piece is tried in (each a walk-model run), best first
 NEIGH = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 DOORS = ("Door", "AdvancedDoor", "AirtightSlideDoor", "AirtightHangarDoor")
@@ -125,9 +139,8 @@ def _offsets(ext, up):
     return [(i, j, l) for i in rng[0] for j in rng[1] for l in rng[2]]
 
 
-def _walk_state(site):
-    """(walk cells, cells of blocks used in person that can't be used) for the main grid as placed so far."""
-    from ..analyze import air, walk as walk_mod
+def _model(site):
+    """The main grid as placed so far, as an analysis model."""
     from ..analyze.model import Model
     blocks = []
     for a in site.anchors:
@@ -140,9 +153,88 @@ def _walk_state(site):
     raw = {"name": "furnishing", "author": "", "path": "", "grids": [
         {"name": "main", "size": 2.5 if site.size == "Large" else 0.5, "static": False, "R": np.eye(3),
          "pos": np.zeros(3), "groups": {}, "blocks": blocks}]}
-    m = Model("furnishing", raw=raw)
-    w = walk_mod.analyse(m, site.design["plan"]["frame"], air.analyse(m))
+    return Model("furnishing", raw=raw)
+
+
+_AIR = {}                            # the site's air analysis, reused across tries until a door opens
+
+
+def _walk_state(site, model=None, airres=None):
+    """(walk cells, cells of blocks used in person that can't be used) for the main grid as placed so far."""
+    from ..analyze import air, walk as walk_mod
+    m = model or _model(site)
+    # furniture doesn't change the rooms or their doors: the air is analysed once a site and after a door opens
+    a = airres or _AIR.get(id(site))
+    if a is None:
+        a = _AIR[id(site)] = air.analyse(m)
+    else:                                                   # the doors, as this model's blocks (the walk finds them so)
+        by = {(b.key, tuple(int(x) for x in b.min)): b for b in m.main.blocks}
+        a = dict(a, doors=[dict(d, block=by[(d["block"].key, tuple(int(x) for x in d["block"].min))])
+                           for d in a["doors"] if (d["block"].key, tuple(int(x) for x in d["block"].min)) in by])
+    w = walk_mod.analyse(m, site.design["plan"]["frame"], a)
     return set(w.get("_cells") or ()), {tuple(x["at"]) for x in w.get("blocked") or []}
+
+
+def _door_template(site):
+    """The design's most-used door (its anchor, to copy), else a plain door's XML."""
+    doors = collections.Counter(a["key"] for a in site.anchors if a["grid"] == site.gi and a["key"].split("/")[0] in
+                                ("Door", "AirtightSlideDoor"))
+    if doors:
+        key = doors.most_common(1)[0][0]
+        return next(a for a in site.anchors if a["key"] == key and a["grid"] == site.gi)
+    return _template(site, "Door/", None)
+
+
+def open_void(site, changes, base_walk, base_blocked):
+    """Open the largest unused enclosed space beside the walk with a door (the docstring): (cells reached now, blocked
+    now, the void's size) or None."""
+    from ..analyze import air
+    m = _model(site)
+    a = air.analyse(m)
+    occ = site.occ
+    up = tuple(int(x) for x in site.u)
+    sides = [v for v in NEIGH if np.dot(v, up) == 0]
+    cands = []
+    for r, sealed in zip(a["rooms"], a["sealed"]):
+        if not sealed or any(c in base_walk for c in r):
+            continue
+        floor = [c for c in r if c not in occ and (c[0] - up[0], c[1] - up[1], c[2] - up[2]) in occ]
+        if len(floor) < MIN_FLOOR:
+            continue
+        for c in floor:
+            for d in sides:
+                wcell = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+                beyond = (c[0] + 2 * d[0], c[1] + 2 * d[1], c[2] + 2 * d[2])
+                b = occ.get(wcell)
+                if (b is None or beyond not in base_walk or len(cells_of(b)) != 1 or family(b) not in WALLS
+                        or (defs().get(b["key"]) or {}).get("conveyor_ports")):
+                    continue
+                cands.append((-len(floor), c, d, b, len(r)))
+    cands.sort(key=lambda x: x[0])
+    tmpl = _door_template(site)
+    up_name = VEC2DIR[up]
+    seen = set()
+    for _, c, d, b, size in cands[:TRIES]:
+        if id(b) in seen:
+            continue
+        seen.add(id(b))
+        state, mark = site.snapshot(), len(changes)
+        through = VEC2DIR[tuple(-x for x in d)]       # the door faces the walk it opens from
+        door = _place(tmpl, tmpl["key"], tuple(b["min"]), through, up_name, site, fresh_id=True)
+        door["stage"] = "zoning"
+        door["order"] = 2_400_000 + len(changes)
+        site.remove(b, changes)
+        site.add(door, changes)
+        _AIR.pop(id(site), None)                          # a door changes the air: analyse it afresh
+        cells_now, blocked_now = _walk_state(site)
+        if c in cells_now and (base_walk - cells_now) <= {tuple(b["min"])} and blocked_now <= base_blocked:
+            site.notes.append("opened an unused enclosed space of %d cells with a door (%s) at %s" % (
+                size, tmpl["key"].split("/", 1)[1] or "Door", tuple(b["min"])))
+            return cells_now, blocked_now, size
+        site.restore(state)
+        del changes[mark:]
+        _AIR.pop(id(site), None)
+    return None
 
 
 def _components(cells):
@@ -240,18 +332,69 @@ def add(site, target, want, have, symmetric, t, changes):
         return sorted(out)
 
 
-    base = _components(walk)
     base_walk, base_blocked = _walk_state(site)
-    taken = set()
-    added = 0
+    walk = set(base_walk)                               # the walk model's cells: the truth the checks keep
+    base = _components(walk)
+    voids = 0
+    taken, refused = set(), set()
+    added = turned_down = 0
+    pending = []                                         # pieces placed since the last walk-model check
     near = [c for a in site.anchors if a["grid"] == site.gi and family(a) in FAMILIES[target] for c in cells_of(a)]
-    while have + added < want:
+
+    def verify():
+        """The walk model on the ship as furnished: nothing cut off, nothing made unusable, the new pieces usable.
+        Pieces beside the damage are taken back and their places ruled out; returns how many were."""
+        nonlocal base_walk, base_blocked, added, turned_down
+        out = 0
+        while pending:
+            cells_now, blocked_now = _walk_state(site)
+            own = {x for grp in pending for a in grp for x in cells_of(a)}
+            lost = base_walk - cells_now - own
+            newly = blocked_now - base_blocked
+            if not lost and not newly:
+                base_walk, base_blocked = cells_now, blocked_now
+                for grp in pending:                      # joined to the conveyors once they stand
+                    for a in grp:
+                        if d.get("conveyor_ports"):
+                            from .adjust import _joins
+                            joins = _joins(site, "main", key)
+                            r = site.connect(a, joins, t) if joins else None
+                            if r:
+                                site.apply_route(r, changes)
+                            elif r is None:
+                                site.notes.append("%s at %s: no conveyor route to the main network (it works by hand)" % (
+                                    key.split("/", 1)[1], tuple(a["min"])))
+                pending.clear()
+                return out
+            # the piece nearest the damage is taken back first, and the walk checked again (others may be innocent)
+            hot = lost | newly
+
+            def dist(grp):
+                return min(max(abs(x[i] - y[i]) for i in range(3)) for a in grp for x in cells_of(a) for y in hot)
+            bad = [min(pending, key=dist)]
+            for grp in bad:
+                for a in grp:
+                    site.remove(a, changes)
+                    for x in cells_of(a):
+                        taken.discard(x)
+                        refused.add(x)
+                added -= len(grp)
+                turned_down += len(grp)
+                out += len(grp)
+                pending.remove(grp)
+        return out
+
+    while True:
+        if have + added >= want:
+            if pending and verify():
+                continue                                 # some were taken back: place again
+            break
         cands = []
         for c in walk:
             r = rank(c)
-            if r is None or c in taken:
+            if r is None or c in taken or c in refused:
                 continue
-            opts = options(c, taken)
+            opts = options(c, taken | refused)
             if not opts:
                 continue
             dist = min((abs(c[0] - n[0]) + abs(c[1] - n[1]) + abs(c[2] - n[2]) for n in near), default=0)
@@ -260,27 +403,24 @@ def add(site, target, want, have, symmetric, t, changes):
         if os.environ.get("GEN_FURNISH_DEBUG"):
             print("  [furnish] %s: %d candidate cells, best %s" % (target, len(cands), [x[0] for x in cands[:3]]))
         placed = False
-        tries, tried = 0, set()
+        tried = set()
         for _, c, (_, f, u, mn) in cands[:200]:
-            if tries >= TRIES:
-                break
             if (mn, f, u) in tried:
                 continue                                 # another floor cell of a placement already tried
             tried.add((mn, f, u))
             group = [(c, f, u, mn)]
             if symmetric:
                 m = site.mirror_cell(c)
-                if m != c:
+                if m != c and m in walk:                 # a one-sided room (an opened void) takes single pieces
                     mk, mf, mu, _ = symmetry.mirror_orientation(key, f, u, "XYZ"[site.axis])
                     mine = set(cells_of({"key": key, "min": list(mn), "fwd": f, "up": u}))
-                    twin = [x for x in options(m, taken | mine) if x[1:3] == (mf, mu)]
+                    twin = [x for x in options(m, taken | refused | mine) if x[1:3] == (mf, mu)]
                     if mk != key or not twin:
                         continue
                     group.append((m, mf, mu, twin[0][3]))
-            left = walk - taken - {x for g in group for x in cells_of({"key": key, "min": list(g[3]), "fwd": g[1],
-                                                                       "up": g[2]})}
-            if _components(left) > base:
-                continue                                     # it would cut part of the walk off
+            cells = {x for g in group for x in cells_of({"key": key, "min": list(g[3]), "fwd": g[1], "up": g[2]})}
+            if _components(walk - taken - cells) > base:
+                continue                                 # it would cut part of the walk off
             rules = site.ctx.get("rules")
             if rules is not None and rules.ruled(key):
                 from . import exposure
@@ -288,45 +428,37 @@ def add(site, target, want, have, symmetric, t, changes):
                 site.quota = quota
                 if any(exposure.judge(rules, quota, key, site.gi, exposure.exposure(site, [g[0]]))[0] for g in group):
                     continue
-            # the walk model on the ship with these pieces: nothing cut off, nothing made unusable, the pieces usable
-            tries += 1
-            state, mark = site.snapshot(), len(changes)
-            new = []
+            grp = []
             for cell, ff, uu, mm in group:
                 a = _place(tmpl, key, mm, ff, uu, site, fresh_id=True)
                 a["order"] = 2_500_000 + len(changes)
                 site.add(a, changes)
-                new.append(a)
-            cells_now, blocked_now = _walk_state(site)
-            own = {x for a in new for x in cells_of(a)}
-            if os.environ.get("GEN_FURNISH_DEBUG"):
-                print("    try %s: walk lost %d (own %d), newly blocked %s" % (
-                    group[0][3], len(base_walk - cells_now), len(own), sorted(blocked_now - base_blocked)[:3]))
-            if not (base_walk - cells_now) <= own or not blocked_now <= base_blocked:
-                site.restore(state)
-                del changes[mark:]
-                continue
-            base_walk, base_blocked = cells_now, blocked_now
-            for a, (cell, ff, uu, mm) in zip(new, group):
+                grp.append(a)
                 taken.update(cells_of(a))
                 near.append(cell)
-                if d.get("conveyor_ports"):
-                    from .adjust import _joins
-                    joins = _joins(site, "main", key)
-                    r = site.connect(a, joins, t) if joins else None
-                    if r:
-                        site.apply_route(r, changes)
-                    elif r is None:
-                        site.notes.append("%s at %s: no conveyor route to the main network (it works by hand)" % (
-                            key.split("/", 1)[1], tuple(cell)))
-            added += len(group)
+            pending.append(grp)
+            added += len(grp)
             placed = True
             break
-        if not placed:
-            return ("no more spare floor for %s after adding %d: %d of %d (a piece needs an empty walk cell against a "
-                    "wall, off doorways, facing the walk; %d places were refused because taking them cut part of the "
-                    "walk off or left a block unusable; more floor needs room generation or a stretch)" % (
-                        target, added, have + added, want, tries))
+        if placed:
+            if len(pending) >= BATCH:
+                verify()
+            continue
+        if pending and verify():
+            continue                                     # pieces were taken back: their neighbours may fit
+        if voids < MAX_VOIDS:
+            opened = open_void(site, changes, base_walk, base_blocked)
+            if opened is not None:
+                voids += 1
+                base_walk, base_blocked, _ = opened
+                walk = set(base_walk) - taken
+                base = _components(walk)
+                continue                                 # furnish the new room
+        return ("no more spare floor for %s after adding %d: %d of %d (a piece needs an empty walk cell against a "
+                "wall, off doorways, facing the walk; the walk model turned down %d pieces: they cut part of the walk "
+                "off or left a block unusable; no unused enclosed space beside the walk was left to open (%d opened); "
+                "more floor needs the hull to grow, or a stretch)" % (target, added, have + added, want, turned_down,
+                                                                      voids))
     site.walk = walk - taken
     site.notes.append("furnished %d %s (%s) in %s" % (added, target, key.split("/", 1)[1], ", ".join(sorted(
         {labels[room_of[c]] for c in taken if c in room_of}))))

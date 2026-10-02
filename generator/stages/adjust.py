@@ -865,10 +865,13 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     ctx.setdefault("notes", []).extend(site.notes)
     after = systems.measure(design, [a for blocks in placed.values() for a in blocks])
     n_add = sum(1 for k, a in changes if k == "add" and id(a) not in removed)
-    ctx.setdefault("notes", []).append("changes: %d blocks added (%d conveyor pieces), %d removed (%d of them hull blocks "
-                                       "swapped for ducts)" % (
+    doors = sum(1 for k, a in changes if k == "add" and a.get("stage") == "zoning" and id(a) not in removed)
+    ctx.setdefault("notes", []).append("changes: %d blocks added (%d conveyor pieces%s), %d removed (%d of them hull blocks "
+                                       "swapped for ducts%s)" % (
         n_add, sum(1 for k, a in changes if k == "add" and a["stage"] == "networks" and id(a) not in removed),
-        len(removed), sum(1 for k, a in changes if k == "remove" and a.get("stage") == "skin")))
+        ", %d doors opening voids" % doors if doors else "",
+        len(removed), sum(1 for k, a in changes if k == "remove" and a.get("stage") == "skin") - doors,
+        ", %d walls made doors" % doors if doors else ""))
     for target, (src, wanted) in want.items():
         ctx.setdefault("notes", []).append("target %s: source %.2f, wanted %.2f, built %.2f" % (
             target, src, wanted, after.get(target, 0)))

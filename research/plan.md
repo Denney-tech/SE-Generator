@@ -1003,6 +1003,26 @@ so it's an explicit knob: `reproduce --stretch AT:CELLS`, and Stretch in the vie
   - All pass the variant check and check-bp.
   - The III has no spare floor: its food variant needs room generation.
 
+### Built: room generation, step 1: opening voids (2026-10-01)
+- **The idea:** the air analysis already counts any sealed void with empty cells as a room, reachable or not. So a
+  void beside the walk is a room that's only shut. When furnishing runs out of floor, it opens one:
+  - one interior wall block between the void and a walk cell (single-cell armour, a wall or a panel; never a
+    block with conveyor ports) becomes a door in the design's own door style, facing through;
+  - the door seals as the wall did, so the rooms change only by gaining the walk;
+  - the largest void with 4 or more cells of floor goes first, at most 3 a target, and the walk model checks it's
+    reached and nothing else was lost (`stages/furnish.py open_void`).
+- **Symmetry:** a one-sided room (an opened void) takes single pieces even on a mirror-symmetric design; a twin is
+  needed only where the mirror is floor too.
+- **Speed:** a walk-model run takes ~16 s on a 10,000-block station. Cheap checks pass each piece; the walk model runs
+  after every 6, and the piece nearest any damage is taken back, its place ruled out, and the walk checked again.
+  The air analysis is reused between checks until a door opens.
+- **Where it applies:** the Void Station (9 voids), the Starhold (3) and the LIM Bengal carrier (2) have usable
+  voids. On the Starhold, 40 more planters opened a 16-cell void and placed 18 (the rest pause for lack of floor), in
+  8 minutes; the variant check and check-bp pass.
+- **The III, the Red Team frigate and the Stellar Horizon have none:** they're packed tight. Their extra rooms need
+  step 2, growing the hull: a new compartment outside it, its envelope and skin in the design's style (the stretch's
+  fitted armour is a start), and its interior generated.
+
 ### Calibration: craft spaces and connectors (2026-10-01)
 Built (`analyze/layout.py`), from the calibration queue below:
 - **Craft spaces:** a landing pad or an open hangar is open space outside the hull's envelope, so it was never a
