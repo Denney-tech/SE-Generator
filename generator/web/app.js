@@ -2312,10 +2312,12 @@ async function enterBuild() {
   await bmLoadBlocks();
   document.getElementById("build-status").textContent = bm.grids.length ? "no edits yet" : "";
   bmUndoState();
+  bmMenu();
 }
 function exitBuild() {
   bm.on = false;
   bmSelect(null);
+  bmChoose(null);
   document.body.classList.remove("building");
   document.getElementById("build-ui").hidden = true;
   document.getElementById("build-mode").setAttribute("aria-pressed", "false");
@@ -2384,7 +2386,7 @@ function bmSelect(s) {
     if (!bool) row.querySelector("input").value = v;
     host.appendChild(row);
   }
-  document.getElementById("pop-apply").disabled = !fields.length;
+  document.getElementById("pop-apply").hidden = !fields.length;
   pop.hidden = false;
 }
 
@@ -2486,12 +2488,35 @@ document.getElementById("pop-remove").addEventListener("click", () => {
   canvas.addEventListener("pointerup", e => {
     if (!bm.on || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || bm.busy) return;
     down = null;
+    if (bp.key) {                            // placing: the ghost's place, when it's valid
+      const t = bmTarget(e);
+      if (!t) return;
+      if (!t.ok) { document.getElementById("build-status").textContent = "can't place there: " + (t.why || "invalid"); return; }
+      bmGhost(null);
+      bmApply({ op: "add", grid: t.g, key: bp.key, min: t.min, fwd: bp.fwd, up: bp.up, like: t.like }, null);
+      return;
+    }
     bmSelect(bmPick(e));
   });
 }
 window.addEventListener("keydown", e => {
   if (!bm.on || e.target.closest("input, select, textarea")) return;
-  if (e.key === "Escape") { bmSelect(null); return; }
+  if (e.key === "Escape") { if (bp.key) bmChoose(null); else bmSelect(null); return; }
+  if (bp.key && (ROT_KEYS[e.code] || ROT_KEYS[e.key])) {       // turning the ghost
+    e.preventDefault();
+    const [axisName, turns] = ROT_KEYS[e.code] || ROT_KEYS[e.key];
+    const axis = bmAxes(bm.grids[bp.target ? bp.target.g : 0])[axisName];
+    bp.fwd = rotated(bp.fwd, axis, turns); bp.up = rotated(bp.up, axis, turns);
+    if (bp.target) {
+      const last = bp.target;
+      const ext = extentOf(bp.size, bp.fwd, bp.up);
+      const cells = [];
+      for (let i = 0; i < ext[0]; i++) for (let j = 0; j < ext[1]; j++) for (let k = 0; k < ext[2]; k++)
+        cells.push([last.min[0] + i, last.min[1] + j, last.min[2] + k]);
+      bmGhost(Object.assign({}, last, { ext, cells, ok: cells.every(c => !bm.cellOf[last.g].has(c.join(","))) }));
+    }
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") { e.preventDefault(); document.getElementById("build-undo").click(); return; }
   const s = bm.sel;
   if (!s || bm.busy) return;
@@ -2549,6 +2574,124 @@ document.getElementById("bs-palette").addEventListener("change", e => { buildSet
 document.getElementById("bs-reset").addEventListener("click", () => {
   buildSet.keys = Object.fromEntries(KEY_ACTIONS.map(([a, , k]) => [a, k])); saveBuildSet(); bmSettingsUI();
 });
+
+
+// ---- build mode, part 2: placing. A block type chosen from the build menu shows a ghost on the face under the
+// pointer: the valid colour where it touches the grid and its cells are free, the invalid one otherwise; a click
+// places it (an "add" edit), the rotation keys turn it, Esc or a right-click puts the type away.
+const GHOST = { default: [0x3fd06a, 0xe0483e], cb: [0x3b8ee6, 0xf08a24], cb2: [0xffffff, 0xd040c8] };
+const bp = { key: null, size: null, fwd: "Forward", up: "Up", ghost: null, target: null, cat: [] };
+async function bmMenu() {
+  const g = bm.grids[0];
+  const size = g && g.size < 1 ? "Small" : "Large";
+  bp.catSize = size;
+  bp.cat = await (await fetch("/api/catalogue?size=" + size)).json();
+  bmMenuList();
+}
+function bmMenuList() {
+  const q = document.getElementById("bmenu-find").value.trim().toLowerCase();
+  const host = document.getElementById("bmenu-list");
+  host.innerHTML = "";
+  const fam = {};
+  for (const x of bp.cat) if (!q || x.name.toLowerCase().includes(q) || x.family.includes(q)) (fam[x.family] ||= []).push(x);
+  for (const [f, xs] of Object.entries(fam)) {
+    const det = document.createElement("details");
+    det.open = !!q;
+    det.innerHTML = `<summary>${f} (${xs.length})</summary>`;
+    for (const x of xs) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = x.name + (x.size.join("") !== "111" ? ` (${x.size.join("×")})` : "") + (x.dlcs.length ? " · DLC" : "");
+      b.setAttribute("aria-pressed", String(bp.key === x.key));
+      b.addEventListener("click", () => bmChoose(bp.key === x.key ? null : x));
+      det.appendChild(b);
+    }
+    host.appendChild(det);
+  }
+}
+function bmChoose(x) {
+  bp.key = x ? x.key : null;
+  bp.size = x ? x.size : null;
+  bp.fwd = "Forward"; bp.up = "Up";
+  document.getElementById("bmenu-sel").textContent = x ? "placing " + x.name : "no block chosen: clicks select";
+  for (const b of document.querySelectorAll("#bmenu-list button")) b.setAttribute("aria-pressed", String(!!x && b.textContent.startsWith(x.name)));
+  if (x) bmSelect(null);
+  bmGhost(null);
+}
+document.getElementById("bmenu-find").addEventListener("input", bmMenuList);
+
+function basisOf(fwd, up) {                  // the block's local axes in the grid: columns right, up, back (as the game)
+  const f = DIRV[fwd], u = DIRV[up];
+  const r = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]];   // f x u
+  return [r, u, f.map(x => -x)];
+}
+function extentOf(size, fwd, up) {           // the block's footprint along the grid's axes
+  const [r, u, b] = basisOf(fwd, up);
+  return [0, 1, 2].map(i => Math.abs(r[i]) * size[0] + Math.abs(u[i]) * size[1] + Math.abs(b[i]) * size[2]);
+}
+function bmTarget(e) {                       // where the chosen block would go: {g, min, cells, ok, like}
+  const r = canvas.getBoundingClientRect();
+  const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(ndc, camera);
+  const meshes = design.children.filter(o => o.isInstancedMesh && o.visible && !o.userData.faded);
+  const hit = ray.intersectObjects(meshes, false)[0];
+  if (!hit) return null;
+  for (let gi = 0; gi < bm.grids.length; gi++) {
+    const g = bm.grids[gi];
+    const inv = gridMat(g).invert();
+    const cellAt = d => {
+      const p = hit.point.clone().addScaledVector(ray.ray.direction, d * g.size).applyMatrix4(inv).divideScalar(g.size);
+      return [Math.round(p.x), Math.round(p.y), Math.round(p.z)];
+    };
+    const inC = cellAt(0.3), outC = cellAt(-0.3);
+    const host = bm.cellOf[gi].get(inC.join(","));
+    if (!host) continue;
+    let n = outC.map((v, i) => v - inC[i]);
+    if (Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2]) !== 1) {         // a corner: the axis the ray came along
+      const d = gridAxisOf(g, ray.ray.direction);
+      n = d.map(x => -x);
+    }
+    const ext = extentOf(bp.size, bp.fwd, bp.up);
+    const t = inC.map((v, i) => v + n[i]);
+    const min = t.map((v, i) => n[i] < 0 ? v - (ext[i] - 1) : v);          // the block grows away from the face
+    const cells = [];
+    for (let i = 0; i < ext[0]; i++) for (let j = 0; j < ext[1]; j++) for (let k = 0; k < ext[2]; k++)
+      cells.push([min[0] + i, min[1] + j, min[2] + k]);
+    const free = cells.every(c => !bm.cellOf[gi].has(c.join(",")));
+    const sizeOk = (g.size < 1 ? "Small" : "Large") === bp.catSize;      // a block fits a grid of its own size
+    return { g: gi, min, cells, ok: free && sizeOk, why: !sizeOk ? "it's a " + bp.catSize.toLowerCase() +
+      "-grid block on a grid of the other size" : !free ? "it overlaps a block" : "", like: host.min, ext };
+  }
+  return null;
+}
+function bmGhost(t) {
+  if (bp.ghost) { scene.remove(bp.ghost); bp.ghost.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); bp.ghost = null; }
+  bp.target = t;
+  if (!t) return;
+  const g = bm.grids[t.g], S = g.size;
+  const colour = (GHOST[buildSet.palette] || GHOST.default)[t.ok ? 0 : 1];
+  const geo = new THREE.BoxGeometry(...t.ext.map(v => v * S * 0.98));
+  const grp = new THREE.Group();
+  grp.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.4, depthWrite: false })));
+  grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: colour })));
+  // its facing: a short line out of its front face (Forward)
+  const f = DIRV[bp.fwd];
+  const centre = t.min.map((v, i) => (v + (t.ext[i] - 1) / 2) * S);
+  const arrow = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(...f.map((x, i) => x * (t.ext[i] / 2 + 0.4) * S))]);
+  grp.add(new THREE.Line(arrow, new THREE.LineBasicMaterial({ color: colour })));
+  grp.matrixAutoUpdate = false;
+  grp.matrix.copy(gridMat(g)).multiply(new THREE.Matrix4().makeTranslation(centre[0], centre[1], centre[2]));
+  grp.renderOrder = 6;
+  scene.add(grp);
+  bp.ghost = grp;
+}
+canvas.addEventListener("pointermove", e => {
+  if (!bm.on || !bp.key || bm.busy || e.buttons) return;
+  bmGhost(bmTarget(e));
+});
+canvas.addEventListener("contextmenu", e => { if (bm.on && bp.key) { e.preventDefault(); bmChoose(null); } });
 
 renderer.setAnimationLoop(() => {
   controls.update();

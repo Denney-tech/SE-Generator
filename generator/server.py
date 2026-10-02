@@ -583,6 +583,22 @@ def _log_build(req, res):
         f.write(json.dumps(row, default=report._default) + "\n")
 
 
+@app.route("/api/catalogue")
+def api_catalogue():
+    """Build mode's build menu: the public blocks of a grid size, {key, name, family, size, dlcs}, by family."""
+    from .analyze.model import defs, lib
+    size = request.args.get("size", "Large")
+    out = []
+    for k, d in defs().items():
+        if d.get("cube_size") != size or d.get("public") is False:
+            continue
+        e = lib().get(k) or {}
+        out.append({"key": k, "name": k.split("/", 1)[1], "family": e.get("family") or "other", "size": d.get("size"),
+                    "dlcs": d.get("dlcs") or []})
+    out.sort(key=lambda x: (x["family"], x["name"]))
+    return jsonify(out)
+
+
 @app.route("/api/blocks")
 def api_blocks():
     """Build mode: every grid's blocks (cells, settings) and frame (edit.blocks)."""
