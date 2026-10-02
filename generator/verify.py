@@ -54,12 +54,13 @@ def summary(cats):
     return m, n, 100.0 * m / n if n else 100.0
 
 
-def variant_check(generated, reference, grow=False, furnished=0):
+def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0):
     """A variant (built below fidelity 1, or stretched: grow=True lets its room and walk cells grow; furnished: pieces
     placed in rooms, which may take that many walk and room cells) checked against its source where it must not
     change: the rooms (how many,
     the share of their air that's sealed, their cells), the walk (cells reached, in-person blocks usable) and the conveyor networks (how
-    many hold machines, and the largest). (ok, [lines])."""
+    many hold machines, and the largest). rooms_added: rooms a grown hull adds (grow.py: one a compartment).
+    (ok, [lines])."""
     from . import analyze
 
     def facts(path):
@@ -74,7 +75,9 @@ def variant_check(generated, reference, grow=False, furnished=0):
     lines, ok = [], True
     for k, v in want.items():
         g = got.get(k)
-        if k == "largest network":
+        if k == "rooms" and rooms_added:
+            same = g is not None and v is not None and g == v + rooms_added
+        elif k == "largest network":
             same = g is not None and v is not None and g >= v * 0.9
         elif k == "usable in person":
             same = g is not None and v is not None and g >= v          # more usable is fine; fewer never

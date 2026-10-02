@@ -72,6 +72,9 @@ def main():
     rp.add_argument("--no-symmetry", action="store_true")
     rp.add_argument("--stretch", help="lengthen the hull by repeating a cross-section: AT:CELLS, AT auto, a share "
                                       "of the length from the bow (0.5, 50%%) or a station (stretch.py)")
+    rp.add_argument("--grow", help="build a compartment onto the hull: FLOOR[:SIDE[:SYMMETRY[:TWIN[:ZONE]]]], SIDE "
+                                   "auto, port, starboard, fore or aft; SYMMETRY auto, mirror or none; TWIN spare or "
+                                   "match; ZONE the room it's for (galley, farm, quarters ...) (grow.py)")
     rp.add_argument("--auto", action="append", default=[], help="an automatic adjustment a paused build offers")
     rp.add_argument("--dlcs", help="DLCs the build may use: all (default), none, or a comma-separated list of ids")
     rp.add_argument("--style", help="the global block style: source (default), base, a DLC id or mod:NAME")
@@ -163,7 +166,7 @@ def main():
                                targets=dict(t.split("=", 1) for t in a.target), symmetric=not a.no_symmetry,
                                auto=tuple(a.auto), blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),
-                               stretch=reproduce.stretch_arg(a.stretch)))
+                               stretch=reproduce.stretch_arg(a.stretch), grow=reproduce.grow_arg(a.grow)))
     elif a.cmd == "exposure":
         from . import design as design_mod
         from .stages import exposure

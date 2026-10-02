@@ -255,6 +255,18 @@ def _components(cells):
     return n
 
 
+def grown_compartments(design):
+    """{cell: compartment} for the compartments a grown hull added (grow.py's grow.json beside the blueprint)."""
+    import json
+    from .. import blueprint
+    try:
+        path = blueprint.find(design["source"]).split("#")[0]
+        info = json.load(open(os.path.join(os.path.dirname(path), "grow.json"), encoding="utf-8"))
+    except (OSError, ValueError, KeyError, StopIteration):
+        return {}
+    return {tuple(c): comp for comp in info.get("compartments") or [] for c in comp.get("cells") or []}
+
+
 def add(site, target, want, have, symmetric, t, changes):
     if t == "keep":
         return ("furnishing changes a room (its floor takes the %s): the zoning stage's swap tier allows it "
@@ -289,7 +301,15 @@ def add(site, target, want, have, symmetric, t, changes):
         colour_from = furn[0] if furn else None
     tmpl = own if own is not None else _template(site, key, colour_from)
 
+    grown = grown_compartments(site.design)
+
     def rank(c):
+        g = grown.get(c)
+        if g is not None:                                 # a compartment grown onto the hull (grow.py)
+            if g["use"] != "spare" and g["zone"] in (None, zone):
+                return -1                                 # grown for this: first
+            if g["use"] == "spare":
+                return len(HOSTS) + 1                     # bonus floor: last
         lab = labels[room_of[c]] if c in room_of else None
         if lab == zone:
             return 0
@@ -411,7 +431,8 @@ def add(site, target, want, have, symmetric, t, changes):
             group = [(c, f, u, mn)]
             if symmetric:
                 m = site.mirror_cell(c)
-                if m != c and m in walk:                 # a one-sided room (an opened void) takes single pieces
+                lone = c in grown and grown.get(m, {}).get("use") == "spare"    # a room asked for once: no copy
+                if m != c and m in walk and not lone:    # a one-sided room (an opened void) takes single pieces
                     mk, mf, mu, _ = symmetry.mirror_orientation(key, f, u, "XYZ"[site.axis])
                     mine = set(cells_of({"key": key, "min": list(mn), "fwd": f, "up": u}))
                     twin = [x for x in options(m, taken | refused | mine) if x[1:3] == (mf, mu)]
@@ -457,9 +478,10 @@ def add(site, target, want, have, symmetric, t, changes):
         return ("no more spare floor for %s after adding %d: %d of %d (a piece needs an empty walk cell against a "
                 "wall, off doorways, facing the walk; the walk model turned down %d pieces: they cut part of the walk "
                 "off or left a block unusable; no unused enclosed space beside the walk was left to open (%d opened); "
-                "more floor needs the hull to grow, or a stretch)" % (target, added, have + added, want, turned_down,
+                "more floor needs the hull to grow (--grow FLOOR::::ZONE, grow.py) or a stretch)" % (target, added, have + added, want, turned_down,
                                                                       voids))
     site.walk = walk - taken
-    site.notes.append("furnished %d %s (%s) in %s" % (added, target, key.split("/", 1)[1], ", ".join(sorted(
-        {labels[room_of[c]] for c in taken if c in room_of}))))
+    where = {("the grown compartment (%s)" % (grown[c]["zone"] or grown[c]["use"])) if c in grown
+             else labels[room_of[c]] for c in taken if c in room_of or c in grown}
+    site.notes.append("furnished %d %s (%s) in %s" % (added, target, key.split("/", 1)[1], ", ".join(sorted(where))))
     return None

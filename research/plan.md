@@ -1206,6 +1206,88 @@ so it's an explicit knob: `reproduce --stretch AT:CELLS`, and Stretch in the vie
   step 2, growing the hull: a new compartment outside it, its envelope and skin in the design's style (the stretch's
   fitted armour is a start), and its interior generated.
 
+### Built: room generation, step 2: growing the hull (2026-10-02)
+`generator/grow.py`; `reproduce --grow FLOOR[:SIDE[:SYMMETRY[:TWIN[:ZONE]]]]`, and `grow` in `/api/build`.
+Hull growth is the owner's call, so it's an explicit knob like the stretch.
+
+**What it builds:** a compartment on a vertical face of the hull, at a deck the walk reaches.
+- **The way in:**
+  - A wall block beside a walk cell becomes a door in the design's own style: armour, an armour
+    panel or an interior wall, single-cell, no conveyor ports.
+  - The walk side must be level floor: an empty cell over a floor, or a corridor, passage,
+    catwalk or floor block. Never a slope, a window or a step.
+  - Through thick hull, a passage of up to 3 cells cuts through armour and walls only, and stays
+    enclosed.
+- **The room:** floor × headroom (1 cell on large grid), walled by a shell. Where the hull stands
+  in the shell, the hull is the wall. Every face of the room and passage must seal: the shell,
+  the door, or an existing block sealing toward it (`air.seals`).
+- **Kept clear:**
+  - what blocks need in front: thruster exhaust 8 cells, tools 3, connectors 6, landing gear 2,
+    solar and oxygen farms 2;
+  - turrets and doors that open onto space;
+  - sub-grids and docked craft with a margin;
+  - craft spaces (pads, open hangars, docking approaches);
+  - the open space beside any block that isn't armour or a wall.
+- **Style** (the skin stage's methods on the new cells):
+  - Shell cells touching the room stay cubes, so it seals. Edge and corner cells take the armour
+    piece fitting the smoothed outline of hull and compartment, in a pose the source uses.
+  - The smoothing radius is the one whose share of cubes comes closest to the hull's outside.
+  - Colour, skin and heavy or light come from the hull's palette layer: shape class, skin or
+    inside, and height, side and length bands.
+- **Checked:** each written candidate must pass the variant check, with one more room per
+  compartment (`verify.variant_check rooms_added`), and the walk must reach every new room.
+  The best 4 sites are tried.
+
+**Symmetry is a knob, not a rule** (the owner, 2026-10-02):
+- Builders toggle mirroring whenever they like, so asymmetric additions are normal.
+- A room asked for once needn't be mirrored into two copies of itself.
+- **Knobs:**
+  - `symmetry`:
+    - `mirror`: the shell stays mirrored, as a pair on the sides or one compartment fore or aft
+      centred on the mirror plane;
+    - `none`: one compartment, wherever it fits best;
+    - `auto`: mirror on a mirrored design (left-right score ≥ 0.8).
+  - `twin`, for a mirrored pair's twin: `spare` (the default) is an empty room, bonus floor
+    reported as such; `match` means it takes the same furnishing.
+  - The room asked for always gets its whole floor, never half on each side.
+  - `zone`: what the compartment is for (galley, farm, quarters…).
+- **Recorded** beside the grown blueprint (`grow.json`: each compartment's cells, use and zone).
+- **Furnishing uses it:**
+  - a target's pieces go first into the compartment for their zone, or for any piece when no
+    zone was given;
+  - a spare compartment is bonus floor, used last;
+  - a piece in the requested compartment is never mirrored into a spare twin.
+- **To tune and give control knobs** (the owner):
+  - When the shell is mirrored but one room was asked for, the twin is spare. Or should existing
+    rooms grow and realign into the extra space? That last option isn't built: it needs the
+    zoning stage to move room walls (the re-place tier).
+  - How a spare room is offered: as free space, or suggested for a zone the design lacks.
+  - Whether a mirrored pair is worth its cost, or one asymmetric compartment is preferred on a
+    given design.
+
+**Results:**
+- **Red Team frigate:** a 3 × 2 room on the starboard side, or a mirrored pair with the port
+  twin spare, through its own glass door. With `--target kitchens=+2` both kitchens go into the
+  grown galley. The variant check and check-bp pass, and the render shows a chamfered pod in the
+  frigate's red with grey heavy trim.
+- **No site on the III, the Stellar Horizon or the Void Station.**
+  - The III's walk is lined with machinery on every side (beds, catwalks, lights, medical,
+    thrusters). A deck-level door would mean moving machines.
+  - The Stellar Horizon's and the Void Station's outer walls at deck level are slopes, windows
+    or catwalks, which growth rightly leaves clear. The failure message lists the reasons, most
+    common first.
+
+**Next:**
+- **Ladders:** compartments needing a ladder, on the roof or keel, reached through a hatch.
+  These are the ones the III needs for its galley and farms.
+- **Freeing a wall:** moving one machine off a corridor wall (placement's re-place tier) to free
+  a door site.
+- **Palette tuning:** the shell's per-shape palette scatters heavy trim pieces; a face should
+  read as one panel.
+- **Lights and an air vent in a new room:** it holds air behind its door, but nothing fills it.
+- **Analysis calibration:** a small grown room with only a few pieces reads as an airlock.
+- **Small grids:** doors are large grid only here.
+
 ### Calibration: craft spaces and connectors (2026-10-01)
 Built (`analyze/layout.py`), from the calibration queue below:
 - **Craft spaces:** a landing pad or an open hangar is open space outside the hull's envelope, so it was never a

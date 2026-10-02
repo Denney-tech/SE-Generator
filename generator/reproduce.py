@@ -47,8 +47,22 @@ def stretch_arg(text):
         raise SystemExit("--stretch takes AT:CELLS, e.g. auto:2, 0.5:3 or 50%%:2 (got %r)" % text)
 
 
+def grow_arg(text):
+    """--grow FLOOR[:SIDE[:SYMMETRY[:TWIN[:ZONE]]]] -> {"floor", "side", "symmetry", "twin", "zone"} (None without it)."""
+    if not text:
+        return None
+    bits = text.split(":")
+    try:
+        spec = {"floor": int(bits[0])}
+    except ValueError:
+        raise SystemExit("--grow takes FLOOR[:SIDE[:SYMMETRY[:TWIN]]], e.g. 6, 6:starboard, 6:auto:none, 6:auto:mirror:spare:galley (got %r)" % text)
+    for key, v in zip(("side", "symmetry", "twin", "zone"), bits[1:]):
+        spec[key] = v or ({"twin": "spare", "zone": None}.get(key, "auto"))
+    return spec
+
+
 def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), check=False,
-          compare=True, blocks=None, placement=None, stretch=None):
+          compare=True, blocks=None, placement=None, stretch=None, grow=None):
     t = time.time()
     original, note = src, None
     if stretch:
@@ -58,11 +72,21 @@ def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetri
         except ValueError as e:
             return {"name": src, "src": src, "status": "cant", "message": str(e), "stages": {}, "anchors": 0}
         src = "file:" + path
+    grown, rooms_added = None, 0
+    if grow:
+        from . import grow as grow_mod
+        try:
+            path, grown, rooms_added = grow_mod.make(src, grow)
+        except ValueError as e:
+            return {"name": src, "src": src, "status": "cant", "message": str(e), "stages": {}, "anchors": 0}
+        src = "file:" + path
     d, out_dir = design_mod.cached(src)
     res = {"name": d["name"], "src": src, "design_seconds": round(time.time() - t, 1), "stages": d["stages"],
            "anchors": len(d["anchors"])}
     if note:
         res["stretch"] = note
+    if grown:
+        res["grow"] = grown
     try:
         xml, log = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks, placement)
     except engine.NotReleasable as e:
@@ -81,17 +105,18 @@ def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetri
         want = systems.targets(d, targets)
         built = systems.measure_file(bp, d)
         res["targets"] = [{"target": k, "source": s, "wanted": w, "built": built.get(k)} for k, (s, w) in want.items()]
-    elif compare and not stretch:
+    elif compare and not stretch and not grow:
         src_bp = design_mod.source_blueprint(src, os.path.join(out_dir, "source"))
         cats, diffs = verify.compare(bp, src_bp)
         res["verify"] = {c: list(v) for c, v in cats.items()}
         res["diffs"] = [list(x) for x in diffs[:15]]
-    if stretch or min([fidelity] + list((stage_fidelity or {}).values())) < 1.0:
+    if stretch or grow or min([fidelity] + list((stage_fidelity or {}).values())) < 1.0:
         _, orig_dir = design_mod.cached(original)
         src_bp = design_mod.source_blueprint(original, os.path.join(orig_dir, "source"))
         from .stages.adjust import FACILITIES
         furnished = sum(max(0, (x["built"] or 0) - x["source"]) for x in res.get("targets") or [] if x["target"] in FACILITIES)
-        ok, lines = verify.variant_check(bp, src_bp, grow=bool(stretch), furnished=int(furnished))
+        ok, lines = verify.variant_check(bp, src_bp, grow=bool(stretch or grow), furnished=int(furnished),
+                                         rooms_added=rooms_added)
         res["variant"] = {"ok": ok, "lines": lines}
     if check:
         good, text, problems = verify.check_bp(bp)
@@ -166,11 +191,11 @@ def placement_arg(access=(), visibility=(), ceiling=()):
 
 
 def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None,
-        placement=None, stretch=None):
+        placement=None, stretch=None, grow=None):
     r = build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check=check, blocks=blocks,
-              placement=placement, stretch=stretch)
+              placement=placement, stretch=stretch, grow=grow)
     if r["status"] == "cant" and not r.get("stages"):
-        print("can't stretch %s: %s" % (src, r["message"]))
+        print("can't %s %s: %s" % ("grow" if grow and not stretch else "stretch", src, r["message"]))
         return 2
     print("%s: %d anchors (%s)" % (r["name"], r["anchors"], ", ".join("%s %d" % kv for kv in r["stages"].items() if kv[1])))
     if r["status"] == "cant":
@@ -181,6 +206,8 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
         return 3
     if r.get("stretch"):
         print("  stretch    " + r["stretch"])
+    if r.get("grow"):
+        print("  grow       " + r["grow"])
     for stage, what in r["log"]:
         print("  %-10s %s" % (stage, what))
     ok = True
