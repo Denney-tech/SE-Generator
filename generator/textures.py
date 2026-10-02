@@ -14,7 +14,7 @@ import threading
 
 from . import paths
 
-SIZES = (256, 512, 1024, 2048)
+SIZES = (256, 512, 1024, 2048, 4096)
 CONTENT = os.path.dirname(paths.GAME_DATA)              # the game's Content directory
 CACHE = os.path.join(paths.BUILD, "textures")
 _lock = threading.Lock()

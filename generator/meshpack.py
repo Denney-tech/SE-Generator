@@ -50,7 +50,8 @@ def models_dir(lod):
 
 
 def dump_models(lods=LODS):
-    """Dump complete block models from the game install with OfflineBaker, one directory a detail level."""
+    """Dump complete block models from the game install with OfflineBaker, one directory a detail level, with each
+    armour face tile and edge model on its own ("Model/<path>"), and the armour tables (armor.py)."""
     from .convert import OFFLINE_BAKER
     if not os.path.exists(OFFLINE_BAKER):
         raise SystemExit("error: OfflineBaker isn't built (%s): it reads the game's models" % OFFLINE_BAKER)
@@ -63,6 +64,8 @@ def dump_models(lods=LODS):
         print(r.stdout.strip().splitlines()[-1])
         _stores.pop(lod, None)
         models(lod)
+    from . import armor
+    armor.dump()                                     # where armour tiles and edges go (armor.py)
 
 
 _stores = {}
@@ -111,10 +114,16 @@ def _pack_models(src_bin, src_idx, binf, idxf):
                        "source": b["source"]}
         vat += len(uniq)
         iat += len(inv)
-    with open(binf, "wb") as f:
+    with open(binf + ".tmp", "wb") as f:
         for c in vchunks:
             f.write(c.tobytes())
         for c in ichunks:
             f.write(c.tobytes())
     json.dump({"vertices": vat, "indices": iat, "materials": src["materials"], "blocks": blocks},
-              open(idxf, "w", encoding="utf-8"))
+              open(idxf + ".tmp", "w", encoding="utf-8"))
+    try:
+        os.replace(binf + ".tmp", binf)
+        os.replace(idxf + ".tmp", idxf)
+    except PermissionError:
+        raise SystemExit("error: %s is in use (a running viewer reads it): stop the viewer and run "
+                         "'python -m generator models' again" % binf)

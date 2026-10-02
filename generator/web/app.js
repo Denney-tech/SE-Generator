@@ -50,15 +50,15 @@ scene.environment = (() => {                          // reflections for metal: 
   return pmrem.fromScene(env, 0.04).texture;
 })();
 
-function gameTexture(path, srgb) {
-  const k = path + "|" + texSize;
+function gameTexture(path, srgb, size = texSize) {
+  const k = path + "|" + size;
   if (texCache.has(k)) return texCache.get(k);
   const t = new THREE.Texture();
   t.flipY = false;                                    // the game's UVs start at the image's top
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  fetch(`/api/texture?path=${encodeURIComponent(path)}&size=${texSize}`)
+  fetch(`/api/texture?path=${encodeURIComponent(path)}&size=${size}`)
     .then(r => r.ok ? r.blob() : null)
     // the channels are data (metalness, gloss, paint mask in alpha): no premultiplying, no colour management
     .then(b => b && createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" }))
@@ -79,6 +79,23 @@ uniform sampler2D seMask;
 // on metal (RemoveMetalnessFromColoring).
 function gameShader(shader, f) {
   shader.uniforms.seMask = { value: f.mask };
+  if (f.pattern) {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec2 seOffset;")
+      .replace("#include <uv_vertex>", `#include <uv_vertex>
+#ifdef USE_MAP
+  vMapUv += seOffset;
+#endif
+#ifdef USE_NORMALMAP
+  vNormalMapUv += seOffset;
+#endif
+#ifdef USE_EMISSIVEMAP
+  vEmissiveMapUv += seOffset;
+#endif
+#ifdef USE_AOMAP
+  vAoMapUv += seOffset;
+#endif`);
+  }
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", "#include <common>\n" + SE_GLSL)
     .replace("#include <map_fragment>", `
@@ -106,8 +123,8 @@ function gameShader(shader, f) {
 
 // one material a game material, a design load and a pass (solid, or the cutaway's faded side)
 let gameMats = new Map();
-function gameMaterial(id, faded) {
-  const k = id + (faded ? "f" : "s");
+function gameMaterial(id, faded, pattern = false) {
+  const k = id + (faded ? "f" : "s") + (pattern ? "p" : "");
   if (gameMats.has(k)) return gameMats.get(k);
   const md = meshMaterials[id] || { technique: "MESH", textures: {} };
   const tx = texSize ? md.textures : {};
@@ -117,16 +134,18 @@ function gameMaterial(id, faded) {
   const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.55, metalness: 0.1,
     clippingPlanes: faded ? fadedPlanes : solidPlanes });
   if (faded) Object.assign(mat, { transparent: true, opacity: fadeOpacity, depthWrite: true, clipIntersection: true });
-  if (cm) mat.map = gameTexture(cm, true);
-  if (ng) mat.normalMap = gameTexture(ng, false);
-  if (add) { mat.emissiveMap = mat.aoMap = gameTexture(add, false); mat.emissive.setRGB(0.55, 1.0, 0.6); }
+  // an armour pattern is an atlas (16 x 8 cells on a large light armour face): fetched larger, so a cell keeps detail
+  const size = pattern ? Math.min(4096, texSize * 4) : texSize;
+  if (cm) mat.map = gameTexture(cm, true, size);
+  if (ng) mat.normalMap = gameTexture(ng, false, size);
+  if (add) { mat.emissiveMap = mat.aoMap = gameTexture(add, false, size); mat.emissive.setRGB(0.55, 1.0, 0.6); }
   if (glass) Object.assign(mat, { transparent: true, opacity: faded ? fadeOpacity : 0.3, depthWrite: false, roughness: 0.05, metalness: 0.0 });
   if (holo) Object.assign(mat, { transparent: true, opacity: 0.25, depthWrite: false });
   if (decal) Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   const f = { textured: !!cm, metal: !!tx.ColorMetalTexture, gloss: !!tx.NormalGlossTexture, add: !!add,
-    mask: am ? gameTexture(am, false) : null };
+    mask: am ? gameTexture(am, false) : null, pattern };
   mat.onBeforeCompile = shader => gameShader(shader, f);
-  mat.customProgramCacheKey = () => ["se", f.textured, f.metal, f.gloss, f.add, !!f.mask].join();
+  mat.customProgramCacheKey = () => ["se", f.textured, f.metal, f.gloss, f.add, !!f.mask, f.pattern].join();
   (faded ? fadedMats : solidMats).push(mat);
   gameMats.set(k, mat);
   return mat;
@@ -358,6 +377,8 @@ function frame() {
   // a three-quarter view from behind and above, in the design's own frame (right, up, back)
   const right = new THREE.Vector3().crossVectors(designFwd, designUp).normalize();
   camera.position.copy(c).addScaledVector(right, r * 1.2).addScaledVector(designUp, r * 0.8).addScaledVector(designFwd, -r * 1.6);
+  const zoom = +new URLSearchParams(location.search).get("zoom");   // a link closer in (&zoom=N: N times nearer)
+  if (zoom > 1) camera.position.lerp(c, 1 - 1 / zoom);
   camera.near = Math.max(r / 500, 0.05);
   camera.far = r * 50;
   camera.updateProjectionMatrix();
@@ -666,8 +687,18 @@ async function load(src, opts = {}) {
       geo = new THREE.BoxGeometry(v.size[0] * cell * 0.98, v.size[1] * cell * 0.98, v.size[2] * cell * 0.98);
     }
     const game = !!geo.userData.matIds;                // a complete model: the game's materials and paint
+    const pattern = game && !!v.o;                     // an armour face tile: its pattern cell per instance
+    if (pattern) {
+      const g = new THREE.BufferGeometry();
+      for (const [name, a] of Object.entries(geo.attributes)) g.setAttribute(name, a);
+      g.setIndex(geo.index);
+      for (const grp of geo.groups) g.addGroup(grp.start, grp.count, grp.materialIndex);
+      g.userData = geo.userData;
+      g.setAttribute("seOffset", new THREE.InstancedBufferAttribute(new Float32Array(v.o.flat()), 2));
+      geo = g;
+    }
     let mat;
-    if (game) mat = geo.userData.matIds.map(id => gameMaterial(id, false));
+    if (game) mat = geo.userData.matIds.map(id => gameMaterial(id, false, pattern));
     else {
       mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: !geo.userData.smooth,
         side: THREE.DoubleSide, transparent: v.glass, opacity: v.glass ? 0.45 : 1, clippingPlanes: solidPlanes });
@@ -690,7 +721,7 @@ async function load(src, opts = {}) {
     design.add(im);
     // the faded twin: the same instances, only the cut side, see-through and never hiding what's behind it
     let fmat;
-    if (game) fmat = geo.userData.matIds.map(id => gameMaterial(id, true));
+    if (game) fmat = geo.userData.matIds.map(id => gameMaterial(id, true, pattern));
     else {
       fmat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: !geo.userData.smooth,
         side: THREE.DoubleSide, transparent: true, opacity: fadeOpacity, depthWrite: true,
@@ -708,8 +739,8 @@ async function load(src, opts = {}) {
     n += v.m.length;
   }
   document.getElementById("info").innerHTML =
-    `<b>${s.name || "(unnamed)"}</b>${s.author ? " by " + s.author : ""}<br>${s.blocks} blocks, ${s.grids} grid${s.grids > 1 ? "s" : ""}, ${Object.keys(s.keys).length} block types`;
-  status.textContent = `${n} blocks drawn. Drag to orbit, right-drag to pan, wheel to zoom.`;
+    `<b>${s.name || "(unnamed)"}</b>${s.author ? " by " + s.author : ""}<br>${s.blocks} blocks, ${s.grids} grid${s.grids > 1 ? "s" : ""}, ${s.types ?? Object.keys(s.keys).length} block types`;
+  status.textContent = `${s.blocks} blocks drawn. Drag to orbit, right-drag to pan, wheel to zoom.`;
   const turned = setDesignFrame(s.frame);
   if (!opts.keepCamera || turned) frame();
   rangeCutaway(sameDesign);

@@ -725,6 +725,14 @@ what makes the UI live.
    - **First run:** find the game, dump and pack meshes if the cache is missing or the game
      version changed (`game_version` in the cache), then serve.
    - **Errors** go to a log file in the executable's directory and to stderr, never to dialogs.
+   - **A settings menu (the owner, 2026-10-02):** in the UI, for the defaults in `config/`:
+     - the manual SE install location override;
+     - the OfflineBaker location;
+     - default render settings: detail, texture size, lighting;
+     - default overlay settings: rooms, frame, cutaway;
+     - cache limits and the port.
+     Saved to `config/` beside the executable. The per-browser settings (localStorage) become
+     overrides of these defaults.
 
 ## Queued work (the owner, 2026-09-30, for the next session)
 
@@ -764,6 +772,33 @@ so renders look as they do in-game.
   - subparts posed from the blueprint (piston extension, door state, turret aim);
   - the headless renderer (`render.py`), still on the old meshes.
 
+**Built 2026-10-02: armour as the game draws it** (the owner asked for the pattern and the bezels
+first; `generator/armor.py`):
+- **Tiles, not one mesh per block:** the game draws an armour block as its topology's face
+  tiles. OfflineBaker `dump-armor` writes each block's tiles and edges in all 24 orientations
+  (148 blocks: light and heavy, large and small, every shape).
+- **The pattern:** each tile shows one cell of an atlas, 16 × 8 on a large light face. The cell
+  is picked from the block's grid position and the tile's facing, with a sine hash of the row so
+  rows stagger (`MyCubeGrid.GetCubeParts`). Neighbours show neighbouring cells, so panel lines run
+  on across blocks without repeating.
+  - The offset is ported to Python and checked against 704 offsets from the game itself; all
+    match.
+  - The viewer shifts each tile's UVs per instance, as the game's shader does.
+- **The bezels:** each block offers its topology's edges, and up to four blocks share one
+  (`AddBlockEdges`, `MyFourEdgeInfo`, `IsEdgeVisible`, ported).
+  - Faces of neighbours facing each other cancel. A flat seam is hidden unless the blocks differ
+    in colour, skin or edge kind.
+  - A shown edge gets the Light or Heavy model, straight or diagonal, large or small. Edges are
+    bare metal in the game too (their paint mask is zero).
+- **Hidden faces:** tiles between neighbouring armour cubes are dropped as `UpdateParts` does.
+  Full quads hide each other; rounded tiles have their own rule.
+- **Checked:** a 3×3 slab gets its 30 outer tiles and 28 outline edges, and a differently painted
+  centre adds its 8 seams. Rendered on the Red Team frigate.
+- **Speed:** scenes are cached per file and modification time. A 13,700-block station builds in
+  about 4.5 s the first time.
+- **Not done:** deformation (the game bends armour vertices for damage, and when a block is
+  missing), skins (`SkinSubtypeId`, with the other skin work).
+
 **Step 1: complete models** (`dump-models` in OfflineBaker, beside `dump-meshes`):
 - **LOD:** a chosen LOD (default the full model) instead of the lowest.
 - **Subparts:** followed recursively, transforms composed, in their default pose (doors
@@ -792,10 +827,8 @@ so renders look as they do in-game.
   with the game's skybox as the reflection environment.
 - **Armour skins** (the blueprint's `SkinSubtypeId`, through `AssetModifiers`) come after the
   default materials.
-- **Parallax:** the game's shaders have no parallax mapping (none of `Content/Shaders` mentions
-  it), and its textures carry no height maps. Parallax on top would make renders less like
-  in-game. Left out unless the owner wants it as an extra effect, with heights derived from
-  the normal maps.
+- **Parallax: skipped (the owner, 2026-10-02).** The game's shaders have no parallax mapping
+  (none of `Content/Shaders` mentions it), and its textures carry no height maps.
 - **Performance:** a full-detail turret is thousands of triangles. Distance LODs (the game's own
   LOD models) switch per instance group by camera distance, so a 30,000-block station stays
   interactive. Texture size is a viewer setting.

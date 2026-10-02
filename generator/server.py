@@ -108,29 +108,48 @@ def scene_frame(src, path, raw):
     return _frames[key]
 
 
+_scenes = {}                                         # (src, path, mtime) -> the scene, the last few
+
+
 @app.route("/api/scene")
 def scene():
     src = request.args.get("src", "")
     try:
         path = blueprint.find(src)
+        stamp = (src, path, os.path.getmtime(path.split("#")[0]) if os.path.exists(path.split("#")[0]) else 0)
+        if stamp in _scenes:                         # the same file unchanged: its scene as built before
+            return jsonify(_scenes[stamp])
         model = blueprint.read(path)
     except (OSError, StopIteration, ValueError) as e:
         return jsonify({"error": "could not read %s: %s" % (src, e)}), 400
     fr = scene_frame(src, path, model)
-    inst = blueprint.instances(model, defs())
     _, index = mesh_store()
     full = meshpack.models(0)
+    drawn, tiles = set(), {}
     if full:
         index = set(index) | set(full[2]["blocks"])
+        from . import armor                          # armour as the game draws it: face tiles and edges
+        lower = model_keys()
+        tiles, drawn = armor.instances(model, lambda k: lower.get(k.lower()))
+    inst = blueprint.instances(model, defs(), skip=drawn)
     keys = {}
+    for key, rows in tiles.items():
+        keys[key] = {"m": [r[0] for r in rows], "c": [r[1] for r in rows], "k": [r[3] for r in rows],
+                     "cell": rows[0][2], "mesh": True, "size": [1, 1, 1], "glass": False,
+                     "o": [r[4] for r in rows] if rows[0][4] is not None else None}
     for key, rows in inst.items():
         d = defs().get(key)
         keys[key] = {"m": [r[0] for r in rows], "c": [r[1] for r in rows], "k": [r[3] for r in rows], "cell": rows[0][2],
                      "mesh": key in index, "size": d["size"] if d else [1, 1, 1],
                      "glass": "Window" in key or "Glass" in key}
-    return jsonify({"name": model["name"], "author": model["author"], "grids": len(model["grids"]),
-                    "blocks": sum(len(g["blocks"]) for g in model["grids"]), "keys": keys,
-                    "frame": fr["scene"], "frames": {str(k): v for k, v in fr["grids"].items()}})
+    out = {"name": model["name"], "author": model["author"], "grids": len(model["grids"]),
+           "blocks": sum(len(g["blocks"]) for g in model["grids"]), "keys": keys,
+           "types": len({b["key"] for g in model["grids"] for b in g["blocks"]}),
+           "frame": fr["scene"], "frames": {str(k): v for k, v in fr["grids"].items()}}
+    if len(_scenes) > 16:
+        _scenes.pop(next(iter(_scenes)))
+    _scenes[stamp] = out
+    return jsonify(out)
 
 
 @app.route("/api/meshes")
@@ -148,6 +167,18 @@ def meshes():
         at += n
     body = np.concatenate(parts).astype(np.float32).tobytes() if parts else b""
     return Response(body, mimetype="application/octet-stream", headers={"X-Mesh-Index": json.dumps(head)})
+
+
+_model_keys = None
+
+
+def model_keys():
+    """The packed models' "Model/<path>" keys by lower case (the game's paths differ in case)."""
+    global _model_keys
+    if _model_keys is None:
+        full = meshpack.models(0)
+        _model_keys = {k.lower(): k for k in (full[2]["blocks"] if full else ()) if k.startswith("Model/")}
+    return _model_keys
 
 
 def models_response(store, keys):

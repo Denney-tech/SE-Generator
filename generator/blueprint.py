@@ -154,7 +154,7 @@ def read(path):
     return {"name": name, "author": author, "path": path, "grids": grids}
 
 
-def instances(model, defs):
+def instances(model, defs, skip=()):
     """Every block's placement in the first grid's frame: {key: [(3x4 matrix as 12 floats, rgb, grid size, paint)]}.
     The matrix maps the block's mesh (model-offset applied, metres) into the first grid's frame; paint is the raw
     ColorMaskHSV the game's shader colourises with (unpainted blocks: the game's default grey)."""
@@ -163,6 +163,8 @@ def instances(model, defs):
     for g in model["grids"]:
         S = g["size"]
         for b in g["blocks"]:
+            if id(b) in skip:                        # drawn otherwise (armour as tiles: armor.py)
+                continue
             d = defs.get(b["key"])
             size = np.array(d["size"], float) if d else np.ones(3)
             Rb = block_basis(b["fwd"], b["up"])
