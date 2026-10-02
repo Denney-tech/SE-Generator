@@ -4,7 +4,7 @@ Connectors the analysis can't explain (`analyze/layout.py connectors()`): not at
 opening onto a docking area (hangar, open hangar, landing pad, docking bay), not on a tool rig or mating with
 the design's own blocks, not facing another of its own connectors, and not facing open space with room to
 approach. Each is either a docking area the analysis misses or a use it doesn't know yet. Corpus sweep,
-2026-10-01: [('port', 509), ('docking', 276), ('apparatus', 72), ('unexplained', 69), ('craft', 23), ('link', 17)].
+2026-10-01: [('docking', 513), ('port', 275), ('apparatus', 72), ('unexplained', 66), ('craft', 23), ('link', 17)].
 
 | Source | Design | Connector | Grid | Cell |
 |---|---|---|---|---|
@@ -17,7 +17,6 @@ approach. Each is either a docking area the analysis misses or a use it doesn't 
 | 3568472077 | [ORE] LK-25 Small Miner | ConnectorSmall | 0 | (-1, -1, -6) |
 | 3568472077 | [ORE] LK-25 Small Miner | ConnectorSmall | 0 | (1, -1, -6) |
 | 3763805839 | SDC M-12 Linebacker MRDV Mk  | SmallBlockInsetConnectorMedium | 0 | (-1, -1, -1) |
-| 3763805839 | SDC M-12 Linebacker MRDV Mk  | SmallBlockInsetConnectorMedium | 0 | (-1, 8, 2) |
 | 3674853108 | Starhold Command Bastion | LargeBlockInsetConnector | 0 | (0, 0, 22) |
 | 3689082536 | HBC - Research Station Kilo | LargeBlockInsetConnectorSmall | 0 | (9, 3, -2) |
 | 3689082536 | HBC - Research Station Kilo | LargeBlockInsetConnector | 0 | (2, 1, 7) |
@@ -42,8 +41,6 @@ approach. Each is either a docking area the analysis misses or a use it doesn't 
 | 3637050112 | [AXT] Auger Assault Ship_ | LargeBlockInsetConnector | 0 | (0, -25, -3) |
 | 3637050112 | [AXT] Auger Assault Ship_ | LargeBlockInsetConnector | 0 | (0, -21, -3) |
 | prefabs/Bounty_RogueWarden2 | Bounty_RogueWarden2 | SmallBlockInsetConnectorMedium | 0 | (4, 2, -1) |
-| prefabs/DS_MilitaryHeavyDrone | DS_MilitaryHeavyDrone | SmallBlockInsetConnectorMedium | 0 | (-1, -1, 3) |
-| prefabs/DS_Military_GunnerDrone | DS_Military_GunnerDrone | SmallBlockInsetConnectorMedium | 0 | (-1, -1, 3) |
 | prefabs/Eco_Ship_RST6Salvador | Eco_Ship_RST6Salvador | LargeBlockInsetConnector | 0 | (2, -1, 0) |
 | prefabs/Economy_Outpost_10 | Economy_Outpost_10 | LargeBlockStructural_PlatformConnector | 0 | (4, 12, -5) |
 | prefabs/Economy_Outpost_10 | Economy_Outpost_10 | LargeBlockStructural_PlatformConnector | 0 | (-8, 7, 1) |

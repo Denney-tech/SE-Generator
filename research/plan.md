@@ -1029,6 +1029,9 @@ designs don't name blocks), only the check.
   skipped, because the craft's bay covers it (the Stellar Horizon's two drones have exactly two bays).
   - The Void Station: 6 pads and 15 docking bays (12 side ports, the 2 recessed large-pad bays, the bottom bay).
     Every connector is explained.
+  - Corpus sweep after (586 designs, no errors): docking bays 416 (from 173: most exterior ports are now bays),
+    landing pads 68, open hangars 19; connectors docking 513, port 275 (those without a 10-cell approach, or on
+    joints), apparatus 72, unexplained 66.
 
 ### Calibration queue (the owner, 2026-10-01)
 - **Red Team Exploration Frigate** (corpus 3608435872): a protected landing pad on the stern deck, and an open
