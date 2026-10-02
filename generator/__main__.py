@@ -87,6 +87,13 @@ def main():
     rp.add_argument("--bay", type=int, default=0,
                     help="grow the machinery bay by N cells: a moulded stretch at the best cut through machinery (dead "
                          "space for batteries, tanks, reactors), after any --stretch")
+    rp.add_argument("--machinery-rooms", choices=("dead", "walls", "hidden", "both"),
+                    help="machinery (batteries, tanks, reactors, cargo) with no dead space left: dead (none in rooms), "
+                         "walls (against an engineering/production/cargo room's walls, off the walk), hidden (behind a "
+                         "false wall there) or both (walls, then hidden: the default); each piece in a room warns")
+    rp.add_argument("--machinery-hosts", help="the rooms machinery may stand in, comma-separated labels (default "
+                                              "engineering,production,cargo,refinery,workshop,hangar,storage; hall, "
+                                              "passage, quarters ... too)")
     rp.add_argument("--conveyor-outside", choices=("never", "avoid", "allow"),
                     help="conveyor runs over the hull's outside: never, avoid (inside first; outside with a warning where "
                          "no inside route is found) or allow (normal: bases joining structures, side modules); the "
@@ -185,7 +192,9 @@ def main():
                                stage_fidelity={k: float(v) for k, v in (s.split("=", 1) for s in a.stage)},
                                targets=dict(t.split("=", 1) for t in a.target), symmetric=not a.no_symmetry,
                                auto=tuple(a.auto) + reproduce.thrust_fill_arg(a.thrust_fill)
-                               + reproduce.conveyor_outside_arg(a.conveyor_outside),
+                               + reproduce.conveyor_outside_arg(a.conveyor_outside)
+                               + reproduce.machinery_rooms_arg(a.machinery_rooms)
+                               + reproduce.machinery_hosts_arg(a.machinery_hosts),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),
                                stretch=reproduce.with_bay(reproduce.stretch_arg(a.stretch), a.bay),

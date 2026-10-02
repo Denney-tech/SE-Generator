@@ -1284,6 +1284,7 @@ function presetBuild() {
     thrustSummary();
   }
   if (q.has("conveyors")) document.getElementById("conv-out").value = q.get("conveyors");
+  if (q.has("machinery")) document.getElementById("mach-rooms").value = q.get("machinery") === "both" ? "" : q.get("machinery");
   // &seed=3&stretch=auto:2 (AT:CELLS[:moulded[:fit[=N]]], as the CLI's --stretch)
   if (q.has("seed")) document.getElementById("seed").value = q.get("seed");
   if (q.has("stretch")) {
@@ -1351,10 +1352,12 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
   }
   Object.assign(stages, stageOverride);
   const thr = thrustRequest(), conv = document.getElementById("conv-out").value;
+  const mach = document.getElementById("mach-rooms").value;
   Object.assign(targets, thr.targets);
   return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
-    auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : [])])], blocks: blocksRequest(),
+    auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : []),
+      ...(mach ? ["machinery:" + mach] : [])])], blocks: blocksRequest(),
     placement: rulesRequest(),
     seed: Math.max(1, parseInt(document.getElementById("seed").value) || 1), stretch: stretchRequest(),
     grow: fixGrow };
@@ -1409,6 +1412,10 @@ function applyFixes(req, fixes) {
         const cb = document.getElementById("sfo-" + st), rg = document.getElementById("sf-" + st);
         if (cb && rg) { cb.checked = true; cb.dispatchEvent(new Event("change")); rg.value = v; rg.dispatchEvent(new Event("input")); }
       }
+    }
+    if (patch.machinery_rooms) {
+      next.auto = [...(next.auto || []).filter(x => !x.startsWith("machinery:")), "machinery:" + patch.machinery_rooms];
+      document.getElementById("mach-rooms").value = patch.machinery_rooms === "both" ? "" : patch.machinery_rooms;
     }
     if (patch.conveyor_outside) {
       next.auto = [...(next.auto || []).filter(x => !x.startsWith("conveyors:")), "conveyors:" + patch.conveyor_outside];

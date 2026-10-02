@@ -43,6 +43,21 @@ def with_bay(stretch, bay):
     return dict(stretch or {"at": "auto", "by": 0, "moulded": True, "fit": 0}, bay=int(bay))
 
 
+def machinery_hosts_arg(value):
+    """--machinery-hosts a,b,c -> an auto entry (adjust.machine_hosts)."""
+    hosts = [h.strip().lower() for h in (value or "").split(",") if h.strip()]
+    return ("machinery-hosts:" + "+".join(hosts),) if hosts else ()
+
+
+def machinery_rooms_arg(value):
+    """--machinery-rooms dead|walls|hidden|both -> an auto entry (adjust.machinery_mode); () for the default (both)."""
+    if not value:
+        return ()
+    if value not in ("dead", "walls", "hidden", "both"):
+        raise SystemExit("--machinery-rooms takes dead, walls, hidden or both (got %r)" % value)
+    return ("machinery:" + value,)
+
+
 def conveyor_outside_arg(value):
     """--conveyor-outside never|avoid|allow -> an auto entry (adjust.conveyor_policy); () for the class default."""
     if not value:
@@ -221,7 +236,8 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     if kept:
         res["keep"] = kept
     try:
-        xml, log, warnings = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks, placement)
+        xml, log, warnings, info = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks,
+                                                placement)
     except engine.NotReleasable as e:
         res.update(status="cant", message=str(e))
         return res
@@ -234,7 +250,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     os.makedirs(dest, exist_ok=True)
     bp = os.path.join(dest, "bp.sbc")
     open(bp, "wb").write(xml)
-    res.update(status="built", bp=bp, log=log, warnings=warnings)
+    res.update(status="built", bp=bp, log=log, warnings=warnings, room_taken=info.get("room_taken", 0))
     if targets:
         want = systems.targets(d, targets)
         built = systems.measure_file(bp, d)
@@ -249,6 +265,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         src_bp = design_mod.source_blueprint(original, os.path.join(orig_dir, "source"))
         from .stages.adjust import FACILITIES
         furnished = sum(max(0, (x["built"] or 0) - x["source"]) for x in res.get("targets") or [] if x["target"] in FACILITIES)
+        furnished += int(res.get("room_taken") or 0)        # machinery in rooms, false walls: room floor taken
         ok, lines = verify.variant_check(bp, src_bp, grow=bool(stretch or grow), furnished=int(furnished),
                                          rooms_added=rooms_added)
         res["variant"] = {"ok": ok, "lines": lines}

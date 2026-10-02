@@ -1564,6 +1564,27 @@ up and down is the III's style; `research/tools/sun_survey.py`, `research/sun-bl
     stretch's own checks. Ships pack their machinery against rooms. So growing machinery on the
     III needs **machinery placed in rooms** (against an engineering room's walls, off the
     walk): not built, and a design choice for the owner.
+- **Machinery in rooms** (the owner, 2026-10-02: "both, as a knob"):
+  - `--machinery-rooms dead | walls | hidden | both` (default `both`). Machinery with no dead
+    space left stands in a host room:
+    - `walls`: against its walls, resting on a block, off doorways;
+    - `hidden`: behind a false wall, a closet a cell deep along the wall, walled in full height
+      with the design's own armour cube (ends closed), sized to the need and mirrored when
+      symmetric;
+    - `both`: walls first, then hidden.
+  - **Checks:** every place in a room passes the walk model: no walk cell cut off, no block
+    made unusable, no room filled to nothing.
+  - **Host rooms:** `--machinery-hosts` (default engineering, production, cargo, refinery,
+    workshop, hangar, storage; hall, passage and others on request).
+  - **Warnings and fixes:** every piece in a room warns, with the other modes and other host
+    rooms as fixes. A `dead` build short of its target gets the room modes as fixes.
+  - **Variant check:** the room cells taken widen its allowance.
+  - **Results:**
+    - The Fortuna, storage ×1.5: 6 batteries placed by each of walls, hidden (two closets) and
+      both; checks pass.
+    - The III: its engineering room is full, and its other rooms are full of catwalks and
+      corridors, so the default hosts can't take more. The galley build with `--machinery-hosts
+      engineering,cargo,hall` places its battery in the stretched hall.
 - **Fixed on the way:**
   - At the zoning keep tier, a room the walk doesn't reach was treated as dead space, and
     batteries filled a 6-cell room on the Fortuna. Every room is kept now.

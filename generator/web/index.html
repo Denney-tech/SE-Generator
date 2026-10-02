@@ -230,6 +230,9 @@
         <div class="knob"><label for="conv-out" title="never: inside only; avoid: inside first, outside with a warning where no inside route is found; allow: outside runs are normal (bases joining structures, side modules)">Conveyors over the hull's outside</label>
           <select id="conv-out"><option value="">auto (by class)</option><option value="never">never</option>
             <option value="avoid">avoid</option><option value="allow">allow</option></select></div>
+        <div class="knob"><label for="mach-rooms" title="Machinery (batteries, tanks, reactors, cargo) with no dead space left in the hull: dead keeps it out of rooms; walls stands it against an engineering, production or cargo room's walls, off the walk; hidden walls it into a closet there; both tries walls, then hidden. Each piece in a room warns.">Machinery in rooms</label>
+          <select id="mach-rooms"><option value="">both (default)</option><option value="walls">against the walls</option>
+            <option value="hidden">behind a false wall</option><option value="dead">never (dead space only)</option></select></div>
         <details id="thrust-mix"><summary>Thrusters <span class="note" id="thrust-sum"></span></summary>
           <p class="note">Counts by type pushing each way. Type a number to pin it (exactly that many); the
             acceleration targets below then fill the rest with the "fill" types (auto: the direction's own dominant

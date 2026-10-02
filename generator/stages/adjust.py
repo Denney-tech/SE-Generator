@@ -130,6 +130,16 @@ def fix(label, patch, cli, recommended=False):
     return {"label": label, "patch": patch, "cli": cli, "recommended": recommended}
 
 
+MACHINE_FIX = {"dead": "Keep machinery out of rooms (dead space only: short of the target where none is left)",
+               "walls": "Machinery against host rooms' walls, off the walk",
+               "hidden": "Machinery behind a false wall in a host room (a closet)",
+               "both": "Machinery against host rooms' walls, else behind a false wall"}
+
+
+def machinery_fix(mode, recommended=False):
+    return fix(MACHINE_FIX[mode], {"machinery_rooms": mode}, "--machinery-rooms " + mode, recommended)
+
+
 def fit_fix(recommended=False):
     return fix("Stretch the hull (moulded), trying up to 4 more cells until they take their preferred place",
                {"stretch": {"moulded": True, "fit": 4}}, "--stretch AT:CELLS:moulded:fit", recommended)
@@ -467,6 +477,7 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
                         return None, blocks
                     site.apply_route(r, changes)
             if accept is not None and not accept(blocks, changes[mark:]):
+                refused_by[0] += 1
                 return None, blocks
             pieces = [a for k, a in changes[mark:] if k == "add" and a["stage"] == "networks"]
             outside = len(site.outside_pieces(pieces)) if site.conveyor_outside == "avoid" else 0
@@ -476,10 +487,11 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
         # a placement rule's preference ranks them (RULE_WEIGHT classes), and when every place of the preferred
         # class fails to connect, the next class is tried (a preference, not a requirement)
         gone = [0.0]                                      # mass of what the last attempt displaced
+        refused_by = [0]                                  # attempts accept() turned down
         tries, per = [], collections.Counter()
         for o in opts:
             cls = int(o[0][1] // RULE_WEIGHT)
-            if per[cls] < (ROUTE_TRIES if nets is not None else 1):
+            if per[cls] < (ROUTE_TRIES if nets is not None or accept is not None else 1):
                 per[cls] += 1
                 tries.append(o)
         best = None
@@ -505,7 +517,8 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
             added += len(blocks)
             placed_one = True
         if not placed_one:
-            why = "no more room" if not opts else "no placement could be joined to its conveyor network"
+            why = ("no more room" if not opts else NO_PLACE_KEPT if refused_by[0] and nets is None
+                   else "no placement could be joined to its conveyor network")
             return added, have, mass, why
 
 
@@ -953,7 +966,23 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
     def fits_shape(kk, mn, fwd, up):
         cells = cells_of({"key": kk, "min": list(mn), "fwd": fwd, "up": up})
         if k["place"] == "inside":
-            return cells if all(site.dead(c) for c in cells) else None
+            if all(site.dead(c) for c in cells):
+                return cells
+            if not walls_ok or not any(c in host for c in cells):
+                return None
+            # against a host room's walls: on its floor, beside a block, off doorways (the walk check decides the rest)
+            cs = set(cells)
+            for c in cells:
+                if not (site.dead(c) or (c in host and c not in site.occ and c not in site.others
+                                         and c not in site.flame and c not in fronts)):
+                    return None
+            if any((c[0] - upv[0], c[1] - upv[1], c[2] - upv[2]) not in cs
+                   and (c[0] - upv[0], c[1] - upv[1], c[2] - upv[2]) not in site.occ for c in cells):
+                return None                                 # every cell rests on something (no machinery hung in air)
+            if not any((c[0] + v[0], c[1] + v[1], c[2] + v[2]) in site.original for c in cells for v in sides_
+                       if (c[0] + v[0], c[1] + v[1], c[2] + v[2]) not in cs):
+                return None
+            return cells
         if not all(site.free_out(c) for c in cells):
             return None
         cs = set(cells)
@@ -982,13 +1011,53 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
         p = np.array(cells, float)
         dist = float(np.min(np.linalg.norm(near[:, None, :] - p[None, :, :], axis=2)))
         stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
-        return RULE_WEIGHT * pen_of.get(tuple(cells), 0) + dist + 2.0 * stick
+        roomy = ROOM_WEIGHT if any(c in host0 for c in cells) else 0
+        return RULE_WEIGHT * pen_of.get(tuple(cells), 0) + roomy + dist + 2.0 * stick
 
     def candidates():
         if k["place"] == "inside":
-            return [tuple(int(v) for v in x + site.lo) for x in np.argwhere(site.volume)
-                    if site.dead(tuple(int(v) for v in x + site.lo))]
+            out = [tuple(int(v) for v in x + site.lo) for x in np.argwhere(site.volume)
+                   if site.dead(tuple(int(v) for v in x + site.lo))]
+            if walls_ok:
+                out += [c for c in host if c not in site.occ]          # on the walk or beside it
+            return out
         return _shell(site)
+
+    # machinery in rooms (machinery_mode): host rooms' cells, the walk as it was, the walk check on every place in one
+    mode = machinery_mode(site.ctx.get("auto")) if k["place"] == "inside" else "dead"
+    host0 = _host_cells(site) if mode != "dead" and site.walk else {}
+    host = dict(host0)
+    walls_ok = mode in ("walls", "both") and bool(host)
+    fronts = _door_fronts(site) if host else set()
+    upv = tuple(int(x) for x in site.u)
+    sides_ = [v for v in NEIGH if np.dot(v, upv) == 0]
+    base = []
+
+    def walk_now():
+        return set(site.walk or ())
+
+    def walk_kept(blocks, done):
+        if not any(c in host0 for b in blocks for c in cells_of(b)):
+            return True
+        if not base:
+            from . import furnish as fm
+            snap = site.snapshot()
+            for b in blocks:
+                site.remove(b, [])
+            fm._AIR.pop(id(site), None)
+            base.append(fm._walk_state(site))
+            base.append(_air_rooms(site))
+            site.restore(snap)
+        lost, newly = _walk_lost(site, base[0])
+        if not lost and not newly:                        # and every room still stands (none filled to nothing)
+            from ..analyze import air as air_mod
+            from .furnish import _model
+            if len(air_mod.analyse(_model(site))["rooms"]) < base[1]:
+                lost = {"a room filled"}
+        if os.environ.get("GEN_ROOMS_DEBUG"):
+            print("  [rooms %s] at %s: lost %s, newly blocked %s" % (target, [cells_of(b_) for b_ in blocks],
+                                                                     sorted(lost)[:6], sorted(newly)[:6]))
+        return not lost and not newly
 
     facings = None
     if k["place"] == "inside" and key.split("/")[0] in restyle_turn_free():
@@ -997,15 +1066,60 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
         if pen_of.get(tuple(cells), 0):
             return False                                  # a placement rule's preference given up
         if k["place"] == "inside":
+            if any(c in host0 for c in cells):
+                in_room[0] += 1                           # off its preferred place: in a room
+                return False
             return True
         p = np.array(cells, float)
         return (np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()) == 0
 
-    off = [0]
-    added, have, mass, why = _grow(site, tmpl, fits, candidates, score, joins, t, k["value"](key),
-                                   float(defs()[key].get("mass") or 0), now[target], want, symmetric, changes,
-                                   facings=facings, preferred=preferred, off=off)
+    off, in_room = [0], [0]
+    value_each, mass_each = k["value"](key), float(defs()[key].get("mass") or 0)
+    accept = walk_kept if host else None
+    added, have, mass, why = _grow(site, tmpl, fits, candidates, score, joins, t, value_each, mass_each,
+                                   now[target], want, symmetric, changes, facings=facings, preferred=preferred,
+                                   off=off, accept=accept)
     site.mass = mass
+    # hidden: a closet behind a false wall in a host room, then the dead space it makes is filled
+    closets = 0
+    while why in ("no more room", NO_PLACE_KEPT) and mode in ("hidden", "both") and host and closets < MAX_CLOSETS:
+        if not base:
+            from . import furnish as fm
+            fm._AIR.pop(id(site), None)
+            base.append(fm._walk_state(site))
+            base.append(_air_rooms(site))
+        need = max(1, int(np.ceil(max(want - have, 0) / max(value_each, 1e-9)))) * len(cells_of(tmpl))
+        if symmetric:
+            need = max(1, -(-need // 2))
+        made = _closet(site, host, need, symmetric, changes, base[0],
+                       lambda cl: any(fits(key, c, f_, u_) for c in cl for f_, u_ in (facings or [(tmpl["fwd"], tmpl["up"])])))
+        if made is None:
+            break
+        closets += 1
+        closet, walls_made = made
+        for c in closet | {tuple(w["min"]) for w in walls_made}:
+            host.pop(c, None)
+        base[0] = (base[0][0] - closet - {tuple(w["min"]) for w in walls_made}, base[0][1])
+        site.mass = mass + sum(float((defs().get(w["key"]) or {}).get("mass") or 0) for w in walls_made)
+        more, have, mass, why = _grow(site, tmpl, fits, candidates, score, joins, t, value_each, mass_each,
+                                      have, want, symmetric, changes, facings=facings, preferred=preferred,
+                                      off=off, accept=accept)
+        added += more
+        site.mass = mass
+        site.notes.append("a false wall in the %s: a closet of %d cells for %s (%d wall blocks)" % (
+            ", ".join(sorted({host0[c] for c in closet if c in host0})), len(closet), key.split("/")[1], len(walls_made)))
+    if in_room[0] and off[0]:
+        others = [m for m in MACHINE_MODES if m != mode]
+        site.warn_off(off[0], added, "%s (%s)" % (target, key.split("/")[1]),
+                      "in the hull's dead space; with none left they stand in a host room (%s): %s" % (
+                          "/".join(machine_hosts(site.ctx.get("auto"))), {"walls": "against its walls", "hidden": "behind a false wall",
+                                                    "both": "against its walls, else behind a false wall"}[mode]),
+                      ["--machinery-rooms %s" % m for m in others] +
+                      ["other host rooms (--machinery-hosts engineering,cargo,hall ...)"] +
+                      ["a lower target (--target %s=..., or --keep without it)" % target,
+                       "place them by hand (manual placement, phase 7)"],
+                      fixes=[machinery_fix(m) for m in others])
+        off[0] = 0
     site.warn_off(off[0], added, "%s (%s)" % (target, key.split("/")[1]),
                   "within the placement rules learned for it" + (
                       "" if k["place"] == "inside" else ", inside the hull's bounds"),
@@ -1036,6 +1150,190 @@ def _referenced(site):
     for a in site.anchors:
         out.update(re.findall(r"<BlockEntityId>(\d+)</BlockEntityId>", a["xml"]))
     return out
+
+
+MACHINE_MODES = ("dead", "walls", "hidden", "both")
+MACHINE_HOSTS = ("engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage")
+ROOM_WEIGHT = 2 * RULE_WEIGHT      # machinery in a room ranks behind any place in dead space
+NO_PLACE_KEPT = "no more room that keeps the walk and the air as they were"
+MAX_CLOSETS = 3                    # false-walled closets one target may build
+
+
+def machinery_mode(auto=()):
+    """Machinery with no dead space left (--machinery-rooms, "machinery:<mode>" in auto): dead (dead space only),
+    walls (against a host room's walls, off the walk), hidden (behind a false wall in a host room: a closet), both
+    (walls first, then hidden). Default both (the owner, 2026-10-02: both, as a knob); every piece placed in a room
+    warns, with the other modes as fixes."""
+    for x in auto or ():
+        if x.startswith("machinery:") and x.split(":", 1)[1] in MACHINE_MODES:
+            return x.split(":", 1)[1]
+    return "both"
+
+
+def machine_hosts(auto=()):
+    """The room labels machinery may stand in (--machinery-hosts, "machinery-hosts:<a>+<b>" in auto): MACHINE_HOSTS
+    by default; a label matches a room whose label holds it (cargo: cargo hold)."""
+    for x in auto or ():
+        if x.startswith("machinery-hosts:"):
+            return tuple(h for h in x.split(":", 1)[1].split("+") if h)
+    return MACHINE_HOSTS
+
+
+def _host_cells(site):
+    """{cell: label} of the rooms machinery may stand in (machine_hosts: engineering, production, cargo ...)."""
+    out = {}
+    hosts = machine_hosts(site.ctx.get("auto"))
+    for cells, lab in zip(site.room_sets, site.room_labels):
+        if any(h in (lab or "") for h in hosts):
+            for c in cells:
+                out[c] = lab
+    return out
+
+
+def _door_fronts(site):
+    from .furnish import DOORS
+    out = set()
+    for a in site.anchors:
+        if a["grid"] == site.gi and a["key"].split("/")[0] in DOORS:
+            for c in cells_of(a):
+                for v in NEIGH:
+                    out.add((c[0] + v[0], c[1] + v[1], c[2] + v[2]))
+    return out
+
+
+def _wall_template(site):
+    """The block a false wall is built of: the design's most-used light armour cube (painted as it is), else the game's."""
+    cubes = collections.Counter(a["key"] for a in site.anchors if a["grid"] == site.gi
+                                and a["key"].split("/")[-1] in FULL_CUBE.values())
+    if cubes:
+        key = cubes.most_common(1)[0][0]
+        return next(a for a in site.anchors if a["key"] == key and a["grid"] == site.gi)
+    armour = next((a for a in site.anchors if a["grid"] == site.gi and lib_family(a) in ("light armour", "heavy armour")), None)
+    if armour is None:
+        return None
+    size = "Small" if str(site.design["grids"][site.gi].get("size") or "Large").startswith("Small") else "Large"
+    key = "CubeBlock/" + FULL_CUBE[("light armour", size)]
+    return dict(armour, key=key, xml=blockstyle._swap_xml(armour["xml"], key))
+
+
+def _air_rooms(site):
+    from ..analyze import air as air_mod
+    from .furnish import _model
+    return len(air_mod.analyse(_model(site))["rooms"])
+
+
+def _walk_lost(site, base):
+    """Walk cells a change cut off (not walkable now and not taken by a block) and blocks it made unusable."""
+    from . import furnish as fm
+    fm._AIR.pop(id(site), None)                         # the rooms changed: the air is read again
+    now_walk, now_blocked = fm._walk_state(site)
+    lost = {c for c in base[0] if c not in now_walk and c not in site.occ}
+    return lost, now_blocked - base[1]
+
+
+def _closet(site, host, need, symmetric, changes, base, fits_dead):
+    """A false wall in a host room (the docstring of machinery_mode, hidden): a run of floor cells along the room's
+    wall is walled in, a cell out, full height; the run's air becomes dead space. Sized to need cells (mirrored when
+    symmetric); kept only if the walk keeps every cell and block it reached, and a block fits behind it
+    (fits_dead(cells) -> whether one fits there). (closet cells, wall blocks) or None."""
+    from . import furnish as fm
+    tmpl = _wall_template(site)
+    if tmpl is None:
+        return None
+    up = tuple(int(x) for x in site.u)
+    sides = [v for v in NEIGH if np.dot(v, up) == 0]
+    fronts = _door_fronts(site)
+
+    def add(c, v, j=1):
+        return (c[0] + v[0] * j, c[1] + v[1] * j, c[2] + v[2] * j)
+
+    def column(c):
+        out, x = [], c
+        while x in host and x not in site.occ and x not in site.others:
+            out.append(x)
+            x = add(x, up)
+        return out
+    runs = []
+    for v in sides:                                       # v: from the run toward the room's wall
+        inward = tuple(-x for x in v)
+        along = next(u for u in sides if np.dot(u, v) == 0)
+        ok = {c for c in host if c not in site.occ and c not in fronts
+              and add(c, v) in site.original and add(c, v) in site.occ
+              and add(c, inward) in host and add(c, inward) not in site.occ and add(c, inward) not in fronts
+              and add(c, tuple(-x for x in up)) in site.occ}
+        seen = set()
+        for c in sorted(ok):
+            if c in seen:
+                continue
+            run = [c]
+            seen.add(c)
+            for sgn in (1, -1):
+                x = add(c, along, sgn)
+                while x in ok and x not in seen:
+                    run.append(x)
+                    seen.add(x)
+                    x = add(x, along, sgn)
+            runs.append((v, inward, along, sorted(run, key=lambda x: np.dot(x, along))))
+    per_floor = max(1, min(len(column(r[3][0])) for r in runs) if runs else 1)
+    want_len = max(1, -(-need // per_floor))
+    # the shortest run that holds the need, else the longest
+    runs.sort(key=lambda r: (len(r[3]) < want_len, abs(len(r[3]) - want_len)))
+    for v, inward, along, run in runs[:12]:
+        part = run[:want_len]
+        groups = [part]
+        if symmetric:
+            m = [site.mirror_cell(c) for c in part]
+            if set(m) & set(part):
+                continue
+            groups.append(m)
+        state, mark = site.snapshot(), len(changes)
+        rooms0, walk0 = set(site.rooms), set(site.walk or ())
+        closet, walls, good = set(), [], True
+        for g in groups:
+            for c in g:
+                cells = column(c)
+                if not cells or any(x in fronts for x in cells):
+                    good = False
+                    break
+                closet.update(cells)
+                # the wall: the column a cell inward, as tall as the closet, and the run's ends closed
+                ends = [add(c, inward)]
+                for sgn in (1, -1):
+                    e = add(c, along, sgn)
+                    if e not in g and e in host and e not in site.occ:
+                        ends.append(e)
+                for e in ends:
+                    for j in range(len(cells)):
+                        w = add(e, up, j)
+                        if w in site.occ or w in site.others or w in closet:
+                            continue
+                        if w not in host:
+                            break
+                        walls.append(w)
+            if not good:
+                break
+        walls = [w for w in dict.fromkeys(walls) if w not in closet]
+        if not good or not walls:
+            site.restore(state)
+            del changes[mark:]
+            continue
+        made = []
+        for w in walls:
+            a = _block(tmpl, tmpl["key"], w, "Forward", "Up", site, stage="placement")
+            a["closet"] = True
+            site.add(a, changes)
+            made.append(a)
+        site.rooms = rooms0 - closet - set(walls)
+        site.walk = walk0 - closet - set(walls)
+        lost, newly = _walk_lost(site, base)
+        if lost - closet or newly or not fits_dead(closet):
+            site.restore(state)
+            del changes[mark:]
+            site.rooms, site.walk = rooms0, walk0
+            fm._AIR.pop(id(site), None)
+            continue
+        return closet, made
+    return None
 
 
 def _has_bay(site):
@@ -1278,12 +1576,17 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         has_bay = bool(bayless) and _has_bay(site)
         fixes = [fix("Grow the machinery bay by 2 cells (a moulded stretch through machinery: dead space for %s)"
                      % ", ".join(bayless), {"bay": 2}, "--bay 2", True)] if has_bay else []
+        mmode = machinery_mode(auto)
+        if bayless and mmode != "both":
+            fixes += [machinery_fix(m, recommended=not has_bay and m == "both") for m in MACHINE_MODES if m != mmode]
         if has_bay:
             lines.append("  --bay 2   grow the machinery bay (dead space for %s)" % ", ".join(bayless))
         elif bayless:
-            lines.append("    (no slice of the hull holds machinery in enclosed dead space, so a bay stretch gains none: "
-                         "the machinery stands beside the rooms. Placing machinery in a room, against its walls and off "
-                         "the walk, isn't built yet)")
+            lines.append("    (no slice of the hull holds machinery in enclosed dead space, so a bay stretch gains none; "
+                         "machinery in rooms is set to %s (--machinery-rooms dead, walls, hidden or both)%s)" % (
+                             mmode, "" if mmode == "dead" else ": the host rooms (%s) had no place left that keeps the "
+                             "walk; --machinery-hosts lets other rooms take it (e.g. engineering,cargo,hall)"
+                             % "/".join(machine_hosts(auto))))
         report = {"lines": lines, "unmet": unmet, "options": sorted(opts), "changes": len(changes), "fixes": fixes}
         if "most" not in auto:
             raise TargetsUnmet(report)
@@ -1293,7 +1596,10 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                                   "text": "machinery: %s found no dead space left in the hull, so they're short of their "
                                           "targets. To allow it: %s" % (", ".join(bayless), "grow the machinery bay "
                                           "(--bay N)" if has_bay else "no bay can grow here (the machinery stands beside "
-                                          "the rooms); machinery placed in rooms isn't built yet; a lower target")})
+                                          "the rooms); %s; a lower target" % (
+                                              "machinery in host rooms (--machinery-rooms walls, hidden or both)"
+                                              if mmode == "dead" else "the host rooms are full (machinery rooms: %s): "
+                                              "more host rooms (--machinery-hosts ...,hall)" % mmode))})
     removed = {id(a) for kind, a in changes if kind == "remove"}
     for stage in list(placed):
         placed[stage] = [a for a in placed[stage] if id(a) not in removed]
@@ -1316,6 +1622,9 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                              fix("Allow conveyors over the outside", {"conveyor_outside": "allow"},
                                  "--conveyor-outside allow")])
     ctx.setdefault("warnings", []).extend(site.warnings)          # dicts: Site.warn_off
+    room0 = set().union(*site.room_sets) if site.room_sets else set()
+    ctx["room_taken"] = sum(1 for k_, a in changes if k_ == "add" and id(a) not in removed and a["stage"] != "networks"
+                            for c in cells_of(a) if c in room0)
     after = systems.measure(design, [a for blocks in placed.values() for a in blocks])
     n_add = sum(1 for k, a in changes if k == "add" and id(a) not in removed)
     doors = sum(1 for k, a in changes if k == "add" and a.get("stage") == "zoning" and id(a) not in removed)
