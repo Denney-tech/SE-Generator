@@ -291,9 +291,10 @@ def make(src, spec, out_root=None):
     #   mirror  the shell mirrored: a pair on the sides, or one fore or aft centred on the mirror plane
     #   none    one compartment wherever it fits best (as a builder with symmetry off)
     #   auto    mirror on a mirrored design (left_right_symmetry >= MIRRORED), else none
+    #   the default is none: one lopsided room (the owner, 2026-10-02); mirroring is asked for
     # the twin of a mirrored pair (twin): "spare", an empty room, bonus space reported as such, or "match", meant to
     # take the same furnishing; the room asked for gets its whole floor either way (never halved across the pair)
-    symmetry = spec.get("symmetry", "auto")
+    symmetry = spec.get("symmetry") or "none"            # one lopsided room is the default (the owner)
     if symmetry not in ("auto", "mirror", "none"):
         raise ValueError("symmetry is auto, mirror or none (got %r)" % symmetry)
     zone = spec.get("zone") or None
@@ -329,6 +330,13 @@ def make(src, spec, out_root=None):
                              model.name, floor, " (mirrored: a pair on the sides, or one fore or aft on the mirror "
                                                  "plane; symmetry none allows one anywhere)" if mirror else "")
                          + " (tried: %s)" % "; ".join("%s %d" % kv for kv in WHY.most_common(5)))
+    suggestion = None
+    if any(s.get("use") == "spare" for g in cands for s in g):
+        suggestion = suggest_zone(path, exclude={zone} if zone else set())
+        for g in cands:
+            for s in g:
+                if s.get("use") == "spare":
+                    s["zone"], s["suggested"] = suggestion, True
     tried, seen = [], set()
     for group in cands:
         key = tuple(sorted(s["door"] for s in group))
@@ -346,6 +354,19 @@ def make(src, spec, out_root=None):
                                        "; ".join(l.strip() for l in lines if "(source" in l) or "the walk doesn't reach it"))
     raise ValueError("no compartment on %s checks out: the %d best were built and each changed what growing must keep "
                      "(%s)" % (model.name, len(tried), " | ".join(tried)))
+
+
+SUGGEST = ("farm", "galley", "medbay", "lab", "office", "armory", "cargo hold", "production", "quarters")
+
+
+def suggest_zone(path, exclude=()):
+    """A zone for a spare room (the owner: a spare room takes a suggested zone, easy to change): the zone the most
+    corpus designs have (kits.py) among SUGGEST that this design has none of; else the most common one."""
+    from . import analyze, kits
+    have = {row.get("label") for row in (analyze.analyse("file:" + path).get("layout") or {}).get("rooms") or []}
+    k = kits.load()
+    ranked = sorted((z for z in SUGGEST if z in k and z not in exclude), key=lambda z: -k[z].get("designs", 0))
+    return next((z for z in ranked if z not in have), ranked[0] if ranked else None)
 
 
 def _reached(path, group):
@@ -566,7 +587,8 @@ def _write(model, path, work, group, height):
     out = os.path.join(dest, "bp.sbc")
     tree.write(out, encoding="utf-8", xml_declaration=True)
     import json
-    json.dump({"compartments": [{"use": s.get("use", "requested"), "zone": s.get("zone"), "side": s.get("side"),
+    json.dump({"compartments": [{"use": s.get("use", "requested"), "zone": s.get("zone"),
+                                 "suggested": bool(s.get("suggested")), "side": s.get("side"),
                                  "door": list(s["door"]),
                                  "cells": [list(c) for c in list(s["cells"]) + list(s.get("passage") or ())]}
                                 for s in group]},
@@ -577,7 +599,8 @@ def _write(model, path, work, group, height):
     note = ("grew %d compartment%s: %s%s; %d floor cells, %d armour blocks (%s and fitted pieces, in the hull's palette) and %d door "
             "(%s) added, %d hull block%s made a door" % (
                 len(group), "s" if len(group) > 1 else "", sides,
-                " (the mirrored twin is a spare room, bonus space)" if spare else "", sum(len(s["cells"]) // height for s in group),
+                (" (the mirrored twin is a spare room, suggested for %s: change it with its zone)" % (
+                    spare[0].get("zone") or "nothing")) if spare else "", sum(len(s["cells"]) // height for s in group),
                 added - len(group), cube, len(group), door_key, removed, "s" if removed > 1 else ""))
     return out, note
 

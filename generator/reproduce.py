@@ -60,7 +60,7 @@ def grow_arg(text):
     except ValueError:
         raise SystemExit("--grow takes FLOOR[:SIDE[:SYMMETRY[:TWIN]]], e.g. 6, 6:starboard, 6:auto:none, 6:auto:mirror:spare:galley (got %r)" % text)
     for key, v in zip(("side", "symmetry", "twin", "zone"), bits[1:]):
-        spec[key] = v or ({"twin": "spare", "zone": None}.get(key, "auto"))
+        spec[key] = v or ({"twin": "spare", "zone": None, "symmetry": "none"}.get(key, "auto"))
     return spec
 
 

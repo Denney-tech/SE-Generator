@@ -309,7 +309,7 @@ def add(site, target, want, have, symmetric, t, changes):
             if g["use"] != "spare" and g["zone"] in (None, zone):
                 return -1                                 # grown for this: first
             if g["use"] == "spare":
-                return len(HOSTS) + 1                     # bonus floor: last
+                return 0 if g.get("zone") == zone else len(HOSTS) + 1   # its suggested zone's; else bonus floor, last
         lab = labels[room_of[c]] if c in room_of else None
         if lab == zone:
             return 0
