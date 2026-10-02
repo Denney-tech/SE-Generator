@@ -982,11 +982,16 @@ async function loadDesign(src) {
         <input type="number" id="sfv-${stage}" min="0" max="1" step="0.05" value="1.00" disabled aria-label="${stage} fidelity value">`;
       const cb = div.querySelector("input[type=checkbox]"), rg = div.querySelector("input[type=range]");
       const nv = div.querySelector("input[type=number]");
+      // hover help: what the stage covers and what each tier lets it do; the value's own tier on the slider
+      div.querySelector("label").title = stageHelp(stage, d);
+      cb.title = `Override the master fidelity for the ${stage} stage`;
+      const tip = () => { rg.title = nv.title = tierHelp(parseFloat(rg.value), stage, d); };
       cb.addEventListener("change", () => { rg.disabled = nv.disabled = !cb.checked; });
       // the slider and the typed value follow each other (as the master fidelity's do)
-      rg.addEventListener("input", () => { nv.value = parseFloat(rg.value).toFixed(2); });
-      nv.addEventListener("input", () => { const v = parseFloat(nv.value); if (!isNaN(v)) rg.value = Math.min(1, Math.max(0, v)); });
+      rg.addEventListener("input", () => { nv.value = parseFloat(rg.value).toFixed(2); tip(); });
+      nv.addEventListener("input", () => { const v = parseFloat(nv.value); if (!isNaN(v)) rg.value = Math.min(1, Math.max(0, v)); tip(); });
       nv.addEventListener("change", () => { nv.value = parseFloat(rg.value).toFixed(2); });
+      tip();
       sr.appendChild(div);
     }
     fillBlocks(d.blocks);
@@ -1445,6 +1450,50 @@ function thrustRequest() {                 // {targets: {thrusters.<dir>.<type>:
 function thrustSummary() {
   const r = thrustRequest(), n = Object.keys(r.targets).length + r.auto.length;
   document.getElementById("thrust-sum").textContent = n ? `${Object.keys(r.targets).length} pinned, ${r.auto.length} fills set` : "";
+}
+
+// per-stage fidelity help (hover): what each stage covers, and what a fidelity value's tier lets it change
+const STAGE_HELP = {
+  envelope: "The hull's volume and cross-section: the shape everything else sits in.",
+  zoning: "Rooms, the walkway, doors and airlocks, and which zone each room is (galley, quarters, engineering ...). " +
+    "Furnishings (kitchens, farm plots, beds ...) answer to it: from the swap tier they may take room floor and open " +
+    "unused enclosed space into a room.",
+  placement: "Functional blocks: machinery, power, cargo, tanks, thrusters, turrets. Adjustments (targets) answer to it: " +
+    "from the swap tier a thruster may take hull plating's place in the wall; from shift, blocks move within their " +
+    "zone; from re-place they're placed anew by the placement rules learned from the corpus.",
+  networks: "Conveyors and sorters. Kept pieces stay; from the swap tier a route may swap hull plating for an " +
+    "armoured duct, and blocks that moved are rerouted.",
+  skin: "The armour shell: cubes, slopes, corners and plating. Below 1.00 it's fitted again over the hull in the " +
+    "design's own armour poses.",
+  finish: "Windows, lights, decor and paint.",
+  modules: "Sub-grids on joints: rotors, hinges, pistons, and what they carry (turrets, tool rigs, doors).",
+  docked: "Craft docked by connector or merge block: separate ships riding along.",
+};
+const TIER_HELP = {
+  "keep": "blocks stay as they are; adjustments only add or remove",
+  "swap": "a block may be replaced where it stands (another style, hull plating for a duct or a thruster)",
+  "shift": "blocks may move within their zone",
+  "re-place": "blocks are placed anew by the learned rules",
+  "style only": "only the style is kept (the systems stage would choose what goes where: not built yet)",
+};
+const REGENERATES = new Set(["skin", "placement", "networks"]);    // the stages that can regenerate today
+function tierOf(v, d) {
+  for (const [lim, name] of (d.tiers || [])) if (v >= lim) return name;
+  return "style only";
+}
+function stageHelp(stage, d) {
+  const rel = (d.release || {})[stage];
+  const tiers = (d.tiers || []).map(([lim, name]) => `  ${lim.toFixed(2)}+  ${name}: ${TIER_HELP[name] || ""}`).join("\n");
+  const release = rel === undefined ? "" : (REGENERATES.has(stage) ? `Below ${rel.toFixed(2)} the stage regenerates its blocks.`
+    : `Below ${rel.toFixed(2)} it would regenerate, which isn't built yet: the master fidelity keeps it; set here, ` +
+      "the build stops and says so.") + "\n\n";
+  return `${STAGE_HELP[stage] || stage}\n\n${release}Tiers (from the value down):\n${tiers}\n\n` +
+    "Tick the box to override the master fidelity for this stage.";
+}
+function tierHelp(v, stage, d) {
+  const name = tierOf(v, d), rel = (d.release || {})[stage];
+  return `${v.toFixed(2)}: ${name}: ${TIER_HELP[name] || ""}` +
+    (rel !== undefined && v < rel ? (REGENERATES.has(stage) ? "; the stage regenerates" : "; regenerating isn't built yet") : "");
 }
 
 function stretchRequest() {               // {at, by, moulded, fit}, or null when the stretch is off
