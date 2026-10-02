@@ -227,6 +227,8 @@
         <div class="knob"><label for="bay-by" title="Lengthen the hull at its best cut through machinery (a moulded stretch after any other): the copy leaves enclosed dead space for batteries, tanks and reactors (0: off)">Machinery bay (cells)</label>
           <input type="number" id="bay-by" min="0" max="12" step="1" value="0" style="width:56px"></div>
         <p class="note" id="bay-note" hidden></p>
+        <div class="knob"><label for="sun-wings" title="Sun rows (solar panels, farms) may hang outward past the hull's sides by up to this many cells, edge to edge in their own plane: the IIIc's widened decks (0: off; 2 is one large panel's width)">Sun deck wings (cells)</label>
+          <input type="number" id="sun-wings" min="0" max="8" step="1" value="0" style="width:56px"></div>
         <details id="mach-hosts"><summary>Machinery host rooms <span class="note" id="mach-hosts-sum"></span></summary>
           <p class="note">The rooms machinery may stand in once the hull's dead space is used up (Machinery in rooms
             above). These are this design's room labels; the ticked ones host.</p>
@@ -240,6 +242,8 @@
           <div id="sym-list"></div>
         </details>
         <div class="knob"><label for="chk">Run the game's check (slower)</label><input type="checkbox" id="chk"></div>
+        <div class="knob"><label for="trace-level" title="Every build writes its steps to build/generator/viewer/trace.log as it runs (for finding a stall or a loop); detail adds the places tried and why they were refused">Build log detail</label>
+          <select id="trace-level"><option value="1">steps</option><option value="2">detail</option></select></div>
         <div class="knob"><label for="conv-out" title="never: inside only; avoid: inside first, outside with a warning where no inside route is found; allow: outside runs are normal (bases joining structures, side modules)">Conveyors over the hull's outside</label>
           <select id="conv-out"><option value="">auto (by class)</option><option value="never">never</option>
             <option value="avoid">avoid</option><option value="allow">allow</option></select></div>

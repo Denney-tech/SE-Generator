@@ -1359,9 +1359,12 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
   return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
     auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : []),
-      ...(mach ? ["machinery:" + mach] : []), ...hostsRequest(), ...symRequest()])], blocks: blocksRequest(),
+      ...(mach ? ["machinery:" + mach] : []), ...hostsRequest(), ...symRequest(),
+      ...(parseInt(document.getElementById("sun-wings").value) > 0 ? ["sunwings:" + parseInt(document.getElementById("sun-wings").value)] : [])])],
+    blocks: blocksRequest(),
     placement: rulesRequest(),
     seed: Math.max(1, parseInt(document.getElementById("seed").value) || 1), stretch: stretchRequest(),
+    trace: parseInt(document.getElementById("trace-level").value) || 1,
     grow: fixGrow };
 }
 
@@ -1455,6 +1458,10 @@ function applyFixes(req, fixes) {
         const cb = document.getElementById("sfo-" + st), rg = document.getElementById("sf-" + st);
         if (cb && rg) { cb.checked = true; cb.dispatchEvent(new Event("change")); rg.value = v; rg.dispatchEvent(new Event("input")); }
       }
+    }
+    if (patch.sun_wings) {
+      document.getElementById("sun-wings").value = patch.sun_wings;
+      next.auto = [...(next.auto || []).filter(x => !x.startsWith("sunwings:")), "sunwings:" + patch.sun_wings];
     }
     if (patch.machinery_rooms) {
       next.auto = [...(next.auto || []).filter(x => !x.startsWith("machinery:")), "machinery:" + patch.machinery_rooms];
@@ -2007,6 +2014,7 @@ document.getElementById("import-file").addEventListener("change", async e => {
   for (const x of req.auto || []) {
     if (x.startsWith("conveyors:")) set("conv-out", x.slice(10));
     if (x.startsWith("machinery:")) set("mach-rooms", x.slice(10) === "both" ? "" : x.slice(10));
+    if (x.startsWith("sunwings:")) set("sun-wings", x.slice(9));
     if (x.startsWith("sym:")) { const [g, v] = x.slice(4).split("="); set("sym-" + g, v); symSummary(); }
   }
   build(Object.assign({}, req, { src: designSrc }));

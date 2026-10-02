@@ -456,7 +456,9 @@ def api_build():
     b = request.get_json(force=True) or {}
     _log_build(b, None)
     try:
-        r = reproduce.build(**reproduce.from_request(b))
+        # every viewer build is traced (level 1, the panel's Build log detail raises it): build/generator/viewer/trace.log
+        r = reproduce.build(**reproduce.from_request(b), trace_level=max(1, int(b.get("trace") or 1)),
+                            trace_file=os.path.join(VIEWER_LOG, "trace.log"))
     except (OSError, ValueError, KeyError) as e:
         _log_build(b, {"status": "error", "message": str(e)})
         return jsonify({"status": "error", "message": str(e)}), 400

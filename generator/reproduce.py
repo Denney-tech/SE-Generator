@@ -54,6 +54,10 @@ def with_bay(stretch, bay):
     return dict(stretch or {"at": "auto", "by": 0, "moulded": True, "fit": 0}, bay=int(bay))
 
 
+def sun_wings_arg(n):
+    return ("sunwings:%d" % int(n),) if n else ()
+
+
 def symmetry_arg(items):
     """--symmetry GROUP=mirror|none ... -> auto entries "sym:GROUP=mode" (adjust.symmetry_for)."""
     from .stages.adjust import SYM_GROUPS
@@ -104,6 +108,7 @@ def thrust_fill_arg(items):
     return tuple(out)
 
 
+FIT_PATIENCE = 2  # stretch-to-fit stops after this many longer tries in a row that place no more where they belong
 FIT = 4          # stations a moulded stretch may add beyond CELLS so added sun blocks land on the design's sun rows
 
 
@@ -152,15 +157,33 @@ def _off_rows(res):
 
 
 def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), check=False,
-          compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=()):
+          compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=(), trace_level=None, trace_file=None,
+          trace_echo=False):
+    """trace_level: the build trace (trace.py): None leaves it as it is (GEN_TRACE, or a caller's start)."""
+    from . import trace
+    if trace_level is not None:
+        trace.start(trace_level, trace_file, trace_echo)
+    try:
+        trace.t(1, "build", "%s (fidelity %.2f, stretch %s, grow %s)", src, fidelity, stretch, grow)
+        return _build_fit(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks,
+                          placement, stretch, grow, keep)
+    finally:
+        if trace_level is not None:
+            trace.stop()
+
+
+def _build_fit(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), check=False,
+               compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=()):
     """One build; a moulded stretch with :fit (stretch_arg) retries a station longer while pieces land off their
     preferred place, and keeps the first that has none (else the shortest with the fewest)."""
     if not (stretch and stretch.get("fit")):
         return _build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks,
                       placement, stretch, grow, keep)
-    best, tried = None, []
+    best, tried, stale = None, [], 0
     for extra in range(stretch["fit"] + 1):
         s = dict(stretch, by=stretch["by"] + extra)
+        from . import trace
+        trace.t(1, "fit", "stretch-to-fit: building at %d cells (%d of %d tries)", s["by"], extra + 1, stretch["fit"] + 1)
         r = _build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks, placement,
                    s, grow, keep)
         if r.get("status") != "built":
@@ -170,8 +193,14 @@ def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetri
         off = _off_rows(r)
         tried.append("%d cells: %d off" % (s["by"], off))
         if best is None or off < best[0]:
-            best = (off, r, s["by"])
+            best, stale = (off, r, s["by"]), 0
+        else:
+            stale += 1
+        trace.t(1, "fit", "%d cells: %d pieces off their preferred place (best %d at %d cells)", s["by"], off, best[0], best[2])
         if off == 0:
+            break
+        if stale >= FIT_PATIENCE:                         # longer hulls stopped helping: what's left isn't length's
+            tried.append("stopped: %d longer tries in a row no better" % stale)
             break
     off, r, by = best
     if by != stretch["by"] or len(tried) > 1:
@@ -407,9 +436,13 @@ def placement_arg(access=(), visibility=(), ceiling=()):
 
 
 def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None,
-        placement=None, stretch=None, grow=None, keep=()):
+        placement=None, stretch=None, grow=None, keep=(), verbose=0, trace_file=None):
+    if verbose or trace_file:
+        print("trace: %s (level %d)" % (trace_file or "build/generator/trace.log", max(verbose, 1)))
     r = build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check=check, blocks=blocks,
-              placement=placement, stretch=stretch, grow=grow, keep=keep)
+              placement=placement, stretch=stretch, grow=grow, keep=keep,
+              trace_level=max(verbose, 1) if (verbose or trace_file) else None, trace_file=trace_file,
+              trace_echo=bool(verbose))
     if r["status"] == "cant" and not r.get("stages"):
         print("can't %s %s: %s" % ("grow" if grow and not stretch else "stretch", src, r["message"]))
         return 2

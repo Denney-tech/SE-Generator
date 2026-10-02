@@ -78,8 +78,10 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     for a in design["anchors"]:
         by_stage.setdefault(a["stage"], []).append(a)
     regen = []
+    from . import trace
     for stage in ORDER:
         mine = by_stage.get(stage, [])
+        trace.t(1, stage, "stage: %d anchors, fidelity %.2f", len(mine), fid(stage))
         if stage == "placement" and not keeps(stage, fid(stage)) and fid(stage) >= 0.3:
             placed[stage] = list(mine)                     # moved once every stage has placed (below)
             regen.append(stage)
@@ -115,14 +117,17 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         log.append((stage, "generated %d blocks (released %d anchors)" % (len(placed[stage]), len(mine))))
     from .stages import adjust
     if regen:
+        trace.t(1, "placement", "regenerating (moving released blocks)")
         from .stages import placement as placement_mod
         for note in placement_mod.regenerate(design, placed, ctx, fid, symmetric):
             log.append(("placement", note))
     own = {id(a) for a in design["anchors"]}
     generated = {id(a) for blocks in placed.values() for a in blocks if id(a) not in own}
     try:
+        trace.t(1, "style", "block styles")
         blockstyle.apply(design, placed, ctx, prefs, fid, generated, auto)
         if targets:
+            trace.t(1, "adjust", "targets: %s", ", ".join("%s %s" % kv for kv in targets.items()))
             adjust.adjust(design, placed, ctx, targets, symmetric, auto, fid)
     except adjust.TargetsUnmet as e:
         raise TargetsUnmet(e.report)

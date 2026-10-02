@@ -62,6 +62,8 @@ def main():
     rq.add_argument("file", nargs="?", help="a settings .json (Export settings); default the viewer's last request "
                                             "(build/generator/viewer/last-request.json)")
     rq.add_argument("--check", action="store_true", help="run the game's check too")
+    rq.add_argument("-v", "--verbose", action="count", default=0, help="trace: -v steps, -vv detail (build/generator/trace.log)")
+    rq.add_argument("--trace-file", help="the trace's file (default build/generator/trace.log)")
     cg = sub.add_parser("catalogue")
     cg.add_argument("--add-mod", help="a mod folder or Workshop id")
     cg.add_argument("--name", help="the mod's name in the library (default: its id)")
@@ -95,6 +97,12 @@ def main():
                     help="machinery (batteries, tanks, reactors, cargo) with no dead space left: dead (none in rooms), "
                          "walls (against an engineering/production/cargo room's walls, off the walk), hidden (behind a "
                          "false wall there) or both (walls, then hidden: the default); each piece in a room warns")
+    rp.add_argument("-v", "--verbose", action="count", default=0,
+                    help="trace the build step by step to build/generator/trace.log (and the console): -v steps, -vv detail")
+    rp.add_argument("--trace-file", help="the trace's file (default build/generator/trace.log)")
+    rp.add_argument("--sun-wings", type=int, default=0,
+                    help="N: sun rows may hang outward past the hull's sides by up to N cells, edge to edge in their "
+                         "own plane (the IIIc's widened decks); 0 off")
     rp.add_argument("--symmetry", action="append", default=[],
                     help="GROUP=mirror|none: mirroring by kind of addition (rooms: furnishings, sun, thrust, machinery, "
                          "mounts); rooms default to none (one lopsided room), the rest follow --no-symmetry's master")
@@ -202,12 +210,13 @@ def main():
                                + reproduce.conveyor_outside_arg(a.conveyor_outside)
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
                                + reproduce.machinery_hosts_arg(a.machinery_hosts)
-                               + reproduce.symmetry_arg(a.symmetry),
+                               + reproduce.symmetry_arg(a.symmetry) + reproduce.sun_wings_arg(a.sun_wings),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),
                                stretch=reproduce.with_bay(reproduce.stretch_arg(a.stretch), a.bay),
                                grow=[reproduce.grow_arg(g) for g in a.grow] or None,
-                               keep=tuple(x.strip() for x in a.keep.split(",")) if a.keep else ()))
+                               keep=tuple(x.strip() for x in a.keep.split(",")) if a.keep else (),
+                               verbose=a.verbose, trace_file=a.trace_file))
     elif a.cmd == "exposure":
         from . import design as design_mod
         from .stages import exposure
@@ -247,7 +256,8 @@ def main():
         src = kw.pop("src")
         kw.pop("check")
         print("replaying %s: %s" % (f, json.dumps(req)[:300]))
-        raise SystemExit(reproduce.run(src, check=a.check or bool(req.get("check")), **kw))
+        raise SystemExit(reproduce.run(src, check=a.check or bool(req.get("check")), verbose=a.verbose,
+                                       trace_file=a.trace_file, **kw))
     elif a.cmd == "shot":
         from . import shot
         w, h = (int(x) for x in a.size.lower().split("x"))

@@ -57,6 +57,7 @@ ZONE = {"kitchens": "galley", "food processors": "galley", "farms": "farm", "irr
 # a target narrower than its family: the blocks whose key holds this
 KEY_HAS = {"farm plots": "FarmPlot", "planters": "Planter", "algae farms": "AlgaeFarm", "oxygen farms": "OxygenFarm"}
 SUN = ("algae farms", "oxygen farms", "solar panels")
+MAX_TRIES = 120                      # places a sun block is tried at in all, a step (each runs the air analysis)
 ROUTE_TRIES = 40                     # places a sun block with ports is tried at for a conveyor route through the inside
 SUN_ROUTE = 25                       # the longest such route, in cells
 # what a sun block may rest on: structure, never a mechanism, a machine or a weapon (the owner, 2026-10-02: no sun
@@ -353,39 +354,86 @@ def add_sun(site, target, want, have, symmetric, t, changes):
 
     why = collections.Counter()
 
+    cell_memo = {}                                         # (cell, facing) -> refusal or whether held; reset a step
+
+    def cell_check(c, fwd, face):
+        """One cell of a sun block facing fwd, as the site stands this step: a refusal, or True/False (held by a
+        solid face behind). Shared by every candidate that covers the cell (the scan's cost)."""
+        k_ = (c, fwd)
+        r = cell_memo.get(k_)
+        if r is not None:
+            return r
+        if c in refused or not site.free_out(c) or c in keep:
+            r = "not free outside" if not site.free_out(c) else "kept clear: " + keep[c] if c in keep else "refused"
+        else:
+            ahead = [(c[0] + face[0] * j, c[1] + face[1] * j, c[2] + face[2] * j) for j in range(1, SHADE + 1)]
+            if any(not site.free_out(x) for x in ahead):
+                r = "shaded"
+            else:
+                r = None
+                for j in range(1, SHADE + 1):               # behind it, up to the first block: a sun block shaded?
+                    x_ = (c[0] - face[0] * j, c[1] - face[1] * j, c[2] - face[2] * j)
+                    if x_ in sun_cells:
+                        if sun_cells[x_]["fwd"] == fwd:      # one facing this way; a panel under a deck faces down,
+                            r = "would shade a sun block"    # away from one above: not shaded
+                        break
+                    if x_ in site.occ:
+                        break
+                if r is None:
+                    behind = (c[0] - face[0], c[1] - face[1], c[2] - face[2])
+                    b = blocks_at.get(behind)
+                    # held by a solid face: a block (not another sun block) whose face toward it is whole (air.seals)
+                    r = bool(b is not None and behind not in sun_cells and b.lib.get("family") in SUN_SUPPORT
+                             and air_mod.seals(b, behind, tuple(face)))
+        cell_memo[k_] = r
+        return r
+
     def place_ok(mn, fwd, upd, taken):
         cells = cells_of({"key": key, "min": list(mn), "fwd": fwd, "up": upd})
-        face = np.array(armorfit.DIRS[fwd])
+        face = tuple(int(v) for v in armorfit.DIRS[fwd])
         backed = 0
         for c in cells:
-            if c in taken or c in refused or not site.free_out(c) or c in keep:
-                why["taken" if c in taken else "not free outside" if not site.free_out(c) else "kept clear: " + keep[c]] += 1
+            if c in taken:
+                why["taken"] += 1
                 return None
-            if any(not site.free_out(tuple(int(x) for x in np.array(c) + face * j)) or
-                   tuple(int(x) for x in np.array(c) + face * j) in taken for j in range(1, SHADE + 1)):
+            r = cell_check(c, fwd, face)
+            if isinstance(r, str):
+                why[r] += 1
+                return None
+            if any((c[0] + face[0] * j, c[1] + face[1] * j, c[2] + face[2] * j) in taken for j in range(1, SHADE + 1)):
                 why["shaded"] += 1
-                return None                                     # shaded
-            for j in range(1, SHADE + 1):                   # behind it, up to the first block: a sun block shaded?
-                x_ = tuple(int(x) for x in np.array(c) - face * j)
-                if x_ in sun_cells:
-                    why["would shade a sun block"] += 1
-                    return None
-                if x_ in site.occ:
-                    break
-            behind = tuple(int(x) for x in np.array(c) - face)
-            b = blocks_at.get(behind)
-            # held by a solid face: a block (not another sun block) whose face toward it is whole (air.seals)
-            if (b is not None and behind not in sun_cells and b.lib.get("family") in SUN_SUPPORT
-                    and air_mod.seals(b, behind, tuple(int(x) for x in face))):
-                backed += 1
+                return None
+            backed += r
+        face = np.array(face)
+        held_of[tuple(cells)] = backed >= SUPPORT * len(cells)
         if backed < SUPPORT * len(cells):
             across = [v for v in NEIGH if np.dot(v, face) == 0]
             in_row = any(sun_cells.get((c[0] + v[0], c[1] + v[1], c[2] + v[2]), {}).get("key") == key and
                          sun_cells[(c[0] + v[0], c[1] + v[1], c[2] + v[2])]["fwd"] == fwd for c in cells for v in across)
-            if not (hanging and in_row):
-                why["not held by solid faces"] += 1
+            fwd_now[0] = fwd
+            if not (hanging and in_row) and not (in_row and winged(cells)):
+                why["not held by solid faces" + ("" if wings else " (--sun-wings lets a row hang outward)")] += 1
                 return None
         return cells
+
+    def winged(cells):
+        """A wing (--sun-wings N, the IIIc's widened decks): the row hangs outward from itself, sideways, in the plane of
+        one of the design's own sun rows, at most N cells past the hull's side; every cell hangs off the row or the
+        hull just inward of it (never lengthwise past the row, never alone)."""
+        if not wings:
+            return False
+        fa = np.abs(np.array(armorfit.DIRS[fwd_now[0]]))
+        if (tuple(int(v) for v in fa), int(np.dot(cells[0], fa))) not in planes0:
+            return False                                   # in the plane of one of the design's own rows
+        cs = set(cells)
+        for c in cells:
+            s_ = 1 if np.dot(c, rvec) > 0 else -1
+            if int(np.dot(c, rvec)) * s_ - side_bound[s_] > wings:
+                return False
+            inward = tuple(int(x) for x in np.array(c) - s_ * rvec)
+            if not (inward in sun_cells or inward in cs or inward in site.original):
+                return False
+        return True
 
     from . import routing as routing_mod
 
@@ -412,6 +460,12 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                 return False                              # neither a port nor plating a duct can replace
         return True
 
+    wings = sun_wings(site.ctx.get("auto"))
+    rvec = next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "right")
+    side_bound = {s_: max(int(np.dot(c, rvec)) * s_ for c in site.original) for s_ in (1, -1)}
+    held_of = {}
+    fwd_now = [None]
+
     def score(cells, fwd, n, plug=True):
         face = tuple(int(v) for v in np.array(armorfit.DIRS[fwd]))
         across = [v for v in NEIGH if np.dot(v, n) == 0]
@@ -421,7 +475,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         axis = tuple(abs(int(v)) for v in n)
         level = (axis, int(np.dot(cells[0], axis))) in planes
         beside = sum(1 for c in cells for v in across if (c[0] + v[0], c[1] + v[1], c[2] + v[2]) in sun_cells)
-        return (plug, preferred(cells, n), row > 0, row, beside > 0, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
+        return (plug, preferred(cells, n), held_of.get(tuple(cells), True), row > 0, row, beside > 0, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
 
     def preferred(cells, n):
         """On one of the design's own sun planes, beside a sun block (its rows: the IIIc's farms on the flange decks
@@ -434,8 +488,12 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     added, taken, off = 0, set(), 0
     refused = set()
     rooms_before = len(air_mod.analyse(_model(site))["rooms"])
+    import time as _time
+    from .. import trace
     while have + added < want:
+        cell_memo.clear()                                  # the site changed: what a cell allows may have too
         cands = []
+        _t0 = _time.time()
         for f in dirs:
             n = tuple(f)
             sign = 1 if sum(outward.get(n, {}).values()) == 0 or outward[n][True] >= outward[n][False] else -1
@@ -444,8 +502,11 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             for u2 in [v for v in NEIGH if np.dot(v, n) == 0]:
                 upd = VEC2DIR[tuple(u2)]
                 offs = cells_of({"key": key, "min": [0, 0, 0], "fwd": fwd, "up": upd})
-                for sc in surface:
-                    c0 = tuple(sc[i] + f[i] for i in range(3))
+                seeds = [tuple(sc[i] + f[i] for i in range(3)) for sc in surface]
+                if wings:                                   # wing cells hang beside a row: nothing under them
+                    seeds += [tuple(int(x) for x in np.array(c) + s_ * rvec * j) for c in sun_cells
+                              for s_ in (1, -1) for j in range(1, wings + 1)]
+                for c0 in dict.fromkeys(seeds):
                     for o in offs:
                         mn = tuple(c0[i] - o[i] for i in range(3))
                         cells = place_ok(mn, fwd, upd, taken)
@@ -453,13 +514,17 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                             continue
                         cands.append((score(cells, fwd, n, plugged(mn, fwd, upd)), mn, fwd, upd, cells))
         if not cands:
-            if os.environ.get("GEN_SUN_DEBUG"):
-                print("  [sun] %s: %s" % (target, why.most_common(8)))
+            trace.t(1, "sun", "%s: no place left; refusals: %s", target, why.most_common(8))
             return ("no more room for %s in the sun after adding %d: %d of %d (a sun block lies flush on an outer "
                     "surface, half its cells on solid faces, %d cells of open sky in front, clear of exhaust, tools, "
                     "connectors, turrets and doors; more needs the hull's frame to grow: a moulded stretch carries the "
                     "hull's runs; a sun tracker on a rotor is a module)" % (target, added, have + added, want, SHADE))
         cands.sort(key=lambda x: x[0], reverse=True)
+        from .. import trace
+        trace.t(1, "sun", "%s: step %d of %d, %d candidate places (%.1f s to find)", target, have + added + 1, want,
+                len(cands), _time.time() - _t0)
+        if trace.on(2):
+            trace.t(2, "sun", "refusals so far: %s", why.most_common(6))
         seen, fallback, done = set(), None, False
         for _, mn, fwd, upd, cells in cands:
             if (mn, fwd, upd) in seen:
@@ -467,6 +532,11 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             seen.add((mn, fwd, upd))
             if len(seen) > ROUTE_TRIES and fallback is not None:
                 break
+            if trace.on(2) and len(seen) % 20 == 0:
+                trace.t(2, "sun", "%d places tried; refusals: %s", len(seen), why.most_common(4))
+            if len(seen) > MAX_TRIES:
+                why["tried %d places, none kept the air and found a route" % MAX_TRIES] += 1
+                break                                     # each try runs the air analysis: never all of thousands
             group = [(mn, fwd, upd)]
             if symmetric and have + added + 2 <= want:
                 m_cells = [site.mirror_cell(c) for c in cells]
@@ -527,6 +597,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                     site.notes.append("%s at %s: no conveyor route through the hull's inside within %d cells (it works "
                                       "by hand; conveyors outside: %s)" % (key.split("/", 1)[1], tuple(a["min"]),
                                                                             SUN_ROUTE, site.conveyor_outside))
+        trace.t(1, "sun", "%s: placed %s after %d tries", target, [tuple(a["min"]) for a in placed_now], len(seen))
         for a in placed_now:
             fa_ = np.array(armorfit.DIRS[a["fwd"]])
             off += not preferred(cells_of(a), tuple(int(v) for v in fa_))
@@ -537,18 +608,38 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             planes.add((tuple(int(v) for v in fa), int(np.dot(cells_of(a)[0], fa))))
             added += 1
     site.notes.append("placed %d %s (%s) on the hull in the sun" % (added, target, key.split("/", 1)[1]))
-    from .adjust import count_fix, fit_fix
+    from .adjust import count_fix, fit_fix, fix
+
+    def wings_fix(now_):
+        if now_ >= WINGS_FIX * 2:
+            return None
+        n_ = max(WINGS_FIX, now_ + WINGS_FIX)
+        return fix("Let the sun rows hang outward as wings, %d cells past the hull's sides (as the IIIc's decks)" % n_,
+                   {"sun_wings": n_}, "--sun-wings %d" % n_, True)
     site.warn_off(off, added, "%s (%s)" % (target, key.split("/", 1)[1]),
                   "beside the design's own sun blocks, on their planes (the flange decks' rows)",
-                  ["a longer moulded stretch lengthens the rows (--stretch AT:CELLS:moulded; :fit tries up to %d more "
+                  ["wings: the rows hang outward past the hull's sides (--sun-wings N)",
+                   "a longer moulded stretch lengthens the rows (--stretch AT:CELLS:moulded; :fit tries up to %d more "
                    "cells until every placement is preferred)" % FIT_DEFAULT,
                    "fewer of them, or fewer solar panels sharing the rows (--target %s=..., --keep without solar)" % target,
                    "place them by hand (manual placement, phase 7)"],
-                  fixes=[fit_fix(recommended=True), count_fix(target, int(round(have + added - off)), int(round(have)))])
+                  fixes=[wings_fix(wings), fit_fix(recommended=not wings_fix(wings)), count_fix(target, int(round(have + added - off)), int(round(have)))])
     return None
 
 
 FIT_DEFAULT = 4                      # reproduce.FIT: the stations :fit may add
+WINGS_FIX = 2                        # the wing a warning's fix offers: one large panel's width (the IIIc's)
+
+
+def sun_wings(auto=()):
+    """--sun-wings N ("sunwings:N" in auto): how far a sun row may hang outward past the hull's side (0: off)."""
+    for x in auto or ():
+        if x.startswith("sunwings:"):
+            try:
+                return max(0, int(x.split(":", 1)[1]))
+            except ValueError:
+                return 0
+    return 0
 _PRIOR = None
 
 

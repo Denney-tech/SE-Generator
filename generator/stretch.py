@@ -337,7 +337,9 @@ def make(src, spec, out_root=None):
             cands.sort(key=lambda c: (abs(c["station"] - int(a)), -c["score"]))
     from . import verify
     tried = []
+    from . import trace
     for pick in cands[:TRIES]:
+        trace.t(1, "stretch", "cut at station %d, %d cells%s", pick["station"], by, " (moulded)" if moulded else "")
         out, note = _write(model, path, work, pick, by, k, sign, moulded)
         ok, lines = verify.variant_check(out, path, grow=True)
         if ok:

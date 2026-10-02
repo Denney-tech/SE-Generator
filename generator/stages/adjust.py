@@ -44,6 +44,7 @@ from ..analyze.model import VEC2DIR, defs
 from ..analyze.shell import ship_axes, ship_dir
 from ..lib import armorfit, symmetry
 from . import exposure, furnish, routing, space, systems
+from .. import trace
 from .skin import _volume, cells_of
 
 FACILITIES = ("kitchens", "food processors", "farms", "irrigation", "beds", "bathrooms", "farm plots", "planters",
@@ -497,6 +498,8 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
                     "closer)" if symmetric else ""))
                 return added, have, mass, None
         opts.sort(key=lambda o: o[0])
+        from .. import trace
+        trace.t(2, "grow", "%s: %.4g of %.4g, %d places", key.split("/")[-1], now_v, want, len(opts))
 
         def attempt(mn, pair, fwd, up):
             """Place and join the block and its twin, one after the other (so the twin's route can join its
@@ -554,6 +557,8 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
             mass += mass_each * len(blocks) - gone[0]
             added += len(blocks)
             placed_one = True
+            trace.t(1, "grow", "%s: placed %d at %s (%d conveyor pieces, %d tries)", key.split("/")[-1], len(blocks),
+                    tuple(best[1]), used or 0, len(tries))
         if not placed_one:
             why = ("no more room" if not opts else NO_PLACE_KEPT if refused_by[0] and nets is None
                    else "no placement could be joined to its conveyor network")
@@ -795,8 +800,8 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
         if not air0:
             air0.append(air_before)
         now_ = state()
-        if os.environ.get("GEN_THRUST_DEBUG"):
-            print("  [thrust %s] air check: room cells %d -> %d, rooms %s -> %s" % (
+        if trace.on(2):
+            trace.t(2, "thrust", "  [thrust %s] air check: room cells %d -> %d, rooms %s -> %s" % (
                 dname, len(air0[0][0]), len(now_[0]), air0[0][1], now_[1]))
         return now_ == air0[0]
 
@@ -817,7 +822,7 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
     facings = [(tmpl["fwd"], u) for u in armorfit.DIRS if not np.dot(armorfit.DIRS[u], armorfit.DIRS[tmpl["fwd"]])]
     facings.sort(key=lambda fu: fu[1] != tmpl["up"])
 
-    if os.environ.get("GEN_THRUST_DEBUG"):                # why each in-line slot beside the bank is refused
+    if trace.on(2):                # why each in-line slot beside the bank is refused
         seen_ = set()
         for _, bc in banks:
             for c in bc:
@@ -837,7 +842,7 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
                         air_ = [x for x in ((n[0] + d_[0], n[1] + d_[1], n[2] + d_[2]) for d_ in NEIGH) if x in near_air]
                         why_ += " (flames hit %s; beside room/walk %s)" % (
                             [(x, site.occ[x]["key"].split("/")[1] if x in site.occ else "inside/other") for x in bad], air_)
-                    print("  [thrust %s] %s: %s -> %s" % (dname, n, state, why_))
+                    trace.t(2, "thrust", "  [thrust %s] %s: %s -> %s" % (dname, n, state, why_))
 
     force = float(defs()[key]["stats"]["ForceMagnitude"])
     off = [0]
@@ -852,14 +857,14 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
                                    twin_counts=lambda pair: site.ship(-np.array(armorfit.DIRS[pair[2]])) == dname,
                                    preferred=bank, off=off, displace=displace, facings=facings,
                                    accept=air_kept)                   # feeds by the conveyor policy
-    if os.environ.get("GEN_THRUST_DEBUG"):
-        print("  [thrust %s] %s: started %.4g, want %.4g; now %.4g (mass %.4g); why %s" % (
+    if trace.on(2):
+        trace.t(2, "thrust", "  [thrust %s] %s: started %.4g, want %.4g; now %.4g (mass %.4g); why %s" % (
             dname, key, start, want_accel, value_of(have, mass), mass, why))
         for kind_, x in changes[mark0:]:
             if kind_ == "add" and x["key"] == key:
                 cs_ = cells_of(x)
                 p_ = np.array(cs_, float)
-                print("  [thrust %s] placed %s up %s: in line %s, from the bank %.1f" % (
+                trace.t(2, "thrust", "  [thrust %s] placed %s up %s: in line %s, from the bank %.1f" % (
                     dname, cs_, x["up"], in_line(cs_), float(np.min(np.abs(sib[:, None, :] - p_[None, :, :]).sum(axis=2)))))
     site.mass = mass
     site.warn_off(off[0], added, "%s thrusters pushing %s" % (key.split("/")[1], dname),
@@ -1092,8 +1097,8 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
             from .furnish import _model
             if len(air_mod.analyse(_model(site))["rooms"]) < base[1]:
                 lost = {"a room filled"}
-        if os.environ.get("GEN_ROOMS_DEBUG"):
-            print("  [rooms %s] at %s: lost %s, newly blocked %s" % (target, [cells_of(b_) for b_ in blocks],
+        if trace.on(2):
+            trace.t(2, "rooms", "  [rooms %s] at %s: lost %s, newly blocked %s" % (target, [cells_of(b_) for b_ in blocks],
                                                                      sorted(lost)[:6], sorted(newly)[:6]))
         return not lost and not newly
 
@@ -1511,16 +1516,21 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     # sun blocks: solar panels first (wide flat rows), then the farms (narrow, they fit around them)
     # furnishings, then sun blocks (solar first: wide rows), then power and storage, then thrust: sized for the mass
     # everything before it added
+    # solar first: its rows (and wings) fill the decks; tried farms first, it left panels short and farms no better
     order = {"solar panels": 0, "oxygen farms": 1, "algae farms": 2}
     # acceleration last: it's thrust over the mass, and every block added before it (reactors, tanks) is mass
     late = {"power": 5, "storage": 5, "h2": 5, "o2": 5, "thrusters": 5.5, "accel": 6, "thrust": 6}
     items = sorted(want.items(), key=lambda kv: order.get(kv[0], late.get(kv[0].split(".")[0], -1)))
     # a second pass over acceleration: each direction's thrusters are mass the directions sized before them carry
     items += [kv for kv in items if kv[0].split(".")[0] in ("accel", "thrust")]
+    from .. import trace
+    import time as _time
     for target, (src, wanted) in items:
         if any(u[0] == target for u in unmet):
             continue                                      # unmet once: the report has it
         fam = target.split(".")[0]
+        _t0 = _time.time()
+        trace.t(1, "adjust", "target %s: source %.4g, wanted %.4g", target, src, wanted)
         sym = symmetry_for(target, symmetric, auto)        # mirroring by kind of addition (SYM_GROUPS)
         if fam in ("accel", "thrust", "thrusters", "power", "storage", "h2", "o2"):
             # measured as the ship stands now: what earlier targets added counts (a lateral pair pushes both ways),
@@ -1584,6 +1594,8 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             why = "adjusting %s isn't built yet (it needs %s)" % (
                 target, "room layout: crew places go in rooms with walkways" if target == "crew"
                 else "module work: tools are rigs on joints")
+        trace.t(1, "adjust", "target %s: %s (%.1f s, %d changes so far)", target, "unmet: " + why[:160] if why else "done",
+                _time.time() - _t0, len(changes))
         if why:
             unmet.append((target, src, wanted, why, stage, t))
     if unmet:

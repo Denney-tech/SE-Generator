@@ -1694,7 +1694,26 @@ viewer's "Mirroring by kind"). Furnishings in rooms default to one-sided; sun bl
 machinery and mounts follow the master toggle. So a one-sided galley no longer needs the master
 off, which also un-paired the thrusters and sun blocks.
 
-**1. Sun decks that widen** ("the sun blocks should look like IIIc–IIIe's").
+**1. Sun decks that widen** ("the sun blocks should look like IIIc–IIIe's"; they're good, not
+authoritative: "we're aiming for better", the owner).
+- **Built (2026-10-02):** `--sun-wings N` (the Build panel's "Sun deck wings").
+  - What IIIc actually does: its hull is the III's width; the panel rows hang outward
+    edge-to-edge from themselves, 2 cells past the hull's sides, with nothing beneath (corner
+    panels at the ends). So there's no new deck frame, just wings.
+  - A sun block may hang outward from a row of its own kind, in the plane of one of the
+    design's own sun rows, up to N cells past the hull's side. Every cell hangs off the row or
+    the hull just inward of it: never lengthwise past the row, never alone.
+  - Held places fill first, then wings. A sun-row warning recommends wings first.
+  - Fixed: the "never shade a sun block" check counted a panel under a deck (facing down) as
+    shaded by one above it.
+  - Solar is placed before the farms: tried the other way round, the panels came up short and
+    the farms were no better.
+  - **On the III** (the owner's settings, 16 panels, wings 2, +8 like the IIIc's length): all
+    16 panels in wide rows top and bottom, the algae farms in the rows; the oxygen farms still
+    land on the roof.
+  - **Next:** angled wing ends (corner panels), and farms in line on the decks. Farms may stand
+    sideways where the place makes sense (the owner); a facing knob is welcome but not needed.
+- **Original plan, for reference:**
 - **What IIIc–IIIe do:** their flange decks grow outward. The solar decks, top and bottom,
   become wide wings past the hull, with angled ends, many more panels, and the farms in line on
   the deck. Lengthening the hull (a moulded stretch) only extends the deck's rows, and what
@@ -1714,6 +1733,21 @@ off, which also un-paired the thrusters and sun blocks.
   piece there, else its light armour cube). The networks the cut parted are then joined by the
   routing stage like any other route: the fewest pieces, armoured ducts through the floor where
   the style has them.
+
+**Build trace (built 2026-10-02, the owner):** `reproduce`/`replay -v` (steps) or `-vv` (detail),
+or `GEN_TRACE=N`.
+- Flushed, timestamped lines in `build/generator/trace.log` (the previous run kept as
+  `trace.prev.log`). Every viewer build traces at level 1 into `build/generator/viewer/trace.log`;
+  the Build panel's "Build log detail" raises it.
+- Lines cover stages, each target, each placement step with its timing and candidate counts, the
+  stretch's cuts and fit retries, and at detail level the places tried and why they were refused.
+  A stall or loop shows where it is.
+- **What it found** in a build that seemed hung:
+  - Sun placement had no cap on the places tried in a step (each try runs the air analysis):
+    now `MAX_TRIES` (120).
+  - The candidate scan rechecked shared cells: a per-cell cache, 5.5 s down to 1.5 s a step.
+  - Stretch-to-fit rebuilt 7 times while warnings no longer length could fix remained: it stops
+    after 2 longer tries in a row no better (`FIT_PATIENCE`).
 
 **3. Generation chains** (iterative growth).
 - **Two actions** (the owner's revision, 2026-10-02):
