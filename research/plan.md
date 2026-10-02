@@ -208,6 +208,11 @@ modules.
       - **Plan:** the export writes the crew and passenger posts as `MaxNPCCount` and `NPCSpawnPointsOverride`. A
         blueprint may hold them; a paste ignores them. That serves generated NPC fleets published as spawn groups
         (Phase 4), and leaves a small mod or a plugin to seat NPCs on the player's own ships as a later experiment.
+      - **Follow-up:** vanilla never puts NPCs on player-faction grids, whatever `MaxNPCCount` says, and a faction's
+        "NPC" members are identities only. A mod can do it: it spawns native bots (`SpawnBot`, whitelisted), seats them
+        (`AttachPilot`) and adds them to the owner's faction (`AddPlayerToFaction`), which JSBotSpawner already does.
+        MyCrew gives the player's own grids an AiEnabled crew under a bed-and-pod-per-crew rule. Details in
+        `research/npcs.md`.
     - **Context for calibration** (the owner, not rules): more work stations than beds and pods together
       means secondary systems, or crew with several jobs. A trade hub may be built for many visitors and only
       a handful of personnel.

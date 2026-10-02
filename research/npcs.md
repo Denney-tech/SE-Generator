@@ -54,3 +54,54 @@ skill) shows. Nothing was built or run in game.
 **Recommendation:** do (1) as part of the crew and passenger complements (Phase 3). That gives (2) to Phase 4's NPC fleets
 for free, and leaves (3) or (4) as an experiment once the owner wants NPCs aboard his own ships. In-game tests only from
 Phase 3, with the owner.
+
+## Follow-up: player factions, a mod of our own, and existing mods (2026-10-01)
+
+The owner asked: can a player-owned faction have NPCs that spawn on its own grids (with `MaxNPCCount` set), and if not,
+can a mod do it, or does a recent mod already?
+
+**Vanilla: no.**
+- **Anchors:** a grid only gets NPCs through an anchor. There are two kinds:
+  - **NPC trade stations:** the faction's economy stations.
+  - **Spawn groups:** grids the game's own spawners create, and only those. The `OnSpawnGroupGridsCreated` hook fires
+    only from the encounter generator, the neutral (cargo) ship spawner, the global and planetary encounter
+    generators, and the contract systems. Each passes the NPC identity it spawned for.
+- **Player grids:** nothing a player does creates an anchor. Pasting, projecting and building don't, so a blueprint's
+  `MaxNPCCount` is ignored. The 1.210 docs for `SessionComponentNPCSpawner` say the same: player grids get no NPCs.
+- **"NPC" faction members:** the "NPC" members a faction can be given (`IMyFactionCollection.AddNewNPCToFaction`,
+  `CreateNPCFaction`) are identities only. No bot is ever made for them, as the owner found.
+
+**A mod: yes, and it's proven.**
+- **The API:** the mod whitelist allows every type in `Sandbox.Game` (ModApiWhitelist.txt), which includes
+  `MyVisualScriptLogicProvider`.
+  - `SpawnBot(subtype, position, forward, up, name)` makes a native humanoid bot.
+  - `IMyCockpit.AttachPilot` seats it.
+  - `MyAPIGateway.Session.Factions.AddPlayerToFaction` puts it in the player's faction.
+- **Proof:** JSBotSpawner (below) does exactly this, on dedicated servers too.
+- **The native Astronaut bot** (`Bots.sbc`) already behaves like crew. Its `AstronautBehavior` tree picks by weights
+  between sitting in a nearby seat, walking to a terminal block and playing an emote there, greeting players, and
+  wandering. It opens doors and is invulnerable by default. `TargetCharacters` is on, which needs checking for
+  friendly fire.
+- **A crew mod of our own would:**
+  - read the crew and passenger posts the generator writes (`MaxNPCCount`, `NPCSpawnPointsOverride`) or count beds and
+    pods;
+  - spawn that many bots when a player comes near, as the game's populator does;
+  - seat them at work stations, add them to the grid owner's faction, and despawn or keep them like the game does.
+
+**Existing mods** (searched 2026-10-01; downloaded without subscribing, to read their code):
+
+| Mod | Updated | What it does | Bots |
+|---|---|---|---|
+| [MyCrew](https://steamcommunity.com/sharedfiles/filedetails/?id=3588218990) | Nov 2025 (before native bots) | Crew for the player's own grids. Each crew member needs a bed and a cryo pod, plus a pressurised vent and an antenna named Yavin4 or HomeOne (20 km+). Crew work at consoles and relax on seats and couches. Battle-stations and hyperspace alerts; crew transfer between grids. WIP. | AiEnabled (`RemoteBotAPI`) |
+| [AiEnabled v1.9](https://steamcommunity.com/sharedfiles/filedetails/?id=2596208372) | Jan 2026 (1.9.11, before 1.209) | The bot framework MyCrew and Crew Enabled use. Not updated since the native bots arrived. | its own |
+| [JSBotSpawner](https://steamcommunity.com/sharedfiles/filedetails/?id=3774161250) | Sep 2026 | Bots from a block in a room: room walkers, merchants, lore, farmers, a weld/grind assistant. "PlayerLore" bots join the owner's real faction. WIP, AI-assisted, one 20,000-line script. Needs Rich HUD Master. | native (`SpawnBot`) with its own steering on top |
+| [SpaceGPT](https://steamcommunity.com/sharedfiles/filedetails/?id=3709821588) | Oct 2026 | LLM-driven crews of 4 on NPC stations, with trading and haggling. Needs a Python sidecar and the Player2 app; singleplayer. Stations only, not the player's grids. | its own navigation |
+| [Crew Enabled](https://steamcommunity.com/sharedfiles/filedetails/?id=2803081060) | Mar 2025 | Crews for NPC-owned grids only (already subscribed here). | AiEnabled |
+| NPC Android Crew, Bot_spawner | 2023, 2024 | Older, from before the native bots. Unsupported, or a dependency only. | their own |
+
+**Fit for the owner's goal** (crew on his own ships):
+- **MyCrew is closest**, and its rule (a bed and a cryo pod per crew member) is the owner's III ratio (1:1:1). But it
+  predates the native bots and depends on AiEnabled, which hasn't been updated since 1.209. It needs a compatibility
+  test on the current game.
+- **JSBotSpawner** proves the native route and is current, but it's room-based rather than a ship crew.
+- **The native route** (`SpawnBot` with the Astronaut behaviour) is now the lighter-weight foundation for a crew mod.
