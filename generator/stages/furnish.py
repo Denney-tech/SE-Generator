@@ -492,8 +492,9 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             if d.get("conveyor_ports"):
                 from .adjust import _joins
                 joins = _joins(site, "main", key)
-                routes = [site.connect(a, joins, t, outside=False, max_len=SUN_ROUTE, feed=True) if joins else None
-                          for a in placed_now]
+                inside_only = site.conveyor_outside != "allow"
+                routes = [site.connect(a, joins, t, outside=not inside_only, max_len=SUN_ROUTE, feed=True)
+                          if joins else None for a in placed_now]
                 if any(r is None for r in routes):
                     if fallback is None:
                         fallback = group
@@ -503,6 +504,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                     continue
                 for r in routes:
                     if r:
+                        site.feeds.update(c for p in r[0] for c in cells_of(p) if not site.inside(c))
                         site.apply_route(r, changes)
             done = True
             break
@@ -510,15 +512,21 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             if fallback is None:
                 return ("no place for %s in the sun after adding %d: %d of %d (every place either sealed off a pocket "
                         "of air or found no conveyor route)" % (target, added, have + added, want))
-            placed_now = []                               # the best place, worked by hand: said so
-            for mn_, f_, u_ in fallback:
+            placed_now = []                               # the best place: over the outside if the policy avoids
+            for mn_, f_, u_ in fallback:                  # rather than forbids it, else worked by hand (said so)
                 a = _place(tmpl, key, mn_, f_, u_, site, fresh_id=True)
                 a["order"] = 2_600_000 + len(changes)
                 site.add(a, changes)
                 placed_now.append(a)
-                site.notes.append("%s at %s: no conveyor route through the hull's inside within %d cells (it works by "
-                                  "hand; conveyors aren't run over the outside)" % (key.split("/", 1)[1], tuple(a["min"]),
-                                                                                     SUN_ROUTE))
+                from .adjust import _joins
+                joins = _joins(site, "main", key) if d.get("conveyor_ports") else None
+                r = site.connect(a, joins, t, outside=True) if joins and site.conveyor_outside == "avoid" else None
+                if r:
+                    site.apply_route(r, changes)
+                elif joins:
+                    site.notes.append("%s at %s: no conveyor route through the hull's inside within %d cells (it works "
+                                      "by hand; conveyors outside: %s)" % (key.split("/", 1)[1], tuple(a["min"]),
+                                                                            SUN_ROUTE, site.conveyor_outside))
         for a in placed_now:
             fa_ = np.array(armorfit.DIRS[a["fwd"]])
             off += not preferred(cells_of(a), tuple(int(v) for v in fa_))
@@ -673,7 +681,7 @@ def add(site, target, want, have, symmetric, t, changes):
                         if d.get("conveyor_ports"):
                             from .adjust import _joins
                             joins = _joins(site, "main", key)
-                            r = site.connect(a, joins, t, outside=False, max_len=SUN_ROUTE) if joins else None
+                            r = site.connect(a, joins, t, max_len=SUN_ROUTE) if joins else None
                             if r:
                                 site.apply_route(r, changes)
                             elif r is None:

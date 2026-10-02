@@ -69,7 +69,7 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     from .stages import exposure
     rules = exposure.Rules(placement, design)
     ctx = {"seed": seed, "fidelity": fidelity, "placed": placed, "prefs": prefs, "rules": rules,
-           "ceiling": rules.ceiling}
+           "ceiling": rules.ceiling, "auto": tuple(auto or ())}
     stage_fidelity = stage_fidelity or {}
 
     def fid(stage):

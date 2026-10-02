@@ -1529,6 +1529,31 @@ up and down is the III's style; `research/tools/sun_survey.py`, `research/sun-bl
   - **On the III:** the stern bank takes its new thrusters in line (4 of 4 at x1.3 forward).
     The flank banks are hemmed in by machinery and corridors, so lateral thrusters still stand
     on the roof and warn. The III branch grew the bay there, which still needs the bay to grow.
+- **Thruster type knobs** (the owner, 2026-10-02: "which thruster types are scaled, and absolute
+  options vs thrust-to-weight, which stays the default"):
+  - **Pins:** `thrusters.<dir>.<type>` counts (`--target "thrusters.forward.hydrogen==2"`:
+    exactly 2) are placed before acceleration.
+  - **Fill:** `--thrust-fill DIR=TYPE[+TYPE]` picks the types an acceleration target scales,
+    tried in order; the default is the direction's own dominant type.
+  - **Scaling down** never removes a pinned type or a type outside the fill.
+  - **A type the direction lacks** is copied from one pushing elsewhere, else the game's small
+    model of it.
+  - **The viewer** has a Thrusters table: counts by type and direction, a typed number pins
+    it, and a Fill dropdown per direction.
+  - **Removal plugs the wall:** a thruster removed from the hull's wall leaves armour behind
+    when the hole would open the air (`_plug`), and isn't removed if it still would.
+  - **Air check:** a placement that took hull blocks away is accepted only if the room cells
+    and their seals stay as they were (`air_kept`).
+- **Conveyors over the outside are a knob, not a rule** (the owner: unexpected on the III, but
+  bases join separate structures by conveyor, and large ships may carry side modules).
+  - `--conveyor-outside never | avoid | allow`, also in the viewer's Build panel.
+    - `never`: inside only.
+    - `avoid`: inside first; outside where no inside route is found, with a warning and fixes.
+    - `allow`: outside runs are normal.
+  - **Defaults by class:** `avoid` for ships and rovers, `allow` for stations and bases; to be
+    calibrated on the corpus.
+  - **Every route follows it:** sun blocks, thrusters, machinery, placement.
+  - **The farm feed junction** is a one-cell allowance under any policy.
 - **Viewer and `shot`:** `&view=` / `--view` names the camera's side: front/back, left/right
   and top/bottom, joined by "-". It retries up to N (4) more stations while
     a warning a longer hull can help remains, and keeps the first build with none (else the

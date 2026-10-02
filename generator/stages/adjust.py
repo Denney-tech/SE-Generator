@@ -40,7 +40,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 
 from .. import blockstyle, blueprint
-from ..analyze.model import defs
+from ..analyze.model import VEC2DIR, defs
 from ..analyze.shell import ship_axes, ship_dir
 from ..lib import armorfit, symmetry
 from . import exposure, furnish, routing, space, systems
@@ -54,6 +54,7 @@ FLAME = 3                          # cells ahead of a thruster's flame face that
 ROUTE_TRIES = 30                   # best-scoring placements tried for a connection before giving up
 CHOOSE_FROM = 8                    # placements compared for the least conveyor once one connects
 RULE_WEIGHT = 1000                 # a placement rule missed (exposure.judge's penalty) outweighs any distance
+OUTSIDE_PENALTY = 20               # a conveyor piece over the outside, against a placement, where the policy avoids it
 LINE = 50                          # a thruster out of its bank's rows ranks behind any in a row
 BANK_GAP = 2                       # a thruster continues its bank's row with at most a cell's gap (cells apart)
 OWNER = {"accel": "placement", "thrust": "placement", "cargo": "placement", "power": "placement",
@@ -106,6 +107,21 @@ def flame_cells(a):
             if n not in cs:
                 out.add(n)
     return out
+
+
+CONVEYOR_OUTSIDE = ("never", "avoid", "allow")
+ALLOW_COST = 1.5                   # an outside cell's route cost where conveyors outside are normal (as a hull duct's)
+
+
+def conveyor_policy(design, auto=()):
+    """Conveyors over the hull's outside (--conveyor-outside, "conveyors:<policy>" in auto): never (inside only), avoid
+    (inside first; outside where no inside route is found, with a warning), allow (a normal run: bases joining their
+    structures, a ship's side modules). The default by class: avoid for ships and rovers, allow for stations and
+    bases (the owner, 2026-10-02: no hard rule; to calibrate on the corpus)."""
+    for x in auto or ():
+        if x.startswith("conveyors:") and x.split(":", 1)[1] in CONVEYOR_OUTSIDE:
+            return x.split(":", 1)[1]
+    return "allow" if design.get("class") in ("station", "base") else "avoid"
 
 
 def fix(label, patch, cli, recommended=False):
@@ -200,6 +216,8 @@ class Site:
         self.pal = None
         self.notes = []
         self.warnings = []
+        self.conveyor_outside = conveyor_policy(design, ctx.get("auto"))
+        self.feeds = set()                 # a sun block's feed junction: the one outside cell any policy allows
 
     def warn_off(self, off, placed, what, preferred, knobs, fixes=(), note=None):
         """Every placement has a preferred place; pieces that couldn't take it still go where they fit, and the build
@@ -293,10 +311,25 @@ class Site:
         self.edit_groups(remove=[tuple(a["min"])])
         changes.append(("remove", a))
 
-    def connect(self, a, joins, t, outside=True, max_len=None, feed=False):
+    def connect(self, a, joins, t, outside=None, max_len=None, feed=False):
         """Join an added block's ports to the network(s) holding a block that passes joins(anchor) (named by what
         they hold: network ids change as blocks are added): [] when a port already meets one, the route's pieces
-        and the hull cells they swap, or None when it can't be joined."""
+        and the hull cells they swap, or None when it can't be joined. outside: whether the route may run over the
+        hull's outside; None: the conveyor policy's (conveyor_policy: never, avoid: inside first, allow)."""
+        if outside is None:
+            if self.conveyor_outside == "allow":
+                return self._connect(a, joins, t, True, max_len, feed, ALLOW_COST)
+            r = self._connect(a, joins, t, False, max_len, feed)
+            if r is None and self.conveyor_outside == "avoid":
+                r = self._connect(a, joins, t, True, max_len, feed)
+            return r
+        return self._connect(a, joins, t, outside, max_len, feed)
+
+    def outside_pieces(self, pieces):
+        """The conveyor pieces of a route over the hull's outside (a feed junction aside)."""
+        return [p for p in pieces if any(not self.inside(c) and c not in self.feeds for c in cells_of(p))]
+
+    def _connect(self, a, joins, t, outside, max_len, feed, outside_cost=None):
         net = routing.Networks(self)
         nets = net.members(lambda b: b is not a and joins(b))
         if not nets:
@@ -313,8 +346,8 @@ class Site:
                 continue
             if f not in self.rooms and f not in self.others:
                 starts.append((f, v))
-        r = routing.route(self, starts, net.open_ports(nets, self, None if outside else t), t, frozenset(self.rooms),
-                          max_len=max_len, outside=outside, feed=feed)
+        r = routing.route(self, starts, net.open_ports(nets, self, t), t, frozenset(self.rooms),
+                          max_len=max_len, outside=outside, feed=feed, outside_cost=outside_cost)
         if r is None:
             return None
         if self.pal is None:
@@ -363,12 +396,15 @@ def _mirror(site, key, cells, fwd, up, fits):
 
 
 def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_each, have, want, symmetric, changes,
-          value_of=lambda v, m: v, facings=None, twin_counts=None, preferred=None, off=None, displace=None):
+          value_of=lambda v, m: v, facings=None, twin_counts=None, preferred=None, off=None, displace=None,
+          connect_kw=None, accept=None):
     """Add copies of template (in mirrored pairs when symmetric) until value_of(have, mass) is closest to want.
     candidates: minimum cells to try; fits(key, min, fwd, up) -> cells or None; score(cells) lower is better;
     nets: joins(anchor) -> the network an addition must join holds such a block (None: no connection needed);
     facings: the (fwd, up) a copy may take (default: the template's);
     preferred(cells) -> whether a place is the preferred kind (off[0] counts the blocks placed elsewhere);
+    accept(blocks, changes) -> whether a placement, joined (changes: what it did), may stand (else it's taken back as an unjoinable one);
+    connect_kw: Site.connect's options for the conveyor route (outside=False: through the hull's inside only);
     displace(cells) -> anchors a block replaces there (hull plating a thruster takes the slot of): removed first,
     their mass taken off;
     twin_counts(pair) -> whether a mirrored twin adds to this target too (a sideways thruster's twin pushes the other
@@ -424,11 +460,15 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
                     site.remove(x, changes)
                 site.add(b, changes, template)
                 if nets is not None:
-                    r = site.connect(b, nets, t)
+                    r = site.connect(b, nets, t, **(connect_kw or {}))
                     if r is None:
                         return None, blocks
                     site.apply_route(r, changes)
-            return sum(1 for k, a in changes[mark:] if a["stage"] == "networks"), blocks
+            if accept is not None and not accept(blocks, changes[mark:]):
+                return None, blocks
+            pieces = [a for k, a in changes[mark:] if k == "add" and a["stage"] == "networks"]
+            outside = len(site.outside_pieces(pieces)) if site.conveyor_outside == "avoid" else 0
+            return len(pieces) + OUTSIDE_PENALTY * outside, blocks
 
         # the placements that connect with the least conveyor (the anti-flooding rule), placement score breaking ties;
         # a placement rule's preference ranks them (RULE_WEIGHT classes), and when every place of the preferred
@@ -508,32 +548,105 @@ def _shell(site):
     return out
 
 
-def _thrust(site, dname, want_accel, now, symmetric, auto, t, changes):
-    siblings = [a for a in site.anchors if a["grid"] == site.gi and a["key"].startswith("Thrust/")
-                and site.ship(-np.array(armorfit.DIRS[a["fwd"]])) == dname]
-    if not siblings:
-        return "no thrusters push %s to copy (a new kind of thruster is the systems stage's choice below fidelity 0.5)" % dname
-    kind_of = lambda a: (defs().get(a["key"]) or {}).get("stats", {}).get("ThrusterType", "Ion")
-    kind = collections.Counter(kind_of(a) for a in siblings).most_common(1)[0][0]
-    if "ion" in auto and kind == "Hydrogen":
-        non_h2 = [a for a in siblings if kind_of(a) != "Hydrogen"]
-        if not non_h2:
-            return "no non-hydrogen thrusters push %s to copy" % dname
-        siblings, kind = non_h2, kind_of(non_h2[0])
-    siblings = [a for a in siblings if kind_of(a) == kind]
-    key = collections.Counter(a["key"] for a in siblings).most_common(1)[0][0]
-    tmpl = _styled(site, next(a for a in siblings if a["key"] == key))
+def _kind_of(a):
+    return (defs().get(a["key"]) or {}).get("stats", {}).get("ThrusterType", "Ion")
+
+
+def _pushing(site, dname):
+    return [a for a in site.anchors if a["grid"] == site.gi and a["key"].startswith("Thrust/")
+            and site.ship(-np.array(armorfit.DIRS[a["fwd"]])) == dname]
+
+
+def fill_kinds(auto, dname):
+    """The thruster types an acceleration target scales in a direction (--thrust-fill: "fill:<dir|all>=<type>[+<type>]"
+    in auto, the direction's own over all), in order; None: the design's own (the direction's dominant type)."""
+    out = {}
+    for x in auto:
+        if x.startswith("fill:"):
+            d, _, ts = x[5:].partition("=")
+            out[d] = [THRUST_KINDS[t] for t in ts.split("+") if t in THRUST_KINDS]
+    return out.get(dname) or out.get("all")
+
+
+THRUST_KINDS = {"ion": "Ion", "hydrogen": "Hydrogen", "atmospheric": "Atmospheric"}
+FALLBACK_THRUST = {"Ion": "SmallThrust", "Hydrogen": "SmallHydrogenThrust", "Atmospheric": "SmallAtmosphericThrust"}
+
+
+def _thrust(site, dname, want, now, symmetric, auto, t, changes, kinds=None, count=False):
+    """Thrusters pushing dname until want: an acceleration (count False), or a count of kinds[0] thrusters (count
+    True: a pin). kinds: the types to add, tried in order (--thrust-fill); None: the direction's dominant type (the
+    design's own; --auto ion swaps hydrogen for its other type). None, or why the target can't be met."""
+    pushing = _pushing(site, dname)
+    if kinds is None:
+        if not pushing:
+            return ("no thrusters push %s to copy (--thrust-fill %s=TYPE adds a type; a new kind of thruster is the "
+                    "systems stage's choice below fidelity 0.5)" % (dname, dname))
+        kind = collections.Counter(_kind_of(a) for a in pushing).most_common(1)[0][0]
+        if "ion" in auto and kind == "Hydrogen":
+            non_h2 = [a for a in pushing if _kind_of(a) != "Hydrogen"]
+            if not non_h2:
+                return "no non-hydrogen thrusters push %s to copy" % dname
+            kind = _kind_of(non_h2[0])
+        kinds = [kind]
+    why = None
+    for i, kind in enumerate(kinds):
+        if i:                                              # the next type fills what the last couldn't
+            now = systems.measure(site.design, site.anchors)
+            site.mass = now["mass"]
+        why = _thrust_kind(site, dname, kind, want, now, symmetric, t, changes, count)
+        if why is None:
+            return None
+    return why
+
+
+def _thrust_template(site, dname, kind):
+    """(template anchor, bank) for a thruster of kind pushing dname: the direction's own of that type, else one of
+    that type pushing elsewhere turned to push dname, else the game's small one of that type (painted as a thruster
+    of the design's); the bank is the direction's thrusters of that type, else all the direction's. (None, why)."""
+    pushing = _pushing(site, dname)
+    same = [a for a in pushing if _kind_of(a) == kind]
+    if same:
+        key = collections.Counter(a["key"] for a in same).most_common(1)[0][0]
+        return next(a for a in same if a["key"] == key), same
+    thrusters = [a for a in site.anchors if a["grid"] == site.gi and a["key"].startswith("Thrust/")]
+    if not thrusters:
+        return None, "the design has no thruster to copy (a new kind is the systems stage's choice below fidelity 0.5)"
+    v = next(np.array(n) for n in NEIGH if site.ship(np.array(n)) == dname)
+    fwd = VEC2DIR[tuple(int(x) for x in -v)]
+    of_kind = [a for a in thrusters if _kind_of(a) == kind]
+    if of_kind:
+        key = collections.Counter(a["key"] for a in of_kind).most_common(1)[0][0]
+        src = next(a for a in of_kind if a["key"] == key)
+    else:
+        size = site.design["grids"][site.gi].get("size") or "Large"
+        key = "Thrust/%sBlock%s" % ("Small" if str(size).startswith("Small") else "Large", FALLBACK_THRUST[kind])
+        if key not in defs():
+            return None, "no %s thruster is known to the catalogue (%s)" % (kind.lower(), key)
+        src = thrusters[0]
+    up = src["up"] if not np.dot(armorfit.DIRS[src["up"]], armorfit.DIRS[fwd]) else next(
+        u for u in armorfit.DIRS if not np.dot(armorfit.DIRS[u], armorfit.DIRS[fwd]))
+    xml = src["xml"] if src["key"] == key else blockstyle._swap_xml(src["xml"], key)
+    return dict(src, key=key, fwd=fwd, up=up, xml=xml), pushing
+
+
+def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
+    base, siblings = _thrust_template(site, dname, kind)
+    if base is None:
+        return siblings
+    tmpl = _styled(site, base)
+    key = base["key"]
     if tmpl is None:
         return "the thrusters pushing %s (%s) need %s, which the DLC filter excludes, and come in no allowed style" % (
             dname, key.split("/")[1], ", ".join(blockstyle.dlcs_of(key)))
     key = tmpl["key"]
+    want_accel = want_v
     nets = None
     if kind == "Hydrogen":
         nets = lambda a: a["key"].startswith("OxygenGenerator/") or (
             a["key"].startswith("OxygenTank/") and "Hydrogen" in (defs().get(a["key"], {}).get("stats", {}).get("StoredGasId") or a["key"]))
         if not routing.Networks(site).members(nets):
             return "the thrusters pushing %s are hydrogen, and the design has no hydrogen network to join" % dname
-    sib = np.array([c for a in siblings for c in cells_of(a)], float)
+    sib = np.array([c for a in siblings for c in cells_of(a)] or [[0.0, 0.0, 0.0]], float)
     occ = np.array(list(site.occ), float)
     lo, hi = occ.min(0), occ.max(0)
     # a bank's nozzle plane: where its thrusters' flame faces lie (the III branch's place_thrusters, generalised:
@@ -605,12 +718,44 @@ def _thrust(site, dname, want_accel, now, symmetric, auto, t, changes):
         stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
         return (0 if in_line(cells) else LINE) + dist + 2.0 * stick
 
+    slots = {c for c in site.original if plating(c)}       # before anything takes them
+    air0 = []
+    from ..analyze import air as _air
+    from .furnish import _model as _fm
+    _a0 = _air.analyse(_fm(site))
+    air_before = (frozenset(c for r in _a0["rooms"] for c in r),
+                  sorted((len(r), bool(sl)) for r, sl in zip(_a0["rooms"], _a0["sealed"])))
+
+    def air_kept(blocks, done):
+        """A placement that took hull blocks away (a thruster's wall slot, its feed's ducts) keeps the air as it was:
+        the same room cells, each room sealed as before (a thruster's faces aren't all airtight: the III branch's
+        nozzle_sealed, checked on the whole ship)."""
+        if not any(kind_ == "remove" and x.get("stage") == "skin" for kind_, x in done):
+            return True
+        from ..analyze import air as air_mod
+        from .furnish import _model
+
+        def state():
+            a = air_mod.analyse(_model(site))
+            return (frozenset(c for r in a["rooms"] for c in r),
+                    sorted((len(r), bool(sl)) for r, sl in zip(a["rooms"], a["sealed"])))
+        if not air0:
+            air0.append(air_before)
+        now_ = state()
+        if os.environ.get("GEN_THRUST_DEBUG"):
+            print("  [thrust %s] air check: room cells %d -> %d, rooms %s -> %s" % (
+                dname, len(air0[0][0]), len(now_[0]), air0[0][1], now_[1]))
+        return now_ == air0[0]
+
     def bank(cells):
         """Continuing a bank: in one of its rows (in_line), at most a cell's gap from it (BANK_GAP), not sticking out
-        of the hull's bounds."""
+        of the hull's bounds; with no bank pushing this way, in the hull's wall."""
         p = np.array(cells, float)
         stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
-        return stick == 0 and in_line(cells) and             float(np.min(np.abs(sib[:, None, :] - p[None, :, :]).sum(axis=2))) <= BANK_GAP
+        if not siblings:
+            return stick == 0 and any(c in slots for c in cells)
+        return (stick == 0 and in_line(cells)
+                and float(np.min(np.abs(sib[:, None, :] - p[None, :, :]).sum(axis=2))) <= BANK_GAP)
 
     def candidates():
         return _shell(site) | {c for c in site.original if plating(c)}
@@ -644,15 +789,19 @@ def _thrust(site, dname, want_accel, now, symmetric, auto, t, changes):
     force = float(defs()[key]["stats"]["ForceMagnitude"])
     off = [0]
     mark0 = len(changes)
-    added, have, mass, why = _grow(site, tmpl, fits, candidates, score, nets, t, force,
-                                   float(defs()[key].get("mass") or 0), now["thrust." + dname], want_accel,
-                                   symmetric, changes, value_of=lambda v, m: v / max(m, 1),
+    if count:                                              # a pin: so many thrusters of this type
+        start, step, value_of = float(now["thrusters.%s.%s" % (dname, kind.lower())]), 1.0, lambda v, m: v
+    else:
+        start, step, value_of = now["thrust." + dname], force, lambda v, m: v / max(m, 1)
+    added, have, mass, why = _grow(site, tmpl, fits, candidates, score, nets, t, step,
+                                   float(defs()[key].get("mass") or 0), start, want_accel,
+                                   symmetric, changes, value_of=value_of,
                                    twin_counts=lambda pair: site.ship(-np.array(armorfit.DIRS[pair[2]])) == dname,
-                                   preferred=bank, off=off, displace=displace, facings=facings)
+                                   preferred=bank, off=off, displace=displace, facings=facings,
+                                   accept=air_kept)                   # feeds by the conveyor policy
     if os.environ.get("GEN_THRUST_DEBUG"):
-        print("  [thrust %s] %s: started %.4g N / %.4g kg = %.4g, want %.4g; now %.4g / %.4g = %.4g; why %s" % (
-            dname, key, now["thrust." + dname], now["mass"], now["thrust." + dname] / now["mass"], want_accel,
-            have, mass, have / mass, why))
+        print("  [thrust %s] %s: started %.4g, want %.4g; now %.4g (mass %.4g); why %s" % (
+            dname, key, start, want_accel, value_of(have, mass), mass, why))
         for kind_, x in changes[mark0:]:
             if kind_ == "add" and x["key"] == key:
                 cs_ = cells_of(x)
@@ -672,8 +821,9 @@ def _thrust(site, dname, want_accel, now, symmetric, auto, t, changes):
                                            "0.9: the swap tier)", {"stages": {"placement": 0.9}},
                                            "--stage placement=0.9", True)]))
     if why:
-        return "%s outside the hull for %s%s thrusters after adding %d: %.2f of %.2f m/s²" % (
-            why, "mirrored " if symmetric else "", key.split("/")[1], added, have / mass, want_accel) + (
+        return "%s outside the hull for %s%s thrusters after adding %d: %.2f of %.2f %s" % (
+            why, "mirrored " if symmetric else "", key.split("/")[1], added, value_of(have, mass), want_accel,
+            "thrusters" if count else "m/s²") + (
             " (hydrogen thrusters join the hydrogen network: through the hull only from the swap tier)"
             if kind == "Hydrogen" and t == "keep" else "")
     return None
@@ -886,13 +1036,48 @@ def _referenced(site):
     return out
 
 
-def _remove(site, blocks, value_of_block, have, want, symmetric, changes, value_of=lambda v, m: v):
+def _air_state(site):
+    """The main grid's air as placed: (room cells, each room's size and whether it's sealed)."""
+    from ..analyze import air as air_mod
+    from .furnish import _model
+    a = air_mod.analyse(_model(site))
+    return (frozenset(c for r in a["rooms"] for c in r),
+            sorted((len(r), bool(sl)) for r, sl in zip(a["rooms"], a["sealed"])))
+
+
+FULL_CUBE = {("light armour", "Large"): "LargeBlockArmorBlock", ("heavy armour", "Large"): "LargeHeavyBlockArmorBlock",
+             ("light armour", "Small"): "SmallBlockArmorBlock", ("heavy armour", "Small"): "SmallHeavyBlockArmorBlock"}
+
+
+def _plug(site, cells, changes):
+    """Armour cubes in cells a removal emptied (a thruster out of the hull's wall): each the full cube of the armour
+    beside it, painted as it is. The plugs' mass."""
+    size = "Small" if str(site.design["grids"][site.gi].get("size") or "Large").startswith("Small") else "Large"
+    mass = 0.0
+    for c in cells:
+        nb = [site.occ.get((c[0] + d[0], c[1] + d[1], c[2] + d[2])) for d in NEIGH]
+        src = next((x for x in nb if x is not None and x.get("stage") == "skin"
+                    and lib_family(x) in ("light armour", "heavy armour")), None)
+        if src is None:
+            continue
+        key = "CubeBlock/" + FULL_CUBE[(lib_family(src), size)]
+        xml = blockstyle._swap_xml(src["xml"], key) if src["key"] != key else src["xml"]
+        a = _block(dict(src, key=key, xml=xml), key, c, "Forward", "Up", site, stage="skin")
+        site.add(a, changes)
+        mass += float((defs().get(key) or {}).get("mass") or 0)
+    return mass
+
+
+def _remove(site, blocks, value_of_block, have, want, symmetric, changes, value_of=lambda v, m: v, plug=False):
     """Remove blocks (a mirrored pair, or one on the mirror plane, when symmetric) until the value is closest to
     want: each step removes the group that lands closest, the one farthest from its siblings breaking ties.
-    Never a block a toolbar names directly, and never one whose removal cuts others off their conveyor network."""
+    Never a block a toolbar names directly, and never one whose removal cuts others off their conveyor network.
+    plug: a removal that opens the air (a thruster out of the hull's wall) is plugged with armour (_plug), and one
+    that still does isn't made."""
     if not blocks:
         return 0, value_of(have, site.mass)
     refs = _referenced(site)
+    air0 = _air_state(site) if plug else None
     centre = np.array([c for a in blocks for c in cells_of(a)], float).mean(0)
     mass = site.mass
     removed = 0
@@ -943,9 +1128,17 @@ def _remove(site, blocks, value_of_block, have, want, symmetric, changes, value_
                 del changes[mark:]
                 blocked = True
                 continue
+            plugged = 0.0
+            if plug and _air_state(site) != air0:         # the hole opens the air: armour in it
+                plugged = _plug(site, [c for b in group for c in cells_of(b)], changes)
+                if _air_state(site) != air0:
+                    site.restore(state)
+                    del changes[mark:]
+                    blocked = True
+                    continue
             left = [b for b in left if all(b is not g for g in group)]
             have -= step_v
-            mass -= step_m
+            mass -= step_m - plugged
             removed += len(group)
             done = True
             break
@@ -970,7 +1163,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     # everything before it added
     order = {"solar panels": 0, "oxygen farms": 1, "algae farms": 2}
     # acceleration last: it's thrust over the mass, and every block added before it (reactors, tanks) is mass
-    late = {"power": 5, "storage": 5, "h2": 5, "o2": 5, "accel": 6, "thrust": 6}
+    late = {"power": 5, "storage": 5, "h2": 5, "o2": 5, "thrusters": 5.5, "accel": 6, "thrust": 6}
     items = sorted(want.items(), key=lambda kv: order.get(kv[0], late.get(kv[0].split(".")[0], -1)))
     # a second pass over acceleration: each direction's thrusters are mass the directions sized before them carry
     items += [kv for kv in items if kv[0].split(".")[0] in ("accel", "thrust")]
@@ -999,14 +1192,27 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             n, got = _remove(site, blocks, lambda b: 1.0, have, wanted, symmetric, changes)
             if got > wanted and getattr(site, "removal_blocked", False):
                 why = "no more could be removed after %d: the rest are named by toolbars or have no mirror twin" % n
+        elif fam == "thrusters":
+            _, dname, tname = target.split(".")
+            if wanted > have:
+                why = _thrust(site, dname, wanted, now, symmetric, auto, t, changes, kinds=[THRUST_KINDS[tname]],
+                              count=True)
+            else:
+                blocks = [a for a in _pushing(site, dname) if _kind_of(a) == THRUST_KINDS[tname]]
+                n, got = _remove(site, blocks, lambda b: 1.0, have, wanted, symmetric, changes, plug=True)
+                if got > wanted and getattr(site, "removal_blocked", False):
+                    why = "no more could be removed after %d: the rest are named by toolbars or have no mirror twin" % n
         elif wanted < have and (fam in ("accel", "thrust") or target in KINDS):
             if fam in ("accel", "thrust"):
                 dname = target.split(".")[1]
-                blocks = [a for a in site.anchors if a["grid"] == site.gi and a["key"].startswith("Thrust/")
-                          and site.ship(-np.array(armorfit.DIRS[a["fwd"]])) == dname]
+                # never a pinned type (thrusters.<dir>.<type>), and only the fill's types when one is set
+                pinned = {THRUST_KINDS[k.split(".")[2]] for k in want if k.startswith("thrusters.%s." % dname)}
+                fill = fill_kinds(auto, dname)
+                blocks = [a for a in _pushing(site, dname) if _kind_of(a) not in pinned
+                          and (fill is None or _kind_of(a) in fill)]
                 want_v = wanted if fam == "accel" else wanted / max(now["mass"], 1)
                 n, got = _remove(site, blocks, lambda b: _stat(b["key"], "ForceMagnitude"), now["thrust." + dname],
-                                 want_v, symmetric, changes, value_of=lambda v, m: v / max(m, 1))
+                                 want_v, symmetric, changes, value_of=lambda v, m: v / max(m, 1), plug=True)
             else:
                 want_v = wanted
                 blocks = [a for a in site.anchors if a["grid"] == site.gi and KINDS[target]["test"](a)]
@@ -1020,7 +1226,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         elif fam in ("accel", "thrust"):
             dname = target.split(".")[1]
             want_accel = wanted if fam == "accel" else wanted / max(now["mass"], 1)
-            why = _thrust(site, dname, want_accel, now, symmetric, auto, t, changes)
+            why = _thrust(site, dname, want_accel, now, symmetric, auto, t, changes, kinds=fill_kinds(auto, dname))
         elif target in KINDS:
             why = _add_kind(site, target, wanted, now, symmetric, t, changes)
         else:
@@ -1065,14 +1271,28 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             placed.setdefault(a["stage"], []).append(a)
     ctx.setdefault("grid_xml", {})[site.gi] = site.header
     ctx.setdefault("notes", []).extend(site.notes)
+    added_pieces = [a for k, a in changes if k == "add" and a["stage"] == "networks" and id(a) not in removed]
+    over = site.outside_pieces(added_pieces)
+    if site.conveyor_outside == "avoid":
+        site.warn_off(len(over), len(added_pieces), "conveyor pieces", "inside the hull: conveyors over the outside "
+                      "are avoided for a %s" % (design.get("class") or "design"),
+                      ["--conveyor-outside never keeps them inside (a block with no inside route works by hand)",
+                       "--conveyor-outside allow makes outside runs normal (bases, side modules)",
+                       "place them by hand (manual placement, phase 7)"],
+                      fixes=[fix("Keep conveyors inside the hull (a block with no inside route works by hand)",
+                                 {"conveyor_outside": "never"}, "--conveyor-outside never"),
+                             fix("Allow conveyors over the outside", {"conveyor_outside": "allow"},
+                                 "--conveyor-outside allow")])
     ctx.setdefault("warnings", []).extend(site.warnings)          # dicts: Site.warn_off
     after = systems.measure(design, [a for blocks in placed.values() for a in blocks])
     n_add = sum(1 for k, a in changes if k == "add" and id(a) not in removed)
     doors = sum(1 for k, a in changes if k == "add" and a.get("stage") == "zoning" and id(a) not in removed)
-    ctx.setdefault("notes", []).append("changes: %d blocks added (%d conveyor pieces%s), %d removed (%d of them hull blocks "
-                                       "swapped for ducts%s)" % (
+    plugs = sum(1 for k, a in changes if k == "add" and a.get("stage") == "skin" and id(a) not in removed)
+    ctx.setdefault("notes", []).append("changes: %d blocks added (%d conveyor pieces%s%s), %d removed (%d of them hull "
+                                       "blocks a duct or a thruster took the place of%s)" % (
         n_add, sum(1 for k, a in changes if k == "add" and a["stage"] == "networks" and id(a) not in removed),
         ", %d doors opening voids" % doors if doors else "",
+        ", %d armour plugs where a thruster left the wall" % plugs if plugs else "",
         len(removed), sum(1 for k, a in changes if k == "remove" and a.get("stage") == "skin") - doors,
         ", %d walls made doors" % doors if doors else ""))
     for target, (src, wanted) in want.items():

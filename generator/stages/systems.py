@@ -8,6 +8,8 @@ Targets (units):
   accel.<dir>        acceleration the thrusters give in each direction of the design's frame (m/s², on
                      the design's mass: every block but docked craft); dir: forward back left right up down
   thrust.<dir>       the same as force (N), per direction
+  thrusters.<dir>.<type>   thrusters of a type pushing a direction (count; type: ion, hydrogen, atmospheric): an
+                     absolute pin ("exactly 2 hydrogen") the acceleration targets then fill around
   power              generation (MW: reactors, hydrogen engines, solar, wind; batteries' output counted apart)
   storage            battery capacity (MWh)
   h2, o2             tank capacity (L)
@@ -80,10 +82,14 @@ def _frame(design):
     return f, u, r
 
 
+THRUST_TYPES = ("ion", "hydrogen", "atmospheric")      # the game's ThrusterType values, lower case
+
+
 def measure(design, anchors):
     f, u, r = _frame(design)
     main_grids = {g["index"] for g in design["grids"] if g["role"] != "docked"}
     out = {"thrust." + d: 0.0 for d in DIRS6}
+    out.update({"thrusters.%s.%s" % (d, t): 0 for d in DIRS6 for t in THRUST_TYPES})
     by_type = {}
     mass = power = storage = h2 = o2 = cargo = 0.0
     counts = {k: 0 for k in COUNTS}
@@ -106,6 +112,7 @@ def measure(design, anchors):
             fm = float(st.get("ForceMagnitude", 0))
             out["thrust." + dname] += fm
             kind = st.get("ThrusterType", "Ion")
+            out["thrusters.%s.%s" % (dname, kind.lower())] = out.get("thrusters.%s.%s" % (dname, kind.lower()), 0) + 1
             by_type.setdefault(dname, {}).setdefault(kind, 0.0)
             by_type[dname][kind] += fm
         if t in ("Reactor", "HydrogenEngine", "SolarPanel", "WindTurbine"):
@@ -148,6 +155,8 @@ def apply(value, spec):
 def targets(design, spec=None):
     """{target: (source value, wanted value)} for every target a spec changes."""
     src = design.get("systems") or measure(design, design["anchors"])
+    if any(k not in src for k in spec or {}):
+        src = measure(design, design["anchors"])          # a design cached before a target existed
     out = {}
     for k, s in (spec or {}).items():
         if k not in src or k == "thrust_types":

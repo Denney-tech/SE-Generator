@@ -335,6 +335,7 @@ def api_design():
     m = systems.measure(d, d["anchors"])
     body = {"src": src, "name": d["name"], "class": d["class"], "sub_class": d["sub_class"], "grid": d["grid"],
             "stages": d["stages"], "rows": systems.rows(m), "mass_t": m["mass"] / 1000.0,
+            "thrusters": {dn: {t: m["thrusters.%s.%s" % (dn, t)] for t in systems.THRUST_TYPES} for dn in systems.DIRS6},
             "release": engine.RELEASE, "tiers": adjust.TIERS,
             "stage_order": ["envelope", "zoning", "placement", "networks", "skin", "finish", "modules", "docked"]}
     body["blocks"] = block_options(d)

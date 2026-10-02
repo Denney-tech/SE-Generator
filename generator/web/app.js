@@ -971,6 +971,7 @@ async function loadDesign(src) {
       tb.appendChild(tr);
     }
     loadStretchCuts();
+    thrustTable(d.thrusters || {});
     const sr = document.getElementById("stage-rows");
     sr.innerHTML = "";
     for (const stage of d.stage_order) {
@@ -1254,6 +1255,12 @@ function presetBuild() {
   presetDone = true;
   for (const part of (q.get("targets") || "").split(",").filter(Boolean)) {
     const [t, spec] = part.split("=", 2).length === 2 ? [part.slice(0, part.indexOf("=")), part.slice(part.indexOf("=") + 1)] : [part, ""];
+    if (t.startsWith("thrusters.")) {                  // a pin: &targets=thrusters.forward.hydrogen=4
+      const [, dir, type] = t.split(".");
+      const i = document.querySelector(`#thrust-table tr[data-dir="${dir}"] input[data-type="${type}"]`);
+      if (i) { i.value = parseInt(spec.replace(/^=/, "")) || 0; i.dispatchEvent(new Event("input")); document.getElementById("thrust-mix").open = true; }
+      continue;
+    }
     const tr = document.querySelector(`#targets tbody tr[data-target="${t}"]`);
     const m = spec.match(/^(x|\+|-|=)?([0-9.]+)(%)?$/);
     if (!tr || !m) continue;
@@ -1263,6 +1270,15 @@ function presetBuild() {
     tr.querySelector("input").dispatchEvent(new Event("input"));
   }
   if (q.has("fidelity")) { fid.value = q.get("fidelity"); fidVal.value = parseFloat(fid.value).toFixed(2); }
+  // &fill=forward=ion,all=hydrogen+ion (--thrust-fill) and &conveyors=never|avoid|allow (--conveyor-outside)
+  for (const part of (q.get("fill") || "").split(",").filter(Boolean)) {
+    const [dir, types] = part.split("=");
+    for (const tr of document.querySelectorAll("#thrust-table tbody tr")) {
+      if (dir === "all" || tr.dataset.dir === dir) { tr.querySelector("select").value = types; document.getElementById("thrust-mix").open = true; }
+    }
+    thrustSummary();
+  }
+  if (q.has("conveyors")) document.getElementById("conv-out").value = q.get("conveyors");
   // &seed=3&stretch=auto:2 (AT:CELLS[:moulded[:fit[=N]]], as the CLI's --stretch)
   if (q.has("seed")) document.getElementById("seed").value = q.get("seed");
   if (q.has("stretch")) {
@@ -1329,9 +1345,12 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
     if (document.getElementById("sfo-" + stage).checked) stages[stage] = parseFloat(document.getElementById("sf-" + stage).value);
   }
   Object.assign(stages, stageOverride);
+  const thr = thrustRequest(), conv = document.getElementById("conv-out").value;
+  Object.assign(targets, thr.targets);
   return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
-    auto: [...new Set(extraAuto)], blocks: blocksRequest(), placement: rulesRequest(),
+    auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : [])])], blocks: blocksRequest(),
+    placement: rulesRequest(),
     seed: Math.max(1, parseInt(document.getElementById("seed").value) || 1), stretch: stretchRequest(),
     grow: fixGrow };
 }
@@ -1381,6 +1400,10 @@ function applyFixes(req, fixes) {
         if (cb && rg) { cb.checked = true; cb.dispatchEvent(new Event("change")); rg.value = v; rg.dispatchEvent(new Event("input")); }
       }
     }
+    if (patch.conveyor_outside) {
+      next.auto = [...(next.auto || []).filter(x => !x.startsWith("conveyors:")), "conveyors:" + patch.conveyor_outside];
+      document.getElementById("conv-out").value = patch.conveyor_outside;
+    }
     if ("symmetric" in patch) {
       next.symmetric = patch.symmetric;
       document.getElementById("sym").checked = patch.symmetric;
@@ -1388,6 +1411,40 @@ function applyFixes(req, fixes) {
     if (patch.grow) { next.grow = fixGrow = patch.grow; showGrow(); }
   }
   build(next);
+}
+
+// thrusters by type and direction: a typed count pins it (targets thrusters.<dir>.<type>); the fill picks the types
+// an acceleration target scales (auto entries "fill:<dir>=<types>")
+const THRUST_TYPES = ["ion", "hydrogen", "atmospheric"];
+const FILLS = [["", "auto"], ["ion", "ion"], ["hydrogen", "hydrogen"], ["atmospheric", "atmo"], ["ion+hydrogen", "ion, then H2"],
+  ["hydrogen+ion", "H2, then ion"]];
+function thrustTable(counts) {
+  const tb = document.querySelector("#thrust-table tbody");
+  tb.innerHTML = "";
+  for (const [dir, by] of Object.entries(counts)) {
+    const tr = document.createElement("tr");
+    tr.dataset.dir = dir;
+    tr.innerHTML = `<td>${dir}</td>` + THRUST_TYPES.map(t => `<td><input type="number" min="0" step="1" data-type="${t}"
+      placeholder="${by[t] || 0}" aria-label="${dir} ${t} thrusters (pin)" title="now ${by[t] || 0}; type a number to pin it"></td>`).join("") +
+      `<td><select aria-label="${dir} fill">${FILLS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></td>`;
+    for (const i of tr.querySelectorAll("input")) i.addEventListener("input", () => { i.classList.toggle("pinned", i.value !== ""); thrustSummary(); });
+    tr.querySelector("select").addEventListener("change", thrustSummary);
+    tb.appendChild(tr);
+  }
+  thrustSummary();
+}
+function thrustRequest() {                 // {targets: {thrusters.<dir>.<type>: "=N"}, auto: ["fill:<dir>=<types>"]}
+  const targets = {}, auto = [];
+  for (const tr of document.querySelectorAll("#thrust-table tbody tr")) {
+    for (const i of tr.querySelectorAll("input")) if (i.value !== "") targets[`thrusters.${tr.dataset.dir}.${i.dataset.type}`] = "=" + Math.max(0, parseInt(i.value) || 0);
+    const f = tr.querySelector("select").value;
+    if (f) auto.push(`fill:${tr.dataset.dir}=${f}`);
+  }
+  return { targets, auto };
+}
+function thrustSummary() {
+  const r = thrustRequest(), n = Object.keys(r.targets).length + r.auto.length;
+  document.getElementById("thrust-sum").textContent = n ? `${Object.keys(r.targets).length} pinned, ${r.auto.length} fills set` : "";
 }
 
 function stretchRequest() {               // {at, by, moulded, fit}, or null when the stretch is off

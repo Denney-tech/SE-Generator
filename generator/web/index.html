@@ -62,6 +62,12 @@
   #targets td { padding: 2px 3px; border-top: 1px solid var(--line); }
   #targets td.num { text-align: right; white-space: nowrap; }
   #targets select, #targets input { padding: 1px 3px; font-size: 12px; }
+  #thrust-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #thrust-table th { text-align: left; font-weight: 600; color: var(--muted); padding: 2px 3px; }
+  #thrust-table td { padding: 2px 3px; border-top: 1px solid var(--line); }
+  #thrust-table input { width: 44px; padding: 1px 3px; font-size: 12px; }
+  #thrust-table select { width: 100%; padding: 1px 3px; font-size: 12px; }
+  #thrust-table input.pinned { border-color: var(--accent); }
   #targets input { width: 58px; }
   #targets tr.changed td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   #build-result { margin-top: 8px; font-size: 12px; }
@@ -219,6 +225,17 @@
         <p class="note" id="grow-note" hidden><span></span> <button type="button" id="grow-remove">Remove</button></p>
         <div class="knob"><label for="sym">Mirrored additions and removals</label><input type="checkbox" id="sym" checked></div>
         <div class="knob"><label for="chk">Run the game's check (slower)</label><input type="checkbox" id="chk"></div>
+        <div class="knob"><label for="conv-out" title="never: inside only; avoid: inside first, outside with a warning where no inside route is found; allow: outside runs are normal (bases joining structures, side modules)">Conveyors over the hull's outside</label>
+          <select id="conv-out"><option value="">auto (by class)</option><option value="never">never</option>
+            <option value="avoid">avoid</option><option value="allow">allow</option></select></div>
+        <details id="thrust-mix"><summary>Thrusters <span class="note" id="thrust-sum"></span></summary>
+          <p class="note">Counts by type pushing each way. Type a number to pin it (exactly that many); the
+            acceleration targets below then fill the rest with the "fill" types (auto: the direction's own dominant
+            type), scaled by thrust-to-weight. A type the direction lacks is copied from one pushing elsewhere, else
+            the game's small one.</p>
+          <table id="thrust-table"><thead><tr><th>Pushing</th><th>Ion</th><th>H2</th><th>Atmo</th><th>Fill</th></tr></thead>
+            <tbody></tbody></table>
+        </details>
         <details id="block-prefs"><summary>Block style and DLCs <span class="note" id="block-sum"></span></summary>
           <div class="knob"><label for="style">Style (global)</label><select id="style"></select></div>
           <p class="note">Blocks that come in several looks (sci-fi, industrial, reskinned, an added mod's) take the style

@@ -84,6 +84,15 @@ def main():
                                    "separated: accel (thrust-to-weight every way), power, storage, h2, solar (panels "
                                    "per mass, in quads) -- the III branch's growth rules as knobs")
     rp.add_argument("--auto", action="append", default=[], help="an automatic adjustment a paused build offers")
+    rp.add_argument("--conveyor-outside", choices=("never", "avoid", "allow"),
+                    help="conveyor runs over the hull's outside: never, avoid (inside first; outside with a warning where "
+                         "no inside route is found) or allow (normal: bases joining structures, side modules); the "
+                         "default is avoid for ships and rovers, allow for stations and bases")
+    rp.add_argument("--thrust-fill", action="append", default=[],
+                    help="DIR=TYPE[+TYPE]: the thruster types an acceleration target scales in a direction (DIR: forward, "
+                         "back, left, right, up, down or all; TYPE: ion, hydrogen, atmospheric, tried in order); the "
+                         "default is the direction's own dominant type. Pin a type's count with --target "
+                         "\"thrusters.DIR.TYPE==N\" (exactly N; the fill makes up the rest)")
     rp.add_argument("--dlcs", help="DLCs the build may use: all (default), none, or a comma-separated list of ids")
     rp.add_argument("--style", help="the global block style: source (default), base, a DLC id or mod:NAME")
     rp.add_argument("--access", action="append", default=[],
@@ -172,7 +181,9 @@ def main():
         sys.exit(reproduce.run(a.source, a.fidelity, a.seed, check=not a.no_check,
                                stage_fidelity={k: float(v) for k, v in (s.split("=", 1) for s in a.stage)},
                                targets=dict(t.split("=", 1) for t in a.target), symmetric=not a.no_symmetry,
-                               auto=tuple(a.auto), blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
+                               auto=tuple(a.auto) + reproduce.thrust_fill_arg(a.thrust_fill)
+                               + reproduce.conveyor_outside_arg(a.conveyor_outside),
+                               blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),
                                stretch=reproduce.stretch_arg(a.stretch), grow=reproduce.grow_arg(a.grow),
                                keep=tuple(x.strip() for x in a.keep.split(",")) if a.keep else ()))

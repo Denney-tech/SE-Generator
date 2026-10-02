@@ -118,12 +118,13 @@ def _kind(site, c, tier, rooms, outside=True):
     return "outside" if outside else None
 
 
-def route(site, starts, goals, tier, rooms=frozenset(), max_len=None, outside=True, feed=False):
+def route(site, starts, goals, tier, rooms=frozenset(), max_len=None, outside=True, feed=False, outside_cost=None):
     """starts: [(cell, dir)] the first cells out of the new block's ports and the direction into them;
-    goals: {facing cell: dir into the network's port}; outside=False keeps the route off the hull's outside (no
-    conveyors sprawling over it: the owner); feed=True still lets its first cell, at the port, stand outside: a
+    goals: {facing cell: dir into the network's port}; outside=False keeps the route off the hull's outside (the
+    conveyor policy's call: adjust.conveyor_policy); outside_cost: an outside cell's cost (COST's by default); feed=True still lets its first cell, at the port, stand outside: a
     junction on the deck beside a farm, turning into the hull (the IIIc's farm feeds). Returns the cheapest Route, or
     None."""
+    cost_of = dict(COST, **({"outside": outside_cost} if outside_cost is not None else {}))
     if not goals:
         return None
     L = max(MIN_LEN, int(LEN_SHARE * max(np.ptp(np.array(list(site.occ)), axis=0)))) if max_len is None else max_len
@@ -132,7 +133,7 @@ def route(site, starts, goals, tier, rooms=frozenset(), max_len=None, outside=Tr
         k = _kind(site, cell, tier, rooms, outside or feed)
         if k is None:
             continue
-        heapq.heappush(heap, (COST[k], 1, cell, d, ((cell, d, k),)))
+        heapq.heappush(heap, (cost_of[k], 1, cell, d, ((cell, d, k),)))
     while heap:
         cost, n, c, din, path = heapq.heappop(heap)
         if best.get((c, din), 1e18) <= cost:
@@ -155,7 +156,7 @@ def route(site, starts, goals, tier, rooms=frozenset(), max_len=None, outside=Tr
             k = _kind(site, m, tier, rooms, outside)
             if k is None or any(p[0] == m for p in path):
                 continue
-            heapq.heappush(heap, (cost + COST[k] + (TURN if dout != din else 0), n + 1, m, dout, path + ((m, dout, k),)))
+            heapq.heappush(heap, (cost + cost_of[k] + (TURN if dout != din else 0), n + 1, m, dout, path + ((m, dout, k),)))
     return None
 
 

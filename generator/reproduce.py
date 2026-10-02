@@ -36,6 +36,29 @@ def tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks=None, plac
     return tag
 
 
+def conveyor_outside_arg(value):
+    """--conveyor-outside never|avoid|allow -> an auto entry (adjust.conveyor_policy); () for the class default."""
+    if not value:
+        return ()
+    if value not in ("never", "avoid", "allow"):
+        raise SystemExit("--conveyor-outside takes never, avoid or allow (got %r)" % value)
+    return ("conveyors:" + value,)
+
+
+def thrust_fill_arg(items):
+    """--thrust-fill DIR=TYPE[+TYPE] ... -> auto entries "fill:DIR=TYPE+TYPE" (adjust.fill_kinds)."""
+    dirs = ("forward", "back", "left", "right", "up", "down", "all")
+    types = ("ion", "hydrogen", "atmospheric")
+    out = []
+    for x in items or ():
+        d, _, ts = x.strip().lower().partition("=")
+        if d not in dirs or not ts or any(t not in types for t in ts.split("+")):
+            raise SystemExit("--thrust-fill takes DIR=TYPE[+TYPE], DIR one of %s, TYPE one of %s (got %r)" % (
+                ", ".join(dirs), ", ".join(types), x))
+        out.append("fill:%s=%s" % (d, ts))
+    return tuple(out)
+
+
 FIT = 4          # stations a moulded stretch may add beyond CELLS so added sun blocks land on the design's sun rows
 
 
