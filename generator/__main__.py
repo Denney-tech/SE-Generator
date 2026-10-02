@@ -81,7 +81,7 @@ def main():
                                       "breaks (walls, conveyor bridges) instead of refusing it (stretch.py); "
                                       ":moulded:fit[=N] grows up to N (4) more stations until no placement warns that "
                                       "it's off its preferred place")
-    rp.add_argument("--grow", help="build a compartment onto the hull: FLOOR[:SIDE[:SYMMETRY[:TWIN[:ZONE]]]], SIDE "
+    rp.add_argument("--grow", action="append", default=[], help="(repeatable: one compartment each) build a compartment onto the hull: FLOOR[:SIDE[:SYMMETRY[:TWIN[:ZONE]]]], SIDE "
                                    "auto, port, starboard, fore or aft; SYMMETRY auto, mirror or none; TWIN spare or "
                                    "match; ZONE the room it's for (galley, farm, quarters ...) (grow.py)")
     rp.add_argument("--keep", help="with --stretch or --grow: keep the original's ratios on the heavier hull, comma-"
@@ -202,7 +202,7 @@ def main():
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),
                                stretch=reproduce.with_bay(reproduce.stretch_arg(a.stretch), a.bay),
-                               grow=reproduce.grow_arg(a.grow),
+                               grow=[reproduce.grow_arg(g) for g in a.grow] or None,
                                keep=tuple(x.strip() for x in a.keep.split(",")) if a.keep else ()))
     elif a.cmd == "exposure":
         from . import design as design_mod

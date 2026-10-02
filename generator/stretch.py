@@ -343,10 +343,36 @@ def make(src, spec, out_root=None):
         if ok:
             if not pick["strict"]:
                 note += "; a relaxed cut (%s), checked: rooms sealed, walk and networks whole" % "; ".join(pick["issues"])
+            note += _zone(out, pick["station"], by, k, sign, spec.get("zone") or [])
             return out, note
         tried.append("station %d: %s" % (pick["station"], "; ".join(l.strip() for l in lines if "(source" in l)))
     raise ValueError("no cut of %s stretches cleanly: the %d best were built and each changed what a stretch must "
                      "keep (%s)" % (model.name, len(tried), " | ".join(tried)))
+
+
+def _zone(out, t, by, k, sign, zones):
+    """The new section's room space zoned (spec "zone": [galley, farm ...]): grow.json beside the stretched blueprint,
+    one requested compartment a zone, the copied stations split between them bow to stern, so furnishing puts each
+    zone's pieces there first (stages/furnish.py), as in a grown compartment. Without zones the file is removed (a
+    rebuild of the same stretch without them). A note's tail."""
+    import json
+    f = os.path.join(os.path.dirname(out), "grow.json")
+    if not zones:
+        if os.path.exists(f):
+            os.remove(f)
+        return ""
+    m = Model("file:" + out)
+    rooms = air.analyse(m)["rooms"]
+    stations = [t + sign * i for i in range(1, by + 1)]
+    comps = []
+    for j, z in enumerate(zones):
+        mine = {s for i, s in enumerate(stations) if i * len(zones) // max(len(stations), 1) == j}
+        cells = sorted({c for r in rooms for c in r if c[k] in mine})
+        if cells:
+            comps.append({"use": "requested", "zone": z, "suggested": False, "side": "moulded", "door": None,
+                          "cells": [list(c) for c in cells]})
+    json.dump({"compartments": comps}, open(f, "w", encoding="utf-8"), indent=1)
+    return "; the new section zoned: %s" % ", ".join("%s (%d room cells)" % (c["zone"], len(c["cells"])) for c in comps)
 
 
 def _write(model, path, work, pick, by, k, sign, moulded=False):

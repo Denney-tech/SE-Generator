@@ -1365,16 +1365,33 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
     grow: fixGrow };
 }
 
-// a compartment grown by a warning's fix (there's no grow panel yet: the Add zone popup is to come); kept for
-// the next builds of this design until removed
-let fixGrow = null;
+// compartments grown by warnings' fixes (there's no grow panel yet: the Add zone popup is to come); kept for the
+// next builds of this design until removed
+let fixGrow = null;                       // [grow spec ...] or null
 function showGrow() {
   const n = document.getElementById("grow-note");
-  n.hidden = !fixGrow;
-  if (fixGrow) n.querySelector("span").textContent =
-    `Grows a ${fixGrow.zone || "spare"} compartment (${fixGrow.floor} cells of floor, bolted on), from a warning's fix.`;
+  n.hidden = !(fixGrow && fixGrow.length);
+  if (!n.hidden) n.querySelector("span").textContent = "Grows " + fixGrow.map(g =>
+    `a ${g.zone || "spare"} compartment (${g.floor} cells of floor, bolted on)`).join(", then ") + ", from warnings' fixes.";
 }
 document.getElementById("grow-remove").addEventListener("click", () => { fixGrow = null; showGrow(); });
+
+// the new section's zones (a moulded stretch): checkboxes, the zones furnishing knows
+const STRETCH_ZONES = ["galley", "farm", "quarters", "bathroom", "office", "medbay", "lab", "engineering", "cargo hold"];
+(function () {
+  const host = document.getElementById("stretch-zones");
+  for (const z of STRETCH_ZONES) {
+    const l = document.createElement("label");
+    l.style.cssText = "display:flex;gap:3px;align-items:center;font-size:12px";
+    l.innerHTML = `<input type="checkbox" value="${z}">${z}`;
+    host.appendChild(l);
+  }
+})();
+function stretchZones() { return [...document.querySelectorAll("#stretch-zones input:checked")].map(i => i.value); }
+function setStretchZone(z, on = true) {
+  const i = document.querySelector(`#stretch-zones input[value="${z}"]`);
+  if (i) i.checked = on;
+}
 
 // a placement warning's fixes applied: the request patched (stretch and targets merged), the panel's knobs set
 // to match (so the next Generate keeps them), and built again
@@ -1428,7 +1445,27 @@ function applyFixes(req, fixes) {
       next.symmetric = patch.symmetric;
       document.getElementById("sym").checked = patch.symmetric;
     }
-    if (patch.grow) { next.grow = fixGrow = patch.grow; showGrow(); }
+    if (patch.drop_grow !== undefined) {           // a compartment that can't be grown: left out
+      const keep = g => (g.zone || null) !== (patch.drop_grow || null);
+      fixGrow = (fixGrow || []).filter(keep);
+      next.grow = (Array.isArray(next.grow) ? next.grow : next.grow ? [next.grow] : []).filter(keep);
+      if (!next.grow.length) next.grow = null;
+      if (!fixGrow.length) fixGrow = null;
+      showGrow();
+    }
+    if (patch.stretch_zone) {                       // the new section zoned: a moulded stretch (4 cells unless set)
+      const by = document.getElementById("stretch-by");
+      if (!(parseInt(by.value) > 0)) { by.value = 4; by.dispatchEvent(new Event("input")); }
+      if (!stretchMoulded.checked) { stretchMoulded.checked = true; stretchMoulded.dispatchEvent(new Event("change")); }
+      setStretchZone(patch.stretch_zone);
+      next.stretch = stretchRequest();
+    }
+    if (patch.grow) {                               // several compartments: one after another in one build
+      const list = Array.isArray(next.grow) ? next.grow : next.grow ? [next.grow] : [];
+      if (!list.some(g => (g.zone || null) === (patch.grow.zone || null))) list.push(patch.grow);
+      next.grow = fixGrow = list;
+      showGrow();
+    }
   }
   build(next);
 }
@@ -1567,8 +1604,9 @@ function stretchRequest() {               // {at, by, moulded, fit, bay}, or nul
   const bay = Math.max(0, parseInt(document.getElementById("bay-by").value) || 0);
   if (by <= 0 && bay <= 0) return null;
   const moulded = document.getElementById("stretch-moulded").checked;
-  return { at: document.getElementById("stretch-at").value || "auto", by, moulded, bay,
-    fit: moulded ? Math.max(0, parseInt(document.getElementById("stretch-fit").value) || 0) : 0 };
+  const zone = moulded ? stretchZones() : [];
+  return Object.assign({ at: document.getElementById("stretch-at").value || "auto", by, moulded, bay,
+    fit: moulded ? Math.max(0, parseInt(document.getElementById("stretch-fit").value) || 0) : 0 }, zone.length ? { zone } : {});
 }
 
 // the stretch's cut: this design's stations (stretch.cuts), auto first; moulded changes which cuts are open
@@ -1700,10 +1738,20 @@ async function build(req) {
       body: JSON.stringify(req) })).json();
     if (r.status === "error" || r.status === "cant") {
       st.textContent = r.status === "cant" ? "can't generate" : "error";
-      const body = showMsg(r.status, r.status === "cant" ? "Can't generate at this fidelity" : "Generation error");
+      const body = showMsg(r.status, r.status === "cant" ? "Can't generate with these settings" : "Generation error");
       const pre = document.createElement("pre");
       pre.textContent = r.message;
       body.appendChild(pre);
+      for (const f of r.fixes || []) {                // what would let it build
+        const b = document.createElement("button");
+        if (f.recommended) b.className = "primary";
+        b.textContent = (f.recommended ? "★ Recommended: " : "Apply: ") + f.label;
+        b.title = "The same from the command line: " + f.cli;
+        b.addEventListener("click", () => applyFixes(req, [f]));
+        body.appendChild(b);
+      }
+      if (!(r.fixes || []).length) body.appendChild(Object.assign(document.createElement("p"), { className: "note",
+        textContent: "No automatic fix is known for this; the message says what blocked it." }));
       return;
     }
     if (r.status === "paused") {
@@ -1760,22 +1808,18 @@ async function build(req) {
     const warned = r.warnings || [];
     if (warned.length) {
       const box = showMsg("warning", `Generated with ${warned.length} placement warning${warned.length > 1 ? "s" : ""}`);
-      // the recommended fixes together: the same one once; a request grows one compartment, so only the first
-      // recommended grow goes in (the next build's warnings offer the rest)
-      const recs = [], seen = new Set(), skipped = [];
-      let grows = 0;
+      // the recommended fixes together, each once (zones and compartments add up: one build)
+      const recs = [], seen = new Set();
       for (const f of warned.flatMap(w => w.fixes.filter(f => f.recommended))) {
         const k = JSON.stringify(f.patch);
         if (seen.has(k)) continue;
         seen.add(k);
-        if (f.patch.grow && grows++) { skipped.push(f.patch.grow.zone); continue; }
         recs.push(f);
       }
-      if (recs.length > 1 || skipped.length) {
+      if (recs.length > 1) {
         const b = document.createElement("button");
         b.className = "primary";
-        b.textContent = `Apply all recommended (${recs.length})` + (skipped.length ?
-          `: one compartment at a time, ${skipped.join(", ")} next` : "");
+        b.textContent = `Apply all recommended (${recs.length})`;
         b.title = recs.map(f => f.label).join("\n");
         b.addEventListener("click", () => applyFixes(req, recs));
         box.appendChild(b);

@@ -786,19 +786,22 @@ def add(site, target, want, have, symmetric, t, changes):
                                                                       voids))
     site.walk = walk - taken
     has_zone = any(rank(c) is not None and rank(c) <= 0 for c in base_walk)
-    where = {("the grown compartment (%s)" % (grown[c]["zone"] or grown[c]["use"])) if c in grown
+    where = {(("the new section (%s)" if grown[c].get("side") == "moulded" else "the grown compartment (%s)")
+                  % (grown[c]["zone"] or grown[c]["use"])) if c in grown
              else labels[room_of[c]] for c in taken if c in room_of or c in grown}
     site.notes.append("furnished %d %s (%s) in %s" % (added, target, key.split("/", 1)[1], ", ".join(sorted(where))))
-    from .adjust import count_fix, fit_fix, grow_fix
+    from .adjust import count_fix, fit_fix, grow_fix, zone_fix
     site.warn_off(min(off_room, added), added, "%s (%s)" % (target, key.split("/", 1)[1]),
                   "in a %s room, or a compartment grown for it" % zone,
-                  ["grow a compartment for it (--grow FLOOR::::%s)" % zone] + (
+                  ["make a moulded stretch's new section the %s (--stretch AT:CELLS:moulded:zone=%s)" % (zone, zone),
+                   "grow a compartment for it (--grow FLOOR::::%s)" % zone] + (
                       ["a longer stretch gives its room more floor (--stretch AT:CELLS:moulded, :fit tries longer)"]
                       if has_zone else
                       ["the design has no %s room: a longer stretch won't make one; a room zoned %s (the Add zone "
                        "popup, to come) or a grown compartment will" % (zone, zone)]) +
                   ["fewer of them (--target %s=...)" % target,
                    "place them by hand (manual placement, phase 7)"],
-                  fixes=[grow_fix(zone, recommended=not has_zone), fit_fix(recommended=has_zone) if has_zone else None,
+                  fixes=[zone_fix(zone, recommended=not has_zone), grow_fix(zone),
+                         fit_fix(recommended=has_zone) if has_zone else None,
                          count_fix(target, int(round(have + added - min(off_room, added))), int(round(have)))])
     return None

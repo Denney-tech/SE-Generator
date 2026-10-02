@@ -365,7 +365,7 @@ def make(src, spec, out_root=None):
         seen.add(key)
         if len(tried) >= TRIES:
             break
-        out, note = _write(model, path, work, group, height)
+        out, note = _write(model, path, work, group, height, _prior(src))
         ok, lines = verify.variant_check(out, path, grow=True, rooms_added=len(group))
         reached = _reached(out, group)
         if ok and reached:
@@ -509,7 +509,18 @@ def restyle(model, fr, group):
     return out
 
 
-def _write(model, path, work, group, height):
+def _prior(src):
+    """Zoned compartments the source already has (a moulded stretch's new section, an earlier compartment)."""
+    import json
+    from . import blueprint
+    try:
+        p = blueprint.find(src).split("#")[0]
+        return json.load(open(os.path.join(os.path.dirname(p), "grow.json"), encoding="utf-8")).get("compartments") or []
+    except (OSError, ValueError, KeyError, StopIteration):
+        return []
+
+
+def _write(model, path, work, group, height, prior=()):
     tree = ET.parse(path)
     root = tree.getroot()
     grids = list(root.iter("CubeGrid"))
@@ -611,7 +622,7 @@ def _write(model, path, work, group, height):
                                  "suggested": bool(s.get("suggested")), "side": s.get("side"),
                                  "door": list(s["door"]),
                                  "cells": [list(c) for c in list(s["cells"]) + list(s.get("passage") or ())]}
-                                for s in group]},
+                                for s in group] + list(prior)},
               open(os.path.join(dest, "grow.json"), "w", encoding="utf-8"), indent=1)
     sides = ", ".join("%s (%d x %d x %d cells, door at %s)" % (s.get("side", "mirrored"), s.get("depth", 0), s.get("span", 0),
                                                               height, s["door"]) for s in group)

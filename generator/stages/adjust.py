@@ -152,6 +152,12 @@ def count_fix(target, n, have):
     return fix(label, {"targets": {target: "=%d" % n}}, '--target "%s==%d"' % (target, n))
 
 
+def zone_fix(zone, recommended=False):
+    return fix("Make the stretch's new section the %s (a moulded stretch; its room space zoned %s, no compartment "
+               "bolted on)" % (zone, zone), {"stretch_zone": zone}, "--stretch AT:CELLS:moulded:zone=%s" % zone,
+               recommended)
+
+
 def grow_fix(zone, recommended=False):
     return fix("Grow a %s compartment onto the hull (bolted on, 6 cells of floor, lopsided)" % zone,
                {"grow": {"floor": 6, "side": "auto", "symmetry": "none", "twin": "spare", "zone": zone}},

@@ -104,6 +104,8 @@ def stretch_arg(text):
         return None
     fit = None
     parts = text.split(":")
+    zones = [z for p in parts if p.startswith("zone=") for z in p[5:].split("+") if z]
+    parts = [p for p in parts if not p.startswith("zone=")]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
         p = parts.pop()
         fit = 0 if p == "fixed" else int(p.partition("=")[2] or FIT)
@@ -112,7 +114,12 @@ def stretch_arg(text):
         parts.pop()
     at, by = ":".join(parts[:-1]), parts[-1] if parts else ""
     try:
-        return {"at": at or "auto", "by": int(by), "moulded": moulded, "fit": (fit or 0) if moulded else 0}
+        out = {"at": at or "auto", "by": int(by), "moulded": moulded, "fit": (fit or 0) if moulded else 0}
+        if zones:
+            if not moulded:
+                raise SystemExit("--stretch ...:zone=Z needs :moulded (the new section's rooms are zoned)")
+            out["zone"] = zones
+        return out
     except ValueError:
         raise SystemExit("--stretch takes AT:CELLS[:moulded[:fit=N|:fixed]], e.g. auto:2, 0.5:3, 50%%:2 or "
                          "auto:3:moulded (got %r)" % text)
@@ -229,13 +236,28 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             src = "file:" + path
         note = "; then ".join(notes) or None
     grown, rooms_added = None, 0
-    if grow:
+    grows = [g for g in (grow if isinstance(grow, list) else [grow] if grow else []) if g]
+    if grows:
         from . import grow as grow_mod
-        try:
-            path, grown, rooms_added = grow_mod.make(src, grow)
-        except ValueError as e:
-            return {"name": src, "src": src, "status": "cant", "message": str(e), "stages": {}, "anchors": 0}
-        src = "file:" + path
+        notes_g = []
+        for g in grows:                                    # one compartment after another (galley, then farm ...)
+            try:
+                path, n, added = grow_mod.make(src, g)
+            except ValueError as e:
+                z = g.get("zone") or "spare"
+                fixes = [{"label": "Drop the %s compartment" % z, "patch": {"drop_grow": g.get("zone")},
+                          "cli": "(leave out --grow ...%s)" % z, "recommended": not (stretch and stretch.get("moulded"))}]
+                if g.get("zone"):
+                    fixes.insert(0, {"label": "Make the stretch's new section the %s instead (no compartment bolted on)"
+                                     % z, "patch": {"drop_grow": g.get("zone"), "stretch_zone": z},
+                                     "cli": "--stretch AT:CELLS:moulded:zone=%s (and leave out --grow)" % z,
+                                     "recommended": True})
+                return {"name": src, "src": src, "status": "cant", "fixes": fixes, "stages": {}, "anchors": 0,
+                        "message": "can't grow the %s compartment: %s" % (z, e)}
+            notes_g.append(n)
+            rooms_added += added
+            src = "file:" + path
+        grown = "; then ".join(notes_g)
     kept = None
     if keep and src != original:
         extra, ratio = keep_targets(original, src, keep)
@@ -266,6 +288,11 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     os.makedirs(dest, exist_ok=True)
     bp = os.path.join(dest, "bp.sbc")
     open(bp, "wb").write(xml)
+    # a fix the request already has (the stretch's fit at that or more) isn't offered again
+    have_fit = int((stretch or {}).get("fit") or 0) if (stretch or {}).get("moulded") else 0
+    for w in warnings or []:
+        w["fixes"] = [f for f in w.get("fixes") or []
+                      if not ((f.get("patch") or {}).get("stretch", {}).get("fit") and have_fit >= f["patch"]["stretch"]["fit"])]
     if bay_skipped:
         text = ("machinery bay: skipped; everything else was built as set. The bay lengthens the hull through a "
                 "section where machinery sits in enclosed space behind the walls, and this hull has no such section "
