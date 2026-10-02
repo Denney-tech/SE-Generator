@@ -154,33 +154,74 @@ def crew(model):
     return n
 
 
+_SCREENED = None
+
+
+def screened():
+    """Seat subtypes whose definition has screens (ScreenAreas: a console's LCDs), read once from the game's data."""
+    global _SCREENED
+    if _SCREENED is None:
+        import glob
+        import os
+        import re
+        from .. import paths
+        _SCREENED = set()
+        for root in (paths.GAME_DATA, paths.GAME_CONTENT):
+            files = glob.glob(os.path.join(root, "CubeBlocks", "*.sbc"))
+            if not files:
+                continue
+            for f in files:
+                text = open(f, encoding="utf-8", errors="ignore").read()
+                for d in re.findall(r"<Definition[ >].*?</Definition>", text, re.S):
+                    if "<ScreenAreas>" not in d:
+                        continue
+                    m = re.search(r"<TypeId>(\w+)</TypeId>\s*<SubtypeId>([^<]*)</SubtypeId>", d)
+                    if m and m.group(1) == "Cockpit":
+                        _SCREENED.add(m.group(2))
+            break
+    return _SCREENED
+
+
 def crew_range(model):
-    """The crew a design houses, as a likely range (the owner sets the real number: a knob, plan "crew
-    complement"). Counted on the design and what its joints carry, never docked craft.
-      beds or cryo pods   low: everyone has a bed and a pod (the III's 1 : 1 : 1), the more numerous kind; high:
-                          everyone has one place to sleep, beds and pods together
-      neither             low: 1 with a seat that flies it (0 for an unmanned station); high: the seats
-    {low, high, beds, cryo, helms, seats, basis}."""
+    """The crew a design houses, as a likely range, and its passenger seats (the owner sets the real numbers: knobs,
+    plan "crew complement"). Counted on the design and what its joints carry, never docked craft.
+      cryo pods         the minimum: each crew member needs one to log out safely in multiplayer (it keeps their health,
+                        oxygen and hunger while they're away; the owner)
+      beds              with pods, the maximum is beds and pods together (one place each); beds alone: one each
+      neither           low: 1 with a seat that flies it (0 for an unmanned station); high: the work stations
+    Work stations: the seats a crew member works at: the seats that fly it, desks with chairs (the captain's desk),
+    and seats with screens (a console with LCDs). Every other seat (passenger seats and benches, couches) is a
+    passenger's; passengers aren't crew. A toilet isn't a seat.
+    {low, high, beds, cryo, helms, stations, passengers, basis}."""
     from .modules import subtree
-    beds = cryo = helms = seats = 0
+    screens = screened()
+    beds = cryo = helms = stations = passengers = 0
     for g in subtree(model.main):
         for b in g.blocks:
+            fam = b.lib.get("family")
             if b.type == "CryoChamber":
                 if "Bed" in b.subtype:
                     beds += 1
                 else:
                     cryo += 1
-            elif b.type == "Cockpit" and b.lib.get("family") == "cockpits and seats":
-                seats += 1
-                if b.d and b.d.get("stats", {}).get("EnableShipControl", True):
-                    helms += 1
-    if beds or cryo:
-        low, high = max(beds, cryo, 1 if helms else 0), beds + cryo
-        basis = "beds and cryo pods: each crew member with both, up to one place each"
+            elif b.type == "Cockpit" and fam != "bathrooms":
+                helm = bool(b.d) and b.d.get("stats", {}).get("EnableShipControl", True) is not False
+                if helm or fam == "desks" or b.subtype in screens:
+                    stations += 1
+                    helms += helm
+                else:
+                    passengers += 1
+    if cryo:
+        low, high = max(cryo, 1 if helms else 0), beds + cryo
+        basis = "the cryo pods (one each, to log out safely), up to beds and pods together"
+    elif beds:
+        low = high = beds
+        basis = "the beds, one each"
     else:
-        low, high = (1 if helms or seats else 0), max(seats, helms)
-        basis = "no beds or cryo pods: a pilot, up to every seat"
-    return {"low": low, "high": high, "beds": beds, "cryo": cryo, "helms": helms, "seats": seats, "basis": basis}
+        low, high = (1 if helms or stations else 0), stations
+        basis = "no beds or cryo pods: a pilot, up to every work station"
+    return {"low": low, "high": high, "beds": beds, "cryo": cryo, "helms": helms, "stations": stations,
+            "passengers": passengers, "basis": basis}
 
 
 def sub_class(cls, n_blocks, m, classes, size_weight=None):

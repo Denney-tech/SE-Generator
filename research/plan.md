@@ -184,12 +184,26 @@ modules.
         as a source, its crew is set to 2 and the ratios measure 1 bed and 1 cryo pod per crew member;
         changing the crew then scales both.
       - **The analysis predicts a range** (built 2026-10-01: `roles.crew_range`, in the report's class
-        line). On the design and what its joints carry (never docked craft):
-        - with beds or cryo pods: low, everyone with a bed and a pod (the more numerous kind); high, one
-          place each (beds and pods together);
-        - with neither: low, 1 with a seat that flies it (0 unmanned); high, every seat.
-        The crew knob starts at the low end, which is the III's 1 : 1 : 1. Examples: III 2-4 (it's 2),
-        Stellar Horizon 8-13, Red Team frigate 5, AD-09 0, Void Station 20.
+        line), on the design and what its joints carry (never docked craft):
+        - **Cryo pods set the minimum** (the owner): each crew member needs one to log out safely in
+          multiplayer, because it keeps their health, oxygen and hunger while they're away. The maximum is beds
+          and pods together.
+        - **Beds alone:** one each.
+        - **Neither:** from 1 (a seat that flies it; 0 unmanned) to the work stations.
+        - **Work stations:** the seats crew work at: seats that fly it, desks with chairs (the captain's desk)
+          and seats with screens (the game's ScreenAreas). Every other seat is a passenger's.
+        - The crew knob starts at the minimum.
+        - **Examples:** III 2-4 (it's 2: 2 beds, 2 pods, 2 work stations), Stellar Horizon 5-13, Red Team
+          frigate 5, Starhold 4-14, Void Station 20.
+    - **Passenger complement** (the owner, 2026-10-01): passengers aren't crew, but they get a knob specified
+      the same way. A passenger count with weighted facilities: passenger seats, quarters or berths if any,
+      the galley and its dining seats, toilets and life support. The analysis counts passenger seats today
+      (passenger seats and benches, couches).
+      - Seats alone don't make passengers: a passenger ship has many seats in a cabin, but a mess hall full of
+        seats is the crew's.
+    - **Context for calibration** (the owner, not rules): more work stations than beds and pods together
+      means secondary systems, or crew with several jobs. A trade hub may be built for many visitors and only
+      a handful of personnel.
     - **Measuring crew:** today `roles.py` gives a crew count. The survey needs per-facility counts
       for every design (beds, cryo, galley cells, farms, toilets, showers, stations, recreation),
       which is the same survey procedure as Phase 5's module survey.

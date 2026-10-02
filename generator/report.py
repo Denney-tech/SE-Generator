@@ -53,7 +53,8 @@ def text(r):
             ro["class"], ro["grid"], ro["blocks"],
             ("%s likely (%s)" % ("%d-%d" % (cr["low"], cr["high"]) if cr["high"] != cr["low"] else cr["low"], ", ".join(
                 "%d %s" % (n, w if n == 1 else w + "s") for n, w in ((cr["beds"], "bed"), (cr["cryo"], "cryo pod"),
-                                                                      (cr["seats"], "seat")))))
+                                                                      (cr["stations"], "work station"),
+                                                                      (cr["passengers"], "passenger seat")))))
              if cr else ro["crew"],
             ro["sub_class"]["name"], ro["sub_class"]["score"]))
         L.append("  roles: " + ", ".join("%s %.2f" % kv for kv in ro["roles"].items()))
