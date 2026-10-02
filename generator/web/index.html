@@ -120,7 +120,8 @@
     align-items: center; gap: 8px; user-select: none; touch-action: none;
     background: color-mix(in srgb, #e0a05a 16%, var(--panel2)); border-bottom: 1px solid var(--line); }
   #gen-msg.error #gen-msg-head, #gen-msg.cant #gen-msg-head { background: color-mix(in srgb, #d86a6a 16%, var(--panel2)); }
-  #gen-msg-head .note { font-weight: 400; margin: 0; }
+  #gen-msg-head .note { font-weight: 400; margin: 0 0 0 auto; }
+  #gen-msg-close { cursor: pointer; padding: 0 7px; font-size: 16px; line-height: 20px; }
   #gen-msg-body { flex: 1; overflow-y: auto; padding: 8px; font-size: 12px; }
   #gen-msg-body pre { white-space: pre-wrap; margin: 0 0 8px; font: 11px/1.45 ui-monospace, Consolas, monospace; }
   #gen-msg-body button { margin: 2px 4px 2px 0; }
@@ -265,7 +266,8 @@
       <div class="note" id="axis-legend-src"></div></div>
     <div id="gen-msg" hidden role="alertdialog" aria-labelledby="gen-msg-title">
       <div id="gen-msg-head" title="Drag to move; resize from the bottom right corner">
-        <span id="gen-msg-title"></span><span class="note">drag · resize ◢</span></div>
+        <span id="gen-msg-title"></span><span class="note">drag · resize ◢</span>
+        <button id="gen-msg-close" type="button" aria-label="Close the message" title="Close (it opens again with the next generation's message)">×</button></div>
       <div id="gen-msg-body"></div>
     </div>
   </main>

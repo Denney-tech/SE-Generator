@@ -1366,10 +1366,12 @@ function showMsg(kind, title) {           // the message's body, emptied, for th
 }
 
 function clearMsg() { msgEl.hidden = true; }
+// closed by its ×: the next generation's message opens it again (showMsg)
+document.getElementById("gen-msg-close").addEventListener("click", () => { saveMsgPlace(); clearMsg(); });
 
 let msgDrag = null;
 msgHead.addEventListener("pointerdown", e => {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || e.target.closest("button")) return;     // the close button isn't a drag handle
   msgDrag = { x: e.clientX - msgEl.offsetLeft, y: e.clientY - msgEl.offsetTop };
   msgHead.setPointerCapture(e.pointerId);
   e.preventDefault();
@@ -1444,7 +1446,17 @@ async function build(req) {
       }
       return;
     }
-    clearMsg();
+    // built: placement warnings (pieces off their preferred place, with the knobs that would allow it) open the
+    // message too; a clean build clears it
+    const warned = (r.log || []).filter(([s]) => s === "warning");
+    if (warned.length) {
+      const box = showMsg("warning", `Generated with ${warned.length} placement warning${warned.length > 1 ? "s" : ""}`);
+      for (const [, t] of warned) {
+        const pre = document.createElement("pre");
+        pre.textContent = t;
+        box.appendChild(pre);
+      }
+    } else clearMsg();
     st.textContent = `generated in ${r.seconds} s`;
     let html = "";
     if (r.targets) {
