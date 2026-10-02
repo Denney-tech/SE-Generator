@@ -522,6 +522,25 @@ what makes the UI live.
      pass with the new weights where they change its answer, in a bounded number of rounds.
    - **The rework:** break the monolithic stages (`layout.py` above all) into small components, each with clear
      inputs and outputs. Hypotheses with confidences become the shared currency between them.
+   - **Pluggable** (the owner, 2026-10-01): a new pass is added with minimal effort, without touching the others or
+     the refinement:
+     - **A pass is one module** in `generator/analyze/passes/`, registered by a decorator (or one line in a
+       registry). It declares:
+       - its name;
+       - the facts it reads (the model, the overview, other passes' hypotheses by kind);
+       - the hypothesis kinds it produces;
+       - whether it may rerun with new weights.
+     - **The runner orders the passes** by what they read and produce, not by a hand-kept list. It runs the
+       overview, then the passes, then the refinement rounds.
+     - **One hypothesis shape shared by every pass:** kind, subject (cells, blocks, a grid, the whole design),
+       label, confidence and evidence. The refinement weighs hypotheses of the same kind and subject wherever
+       they come from, so it needs no code per pass.
+     - **Cross-pass rules are data:** a table of how one hypothesis kind raises or lowers another (no hangar space
+       lowers hangars; a docked craft raises bays), with weights fitted on the corpus. A new pass adds its rows.
+     - **The output follows the hypotheses:** the report, the viewer's overlay and zones, and the corpus
+       statistics all read the shared shape, so a new pass shows up without changes elsewhere.
+     - **Each pass has its own tests**, against the regression set and its own calibration notes, and can be
+       switched off or run alone (`analyse <src> --pass docking`) while it's developed.
    - **Calibration carries over:** the rules found so far (pads from up-facing connectors under sky, clamps, side
      ports, auxiliary controls, exterior decks ...) become the passes' evidence, with weights fitted on the corpus.
      The owner's calibration designs (the Stellar Horizon, the AD-09, the Red Team frigate, the Void Station) become
