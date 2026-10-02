@@ -128,6 +128,8 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         raise TargetsUnmet(e.report)
     for note in ctx.get("notes", []):
         log.append(("note", note))
+    for w in ctx.get("warnings", []):
+        log.append(("warning", w))
     ctx["log"] = log
     return placed, log, ctx
 

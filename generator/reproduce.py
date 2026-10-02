@@ -36,18 +36,73 @@ def tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks=None, plac
     return tag
 
 
+FIT = 4          # stations a moulded stretch may add beyond CELLS so added sun blocks land on the design's sun rows
+
+
 def stretch_arg(text):
-    """--stretch AT:CELLS[:moulded] -> {"at", "by", "moulded"} (None without it)."""
+    """--stretch AT:CELLS[:moulded[:fit[=N]]] -> {"at", "by", "moulded", "fit"} (None without it). With :fit a
+    moulded stretch grows by up to N (FIT) more stations while any placement warns that it's off its preferred place
+    (the owner, 2026-10-02: the hull may stretch so the farms sit on the flanges; without it, the build warns and
+    names the knobs)."""
     if not text:
         return None
-    moulded = text.endswith(":moulded")
+    fit = None
+    parts = text.split(":")
+    while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
+        p = parts.pop()
+        fit = 0 if p == "fixed" else int(p.partition("=")[2] or FIT)
+    moulded = bool(parts) and parts[-1] == "moulded"
     if moulded:
-        text = text[:-len(":moulded")]
-    at, _, by = text.rpartition(":")
+        parts.pop()
+    at, by = ":".join(parts[:-1]), parts[-1] if parts else ""
     try:
-        return {"at": at or "auto", "by": int(by), "moulded": moulded}
+        return {"at": at or "auto", "by": int(by), "moulded": moulded, "fit": (fit or 0) if moulded else 0}
     except ValueError:
-        raise SystemExit("--stretch takes AT:CELLS[:moulded], e.g. auto:2, 0.5:3, 50%%:2 or auto:3:moulded (got %r)" % text)
+        raise SystemExit("--stretch takes AT:CELLS[:moulded[:fit=N|:fixed]], e.g. auto:2, 0.5:3, 50%%:2 or "
+                         "auto:3:moulded (got %r)" % text)
+
+
+def _off_rows(res):
+    """Pieces a build placed off their preferred place where a longer hull may help (Site.warn_off warnings that
+    name :fit)."""
+    import re
+    n = 0
+    for stage, what in res.get("log") or []:
+        if stage != "warning" or ":fit" not in what:
+            continue                                      # only what a longer hull can help
+        m = re.search(r": (\d+) of \d+ off their preferred place", what)
+        if m:
+            n += int(m.group(1))
+    return n
+
+
+def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), check=False,
+          compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=()):
+    """One build; a moulded stretch with :fit (stretch_arg) retries a station longer while pieces land off their
+    preferred place, and keeps the first that has none (else the shortest with the fewest)."""
+    if not (stretch and stretch.get("fit")):
+        return _build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks,
+                      placement, stretch, grow, keep)
+    best, tried = None, []
+    for extra in range(stretch["fit"] + 1):
+        s = dict(stretch, by=stretch["by"] + extra)
+        r = _build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks, placement,
+                   s, grow, keep)
+        if r.get("status") != "built":
+            if best is None and extra == 0:
+                return r
+            continue
+        off = _off_rows(r)
+        tried.append("%d cells: %d off" % (s["by"], off))
+        if best is None or off < best[0]:
+            best = (off, r, s["by"])
+        if off == 0:
+            break
+    off, r, by = best
+    if by != stretch["by"] or len(tried) > 1:
+        r["stretch"] = (r.get("stretch") or "") + "; fitted to the preferred places: %d cells (%s)%s" % (
+            by, ", ".join(tried), "" if off == 0 else ", still %d off at the most it may grow" % off)
+    return r
 
 
 def grow_arg(text):
@@ -93,8 +148,8 @@ def keep_targets(original, grown_src, keep):
     return out, ratio
 
 
-def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), check=False,
-          compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=()):
+def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), check=False,
+           compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=()):
     t = time.time()
     original, note = src, None
     if stretch:
@@ -252,6 +307,10 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
         print("  keep       " + r["keep"])
     for stage, what in r["log"]:
         print("  %-10s %s" % (stage, what))
+    warned = sum(1 for stage, _ in r["log"] if stage == "warning")
+    if warned:
+        print("  %d placement warning%s above: pieces off their preferred place, with the knobs that would allow it"
+              % (warned, "s" if warned > 1 else ""))
     ok = True
     if "targets" in r:
         print("  targets (meeting targets changes the build: field matching against the source is skipped):")

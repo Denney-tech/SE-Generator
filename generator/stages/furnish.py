@@ -325,6 +325,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     faces = collections.Counter(tuple(int(v) for v in np.array(armorfit.DIRS[a["fwd"]])) for a in sunny)
     planes = {(tuple(abs(int(v)) for v in np.array(armorfit.DIRS[a["fwd"]])),
                int(np.dot(cells_of(a)[0], np.abs(np.array(armorfit.DIRS[a["fwd"]]))))) for a in sunny}
+    planes0 = set(planes)                                  # the design's own sun planes, before any is added
     dirs = list(NEIGH)                                     # every outer surface: its normal
 
     def surface_of(a):
@@ -420,9 +421,17 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         axis = tuple(abs(int(v)) for v in n)
         level = (axis, int(np.dot(cells[0], axis))) in planes
         beside = sum(1 for c in cells for v in across if (c[0] + v[0], c[1] + v[1], c[2] + v[2]) in sun_cells)
-        return (plug, row > 0, row, beside > 0, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
+        return (plug, preferred(cells, n), row > 0, row, beside > 0, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
 
-    added, taken = 0, set()
+    def preferred(cells, n):
+        """On one of the design's own sun planes, beside a sun block (its rows: the IIIc's farms on the flange decks
+        beside the panels). A moulded stretch grows the hull until every added one is (reproduce.FIT)."""
+        axis = tuple(abs(int(v)) for v in n)
+        across = [v for v in NEIGH if np.dot(v, n) == 0]
+        return (axis, int(np.dot(cells[0], axis))) in planes0 and any(
+            (c[0] + v[0], c[1] + v[1], c[2] + v[2]) in sun_cells for c in cells for v in across)
+
+    added, taken, off = 0, set(), 0
     refused = set()
     rooms_before = len(air_mod.analyse(_model(site))["rooms"])
     while have + added < want:
@@ -511,6 +520,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                                   "hand; conveyors aren't run over the outside)" % (key.split("/", 1)[1], tuple(a["min"]),
                                                                                      SUN_ROUTE))
         for a in placed_now:
+            fa_ = np.array(armorfit.DIRS[a["fwd"]])
+            off += not preferred(cells_of(a), tuple(int(v) for v in fa_))
             taken.update(cells_of(a))
             for c in cells_of(a):
                 sun_cells[c] = a
@@ -518,9 +529,16 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             planes.add((tuple(int(v) for v in fa), int(np.dot(cells_of(a)[0], fa))))
             added += 1
     site.notes.append("placed %d %s (%s) on the hull in the sun" % (added, target, key.split("/", 1)[1]))
+    site.warn_off(off, added, "%s (%s)" % (target, key.split("/", 1)[1]),
+                  "beside the design's own sun blocks, on their planes (the flange decks' rows)",
+                  ["a longer moulded stretch lengthens the rows (--stretch AT:CELLS:moulded; :fit tries up to %d more "
+                   "cells until every placement is preferred)" % FIT_DEFAULT,
+                   "fewer of them, or fewer solar panels sharing the rows (--target %s=..., --keep without solar)" % target,
+                   "place them by hand (manual placement, phase 7)"])
     return None
 
 
+FIT_DEFAULT = 4                      # reproduce.FIT: the stations :fit may add
 _PRIOR = None
 
 
@@ -632,7 +650,7 @@ def add(site, target, want, have, symmetric, t, changes):
     base = _components(walk)
     voids = 0
     taken, refused = set(), set()
-    added = turned_down = 0
+    added = turned_down = off_room = 0
     pending = []                                         # pieces placed since the last walk-model check
     near = [c for a in site.anchors if a["grid"] == site.gi and counts_as(a, target) for c in cells_of(a)]
 
@@ -733,6 +751,7 @@ def add(site, target, want, have, symmetric, t, changes):
                 taken.update(cells_of(a))
                 near.append(cell)
             pending.append(grp)
+            off_room += sum(1 for g in group if (rank(g[0]) or 0) > 0)
             added += len(grp)
             placed = True
             break
@@ -756,7 +775,17 @@ def add(site, target, want, have, symmetric, t, changes):
                 "more floor needs the hull to grow (--grow FLOOR::::ZONE, grow.py) or a stretch)" % (target, added, have + added, want, turned_down,
                                                                       voids))
     site.walk = walk - taken
+    has_zone = any(rank(c) is not None and rank(c) <= 0 for c in base_walk)
     where = {("the grown compartment (%s)" % (grown[c]["zone"] or grown[c]["use"])) if c in grown
              else labels[room_of[c]] for c in taken if c in room_of or c in grown}
     site.notes.append("furnished %d %s (%s) in %s" % (added, target, key.split("/", 1)[1], ", ".join(sorted(where))))
+    site.warn_off(min(off_room, added), added, "%s (%s)" % (target, key.split("/", 1)[1]),
+                  "in a %s room, or a compartment grown for it" % zone,
+                  ["grow a compartment for it (--grow FLOOR::::%s)" % zone] + (
+                      ["a longer stretch gives its room more floor (--stretch AT:CELLS:moulded, :fit tries longer)"]
+                      if has_zone else
+                      ["the design has no %s room: a longer stretch won't make one; a room zoned %s (the Add zone "
+                       "popup, to come) or a grown compartment will" % (zone, zone)]) +
+                  ["fewer of them (--target %s=...)" % target,
+                   "place them by hand (manual placement, phase 7)"])
     return None

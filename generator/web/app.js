@@ -1483,6 +1483,19 @@ async function build(req) {
     pre.style.cssText = "white-space:pre-wrap;font:11px/1.4 ui-monospace,Consolas,monospace";
     pre.textContent = r.log.map(([s, t]) => s.padEnd(10) + " " + t).join("\n");
     det.appendChild(pre);
+    // placement warnings: pieces off their preferred place, with the knobs that would allow it (shown, not buried)
+    const warns = r.log.filter(([s]) => s === "warning");
+    if (warns.length) {
+      const w = document.createElement("div");
+      w.className = "warn";
+      w.innerHTML = `<b>${warns.length} placement warning${warns.length > 1 ? "s" : ""}</b>`;
+      for (const [, t] of warns) {
+        const p = document.createElement("p");
+        p.textContent = t;
+        w.appendChild(p);
+      }
+      out.appendChild(w);
+    }
     out.appendChild(det);
     buildSrc = r.scene_src;
     buildCount += 1;                                  // the generated ship's analysis is new

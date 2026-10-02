@@ -168,6 +168,14 @@ class Site:
         self.rng = random.Random(ctx.get("seed", 1))
         self.pal = None
         self.notes = []
+        self.warnings = []
+
+    def warn_off(self, off, placed, what, preferred, knobs):
+        """Every placement has a preferred place; pieces that couldn't take it still go where they fit, and the build
+        log warns, naming the knobs that would let them (the owner, 2026-10-02: a warning, not a silent fallback)."""
+        if off:
+            self.warnings.append("%s: %d of %d off their preferred place (%s), placed where they fit. To allow it: %s"
+                                 % (what, off, placed, preferred, "; ".join(knobs)))
 
     def inside(self, c):
         v = np.array(c) - self.lo
@@ -320,11 +328,12 @@ def _mirror(site, key, cells, fwd, up, fits):
 
 
 def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_each, have, want, symmetric, changes,
-          value_of=lambda v, m: v, facings=None, twin_counts=None):
+          value_of=lambda v, m: v, facings=None, twin_counts=None, preferred=None, off=None):
     """Add copies of template (in mirrored pairs when symmetric) until value_of(have, mass) is closest to want.
     candidates: minimum cells to try; fits(key, min, fwd, up) -> cells or None; score(cells) lower is better;
     nets: joins(anchor) -> the network an addition must join holds such a block (None: no connection needed);
     facings: the (fwd, up) a copy may take (default: the template's);
+    preferred(cells) -> whether a place is the preferred kind (off[0] counts the blocks placed elsewhere);
     twin_counts(pair) -> whether a mirrored twin adds to this target too (a sideways thruster's twin pushes the other
     way: it adds to the opposite target, so a lateral pair is one step here, as the III's one-per-flank rule).
     Returns (added, have, mass, why-not or None)."""
@@ -404,6 +413,9 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
         placed_one = False
         if best is not None:
             used, blocks = attempt(best[1], best[2], best[3], best[4])
+            if preferred is not None and off is not None and not preferred(
+                    cells_of({"key": key, "min": list(best[1]), "fwd": best[3], "up": best[4]})):
+                off[0] += len(blocks)
             have += value_each * (2 if best[2] and (twin_counts is None or twin_counts(best[2])) else 1)
             mass += mass_each * len(blocks)
             added += len(blocks)
@@ -507,12 +519,26 @@ def _thrust(site, dname, want_accel, now, symmetric, auto, t, changes):
         stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
         return dist + 2.0 * stick
 
+    def bank(cells):
+        """Continuing a bank: touching a thruster pushing the same way, not sticking out of the hull's bounds."""
+        p = np.array(cells, float)
+        stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
+        return stick == 0 and float(np.min(np.abs(sib[:, None, :] - p[None, :, :]).sum(axis=2))) <= 1
+
     force = float(defs()[key]["stats"]["ForceMagnitude"])
+    off = [0]
     added, have, mass, why = _grow(site, tmpl, fits, lambda: _shell(site), score, nets, t, force,
                                    float(defs()[key].get("mass") or 0), now["thrust." + dname], want_accel,
                                    symmetric, changes, value_of=lambda v, m: v / max(m, 1),
-                                   twin_counts=lambda pair: site.ship(-np.array(armorfit.DIRS[pair[2]])) == dname)
+                                   twin_counts=lambda pair: site.ship(-np.array(armorfit.DIRS[pair[2]])) == dname,
+                                   preferred=bank, off=off)
     site.mass = mass
+    site.warn_off(off[0], added, "%s thrusters pushing %s" % (key.split("/")[1], dname),
+                  "continuing a bank of the design's own, inside the hull's bounds, flames clear",
+                  ["a longer stretch gives the banks more wall (--stretch AT:CELLS:moulded, :fit tries longer)",
+                   "a lower target (--target accel.%s=..., or --keep without accel)" % dname,
+                   "--auto asymmetric (single thrusters rather than mirrored pairs)",
+                   "place them by hand (manual placement, phase 7)"])
     if why:
         return "%s outside the hull for %s%s thrusters after adding %d: %.2f of %.2f m/s²" % (
             why, "mirrored " if symmetric else "", key.split("/")[1], added, have / mass, want_accel) + (
@@ -683,10 +709,27 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
     facings = None
     if k["place"] == "inside" and key.split("/")[0] in restyle_turn_free():
         facings = [(f, u) for f, u, turn in _upright_turns(tmpl)]
+    def preferred(cells):
+        if pen_of.get(tuple(cells), 0):
+            return False                                  # a placement rule's preference given up
+        if k["place"] == "inside":
+            return True
+        p = np.array(cells, float)
+        return (np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()) == 0
+
+    off = [0]
     added, have, mass, why = _grow(site, tmpl, fits, candidates, score, joins, t, k["value"](key),
                                    float(defs()[key].get("mass") or 0), now[target], want, symmetric, changes,
-                                   facings=facings)
+                                   facings=facings, preferred=preferred, off=off)
     site.mass = mass
+    site.warn_off(off[0], added, "%s (%s)" % (target, key.split("/")[1]),
+                  "within the placement rules learned for it" + (
+                      "" if k["place"] == "inside" else ", inside the hull's bounds"),
+                  (["more dead space: a longer stretch (--stretch AT:CELLS:moulded) or a grown compartment (--grow)"]
+                   if k["place"] == "inside" else ["a longer stretch (--stretch AT:CELLS:moulded, :fit tries longer)"]) +
+                  (["relax its placement rules (--access / --visibility LAYER:NAME=RULE)"] if ruled else []) +
+                  ["a lower target (--target %s=..., or --keep without it)" % target,
+                   "place them by hand (manual placement, phase 7)"])
     if ruled:
         counted()
     if why:
@@ -880,6 +923,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             placed.setdefault(a["stage"], []).append(a)
     ctx.setdefault("grid_xml", {})[site.gi] = site.header
     ctx.setdefault("notes", []).extend(site.notes)
+    ctx.setdefault("warnings", []).extend(site.warnings)
     after = systems.measure(design, [a for blocks in placed.values() for a in blocks])
     n_add = sum(1 for k, a in changes if k == "add" and id(a) not in removed)
     doors = sum(1 for k, a in changes if k == "add" and a.get("stage") == "zoning" and id(a) not in removed)

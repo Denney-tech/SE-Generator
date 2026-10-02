@@ -1484,6 +1484,30 @@ up and down is the III's style; `research/tools/sun_survey.py`, `research/sun-bl
     panels, ports forward into junctions.
   - The machinery growth needs the bay to grow when no hidden cell is left.
 
+**Third review (2026-10-02): farm feeds, and placement warnings:**
+- **"The algae and O2 farms aren't connected":** a route kept inside the hull may now start with
+  one junction on the deck at a sun block's port, turning straight into the hull (the IIIc's
+  feeds). Every farm joins the main network. The only new exposed pieces are those junctions;
+  the rest are armoured ducts that replace plating flush.
+- **"The hull may stretch so the farms sit on the flanges"**, then **"if preferred placement
+  can't be made, warn in the build log, still place where it can, and name the knobs that would
+  allow it; general behaviour of any placement"** (the owner):
+  - Every placement path has a preferred place:
+    - sun blocks: beside the design's own sun blocks, on their planes;
+    - furnishings: their zone's room or a compartment grown for it;
+    - thrusters: continuing a bank of their direction, inside the hull's bounds;
+    - other systems: within the learned placement rules, and for outside mounts, inside the
+      hull's bounds.
+  - Pieces that can't take the preferred place go where they fit. `Site.warn_off` logs a
+    `warning` naming the knobs that would allow it: a longer stretch, `--grow`, a lower
+    `--target`, `--keep` without it, `--auto asymmetric`, `--access`/`--visibility`, and manual
+    placement (phase 7). It never offers a knob that can't help: with no room of a zone, a
+    stretch won't make one.
+  - The CLI counts the warnings; the viewer shows them above the build log.
+  - `--stretch AT:CELLS:moulded:fit[=N]` is opt-in. It retries up to N (4) more stations while
+    a warning a longer hull can help remains, and keeps the first build with none (else the
+    fewest). On the III's galley the farms reach the flange rows at +7.
+
 **Still to do for the IIIc-like galley** (the owner's target):
 - farm "valleys" as the IIIc's: slopes beside the farms so they sit in the roof, not on it;
 - the irrigation, and the farm that found no route, joined to the conveyors (worked by hand now);
