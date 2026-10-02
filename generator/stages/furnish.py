@@ -59,6 +59,10 @@ KEY_HAS = {"farm plots": "FarmPlot", "planters": "Planter", "algae farms": "Alga
 SUN = ("algae farms", "oxygen farms", "solar panels")
 ROUTE_TRIES = 40                     # places a sun block with ports is tried at for a conveyor route through the inside
 SUN_ROUTE = 25                       # the longest such route, in cells
+# what a sun block may rest on: structure, never a mechanism, a machine or a weapon (the owner, 2026-10-02: no sun
+# blocks on pistons)
+SUN_SUPPORT = {"light armour", "heavy armour", "armour panels", "walls and pillars", "floors and structural",
+               "corridors and passages", "catwalks", "trusses, pipes and beams", "windows"}
 SHADE = 6                            # cells of open sky a sun block needs above it
 SUPPORT = 0.5                        # the share of its cells held by a solid face behind (a panel on a flange wall:
                                      # one column along its length, as the IIIc's inner panels sit)
@@ -370,7 +374,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             behind = tuple(int(x) for x in np.array(c) - face)
             b = blocks_at.get(behind)
             # held by a solid face: a block (not another sun block) whose face toward it is whole (air.seals)
-            if b is not None and behind not in sun_cells and air_mod.seals(b, behind, tuple(int(x) for x in face)):
+            if (b is not None and behind not in sun_cells and b.lib.get("family") in SUN_SUPPORT
+                    and air_mod.seals(b, behind, tuple(int(x) for x in face))):
                 backed += 1
         if backed < SUPPORT * len(cells):
             across = [v for v in NEIGH if np.dot(v, face) == 0]

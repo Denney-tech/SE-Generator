@@ -63,7 +63,9 @@ PASSAGE = 3                          # hull cells a passage may cut through to r
 REACH = {"Thrust": ("Forward", 8), "ShipDrill": ("Forward", 3), "ShipWelder": ("Forward", 3),
          "ShipGrinder": ("Forward", 3), "ShipConnector": ("Forward", 6), "LandingGear": ("Down", 2),
          "MagneticPlate": ("Down", 2), "SolarPanel": ("Forward", 2), "OxygenFarm": ("Forward", 2)}
-SWINGS = ("MotorStator", "MotorAdvancedStator")   # joints whose sub-grid turns (rotors, hinges)
+SWINGS = ("MotorStator", "MotorAdvancedStator")
+MECHANISMS = ("ExtendedPistonBase", "PistonBase", "MotorStator", "MotorAdvancedStator", "MotorSuspension",
+              "ShipConnector", "MergeBlock", "LandingGear", "MagneticPlate")   # joints whose sub-grid turns (rotors, hinges)
 AROUND = 2                           # cells kept clear around turrets, hull doors, sub-grids and docked craft
 WHY = collections.Counter()          # why sites were turned down (for the message)
 SHAPES = ((2, 2), (2, 3), (3, 3), (2, 4), (3, 4), (2, 5), (4, 4), (3, 5), (3, 6), (4, 5), (4, 6), (5, 6))
@@ -89,6 +91,9 @@ def keep_out(model, fr, airres):
     for b in g.blocks:
         cells = b.cells()
         reach = REACH.get(b.type)
+        if b.type in ("ExtendedPistonBase", "PistonBase"):      # its head travels along its Up, the whole stroke
+            stroke = float((b.d or {}).get("stats", {}).get("Maximum", 0)) / g.size
+            reach = ("Up", int(math.ceil(stroke)) + 2)
         if reach:
             d = np.array(b.vec(reach[0]), int)
             for c in cells:
@@ -97,6 +102,10 @@ def keep_out(model, fr, airres):
         door = b.type in ("Door", "AirtightHangarDoor", "AirtightSlideDoor", "AdvancedDoor")
         if door and not any(outside((c[0] + n[0], c[1] + n[1], c[2] + n[2])) for c in cells for n in NEIGH):
             door = False                                  # an inner door: nothing outside to keep clear
+        if b.type in MECHANISMS:                         # a joint and what it carries: room around it
+            for c in cells:
+                for d in NEIGH:
+                    out.setdefault((c[0] + d[0], c[1] + d[1], c[2] + d[2]), "around " + b.type)
         if b.type.endswith("Turret") or door:
             # a turret's ring: at or above its mounting plane (it turns and fires above it); a door's: all round
             upv = np.array(b.vec("Up"), int)

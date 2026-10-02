@@ -76,6 +76,9 @@ def main():
     rp.add_argument("--grow", help="build a compartment onto the hull: FLOOR[:SIDE[:SYMMETRY[:TWIN[:ZONE]]]], SIDE "
                                    "auto, port, starboard, fore or aft; SYMMETRY auto, mirror or none; TWIN spare or "
                                    "match; ZONE the room it's for (galley, farm, quarters ...) (grow.py)")
+    rp.add_argument("--keep", help="with --stretch or --grow: keep the original's ratios on the heavier hull, comma-"
+                                   "separated: accel (thrust-to-weight every way), power, storage, h2, solar (panels "
+                                   "per mass, in quads) -- the III branch's growth rules as knobs")
     rp.add_argument("--auto", action="append", default=[], help="an automatic adjustment a paused build offers")
     rp.add_argument("--dlcs", help="DLCs the build may use: all (default), none, or a comma-separated list of ids")
     rp.add_argument("--style", help="the global block style: source (default), base, a DLC id or mod:NAME")
@@ -167,7 +170,8 @@ def main():
                                targets=dict(t.split("=", 1) for t in a.target), symmetric=not a.no_symmetry,
                                auto=tuple(a.auto), blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),
-                               stretch=reproduce.stretch_arg(a.stretch), grow=reproduce.grow_arg(a.grow)))
+                               stretch=reproduce.stretch_arg(a.stretch), grow=reproduce.grow_arg(a.grow),
+                               keep=tuple(x.strip() for x in a.keep.split(",")) if a.keep else ()))
     elif a.cmd == "exposure":
         from . import design as design_mod
         from .stages import exposure

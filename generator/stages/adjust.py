@@ -320,11 +320,13 @@ def _mirror(site, key, cells, fwd, up, fits):
 
 
 def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_each, have, want, symmetric, changes,
-          value_of=lambda v, m: v, facings=None):
+          value_of=lambda v, m: v, facings=None, twin_counts=None):
     """Add copies of template (in mirrored pairs when symmetric) until value_of(have, mass) is closest to want.
     candidates: minimum cells to try; fits(key, min, fwd, up) -> cells or None; score(cells) lower is better;
     nets: joins(anchor) -> the network an addition must join holds such a block (None: no connection needed);
-    facings: the (fwd, up) a copy may take (default: the template's).
+    facings: the (fwd, up) a copy may take (default: the template's);
+    twin_counts(pair) -> whether a mirrored twin adds to this target too (a sideways thruster's twin pushes the other
+    way: it adds to the opposite target, so a lateral pair is one step here, as the III's one-per-flank rule).
     Returns (added, have, mass, why-not or None)."""
     key = template["key"]
     facings = facings or [(template["fwd"], template["up"])]
@@ -349,8 +351,8 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
                     continue
                 # blocks come in whole steps (a mirrored pair, or one on the mirror plane): only a step that lands
                 # closer to the target than now is taken, the closest first
-                n = 2 if pair else 1
-                after = value_of(have + n * value_each, mass + n * mass_each)
+                n = 2 if pair and (twin_counts is None or twin_counts(pair)) else 1
+                after = value_of(have + n * value_each, mass + (2 if pair else 1) * mass_each)
                 if abs(after - want) >= abs(now_v - want):
                     continue
                 opts.append(((round(abs(after - want) / max(abs(want) * 0.01, 1e-12)), score(cells)), mn, cells, pair,
@@ -402,7 +404,7 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
         placed_one = False
         if best is not None:
             used, blocks = attempt(best[1], best[2], best[3], best[4])
-            have += value_each * len(blocks)
+            have += value_each * (2 if best[2] and (twin_counts is None or twin_counts(best[2])) else 1)
             mass += mass_each * len(blocks)
             added += len(blocks)
             placed_one = True
@@ -508,7 +510,8 @@ def _thrust(site, dname, want_accel, now, symmetric, auto, t, changes):
     force = float(defs()[key]["stats"]["ForceMagnitude"])
     added, have, mass, why = _grow(site, tmpl, fits, lambda: _shell(site), score, nets, t, force,
                                    float(defs()[key].get("mass") or 0), now["thrust." + dname], want_accel,
-                                   symmetric, changes, value_of=lambda v, m: v / max(m, 1))
+                                   symmetric, changes, value_of=lambda v, m: v / max(m, 1),
+                                   twin_counts=lambda pair: site.ship(-np.array(armorfit.DIRS[pair[2]])) == dname)
     site.mass = mass
     if why:
         return "%s outside the hull for %s%s thrusters after adding %d: %.2f of %.2f m/s²" % (
@@ -784,9 +787,17 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     symmetric = symmetric and "asymmetric" not in auto
     changes, unmet = [], []
     # sun blocks: solar panels first (wide flat rows), then the farms (narrow, they fit around them)
+    # furnishings, then sun blocks (solar first: wide rows), then thrust and power: those are sized for the mass
+    # everything before them added
     order = {"solar panels": 0, "oxygen farms": 1, "algae farms": 2}
-    for target, (src, wanted) in sorted(want.items(), key=lambda kv: order.get(kv[0], -1)):
+    late = {"accel": 5, "thrust": 5, "power": 6, "storage": 6, "h2": 6, "o2": 6}
+    for target, (src, wanted) in sorted(want.items(), key=lambda kv: order.get(kv[0], late.get(kv[0].split(".")[0], -1))):
         fam = target.split(".")[0]
+        if fam in ("accel", "thrust", "power", "storage", "h2", "o2"):
+            # measured as the ship stands now: what earlier targets added counts (a lateral pair pushes both ways)
+            mass = site.mass
+            now = systems.measure(design, [a for a in site.anchors])
+            site.mass = mass
         stage = OWNER.get(fam, "placement")
         t = tier(fidelity_of(stage))
         have = now.get(target, 0)

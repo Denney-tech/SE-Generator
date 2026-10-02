@@ -700,7 +700,23 @@ what makes the UI live.
          merge-block docking.
 6. **Classes:** stations (static), ground bases (gravity; voxel contact through OfflineBaker's
    bake), rovers (wheels, suspension), small grid throughout.
-7. **A self-contained executable (late phase; the owner, 2026-10-01):** the generator and UI as
+7. **Manual block placement (the owner, 2026-10-02; later in the plan):** some details are hard
+   to calibrate, so a generated build can be finished by hand in the viewer, much as in-game:
+   - **Build mode:**
+     - a block picker by category and DLC style;
+     - a ghost block on the cursor, snapped to the grid;
+     - rotation keys, as the game's;
+     - mirror mode (planes as the game's symmetry);
+     - paint and skin;
+     - remove.
+   - **Better than in-game:** the cutaway limits edits to what it shows, so the interior can be
+     worked on without touching the hull around it.
+   - **Manual blocks are anchors:** a regeneration keeps them, at every fidelity, unless they're
+     released. The engine's rules check them like any other block (walk, air, conveyor joins),
+     and report what breaks.
+   - **Headless:** an edit list (add, remove, paint) that a build replays, so manual details are
+     part of a design's data.
+8. **A self-contained executable (late phase; the owner, 2026-10-01):** the generator and UI as
    one executable. Data files and configuration live in the directory beside it or in its
    sub-directories, never in the user's profile or the registry.
    - **Layout:**
@@ -1433,6 +1449,40 @@ up and down is the III's style; `research/tools/sun_survey.py`, `research/sun-bl
     1/8. Armour atlases are fetched at 8× the texture setting (4096 at the default), since a
     block now shows one cell.
   - **Checked:** an 8 × 7 platform shows the panel layout running across blocks, as in-game.
+
+**Second review (2026-10-02), and the growth knobs:**
+- **"No sun blocks on pistons":** the last build put them where a piston's travel needs
+  clearance.
+  - Pistons now keep their whole stroke clear along their Up, plus 2 cells (`grow.keep_out`).
+  - Joints, connectors, merge blocks and landing gear keep their neighbours clear.
+  - A sun block rests only on structure (`furnish.SUN_SUPPORT`): armour, panels, walls, floors,
+    corridors, catwalks, trusses, windows. Never a mechanism, a machine or a weapon.
+- **"Control knobs as the III branch's variant rules":** its `growth.py` kept the III's ratios
+  on a heavier variant: thrust per direction, batteries per worst-case ion burn, reactors per
+  battery, 1 hydrogen engine per 3 reactors, tanks per hydrogen consumer, solar per battery in
+  quads. Only the III's kinds, in mirrored pairs, a lateral pair being one per flank.
+  - Here, `reproduce --keep accel,power,storage,h2,solar` (with a stretch or a growth) sets
+    absolute targets from the original:
+    - its acceleration in every direction;
+    - power, storage and hydrogen scaled by the mass;
+    - solar panels by the mass, in quads.
+  - Targets now run furnishings, then sun blocks, then thrust and power, each measured as the
+    ship stands.
+  - A lateral thruster's mirror pushes the other way, so it counts toward the opposite target:
+    a lateral pair is one step each way (`_grow twin_counts`).
+- **The III, moulded +4 with `--keep` and the galley targets (`--auto most`):**
+  - back, left, right, up and down at 3.48 against 3.50 wanted; forward 9.91 of 10.71 (no
+    more room at the stern);
+  - power 31.3 of 34.9 (the nearest whole reactor step);
+  - storage and hydrogen unchanged: no dead space left for batteries or tanks. The III branch
+    grew its bay when a slot ran out.
+  - Variant check and check-bp pass.
+- **Still wrong in that build:**
+  - The new thrusters stand as blocks on the roof and keel. The III branch extended each bank
+    along the hull wall where its flames clear: that rule is next.
+  - The algae farms lie on the open roof. The IIIc put them on the flange decks just aft of the
+    panels, ports forward into junctions.
+  - The machinery growth needs the bay to grow when no hidden cell is left.
 
 **Still to do for the IIIc-like galley** (the owner's target):
 - farm "valleys" as the IIIc's: slopes beside the farms so they sit in the roof, not on it;

@@ -64,8 +64,37 @@ def grow_arg(text):
     return spec
 
 
+KEEP = ("accel", "power", "storage", "h2", "solar")
+
+
+def keep_targets(original, grown_src, keep):
+    """Targets that keep the original design's ratios on a grown or stretched one (the III branch's growth rules as
+    knobs: growth.py there): its acceleration in every direction it has thrust, and power, storage, hydrogen and solar
+    panels scaled by the mass. Absolute ("=value"), so they hold against the original, not the heavier result."""
+    from .stages import systems
+    d0, _ = design_mod.cached(original)
+    d1, _ = design_mod.cached(grown_src)
+    s0, s1 = systems.measure(d0, d0["anchors"]), systems.measure(d1, d1["anchors"])
+    ratio = s1["mass"] / max(s0["mass"], 1.0)
+    out = {}
+    for k in keep:
+        if k == "accel":
+            out.update({t: "=%.4f" % v for t, v in s0.items() if t.startswith("accel.") and v > 0})
+        elif k in ("power", "storage", "h2"):
+            if s0.get(k):
+                out[k] = "=%.4f" % (s0[k] * ratio)
+        elif k == "solar":
+            if s0.get("solar panels"):
+                # in quads, as the III places them (top and bottom, both sides)
+                n = s0["solar panels"] * ratio
+                out["solar panels"] = "=%d" % (4 * int(-(-n // 4)))
+        else:
+            raise ValueError("--keep takes %s (got %r)" % (", ".join(KEEP), k))
+    return out, ratio
+
+
 def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), check=False,
-          compare=True, blocks=None, placement=None, stretch=None, grow=None):
+          compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=()):
     t = time.time()
     original, note = src, None
     if stretch:
@@ -83,6 +112,12 @@ def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetri
         except ValueError as e:
             return {"name": src, "src": src, "status": "cant", "message": str(e), "stages": {}, "anchors": 0}
         src = "file:" + path
+    kept = None
+    if keep and src != original:
+        extra, ratio = keep_targets(original, src, keep)
+        targets = dict(extra, **(targets or {}))           # the user's own targets win
+        kept = "kept the original's ratios on a %.0f %% heavier hull: %s" % (100 * (ratio - 1), ", ".join(
+            "%s %s" % kv for kv in extra.items()))
     d, out_dir = design_mod.cached(src)
     res = {"name": d["name"], "src": src, "design_seconds": round(time.time() - t, 1), "stages": d["stages"],
            "anchors": len(d["anchors"])}
@@ -90,6 +125,8 @@ def build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetri
         res["stretch"] = note
     if grown:
         res["grow"] = grown
+    if kept:
+        res["keep"] = kept
     try:
         xml, log = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks, placement)
     except engine.NotReleasable as e:
@@ -194,9 +231,9 @@ def placement_arg(access=(), visibility=(), ceiling=()):
 
 
 def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None,
-        placement=None, stretch=None, grow=None):
+        placement=None, stretch=None, grow=None, keep=()):
     r = build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check=check, blocks=blocks,
-              placement=placement, stretch=stretch, grow=grow)
+              placement=placement, stretch=stretch, grow=grow, keep=keep)
     if r["status"] == "cant" and not r.get("stages"):
         print("can't %s %s: %s" % ("grow" if grow and not stretch else "stretch", src, r["message"]))
         return 2
@@ -211,6 +248,8 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
         print("  stretch    " + r["stretch"])
     if r.get("grow"):
         print("  grow       " + r["grow"])
+    if r.get("keep"):
+        print("  keep       " + r["keep"])
     for stage, what in r["log"]:
         print("  %-10s %s" % (stage, what))
     ok = True
