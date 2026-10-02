@@ -36,6 +36,13 @@ def tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks=None, plac
     return tag
 
 
+def with_bay(stretch, bay):
+    """--bay N joins the stretch request: {.., "bay": N} (a stretch of its own when there's no --stretch)."""
+    if not bay:
+        return stretch
+    return dict(stretch or {"at": "auto", "by": 0, "moulded": True, "fit": 0}, bay=int(bay))
+
+
 def conveyor_outside_arg(value):
     """--conveyor-outside never|avoid|allow -> an auto entry (adjust.conveyor_policy); () for the class default."""
     if not value:
@@ -177,11 +184,19 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     original, note = src, None
     if stretch:
         from . import stretch as stretch_mod
-        try:
-            path, note = stretch_mod.make(src, stretch)
-        except ValueError as e:
-            return {"name": src, "src": src, "status": "cant", "message": str(e), "stages": {}, "anchors": 0}
-        src = "file:" + path
+        # the main stretch (by cells at its cut), then the machinery bay (bay cells at the best cut through
+        # machinery: dead space for batteries, tanks, reactors)
+        steps = ([dict(stretch)] if int(stretch.get("by") or 0) > 0 else []) + (
+            [{"at": "bay", "by": int(stretch["bay"]), "moulded": True}] if int(stretch.get("bay") or 0) > 0 else [])
+        notes = []
+        for i, spec in enumerate(steps):
+            try:
+                path, n = stretch_mod.make(src, spec)
+            except ValueError as e:
+                return {"name": src, "src": src, "status": "cant", "message": str(e), "stages": {}, "anchors": 0}
+            notes.append(("the machinery bay: " if spec["at"] == "bay" else "") + n)
+            src = "file:" + path
+        note = "; then ".join(notes) or None
     grown, rooms_added = None, 0
     if grow:
         from . import grow as grow_mod
@@ -212,6 +227,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         return res
     except engine.TargetsUnmet as e:
         res.update(status="paused", report=e.report["lines"], options=e.report["options"],
+                   fixes=e.report.get("fixes") or [],
                    allow=e.report.get("allow") or [], stages_suggested=e.report.get("stages") or {})
         return res
     dest = os.path.join(out_dir, tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks, placement, seed))

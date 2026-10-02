@@ -1554,6 +1554,21 @@ up and down is the III's style; `research/tools/sun_survey.py`, `research/sun-bl
     calibrated on the corpus.
   - **Every route follows it:** sun blocks, thrusters, machinery, placement.
   - **The farm feed junction** is a one-cell allowance under any policy.
+- **Machinery bay** (the III branch's `NeedSpace("bay")`):
+  - `--bay N` (also a Build panel knob, and `--stretch bay:N:moulded`) is a moulded stretch at the
+    best cut through machinery, after any other stretch. A cut scores the enclosed dead space its
+    copy would gain, not counting cells a conveyor bridge will take.
+  - An unmet machinery target (storage, tanks, power, cargo) gets the fix only where such a cut
+    exists, otherwise a warning saying why.
+  - **Finding:** in the corpus only 3 rovers have such a slice, and even their cuts fail the
+    stretch's own checks. Ships pack their machinery against rooms. So growing machinery on the
+    III needs **machinery placed in rooms** (against an engineering room's walls, off the
+    walk): not built, and a design choice for the owner.
+- **Fixed on the way:**
+  - At the zoning keep tier, a room the walk doesn't reach was treated as dead space, and
+    batteries filled a 6-cell room on the Fortuna. Every room is kept now.
+  - A block at (0, 0, 0) has no `<Min>`, which crashed the stretch.
+  - The variant check counted "not measured" on both sides as changed.
 - **Viewer and `shot`:** `&view=` / `--view` names the camera's side: front/back, left/right
   and top/bottom, joined by "-". It retries up to N (4) more stations while
     a warning a longer hull can help remains, and keeps the first build with none (else the

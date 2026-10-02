@@ -75,7 +75,9 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0):
     lines, ok = [], True
     for k, v in want.items():
         g = got.get(k)
-        if k == "rooms" and rooms_added:
+        if g is None and v is None:
+            same = True                                    # not measured on either (a design without a walk)
+        elif k == "rooms" and rooms_added:
             same = g is not None and v is not None and g == v + rooms_added
         elif k == "largest network":
             same = g is not None and v is not None and g >= v * 0.9

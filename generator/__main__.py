@@ -84,6 +84,9 @@ def main():
                                    "separated: accel (thrust-to-weight every way), power, storage, h2, solar (panels "
                                    "per mass, in quads) -- the III branch's growth rules as knobs")
     rp.add_argument("--auto", action="append", default=[], help="an automatic adjustment a paused build offers")
+    rp.add_argument("--bay", type=int, default=0,
+                    help="grow the machinery bay by N cells: a moulded stretch at the best cut through machinery (dead "
+                         "space for batteries, tanks, reactors), after any --stretch")
     rp.add_argument("--conveyor-outside", choices=("never", "avoid", "allow"),
                     help="conveyor runs over the hull's outside: never, avoid (inside first; outside with a warning where "
                          "no inside route is found) or allow (normal: bases joining structures, side modules); the "
@@ -185,7 +188,8 @@ def main():
                                + reproduce.conveyor_outside_arg(a.conveyor_outside),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),
-                               stretch=reproduce.stretch_arg(a.stretch), grow=reproduce.grow_arg(a.grow),
+                               stretch=reproduce.with_bay(reproduce.stretch_arg(a.stretch), a.bay),
+                               grow=reproduce.grow_arg(a.grow),
                                keep=tuple(x.strip() for x in a.keep.split(",")) if a.keep else ()))
     elif a.cmd == "exposure":
         from . import design as design_mod

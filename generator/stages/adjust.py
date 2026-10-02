@@ -196,6 +196,8 @@ class Site:
         self.walk = self.space.walk
         self.seen = self.space.open
         self.rooms = self.space.kept          # never a conveyor, a container or a machine
+        if tier(fid("zoning")) == "keep":     # every room stays as the source built it: unwalked ones too (a nook
+            self.rooms = set(self.rooms).union(*self.room_sets)    # the walk doesn't reach isn't dead space)
         fr = design["plan"]["frame"]
         self.f, self.u, self.r = ship_axes(fr)
         self.axis = "xyz".index(fr["left_right_axis"])
@@ -1036,6 +1038,18 @@ def _referenced(site):
     return out
 
 
+def _has_bay(site):
+    """Whether a bay stretch would gain dead space: a slice of the hull holding machinery in enclosed dead space."""
+    from .. import stretch as stretch_mod
+    from ..analyze import frame
+    from .furnish import _model
+    m = _model(site)
+    try:
+        return bool(stretch_mod.candidates(m, frame.analyse(m), purpose="bay"))
+    except Exception:                                      # noqa: BLE001 - an unanalysable shape offers no bay
+        return False
+
+
 def _air_state(site):
     """The main grid's air as placed: (room cells, each room's size and whether it's sealed)."""
     from ..analyze import air as air_mod
@@ -1258,10 +1272,28 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             lines.append("  --auto %s   %s" % (o, {"ion": "add ion thrusters where hydrogen can't be connected",
                                                   "most": "take the most that fits and report the shortfall",
                                                   "asymmetric": "allow unpaired additions"}[o]))
-        report = {"lines": lines, "unmet": unmet, "options": sorted(opts), "changes": len(changes)}
+        # machinery with no dead space left: the bay grows (the III branch's NeedSpace("bay"))
+        bayless = [target for target, src, wanted, why, stage, t in unmet
+                   if target in KINDS and KINDS[target]["place"] == "inside" and "no more room" in why]
+        has_bay = bool(bayless) and _has_bay(site)
+        fixes = [fix("Grow the machinery bay by 2 cells (a moulded stretch through machinery: dead space for %s)"
+                     % ", ".join(bayless), {"bay": 2}, "--bay 2", True)] if has_bay else []
+        if has_bay:
+            lines.append("  --bay 2   grow the machinery bay (dead space for %s)" % ", ".join(bayless))
+        elif bayless:
+            lines.append("    (no slice of the hull holds machinery in enclosed dead space, so a bay stretch gains none: "
+                         "the machinery stands beside the rooms. Placing machinery in a room, against its walls and off "
+                         "the walk, isn't built yet)")
+        report = {"lines": lines, "unmet": unmet, "options": sorted(opts), "changes": len(changes), "fixes": fixes}
         if "most" not in auto:
             raise TargetsUnmet(report)
         ctx.setdefault("notes", []).extend(lines)
+        if bayless:                                        # taken as far as it fits: a warning, with the fix if any
+            site.warnings.append({"what": "machinery", "fixes": fixes, "note": None,
+                                  "text": "machinery: %s found no dead space left in the hull, so they're short of their "
+                                          "targets. To allow it: %s" % (", ".join(bayless), "grow the machinery bay "
+                                          "(--bay N)" if has_bay else "no bay can grow here (the machinery stands beside "
+                                          "the rooms); machinery placed in rooms isn't built yet; a lower target")})
     removed = {id(a) for kind, a in changes if kind == "remove"}
     for stage in list(placed):
         placed[stage] = [a for a in placed[stage] if id(a) not in removed]

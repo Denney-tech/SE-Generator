@@ -1398,6 +1398,11 @@ function applyFixes(req, fixes) {
         tr.querySelector("input").dispatchEvent(new Event("input"));
       }
     }
+    if (patch.bay) {                                 // the machinery bay grows by the fix's cells
+      const b = document.getElementById("bay-by");
+      b.value = (parseInt(b.value) || 0) + patch.bay;
+      next.stretch = Object.assign({ at: "auto", by: 0 }, next.stretch || {}, { bay: parseInt(b.value) });
+    }
     if (patch.stages) {
       next.stages = Object.assign({}, next.stages || {}, patch.stages);
       for (const [st, v] of Object.entries(patch.stages)) {
@@ -1496,11 +1501,12 @@ function tierHelp(v, stage, d) {
     (rel !== undefined && v < rel ? (REGENERATES.has(stage) ? "; the stage regenerates" : "; regenerating isn't built yet") : "");
 }
 
-function stretchRequest() {               // {at, by, moulded, fit}, or null when the stretch is off
-  const by = parseInt(document.getElementById("stretch-by").value) || 0;
-  if (by <= 0) return null;
+function stretchRequest() {               // {at, by, moulded, fit, bay}, or null when neither stretch is set
+  const by = Math.max(0, parseInt(document.getElementById("stretch-by").value) || 0);
+  const bay = Math.max(0, parseInt(document.getElementById("bay-by").value) || 0);
+  if (by <= 0 && bay <= 0) return null;
   const moulded = document.getElementById("stretch-moulded").checked;
-  return { at: document.getElementById("stretch-at").value || "auto", by, moulded,
+  return { at: document.getElementById("stretch-at").value || "auto", by, moulded, bay,
     fit: moulded ? Math.max(0, parseInt(document.getElementById("stretch-fit").value) || 0) : 0 };
 }
 
@@ -1533,6 +1539,7 @@ async function loadStretchCuts() {
   const pct = f => Math.round(100 * f) + " %";
   const best = r.cuts.find(c => c.station === r.best);
   opt("auto", `auto (station ${r.best}, ${pct(best.fraction)})`);
+  opt("bay", "bay: the best cut through machinery", "Cut through the machinery: the copy leaves enclosed dead space for batteries, tanks and reactors");
   for (const c of r.cuts) {
     opt(String(c.station), `station ${c.station} (${pct(c.fraction)})${c.strict ? "" : " relaxed"}`,
       `${pct(c.fraction)} of the length from the bow; ${c.room} room cells in the slice. ` + (c.strict ?
@@ -1644,6 +1651,14 @@ async function build(req) {
       const pre = document.createElement("pre");
       pre.textContent = r.report.join("\n");
       box.appendChild(pre);
+      for (const f of r.fixes || []) {               // structured fixes (the machinery bay ...)
+        const b = document.createElement("button");
+        if (f.recommended) b.className = "primary";
+        b.textContent = (f.recommended ? "★ Recommended: " : "Apply: ") + f.label;
+        b.title = "The same from the command line: " + f.cli;
+        b.addEventListener("click", () => applyFixes(req, [f]));
+        box.appendChild(b);
+      }
       for (const o of r.options) {
         const b = document.createElement("button");
         b.textContent = "Apply: " + (OPTION_TEXT[o] || o);

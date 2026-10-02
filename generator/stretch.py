@@ -146,8 +146,10 @@ def _fraction(t, lo_t, hi_t, sign):
     return round((hi_t - t) / span if sign > 0 else (t - lo_t) / span, 3)
 
 
-def candidates(model, fr, airres=None, why=None):
-    """The cuts, best first; why (a dict), when given, gets each refused slice's reason."""
+def candidates(model, fr, airres=None, why=None, purpose="room"):
+    """The cuts, best first; why (a dict), when given, gets each refused slice's reason. purpose: "room" (a cut
+    through room air: the rooms grow) or "bay" (a cut through machinery: the copy leaves enclosed dead space, as the
+    III branch grew its bay for batteries, tanks and reactors)."""
     g = model.main
     k, sign = _axis(fr)
     airres = airres or air.analyse(model)
@@ -195,6 +197,9 @@ def candidates(model, fr, airres=None, why=None):
         empty = {c for b in holes for c in b.cells() if c[k] == t}
         bad = 0
         seen = set()
+        # dead space the copy gains: the slice's own (enclosed, not a room, empty) and the left-out blocks' cells
+        # that touch only dead space
+        bay = sum(1 for c in airres["env"]["enclosed"] if c[k] == t and c not in room_cells)
         for c0 in empty:
             if c0 in seen:
                 continue
@@ -222,36 +227,44 @@ def candidates(model, fr, airres=None, why=None):
                         sides.add(("open",))
                     elif n not in g.occ:
                         sides.add(("dead",))
+            if sides <= {("dead",)}:                    # a ported block's cells carry the line's bridge instead
+                bay += sum(1 for c in run if not (g.occ[c].d and g.occ[c].d.get("conveyor_ports")))
             if len(sides) > 1:
                 bad += 1
                 blocks = sorted({g.occ[c].subtype or g.occ[c].type for c in run})
                 issues.append("left-out blocks part %s: %s" % (" and ".join(sorted("-".join(map(str, x)) for x in sides)),
                                                                ", ".join(blocks[:6])))
         room = sum(1 for c in room_cells if c[k] == t)
-        if room == 0:
+        if purpose == "room" and room == 0:
             if why is not None:
                 why[t] = "no room air in the slice"
             continue                                     # stretching where no room is gains nothing
+        if purpose == "bay" and bay == 0:
+            if why is not None:
+                why[t] = "no machinery or dead space in the slice"
+            continue
         if why is not None and issues:
             why[t] = "; ".join(issues)
         strict = not issues
-        score = (1000 if strict else 0) + room - 2 * len(holes) - 0.25 * len(synth) - 3 * len(strad) - 3 * len(ported) \
+        gain = room if purpose == "room" else bay
+        score = (1000 if strict else 0) + gain - 2 * len(holes) - 0.25 * len(synth) - 3 * len(strad) - 3 * len(ported) \
             - 5 * bad - 0.5 * abs(t - mid)
-        out.append({"station": t, "score": round(score, 2), "room": room, "copies": len(copies), "holes": len(holes),
+        out.append({"station": t, "score": round(score, 2), "room": room, "bay": bay, "copies": len(copies),
+                    "holes": len(holes),
                     "fitted": len(synth), "strict": strict, "straddlers": len(strad), "issues": issues,
                     "fraction": _fraction(t, lo_t, hi_t, sign)})
     out.sort(key=lambda x: -x["score"])
     return out
 
 
-def _ranked(model, fr, moulded):
+def _ranked(model, fr, moulded, purpose="room"):
     """The cuts make() chooses from, best first: a moulded stretch drops straddled cuts and doesn't count what it
     repairs against a cut."""
-    cands = candidates(model, fr)
+    cands = candidates(model, fr, purpose=purpose)
     if moulded:                                          # a straddler would leave a gap outside the copies
         cands = [c for c in cands if not c["straddlers"]]
         for c in cands:                                  # what moulding repairs doesn't count against a cut
-            c["score"] = c["room"] - 0.5 * abs(c["fraction"] - 0.5) * 20 - 0.25 * c["holes"]
+            c["score"] = c[purpose] - 0.5 * abs(c["fraction"] - 0.5) * 20 - 0.25 * c["holes"]
         cands.sort(key=lambda c: -c["score"])
     return cands
 
@@ -268,6 +281,16 @@ def cuts(src, moulded=False):
     keep = ("station", "fraction", "room", "strict", "issues")
     return {"best": cands[0]["station"] if cands else None,
             "cuts": sorted(({k: c[k] for k in keep} for c in cands), key=lambda c: c["fraction"])}
+
+
+def _min(e):
+    """A block element's <Min>: the game leaves it out at (0, 0, 0), so it's made there when missing."""
+    m = e.find("Min")
+    if m is None:
+        m = ET.Element("Min", {"x": "0", "y": "0", "z": "0"})
+        sub = e.find("SubtypeName")
+        e.insert(list(e).index(sub) + 1 if sub is not None else 0, m)
+    return m
 
 
 def _shift_vec(e, k, by):
@@ -287,6 +310,9 @@ def make(src, spec, out_root=None):
     from .paths import BUILD
     at, by = spec.get("at", "auto"), int(spec.get("by", 1))
     moulded = bool(spec.get("moulded"))
+    purpose = "bay" if at == "bay" else "room"           # bay: the best cut through machinery (dead space gained)
+    if purpose == "bay":
+        at = "auto"
     if not 1 <= by <= 20:
         raise ValueError("a stretch is 1 to 20 cells (got %d)" % by)
     name = convert.safe(src.replace(":", "_").replace("/", "_"))
@@ -295,9 +321,10 @@ def make(src, spec, out_root=None):
     model = Model("file:" + path)
     fr = frame.analyse(model)
     k, sign = _axis(fr)
-    cands = _ranked(model, fr, moulded)
+    cands = _ranked(model, fr, moulded, purpose)
     if not cands:
-        raise ValueError("%s has no slice with room air to stretch" % model.name)
+        raise ValueError("%s has no slice with %s to stretch" % (
+            model.name, "room air" if purpose == "room" else "machinery or dead space"))
     if at != "auto":
         # a share of the length from the bow ("0.5", "50%"), or a station (a whole number of cells): the nearest
         # cuts first, the better ones breaking ties
@@ -375,17 +402,17 @@ def _write(model, path, work, pick, by, k, sign, moulded=False):
             cell = list(cap_cell)
             cell[k] = first + sign * i
             for a, v in zip("xyz", cell):
-                c.find("Min").set(a, str(v))
+                _min(c).set(a, str(v))
             eid = c.find("EntityId")
             if eid is not None:
                 eid.text = new_id()
             copies.append(c)
             copied[tuple(cell)] = run
         for cap in caps:
-            _shift_vec(elem_of[id(cap)].find("Min"), k, by * sign)
+            _shift_vec(_min(elem_of[id(cap)]), k, by * sign)
     carried_ids = {id(cap) for _, caps in carried.values() for cap in caps}
     for b, e in zip(model.main.blocks, blocks_x):
-        mn = e.find("Min")
+        mn = _min(e)
         cells = b.cells()
         if id(b) in carried_ids:
             continue                                      # carried through: moved to the far end above
@@ -396,7 +423,7 @@ def _write(model, path, work, pick, by, k, sign, moulded=False):
                 _sig(b, k) in sigs.get(t - 1, ()) or _sig(b, k) in sigs.get(t + 1, ()) or _tiles(b, k)):
             for i in range(1, by + 1):
                 c = copy.deepcopy(e)
-                _shift_vec(c.find("Min"), k, i * sign)
+                _shift_vec(_min(c), k, i * sign)
                 eid = c.find("EntityId")
                 if eid is not None:
                     eid.text = new_id()
@@ -419,7 +446,7 @@ def _write(model, path, work, pick, by, k, sign, moulded=False):
                     o = ET.SubElement(c, "BlockOrientation")
                 o.set("Forward", fwd)
                 o.set("Up", up)
-                _shift_vec(c.find("Min"), k, i * sign)
+                _shift_vec(_min(c), k, i * sign)
                 eid = c.find("EntityId")
                 if eid is not None:
                     eid.text = new_id()
