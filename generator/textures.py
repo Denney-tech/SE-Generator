@@ -102,3 +102,42 @@ def png(rel, size=512):
         im.save(tmp, "PNG", compress_level=1)
         os.replace(tmp, out)
     return out
+
+
+def cube_face(rel, face, size=1024):
+    """A cached PNG of one face (0..5: +X, -X, +Y, -Y, +Z, -Z) of a cube-map DDS (the game's sky,
+    Textures/BackgroundCube/Final/BackgroundCube.dds), at most size a side; None when it isn't one read here."""
+    import texture2ddecoder
+    from PIL import Image
+    size = min(SIZES, key=lambda s: abs(s - size))
+    src = source(rel)
+    if src is None or not 0 <= face < 6:
+        return None
+    out = os.path.join(CACHE, "cube", str(size), os.path.splitext(rel.replace("/", "\\").lstrip("\\"))[0] + "_%d.png" % face)
+    if os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(src):
+        return out
+    with open(src, "rb") as f:
+        head = f.read(148)
+        if head[:4] != b"DDS " or head[84:88] != b"DX10":
+            return None
+        height, width = struct.unpack("<II", head[12:20])
+        mips = max(1, struct.unpack("<I", head[28:32])[0])
+        fmt = _DXGI.get(struct.unpack("<I", head[128:132])[0])
+        if not fmt or not struct.unpack("<I", head[136:140])[0] & 4:     # not a cube map
+            return None
+        block, fn = fmt
+        sizes, w, h = [], width, height
+        for _ in range(mips):                          # each face holds its whole mip chain
+            sizes.append((w, h, max(1, (w + 3) // 4) * max(1, (h + 3) // 4) * block))
+            w, h = max(1, w // 2), max(1, h // 2)
+        level = next((i for i, (w, h, _) in enumerate(sizes) if max(w, h) <= size), len(sizes) - 1)
+        w, h, n = sizes[level]
+        f.seek(148 + face * sum(s[2] for s in sizes) + sum(s[2] for s in sizes[:level]))
+        data = f.read(n)
+    raw = getattr(texture2ddecoder, fn)(data, max(4, w), max(4, h))
+    im = Image.frombytes("RGBA", (max(4, w), max(4, h)), raw, "raw", "BGRA").crop((0, 0, w, h)).convert("RGB")
+    with _lock:
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        im.save(out + ".tmp", "PNG", compress_level=1)
+        os.replace(out + ".tmp", out)
+    return out

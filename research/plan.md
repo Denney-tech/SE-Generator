@@ -764,13 +764,7 @@ so renders look as they do in-game.
   section sets model detail and texture size, kept per browser.
 - **Checked:** on the Red Team frigate, headless. The paint matches (red and white armour with
   its panel texture), the turrets have their barrels, and the thrusters are full models.
-- **Left:**
-  - skins;
-  - the game's skybox as the environment (a gradient room for now);
-  - BC7 passthrough;
-  - distance LODs;
-  - subparts posed from the blueprint (piston extension, door state, turret aim);
-  - the headless renderer (`render.py`), still on the old meshes.
+- **Left:** see the entries below (skins, construction, posing and the sky since built).
 
 **Built 2026-10-02: armour as the game draws it** (the owner asked for the pattern and the bezels
 first; `generator/armor.py`):
@@ -833,6 +827,18 @@ first; `generator/armor.py`):
 - **Not done yet:** doors open or closed, and other animated parts (fans, drills).
 - **Fixed on the way:** a lazy-import deadlock between two request threads. The server now
   imports the analysis modules up front.
+
+**Built 2026-10-02: the game's sky.** A Render setting, Surroundings:
+- **Studio:** the lit room as before.
+- **Space:** the game's own sky cube map (`BackgroundCube.dds`, the `EnvironmentTexture` in
+  `Environment.sbc`) as backdrop and reflections. Each face is read from its mip at 1,024 and
+  cached (`textures.cube_face`, `/api/sky`).
+- **Render items left:**
+  - BC7 passed straight to the GPU;
+  - distance LODs;
+  - doors and other animated parts;
+  - armour deformation;
+  - the headless renderer (`render.py`), still on the old meshes.
 
 **Step 1: complete models** (`dump-models` in OfflineBaker, beside `dump-meshes`):
 - **LOD:** a chosen LOD (default the full model) instead of the lowest.

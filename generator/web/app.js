@@ -36,7 +36,8 @@ let detail = +stored("se-detail", "0");               // the game's LOD: 0 full,
 let texSize = +stored("se-tex", "512");               // 0: no textures
 const texCache = new Map();
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = (() => {                          // reflections for metal: a sky-lit room, dark below
+let surround = new URLSearchParams(location.search).get("surround") || stored("se-surround", "studio");   // studio, or space: the game's sky
+const studioEnv = (() => {                            // reflections for metal: a sky-lit room, dark below
   const env = new THREE.Scene();
   const g = new THREE.SphereGeometry(10, 32, 16);
   const c = [];
@@ -49,6 +50,28 @@ scene.environment = (() => {                          // reflections for metal: 
   env.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
   return pmrem.fromScene(env, 0.04).texture;
 })();
+let spaceSky = null;                                  // the game's sky: {cube, env}, loaded when first chosen
+async function setSurroundings() {
+  if (surround === "space") {
+    if (!spaceSky) {
+      const faces = await Promise.all([0, 1, 2, 3, 4, 5].map(async i => {
+        const b = await (await fetch(`/api/sky?face=${i}&size=1024`)).blob();
+        return createImageBitmap(b);
+      }));
+      const cube = new THREE.CubeTexture(faces);
+      cube.colorSpace = THREE.SRGBColorSpace;
+      cube.needsUpdate = true;
+      spaceSky = { cube, env: pmrem.fromCubemap(cube).texture };
+    }
+    scene.background = spaceSky.cube;
+    scene.environment = spaceSky.env;
+  } else {
+    scene.background = new THREE.Color(0x15181c);
+    scene.environment = studioEnv;
+  }
+}
+scene.environment = studioEnv;
+setSurroundings().catch(() => { surround = "studio"; setSurroundings(); });
 
 function gameTexture(path, srgb, size = texSize) {
   const k = path + "|" + size;
@@ -1473,6 +1496,11 @@ async function build(req) {
   }
 }
 
+{
+  const el = document.getElementById("surround");     // no reload: only the backdrop and reflections change
+  el.value = surround;
+  el.addEventListener("change", () => { surround = el.value; store("se-surround", surround); setSurroundings(); });
+}
 for (const [id, key, set] of [["detail", "se-detail", v => { detail = v; }], ["tex-size", "se-tex", v => { texSize = v; }]]) {
   const el = document.getElementById(id);
   el.value = String(id === "detail" ? detail : texSize);

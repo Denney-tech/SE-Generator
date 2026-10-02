@@ -11,6 +11,7 @@ API
                                      else the old triangle soup: float32 positions, X-Mesh-Index {key: [at, n]}
   GET  /api/texture?path=...&size=N  a game texture (a material's path under Content) as PNG, from the local game
                                      install, cached (textures.py); 404 when the game has no such file
+  GET  /api/sky?face=i&size=N        a face of the game's sky cube map as PNG (the viewer's Space surroundings)
   GET  /api/schema                   the knob schema (classes, roles, profile knobs) for the knob panel
   GET  /api/analysis?src=...         the phase 1 analysis: {text, report, overlay (rooms, frame)}
   POST /api/upload (file)            load any file with grids: auto-converted to blueprints ({kind, sources})
@@ -240,6 +241,21 @@ def models_response(store, keys):
     return Response(body, mimetype="application/octet-stream", headers={
         "X-Mesh-Format": "2", "X-Mesh-Index": json.dumps(head), "X-Mesh-Materials": json.dumps(mats),
         "X-Mesh-Vertices": str(vat)})
+
+
+SKY = r"Textures\BackgroundCube\Final\BackgroundCube.dds"     # the game's sky (Environment.sbc EnvironmentTexture)
+
+
+@app.route("/api/sky")
+def sky():
+    """A face of the game's sky (0..5: +X, -X, +Y, -Y, +Z, -Z) as PNG, from the game install, cached."""
+    from . import textures
+    f = textures.cube_face(SKY, request.args.get("face", 0, type=int), request.args.get("size", 1024, type=int))
+    if f is None:
+        abort(404)
+    r = send_from_directory(os.path.dirname(f), os.path.basename(f), mimetype="image/png")
+    r.headers["Cache-Control"] = "max-age=86400"
+    return r
 
 
 @app.route("/api/texture")
