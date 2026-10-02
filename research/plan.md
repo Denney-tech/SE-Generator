@@ -1716,9 +1716,14 @@ off, which also un-paired the thrusters and sun blocks.
   the style has them.
 
 **3. Generation chains** (iterative growth).
-- **Two actions:** generate from the source (fresh; a random seed when there's no source) and
-  generate from the last generation. A chain of builds, each with its own knobs, so mirroring,
-  zones and the other knobs apply step by step.
+- **Two actions** (the owner's revision, 2026-10-02):
+  - **Generate from source:** a fresh chain from the source; a random seed when there's no
+    source.
+  - **Generate from this generation:** "this" is the one the viewer is showing.
+  - Each build in a chain has its own knobs, so mirroring, zones and the other knobs apply step
+    by step.
+- **Generating in the middle of a chain** drops the generations after the one shown. A new
+  chain continues from there: no branches are kept.
 - **The viewer's Source/Generated switch** becomes a list to cycle through: source, gen 1,
   gen 2 ... latest.
 - **Each generation keeps its own settings.** Selecting it loads them into the panel.
