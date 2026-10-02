@@ -709,6 +709,17 @@ what makes the UI live.
      - mirror mode (planes as the game's symmetry);
      - paint and skin;
      - remove.
+   - **The owner's clarifications (2026-10-02, before building it):**
+     - **Build mode:** a "Build mode" button on a render enters it; the side panel and the
+       generation buttons hide.
+     - **Placing:** a block type must be chosen from the build menu. Blocks must attach to the
+       grid: the ghost is transparent green where it may go and red where it may not.
+       Colour-blind options live in settings (the app's View menu).
+     - **Selecting:** with no block type chosen, clicking a block highlights it with a white
+       overlay and opens a popup beside it with its settings, if it has any.
+     - **Moving:** W/A/S/D/Shift/Space move the selected block forward, left, back, right, down
+       and up. The keys are configurable in settings. Movement is relative to the camera by
+       default, or optionally to the grid's forward and up.
    - **Edit mode** (the owner, 2026-10-02): select a block in the grid, then:
      - **settings:** its terminal settings (name, on/off, the block's own options: a sorter's
        filters, a thruster's override ...), its colour and skin;
