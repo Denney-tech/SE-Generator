@@ -269,6 +269,9 @@ class Site:
         self.warnings = []
         self.conveyor_outside = conveyor_policy(design, ctx.get("auto"))
         self.feeds = set()                 # a sun block's feed junction: the one outside cell any policy allows
+        side = stretch_side(design)
+        self.fill = {tuple(c) for c in side.get("fill") or ()}   # a stretch's floor filler: ducts may take it, any tier
+        self.rejoin = [(tuple(a), tuple(b)) for a, b in side.get("rejoin") or ()]
 
     def warn_off(self, off, placed, what, preferred, knobs, fixes=(), note=None):
         """Every placement has a preferred place; pieces that couldn't take it still go where they fit, and the build
@@ -392,7 +395,7 @@ class Site:
             if b is not None and b is not a:
                 if net.of.get(id(b)) in nets and any(pc == f and pv == (-v[0], -v[1], -v[2]) for pc, pv, _ in routing.ports_of(b)):
                     return [], []
-                if t != "keep" and b.get("stage") == "skin" and len(cells_of(b)) == 1:
+                if (t != "keep" and b.get("stage") == "skin" and len(cells_of(b)) == 1) or f in self.fill:
                     starts.append((f, v))
                 continue
             if f not in self.rooms and f not in self.others:
@@ -1504,15 +1507,68 @@ def _remove(site, blocks, value_of_block, have, want, symmetric, changes, value_
     return removed, value_of(have, mass)
 
 
+def stretch_side(design):
+    """A filled stretch's sidecar (stretch.py _write): {"fill": cells, "rejoin": [[cell, cell] ...]}, else {}."""
+    import json
+    try:
+        p = blueprint.find(design["source"]).split("#")[0]
+        return json.load(open(os.path.join(os.path.dirname(p), "stretch.json"), encoding="utf-8"))
+    except (OSError, ValueError, KeyError, StopIteration):
+        return {}
+
+
+def _rejoin(site, changes, t):
+    """The conveyor lines a filled stretch parted (stretch.json "rejoin"): each pair's blocks joined again where they
+    aren't one network, by the router as any route is: the fewest pieces, through dead space or the filler (swapped
+    for armoured ducts at any tier) or, from the swap tier, other hull plating. (joined, routes, [unjoined])."""
+    from .. import trace
+    joined, pieces, missed = 0, 0, []
+    for a_cell, b_cell in site.rejoin:
+        a, b = site.occ.get(a_cell), site.occ.get(b_cell)
+        if a is None or b is None:
+            missed.append((a_cell, b_cell, "a block of the line isn't there"))
+            continue
+        net = routing.Networks(site)
+        if net.of.get(id(a)) is not None and net.of.get(id(a)) == net.of.get(id(b)):
+            joined += 1
+            continue
+        r = site.connect(a, lambda x, b=b: x is b, t)
+        if r is None:
+            r = site.connect(b, lambda x, a=a: x is a, t)
+        if r is None:
+            missed.append((a_cell, b_cell, "no route"))
+            trace.t(1, "rejoin", "line %s - %s: no route", a_cell, b_cell)
+            continue
+        site.apply_route(r, changes)
+        pieces += len(r[0])
+        joined += 1
+        trace.t(1, "rejoin", "line %s - %s: joined (%d pieces)", a_cell, b_cell, len(r[0]))
+    return joined, pieces, missed
+
+
 def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambda stage: 1.0):
-    if not spec:
+    if not spec and not stretch_side(design).get("rejoin"):
         return []
+    spec = spec or {}
     now = systems.measure(design, [a for blocks in placed.values() for a in blocks])
     want = systems.targets(design, spec)
     site = Site(design, placed, ctx, fidelity_of)
+    changes = []
+    if site.rejoin:                                        # a filled stretch's parted lines, before anything else
+        joined, pieces, missed = _rejoin(site, changes, tier(fidelity_of("networks")))
+        site.notes.append("rejoined %d of %d conveyor line%s the stretch's filled floor parted (%d conveyor pieces)" % (
+            joined, len(site.rejoin), "" if len(site.rejoin) == 1 else "s", pieces))
+        if missed:
+            site.warnings.append({"what": "conveyor lines", "note": None, "fixes": [
+                fix("Copy the cut's conveyors into the new section instead of filling its floor",
+                    {"stretch_floor": "copy"}, "--stretch AT:CELLS:moulded:floor=copy", True)],
+                "text": "conveyor lines: %d the stretch parted couldn't be rejoined (%s): their blocks work apart. To "
+                        "allow it: copy the cut's conveyors (floor=copy), or lower the networks stage's fidelity so "
+                        "routes may swap hull plating for ducts (--stage networks=0.9)" % (
+                            len(missed), "; ".join("%s-%s: %s" % m for m in missed[:3]))})
     site.mass = now["mass"]
     symmetric = symmetric and "asymmetric" not in auto
-    changes, unmet = [], []
+    unmet = []
     # sun blocks: solar panels first (wide flat rows), then the farms (narrow, they fit around them)
     # furnishings, then sun blocks (solar first: wide rows), then power and storage, then thrust: sized for the mass
     # everything before it added

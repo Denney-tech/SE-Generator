@@ -122,7 +122,8 @@ def stretch_arg(text):
     fit = None
     parts = text.split(":")
     zones = [z for p in parts if p.startswith("zone=") for z in p[5:].split("+") if z]
-    parts = [p for p in parts if not p.startswith("zone=")]
+    floors = [p[6:] for p in parts if p.startswith("floor=")]
+    parts = [p for p in parts if not p.startswith("zone=") and not p.startswith("floor=")]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
         p = parts.pop()
         fit = 0 if p == "fixed" else int(p.partition("=")[2] or FIT)
@@ -132,6 +133,11 @@ def stretch_arg(text):
     at, by = ":".join(parts[:-1]), parts[-1] if parts else ""
     try:
         out = {"at": at or "auto", "by": int(by), "moulded": moulded, "fit": (fit or 0) if moulded else 0}
+        if floors:
+            if floors[-1] not in ("fill", "copy"):
+                raise SystemExit("--stretch ...:floor= takes fill (the design's floor block, conveyors rejoined at "
+                                 "build) or copy (the cut's conveyors repeated)")
+            out["floor"] = floors[-1]
         if zones:
             if not moulded:
                 raise SystemExit("--stretch ...:zone=Z needs :moulded (the new section's rooms are zoned)")

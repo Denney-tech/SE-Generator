@@ -54,7 +54,7 @@ def summary(cats):
     return m, n, 100.0 * m / n if n else 100.0
 
 
-def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0):
+def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0, networks=True):
     """A variant (built below fidelity 1, or stretched: grow=True lets its room and walk cells grow; furnished: pieces
     placed in rooms, which may take that many walk and room cells) checked against its source where it must not
     change: the rooms (how many,
@@ -74,6 +74,8 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0):
     got, want = facts(generated), facts(reference)
     lines, ok = [], True
     for k, v in want.items():
+        if not networks and k in ("networks with machines", "largest network"):
+            continue                                       # parted on purpose: the build rejoins them (a filled floor)
         g = got.get(k)
         if g is None and v is None:
             same = True                                    # not measured on either (a design without a walk)

@@ -338,10 +338,12 @@ def make(src, spec, out_root=None):
     from . import verify
     tried = []
     from . import trace
+    floor = spec.get("floor") or ("fill" if moulded else "copy")
     for pick in cands[:TRIES]:
         trace.t(1, "stretch", "cut at station %d, %d cells%s", pick["station"], by, " (moulded)" if moulded else "")
-        out, note = _write(model, path, work, pick, by, k, sign, moulded)
-        ok, lines = verify.variant_check(out, path, grow=True)
+        out, note = _write(model, path, work, pick, by, k, sign, moulded, floor=floor)
+        # filled floors part conveyor lines on purpose: the build rejoins them (adjust._rejoin)
+        ok, lines = verify.variant_check(out, path, grow=True, networks=floor != "fill")
         if ok:
             if not pick["strict"]:
                 note += "; a relaxed cut (%s), checked: rooms sealed, walk and networks whole" % "; ".join(pick["issues"])
@@ -377,8 +379,35 @@ def _zone(out, t, by, k, sign, zones):
     return "; the new section zoned: %s" % ", ".join("%s (%d room cells)" % (c["zone"], len(c["cells"])) for c in comps)
 
 
-def _write(model, path, work, pick, by, k, sign, moulded=False):
-    """One stretch written: (path, note)."""
+STRUCTURAL = {"light armour", "heavy armour", "armour panels", "floors and structural"}
+
+
+def _floor_template(model):
+    """The block the design's floors are (FLOOR mode "fill"): the most common structural block under its rooms' air
+    (armour, panels, floor pieces; never a conveyor or a machine), else its most common light armour cube."""
+    g = model.main
+    rooms = air.analyse(model)["rooms"]
+    rc = {c for r in rooms for c in r}
+    from .analyze.shell import ship_axes
+    u = tuple(int(x) for x in ship_axes(frame.analyse(model))[1])
+    under = collections.Counter()
+    for c in rc:
+        x = (c[0] - u[0], c[1] - u[1], c[2] - u[2])
+        b = g.occ.get(x)
+        if b is not None and x not in rc and b.lib.get("family") in STRUCTURAL and len(b.cells()) == 1:
+            under[id(b)] += 1
+    by_id = {id(b): b for b in g.blocks}
+    if under:
+        return by_id[under.most_common(1)[0][0]]
+    cubes = [b for b in g.blocks if b.subtype in ("LargeBlockArmorBlock", "SmallBlockArmorBlock")]
+    return cubes[0] if cubes else None
+
+
+def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy"):
+    """One stretch written: (path, note). floor "fill": the slice's conveyor blocks aren't repeated, nor the lines
+    the cut crosses bridged; their cells take the design's floor block (_floor_template), and stretch.json beside
+    the blueprint lists them (fill: the router may swap them for ducts at any tier) and the lines to rejoin, which
+    the build's networks repair joins as any route is (stages/adjust.py _rejoin). "copy": as before."""
     t = pick["station"]
     dest = os.path.join(work, "%s-%d-%d" % ("mould" if moulded else "stretch", t, by))
     os.makedirs(dest, exist_ok=True)
@@ -440,6 +469,22 @@ def _write(model, path, work, pick, by, k, sign, moulded=False):
         for cap in caps:
             _shift_vec(_min(elem_of[id(cap)]), k, by * sign)
     carried_ids = {id(cap) for _, caps in carried.values() for cap in caps}
+    fill_cells, rejoin = [], []
+    floor_b = _floor_template(model) if floor == "fill" else None
+    if floor == "fill":
+        # the lines the cut crosses: a port in slice t facing forward, met by one in the slice ahead (which moves on)
+        for b in model.main.blocks:
+            for cell, v, small in b.ports():
+                if cell[k] != t or v[k] != sign or any(v[i] for i in range(3) if i != k):
+                    continue
+                ahead_c = tuple(cell[i] + v[i] for i in range(3))
+                nb = model.main.occ.get(ahead_c)
+                if nb is None or nb is b or not any(c2 == ahead_c and tuple(-x for x in v2) == tuple(v)
+                                                   for c2, v2, _ in nb.ports()):
+                    continue
+                moved_c = list(ahead_c)
+                moved_c[k] += by * sign
+                rejoin.append([list(int(x) for x in cell), [int(x) for x in moved_c]])
     for b, e in zip(model.main.blocks, blocks_x):
         mn = _min(e)
         cells = b.cells()
@@ -450,8 +495,17 @@ def _write(model, path, work, pick, by, k, sign, moulded=False):
             moved += 1
         elif span[id(b)] == (t, t) and b.type not in NEVER_COPY and _structure(b) and (
                 _sig(b, k) in sigs.get(t - 1, ()) or _sig(b, k) in sigs.get(t + 1, ()) or _tiles(b, k)):
+            fill = floor == "fill" and b.lib.get("family") == "conveyors" and floor_b is not None
             for i in range(1, by + 1):
-                c = copy.deepcopy(e)
+                if fill:                                  # the floor block, as the design's floors are painted
+                    c = copy.deepcopy(elem_of[id(floor_b)])
+                    for a_, v_ in zip("xyz", cells[0]):
+                        _min(c).set(a_, str(int(v_)))
+                    fc = [int(x) for x in cells[0]]
+                    fc[k] += i * sign
+                    fill_cells.append(fc)
+                else:
+                    c = copy.deepcopy(e)
                 _shift_vec(_min(c), k, i * sign)
                 eid = c.find("EntityId")
                 if eid is not None:
@@ -485,7 +539,8 @@ def _write(model, path, work, pick, by, k, sign, moulded=False):
                 copied[cell] = b
     walled = bridged = 0
     if moulded:
-        extra, walled, bridged = _mould(model, t, k, sign, by, copied, new_id, blocks_x)
+        extra, walled, bridged = _mould(model, t, k, sign, by, copied, new_id, blocks_x,
+                                        bridge=floor != "fill", fill_out=fill_cells)
         copies.extend(extra)
     cb = main.find("CubeBlocks")
     for c in copies:
@@ -542,21 +597,30 @@ def _write(model, path, work, pick, by, k, sign, moulded=False):
         elif i.find("SubtypeId") is not None:
             i.find("SubtypeId").text = label
     tree.write(out, encoding="utf-8", xml_declaration=True)
+    import json
+    side = os.path.join(dest, "stretch.json")
+    tail = ""
+    if floor == "fill":
+        json.dump({"fill": fill_cells, "rejoin": rejoin}, open(side, "w", encoding="utf-8"), indent=1)
+        tail = "; the new floor filled with the design's floor block (%d cells), %d conveyor line%s to rejoin at build" % (
+            len(fill_cells), len(rejoin), "" if len(rejoin) == 1 else "s")
+    elif os.path.exists(side):
+        os.remove(side)
     if moulded:
         return out, ("moulded +%d cells at station %d (%.0f %% from the bow): %d blocks copied (%d armour fitted to the "
                      "hull's profile), %d moved forward, %d grids moved; %d cells walled where the cut parted rooms, "
                      "%d conveyor blocks bridging the lines it crossed; %d of the hull's runs carried through (flanges, "
                      "walls and plating lengthened, their ends moved on)" % (
                          by, t, 100 * pick["fraction"], len(copies) - walled - bridged, fitted, moved, shifted, walled,
-                         bridged, len(carried)))
+                         bridged, len(carried))) + tail
     note = ("stretched +%d cells at station %d (%.0f %% from the bow): %d blocks copied (%d of them armour fitted to the "
             "hull's profile), %d moved forward, %d grids moved; the slice crosses %d room cells, %d blocks left out of "
             "the copies (where only one kind of air meets them)" % (
-                by, t, 100 * pick["fraction"], len(copies), fitted, moved, shifted, pick["room"], pick["holes"]))
+                by, t, 100 * pick["fraction"], len(copies), fitted, moved, shifted, pick["room"], pick["holes"])) + tail
     return out, note
 
 
-def _mould(model, t, k, sign, by, copied, new_id, blocks_x):
+def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_out=None):
     """The moulded stretch's repairs in the copies (the docstring): ([new block elements], cells walled, conveyor blocks
     bridging)."""
     g = model.main
@@ -615,7 +679,7 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x):
         if len(sides) > 1:
             walls.update(run)
     # conveyor lines crossing the cut: a port in slice t facing one in the slice ahead
-    bridges = {}
+    bridges, bridges_skipped = {}, set()
     for b in g.blocks:
         for cell, v, small in b.ports():
             if cell[k] != t or v[k] != sign or any(v[i] for i in range(3) if i != k):
@@ -626,7 +690,10 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x):
                 continue
             if cell in copied and any(c2 == cell and v2[k] for c2, v2, _ in copied[cell].ports()):
                 continue                                  # the copies carry the line already
-            bridges[plane(cell)] = small
+            if bridge:
+                bridges[plane(cell)] = small
+            else:                                         # a filled floor: the line is rejoined at build instead
+                bridges_skipped.add(plane(cell))
     armour = [b for b in g.blocks if b.lib.get("family") in ("light armour", "heavy armour") and b.cells()[0][k] == t]
     tmpl = elem[id(armour[0])] if armour else None
     out, walled, bridged = [], 0, 0
@@ -637,11 +704,25 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x):
     from .analyze.model import VEC2DIR
     fwd_name = VEC2DIR[tuple(along)]
     up_name = VEC2DIR[tuple(1 if i == (k + 1) % 3 else 0 for i in range(3))]
-    for pp in sorted(walls | set(bridges)):
+    for pp in sorted(walls | set(bridges) | bridges_skipped):
         cell_t = at(pp, t)
         like = min(armour, key=lambda a: sum((np.array(a.cells()[0]) - np.array(cell_t)) ** 2)) if armour else None
         for i in range(1, by + 1):
             cell = at(pp, t + sign * i)
+            if pp in bridges_skipped and pp not in walls:
+                # the bridge's cell takes armour (the floor), listed as fill for the rejoin to route through
+                e = copy.deepcopy(elem[id(like)]) if like is not None else ET.Element("MyObjectBuilder_CubeBlock")
+                for tag in ("SubtypeName", "Min", "BlockOrientation", "EntityId"):
+                    x = e.find(tag)
+                    if x is not None:
+                        e.remove(x)
+                ET.SubElement(e, "SubtypeName").text = "LargeBlockArmorBlock" if g.large else "SmallBlockArmorBlock"
+                ET.SubElement(e, "Min", {a: str(v) for a, v in zip("xyz", cell)})
+                ET.SubElement(e, "BlockOrientation", {"Forward": "Forward", "Up": "Up"})
+                out.append(e)
+                if fill_out is not None:
+                    fill_out.append(list(int(v) for v in cell))
+                continue
             if pp in bridges:
                 typ, sub = BRIDGE[bridges[pp]]
                 e = ET.Element("MyObjectBuilder_CubeBlock", {"{http://www.w3.org/2001/XMLSchema-instance}type":

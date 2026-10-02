@@ -93,7 +93,8 @@ class Networks:
             f = (cell[0] + v[0], cell[1] + v[1], cell[2] + v[2])
             b = site.occ.get(f)
             if b is not None:
-                if not (tier not in (None, "keep") and b.get("stage") == "skin" and len(cells_of(b)) == 1):
+                if not ((tier not in (None, "keep") and b.get("stage") == "skin" and len(cells_of(b)) == 1)
+                        or f in getattr(site, "fill", ())):
                     continue                     # faces another block (connected or walled)
             out[f] = (-v[0], -v[1], -v[2])
         return out
@@ -110,8 +111,8 @@ def _kind(site, c, tier, rooms, outside=True):
         return None
     a = site.occ.get(c)
     if a is not None:
-        if tier != "keep" and a.get("stage") == "skin" and len(cells_of(a)) == 1:
-            return "hull"
+        if (tier != "keep" and a.get("stage") == "skin" and len(cells_of(a)) == 1) or c in getattr(site, "fill", ()):
+            return "hull"                                  # plating a duct may take (a stretch's filler: any tier)
         return None
     if site.inside(c):
         return "inside"

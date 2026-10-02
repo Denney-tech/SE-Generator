@@ -1756,7 +1756,20 @@ authoritative: "we're aiming for better", the owner).
     angled like the IIIc's slopes).
   - Mirrored with the sun group's symmetry. A warning fix offers it.
 
-**2. The stretch's floor** ("not filled with conveyor blocks").
+**2. The stretch's floor** ("not filled with conveyor blocks"). **Built 2026-10-02:** a moulded
+stretch fills by default (`--stretch ...:moulded:floor=fill|copy`; the viewer's "New section's
+floor").
+- The cut's conveyor blocks aren't repeated and its lines aren't bridged. Their cells take the
+  design's floor block: the most common structural block under its rooms (the III: the light
+  armour cube; it walks on conveyors otherwise).
+- `stretch.json` beside the stretched blueprint lists the filler cells and the lines to rejoin.
+- At build, `adjust._rejoin` joins each pair not already one network, by the router. The filler
+  may be swapped for armoured ducts at any tier. Each stretch check skips networks until then.
+- **The III +8:** 24 floor cells filled, 3 lines rejoined with 8 duct pieces (one route joined
+  the network; the other two lines were then already on it). The section's floor is armour plus
+  one armoured duct line.
+- Lines that can't be rejoined warn, with "copy the cut's conveyors" as the fix.
+- **Original request:**
 - The stretch copies a slice's conveyor blocks like structure: 18 conveyor blocks in the III's
   +6 section, 3 a slice.
 - **Instead:** the new section's floor gets the grid's own floor block (its most-used floor

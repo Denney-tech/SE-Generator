@@ -126,9 +126,9 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     try:
         trace.t(1, "style", "block styles")
         blockstyle.apply(design, placed, ctx, prefs, fid, generated, auto)
-        if targets:
-            trace.t(1, "adjust", "targets: %s", ", ".join("%s %s" % kv for kv in targets.items()))
-            adjust.adjust(design, placed, ctx, targets, symmetric, auto, fid)
+        if targets or adjust.stretch_side(design).get("rejoin"):
+            trace.t(1, "adjust", "targets: %s", ", ".join("%s %s" % kv for kv in (targets or {}).items()) or "none")
+            adjust.adjust(design, placed, ctx, targets or {}, symmetric, auto, fid)
     except adjust.TargetsUnmet as e:
         raise TargetsUnmet(e.report)
     for note in ctx.get("notes", []):
