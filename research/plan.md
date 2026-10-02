@@ -201,6 +201,13 @@ modules.
       (passenger seats and benches, couches).
       - Seats alone don't make passengers: a passenger ship has many seats in a cabin, but a mess hall full of
         seats is the crew's.
+    - **NPC crew and passengers** (the owner, 2026-10-01; research in `research/npcs.md`):
+      - **What the game does:** it puts NPCs only on faction trade stations and on spawn-group grids whose prefab
+        sets `MaxNPCCount`. They take free seats that don't fly the ship, else the prefab's NPC spawn points. A
+        pasted blueprint gets none.
+      - **Plan:** the export writes the crew and passenger posts as `MaxNPCCount` and `NPCSpawnPointsOverride`. A
+        blueprint may hold them; a paste ignores them. That serves generated NPC fleets published as spawn groups
+        (Phase 4), and leaves a small mod or a plugin to seat NPCs on the player's own ships as a later experiment.
     - **Context for calibration** (the owner, not rules): more work stations than beds and pods together
       means secondary systems, or crew with several jobs. A trade hub may be built for many visitors and only
       a handful of personnel.
