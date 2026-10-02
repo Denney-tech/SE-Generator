@@ -708,21 +708,6 @@ async function load(src, opts = {}) {
       mat.onBeforeCompile = dropBackFacesOnCut;
       solidMats.push(mat);
     }
-    const im = new THREE.InstancedMesh(geo, mat, v.m.length);
-    v.m.forEach((m, i) => {
-      m4.set(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], 0, 0, 0, 1);
-      im.setMatrixAt(i, m4);
-      // a game material reads the raw ColorMaskHSV from the instance colour; anything else shows the colour
-      if (game) im.setColorAt(i, col.setRGB(v.k[i][0], v.k[i][1], v.k[i][2]));
-      else im.setColorAt(i, col.setRGB(v.c[i][0], v.c[i][1], v.c[i][2], THREE.SRGBColorSpace));
-    });
-    im.instanceMatrix.needsUpdate = true;
-    if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    im.userData.key = key;
-    im.userData.orig = im.instanceMatrix.array.slice();        // the zone cutaway hides and restores from these
-    im.userData.info = { size: v.size, cell: v.cell };
-    design.add(im);
-    // the faded twin: the same instances, only the cut side, see-through and never hiding what's behind it
     let fmat;
     if (game) fmat = geo.userData.matIds.map(id => gameMaterial(id, true, pattern, v.skin || ""));
     else {
@@ -731,14 +716,53 @@ async function load(src, opts = {}) {
         clippingPlanes: fadedPlanes, clipIntersection: true });
       fadedMats.push(fmat);
     }
-    const fim = new THREE.InstancedMesh(geo, fmat, v.m.length);
-    fim.instanceMatrix = im.instanceMatrix;
-    fim.instanceColor = im.instanceColor;
-    fim.renderOrder = 1;
-    fim.visible = false;
-    fim.userData.faded = true;
-    design.add(fim);
-    fadedMeshes.push(fim);
+    // Moving parts posed as saved (pose.py): each subpart with a correction is drawn on its own, its instances'
+    // matrices times their corrections; the rest of the model as one.
+    const views = [];
+    if (v.poses && geo.userData.parts) {
+      const subs = new Map();
+      geo.userData.parts.forEach(([m, first, count, sub], gi) => {
+        const at = Object.keys(v.poses).includes(sub ?? "") ? sub : "";
+        if (!subs.has(at)) subs.set(at, []);
+        subs.get(at).push(geo.groups[gi]);
+      });
+      for (const [sub, groups] of subs) {
+        const g = new THREE.BufferGeometry();
+        for (const [name, a] of Object.entries(geo.attributes)) g.setAttribute(name, a);
+        g.setIndex(geo.index);
+        for (const grp of groups) g.addGroup(grp.start, grp.count, grp.materialIndex);
+        g.userData = geo.userData;
+        views.push({ geo: g, corr: sub ? v.poses[sub] : null });
+      }
+    } else views.push({ geo, corr: null });
+    const c4 = new THREE.Matrix4();
+    for (const view of views) {
+      const im = new THREE.InstancedMesh(view.geo, mat, v.m.length);
+      v.m.forEach((m, i) => {
+        m4.set(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], 0, 0, 0, 1);
+        const c = view.corr && view.corr[i];
+        if (c) m4.multiply(c4.set(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], 0, 0, 0, 1));
+        im.setMatrixAt(i, m4);
+        // a game material reads the raw ColorMaskHSV from the instance colour; anything else shows the colour
+        if (game) im.setColorAt(i, col.setRGB(v.k[i][0], v.k[i][1], v.k[i][2]));
+        else im.setColorAt(i, col.setRGB(v.c[i][0], v.c[i][1], v.c[i][2], THREE.SRGBColorSpace));
+      });
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.userData.key = key;
+      im.userData.orig = im.instanceMatrix.array.slice();        // the zone cutaway hides and restores from these
+      im.userData.info = { size: v.size, cell: v.cell };
+      design.add(im);
+      // the faded twin: the same instances, only the cut side, see-through and never hiding what's behind it
+      const fim = new THREE.InstancedMesh(view.geo, fmat, v.m.length);
+      fim.instanceMatrix = im.instanceMatrix;
+      fim.instanceColor = im.instanceColor;
+      fim.renderOrder = 1;
+      fim.visible = false;
+      fim.userData.faded = true;
+      design.add(fim);
+      fadedMeshes.push(fim);
+    }
     n += v.m.length;
   }
   document.getElementById("info").innerHTML =

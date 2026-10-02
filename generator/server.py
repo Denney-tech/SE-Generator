@@ -27,6 +27,8 @@ import numpy as np
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
 from . import blueprint, meshpack, paths, schema
+from . import analyze, appearance, armor, design, pose   # noqa: F401 - imported up front: two request threads
+#                                                         importing a package at once can deadlock (seen)
 
 app = Flask(__name__, static_folder=None)
 app.json.sort_keys = False       # keep the schema's stage order (the pipeline order)
@@ -111,6 +113,23 @@ def scene_frame(src, path, raw):
 _scenes = {}                                         # (src, path, mtime) -> the scene, the last few
 
 
+def poses(full, key, d, rows):
+    """Moving parts as saved (pose.py): {subpart path: [3x4 correction as 12 floats, or None, per instance]}, or
+    None when none of these instances moves."""
+    from . import pose
+    entry = full[2]["blocks"].get(key) if full else None
+    if not entry or not entry.get("subparts"):
+        return None
+    per = [pose.corrections(entry["subparts"], r[5], d, (d or {}).get("model_offset") or [0, 0, 0]) for r in rows]
+    if not any(per):
+        return None
+    out = {}
+    for i, c in enumerate(per):
+        for path, m in (c or {}).items():
+            out.setdefault(path, [None] * len(rows))[i] = [round(float(v), 5) for v in m[:3].reshape(-1)]
+    return out
+
+
 @app.route("/api/scene")
 def scene():
     src = request.args.get("src", "")
@@ -156,7 +175,7 @@ def scene():
     for key, rows in inst.items():
         d = defs().get(key)
         group(key, rows, mesh=key in index, size=d["size"] if d else [1, 1, 1],
-              glass="Window" in key or "Glass" in key)
+              glass="Window" in key or "Glass" in key, poses=lambda rs, key=key, d=d: poses(full, key, d, rs))
     used = {v["skin"] for v in keys.values() if v["skin"]}
     skins = {}
     if used:
@@ -212,8 +231,8 @@ def models_response(store, keys):
         vparts.append(verts[va:va + vn])
         iparts.append(inds[ia:ia + n])
         head[k] = {"v": [vat, vn], "i": [iat, n], "parts": b["parts"]}
-        for m, _, _ in b["parts"]:
-            mats[m] = index["materials"][m]
+        for part in b["parts"]:
+            mats[part[0]] = index["materials"][part[0]]
         vat += vn
         iat += n
     body = (np.concatenate(vparts).astype(np.float32).tobytes() + np.concatenate(iparts).astype(np.uint32).tobytes()

@@ -10,7 +10,7 @@ dumped per detail level by dump_models() into build/generator/models-lodN, from 
 by models() into indexed buffers the viewer fetches per block:
   packed.bin    per vertex float32 position (3), normal (3), uv (2); then uint32 triangle indices
   packed.json   {"materials": [...], "blocks": {key: {"v": [first, count], "i": [first, count] (into the index
-                 run), "parts": [[material, first index, index count], ...], "subparts": [...]}}}
+                 run), "parts": [[material, first index, index count, subpart path], ...], "subparts": [...]}}}
 """
 import json
 import os
@@ -109,7 +109,7 @@ def _pack_models(src_bin, src_idx, binf, idxf):
         uniq, inv = np.unique(tri, axis=0, return_inverse=True)
         vchunks.append(uniq.astype(np.float32))
         ichunks.append(inv.reshape(-1).astype(np.uint32))
-        parts = [[p["m"], p["first"] - first, p["count"]] for p in b["parts"]]
+        parts = [[p["m"], p["first"] - first, p["count"], p.get("sub", "")] for p in b["parts"]]
         blocks[key] = {"v": [vat, len(uniq)], "i": [iat, len(inv)], "parts": parts, "subparts": b["subparts"],
                        "source": b["source"]}
         vat += len(uniq)

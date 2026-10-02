@@ -136,6 +136,9 @@ def read(path):
             blk = {"key": "%s/%s" % (t, st), "type": t, "subtype": st, "min": m, "fwd": f, "up": u,
                    "colour": col, "name": b.findtext("CustomName"), "skin": b.findtext("SkinSubtypeId"),
                    "build": float(b.findtext("BuildPercent") or 1.0),
+                   "piston": float(b.findtext("CurrentPosition")) if b.find("CurrentPosition") is not None else None,
+                   "aim": ((float(b.findtext("Rotation") or 0), float(b.findtext("Elevation") or 0))
+                           if b.find("Rotation") is not None or b.find("Elevation") is not None else None),
                    "eid": b.findtext("EntityId"), "top": b.findtext("TopBlockId"),
                    "enabled": b.findtext("Enabled") != "false", "items": _items(b), "actions": _actions(b)}
             if t == "ConveyorSorter":
@@ -185,7 +188,7 @@ def instances(model, defs, skip=(), look=None):
             rgb = hsv_to_rgb(b["colour"]) if b["colour"] is not None else (0.6, 0.6, 0.6)
             hsv = b["colour"] if b["colour"] is not None else (0.0, -1.0, 0.0)
             out.setdefault(key, []).append(([round(float(v), 4) for v in mat], [round(float(v), 3) for v in rgb], S,
-                                            [round(float(v), 4) for v in hsv], b.get("skin") or ""))
+                                            [round(float(v), 4) for v in hsv], b.get("skin") or "", b))
     return out
 
 

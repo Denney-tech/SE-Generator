@@ -822,6 +822,18 @@ first; `generator/armor.py`):
 - **Checked:** a test row of skins (Clean, Battered, Hazard, Weldless, Corrugated, Plastic,
   Silver, Sci-Fi), the Stellar Horizon and the Void Station.
 
+**Built 2026-10-02: moving parts posed as saved** (`generator/pose.py`):
+- **Pistons:** each stage slides along its parent's up axis by its third of the extension
+  (`CurrentPosition`; `MyPistonBase.UpdateAnimation`).
+- **Turrets:** the first stage turns by `Rotation` and the second by `Elevation`
+  (`MyLargeTurretBase.RotateModels`). The barrels follow.
+- **How it's drawn:** the pack keeps each part's subpart path. The server sends a correction per
+  subpart and instance: posed placement times the inverse of the default one. The viewer draws
+  each moved subpart as its own instanced group.
+- **Not done yet:** doors open or closed, and other animated parts (fans, drills).
+- **Fixed on the way:** a lazy-import deadlock between two request threads. The server now
+  imports the analysis modules up front.
+
 **Step 1: complete models** (`dump-models` in OfflineBaker, beside `dump-meshes`):
 - **LOD:** a chosen LOD (default the full model) instead of the lowest.
 - **Subparts:** followed recursively, transforms composed, in their default pose (doors
