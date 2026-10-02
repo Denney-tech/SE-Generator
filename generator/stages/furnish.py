@@ -529,12 +529,14 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             planes.add((tuple(int(v) for v in fa), int(np.dot(cells_of(a)[0], fa))))
             added += 1
     site.notes.append("placed %d %s (%s) on the hull in the sun" % (added, target, key.split("/", 1)[1]))
+    from .adjust import count_fix, fit_fix
     site.warn_off(off, added, "%s (%s)" % (target, key.split("/", 1)[1]),
                   "beside the design's own sun blocks, on their planes (the flange decks' rows)",
                   ["a longer moulded stretch lengthens the rows (--stretch AT:CELLS:moulded; :fit tries up to %d more "
                    "cells until every placement is preferred)" % FIT_DEFAULT,
                    "fewer of them, or fewer solar panels sharing the rows (--target %s=..., --keep without solar)" % target,
-                   "place them by hand (manual placement, phase 7)"])
+                   "place them by hand (manual placement, phase 7)"],
+                  fixes=[fit_fix(recommended=True), count_fix(target, int(round(have + added - off)), int(round(have)))])
     return None
 
 
@@ -779,6 +781,7 @@ def add(site, target, want, have, symmetric, t, changes):
     where = {("the grown compartment (%s)" % (grown[c]["zone"] or grown[c]["use"])) if c in grown
              else labels[room_of[c]] for c in taken if c in room_of or c in grown}
     site.notes.append("furnished %d %s (%s) in %s" % (added, target, key.split("/", 1)[1], ", ".join(sorted(where))))
+    from .adjust import count_fix, fit_fix, grow_fix
     site.warn_off(min(off_room, added), added, "%s (%s)" % (target, key.split("/", 1)[1]),
                   "in a %s room, or a compartment grown for it" % zone,
                   ["grow a compartment for it (--grow FLOOR::::%s)" % zone] + (
@@ -787,5 +790,7 @@ def add(site, target, want, have, symmetric, t, changes):
                       ["the design has no %s room: a longer stretch won't make one; a room zoned %s (the Add zone "
                        "popup, to come) or a grown compartment will" % (zone, zone)]) +
                   ["fewer of them (--target %s=...)" % target,
-                   "place them by hand (manual placement, phase 7)"])
+                   "place them by hand (manual placement, phase 7)"],
+                  fixes=[grow_fix(zone, recommended=not has_zone), fit_fix(recommended=has_zone) if has_zone else None,
+                         count_fix(target, int(round(have + added - min(off_room, added))), int(round(have)))])
     return None

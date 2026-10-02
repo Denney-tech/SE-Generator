@@ -129,7 +129,7 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     for note in ctx.get("notes", []):
         log.append(("note", note))
     for w in ctx.get("warnings", []):
-        log.append(("warning", w))
+        log.append(("warning", w["text"]))
     ctx["log"] = log
     return placed, log, ctx
 
@@ -169,4 +169,4 @@ def export(design, placed, grid_xml=None):
 def build(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None,
           placement=None):
     placed, log, ctx = run(design, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks, placement)
-    return export(design, placed, ctx.get("grid_xml")), log
+    return export(design, placed, ctx.get("grid_xml")), log, ctx.get("warnings", [])

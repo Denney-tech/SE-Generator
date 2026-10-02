@@ -105,6 +105,34 @@ def flame_cells(a):
     return out
 
 
+def fix(label, patch, cli, recommended=False):
+    """An adjustment a placement warning offers: patch is the build request's change (stretch {moulded, fit} merged
+    into the stretch, targets {target: spec} merged, symmetric, grow {...}); cli the same as reproduce flags."""
+    return {"label": label, "patch": patch, "cli": cli, "recommended": recommended}
+
+
+def fit_fix(recommended=False):
+    return fix("Stretch the hull (moulded), trying up to 4 more cells until they take their preferred place",
+               {"stretch": {"moulded": True, "fit": 4}}, "--stretch AT:CELLS:moulded:fit", recommended)
+
+
+def count_fix(target, n, have):
+    """Ask for only what took its preferred place: the target, absolute (n in all; have: the design's own)."""
+    label = ("Drop this addition: keep the design's %d %s (none took a preferred place)" % (have, target)
+             if n <= have else "Ask for %d %s in all: only the added ones that took a preferred place" % (n, target))
+    return fix(label, {"targets": {target: "=%d" % n}}, '--target "%s==%d"' % (target, n))
+
+
+def grow_fix(zone, recommended=False):
+    return fix("Grow a %s compartment onto the hull (bolted on, 6 cells of floor, lopsided)" % zone,
+               {"grow": {"floor": 6, "side": "auto", "symmetry": "none", "twin": "spare", "zone": zone}},
+               "--grow 6:auto:none:spare:%s" % zone, recommended)
+
+
+def asym_fix():
+    return fix("Add single blocks rather than mirrored pairs", {"symmetric": False}, "--no-symmetry")
+
+
 class Site:
     """The main grid as placed so far: occupancy, the hull volume, rooms, the mirror plane, groups."""
 
@@ -170,12 +198,16 @@ class Site:
         self.notes = []
         self.warnings = []
 
-    def warn_off(self, off, placed, what, preferred, knobs):
+    def warn_off(self, off, placed, what, preferred, knobs, fixes=(), note=None):
         """Every placement has a preferred place; pieces that couldn't take it still go where they fit, and the build
-        log warns, naming the knobs that would let them (the owner, 2026-10-02: a warning, not a silent fallback)."""
+        log warns, naming the knobs that would let them (the owner, 2026-10-02: a warning, not a silent fallback).
+        fixes (fix()): adjustments the viewer offers as buttons and the CLI prints as flags, the recommended one
+        marked; note: what the fixes can't promise."""
         if off:
-            self.warnings.append("%s: %d of %d off their preferred place (%s), placed where they fit. To allow it: %s"
-                                 % (what, off, placed, preferred, "; ".join(knobs)))
+            text = "%s: %d of %d off their preferred place (%s), placed where they fit. To allow it: %s" % (
+                what, off, placed, preferred, "; ".join(knobs))
+            self.warnings.append({"what": what, "text": text + ("" if not note else " (%s)" % note),
+                                  "fixes": [f for f in fixes if f], "note": note})
 
     def inside(self, c):
         v = np.array(c) - self.lo
@@ -538,7 +570,9 @@ def _thrust(site, dname, want_accel, now, symmetric, auto, t, changes):
                   ["a longer stretch gives the banks more wall (--stretch AT:CELLS:moulded, :fit tries longer)",
                    "a lower target (--target accel.%s=..., or --keep without accel)" % dname,
                    "--auto asymmetric (single thrusters rather than mirrored pairs)",
-                   "place them by hand (manual placement, phase 7)"])
+                   "place them by hand (manual placement, phase 7)"],
+                  fixes=[fit_fix(), asym_fix() if symmetric else None],
+                  note="extending a bank along the hull wall isn't built yet: no fix is known to put them on a bank")
     if why:
         return "%s outside the hull for %s%s thrusters after adding %d: %.2f of %.2f m/s²" % (
             why, "mirrored " if symmetric else "", key.split("/")[1], added, have / mass, want_accel) + (
@@ -729,7 +763,11 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
                    if k["place"] == "inside" else ["a longer stretch (--stretch AT:CELLS:moulded, :fit tries longer)"]) +
                   (["relax its placement rules (--access / --visibility LAYER:NAME=RULE)"] if ruled else []) +
                   ["a lower target (--target %s=..., or --keep without it)" % target,
-                   "place them by hand (manual placement, phase 7)"])
+                   "place them by hand (manual placement, phase 7)"],
+                  fixes=[fit_fix(recommended=k["place"] != "inside") if k["place"] != "inside" else None,
+                         asym_fix() if symmetric else None],
+                  note=("a stretch copies structure, not dead space: more room for it needs a bay that grows (not "
+                        "built yet)" if k["place"] == "inside" else None))
     if ruled:
         counted()
     if why:
@@ -923,7 +961,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             placed.setdefault(a["stage"], []).append(a)
     ctx.setdefault("grid_xml", {})[site.gi] = site.header
     ctx.setdefault("notes", []).extend(site.notes)
-    ctx.setdefault("warnings", []).extend(site.warnings)
+    ctx.setdefault("warnings", []).extend(site.warnings)          # dicts: Site.warn_off
     after = systems.measure(design, [a for blocks in placed.values() for a in blocks])
     n_add = sum(1 for k, a in changes if k == "add" and id(a) not in removed)
     doors = sum(1 for k, a in changes if k == "add" and a.get("stage") == "zoning" and id(a) not in removed)

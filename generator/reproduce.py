@@ -183,7 +183,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     if kept:
         res["keep"] = kept
     try:
-        xml, log = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks, placement)
+        xml, log, warnings = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks, placement)
     except engine.NotReleasable as e:
         res.update(status="cant", message=str(e))
         return res
@@ -195,7 +195,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     os.makedirs(dest, exist_ok=True)
     bp = os.path.join(dest, "bp.sbc")
     open(bp, "wb").write(xml)
-    res.update(status="built", bp=bp, log=log)
+    res.update(status="built", bp=bp, log=log, warnings=warnings)
     if targets:
         want = systems.targets(d, targets)
         built = systems.measure_file(bp, d)
@@ -311,6 +311,13 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
     if warned:
         print("  %d placement warning%s above: pieces off their preferred place, with the knobs that would allow it"
               % (warned, "s" if warned > 1 else ""))
+        for w in r.get("warnings") or []:
+            if w["fixes"]:
+                print("    fixes for %s:" % w["what"])
+                for f in w["fixes"]:
+                    print("      %s %s   %s" % ("*" if f["recommended"] else "-", f["label"], f["cli"]))
+        if any(f["recommended"] for w in r.get("warnings") or [] for f in w["fixes"]):
+            print("    (* recommended)")
     ok = True
     if "targets" in r:
         print("  targets (meeting targets changes the build: field matching against the source is skipped):")

@@ -934,6 +934,8 @@ async function loadDesign(src) {
   document.getElementById("build-result").innerHTML = "";
   st.textContent = "Reading the design (the first time takes a moment) ...";
   designInfo = null;
+  fixGrow = null;
+  showGrow();
   try {
     const d = await (await fetch("/api/design?src=" + encodeURIComponent(src))).json();
     if (src !== designSrc) return;                     // another source was loaded meanwhile
@@ -1323,7 +1325,55 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
   return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
     auto: [...new Set(extraAuto)], blocks: blocksRequest(), placement: rulesRequest(),
-    seed: Math.max(1, parseInt(document.getElementById("seed").value) || 1), stretch: stretchRequest() };
+    seed: Math.max(1, parseInt(document.getElementById("seed").value) || 1), stretch: stretchRequest(),
+    grow: fixGrow };
+}
+
+// a compartment grown by a warning's fix (there's no grow panel yet: the Add zone popup is to come); kept for
+// the next builds of this design until removed
+let fixGrow = null;
+function showGrow() {
+  const n = document.getElementById("grow-note");
+  n.hidden = !fixGrow;
+  if (fixGrow) n.querySelector("span").textContent =
+    `Grows a ${fixGrow.zone || "spare"} compartment (${fixGrow.floor} cells of floor, bolted on), from a warning's fix.`;
+}
+document.getElementById("grow-remove").addEventListener("click", () => { fixGrow = null; showGrow(); });
+
+// a placement warning's fixes applied: the request patched (stretch and targets merged), the panel's knobs set
+// to match (so the next Generate keeps them), and built again
+function applyFixes(req, fixes) {
+  const next = JSON.parse(JSON.stringify(req));
+  for (const { patch } of fixes) {
+    if (patch.stretch) {
+      next.stretch = Object.assign({ at: "auto", by: 1 }, next.stretch || {}, patch.stretch);
+      const by = document.getElementById("stretch-by");
+      by.value = next.stretch.by;
+      by.dispatchEvent(new Event("input"));
+      if (stretchMoulded.checked !== !!next.stretch.moulded) {
+        stretchMoulded.checked = !!next.stretch.moulded;
+        stretchMoulded.dispatchEvent(new Event("change"));
+      }
+      document.getElementById("stretch-fit").value = next.stretch.fit || 0;
+    }
+    if (patch.targets) {
+      next.targets = Object.assign({}, next.targets || {}, patch.targets);
+      for (const [t, spec] of Object.entries(patch.targets)) {
+        const tr = document.querySelector(`#targets tbody tr[data-target="${t}"]`);
+        const m = /^=([0-9.]+)$/.exec(spec);
+        if (!tr || !m) continue;
+        tr.querySelector("select").value = "=";
+        tr.querySelector("input").value = m[1];
+        tr.querySelector("input").dispatchEvent(new Event("input"));
+      }
+    }
+    if ("symmetric" in patch) {
+      next.symmetric = patch.symmetric;
+      document.getElementById("sym").checked = patch.symmetric;
+    }
+    if (patch.grow) { next.grow = fixGrow = patch.grow; showGrow(); }
+  }
+  build(next);
 }
 
 function stretchRequest() {               // {at, by, moulded, fit}, or null when the stretch is off
@@ -1510,14 +1560,42 @@ async function build(req) {
       return;
     }
     // built: placement warnings (pieces off their preferred place, with the knobs that would allow it) open the
-    // message too; a clean build clears it
-    const warned = (r.log || []).filter(([s]) => s === "warning");
+    // message too, each with its fixes as buttons (the recommended one starred); a clean build clears it
+    const warned = r.warnings || [];
     if (warned.length) {
       const box = showMsg("warning", `Generated with ${warned.length} placement warning${warned.length > 1 ? "s" : ""}`);
-      for (const [, t] of warned) {
+      // the recommended fixes together: the same one once; a request grows one compartment, so only the first
+      // recommended grow goes in (the next build's warnings offer the rest)
+      const recs = [], seen = new Set(), skipped = [];
+      let grows = 0;
+      for (const f of warned.flatMap(w => w.fixes.filter(f => f.recommended))) {
+        const k = JSON.stringify(f.patch);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        if (f.patch.grow && grows++) { skipped.push(f.patch.grow.zone); continue; }
+        recs.push(f);
+      }
+      if (recs.length > 1 || skipped.length) {
+        const b = document.createElement("button");
+        b.className = "primary";
+        b.textContent = `Apply all recommended (${recs.length})` + (skipped.length ?
+          `: one compartment at a time, ${skipped.join(", ")} next` : "");
+        b.title = recs.map(f => f.label).join("\n");
+        b.addEventListener("click", () => applyFixes(req, recs));
+        box.appendChild(b);
+      }
+      for (const w of warned) {
         const pre = document.createElement("pre");
-        pre.textContent = t;
+        pre.textContent = w.text;
         box.appendChild(pre);
+        for (const f of w.fixes) {
+          const b = document.createElement("button");
+          if (f.recommended) b.className = "primary";
+          b.textContent = (f.recommended ? "★ Recommended: " : "Apply: ") + f.label;
+          b.title = "The same from the command line: " + f.cli;
+          b.addEventListener("click", () => applyFixes(req, [f]));
+          box.appendChild(b);
+        }
       }
     } else clearMsg();
     st.textContent = `generated in ${r.seconds} s`;

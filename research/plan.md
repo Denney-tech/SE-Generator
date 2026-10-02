@@ -1504,6 +1504,17 @@ up and down is the III's style; `research/tools/sun_survey.py`, `research/sun-bl
     placement (phase 7). It never offers a knob that can't help: with no room of a zone, a
     stretch won't make one.
   - The CLI counts the warnings; the viewer shows them above the build log.
+  - **Fixes** (the owner: "recommended/automatic adjustment options, as the error messages
+    have"). Each warning carries adjustments; the viewer shows them as buttons, the recommended
+    one starred, plus "Apply all recommended", and the CLI prints them as flags:
+    - stretch, moulded, with `:fit`;
+    - ask only for what took a preferred place, or drop the addition;
+    - grow a compartment for a zone the design has no room for (one per request);
+    - single additions rather than mirrored pairs.
+
+    Applying one patches the request, sets the panel's knobs to match, and builds again. A
+    warning no fix is known to resolve says so: thruster banks along the hull wall aren't built
+    yet.
   - `--stretch AT:CELLS:moulded:fit[=N]` is opt-in. It retries up to N (4) more stations while
     a warning a longer hull can help remains, and keeps the first build with none (else the
     fewest). On the III's galley the farms reach the flange rows at +7.
