@@ -47,12 +47,24 @@ from ..lib import armorfit, symmetry
 from .skin import cells_of
 
 FAMILIES = {"kitchens": {"kitchen"}, "food processors": {"food processors"}, "farms": {"farms", "planters"},
-            "irrigation": {"irrigation"}, "beds": {"beds and cryo"}, "bathrooms": {"bathrooms"}}
+            "irrigation": {"irrigation"}, "beds": {"beds and cryo"}, "bathrooms": {"bathrooms"},
+            "farm plots": {"farms"}, "planters": {"planters"},
+            # sun blocks: they work in sunlight (the game's solar logic), so they stand on the hull's outside (add_sun)
+            "algae farms": {"farms"}, "oxygen farms": {"farms"}, "solar panels": {"solar"}}
 ZONE = {"kitchens": "galley", "food processors": "galley", "farms": "farm", "irrigation": "farm", "beds": "quarters",
-        "bathrooms": "bathroom"}
+        "bathrooms": "bathroom", "farm plots": "farm", "planters": "farm", "algae farms": "farm",
+        "oxygen farms": "farm", "solar panels": "farm"}
+# a target narrower than its family: the blocks whose key holds this
+KEY_HAS = {"farm plots": "FarmPlot", "planters": "Planter", "algae farms": "AlgaeFarm", "oxygen farms": "OxygenFarm"}
+SUN = ("algae farms", "oxygen farms", "solar panels")
+SHADE = 6                            # cells of open sky a sun block needs above it
+SUPPORT = 1.0                        # the share of its cells with a block behind its back (it never hangs off an edge)
 # rooms a new zone may start in, best first (never an airlock, a bridge, a hangar or a docking area)
 HOSTS = ("hall", "passage", "cargo hold", "office", "lab", "engineering", "quarters", "galley", "farm", "medbay")
-FALLBACK_KEYS = {"kitchens": "Kitchen/LargeBlockKitchen", "food processors": "Assembler/FoodProcessor",
+FALLBACK_KEYS = {"farm plots": "FunctionalBlock/LargeBlockFarmPlot", "planters": "Planter/LargeBlockPlanters",
+                 "algae farms": "FunctionalBlock/LargeBlockAlgaeFarm", "oxygen farms": "OxygenFarm/LargeBlockOxygenFarm",
+                 "solar panels": "SolarPanel/LargeBlockColorableSolarPanel",
+                 "kitchens": "Kitchen/LargeBlockKitchen", "food processors": "Assembler/FoodProcessor",
                  "farms": "FunctionalBlock/LargeBlockFarmPlot", "irrigation": "OxygenGenerator/IrrigationSystem",
                  "beds": "CryoChamber/LargeBlockInsetBed", "bathrooms": "Cockpit/LargeBlockBathroom"}
 MIRRORED = 0.5                       # a design this mirror-symmetric (its left-right score) furnishes in pairs
@@ -69,11 +81,16 @@ def family(a):
     return lib().get(a["key"], {}).get("family")
 
 
+def counts_as(a, target):
+    """Whether a placed block is one of a facility target's."""
+    return family(a) in FAMILIES[target] and KEY_HAS.get(target, "") in a["key"]
+
+
 def _key_for(site, target):
     """The block to place: the design's own most-used one of the family, else the zone kit's, else a fallback."""
     from .. import kits
     fams = FAMILIES[target]
-    own = collections.Counter(a["key"] for a in site.anchors if a["grid"] == site.gi and family(a) in fams)
+    own = collections.Counter(a["key"] for a in site.anchors if a["grid"] == site.gi and counts_as(a, target))
     size = "Large" if site.size == "Large" else "Small"
     if own:
         key = own.most_common(1)[0][0]
@@ -82,7 +99,7 @@ def _key_for(site, target):
     for f in fams:
         for key in (kit.get(f) or {}).get("keys", []):
             d = defs().get(key)
-            if d and lib().get(key, {}).get("grid", size) == size:
+            if d and lib().get(key, {}).get("grid", size) == size and KEY_HAS.get(target, "") in key:
                 return key, None
     return FALLBACK_KEYS[target], None
 
@@ -267,7 +284,122 @@ def grown_compartments(design):
     return {tuple(c): comp for comp in info.get("compartments") or [] for c in comp.get("cells") or []}
 
 
+def add_sun(site, target, want, have, symmetric, t, changes):
+    """Sun blocks (SUN: algae farms, oxygen farms, solar panels) on the hull's outside: lying flat (their panel,
+    their Forward, along the design's up or down: two-sided), every cell with a main-grid block behind its back
+    (SUPPORT: nothing hangs off an edge, nothing floats away from the grid), SHADE cells of open sky in front, clear
+    of what must stay clear (grow.keep_out: exhaust, tools, connectors, turrets, outer doors, craft). Best first: a
+    place continuing a row of the design's own sun blocks (sharing an edge, the same facing), then at their height,
+    then the face (top or bottom) they use. Pieces with conveyor ports join the main network where a route is found.
+    None, or why the target can't be met."""
+    from .. import grow
+    from ..analyze import air as air_mod
+    key, own = _key_for(site, target)
+    d = defs().get(key)
+    if not d:
+        return "no %s block is known to the catalogue (%s)" % (target, key)
+    symmetric = symmetric and float(site.design["plan"]["frame"]["left_right_symmetry"]["score"]) >= MIRRORED
+    model = _model(site)
+    fr = site.design["plan"]["frame"]
+    keep = grow.keep_out(model, fr, air_mod.analyse(model))
+    blocks_at = model.main.occ                            # analysis blocks: what a face of each seals
+    up = tuple(int(x) for x in site.u)
+    tmpl = own if own is not None else _template(site, key, next(
+        (a for a in site.anchors if a["grid"] == site.gi and family(a) in ("solar", "farms")), None))
+    sunny = [a for a in site.anchors if a["grid"] == site.gi and family(a) in ("solar", "farms")
+             and lib().get(a["key"], {}).get("family") and a["key"].split("/")[0] in ("SolarPanel", "OxygenFarm", "FunctionalBlock")]
+    sun_cells = {c: a for a in sunny for c in cells_of(a)}
+    faces = collections.Counter(tuple(int(v) for v in np.array(armorfit.DIRS[a["fwd"]])) for a in sunny)
+    heights = {int(np.dot(c, up)) for c in sun_cells}
+    horiz = [v for v in NEIGH if np.dot(v, up) == 0]
+    dirs = [up, tuple(-x for x in up)]
+
+    def place_ok(mn, fwd, upd, taken):
+        cells = cells_of({"key": key, "min": list(mn), "fwd": fwd, "up": upd})
+        face = np.array(armorfit.DIRS[fwd])
+        backed = 0
+        for c in cells:
+            if c in taken or not site.free_out(c) or c in keep:
+                return None
+            if any(not site.free_out(tuple(int(x) for x in np.array(c) + face * j)) or
+                   tuple(int(x) for x in np.array(c) + face * j) in taken for j in range(1, SHADE + 1)):
+                return None                                     # shaded
+            if any(tuple(int(x) for x in np.array(c) - face * j) in sun_cells for j in range(1, SHADE + 1)):
+                return None                                     # it would shade a sun block behind it
+            behind = tuple(int(x) for x in np.array(c) - face)
+            b = blocks_at.get(behind)
+            # held by a solid face: a block (not another sun block) whose face toward it is whole (air.seals)
+            if b is not None and behind not in sun_cells and air_mod.seals(b, behind, tuple(int(x) for x in face)):
+                backed += 1
+        if backed < SUPPORT * len(cells):
+            return None
+        return cells
+
+    def score(cells, fwd):
+        face = tuple(int(v) for v in np.array(armorfit.DIRS[fwd]))
+        row = sum(1 for c in cells for v in horiz if (c[0] + v[0], c[1] + v[1], c[2] + v[2]) in sun_cells
+                  and tuple(int(x) for x in np.array(armorfit.DIRS[sun_cells[(c[0] + v[0], c[1] + v[1], c[2] + v[2])]["fwd"]])) == face)
+        level = int(np.dot(cells[0], up)) in heights
+        return (row > 0, row, level, faces.get(face, 0))
+
+    added, taken = 0, set()
+    while have + added < want:
+        best = None
+        surface = {c for c in site.occ for f in dirs if site.free_out(tuple(c[i] + f[i] for i in range(3)))}
+        for f in dirs:
+            fwd = VEC2DIR[tuple(f)]
+            for u2 in horiz:
+                upd = VEC2DIR[tuple(u2)]
+                offs = cells_of({"key": key, "min": [0, 0, 0], "fwd": fwd, "up": upd})
+                for sc in surface:
+                    c0 = tuple(sc[i] + f[i] for i in range(3))
+                    for o in offs:
+                        mn = tuple(c0[i] - o[i] for i in range(3))
+                        cells = place_ok(mn, fwd, upd, taken)
+                        if cells is None:
+                            continue
+                        sc_ = score(cells, fwd)
+                        if best is None or sc_ > best[0]:
+                            best = (sc_, mn, fwd, upd, cells)
+        if best is None:
+            return ("no more room for %s in the sun after adding %d: %d of %d (a sun block lies flat on the hull's top "
+                    "or bottom, every cell backed by the grid, %d cells of open sky in front, clear of exhaust, tools, "
+                    "connectors, turrets and doors; more needs the hull's frame to grow: a moulded stretch or a "
+                    "wider flange)" % (target, added, have + added, want, SHADE))
+        _, mn, fwd, upd, cells = best
+        group = [(mn, fwd, upd)]
+        if symmetric and have + added + 2 <= want:
+            m_cells = [site.mirror_cell(c) for c in cells]
+            mk, mf, mu, _ = symmetry.mirror_orientation(key, fwd, upd, "XYZ"[site.axis])
+            if mk == key and not set(m_cells) & set(cells):
+                m_min = tuple(min(c[i] for c in m_cells) for i in range(3))
+                if place_ok(m_min, mf, mu, taken | set(cells)) is not None:
+                    group.append((m_min, mf, mu))
+        for mn_, f_, u_ in group:
+            a = _place(tmpl, key, mn_, f_, u_, site, fresh_id=True)
+            a["order"] = 2_600_000 + len(changes)
+            site.add(a, changes)
+            taken.update(cells_of(a))
+            for c in cells_of(a):
+                sun_cells[c] = a
+            heights.add(int(np.dot(cells_of(a)[0], up)))
+            added += 1
+            if d.get("conveyor_ports"):
+                from .adjust import _joins
+                joins = _joins(site, "main", key)
+                r = site.connect(a, joins, t) if joins else None
+                if r:
+                    site.apply_route(r, changes)
+                else:
+                    site.notes.append("%s at %s: no conveyor route to the main network (it works by hand)" % (
+                        key.split("/", 1)[1], tuple(a["min"])))
+    site.notes.append("placed %d %s (%s) on the hull in the sun" % (added, target, key.split("/", 1)[1]))
+    return None
+
+
 def add(site, target, want, have, symmetric, t, changes):
+    if target in SUN:                                    # adding on the outside moves nothing: any tier
+        return add_sun(site, target, want, have, symmetric, t, changes)
     if t == "keep":
         return ("furnishing changes a room (its floor takes the %s): the zoning stage's swap tier allows it "
                 "(--stage zoning=0.9)" % target)
@@ -359,7 +491,7 @@ def add(site, target, want, have, symmetric, t, changes):
     taken, refused = set(), set()
     added = turned_down = 0
     pending = []                                         # pieces placed since the last walk-model check
-    near = [c for a in site.anchors if a["grid"] == site.gi and family(a) in FAMILIES[target] for c in cells_of(a)]
+    near = [c for a in site.anchors if a["grid"] == site.gi and counts_as(a, target) for c in cells_of(a)]
 
     def verify():
         """The walk model on the ship as furnished: nothing cut off, nothing made unusable, the new pieces usable.

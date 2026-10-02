@@ -1336,9 +1336,35 @@ did by hand:
   ship longer, plating and flanges continuous.
 - At +3 only 3 farms fit; the auto cut (station 9, 69 %) gains corridor, not floor.
 
+**Sun blocks** (2026-10-02, `stages/furnish.py add_sun`):
+- **What needs the sun, from the game's own definitions:** algae farms and oxygen farms carry the
+  solar logic (`NewSolarGameLogicComponent`), like solar panels. Farm plots have grow lights and
+  work indoors. Planters are decor.
+- **Targets:** `algae farms`, `oxygen farms` and `solar panels` stand on the hull's outside;
+  `farm plots` and `planters` are furnished indoors. The broad `farms` stays.
+- **How a sun block lies:**
+  - flat, its panel (its Forward) along the design's up or down: two-sided;
+  - every cell held by a solid face, a non-sun block whose face toward it seals (`air.seals`),
+    so nothing hangs off a slope, a corner or another panel;
+  - 6 cells of open sky in front, and never shading a sun block behind it;
+  - clear of exhaust, tools, connectors, turrets, outer doors and craft (`grow.keep_out`).
+- **Placement order:** a row of the design's own sun blocks first, then their height, then the
+  face they use.
+- **Tiers:** it only adds on the outside, so it's allowed at placement's keep tier. Joining the
+  conveyors through the hull needs the swap tier (`--stage placement=0.8`), which swaps hull
+  armour for ducts.
+- **The III** (moulded +4): 4 algae farms on the new section's roof, three in a row, three on
+  the conveyors. A farm plot, a food processor and irrigation inside. Variant check and
+  check-bp pass.
+- **More solar doesn't fit.** No full-faced, unshaded 2 × 4 surface is left. The IIIc's flanges,
+  carried forward with their walls, are what hold its extra panels: **more solar needs the
+  frame to grow**, the flange extension below. The first attempt, with looser support rules, put
+  panels on the stern top and one on another panel: the detached look the owner warned of. The
+  support rule above rules it out.
+
 **Still to do for the IIIc-like galley** (the owner's target):
-- the IIIc's algae farms rather than planters: the style picks the family's block;
-- the irrigation and food processor joined to the conveyors (they're worked by hand now);
+- farm "valleys" as the IIIc's: slopes beside the farms so they sit in the roof, not on it;
+- the irrigation, and the farm that found no route, joined to the conveyors (worked by hand now);
 - thrust, power and solar re-sized to the III's own ratios. **More solar, as the IIIc did, but
   every panel flush on the main grid's hull, continuing an existing row.** Never like the
   triangular corner panels on the rear of one variant, which looked detached from the main grid

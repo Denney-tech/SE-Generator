@@ -45,7 +45,8 @@ from ..lib import armorfit, symmetry
 from . import exposure, furnish, routing, space, systems
 from .skin import _volume, cells_of
 
-FACILITIES = ("kitchens", "food processors", "farms", "irrigation", "beds", "bathrooms")
+FACILITIES = ("kitchens", "food processors", "farms", "irrigation", "beds", "bathrooms", "farm plots", "planters",
+              "algae farms", "oxygen farms", "solar panels")
 TOLERANCE = 0.02                   # a target counts as met within 2 %
 TIERS = [(0.95, "keep"), (0.7, "swap"), (0.5, "shift"), (0.3, "re-place"), (0.0, "style only")]
 FLAME = 3                          # cells ahead of a thruster's flame face that must be clear
@@ -57,7 +58,9 @@ OWNER = {"accel": "placement", "thrust": "placement", "cargo": "placement", "pow
          "weapons": "placement", "drills": "modules", "welders": "modules", "grinders": "modules",
          "refineries": "placement", "assemblers": "placement", "crew": "placement",
          "kitchens": "zoning", "food processors": "zoning", "farms": "zoning", "irrigation": "zoning",
-         "beds": "zoning", "bathrooms": "zoning"}
+         "beds": "zoning", "bathrooms": "zoning", "farm plots": "zoning", "planters": "zoning",
+         # sun blocks only add to the hull's outside, moving nothing: placement, allowed at its keep tier
+         "algae farms": "placement", "oxygen farms": "placement", "solar panels": "placement"}
 NEIGH = routing.NEIGH
 
 
@@ -793,7 +796,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             from . import furnish
             why = furnish.add(site, target, wanted, have, symmetric, t, changes)
         elif target in FACILITIES:
-            blocks = [a for a in site.anchors if a["grid"] == site.gi and furnish.family(a) in furnish.FAMILIES[target]]
+            blocks = [a for a in site.anchors if a["grid"] == site.gi and furnish.counts_as(a, target)]
             n, got = _remove(site, blocks, lambda b: 1.0, have, wanted, symmetric, changes)
             if got > wanted and getattr(site, "removal_blocked", False):
                 why = "no more could be removed after %d: the rest are named by toolbars or have no mirror twin" % n

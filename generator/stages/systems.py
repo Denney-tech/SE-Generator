@@ -43,7 +43,10 @@ COUNTS = {"turrets": lambda k, t, e: e.get("family") in ("turrets", "interior tu
           "farms": lambda k, t, e: e.get("family") in ("farms", "planters"),
           "irrigation": lambda k, t, e: e.get("family") == "irrigation",
           "beds": lambda k, t, e: e.get("family") == "beds and cryo",
-          "bathrooms": lambda k, t, e: e.get("family") == "bathrooms"}
+          "bathrooms": lambda k, t, e: e.get("family") == "bathrooms",
+          "farm plots": lambda k, t, e: "FarmPlot" in k, "planters": lambda k, t, e: e.get("family") == "planters",
+          "algae farms": lambda k, t, e: "AlgaeFarm" in k, "oxygen farms": lambda k, t, e: t == "OxygenFarm",
+          "solar panels": lambda k, t, e: t == "SolarPanel"}
 _INV = None
 
 
