@@ -709,13 +709,37 @@ what makes the UI live.
      - mirror mode (planes as the game's symmetry);
      - paint and skin;
      - remove.
+   - **Edit mode** (the owner, 2026-10-02): select a block in the grid, then:
+     - **settings:** its terminal settings (name, on/off, the block's own options: a sorter's
+       filters, a thruster's override ...), its colour and skin;
+     - **rotate:** by the game's rotation steps;
+     - **move:** anywhere on the grid, including where a block already stands. Then the two
+       **swap places**: the other block goes where the moved one was, when its shape fits there;
+       a swap that can't fit says why.
    - **Better than in-game:** the cutaway limits edits to what it shows, so the interior can be
      worked on without touching the hull around it.
-   - **Manual blocks are anchors:** a regeneration keeps them, at every fidelity, unless they're
-     released. The engine's rules check them like any other block (walk, air, conveyor joins),
-     and report what breaks.
-   - **Headless:** an edit list (add, remove, paint) that a build replays, so manual details are
-     part of a design's data.
+   - **Manual blocks are re-anchored:** every block added, moved, rotated, swapped or set by
+     hand becomes an anchor where it now stands. A regeneration keeps it as any anchor is kept:
+     it still respects the fidelity and generator settings (a lower fidelity can release it
+     like the rest) unless it's pinned.
+   - **Validate build:** a button that appears once anything has been edited by hand. It checks
+     and repairs; it doesn't only test:
+     - **conveyors:** every block with ports joined to the network it needs; a cut line is
+       rerouted (the routing stage, at the build's tiers);
+     - **air:** interior spaces airtight as the source's rooms are; a leak is sealed (a missing
+       face plated, a hole walled);
+     - **pathing:** the walk reaches every room and every block used in person; a blocked
+       doorway or walkway is cleared, or the blocking block is moved aside;
+     - **everything else the build checks:** the variant check, thrusters' flame paths, turret
+       and joint clearances, sun blocks' sky, keep-out zones, the game's check (check-bp).
+     - **How it repairs:** from the current anchors (the manual ones included) and the
+       generation rules, as a build would: it moves or adds only non-manual blocks first, and
+       touches a manual one only when nothing else fixes the problem, saying so.
+     - **Results:** what it fixed, and what it couldn't (with fixes as buttons, as warnings
+       have), so you see the effect of each manual change.
+   - **Headless:** an edit list (add, remove, move, rotate, swap, settings, paint) that a build
+     replays, so manual details are part of a design's data. Validate runs headless too
+     (`python -m generator validate <build>`).
 8. **A self-contained executable (late phase; the owner, 2026-10-01):** the generator and UI as
    one executable. Data files and configuration live in the directory beside it or in its
    sub-directories, never in the user's profile or the registry.
