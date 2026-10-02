@@ -1023,10 +1023,12 @@ designs don't name blocks), only the check.
   - Corpus sweep after (586 designs, no errors): docking bays 173 (from 34: every side- or up-facing landing gear
     is now a clamp; worth checking for gear used otherwise), landing pads 68, open hangars 19; connectors port 509,
     docking 276, apparatus 72, unexplained 69 (`research/connectors-review.md`). Rooms recalibrated (1762).
-- **Open question for the owner:** the small pads' docking bays (connector 2 at each arm's tip) are physically
-  like the large platforms' edge connectors 7 and 9: flat on an end face, facing open space, with a long clear
-  approach. Both read as `port`. Are 7, 9, 10 and 11 docking points too (then every exposed port with an approach
-  is a docking bay), or something else, and what tells them apart?
+- **Answered by the owner:** the large pads' side connectors (7, 9, 10, 11) are separate docking bays too, like
+  each small pad's arm-tip connector. So a connector facing sideways onto open space, with BAY_APPROACH (10) clear
+  cells ahead, is a docking bay of its own: the open cells at its face. A connector holding a docked craft is
+  skipped, because the craft's bay covers it (the Stellar Horizon's two drones have exactly two bays).
+  - The Void Station: 6 pads and 15 docking bays (12 side ports, the 2 recessed large-pad bays, the bottom bay).
+    Every connector is explained.
 
 ### Calibration queue (the owner, 2026-10-01)
 - **Red Team Exploration Frigate** (corpus 3608435872): a protected landing pad on the stern deck, and an open

@@ -120,6 +120,7 @@ HEADROOM = 10                        # cells of open sky over a landing pad
 MIN_SPACE = 4                        # a craft space has at least this many cells
 MIN_BAY = 32                         # a roofed craft space this big is an open hangar; smaller, a docking bay
 APPROACH = 3                         # clear cells ahead of an exterior port
+BAY_APPROACH = 10                    # clear cells ahead of a side-facing connector that make it a docking bay of its own
 DOCKING = {"hangar", "open hangar", "landing pad", "docking bay"}
 RIGS = {"Drill": "drilling rig", "ShipWelder": "welding rig", "ShipGrinder": "grinding rig"}
 # subtype: its kind (the analysis and the generator share it)
@@ -335,6 +336,23 @@ def craft_spaces(model, fr, zone_of, craft):
                 pad_of[c] = len(pads)
             pads.append({"cells": cells, "seeds": [b], "pad": True})
             break
+    # exterior docking ports: a connector facing sideways onto open space with BAY_APPROACH clear cells ahead is a docking
+    # bay of its own (the Void Station's pad edges and arm tips: the owner, 2026-10-01): the open cells at its face
+    for b in g.blocks:
+        if b.type != "ShipConnector" or np.dot(b.vec("Forward"), up) != 0:
+            continue
+        f = b.vec("Forward")
+        front = [c for c in _front_cells(b) if c not in occ and c not in pad_of and c not in zone_of]
+        if any(c in craft for c in front):
+            continue                                    # a craft docked there has its own bay
+        if not front or any(any((c[0] + f[0] * k, c[1] + f[1] * k, c[2] + f[2] * k) in occ for k in range(BAY_APPROACH))
+                            for c in front):
+            continue
+        if sheltered(front[0]):
+            continue                                    # a recess: the sheltered flood below makes its bay
+        for c in front:
+            pad_of[c] = len(pads)
+        pads.append({"cells": set(front), "seeds": [b], "clamp": True, "port": True})
     # docking clamps: a landing gear or magnetic plate whose pad (its Down: it mounts by its top) faces sideways or up
     # holds a craft against the hull; one facing down is a foot. The clamp's docking bay is the open cells at its pad
     for b in g.blocks:
