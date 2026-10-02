@@ -54,6 +54,19 @@ def with_bay(stretch, bay):
     return dict(stretch or {"at": "auto", "by": 0, "moulded": True, "fit": 0}, bay=int(bay))
 
 
+def sun_zone_arg(items):
+    out = []
+    for x in items or ():
+        k, _, v = x.strip().partition("=")
+        try:
+            float(v)
+        except ValueError:
+            raise SystemExit("--sun-zone takes NAME=WEIGHT (a zone's name, e.g. top-left, or all; WEIGHT 0 none, 1 its "
+                             "share, 2 twice) (got %r)" % x)
+        out.append("sunzone:%s=%s" % (k, v))
+    return tuple(out)
+
+
 def sun_wings_arg(n, ends=None, surfaces=()):
     """--sun-wings N, --sun-wing-ends MODE, --sun-surfaces KIND=SURFACES ... -> auto entries."""
     out = ["sunwings:%d" % int(n)] if n else []

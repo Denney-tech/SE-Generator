@@ -337,6 +337,21 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                 return tuple(int(x) for x in fv * sgn)
         return tuple(int(x) for x in fv)
     own_surface = collections.Counter(surface_of(a) for a in sunny)
+    # sun zones: the design's clusters; additions shared evenly between them (as many as each held), unless
+    # --sun-zone weights one (the owner, 2026-10-02: "evenly distributed unless knobs control a zone")
+    zrows = sun_zones(site.anchors, site.f, site.u, site.r, site.gi)
+    zone_of_id = {i: z["name"] for z in zrows for i in z["ids"]}
+    zone_own = {z["name"]: z["count"] for z in zrows}
+    zweight = sun_zone_weights(site.ctx.get("auto"))
+    added_in = collections.Counter()
+
+    def zone_at(cells, across):
+        for c in cells:
+            for v in across:
+                o = sun_cells.get((c[0] + v[0], c[1] + v[1], c[2] + v[2]))
+                if o is not None and id(o) in zone_of_id:
+                    return zone_of_id[id(o)]
+        return None
     # its sign on a surface: as the design's own (the III: up on the roof, down underneath), else outward
     outward = {}
     for a in sunny:
@@ -490,6 +505,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     rvec = next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "right")
     side_bound = {s_: max(int(np.dot(c, rvec)) * s_ for c in site.original) for s_ in (1, -1)}
     held_of = {}
+    added_on = collections.Counter()                       # sun blocks added a surface (its outward normal)
     fwd_now = [None]
 
     def score(cells, fwd, n, plug=True):
@@ -501,7 +517,15 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         axis = tuple(abs(int(v)) for v in n)
         level = (axis, int(np.dot(cells[0], axis))) in planes
         beside = sum(1 for c in cells for v in across if (c[0] + v[0], c[1] + v[1], c[2] + v[2]) in sun_cells)
-        return (plug, preferred(cells, n), held_of.get(tuple(cells), True), row > 0, row, beside > 0, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
+        # shared between the surfaces the design's own sun blocks use, as they share them (its top and bottom
+        # decks: one more where fewest were added for what it had); none of its own there: last
+        z = zone_at(cells, across)
+        w = zweight.get(z, zweight.get("all", 1.0)) if z else 0.0
+        if z and w > 0:                                    # one more where fewest were added for what it held
+            share = -(added_in[z] + 1) / (zone_own[z] * w)
+        else:
+            share = -(added_on[n] + 1) / own_surface[n] - 1e6 if own_surface.get(n) else -1e9
+        return (plug, preferred(cells, n), held_of.get(tuple(cells), True), share, row > 0, row, beside > 0, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
 
     def preferred(cells, n):
         """On one of the design's own sun planes, beside a sun block (its rows: the IIIc's farms on the flange decks
@@ -541,6 +565,11 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                         cells = place_ok(mn, fwd, upd, taken)
                         if cells is None:
                             continue
+                        if zweight:
+                            z0 = zone_at(cells, [v for v in NEIGH if np.dot(v, n) == 0])
+                            if z0 and zweight.get(z0, zweight.get("all", 1.0)) == 0:
+                                why["--sun-zone %s=0" % z0] += 1
+                                continue
                         cands.append((score(cells, fwd, n, plugged(mn, fwd, upd)), mn, fwd, upd, cells))
         if not cands:
             trace.t(1, "sun", "%s: no place left; refusals: %s", target, why.most_common(8))
@@ -569,6 +598,9 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             group = [(mn, fwd, upd)]
             if symmetric and have + added + 2 <= want:
                 m_cells = [site.mirror_cell(c) for c in cells]
+                zm = zone_at(m_cells, [v for v in NEIGH if np.dot(v, np.array(armorfit.DIRS[fwd])) == 0]) if zweight else None
+                if zm and zweight.get(zm, zweight.get("all", 1.0)) == 0:
+                    m_cells = cells                       # --sun-zone ZONE=0: its mirror twin isn't added there
                 mk, mf, mu, _ = symmetry.mirror_orientation(key, fwd, upd, "XYZ"[site.axis])
                 if mk == key and not set(m_cells) & set(cells):
                     m_min = tuple(min(c[i] for c in m_cells) for i in range(3))
@@ -627,6 +659,13 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                                       "by hand; conveyors outside: %s)" % (key.split("/", 1)[1], tuple(a["min"]),
                                                                             SUN_ROUTE, site.conveyor_outside))
         trace.t(1, "sun", "%s: placed %s after %d tries", target, [tuple(a["min"]) for a in placed_now], len(seen))
+        for a in placed_now:
+            added_on[surface_of(a)] += 1
+            fa_z = np.array(armorfit.DIRS[a["fwd"]])
+            z_ = zone_at(cells_of(a), [v for v in NEIGH if not np.dot(v, fa_z)])
+            if z_:
+                added_in[z_] += 1
+                zone_of_id[id(a)] = z_                    # it joins its zone: rows continue it
         for a in placed_now:
             fa_ = np.array(armorfit.DIRS[a["fwd"]])
             off += not preferred(cells_of(a), tuple(int(v) for v in fa_))
@@ -705,6 +744,70 @@ def _corner_wings(site, changes, key, rvec, fvec, side_bound, tmpl):
             site.add(b, changes)
             n += 1
     return n
+
+
+SUN_TYPES_ = ("SolarPanel", "OxygenFarm")
+
+
+def is_sun(a):
+    return a["key"].split("/")[0] in SUN_TYPES_ or "AlgaeFarm" in a["key"]
+
+
+def sun_zones(anchors, f, u, r, gi=None):
+    """The design's sun zones: its sun blocks in clusters (sharing a face across their plane, facing the same way),
+    named by where they are: the surface (top, bottom, sides, ends: their outward normal) and the side (left, right,
+    centre), numbered fore to aft when two share a name. [{name, count, ids}], ids: the anchors' id()s."""
+    from ..analyze.shell import ship_dir
+    sun = [a for a in anchors if (gi is None or a["grid"] == gi) and is_sun(a)]
+    at = {c: a for a in sun for c in cells_of(a)}
+    parent = {id(a): id(a) for a in sun}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for c, a in at.items():
+        fv = np.array(armorfit.DIRS[a["fwd"]])
+        for v in NEIGH:
+            if np.dot(v, fv):
+                continue
+            o = at.get((c[0] + v[0], c[1] + v[1], c[2] + v[2]))
+            if o is not None and o is not a and o["fwd"] == a["fwd"]:
+                parent[find(id(a))] = find(id(o))
+    groups = collections.defaultdict(list)
+    for a in sun:
+        groups[find(id(a))].append(a)
+    rows = []
+    for members in groups.values():
+        cells = np.array([c for a in members for c in cells_of(a)], float)
+        mid = cells.mean(0)
+        fv = np.array(armorfit.DIRS[members[0]["fwd"]], float)
+        normal = fv if np.dot(fv, u) >= 0 or abs(np.dot(fv, u)) < 0.5 else fv     # the facing is the deck's side
+        surf = SURFACE_OF.get(ship_dir(np.rint(normal).astype(int), f, u, r), "sides")
+        side = "right" if np.dot(mid, r) > 0.5 else "left" if np.dot(mid, r) < -0.5 else "centre"
+        rows.append({"name": "%s-%s" % (surf, side), "count": len(members), "ids": [id(a) for a in members],
+                     "along": float(np.dot(mid, f))})
+    names = collections.Counter(x["name"] for x in rows)
+    for name, n in names.items():
+        if n > 1:                                          # fore to aft: name-1, name-2 ...
+            for i, x in enumerate(sorted([x for x in rows if x["name"] == name], key=lambda x: -x["along"]), 1):
+                x["name"] = "%s-%d" % (name, i)
+    return rows
+
+
+def sun_zone_weights(auto=()):
+    """--sun-zone NAME=WEIGHT ("sunzone:<name>=<w>" in auto): a zone's share of additions (1 default, 0 none, 2
+    twice its share); NAME all sets every zone's."""
+    out = {}
+    for x in auto or ():
+        if x.startswith("sunzone:"):
+            k, _, v = x[8:].partition("=")
+            try:
+                out[k] = max(0.0, float(v))
+            except ValueError:
+                pass
+    return out
 
 
 def sun_surfaces(auto, target):

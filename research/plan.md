@@ -1743,7 +1743,23 @@ authoritative: "we're aiming for better", the owner).
     land on the roof.
   - **Built next (2026-10-02, the owner: "knobs for directions and rectangle vs triangle"):**
     - `--sun-surfaces KIND=top+bottom+sides+ends` (solar, algae, oxygen or all): where each kind
-      may be added. The owner's III: solar on the top deck only.
+      may be added; any by default.
+    - **Fixed (the owner's report: "solar only added to the top flange, it should add to top and
+      bottom"):** nothing shared additions between the surfaces the design's own sun blocks use,
+      and the top won the ties (the corpus favours up). Now one more goes where the fewest were
+      added for what the design had there.
+    - **Sun zones** (the owner: "add to solar zones evenly unless knobs control a zone"): the
+      design's sun blocks in clusters (sharing a face across their plane, facing the same way),
+      named SURFACE-SIDE (the III: top-left, top-right, bottom-left, bottom-right).
+      - Additions are shared evenly between zones, as many as each held.
+      - `--sun-zone NAME=WEIGHT` (or `all=`) raises a zone's share (2: twice), lowers it, or
+        stops it (0: not even a mirror twin goes there). The viewer's Sun decks lists the zones
+        with a weight each.
+      - The III, 12 panels: 3 to each zone. With top zones at 2 and bottom-left at 0, the top
+        zones take the most and bottom-left none.
+    - **Fixed on the way:** a stretch's filler cells stayed swappable after a rejoin route put
+      ducts there, so a later route (a farm's feed) replaced one and split the main conveyor
+      network. A route's ducts are never filler.
     - `--sun-wing-ends square|angled|stepped`:
       - square: straight ends;
       - angled: each wing column's fore and aft panels become corner panels, up toward their
@@ -1751,8 +1767,8 @@ authoritative: "we're aiming for better", the owner).
       - stepped: each column farther out is a panel shorter at each end, with corners at the
         steps (a curved taper; needs wings of two columns or more).
     - The viewer's "Sun decks": a surfaces table per kind and the wing ends.
-    - **On the III +8**, solar top only: angled (wings 2) puts 14 of 16 panels in the rows;
-      stepped (wings 4) puts all 16 in a tapered deck.
+    - **On the III +8** (tested with solar limited to the top): angled (wings 2) puts 14 of 16
+      panels in the rows; stepped (wings 4) puts all 16 in a tapered deck.
   - **Next:** the oxygen farms still land on the roof (their rows are full or shaded); farms in
     line on the decks. Farms may stand sideways where the place makes sense (the owner); a
     facing knob is welcome but not needed.

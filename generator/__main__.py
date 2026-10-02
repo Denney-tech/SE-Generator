@@ -106,6 +106,9 @@ def main():
     rp.add_argument("--sun-wing-ends", choices=("square", "angled", "stepped"),
                     help="a wing's ends: square (straight), angled (corner panels cut them on the diagonal, as the "
                          "IIIc's) or stepped (each column farther out a panel shorter at each end: a curved taper)")
+    rp.add_argument("--sun-zone", action="append", default=[],
+                    help="NAME=WEIGHT: a sun zone's share of additions (zones: the design's sun block clusters, named "
+                         "SURFACE-SIDE, e.g. top-left, bottom-right; all for every zone); 1 its share, 0 none, 2 twice")
     rp.add_argument("--sun-surfaces", action="append", default=[],
                     help="KIND=SURFACE[+SURFACE]: where a kind of sun block may be added (KIND solar, algae, oxygen or "
                          "all; SURFACE top, bottom, sides, ends), e.g. solar=top")
@@ -216,7 +219,8 @@ def main():
                                + reproduce.conveyor_outside_arg(a.conveyor_outside)
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
                                + reproduce.machinery_hosts_arg(a.machinery_hosts)
-                               + reproduce.symmetry_arg(a.symmetry) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces),
+                               + reproduce.symmetry_arg(a.symmetry) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces)
+                               + reproduce.sun_zone_arg(a.sun_zone),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),
                                stretch=reproduce.with_bay(reproduce.stretch_arg(a.stretch), a.bay),

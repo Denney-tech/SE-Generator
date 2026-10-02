@@ -94,7 +94,7 @@ class Networks:
             b = site.occ.get(f)
             if b is not None:
                 if not ((tier not in (None, "keep") and b.get("stage") == "skin" and len(cells_of(b)) == 1)
-                        or f in getattr(site, "fill", ())):
+                        or _filler(site, f, b)):
                     continue                     # faces another block (connected or walled)
             out[f] = (-v[0], -v[1], -v[2])
         return out
@@ -106,12 +106,17 @@ class Route:
         self.cost = cost
 
 
+def _filler(site, c, a):
+    """A stretch's floor filler still standing (a route's duct there since isn't filler: never swapped again)."""
+    return c in getattr(site, "fill", ()) and a.get("stage") != "networks"
+
+
 def _kind(site, c, tier, rooms, outside=True):
     if c in rooms or c in site.others or c in site.flame:
         return None
     a = site.occ.get(c)
     if a is not None:
-        if (tier != "keep" and a.get("stage") == "skin" and len(cells_of(a)) == 1) or c in getattr(site, "fill", ()):
+        if (tier != "keep" and a.get("stage") == "skin" and len(cells_of(a)) == 1) or _filler(site, c, a):
             return "hull"                                  # plating a duct may take (a stretch's filler: any tier)
         return None
     if site.inside(c):

@@ -336,6 +336,7 @@ def api_design():
     m = systems.measure(d, d["anchors"])
     body = {"src": src, "name": d["name"], "class": d["class"], "sub_class": d["sub_class"], "grid": d["grid"],
             "stages": d["stages"], "rows": systems.rows(m), "mass_t": m["mass"] / 1000.0,
+            "sun_zones": _sun_zones(d),
             "room_labels": sorted({r.get("label") or "room" for r in (d["plan"].get("rooms") or [])}),
             "machine_hosts": list(adjust.MACHINE_HOSTS),
             "thrusters": {dn: {t: m["thrusters.%s.%s" % (dn, t)] for t in systems.THRUST_TYPES} for dn in systems.DIRS6},
@@ -345,6 +346,14 @@ def api_design():
     body["placement"] = placement_options(d)
     from . import report
     return Response(json.dumps(body, default=report._default), mimetype="application/json")
+
+
+def _sun_zones(d):
+    """The design's sun zones for the Build panel: [{name, count}]."""
+    from .stages import furnish, systems
+    f, u, r = systems._frame(d)
+    gi = next(x["index"] for x in d["grids"] if x["role"] == "main")
+    return [{"name": z["name"], "count": z["count"]} for z in furnish.sun_zones(d["anchors"], f, u, r, gi)]
 
 
 def block_options(d):

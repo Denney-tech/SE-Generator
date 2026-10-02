@@ -972,6 +972,7 @@ async function loadDesign(src) {
     }
     loadStretchCuts();
     loadBayCuts();
+    sunZoneList(d);
     hostList(d);
     thrustTable(d.thrusters || {});
     const sr = document.getElementById("stage-rows");
@@ -1049,6 +1050,7 @@ function applySettings(req) {
   thrustSummary();
   set("conv-out", ""); set("mach-rooms", ""); set("sun-wings", 0); set("sun-ends", "");
   for (const i of document.querySelectorAll("#sun-surf input")) i.checked = false;
+  for (const i of document.querySelectorAll("#sun-zone-list input")) i.value = "";
   for (const g of SYM_KINDS) set("sym-" + g[0], "");
   let hosts = null;
   for (const x of req.auto || []) {
@@ -1057,6 +1059,7 @@ function applySettings(req) {
     if (x.startsWith("machinery-hosts:")) hosts = x.slice(16).split("+");
     if (x.startsWith("sunwings:")) set("sun-wings", x.slice(9));
     if (x.startsWith("sunends:")) set("sun-ends", x.slice(8));
+    if (x.startsWith("sunzone:")) { const [k, v] = x.slice(8).split("="); set("sz-" + k, v); }
     if (x.startsWith("sunsurf:")) {
       const [k, v] = x.slice(8).split("=");
       for (const tr of document.querySelectorAll(`#sun-surf tbody tr${k === "all" ? "" : `[data-kind="${k}"]`}`))
@@ -1584,8 +1587,22 @@ const SURFS = ["top", "bottom", "sides", "ends"];
   }
   document.getElementById("sun-ends").addEventListener("change", sunSummary);
 })();
+function sunZoneList(d) {
+  const host = document.getElementById("sun-zone-list");
+  host.innerHTML = "";
+  for (const z of d.sun_zones || []) {
+    const row = document.createElement("div");
+    row.className = "knob";
+    row.innerHTML = `<label for="sz-${z.name}">${z.name} <span class="note">(${z.count})</span></label>
+      <input type="number" id="sz-${z.name}" data-zone="${z.name}" min="0" step="0.5" placeholder="1" style="width:56px">`;
+    row.querySelector("input").addEventListener("input", sunSummary);
+    host.appendChild(row);
+  }
+  if (!(d.sun_zones || []).length) host.innerHTML = '<p class="note">This design has no sun blocks of its own.</p>';
+}
 function sunRequest() {
   const out = [];
+  for (const i of document.querySelectorAll("#sun-zone-list input")) if (i.value !== "") out.push(`sunzone:${i.dataset.zone}=${i.value}`);
   for (const tr of document.querySelectorAll("#sun-surf tbody tr")) {
     const on = [...tr.querySelectorAll("input:checked")].map(i => i.value);
     if (on.length) out.push(`sunsurf:${tr.dataset.kind}=${on.join("+")}`);

@@ -395,7 +395,7 @@ class Site:
             if b is not None and b is not a:
                 if net.of.get(id(b)) in nets and any(pc == f and pv == (-v[0], -v[1], -v[2]) for pc, pv, _ in routing.ports_of(b)):
                     return [], []
-                if (t != "keep" and b.get("stage") == "skin" and len(cells_of(b)) == 1) or f in self.fill:
+                if (t != "keep" and b.get("stage") == "skin" and len(cells_of(b)) == 1) or routing._filler(self, f, b):
                     starts.append((f, v))
                 continue
             if f not in self.rooms and f not in self.others:
