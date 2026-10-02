@@ -782,7 +782,9 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     site.mass = now["mass"]
     symmetric = symmetric and "asymmetric" not in auto
     changes, unmet = [], []
-    for target, (src, wanted) in want.items():
+    # sun blocks: solar panels first (wide flat rows), then the farms (narrow, they fit around them)
+    order = {"solar panels": 0, "oxygen farms": 1, "algae farms": 2}
+    for target, (src, wanted) in sorted(want.items(), key=lambda kv: order.get(kv[0], -1)):
         fam = target.split(".")[0]
         stage = OWNER.get(fam, "placement")
         t = tier(fidelity_of(stage))

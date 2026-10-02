@@ -1362,10 +1362,35 @@ did by hand:
   panels on the stern top and one on another panel: the detached look the owner warned of. The
   support rule above rules it out.
 
+**Frame growth: the hull's runs carried through** (2026-10-02, `stretch.py _carried`):
+- **The rule:** on the hull's outside, a run of identical blocks (the flange's Passage2Walls,
+  plating) ending at the cut in end pieces (up to 3: the armour end, the PassageSciFi end wall)
+  lengthens through the moulded section. Its end pieces move to the far end, as the IIIc's
+  flanges were carried forward.
+- **Sun rows:** a sun row ending at the cut leaves its continuation empty, and its end moves on,
+  so the row can follow.
+- **Rules refined** in `grow.keep_out` and `add_sun` to make room for it:
+  - a turret's ring only at or above its mounting plane;
+  - a block's front kept clear, not all its sides;
+  - sub-grids that don't swing keep a 1-cell margin;
+  - half a sun block's cells on solid faces (a panel along a flange wall, as the IIIc's inner
+    panels sit);
+  - shading checked only up to the first solid block;
+  - solar panels placed before farms, and a row continues only with the same block;
+  - a placement that seals off a pocket of air is taken back.
+- **The III** (`--stretch 4:4:moulded`, `+1` food processor, farm plot and irrigation, `+4` algae
+  farms, `+4` solar panels, `--stage zoning=0.9 --stage placement=0.8`):
+  - the flanges lengthened from 2 to 6 Passage2Walls each side, top and bottom;
+  - the 4 new solar panels continue all four flange rows (top and bottom, mirrored), flush on
+    the flange walls: no panel hangs off anything;
+  - 4 algae farms on the roof and bow top;
+  - variant check ok (6 rooms, as the source), check-bp clean. The render reads as the IIIc's
+    long flange arrays.
+
 **Still to do for the IIIc-like galley** (the owner's target):
 - farm "valleys" as the IIIc's: slopes beside the farms so they sit in the roof, not on it;
 - the irrigation, and the farm that found no route, joined to the conveyors (worked by hand now);
-- thrust, power and solar re-sized to the III's own ratios. **More solar, as the IIIc did, but
+- thrust and power re-sized to the III's own ratios (solar: done above). **More solar, as the IIIc did, but
   every panel flush on the main grid's hull, continuing an existing row.** Never like the
   triangular corner panels on the rear of one variant, which looked detached from the main grid
   (the owner, 2026-10-02);

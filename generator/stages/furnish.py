@@ -58,7 +58,8 @@ ZONE = {"kitchens": "galley", "food processors": "galley", "farms": "farm", "irr
 KEY_HAS = {"farm plots": "FarmPlot", "planters": "Planter", "algae farms": "AlgaeFarm", "oxygen farms": "OxygenFarm"}
 SUN = ("algae farms", "oxygen farms", "solar panels")
 SHADE = 6                            # cells of open sky a sun block needs above it
-SUPPORT = 1.0                        # the share of its cells with a block behind its back (it never hangs off an edge)
+SUPPORT = 0.5                        # the share of its cells held by a solid face behind (a panel on a flange wall:
+                                     # one column along its length, as the IIIc's inner panels sit)
 # rooms a new zone may start in, best first (never an airlock, a bridge, a hangar or a docking area)
 HOSTS = ("hall", "passage", "cargo hold", "office", "lab", "engineering", "quarters", "galley", "farm", "medbay")
 FALLBACK_KEYS = {"farm plots": "FunctionalBlock/LargeBlockFarmPlot", "planters": "Planter/LargeBlockPlanters",
@@ -314,35 +315,48 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     horiz = [v for v in NEIGH if np.dot(v, up) == 0]
     dirs = [up, tuple(-x for x in up)]
 
+    why = collections.Counter()
+
     def place_ok(mn, fwd, upd, taken):
         cells = cells_of({"key": key, "min": list(mn), "fwd": fwd, "up": upd})
         face = np.array(armorfit.DIRS[fwd])
         backed = 0
         for c in cells:
-            if c in taken or not site.free_out(c) or c in keep:
+            if c in taken or c in refused or not site.free_out(c) or c in keep:
+                why["taken" if c in taken else "not free outside" if not site.free_out(c) else "kept clear: " + keep[c]] += 1
                 return None
             if any(not site.free_out(tuple(int(x) for x in np.array(c) + face * j)) or
                    tuple(int(x) for x in np.array(c) + face * j) in taken for j in range(1, SHADE + 1)):
+                why["shaded"] += 1
                 return None                                     # shaded
-            if any(tuple(int(x) for x in np.array(c) - face * j) in sun_cells for j in range(1, SHADE + 1)):
-                return None                                     # it would shade a sun block behind it
+            for j in range(1, SHADE + 1):                   # behind it, up to the first block: a sun block shaded?
+                x_ = tuple(int(x) for x in np.array(c) - face * j)
+                if x_ in sun_cells:
+                    why["would shade a sun block"] += 1
+                    return None
+                if x_ in site.occ:
+                    break
             behind = tuple(int(x) for x in np.array(c) - face)
             b = blocks_at.get(behind)
             # held by a solid face: a block (not another sun block) whose face toward it is whole (air.seals)
             if b is not None and behind not in sun_cells and air_mod.seals(b, behind, tuple(int(x) for x in face)):
                 backed += 1
         if backed < SUPPORT * len(cells):
+            why["not held by solid faces"] += 1
             return None
         return cells
 
     def score(cells, fwd):
         face = tuple(int(v) for v in np.array(armorfit.DIRS[fwd]))
         row = sum(1 for c in cells for v in horiz if (c[0] + v[0], c[1] + v[1], c[2] + v[2]) in sun_cells
+                  and sun_cells[(c[0] + v[0], c[1] + v[1], c[2] + v[2])]["key"] == key        # the same block's row
                   and tuple(int(x) for x in np.array(armorfit.DIRS[sun_cells[(c[0] + v[0], c[1] + v[1], c[2] + v[2])]["fwd"]])) == face)
         level = int(np.dot(cells[0], up)) in heights
         return (row > 0, row, level, faces.get(face, 0))
 
     added, taken = 0, set()
+    refused = set()
+    rooms_before = len(air_mod.analyse(_model(site))["rooms"])
     while have + added < want:
         best = None
         surface = {c for c in site.occ for f in dirs if site.free_out(tuple(c[i] + f[i] for i in range(3)))}
@@ -362,6 +376,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                         if best is None or sc_ > best[0]:
                             best = (sc_, mn, fwd, upd, cells)
         if best is None:
+            if os.environ.get("GEN_SUN_DEBUG"):
+                print("  [sun] %s: %s" % (target, why.most_common(8)))
             return ("no more room for %s in the sun after adding %d: %d of %d (a sun block lies flat on the hull's top "
                     "or bottom, every cell backed by the grid, %d cells of open sky in front, clear of exhaust, tools, "
                     "connectors, turrets and doors; more needs the hull's frame to grow: a moulded stretch or a "
@@ -375,15 +391,27 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                 m_min = tuple(min(c[i] for c in m_cells) for i in range(3))
                 if place_ok(m_min, mf, mu, taken | set(cells)) is not None:
                     group.append((m_min, mf, mu))
+        placed_now = []
+        state, mark = site.snapshot(), len(changes)
         for mn_, f_, u_ in group:
             a = _place(tmpl, key, mn_, f_, u_, site, fresh_id=True)
             a["order"] = 2_600_000 + len(changes)
             site.add(a, changes)
+            placed_now.append(a)
+        if len(air_mod.analyse(_model(site))["rooms"]) > rooms_before:
+            for a in placed_now:                          # it sealed off a pocket of air: taken back, ruled out
+                refused.update(cells_of(a))
+            site.restore(state)
+            del changes[mark:]
+            why["would seal off a pocket of air"] += 1
+            continue
+        for a in placed_now:
             taken.update(cells_of(a))
             for c in cells_of(a):
                 sun_cells[c] = a
             heights.add(int(np.dot(cells_of(a)[0], up)))
             added += 1
+        for a in placed_now:
             if d.get("conveyor_ports"):
                 from .adjust import _joins
                 joins = _joins(site, "main", key)

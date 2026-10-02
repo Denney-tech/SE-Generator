@@ -58,10 +58,12 @@ TRIES = 4                            # sites written and checked before giving u
 ARMOUR = {"light armour", "heavy armour"}
 WALLS = ARMOUR | {"armour panels", "walls and pillars", "floors and structural"}   # what a door or passage may replace
 FLOORED = {"catwalks", "corridors and passages", "passages", "floors and structural"}   # walked in, level
+LEAN = WALLS | {"corridors and passages", "solar", "farms"}   # what may stand against new blocks outside (a row continues)
 PASSAGE = 3                          # hull cells a passage may cut through to reach open space
 REACH = {"Thrust": ("Forward", 8), "ShipDrill": ("Forward", 3), "ShipWelder": ("Forward", 3),
          "ShipGrinder": ("Forward", 3), "ShipConnector": ("Forward", 6), "LandingGear": ("Down", 2),
          "MagneticPlate": ("Down", 2), "SolarPanel": ("Forward", 2), "OxygenFarm": ("Forward", 2)}
+SWINGS = ("MotorStator", "MotorAdvancedStator")   # joints whose sub-grid turns (rotors, hinges)
 AROUND = 2                           # cells kept clear around turrets, hull doors, sub-grids and docked craft
 WHY = collections.Counter()          # why sites were turned down (for the message)
 SHAPES = ((2, 2), (2, 3), (3, 3), (2, 4), (3, 4), (2, 5), (4, 4), (3, 5), (3, 6), (4, 5), (4, 6), (5, 6))
@@ -96,26 +98,35 @@ def keep_out(model, fr, airres):
         if door and not any(outside((c[0] + n[0], c[1] + n[1], c[2] + n[2])) for c in cells for n in NEIGH):
             door = False                                  # an inner door: nothing outside to keep clear
         if b.type.endswith("Turret") or door:
+            # a turret's ring: at or above its mounting plane (it turns and fires above it); a door's: all round
+            upv = np.array(b.vec("Up"), int)
+            base = min(int(np.dot(c, upv)) for c in cells)
             for c in cells:
                 for dx in range(-AROUND, AROUND + 1):
                     for dy in range(-AROUND, AROUND + 1):
                         for dz in range(-AROUND, AROUND + 1):
-                            out.setdefault((c[0] + dx, c[1] + dy, c[2] + dz), "around " + b.type)
-        if b.lib.get("family") not in WALLS:             # the shell may lean on armour and walls only
+                            n = (c[0] + dx, c[1] + dy, c[2] + dz)
+                            if door or int(np.dot(n, upv)) >= base:
+                                out.setdefault(n, "around " + b.type)
+        if b.lib.get("family") not in LEAN:              # what it works from (its front) stays clear
+            fv = b.vec("Forward")
             for c in cells:
-                for d in NEIGH:
-                    n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
-                    if outside(n):
-                        out.setdefault(n, "beside " + (b.lib.get("family") or b.type))
+                n = (c[0] + fv[0], c[1] + fv[1], c[2] + fv[2])
+                if outside(n) and n not in cells:
+                    out.setdefault(n, "in front of " + (b.lib.get("family") or b.type))
     # sub-grids and docked craft, where they stand, and a margin for their swing
     R, pos, size = np.asarray(g.R, float), np.asarray(g.pos, float), g.size
     from .analyze.modules import world
     for other in model.grids:
         if other is g:
             continue
+        top = other
+        while top.parent is not None and top.parent is not g:
+            top = top.parent
+        swings = top.joint is not None and top.joint.type in SWINGS     # turns on a rotor or hinge: room to swing
         for b in other.blocks:
             c = np.rint(R.T @ (world(b) - pos) / size).astype(int)
-            m = AROUND + int(math.ceil(max(b.size) * other.size / size / 2))
+            m = (AROUND + int(math.ceil(max(b.size) * other.size / size / 2))) if swings else 1
             for dx in range(-m, m + 1):
                 for dy in range(-m, m + 1):
                     for dz in range(-m, m + 1):

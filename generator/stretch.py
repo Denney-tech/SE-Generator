@@ -38,7 +38,11 @@ part rooms, and what it breaks is repaired instead of refused, as a builder leng
     sealed as it was;
   - every conveyor connection the cut crosses (a port in the slice facing one in the slice ahead) is bridged
     through the copies with conveyor blocks (BRIDGE: large or small ports), unless the copies carry it already;
-  - cuts a block straddles are skipped (its other end would leave a gap outside the copies).
+  - cuts a block straddles are skipped (its other end would leave a gap outside the copies);
+  - the hull's runs are carried through (the IIIc's flanges, carried forward with the hull): on the hull's outside,
+    where a run of identical single-cell blocks (walls, armour) ends at the cut in an end piece, the copies continue
+    the run and the end piece moves to the copies' far end, so the run (a flange, its walls and plating) lengthens
+    instead of its end being repeated. Sun blocks then have a frame to continue their rows on.
 The variant check then holds the result to the same terms: rooms sealed as before, the walk and the networks whole.
 
 The copies take fresh entity ids; everything forward of the cut moves forward by the cells inserted: its blocks,
@@ -324,12 +328,38 @@ def _write(model, path, work, pick, by, k, sign, moulded=False):
             sigs[span[id(b)][0]].add(_sig(b, k))
     copies = []
     copied = {}                                           # slice cell -> the block copied there (moulded repair)
+    carried = {}
     moved = fitted = 0
     # the source's armour poses, to prefer among a fitted piece's equivalents
     poses = collections.Counter((b.subtype, b.fwd, b.up) for b in model.main.blocks if _synthesisable(b))
+    carried = _carried(model, t, k, sign) if moulded else {}
+    elem_of = {id(b): e for b, e in zip(model.main.blocks, blocks_x)}
+    for cap_cell, (run, caps) in carried.items():         # the run continues; its end pieces move to the far end
+        first = t - sign * (len(caps) - 1)                # the innermost end piece's station
+        for i in range(0, by):
+            if run is None:                               # left empty for a sun row to continue into
+                cell = list(cap_cell)
+                cell[k] = first + sign * i
+                copied[tuple(cell)] = caps[0]
+                continue
+            c = copy.deepcopy(elem_of[id(run)])
+            cell = list(cap_cell)
+            cell[k] = first + sign * i
+            for a, v in zip("xyz", cell):
+                c.find("Min").set(a, str(v))
+            eid = c.find("EntityId")
+            if eid is not None:
+                eid.text = new_id()
+            copies.append(c)
+            copied[tuple(cell)] = run
+        for cap in caps:
+            _shift_vec(elem_of[id(cap)].find("Min"), k, by * sign)
+    carried_ids = {id(cap) for _, caps in carried.values() for cap in caps}
     for b, e in zip(model.main.blocks, blocks_x):
         mn = e.find("Min")
         cells = b.cells()
+        if id(b) in carried_ids:
+            continue                                      # carried through: moved to the far end above
         if ahead(b):
             _shift_vec(mn, k, by * sign)
             moved += 1
@@ -430,9 +460,10 @@ def _write(model, path, work, pick, by, k, sign, moulded=False):
     if moulded:
         return out, ("moulded +%d cells at station %d (%.0f %% from the bow): %d blocks copied (%d armour fitted to the "
                      "hull's profile), %d moved forward, %d grids moved; %d cells walled where the cut parted rooms, "
-                     "%d conveyor blocks bridging the lines it crossed" % (
+                     "%d conveyor blocks bridging the lines it crossed; %d of the hull's runs carried through (flanges, "
+                     "walls and plating lengthened, their ends moved on)" % (
                          by, t, 100 * pick["fraction"], len(copies) - walled - bridged, fitted, moved, shifted, walled,
-                         bridged))
+                         bridged, len(carried)))
     note = ("stretched +%d cells at station %d (%.0f %% from the bow): %d blocks copied (%d of them armour fitted to the "
             "hull's profile), %d moved forward, %d grids moved; the slice crosses %d room cells, %d blocks left out of "
             "the copies (where only one kind of air meets them)" % (
@@ -551,3 +582,40 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x):
                 out.append(e)
                 walled += 1
     return out, walled, bridged
+
+
+SUN_TYPES = ("SolarPanel", "OxygenFarm", "FunctionalBlock")
+CAPS = 3                             # end pieces a carried run may have (an end cap, an end wall ...)
+RUNNY = {"light armour", "heavy armour"} | TILES
+
+
+def _carried(model, t, k, sign):
+    """The hull's runs ending at the cut (the docstring): {cut cell: (a block of the run, [its end pieces, from the
+    cut inwards])}. From the cut backwards: up to CAPS single-cell end pieces, then two identical single-cell blocks
+    (the run); all of walls or armour, on the hull's outside."""
+    g = model.main
+    env = air.envelope(g)
+    out = {}
+
+    def back(c, n):
+        return g.occ.get(tuple(c[i] - n * sign * (i == k) for i in range(3)))
+    for c, cap0 in g.occ.items():
+        if c[k] != t or len(cap0.cells()) != 1 or cap0.lib.get("family") not in RUNNY:
+            continue
+        if not any(x in env["skin"] for x in (c, tuple(c[i] - sign * (i == k) for i in range(3)))):
+            continue                                       # inside: carrying it would carve the gained room
+        caps = [cap0]
+        behind = back(c, 1)
+        if behind is not None and behind.type in SUN_TYPES:
+            out[c] = (None, caps)                          # a sun row ends here: its end moves on, the row may follow
+            continue
+        for n in range(1, CAPS + 1):
+            b1, b2 = back(c, n), back(c, n + 1)
+            if any(b is None or len(b.cells()) != 1 or b.lib.get("family") not in RUNNY for b in (b1, b2)):
+                break
+            if _sig(b1, k) == _sig(b2, k):
+                if _sig(b1, k) != _sig(caps[-1], k):
+                    out[c] = (b1, caps)                    # a run behind its end pieces
+                break
+            caps.append(b1)
+    return out
