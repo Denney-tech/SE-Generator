@@ -506,6 +506,28 @@ what makes the UI live.
      from block co-occurrence, placement statistics (the new placement rules), network isolation
      patterns (sorters, one-way doors, airlock automation), palette layers, and stock by role and
      zone.
+1b. **Analysis in passes** (the owner, 2026-10-01; after Phase 3's room generation, before Phases 4-5):
+   - **Why:** today's analysis is a fixed chain of stages (frame, air, roles, modules, walk, networks, layout ...).
+     Each decides alone from its own evidence, so a hard call (pad, open hangar or docking bay? how many?) has
+     nothing to weigh it against. The Void Station took several calibration rounds for that reason.
+   - **An overview pass first:** a quick, rough reading of what the source is:
+     - its class and kind: a station, a carrier, a miner, a rover;
+     - rough counts: landing pads, hangars, docked craft and where they're held.
+     For example, the Void Station is a space station with 6 landing pads, no hangar and one docked ship. The Stellar
+     Horizon is a carrier with one ship in a hangar and two docked outside it.
+   - **Focused passes:** each looks at one aspect in depth (rooms and zones, docking, the walk, networks, modules,
+     style, crew) and reports hypotheses with confidences, not one hard answer.
+   - **A refinement pass:** it weighs every pass against the others and the overview. No qualifying hangar space in
+     the overview makes a hangar much less likely downstream; a docked craft makes a bay more likely. It reruns a
+     pass with the new weights where they change its answer, in a bounded number of rounds.
+   - **The rework:** break the monolithic stages (`layout.py` above all) into small components, each with clear
+     inputs and outputs. Hypotheses with confidences become the shared currency between them.
+   - **Calibration carries over:** the rules found so far (pads from up-facing connectors under sky, clamps, side
+     ports, auxiliary controls, exterior decks ...) become the passes' evidence, with weights fitted on the corpus.
+     The owner's calibration designs (the Stellar Horizon, the AD-09, the Red Team frigate, the Void Station) become
+     its regression set: each keeps the reading the owner confirmed.
+   - **Timing:** it's a significant rework, best done once the generator is feature-complete enough to say which
+     readings it needs most. Until then, calibration continues on the current analysis.
 2. **Reproduction:**
    - The III rebuilt from its extracted design at fidelity 1 (the target is 100 %).
    - Then several corpus designs: one small-grid ship, one rover, one station.
