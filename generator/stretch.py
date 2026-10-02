@@ -244,6 +244,32 @@ def candidates(model, fr, airres=None, why=None):
     return out
 
 
+def _ranked(model, fr, moulded):
+    """The cuts make() chooses from, best first: a moulded stretch drops straddled cuts and doesn't count what it
+    repairs against a cut."""
+    cands = candidates(model, fr)
+    if moulded:                                          # a straddler would leave a gap outside the copies
+        cands = [c for c in cands if not c["straddlers"]]
+        for c in cands:                                  # what moulding repairs doesn't count against a cut
+            c["score"] = c["room"] - 0.5 * abs(c["fraction"] - 0.5) * 20 - 0.25 * c["holes"]
+        cands.sort(key=lambda c: -c["score"])
+    return cands
+
+
+def cuts(src, moulded=False):
+    """The stations a stretch of src may cut at (the viewer's choice of AT): {"best": station auto picks, "cuts":
+    [{station, fraction (bow 0 to stern 1), room (room cells in the slice), strict, issues}] from the bow}."""
+    from . import design as design_mod
+    from .paths import BUILD
+    name = convert.safe(src.replace(":", "_").replace("/", "_"))
+    path = design_mod.source_blueprint(src, os.path.join(BUILD, "designs", name, "source"))
+    model = Model("file:" + path)
+    cands = _ranked(model, frame.analyse(model), moulded)
+    keep = ("station", "fraction", "room", "strict", "issues")
+    return {"best": cands[0]["station"] if cands else None,
+            "cuts": sorted(({k: c[k] for k in keep} for c in cands), key=lambda c: c["fraction"])}
+
+
 def _shift_vec(e, k, by):
     v = [int(round(float(e.get(a, 0)))) for a in "xyz"]
     v[k] += by
@@ -269,12 +295,7 @@ def make(src, spec, out_root=None):
     model = Model("file:" + path)
     fr = frame.analyse(model)
     k, sign = _axis(fr)
-    cands = candidates(model, fr)
-    if moulded:                                          # a straddler would leave a gap outside the copies
-        cands = [c for c in cands if not c["straddlers"]]
-        for c in cands:                                  # what moulding repairs doesn't count against a cut
-            c["score"] = c["room"] - 0.5 * abs(c["fraction"] - 0.5) * 20 - 0.25 * c["holes"]
-        cands.sort(key=lambda c: -c["score"])
+    cands = _ranked(model, fr, moulded)
     if not cands:
         raise ValueError("%s has no slice with room air to stretch" % model.name)
     if at != "auto":

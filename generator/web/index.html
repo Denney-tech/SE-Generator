@@ -203,9 +203,19 @@
         <div class="knob"><label for="seed" title="Below fidelity 0.75 machines move; each seed is another variant">Variant seed</label>
           <input type="number" id="seed" min="1" step="1" value="1" style="width:70px"></div>
         <div class="knob"><label for="stretch-by" title="Lengthen the hull by repeating one of its own cross-sections (0: off)">Stretch (cells)</label>
-          <span><input type="number" id="stretch-by" min="0" max="20" step="1" value="0" style="width:56px">
-          at <input type="text" id="stretch-at" value="auto" style="width:64px" aria-label="Stretch at"
-            title="auto (the best cut), a share of the length from the bow (0.5 or 50%), or a station"></span></div>
+          <input type="number" id="stretch-by" min="0" max="20" step="1" value="0" style="width:56px"></div>
+        <div id="stretch-more" hidden>
+          <div style="margin:6px 0"><label for="stretch-at" style="color:var(--muted)"
+              title="Where the hull is cut and its cross-section repeated: auto (the best cut), or one of this design's stations">Cut at</label>
+            <select id="stretch-at" style="display:block;width:100%;margin-top:4px"><option value="auto">auto</option></select></div>
+          <div class="knob"><label for="stretch-moulded"
+              title="Repair what the cut breaks (walls, conveyor bridges, the hull's runs carried on) instead of refusing the cut">Moulded (repair what the cut breaks)</label>
+            <input type="checkbox" id="stretch-moulded"></div>
+          <div class="knob"><label for="stretch-fit"
+              title="Moulded only: try up to this many more cells while a placement warns it's off its preferred place (0: off)">Grow to fit preferred places (up to, cells)</label>
+            <input type="number" id="stretch-fit" min="0" max="8" step="1" value="0" style="width:56px" disabled></div>
+          <p class="note" id="stretch-note"></p>
+        </div>
         <div class="knob"><label for="sym">Mirrored additions and removals</label><input type="checkbox" id="sym" checked></div>
         <div class="knob"><label for="chk">Run the game's check (slower)</label><input type="checkbox" id="chk"></div>
         <details id="block-prefs"><summary>Block style and DLCs <span class="note" id="block-sum"></span></summary>

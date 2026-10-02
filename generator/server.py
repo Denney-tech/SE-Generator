@@ -426,10 +426,26 @@ def placement_options(d):
             "names": {"dlc": "any DLC block", **{x["id"]: x["name"] for x in blockstyle.styles()}}}
 
 
+_cuts = {}
+
+
+@app.route("/api/stretch-cuts")
+def api_stretch_cuts():
+    """The stations a stretch may cut at: ?src=..&moulded=1 -> stretch.cuts (cached per source and mode)."""
+    from . import stretch
+    src, moulded = request.args.get("src", ""), request.args.get("moulded") == "1"
+    try:
+        if (src, moulded) not in _cuts:
+            _cuts[(src, moulded)] = stretch.cuts(src, moulded)
+    except (OSError, ValueError, KeyError) as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify(_cuts[(src, moulded)])
+
+
 @app.route("/api/build", methods=["POST"])
 def api_build():
     """Build a design: {src, fidelity, seed, stages {stage: fidelity}, targets {target: spec}, symmetric, auto [..], check,
-    stretch {at, by}, grow {floor, side, symmetry, twin}}.
+    stretch {at, by, moulded, fit}, grow {floor, side, symmetry, twin}}.
     Returns reproduce.build's result; a built one carries scene_src, the build as a source to view."""
     from . import report, reproduce
     b = request.get_json(force=True) or {}

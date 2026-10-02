@@ -961,6 +961,7 @@ async function loadDesign(src) {
       i.addEventListener("input", upd);
       tb.appendChild(tr);
     }
+    loadStretchCuts();
     const sr = document.getElementById("stage-rows");
     sr.innerHTML = "";
     for (const stage of d.stage_order) {
@@ -1253,12 +1254,23 @@ function presetBuild() {
     tr.querySelector("input").dispatchEvent(new Event("input"));
   }
   if (q.has("fidelity")) { fid.value = q.get("fidelity"); fidVal.value = parseFloat(fid.value).toFixed(2); }
-  // &seed=3&stretch=auto:2 (AT:CELLS)
+  // &seed=3&stretch=auto:2 (AT:CELLS[:moulded[:fit[=N]]], as the CLI's --stretch)
   if (q.has("seed")) document.getElementById("seed").value = q.get("seed");
   if (q.has("stretch")) {
-    const s = q.get("stretch"), i = s.lastIndexOf(":");
-    document.getElementById("stretch-at").value = i > 0 ? s.slice(0, i) : "auto";
-    document.getElementById("stretch-by").value = s.slice(i + 1);
+    const parts = q.get("stretch").split(":");
+    let fit = 0;
+    while (parts.length && /^fit/.test(parts[parts.length - 1])) fit = parseInt(parts.pop().split("=")[1]) || 4;
+    const moulded = parts[parts.length - 1] === "moulded";
+    if (moulded) parts.pop();
+    const by = document.getElementById("stretch-by");
+    by.value = parts.pop() || 0;
+    by.dispatchEvent(new Event("input"));
+    stretchMoulded.checked = moulded;
+    document.getElementById("stretch-fit").value = fit;
+    document.getElementById("stretch-fit").disabled = !moulded;
+    stretchWant = parts.join(":") || "auto";
+    stretchAt.value = stretchWant;
+    if (moulded) loadStretchCuts();
   }
   // &style=base&layers=family:thrusters=SparksOfTheFuture,grid:docked=base&dlcs=none|all|Warfare2,Contact
   if (q.has("style")) document.getElementById("style").value = q.get("style");
@@ -1314,10 +1326,61 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
     seed: Math.max(1, parseInt(document.getElementById("seed").value) || 1), stretch: stretchRequest() };
 }
 
-function stretchRequest() {               // {at, by}, or null when the stretch is off
+function stretchRequest() {               // {at, by, moulded, fit}, or null when the stretch is off
   const by = parseInt(document.getElementById("stretch-by").value) || 0;
-  return by > 0 ? { at: document.getElementById("stretch-at").value.trim() || "auto", by } : null;
+  if (by <= 0) return null;
+  const moulded = document.getElementById("stretch-moulded").checked;
+  return { at: document.getElementById("stretch-at").value || "auto", by, moulded,
+    fit: moulded ? Math.max(0, parseInt(document.getElementById("stretch-fit").value) || 0) : 0 };
 }
+
+// the stretch's cut: this design's stations (stretch.cuts), auto first; moulded changes which cuts are open
+const stretchAt = document.getElementById("stretch-at"), stretchMoulded = document.getElementById("stretch-moulded");
+let stretchWant = null;                                // a station the URL asked for, kept until the list arrives
+async function loadStretchCuts() {
+  const src = designSrc;
+  if (!src) return;
+  const keep = stretchWant || stretchAt.value, note = document.getElementById("stretch-note");
+  stretchAt.disabled = true;
+  stretchAt.innerHTML = '<option value="auto">auto (finding the cuts ...)</option>';
+  let r;
+  try {
+    r = await (await fetch(`/api/stretch-cuts?src=${encodeURIComponent(src)}&moulded=${stretchMoulded.checked ? 1 : 0}`)).json();
+  } catch (e) { r = { error: String(e) }; }
+  if (src !== designSrc) return;                       // another design was loaded meanwhile
+  stretchAt.disabled = false;
+  stretchAt.innerHTML = "";
+  const opt = (value, text, title) => {
+    const o = document.createElement("option");
+    o.value = value; o.textContent = text; if (title) o.title = title;
+    stretchAt.appendChild(o);
+  };
+  if (r.error || !r.cuts || !r.cuts.length) {
+    opt("auto", "auto");
+    note.textContent = r.error ? "Couldn't list the cuts: " + r.error : "This design has no slice with room air to stretch.";
+    return;
+  }
+  const pct = f => Math.round(100 * f) + " %";
+  const best = r.cuts.find(c => c.station === r.best);
+  opt("auto", `auto (station ${r.best}, ${pct(best.fraction)})`);
+  for (const c of r.cuts) {
+    opt(String(c.station), `station ${c.station} (${pct(c.fraction)})${c.strict ? "" : " relaxed"}`,
+      `${pct(c.fraction)} of the length from the bow; ${c.room} room cells in the slice. ` + (c.strict ?
+        "A clean cut: everything in the slice repeats" : "A relaxed cut, checked after building: " + c.issues.join("; ")));
+  }
+  stretchAt.value = [...stretchAt.options].some(o => o.value === String(keep)) ? String(keep) : "auto";
+  stretchWant = null;
+  note.textContent = `${r.cuts.length} stations can be cut (every slice with room air${stretchMoulded.checked ?
+    ", none straddled by a block" : ""}); the % is from the bow. "Relaxed" ones hold something that doesn't repeat: ` +
+    "hover an option for what. A station the build can't keep whole falls back to the nearest that can.";
+}
+stretchMoulded.addEventListener("change", () => {
+  document.getElementById("stretch-fit").disabled = !stretchMoulded.checked;
+  loadStretchCuts();
+});
+document.getElementById("stretch-by").addEventListener("input", e => {
+  document.getElementById("stretch-more").hidden = !(parseInt(e.target.value) > 0);
+});
 
 const OPTION_TEXT = { most: "Take what fits", asymmetric: "Allow unpaired blocks", ion: "Ion thrusters instead of hydrogen" };
 
