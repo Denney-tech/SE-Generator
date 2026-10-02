@@ -71,7 +71,8 @@ def main():
     rp.add_argument("--stage", action="append", default=[], help="stage=fidelity, e.g. placement=0.8")
     rp.add_argument("--no-symmetry", action="store_true")
     rp.add_argument("--stretch", help="lengthen the hull by repeating a cross-section: AT:CELLS, AT auto, a share "
-                                      "of the length from the bow (0.5, 50%%) or a station (stretch.py)")
+                                      "of the length from the bow (0.5, 50%%) or a station; :moulded repairs what the cut "
+                                      "breaks (walls, conveyor bridges) instead of refusing it (stretch.py)")
     rp.add_argument("--grow", help="build a compartment onto the hull: FLOOR[:SIDE[:SYMMETRY[:TWIN[:ZONE]]]], SIDE "
                                    "auto, port, starboard, fore or aft; SYMMETRY auto, mirror or none; TWIN spare or "
                                    "match; ZONE the room it's for (galley, farm, quarters ...) (grow.py)")

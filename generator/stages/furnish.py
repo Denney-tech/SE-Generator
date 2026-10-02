@@ -429,7 +429,7 @@ def add(site, target, want, have, symmetric, t, changes):
                 continue                                 # another floor cell of a placement already tried
             tried.add((mn, f, u))
             group = [(c, f, u, mn)]
-            if symmetric:
+            if symmetric and have + added + 2 <= want:   # a pair only where the target takes both
                 m = site.mirror_cell(c)
                 lone = c in grown and grown.get(m, {}).get("use") == "spare"    # a room asked for once: no copy
                 if m != c and m in walk and not lone:    # a one-sided room (an opened void) takes single pieces

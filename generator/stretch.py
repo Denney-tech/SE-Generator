@@ -29,6 +29,18 @@ be left out of the copies. Whether that holds isn't guessed: make() builds the b
 the first that passes the variant check (verify.variant_check: the rooms sealed as before, the walk and the
 conveyor networks whole, room and walk only growing).
 
+Moulded (spec "moulded": true; the owner, 2026-10-02: a zone moulded into the hull, not bolted on): the cut may
+part rooms, and what it breaks is repaired instead of refused, as a builder lengthening a ship by hand would:
+  - a run of left-out cells (a machine, a bed, a desk in the slice) that touches one kind of air at most stays
+    empty in the copies, as above: the room it opens onto gains floor;
+  - a run that would join two (a room and the hull's outside, two rooms, a room and dead space) is walled in the
+    copies instead: armour cubes, coloured like the nearest armour in the slice (FILL_SEALS), so every room stays
+    sealed as it was;
+  - every conveyor connection the cut crosses (a port in the slice facing one in the slice ahead) is bridged
+    through the copies with conveyor blocks (BRIDGE: large or small ports), unless the copies carry it already;
+  - cuts a block straddles are skipped (its other end would leave a gap outside the copies).
+The variant check then holds the result to the same terms: rooms sealed as before, the walk and the networks whole.
+
 The copies take fresh entity ids; everything forward of the cut moves forward by the cells inserted: its blocks,
 the group cells, and the sub-grids and docked craft attached there (their positions). The grid caches the game
 rebuilds (conveyor lines, oxygen rooms, deformation) are dropped. The stretched blueprint is a new source: the
@@ -227,12 +239,16 @@ def _shift_vec(e, k, by):
         e.set(a, str(x))
 
 
+BRIDGE = {False: ("Conveyor", "LargeBlockConveyor"), True: ("ConveyorConnector", "ConveyorTubeSmall")}
+
+
 def make(src, spec, out_root=None):
     """The stretched blueprint for a source: (path, note). spec: {"at": "auto" | 0..1 (bow to stern) | station,
-    "by": cells (1 to 20)}."""
+    "by": cells (1 to 20), "moulded": repair what the cut breaks (the docstring)}."""
     from . import design as design_mod
     from .paths import BUILD
     at, by = spec.get("at", "auto"), int(spec.get("by", 1))
+    moulded = bool(spec.get("moulded"))
     if not 1 <= by <= 20:
         raise ValueError("a stretch is 1 to 20 cells (got %d)" % by)
     name = convert.safe(src.replace(":", "_").replace("/", "_"))
@@ -242,6 +258,11 @@ def make(src, spec, out_root=None):
     fr = frame.analyse(model)
     k, sign = _axis(fr)
     cands = candidates(model, fr)
+    if moulded:                                          # a straddler would leave a gap outside the copies
+        cands = [c for c in cands if not c["straddlers"]]
+        for c in cands:                                  # what moulding repairs doesn't count against a cut
+            c["score"] = c["room"] - 0.5 * abs(c["fraction"] - 0.5) * 20 - 0.25 * c["holes"]
+        cands.sort(key=lambda c: -c["score"])
     if not cands:
         raise ValueError("%s has no slice with room air to stretch" % model.name)
     if at != "auto":
@@ -256,7 +277,7 @@ def make(src, spec, out_root=None):
     from . import verify
     tried = []
     for pick in cands[:TRIES]:
-        out, note = _write(model, path, work, pick, by, k, sign)
+        out, note = _write(model, path, work, pick, by, k, sign, moulded)
         ok, lines = verify.variant_check(out, path, grow=True)
         if ok:
             if not pick["strict"]:
@@ -267,10 +288,10 @@ def make(src, spec, out_root=None):
                      "keep (%s)" % (model.name, len(tried), " | ".join(tried)))
 
 
-def _write(model, path, work, pick, by, k, sign):
+def _write(model, path, work, pick, by, k, sign, moulded=False):
     """One stretch written: (path, note)."""
     t = pick["station"]
-    dest = os.path.join(work, "stretch-%d-%d" % (t, by))
+    dest = os.path.join(work, "%s-%d-%d" % ("mould" if moulded else "stretch", t, by))
     os.makedirs(dest, exist_ok=True)
     out = os.path.join(dest, "bp.sbc")
     tree = ET.parse(path)
@@ -302,6 +323,7 @@ def _write(model, path, work, pick, by, k, sign):
         if span[id(b)][0] == span[id(b)][1]:
             sigs[span[id(b)][0]].add(_sig(b, k))
     copies = []
+    copied = {}                                           # slice cell -> the block copied there (moulded repair)
     moved = fitted = 0
     # the source's armour poses, to prefer among a fitted piece's equivalents
     poses = collections.Counter((b.subtype, b.fwd, b.up) for b in model.main.blocks if _synthesisable(b))
@@ -320,6 +342,8 @@ def _write(model, path, work, pick, by, k, sign):
                 if eid is not None:
                     eid.text = new_id()
                 copies.append(c)
+            for cell in cells:
+                copied[cell] = b
         elif span[id(b)] == (t, t) and _synthesisable(b):
             fit = _extruded(b, k, sign)
             if fit is None:
@@ -342,6 +366,12 @@ def _write(model, path, work, pick, by, k, sign):
                     eid.text = new_id()
                 copies.append(c)
                 fitted += 1
+            for cell in cells:
+                copied[cell] = b
+    walled = bridged = 0
+    if moulded:
+        extra, walled, bridged = _mould(model, t, k, sign, by, copied, new_id, blocks_x)
+        copies.extend(extra)
     cb = main.find("CubeBlocks")
     for c in copies:
         cb.append(c)
@@ -397,8 +427,127 @@ def _write(model, path, work, pick, by, k, sign):
         elif i.find("SubtypeId") is not None:
             i.find("SubtypeId").text = label
     tree.write(out, encoding="utf-8", xml_declaration=True)
+    if moulded:
+        return out, ("moulded +%d cells at station %d (%.0f %% from the bow): %d blocks copied (%d armour fitted to the "
+                     "hull's profile), %d moved forward, %d grids moved; %d cells walled where the cut parted rooms, "
+                     "%d conveyor blocks bridging the lines it crossed" % (
+                         by, t, 100 * pick["fraction"], len(copies) - walled - bridged, fitted, moved, shifted, walled,
+                         bridged))
     note = ("stretched +%d cells at station %d (%.0f %% from the bow): %d blocks copied (%d of them armour fitted to the "
             "hull's profile), %d moved forward, %d grids moved; the slice crosses %d room cells, %d blocks left out of "
             "the copies (where only one kind of air meets them)" % (
                 by, t, 100 * pick["fraction"], len(copies), fitted, moved, shifted, pick["room"], pick["holes"]))
     return out, note
+
+
+def _mould(model, t, k, sign, by, copied, new_id, blocks_x):
+    """The moulded stretch's repairs in the copies (the docstring): ([new block elements], cells walled, conveyor blocks
+    bridging)."""
+    g = model.main
+    airres = air.analyse(model)
+    room_of = {c: i for i, r in enumerate(airres["rooms"]) for c in r}
+    open_, space = airres["env"]["open"], airres["space"]
+    elem = {id(b): e for b, e in zip(g.blocks, blocks_x)}
+
+    def plane(c):
+        return tuple(c[i] for i in range(3) if i != k)
+
+    def at(pp, station):
+        c = list(pp)
+        c.insert(k, station)
+        return tuple(c)
+
+    def kind(c):
+        """The air at an empty cell: ("room", i), ("open",) or ("dead",); None for a solid one."""
+        if c in room_of:
+            return ("room", room_of[c])
+        b = g.occ.get(c)
+        if b is not None and air._solid(b):
+            return None
+        if c in open_ or c in space:
+            return ("open",)
+        return ("dead",) if b is None else None
+    # a left-out cell that's room air already (a block a character stands among: a locker, a sensor in a corridor)
+    # stays room air in the copies; only solid ones are holes whose air is decided
+    holes = {plane(c) for c, b in g.occ.items() if c[k] == t and c not in copied and c not in room_of}
+    # the slice's empty cells keep their air in the copies; a hole run takes one kind of air, or is walled
+    walls = set()
+    seen = set()
+    for p0 in holes:
+        if p0 in seen:
+            continue
+        run, todo, sides = [], [p0], set()
+        seen.add(p0)
+        while todo:
+            pp = todo.pop()
+            run.append(pp)
+            for x in (kind(at(pp, t)), kind(at(pp, t + sign))):     # the block itself, and the slice ahead
+                if x:
+                    sides.add(x)
+            for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                q = (pp[0] + d[0], pp[1] + d[1])
+                if q in holes:
+                    if q not in seen:
+                        seen.add(q)
+                        todo.append(q)
+                    continue
+                if at(q, t) in copied and air._solid(copied[at(q, t)]):
+                    continue                              # a copied block air doesn't pass (a railing lets it)
+                x = kind(at(q, t))
+                if x:
+                    sides.add(x)
+        if len(sides) > 1:
+            walls.update(run)
+    # conveyor lines crossing the cut: a port in slice t facing one in the slice ahead
+    bridges = {}
+    for b in g.blocks:
+        for cell, v, small in b.ports():
+            if cell[k] != t or v[k] != sign or any(v[i] for i in range(3) if i != k):
+                continue
+            ahead = tuple(cell[i] + v[i] for i in range(3))
+            nb = g.occ.get(ahead)
+            if nb is None or nb is b or not any(c2 == ahead and tuple(-x for x in v2) == tuple(v) for c2, v2, _ in nb.ports()):
+                continue
+            if cell in copied and any(c2 == cell and v2[k] for c2, v2, _ in copied[cell].ports()):
+                continue                                  # the copies carry the line already
+            bridges[plane(cell)] = small
+    armour = [b for b in g.blocks if b.lib.get("family") in ("light armour", "heavy armour") and b.cells()[0][k] == t]
+    tmpl = elem[id(armour[0])] if armour else None
+    out, walled, bridged = [], 0, 0
+    axis_dir = {(0, 1, 0)[k] if False else None: None}
+    del axis_dir
+    along = [0, 0, 0]
+    along[k] = 1
+    from .analyze.model import VEC2DIR
+    fwd_name = VEC2DIR[tuple(along)]
+    up_name = VEC2DIR[tuple(1 if i == (k + 1) % 3 else 0 for i in range(3))]
+    for pp in sorted(walls | set(bridges)):
+        cell_t = at(pp, t)
+        like = min(armour, key=lambda a: sum((np.array(a.cells()[0]) - np.array(cell_t)) ** 2)) if armour else None
+        for i in range(1, by + 1):
+            cell = at(pp, t + sign * i)
+            if pp in bridges:
+                typ, sub = BRIDGE[bridges[pp]]
+                e = ET.Element("MyObjectBuilder_CubeBlock", {"{http://www.w3.org/2001/XMLSchema-instance}type":
+                                                            "MyObjectBuilder_" + typ})
+                ET.SubElement(e, "SubtypeName").text = sub
+                ET.SubElement(e, "EntityId").text = new_id()
+                ET.SubElement(e, "Min", {a: str(v) for a, v in zip("xyz", cell)})
+                # a tube's ports are Forward and Backward: along the cut's axis; the big conveyor has them all
+                ET.SubElement(e, "BlockOrientation", {"Forward": fwd_name, "Up": up_name})
+                if like is not None and like.colour is not None:
+                    ET.SubElement(e, "ColorMaskHSV", {a: repr(float(v)) for a, v in zip("xyz", like.colour)})
+                out.append(e)
+                bridged += 1
+            else:
+                e = copy.deepcopy(elem[id(like)]) if like is not None else ET.Element("MyObjectBuilder_CubeBlock")
+                for tag in ("SubtypeName", "Min", "BlockOrientation", "EntityId"):
+                    x = e.find(tag)
+                    if x is not None:
+                        e.remove(x)
+                ET.SubElement(e, "SubtypeName").text = "LargeBlockArmorBlock" if g.large else "SmallBlockArmorBlock"
+                ET.SubElement(e, "Min", {a: str(v) for a, v in zip("xyz", cell)})
+                ET.SubElement(e, "BlockOrientation", {"Forward": "Forward", "Up": "Up"})
+                out.append(e)
+                walled += 1
+    return out, walled, bridged

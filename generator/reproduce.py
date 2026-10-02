@@ -37,14 +37,17 @@ def tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks=None, plac
 
 
 def stretch_arg(text):
-    """--stretch AT:CELLS -> {"at", "by"} (None without it)."""
+    """--stretch AT:CELLS[:moulded] -> {"at", "by", "moulded"} (None without it)."""
     if not text:
         return None
+    moulded = text.endswith(":moulded")
+    if moulded:
+        text = text[:-len(":moulded")]
     at, _, by = text.rpartition(":")
     try:
-        return {"at": at or "auto", "by": int(by)}
+        return {"at": at or "auto", "by": int(by), "moulded": moulded}
     except ValueError:
-        raise SystemExit("--stretch takes AT:CELLS, e.g. auto:2, 0.5:3 or 50%%:2 (got %r)" % text)
+        raise SystemExit("--stretch takes AT:CELLS[:moulded], e.g. auto:2, 0.5:3, 50%%:2 or auto:3:moulded (got %r)" % text)
 
 
 def grow_arg(text):

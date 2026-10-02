@@ -1257,6 +1257,25 @@ Hull growth is the owner's call, so it's an explicit knob like the stretch.
     zone was given;
   - a spare compartment is bonus floor, used last;
   - a piece in the requested compartment is never mirrored into a spare twin.
+- **The owner's answers (2026-10-02):**
+  - **A spare room takes a suggested zone**, easy for the user to change.
+  - **One lopsided room is the default.** Adding a zone with or without symmetry is an option
+    of an **Add zone** button in the viewer. Its popup asks the zone's starting details: kind,
+    floor, symmetry and the twin's use.
+  - **The popup also asks how to integrate it:**
+    - **Bolted on:** a compartment on the outside, as built for the frigate.
+    - **Moulded in:** the hull and frame reshape around the new room, other rooms readjust as
+      needed, and it doesn't look like a box on the side.
+  - **The III's galley addition is to be like the IIIc** (a target for this one feature, not
+    calibration data). The IIIc is the III moulded:
+    - 9 × 11 × 17 cells grown to 13 × 11 × 25: 8 longer amidships, and 2 wider each side for
+      flanges carried forward;
+    - walls, corridors and catwalks extended;
+    - thrust, power and solar re-sized to the III's own ratios;
+    - inside: 4 algae farms, a farm plot with irrigation and a food processor, and 4 oxygen
+      farms on the forward flanges, with a fore bay.
+    - The IIIc isn't perfect. The galley must not go above or below the ship: no roof or keel
+      compartment for it. It's moulded in at deck level.
 - **To tune and give control knobs** (the owner):
   - When the shell is mirrored but one room was asked for, the twin is spare. Or should existing
     rooms grow and realign into the extra space? That last option isn't built: it needs the
@@ -1287,6 +1306,51 @@ Hull growth is the owner's call, so it's an explicit knob like the stretch.
 - **Lights and an air vent in a new room:** it holds air behind its door, but nothing fills it.
 - **Analysis calibration:** a small grown room with only a few pieces reads as an airlock.
 - **Small grids:** doors are large grid only here.
+
+### Built: a moulded stretch, the III's galley (2026-10-02)
+`stretch.py`: `--stretch AT:CELLS:moulded`. Moulding a zone into the hull, the owner's second
+integration mode. A plain stretch refuses the III, because every midship cut parts rooms or
+splits a conveyor line. The moulded stretch repairs what the cut breaks, as the IIIb's builder
+did by hand:
+- **Left-out cells** (machines, beds, desks in the slice):
+  - A cell that's room air already, a block a character stands among, stays room air.
+  - A run of solid ones touching one kind of air stays empty, so the room gains floor.
+  - A run that would join two kinds of air is walled with armour cubes coloured like the slice's
+    nearest armour. Air-passing copies (railings, catwalks) count as open, so nothing leaks past
+    them.
+- **Conveyor lines:** every connection the cut crosses is bridged through the copies with
+  conveyor blocks (`LargeBlockConveyor`; small ports `ConveyorTubeSmall`).
+- **Straddled cuts** are skipped. Cuts are scored by the room air they gain, nearness to midship,
+  and few holes.
+- **The variant check** for a grown hull allows the sealed share to rise, never fall. A
+  furnished piece that found no conveyor route may stand as its own network, and the build
+  reports it.
+- **Furnishing:** a mirrored pair only where the target takes both, so +1 builds 1.
+
+**The III** (`--stretch 4:4:moulded --target "food processors=+1" --target farms=+5
+--target irrigation=+1 --stage zoning=0.9`):
+- +4 cells at station 4, 38 % from the bow: 56 blocks copied (16 armour fitted), 32 cells
+  walled, 4 conveyor bridges.
+- In the hall it gained: a food processor, 5 planters, and an irrigation system.
+- Variant check ok (every room sealed, the walk whole), check-bp clean. The render shows the same
+  ship longer, plating and flanges continuous.
+- At +3 only 3 farms fit; the auto cut (station 9, 69 %) gains corridor, not floor.
+
+**Still to do for the IIIc-like galley** (the owner's target):
+- the IIIc's algae farms rather than planters: the style picks the family's block;
+- the irrigation and food processor joined to the conveyors (they're worked by hand now);
+- thrust, power and solar re-sized to the III's own ratios. **More solar, as the IIIc did, but
+  every panel flush on the main grid's hull, continuing an existing row.** Never like the
+  triangular corner panels on the rear of one variant, which looked detached from the main grid
+  (the owner, 2026-10-02);
+- the oxygen farms on flanges carried forward (widening the hull: the envelope stage);
+- the gained space made into the zone's own room (walled off as a galley), not only floor in
+  the hall.
+
+**For the owner's UI decisions:**
+- an Add zone button with a popup: kind, floor, symmetry (lopsided by default), the twin's use,
+  and integration, bolted on (`grow.py`) or moulded in (`stretch.py` moulded);
+- a spare room gets a suggested zone, easy to change.
 
 ### Calibration: craft spaces and connectors (2026-10-01)
 Built (`analyze/layout.py`), from the calibration queue below:

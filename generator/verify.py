@@ -81,6 +81,11 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0):
             same = g is not None and v is not None and g >= v * 0.9
         elif k == "usable in person":
             same = g is not None and v is not None and g >= v          # more usable is fine; fewer never
+        elif grow and k == "sealed share":
+            same = g is not None and v is not None and g >= v - 0.03     # more sealed is fine; leaking never
+        elif furnished and k == "networks with machines":
+            # a furnished piece with ports that found no route stands alone (worked by hand): no more networks than that
+            same = g is not None and v is not None and v <= g <= v + furnished
         elif furnished and k in ("walk cells", "room cells"):
             same = g is not None and v is not None and g >= v - furnished  # furniture takes its own floor
         elif furnished and k == "sealed share":
@@ -88,7 +93,7 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0):
         elif grow and k in ("room cells", "walk cells", "usable in person"):
             same = g is not None and v is not None and g >= v          # a stretch grows them, never shrinks them
         elif grow and k == "sealed share":
-            same = g is not None and v is not None and abs(g - v) <= 0.03
+            same = g is not None and v is not None and g >= v - 0.03     # more sealed is fine; leaking never
         else:
             same = g == v
         if not same:
