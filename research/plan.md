@@ -824,7 +824,14 @@ first; `generator/armor.py`):
 - **How it's drawn:** the pack keeps each part's subpart path. The server sends a correction per
   subpart and instance: posed placement times the inverse of the default one. The viewer draws
   each moved subpart as its own instanced group.
-- **Not done yet:** doors open or closed, and other animated parts (fans, drills).
+- **Doors (2026-10-02):** the game always places door panels itself, shut doors included, so every
+  door is posed.
+  - Doors slide their panels 0.65 × `Opening`.
+  - Hangar doors (1 × 3 × 1) stack their panels up into the top cell by `SubpartMovementDistance`.
+  - Slide doors swing their leaves out on the game's arc (`CurrOpening`).
+  - About 10 % of corpus doors are saved open, including 54 hangar doors.
+- **Not done yet:** advanced doors (6 in the corpus), and parts that only move while working
+  (fans, drill heads).
 - **Fixed on the way:** a lazy-import deadlock between two request threads. The server now
   imports the analysis modules up front.
 
@@ -836,7 +843,7 @@ first; `generator/armor.py`):
 - **Render items left:**
   - BC7 passed straight to the GPU;
   - distance LODs;
-  - doors and other animated parts;
+  - advanced doors and parts that move while working;
   - armour deformation;
   - the headless renderer (`render.py`), still on the old meshes.
 

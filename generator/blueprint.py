@@ -139,6 +139,9 @@ def read(path):
                    "piston": float(b.findtext("CurrentPosition")) if b.find("CurrentPosition") is not None else None,
                    "aim": ((float(b.findtext("Rotation") or 0), float(b.findtext("Elevation") or 0))
                            if b.find("Rotation") is not None or b.find("Elevation") is not None else None),
+                   "door": (max(0.0, float(b.findtext("Opening") or 0)) if t == "Door"
+                            else float(b.findtext("CurrOpening") or 0) if t in ("AirtightHangarDoor", "AirtightSlideDoor")
+                            else None),
                    "eid": b.findtext("EntityId"), "top": b.findtext("TopBlockId"),
                    "enabled": b.findtext("Enabled") != "false", "items": _items(b), "actions": _actions(b)}
             if t == "ConveyorSorter":
