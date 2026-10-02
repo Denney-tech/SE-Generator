@@ -175,6 +175,14 @@ modules.
     - **Each relationship is a knob** with the usual layers. Its default is learned: the corpus
       gives each facility's ratio or flat rate against crew, by class and role. A loaded blueprint
       starts from its own measured values.
+    - **The crew count is the owner's to set** (the owner, 2026-10-01). The analysis can estimate it from
+      the beds, cryo and seats, but it can't know the design's intended crew, and it isn't expected to.
+      The knob takes the number, and the facility ratios follow from it.
+      - **Beds and cryo pods are separate ratios per crew member:** each is weighted on its own (a design
+        can have a bed and a cryo pod for every crew member, or cryo only, or beds for half the crew).
+      - **The OFSV III:** a crew of 2, with 2 beds and 2 cryo pods: crew : beds : cryo = 1 : 1 : 1. Loaded
+        as a source, its crew is set to 2 and the ratios measure 1 bed and 1 cryo pod per crew member;
+        changing the crew then scales both.
     - **Measuring crew:** today `roles.py` gives a crew count. The survey needs per-facility counts
       for every design (beds, cryo, galley cells, farms, toilets, showers, stations, recreation),
       which is the same survey procedure as Phase 5's module survey.
