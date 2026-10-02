@@ -48,8 +48,14 @@ def text(r):
             L.append("  ERROR in %s: %s" % (k, v))
     ro = r.get("roles")
     if ro:
-        L.append("  class %s, %s grid, %d blocks, crew %d; sub-class %s (fit %.2f)" % (
-            ro["class"], ro["grid"], ro["blocks"], ro["crew"], ro["sub_class"]["name"], ro["sub_class"]["score"]))
+        cr = ro.get("crew_range") or {}
+        L.append("  class %s, %s grid, %d blocks, crew %s; sub-class %s (fit %.2f)" % (
+            ro["class"], ro["grid"], ro["blocks"],
+            ("%s likely (%s)" % ("%d-%d" % (cr["low"], cr["high"]) if cr["high"] != cr["low"] else cr["low"], ", ".join(
+                "%d %s" % (n, w if n == 1 else w + "s") for n, w in ((cr["beds"], "bed"), (cr["cryo"], "cryo pod"),
+                                                                      (cr["seats"], "seat")))))
+             if cr else ro["crew"],
+            ro["sub_class"]["name"], ro["sub_class"]["score"]))
         L.append("  roles: " + ", ".join("%s %.2f" % kv for kv in ro["roles"].items()))
     fr = r.get("frame")
     if fr:

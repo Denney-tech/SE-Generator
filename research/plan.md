@@ -183,6 +183,13 @@ modules.
       - **The OFSV III:** a crew of 2, with 2 beds and 2 cryo pods: crew : beds : cryo = 1 : 1 : 1. Loaded
         as a source, its crew is set to 2 and the ratios measure 1 bed and 1 cryo pod per crew member;
         changing the crew then scales both.
+      - **The analysis predicts a range** (built 2026-10-01: `roles.crew_range`, in the report's class
+        line). On the design and what its joints carry (never docked craft):
+        - with beds or cryo pods: low, everyone with a bed and a pod (the more numerous kind); high, one
+          place each (beds and pods together);
+        - with neither: low, 1 with a seat that flies it (0 unmanned); high, every seat.
+        The crew knob starts at the low end, which is the III's 1 : 1 : 1. Examples: III 2-4 (it's 2),
+        Stellar Horizon 8-13, Red Team frigate 5, AD-09 0, Void Station 20.
     - **Measuring crew:** today `roles.py` gives a crew count. The survey needs per-facility counts
       for every design (beds, cryo, galley cells, farms, toilets, showers, stations, recreation),
       which is the same survey procedure as Phase 5's module survey.

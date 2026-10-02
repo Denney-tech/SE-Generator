@@ -154,6 +154,35 @@ def crew(model):
     return n
 
 
+def crew_range(model):
+    """The crew a design houses, as a likely range (the owner sets the real number: a knob, plan "crew
+    complement"). Counted on the design and what its joints carry, never docked craft.
+      beds or cryo pods   low: everyone has a bed and a pod (the III's 1 : 1 : 1), the more numerous kind; high:
+                          everyone has one place to sleep, beds and pods together
+      neither             low: 1 with a seat that flies it (0 for an unmanned station); high: the seats
+    {low, high, beds, cryo, helms, seats, basis}."""
+    from .modules import subtree
+    beds = cryo = helms = seats = 0
+    for g in subtree(model.main):
+        for b in g.blocks:
+            if b.type == "CryoChamber":
+                if "Bed" in b.subtype:
+                    beds += 1
+                else:
+                    cryo += 1
+            elif b.type == "Cockpit" and b.lib.get("family") == "cockpits and seats":
+                seats += 1
+                if b.d and b.d.get("stats", {}).get("EnableShipControl", True):
+                    helms += 1
+    if beds or cryo:
+        low, high = max(beds, cryo, 1 if helms else 0), beds + cryo
+        basis = "beds and cryo pods: each crew member with both, up to one place each"
+    else:
+        low, high = (1 if helms or seats else 0), max(seats, helms)
+        basis = "no beds or cryo pods: a pilot, up to every seat"
+    return {"low": low, "high": high, "beds": beds, "cryo": cryo, "helms": helms, "seats": seats, "basis": basis}
+
+
 def sub_class(cls, n_blocks, m, classes, size_weight=None):
     """score = w * size fit + (1 - w) * role fit; w from classes.json _scoring (fitted by calibrate.py)."""
     w = size_weight if size_weight is not None else classes.get("_scoring", {}).get("sub_class_size_weight", 0.4)
@@ -184,5 +213,6 @@ def analyse(model):
     n = sum(1 for _ in model.blocks())
     m, ev = mix_from_counts(counts, n, roles)
     return {"class": cls, "grid": "large" if model.main.large else "small", "blocks": n, "crew": crew(model),
+            "crew_range": crew_range(model),
             "roles": m, "evidence": ev, "tell_counts": counts, "class_signals": class_signals(model),
             "sub_class": sub_class(cls, n, m, classes)}
