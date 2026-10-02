@@ -69,7 +69,7 @@ def triangles(model):
             c = np.array([[x, y, z] for x in (-h[0], h[0]) for y in (-h[1], h[1]) for z in (-h[2], h[2])])
             faces = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
             mesh = np.array([[c[i] for i in f] for f in faces])
-        for m, rgb, _ in rows:
+        for m, rgb, *_ in rows:
             M = np.array(m, float).reshape(3, 4)
             tris.append(mesh @ M[:, :3].T + M[:, 3])
             cols.append(np.repeat(np.array(rgb)[None, :], len(mesh), axis=0))

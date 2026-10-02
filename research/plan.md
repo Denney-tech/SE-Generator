@@ -700,8 +700,105 @@ what makes the UI live.
          merge-block docking.
 6. **Classes:** stations (static), ground bases (gravity; voxel contact through OfflineBaker's
    bake), rovers (wheels, suspension), small grid throughout.
+7. **A self-contained executable (late phase; the owner, 2026-10-01):** the generator and UI as
+   one executable. Data files and configuration live in the directory beside it or in its
+   sub-directories, never in the user's profile or the registry.
+   - **Layout:**
+     - `SEGenerator.exe`;
+     - `config/` for settings: game path, OfflineBaker path, texture size, cache limits, port;
+     - `data/` for catalogue, kits and corpus statistics;
+     - `cache/` for converted textures and packed meshes;
+     - `builds/` and `uploads/`.
+   - **Locations:** `paths.py` becomes the one place that resolves them, relative to the
+     executable when frozen (`sys.frozen`), else to the repo as now.
+   - **Packaging:** PyInstaller one-folder (Python, numpy, Flask, Pillow, the web page with its
+     vendored three.js). The UI opens in the browser as now; a window shell (pywebview) is an
+     option, not a requirement.
+   - **Game assets are never bundled.** Meshes, textures and definitions are read from the
+     local game install at runtime: the Steam path is found through `libraryfolders.vdf`, with
+     a manual override in config. The packed meshes and converted textures are a cache built on
+     the user's machine.
+   - **OfflineBaker** (.NET, loads the game's DLLs) ships beside the executable as a tool it
+     calls, built against the installed game. Without it, the features that need it (check-bp,
+     binary blueprints, re-dumping meshes after a game update) say so on stderr and the rest
+     works.
+   - **First run:** find the game, dump and pack meshes if the cache is missing or the game
+     version changed (`game_version` in the cache), then serve.
+   - **Errors** go to a log file in the executable's directory and to stderr, never to dialogs.
 
 ## Queued work (the owner, 2026-09-30, for the next session)
+
+### Viewer: the in-game look (the owner, 2026-10-01; before phase 7)
+Two requests: every block fully modelled (gatling turrets lack their barrels, several blocks lack
+pieces), and textures and shaders, preferably pulled from the local game install at runtime,
+so renders look as they do in-game.
+
+**What's wrong now** (`reference/meshes.json`, from OfflineBaker `dump-meshes`):
+- **Lowest LOD:** the dumper takes each block's lowest-detail LOD, so 703 of 1,503 blocks are
+  boxes of 12 triangles or fewer. The large refinery and the gatling turret are 3 triangles each.
+- **No subparts:** the dumper reads the block's main model only. The game hangs moving and
+  extra parts on `subpart_*` dummies (122 blocks): turret bases and barrels, doors, piston
+  stages, rotating fans, drill heads.
+  - The game loads each one from the dummy's `file` attribute, beside the parent model, at
+    `Matrix.Normalize(dummy.Matrix)` (`MyEntitySubpart.GetSubpartFromDummy`). Subparts nest:
+    turret base, then elevation, then barrel.
+- **Positions only:** the dump has no normals, UVs or materials.
+
+**Built 2026-10-01 (steps 1 and 2):**
+- **Models:** `python -m generator models` runs OfflineBaker `dump-models` at LOD 0, 2 and 3 (the
+  game's LOD1 is mostly LOD0 again).
+  - The models are packed into indexed buffers in `build/generator/models-lodN`: 522, 205 and
+    61 MB.
+  - The server serves only the blocks a ship uses (`/api/meshes?lod=`).
+- **Textures:** `/api/texture` converts from the game install on first use and caches the
+  result (`textures.py`).
+- **Viewer:** the game's materials as listed below, with the paint from `ColorMaskHSV`. A Render
+  section sets model detail and texture size, kept per browser.
+- **Checked:** on the Red Team frigate, headless. The paint matches (red and white armour with
+  its panel texture), the turrets have their barrels, and the thrusters are full models.
+- **Left:**
+  - skins;
+  - the game's skybox as the environment (a gradient room for now);
+  - BC7 passthrough;
+  - distance LODs;
+  - subparts posed from the blueprint (piston extension, door state, turret aim);
+  - the headless renderer (`render.py`), still on the old meshes.
+
+**Step 1: complete models** (`dump-models` in OfflineBaker, beside `dump-meshes`):
+- **LOD:** a chosen LOD (default the full model) instead of the lowest.
+- **Subparts:** followed recursively, transforms composed, in their default pose (doors
+  closed, pistons retracted, turrets level). Their names and transforms are recorded so the
+  viewer can pose them later (piston extension, door state, turret aim from the blueprint).
+- **Output is binary:** per vertex position, normal and UV, in a `.bin` beside an index.
+  - The index holds per block its mesh parts, each with a material id, and a material table:
+    name, technique (mesh, alpha-masked, glass, decal…) and texture paths.
+  - JSON text would be gigabytes at full detail.
+- **The viewer** draws one instanced mesh per block and material; the box fallback stays for
+  blocks without a model.
+
+**Step 2: textures and the game's material model**, from the game install at runtime:
+- **Textures:** the server converts a model's DDS textures on request (BC7, DXT5 and BC4;
+  Pillow 12 decodes all three) to PNG at a configurable maximum size, cached in
+  `build/generator/textures`. Later, BC7 can be passed straight to the GPU where WebGL has
+  `EXT_texture_compression_bptc`, with no conversion.
+- **The shader follows the game's own** (`Content/Shaders/Geometry/Materials/PixelUtilsMaterials.hlsli`):
+  - colour-metal: RGB albedo, A metalness;
+  - normal-gloss: RGB normal, A gloss (roughness = 1 − gloss);
+  - extensions (`_add`): R ambient occlusion, G emissive, A paint mask;
+  - alpha mask: clipped at the threshold (grilles, catwalks, ladders).
+- **Paint:** the block's `ColorMaskHSV` is applied with the game's `ColorizeGray` (HSV over a
+  grey texel, weighted by the paint mask, less on metal).
+- **Lighting:** physically based (three.js standard material, patched to the game's channels),
+  with the game's skybox as the reflection environment.
+- **Armour skins** (the blueprint's `SkinSubtypeId`, through `AssetModifiers`) come after the
+  default materials.
+- **Parallax:** the game's shaders have no parallax mapping (none of `Content/Shaders` mentions
+  it), and its textures carry no height maps. Parallax on top would make renders less like
+  in-game. Left out unless the owner wants it as an extra effect, with heights derived from
+  the normal maps.
+- **Performance:** a full-detail turret is thousands of triangles. Distance LODs (the game's own
+  LOD models) switch per instance group by camera distance, so a 30,000-block station stays
+  interactive. Texture size is a viewer setting.
 
 ### Viewer: analysis that stays put (built 2026-10-01)
 Built: every load analyses its view (the source, or the generated ship), kept per view (a regeneration is a

@@ -5,7 +5,12 @@
 API
   GET  /api/sources                  loadable sources: the corpus (subscribed Workshop blueprints), local blueprints
   GET  /api/scene?src=...            a source's blocks as instances: {name, grids, keys: {key: {m: [...], c: [...]}}}
-  GET  /api/meshes?keys=a,b          packed meshes for those keys: float32 vertices, header JSON in X-Mesh-Index
+  GET  /api/meshes?keys=a,b[&lod=N]  meshes for those keys. With complete models dumped (meshpack.dump_models):
+                                     X-Mesh-Format 2, the keys' vertices (float32 position, normal, uv) then their
+                                     uint32 indices, X-Mesh-Index {key: {v, i, parts}}, X-Mesh-Materials {id: {...}};
+                                     else the old triangle soup: float32 positions, X-Mesh-Index {key: [at, n]}
+  GET  /api/texture?path=...&size=N  a game texture (a material's path under Content) as PNG, from the local game
+                                     install, cached (textures.py); 404 when the game has no such file
   GET  /api/schema                   the knob schema (classes, roles, profile knobs) for the knob panel
   GET  /api/analysis?src=...         the phase 1 analysis: {text, report, overlay (rooms, frame)}
   POST /api/upload (file)            load any file with grids: auto-converted to blueprints ({kind, sources})
@@ -114,10 +119,13 @@ def scene():
     fr = scene_frame(src, path, model)
     inst = blueprint.instances(model, defs())
     _, index = mesh_store()
+    full = meshpack.models(0)
+    if full:
+        index = set(index) | set(full[2]["blocks"])
     keys = {}
     for key, rows in inst.items():
         d = defs().get(key)
-        keys[key] = {"m": [r[0] for r in rows], "c": [r[1] for r in rows], "cell": rows[0][2],
+        keys[key] = {"m": [r[0] for r in rows], "c": [r[1] for r in rows], "k": [r[3] for r in rows], "cell": rows[0][2],
                      "mesh": key in index, "size": d["size"] if d else [1, 1, 1],
                      "glass": "Window" in key or "Glass" in key}
     return jsonify({"name": model["name"], "author": model["author"], "grids": len(model["grids"]),
@@ -127,6 +135,9 @@ def scene():
 
 @app.route("/api/meshes")
 def meshes():
+    store = meshpack.models(request.args.get("lod", 0, type=int)) or meshpack.models(0)
+    if store:
+        return models_response(store, request.args.get("keys", "").split(","))
     verts, index = mesh_store()
     want = [k for k in request.args.get("keys", "").split(",") if k in index]
     parts, head, at = [], {}, 0
@@ -137,6 +148,44 @@ def meshes():
         at += n
     body = np.concatenate(parts).astype(np.float32).tobytes() if parts else b""
     return Response(body, mimetype="application/octet-stream", headers={"X-Mesh-Index": json.dumps(head)})
+
+
+def models_response(store, keys):
+    """Complete models for these keys: their vertices, then their indices (each key's from 0)."""
+    verts, inds, index = store
+    want = [k for k in keys if k in index["blocks"]]
+    vparts, iparts, head, mats, vat, iat = [], [], {}, {}, 0, 0
+    for k in want:
+        b = index["blocks"][k]
+        (va, vn), (ia, n) = b["v"], b["i"]
+        vparts.append(verts[va:va + vn])
+        iparts.append(inds[ia:ia + n])
+        head[k] = {"v": [vat, vn], "i": [iat, n], "parts": b["parts"]}
+        for m, _, _ in b["parts"]:
+            mats[m] = index["materials"][m]
+        vat += vn
+        iat += n
+    body = (np.concatenate(vparts).astype(np.float32).tobytes() + np.concatenate(iparts).astype(np.uint32).tobytes()
+            if vparts else b"")
+    return Response(body, mimetype="application/octet-stream", headers={
+        "X-Mesh-Format": "2", "X-Mesh-Index": json.dumps(head), "X-Mesh-Materials": json.dumps(mats),
+        "X-Mesh-Vertices": str(vat)})
+
+
+@app.route("/api/texture")
+def texture():
+    from . import textures
+    try:
+        f = textures.png(request.args.get("path", ""), request.args.get("size", 512, type=int))
+    except Exception as e:                           # noqa: BLE001 - a texture Pillow can't decode: the viewer goes without
+        import sys
+        print("texture %s: %s: %s" % (request.args.get("path"), type(e).__name__, e), file=sys.stderr)
+        abort(404)
+    if f is None:
+        abort(404)
+    r = send_from_directory(os.path.dirname(f), os.path.basename(f), mimetype="image/png")
+    r.headers["Cache-Control"] = "max-age=86400"
+    return r
 
 
 _analyses = {}

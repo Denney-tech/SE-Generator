@@ -133,6 +133,11 @@
       <input type="file" id="file-input" hidden accept=".sbc,.sbcB5,.sbs,.sbsB5,.bin,.zip">
       <span class="note" id="file-status"></span></div>
     <div class="info" id="info">Pick a blueprint to load it.</div>
+    <h2>Render</h2>
+    <div class="knob"><label for="detail">Model detail (the game's levels of detail)</label>
+      <select id="detail"><option value="0">Full</option><option value="2">Medium</option><option value="3">Low</option></select></div>
+    <div class="knob"><label for="tex-size">Textures, from the game install (pixels a side)</label>
+      <select id="tex-size"><option value="0">Off</option><option value="256">256</option><option value="512">512</option><option value="1024">1024</option><option value="2048">2048</option></select></div>
     <h2>Analysis</h2>
     <div id="analysis-box">
       <div class="row"><button id="analyse" disabled>Analyse</button><span class="note" id="analysis-status"></span></div>

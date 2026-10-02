@@ -155,8 +155,9 @@ def read(path):
 
 
 def instances(model, defs):
-    """Every block's placement in the first grid's frame: {key: [(3x4 matrix as 12 floats, rgb)]}.
-    The matrix maps the block's mesh (model-offset applied, metres) into the first grid's frame."""
+    """Every block's placement in the first grid's frame: {key: [(3x4 matrix as 12 floats, rgb, grid size, paint)]}.
+    The matrix maps the block's mesh (model-offset applied, metres) into the first grid's frame; paint is the raw
+    ColorMaskHSV the game's shader colourises with (unpainted blocks: the game's default grey)."""
     from .paint import hsv_to_rgb
     out = {}
     for g in model["grids"]:
@@ -171,7 +172,9 @@ def instances(model, defs):
             T = g["R"] @ centre + g["pos"]
             mat = [M[0, 0], M[0, 1], M[0, 2], T[0], M[1, 0], M[1, 1], M[1, 2], T[1], M[2, 0], M[2, 1], M[2, 2], T[2]]
             rgb = hsv_to_rgb(b["colour"]) if b["colour"] is not None else (0.6, 0.6, 0.6)
-            out.setdefault(b["key"], []).append(([round(float(v), 4) for v in mat], [round(float(v), 3) for v in rgb], S))
+            hsv = b["colour"] if b["colour"] is not None else (0.0, -1.0, 0.0)
+            out.setdefault(b["key"], []).append(([round(float(v), 4) for v in mat], [round(float(v), 3) for v in rgb], S,
+                                                 [round(float(v), 4) for v in hsv]))
     return out
 
 

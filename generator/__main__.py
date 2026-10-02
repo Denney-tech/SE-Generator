@@ -18,6 +18,8 @@
   python -m generator rooms <source> | --corpus           rooms' walk, open air and ceiling heights (the ceiling knob's statistics)
                                                          extract its design, rebuild it, verify against the source
                                                          (and the game's check-bp): build/designs/<name>/
+  python -m generator models [--lod N ...]               complete block models (subparts, materials) from the game install,
+                                                         for the viewer: build/generator/models-lodN
   python -m generator calibrate [--write]                fit the analysis against the designs' titles (research/calibration.md)
 
 A source is a path to a bp.sbc or prefab, 'corpus:<workshop id>' or 'local:<blueprint folder>'.
@@ -80,6 +82,8 @@ def main():
     ca = sub.add_parser("calibrate")
     ca.add_argument("--write", action="store_true")
     sub.add_parser("kits", help="learn the zone kits from the corpus analyses (kits.py)")
+    mo = sub.add_parser("models", help="dump complete block models from the game install for the viewer (meshpack.py)")
+    mo.add_argument("--lod", type=int, action="append", help="detail levels (default 0, 2 and 3)")
     an = sub.add_parser("analyse")
     an.add_argument("source", nargs="?")
     an.add_argument("--json")
@@ -137,6 +141,9 @@ def main():
         from . import kits
         k = kits.learn()
         print("wrote %s and %s: %d zone kinds" % (kits.OUT_JSON, kits.OUT_MD, len(k)))
+    elif a.cmd == "models":
+        from . import meshpack
+        meshpack.dump_models(tuple(a.lod) if a.lod else meshpack.LODS)
     elif a.cmd == "reproduce":
         from . import reproduce
         sys.exit(reproduce.run(a.source, a.fidelity, a.seed, check=not a.no_check,

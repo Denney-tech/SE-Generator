@@ -25,6 +25,112 @@ let design = new THREE.Group();
 scene.add(design);
 let gridHelper = null;
 const meshCache = new Map();          // key -> BufferGeometry
+const meshMaterials = {};             // material id -> {name, technique, textures} (complete models)
+
+// ---- the game's look: complete models (their materials) shaded as the game's own shader does
+// (Content/Shaders/Geometry/Materials/PixelUtilsMaterials.hlsli), with textures read from the game install by
+// the server (/api/texture). Settings are this browser's.
+function stored(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }
+function store(k, v) { try { localStorage.setItem(k, v); } catch { /* private window: not kept */ } }
+let detail = +stored("se-detail", "0");               // the game's LOD: 0 full, 2 medium, 3 low
+let texSize = +stored("se-tex", "512");               // 0: no textures
+const texCache = new Map();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = (() => {                          // reflections for metal: a sky-lit room, dark below
+  const env = new THREE.Scene();
+  const g = new THREE.SphereGeometry(10, 32, 16);
+  const c = [];
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const t = (pos.getY(i) / 10 + 1) / 2;
+    c.push(0.08 + 0.75 * t * t, 0.09 + 0.78 * t * t, 0.1 + 0.85 * t * t);
+  }
+  g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
+  env.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  return pmrem.fromScene(env, 0.04).texture;
+})();
+
+function gameTexture(path, srgb) {
+  const k = path + "|" + texSize;
+  if (texCache.has(k)) return texCache.get(k);
+  const t = new THREE.Texture();
+  t.flipY = false;                                    // the game's UVs start at the image's top
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  fetch(`/api/texture?path=${encodeURIComponent(path)}&size=${texSize}`)
+    .then(r => r.ok ? r.blob() : null)
+    // the channels are data (metalness, gloss, paint mask in alpha): no premultiplying, no colour management
+    .then(b => b && createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" }))
+    .then(img => { if (img) { t.image = img; t.needsUpdate = true; } })
+    .catch(() => {});
+  texCache.set(k, t);
+  return t;
+}
+
+const SE_GLSL = `
+uniform sampler2D seMask;
+// (the paint functions stood here; they are read from the installed game since 2026-12-23)
+`;
+
+// The game's material on three's standard (physically based) one: colour-metal on map, normal-gloss on normalMap,
+// extensions (ao, emissive, paint mask) on emissiveMap and aoMap. The paint is the block's ColorMaskHSV, carried
+// in the instance colour, applied as ColorizeGray does (with the frame's ColorizeHSV offset 0, 0.8, -0.1), less
+// on metal (RemoveMetalnessFromColoring).
+function gameShader(shader, f) {
+  shader.uniforms.seMask = { value: f.mask };
+  shader.fragmentShader = shader.fragmentShader
+    .replace("#include <common>", "#include <common>\n" + SE_GLSL)
+    .replace("#include <map_fragment>", `
+  vec3 seBase = seToLinear(vec3(0.5647));            // the game's paintable grey, untextured
+  float seMetal = 0.0, sePaint = 1.0;
+#ifdef USE_MAP
+  vec4 seCm = texture2D(map, vMapUv);
+  seBase = seCm.rgb;
+  ${f.metal ? "seMetal = seCm.a;" : ""}
+  sePaint = ${f.add ? "texture2D(emissiveMap, vEmissiveMapUv).a" : "0.0"};
+#endif
+  ${f.mask ? "if (texture2D(seMask, vMapUv).r < 0.5) discard;" : ""}
+  sePaint *= clamp(1.0 - clamp(seMetal - 0.4, 0.0, 1.0) / 0.3, 0.0, 1.0);
+#ifdef USE_COLOR
+#endif
+  diffuseColor.rgb *= seBase;`)
+    .replace("#include <color_fragment>", "")
+    .replace("#include <metalnessmap_fragment>", "float metalnessFactor = " + (f.textured ? "seMetal" : "metalness") + ";")
+    .replace("#include <roughnessmap_fragment>", "float roughnessFactor = " +
+      (f.gloss ? "clamp(1.0 - texture2D(normalMap, vNormalMapUv).a, 0.04, 1.0)" : "roughness") + ";")
+    .replace("#include <emissivemap_fragment>", f.add ?
+      "totalEmissiveRadiance = emissive * max(texture2D(emissiveMap, vEmissiveMapUv).g - 1.0 / 255.0, 0.0);" : "");
+  dropBackFacesOnCut(shader);
+}
+
+// one material a game material, a design load and a pass (solid, or the cutaway's faded side)
+let gameMats = new Map();
+function gameMaterial(id, faded) {
+  const k = id + (faded ? "f" : "s");
+  if (gameMats.has(k)) return gameMats.get(k);
+  const md = meshMaterials[id] || { technique: "MESH", textures: {} };
+  const tx = texSize ? md.textures : {};
+  const cm = tx.ColorMetalTexture || tx.DiffuseTexture, ng = tx.NormalGlossTexture || tx.NormalTexture;
+  const add = tx.AddMapsTexture, am = tx.AlphamaskTexture, tech = md.technique;
+  const glass = tech === "GLASS", holo = tech === "HOLO", decal = tech.startsWith("DECAL");
+  const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.55, metalness: 0.1,
+    clippingPlanes: faded ? fadedPlanes : solidPlanes });
+  if (faded) Object.assign(mat, { transparent: true, opacity: fadeOpacity, depthWrite: true, clipIntersection: true });
+  if (cm) mat.map = gameTexture(cm, true);
+  if (ng) mat.normalMap = gameTexture(ng, false);
+  if (add) { mat.emissiveMap = mat.aoMap = gameTexture(add, false); mat.emissive.setRGB(0.55, 1.0, 0.6); }
+  if (glass) Object.assign(mat, { transparent: true, opacity: faded ? fadeOpacity : 0.3, depthWrite: false, roughness: 0.05, metalness: 0.0 });
+  if (holo) Object.assign(mat, { transparent: true, opacity: 0.25, depthWrite: false });
+  if (decal) Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+  const f = { textured: !!cm, metal: !!tx.ColorMetalTexture, gloss: !!tx.NormalGlossTexture, add: !!add,
+    mask: am ? gameTexture(am, false) : null };
+  mat.onBeforeCompile = shader => gameShader(shader, f);
+  mat.customProgramCacheKey = () => ["se", f.textured, f.metal, f.gloss, f.add, !!f.mask].join();
+  (faded ? fadedMats : solidMats).push(mat);
+  gameMats.set(k, mat);
+  return mat;
+}
 
 // ---- cutaway: one plane per axis. The design is drawn twice: solid, with the cut side clipped away, and
 // faded, with only the cut side kept. A fragment is clipped on the negative side of any plane in a list;
@@ -258,24 +364,47 @@ function frame() {
 }
 
 async function fetchMeshes(keys) {
-  const want = keys.filter(k => !meshCache.has(k));
+  const want = keys.filter(k => !meshCache.has(k + "|" + detail));
   for (let i = 0; i < want.length; i += 60) {          // in batches, to keep URLs short
     const part = want.slice(i, i + 60);
-    const res = await fetch("/api/meshes?keys=" + encodeURIComponent(part.join(",")));
+    const res = await fetch("/api/meshes?lod=" + detail + "&keys=" + encodeURIComponent(part.join(",")));
     const index = JSON.parse(res.headers.get("X-Mesh-Index") || "{}");
+    if (res.headers.get("X-Mesh-Format") === "2") {   // complete models: normals, uvs, one group a material
+      Object.assign(meshMaterials, JSON.parse(res.headers.get("X-Mesh-Materials") || "{}"));
+      const buf = await res.arrayBuffer();
+      const nv = +res.headers.get("X-Mesh-Vertices");
+      const verts = new Float32Array(buf, 0, nv * 8), inds = new Uint32Array(buf, nv * 32);
+      for (const [k, b] of Object.entries(index)) {
+        const [va, vn] = b.v, [ia, n] = b.i;
+        const inter = new THREE.InterleavedBuffer(verts.slice(va * 8, (va + vn) * 8), 8);
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.InterleavedBufferAttribute(inter, 3, 0));
+        g.setAttribute("normal", new THREE.InterleavedBufferAttribute(inter, 3, 3));
+        g.setAttribute("uv", new THREE.InterleavedBufferAttribute(inter, 2, 6));
+        g.setIndex(new THREE.BufferAttribute(inds.slice(ia, ia + n), 1));
+        const ids = [...new Set(b.parts.map(p => p[0]))];   // the block's materials, in group order
+        b.parts.forEach(([m, first, count]) => g.addGroup(first, count, ids.indexOf(m)));
+        g.userData.matIds = ids;
+        g.userData.smooth = true;                          // the game's own normals
+        g.userData.parts = b.parts;
+        meshCache.set(k + "|" + detail, g);
+      }
+      continue;
+    }
     const data = new Float32Array(await res.arrayBuffer());
     for (const [k, [at, n]] of Object.entries(index)) {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.BufferAttribute(data.slice(at * 3, (at + n) * 3), 3));
       g.computeVertexNormals();
-      meshCache.set(k, g);
+      meshCache.set(k + "|" + detail, g);
     }
   }
 }
 
 function clearDesign() {
   scene.remove(design);
-  design.traverse(o => { if (o.isInstancedMesh) { o.material.dispose(); o.dispose(); } });
+  design.traverse(o => { if (o.isInstancedMesh) { [].concat(o.material).forEach(m => m.dispose()); o.dispose(); } });
+  gameMats = new Map();
   design = new THREE.Group();
   scene.add(design);
   solidMats.length = 0;
@@ -531,20 +660,27 @@ async function load(src, opts = {}) {
   const m4 = new THREE.Matrix4(), col = new THREE.Color();
   let n = 0;
   for (const [key, v] of Object.entries(s.keys)) {
-    let geo = meshCache.get(key);
+    let geo = meshCache.get(key + "|" + detail);
     if (!geo) {
       const cell = v.cell;
       geo = new THREE.BoxGeometry(v.size[0] * cell * 0.98, v.size[1] * cell * 0.98, v.size[2] * cell * 0.98);
     }
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: true,
-      side: THREE.DoubleSide, transparent: v.glass, opacity: v.glass ? 0.45 : 1, clippingPlanes: solidPlanes });
-    mat.onBeforeCompile = dropBackFacesOnCut;
-    solidMats.push(mat);
+    const game = !!geo.userData.matIds;                // a complete model: the game's materials and paint
+    let mat;
+    if (game) mat = geo.userData.matIds.map(id => gameMaterial(id, false));
+    else {
+      mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: !geo.userData.smooth,
+        side: THREE.DoubleSide, transparent: v.glass, opacity: v.glass ? 0.45 : 1, clippingPlanes: solidPlanes });
+      mat.onBeforeCompile = dropBackFacesOnCut;
+      solidMats.push(mat);
+    }
     const im = new THREE.InstancedMesh(geo, mat, v.m.length);
     v.m.forEach((m, i) => {
       m4.set(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], 0, 0, 0, 1);
       im.setMatrixAt(i, m4);
-      im.setColorAt(i, col.setRGB(v.c[i][0], v.c[i][1], v.c[i][2], THREE.SRGBColorSpace));
+      // a game material reads the raw ColorMaskHSV from the instance colour; anything else shows the colour
+      if (game) im.setColorAt(i, col.setRGB(v.k[i][0], v.k[i][1], v.k[i][2]));
+      else im.setColorAt(i, col.setRGB(v.c[i][0], v.c[i][1], v.c[i][2], THREE.SRGBColorSpace));
     });
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -553,10 +689,14 @@ async function load(src, opts = {}) {
     im.userData.info = { size: v.size, cell: v.cell };
     design.add(im);
     // the faded twin: the same instances, only the cut side, see-through and never hiding what's behind it
-    const fmat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: true,
-      side: THREE.DoubleSide, transparent: true, opacity: fadeOpacity, depthWrite: true,
-      clippingPlanes: fadedPlanes, clipIntersection: true });
-    fadedMats.push(fmat);
+    let fmat;
+    if (game) fmat = geo.userData.matIds.map(id => gameMaterial(id, true));
+    else {
+      fmat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: !geo.userData.smooth,
+        side: THREE.DoubleSide, transparent: true, opacity: fadeOpacity, depthWrite: true,
+        clippingPlanes: fadedPlanes, clipIntersection: true });
+      fadedMats.push(fmat);
+    }
     const fim = new THREE.InstancedMesh(geo, fmat, v.m.length);
     fim.instanceMatrix = im.instanceMatrix;
     fim.instanceColor = im.instanceColor;
@@ -1275,6 +1415,16 @@ async function build(req) {
   }
 }
 
+for (const [id, key, set] of [["detail", "se-detail", v => { detail = v; }], ["tex-size", "se-tex", v => { texSize = v; }]]) {
+  const el = document.getElementById(id);
+  el.value = String(id === "detail" ? detail : texSize);
+  el.addEventListener("change", () => {
+    set(+el.value);
+    store(key, el.value);
+    if (currentSrc) load(currentSrc, { asBuild: true, keepCamera: true, analysisKey: viewKey, label: "the view" });
+  });
+}
+
 async function showBuild(on) {
   document.getElementById("view-build").setAttribute("aria-pressed", on);
   document.getElementById("view-src").setAttribute("aria-pressed", !on);
@@ -1354,5 +1504,8 @@ renderer.setAnimationLoop(() => {
 });
 sources();
 knobs();
-const pre = new URLSearchParams(location.search).get("src");
-if (pre) load(pre);                                   // (it analyses as it loads)
+const query = new URLSearchParams(location.search);
+if (query.get("rooms") === "0") document.getElementById("show-rooms").checked = false;   // a link without the overlay
+if (query.get("frame") === "0") document.getElementById("show-frame").checked = false;
+const pre = query.get("src");
+if (pre) load(pre);                                  // (it analyses as it loads)
