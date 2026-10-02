@@ -971,6 +971,8 @@ async function loadDesign(src) {
       tb.appendChild(tr);
     }
     loadStretchCuts();
+    loadBayCuts();
+    hostList(d);
     thrustTable(d.thrusters || {});
     const sr = document.getElementById("stage-rows");
     sr.innerHTML = "";
@@ -1357,7 +1359,7 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
   return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
     auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : []),
-      ...(mach ? ["machinery:" + mach] : [])])], blocks: blocksRequest(),
+      ...(mach ? ["machinery:" + mach] : []), ...hostsRequest()])], blocks: blocksRequest(),
     placement: rulesRequest(),
     seed: Math.max(1, parseInt(document.getElementById("seed").value) || 1), stretch: stretchRequest(),
     grow: fixGrow };
@@ -1401,10 +1403,11 @@ function applyFixes(req, fixes) {
         tr.querySelector("input").dispatchEvent(new Event("input"));
       }
     }
-    if (patch.bay) {                                 // the machinery bay grows by the fix's cells
+    if (patch.bay || patch.bay_set) {                // the machinery bay grows by the fix's cells (bay_set: set to)
       const b = document.getElementById("bay-by");
-      b.value = (parseInt(b.value) || 0) + patch.bay;
+      b.value = patch.bay_set ? patch.bay : (parseInt(b.value) || 0) + patch.bay;
       next.stretch = Object.assign({ at: "auto", by: 0 }, next.stretch || {}, { bay: parseInt(b.value) });
+      if (!next.stretch.by && !next.stretch.bay) next.stretch = null;
     }
     if (patch.stages) {
       next.stages = Object.assign({}, next.stages || {}, patch.stages);
@@ -1506,6 +1509,57 @@ function tierHelp(v, stage, d) {
   const name = tierOf(v, d), rel = (d.release || {})[stage];
   return `${v.toFixed(2)}: ${name}: ${TIER_HELP[name] || ""}` +
     (rel !== undefined && v < rel ? (REGENERATES.has(stage) ? "; the stage regenerates" : "; regenerating isn't built yet") : "");
+}
+
+// the machinery bay: whether this design has a slice to grow (stretch.cuts, purpose bay); without one the knob is off
+async function loadBayCuts() {
+  const src = designSrc, inp = document.getElementById("bay-by"), note = document.getElementById("bay-note");
+  inp.disabled = true;
+  note.hidden = false;
+  note.textContent = "Machinery bay: finding a slice of machinery to grow ...";
+  let r;
+  try { r = await (await fetch(`/api/stretch-cuts?src=${encodeURIComponent(src)}&moulded=1&purpose=bay`)).json(); }
+  catch (e) { r = { error: String(e) }; }
+  if (src !== designSrc) return;
+  if (r.cuts && r.cuts.length) {
+    inp.disabled = false;
+    const best = r.cuts.find(c => c.station === r.best);
+    note.textContent = `Machinery bay: grows at station ${r.best} (${Math.round(100 * best.fraction)} % from the bow), ` +
+      `about ${best.bay} cells of dead space a cell.`;
+  } else {
+    inp.value = 0;
+    note.textContent = r.error ? "Machinery bay: couldn't look for a slice: " + r.error :
+      "Machinery bay: off for this design: no slice of its hull holds machinery in enclosed dead space (its machinery " +
+      "stands beside the rooms). Machinery goes in rooms instead: Machinery in rooms and its host rooms below.";
+  }
+}
+
+// machinery host rooms: the design's room labels, ticked where the default hosts match (adjust.MACHINE_HOSTS)
+function hostList(d) {
+  const host = document.getElementById("mach-host-list");
+  host.innerHTML = "";
+  const def = d.machine_hosts || [];
+  for (const lab of d.room_labels || []) {
+    const id = "mh-" + lab.replace(/\W+/g, "-");
+    const row = document.createElement("div");
+    row.className = "knob";
+    row.innerHTML = `<label for="${id}">${lab}</label><input type="checkbox" id="${id}" value="${lab}">`;
+    const cb = row.querySelector("input");
+    cb.checked = def.some(h => lab.includes(h));
+    cb.dataset.def = cb.checked ? "1" : "";
+    cb.addEventListener("change", hostSummary);
+    host.appendChild(row);
+  }
+  hostSummary();
+}
+function hostsRequest() {                  // ["machinery-hosts:a+b"] when the ticks differ from the defaults, else []
+  const boxes = [...document.querySelectorAll("#mach-host-list input")];
+  if (boxes.every(b => b.checked === !!b.dataset.def)) return [];
+  return ["machinery-hosts:" + boxes.filter(b => b.checked).map(b => b.value).join("+")];
+}
+function hostSummary() {
+  const on = [...document.querySelectorAll("#mach-host-list input")].filter(b => b.checked).map(b => b.value);
+  document.getElementById("mach-hosts-sum").textContent = on.length ? on.join(", ") : "none";
 }
 
 function stretchRequest() {               // {at, by, moulded, fit, bay}, or null when neither stretch is set

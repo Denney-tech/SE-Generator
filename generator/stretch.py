@@ -269,16 +269,17 @@ def _ranked(model, fr, moulded, purpose="room"):
     return cands
 
 
-def cuts(src, moulded=False):
-    """The stations a stretch of src may cut at (the viewer's choice of AT): {"best": station auto picks, "cuts":
-    [{station, fraction (bow 0 to stern 1), room (room cells in the slice), strict, issues}] from the bow}."""
+def cuts(src, moulded=False, purpose="room"):
+    """The stations a stretch of src may cut at (the viewer's choice of AT; purpose bay: the machinery bay's):
+    {"best": station auto picks, "cuts": [{station, fraction (bow 0 to stern 1), room (room cells in the slice), bay
+    (dead space a copy gains), strict, issues}] from the bow}."""
     from . import design as design_mod
     from .paths import BUILD
     name = convert.safe(src.replace(":", "_").replace("/", "_"))
     path = design_mod.source_blueprint(src, os.path.join(BUILD, "designs", name, "source"))
     model = Model("file:" + path)
-    cands = _ranked(model, frame.analyse(model), moulded)
-    keep = ("station", "fraction", "room", "strict", "issues")
+    cands = _ranked(model, frame.analyse(model), moulded, purpose)
+    keep = ("station", "fraction", "room", "bay", "strict", "issues")
     return {"best": cands[0]["station"] if cands else None,
             "cuts": sorted(({k: c[k] for k in keep} for c in cands), key=lambda c: c["fraction"])}
 

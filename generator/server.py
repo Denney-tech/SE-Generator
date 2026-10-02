@@ -335,6 +335,8 @@ def api_design():
     m = systems.measure(d, d["anchors"])
     body = {"src": src, "name": d["name"], "class": d["class"], "sub_class": d["sub_class"], "grid": d["grid"],
             "stages": d["stages"], "rows": systems.rows(m), "mass_t": m["mass"] / 1000.0,
+            "room_labels": sorted({r.get("label") or "room" for r in (d["plan"].get("rooms") or [])}),
+            "machine_hosts": list(adjust.MACHINE_HOSTS),
             "thrusters": {dn: {t: m["thrusters.%s.%s" % (dn, t)] for t in systems.THRUST_TYPES} for dn in systems.DIRS6},
             "release": engine.RELEASE, "tiers": adjust.TIERS,
             "stage_order": ["envelope", "zoning", "placement", "networks", "skin", "finish", "modules", "docked"]}
@@ -435,12 +437,13 @@ def api_stretch_cuts():
     """The stations a stretch may cut at: ?src=..&moulded=1 -> stretch.cuts (cached per source and mode)."""
     from . import stretch
     src, moulded = request.args.get("src", ""), request.args.get("moulded") == "1"
+    purpose = "bay" if request.args.get("purpose") == "bay" else "room"
     try:
-        if (src, moulded) not in _cuts:
-            _cuts[(src, moulded)] = stretch.cuts(src, moulded)
+        if (src, moulded, purpose) not in _cuts:
+            _cuts[(src, moulded, purpose)] = stretch.cuts(src, moulded, purpose)
     except (OSError, ValueError, KeyError) as e:
         return jsonify({"error": str(e)}), 400
-    return jsonify(_cuts[(src, moulded)])
+    return jsonify(_cuts[(src, moulded, purpose)])
 
 
 @app.route("/api/build", methods=["POST"])

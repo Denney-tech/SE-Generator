@@ -224,6 +224,12 @@
         </div>
         <div class="knob"><label for="bay-by" title="Lengthen the hull at its best cut through machinery (a moulded stretch after any other): the copy leaves enclosed dead space for batteries, tanks and reactors (0: off)">Machinery bay (cells)</label>
           <input type="number" id="bay-by" min="0" max="12" step="1" value="0" style="width:56px"></div>
+        <p class="note" id="bay-note" hidden></p>
+        <details id="mach-hosts"><summary>Machinery host rooms <span class="note" id="mach-hosts-sum"></span></summary>
+          <p class="note">The rooms machinery may stand in once the hull's dead space is used up (Machinery in rooms
+            above). These are this design's room labels; the ticked ones host.</p>
+          <div id="mach-host-list"></div>
+        </details>
         <p class="note" id="grow-note" hidden><span></span> <button type="button" id="grow-remove">Remove</button></p>
         <div class="knob"><label for="sym">Mirrored additions and removals</label><input type="checkbox" id="sym" checked></div>
         <div class="knob"><label for="chk">Run the game's check (slower)</label><input type="checkbox" id="chk"></div>

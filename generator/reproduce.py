@@ -197,6 +197,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
            compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=()):
     t = time.time()
     original, note = src, None
+    bay_skipped = []
     if stretch:
         from . import stretch as stretch_mod
         # the main stretch (by cells at its cut), then the machinery bay (bay cells at the best cut through
@@ -208,6 +209,10 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             try:
                 path, n = stretch_mod.make(src, spec)
             except ValueError as e:
+                if spec["at"] == "bay" and "no slice" in str(e):
+                    # a bay that can't grow is skipped, said so (the build goes on: machinery in rooms may take it)
+                    bay_skipped.append(str(e))
+                    continue
                 return {"name": src, "src": src, "status": "cant", "message": str(e), "stages": {}, "anchors": 0}
             notes.append(("the machinery bay: " if spec["at"] == "bay" else "") + n)
             src = "file:" + path
@@ -250,6 +255,16 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     os.makedirs(dest, exist_ok=True)
     bp = os.path.join(dest, "bp.sbc")
     open(bp, "wb").write(xml)
+    if bay_skipped:
+        text = ("machinery bay: skipped; everything else was built as set. The bay lengthens the hull through a "
+                "section where machinery sits in enclosed space behind the walls, and this hull has no such section "
+                "(its machinery stands against the rooms), so there's nothing to repeat. For more batteries, tanks "
+                "or reactors, let machinery stand in rooms instead: Machinery in rooms (--machinery-rooms) and the "
+                "host rooms it may use (--machinery-hosts)")
+        log = list(log) + [("warning", text)]
+        warnings = list(warnings) + [{"what": "machinery bay", "text": text, "note": None, "fixes": [
+            {"label": "Drop the machinery bay", "patch": {"bay": 0, "bay_set": True}, "cli": "--bay 0",
+             "recommended": True}]}]
     res.update(status="built", bp=bp, log=log, warnings=warnings, room_taken=info.get("room_taken", 0))
     if targets:
         want = systems.targets(d, targets)
