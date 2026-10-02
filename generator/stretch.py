@@ -62,6 +62,9 @@ from . import convert  # noqa: F401  (registers the xsi prefix for writing)
 from .analyze import air, frame
 from .analyze.model import DIRS, NEIGH, Model
 
+# what a stretch copies: structure, never systems (thrusters, power, machines: the owner, 2026-10-02: a stretch
+# mustn't change the thrust-to-weight ratio by itself; re-sizing systems is a target of its own)
+STRUCTURE = {"light armour", "heavy armour", "armour panels", "conveyors", "windows", "interior lights and inset decor"}
 TILES = {"walls and pillars", "floors and structural", "catwalks", "railings and trim", "corridors and passages",
          "passages", "windows", "trusses, pipes and beams"}
 TRIES = 6                            # candidate cuts built and checked before giving up
@@ -103,6 +106,11 @@ def _tiles(b, k):
             v = np.array(m["tris"], float).reshape(-1, 3) @ np.asarray(b.R, float).T
             _extent[key] = float(np.ptp(v[:, k])) >= SPAN * b.grid.size
     return _extent[key]
+
+
+def _structure(b):
+    """Structure a stretch may copy (STRUCTURE, TILES): never a system."""
+    return b.lib.get("family") in STRUCTURE or b.lib.get("family") in TILES
 
 
 def _synthesisable(b):
@@ -172,7 +180,7 @@ def candidates(model, fr, airres=None, why=None):
                 continue
             thin = span[id(b)][0] == span[id(b)][1]
             twin = thin and (_sig(b, k) in sigs.get(t - 1, ()) or _sig(b, k) in sigs.get(t + 1, ()))
-            if (twin or (thin and _tiles(b, k))) and b.type not in NEVER_COPY:
+            if (twin or (thin and _tiles(b, k))) and b.type not in NEVER_COPY and _structure(b):
                 copies.append(b)
             elif _synthesisable(b):
                 synth.append(b)
@@ -363,7 +371,7 @@ def _write(model, path, work, pick, by, k, sign, moulded=False):
         if ahead(b):
             _shift_vec(mn, k, by * sign)
             moved += 1
-        elif span[id(b)] == (t, t) and b.type not in NEVER_COPY and (
+        elif span[id(b)] == (t, t) and b.type not in NEVER_COPY and _structure(b) and (
                 _sig(b, k) in sigs.get(t - 1, ()) or _sig(b, k) in sigs.get(t + 1, ()) or _tiles(b, k)):
             for i in range(1, by + 1):
                 c = copy.deepcopy(e)

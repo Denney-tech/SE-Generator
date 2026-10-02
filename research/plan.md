@@ -1405,6 +1405,28 @@ up and down is the III's style; `research/tools/sun_survey.py`, `research/sun-bl
   - variant check ok (6 rooms, as the source), check-bp clean. The render reads as the IIIc's
     long flange arrays.
 
+**The owner's review of the galley variant (2026-10-02), and fixes:**
+- **"The stretch shouldn't change the thrust-to-weight ratio by filling the side with
+  thrusters."**
+  - A stretch, moulded or plain, now copies structure only (`stretch.STRUCTURE`, `TILES`):
+    armour, walls, floors, corridors, catwalks, windows, lights, and conveyor pipes, which carry
+    networks.
+  - Systems never multiply, and re-sizing them is a target of its own. The III keeps its 28
+    thrusters.
+- **"Conveyors shouldn't sprawl over the outside to reach the sun blocks."**
+  - Furnished and sun pieces route only through the hull's inside (`routing.route outside=False`,
+    at most 25 cells). Swapping hull plating for armoured ducts is fine, and a route may end at a
+    network port walled in by plating, swapping it (`Networks.open_ports` with a tier).
+  - A ported sun block prefers a place whose ports press against plating or a port, as the
+    IIIc's flange farms do. It's tried at up to 40 places for such a route, else placed by hand
+    and reported.
+  - The III: 0 of 44 conveyor blocks outside the hull. The irrigation and food processor are
+    joined, plus 2 of 4 algae farms; 2 work by hand.
+- **"Where are the farm plots?"** The farm plot stood beside a copied thruster in the new
+  section. It's now in the hall's lower level, inside the ship: the cutaway shows it.
+- **"The armour pattern looks zoomed in too close."** Waiting for the owner's in-game screenshot
+  to compare.
+
 **Still to do for the IIIc-like galley** (the owner's target):
 - farm "valleys" as the IIIc's: slopes beside the farms so they sit in the roof, not on it;
 - the irrigation, and the farm that found no route, joined to the conveyors (worked by hand now);

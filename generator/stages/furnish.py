@@ -57,6 +57,8 @@ ZONE = {"kitchens": "galley", "food processors": "galley", "farms": "farm", "irr
 # a target narrower than its family: the blocks whose key holds this
 KEY_HAS = {"farm plots": "FarmPlot", "planters": "Planter", "algae farms": "AlgaeFarm", "oxygen farms": "OxygenFarm"}
 SUN = ("algae farms", "oxygen farms", "solar panels")
+ROUTE_TRIES = 40                     # places a sun block with ports is tried at for a conveyor route through the inside
+SUN_ROUTE = 25                       # the longest such route, in cells
 SHADE = 6                            # cells of open sky a sun block needs above it
 SUPPORT = 0.5                        # the share of its cells held by a solid face behind (a panel on a flange wall:
                                      # one column along its length, as the IIIc's inner panels sit)
@@ -379,7 +381,25 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                 return None
         return cells
 
-    def score(cells, fwd, n):
+    from . import routing as routing_mod
+
+    def plugged(mn, fwd, upd):
+        """Every conveyor port faces a block it can join through: hull plating (swapped for a duct) or a port (the
+        IIIc's farms sit against the hull, so their ports meet it: no conveyor over the outside)."""
+        ports = routing_mod.ports_of({"key": key, "min": list(mn), "fwd": fwd, "up": upd})
+        if not ports:
+            return True
+        for cell, v, _ in ports:
+            f = (cell[0] + v[0], cell[1] + v[1], cell[2] + v[2])
+            b = site.occ.get(f)
+            if b is None or f in sun_cells:
+                return False
+            meets = any(pc == f and pv == (-v[0], -v[1], -v[2]) for pc, pv, _ in routing_mod.ports_of(b))
+            if not meets and not (b.get("stage") == "skin" and len(cells_of(b)) == 1):
+                return False                              # neither a port nor plating a duct can replace
+        return True
+
+    def score(cells, fwd, n, plug=True):
         face = tuple(int(v) for v in np.array(armorfit.DIRS[fwd]))
         across = [v for v in NEIGH if np.dot(v, n) == 0]
         row = sum(1 for c in cells for v in across if (c[0] + v[0], c[1] + v[1], c[2] + v[2]) in sun_cells
@@ -387,13 +407,13 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                   and tuple(int(x) for x in np.array(armorfit.DIRS[sun_cells[(c[0] + v[0], c[1] + v[1], c[2] + v[2])]["fwd"]])) == face)
         axis = tuple(abs(int(v)) for v in n)
         level = (axis, int(np.dot(cells[0], axis))) in planes
-        return (row > 0, row, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
+        return (plug, row > 0, row, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
 
     added, taken = 0, set()
     refused = set()
     rooms_before = len(air_mod.analyse(_model(site))["rooms"])
     while have + added < want:
-        best = None
+        cands = []
         for f in dirs:
             n = tuple(f)
             sign = 1 if sum(outward.get(n, {}).values()) == 0 or outward[n][True] >= outward[n][False] else -1
@@ -409,39 +429,74 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                         cells = place_ok(mn, fwd, upd, taken)
                         if cells is None:
                             continue
-                        sc_ = score(cells, fwd, n)
-                        if best is None or sc_ > best[0]:
-                            best = (sc_, mn, fwd, upd, cells)
-        if best is None:
+                        cands.append((score(cells, fwd, n, plugged(mn, fwd, upd)), mn, fwd, upd, cells))
+        if not cands:
             if os.environ.get("GEN_SUN_DEBUG"):
                 print("  [sun] %s: %s" % (target, why.most_common(8)))
             return ("no more room for %s in the sun after adding %d: %d of %d (a sun block lies flush on an outer "
                     "surface, half its cells on solid faces, %d cells of open sky in front, clear of exhaust, tools, "
                     "connectors, turrets and doors; more needs the hull's frame to grow: a moulded stretch carries the "
                     "hull's runs; a sun tracker on a rotor is a module)" % (target, added, have + added, want, SHADE))
-        _, mn, fwd, upd, cells = best
-        group = [(mn, fwd, upd)]
-        if symmetric and have + added + 2 <= want:
-            m_cells = [site.mirror_cell(c) for c in cells]
-            mk, mf, mu, _ = symmetry.mirror_orientation(key, fwd, upd, "XYZ"[site.axis])
-            if mk == key and not set(m_cells) & set(cells):
-                m_min = tuple(min(c[i] for c in m_cells) for i in range(3))
-                if place_ok(m_min, mf, mu, taken | set(cells)) is not None:
-                    group.append((m_min, mf, mu))
-        placed_now = []
-        state, mark = site.snapshot(), len(changes)
-        for mn_, f_, u_ in group:
-            a = _place(tmpl, key, mn_, f_, u_, site, fresh_id=True)
-            a["order"] = 2_600_000 + len(changes)
-            site.add(a, changes)
-            placed_now.append(a)
-        if len(air_mod.analyse(_model(site))["rooms"]) > rooms_before:
-            for a in placed_now:                          # it sealed off a pocket of air: taken back, ruled out
-                refused.update(cells_of(a))
-            site.restore(state)
-            del changes[mark:]
-            why["would seal off a pocket of air"] += 1
-            continue
+        cands.sort(key=lambda x: x[0], reverse=True)
+        seen, fallback, done = set(), None, False
+        for _, mn, fwd, upd, cells in cands:
+            if (mn, fwd, upd) in seen:
+                continue
+            seen.add((mn, fwd, upd))
+            if len(seen) > ROUTE_TRIES and fallback is not None:
+                break
+            group = [(mn, fwd, upd)]
+            if symmetric and have + added + 2 <= want:
+                m_cells = [site.mirror_cell(c) for c in cells]
+                mk, mf, mu, _ = symmetry.mirror_orientation(key, fwd, upd, "XYZ"[site.axis])
+                if mk == key and not set(m_cells) & set(cells):
+                    m_min = tuple(min(c[i] for c in m_cells) for i in range(3))
+                    if place_ok(m_min, mf, mu, taken | set(cells)) is not None:
+                        group.append((m_min, mf, mu))
+            state, mark = site.snapshot(), len(changes)
+            placed_now = []
+            for mn_, f_, u_ in group:
+                a = _place(tmpl, key, mn_, f_, u_, site, fresh_id=True)
+                a["order"] = 2_600_000 + len(changes)
+                site.add(a, changes)
+                placed_now.append(a)
+            if len(air_mod.analyse(_model(site))["rooms"]) > rooms_before:
+                site.restore(state)                       # it sealed off a pocket of air
+                del changes[mark:]
+                why["would seal off a pocket of air"] += 1
+                continue
+            # a piece with conveyor ports: joined through the hull's inside, a short way, or this place isn't it
+            # (no conveyors sprawling over the outside: the owner)
+            if d.get("conveyor_ports"):
+                from .adjust import _joins
+                joins = _joins(site, "main", key)
+                routes = [site.connect(a, joins, t, outside=False, max_len=SUN_ROUTE) if joins else None
+                          for a in placed_now]
+                if any(r is None for r in routes):
+                    if fallback is None:
+                        fallback = group
+                    site.restore(state)
+                    del changes[mark:]
+                    why["no short conveyor route through the inside"] += 1
+                    continue
+                for r in routes:
+                    if r:
+                        site.apply_route(r, changes)
+            done = True
+            break
+        if not done:
+            if fallback is None:
+                return ("no place for %s in the sun after adding %d: %d of %d (every place either sealed off a pocket "
+                        "of air or found no conveyor route)" % (target, added, have + added, want))
+            placed_now = []                               # the best place, worked by hand: said so
+            for mn_, f_, u_ in fallback:
+                a = _place(tmpl, key, mn_, f_, u_, site, fresh_id=True)
+                a["order"] = 2_600_000 + len(changes)
+                site.add(a, changes)
+                placed_now.append(a)
+                site.notes.append("%s at %s: no conveyor route through the hull's inside within %d cells (it works by "
+                                  "hand; conveyors aren't run over the outside)" % (key.split("/", 1)[1], tuple(a["min"]),
+                                                                                     SUN_ROUTE))
         for a in placed_now:
             taken.update(cells_of(a))
             for c in cells_of(a):
@@ -449,16 +504,6 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             fa = np.abs(np.array(armorfit.DIRS[a["fwd"]]))
             planes.add((tuple(int(v) for v in fa), int(np.dot(cells_of(a)[0], fa))))
             added += 1
-        for a in placed_now:
-            if d.get("conveyor_ports"):
-                from .adjust import _joins
-                joins = _joins(site, "main", key)
-                r = site.connect(a, joins, t) if joins else None
-                if r:
-                    site.apply_route(r, changes)
-                else:
-                    site.notes.append("%s at %s: no conveyor route to the main network (it works by hand)" % (
-                        key.split("/", 1)[1], tuple(a["min"])))
     site.notes.append("placed %d %s (%s) on the hull in the sun" % (added, target, key.split("/", 1)[1]))
     return None
 
@@ -595,7 +640,7 @@ def add(site, target, want, have, symmetric, t, changes):
                         if d.get("conveyor_ports"):
                             from .adjust import _joins
                             joins = _joins(site, "main", key)
-                            r = site.connect(a, joins, t) if joins else None
+                            r = site.connect(a, joins, t, outside=False, max_len=SUN_ROUTE) if joins else None
                             if r:
                                 site.apply_route(r, changes)
                             elif r is None:

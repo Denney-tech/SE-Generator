@@ -82,15 +82,19 @@ class Networks:
         """Network ids holding a block that passes test(anchor)."""
         return {self.of[id(a)] for a in self.blocks if test(a)}
 
-    def open_ports(self, nets, site):
-        """(facing cell, direction into the port) for every port of these networks that faces an empty cell."""
+    def open_ports(self, nets, site, tier=None):
+        """(facing cell, direction into the port) for every port of these networks that faces an empty cell, or
+        (above the keep tier) single-cell hull plating a duct can replace (a port walled in by the hull: the route
+        may end there, swapping the plating)."""
         out = {}
         for (cell, v), a in self.at.items():
             if self.of[id(a)] not in nets:
                 continue
             f = (cell[0] + v[0], cell[1] + v[1], cell[2] + v[2])
-            if f in site.occ and site.occ[f] is not None:
-                continue                         # faces another block (connected or walled)
+            b = site.occ.get(f)
+            if b is not None:
+                if not (tier not in (None, "keep") and b.get("stage") == "skin" and len(cells_of(b)) == 1):
+                    continue                     # faces another block (connected or walled)
             out[f] = (-v[0], -v[1], -v[2])
         return out
 
@@ -101,7 +105,7 @@ class Route:
         self.cost = cost
 
 
-def _kind(site, c, tier, rooms):
+def _kind(site, c, tier, rooms, outside=True):
     if c in rooms or c in site.others or c in site.flame:
         return None
     a = site.occ.get(c)
@@ -109,18 +113,21 @@ def _kind(site, c, tier, rooms):
         if tier != "keep" and a.get("stage") == "skin" and len(cells_of(a)) == 1:
             return "hull"
         return None
-    return "inside" if site.inside(c) else "outside"
+    if site.inside(c):
+        return "inside"
+    return "outside" if outside else None
 
 
-def route(site, starts, goals, tier, rooms=frozenset(), max_len=None):
+def route(site, starts, goals, tier, rooms=frozenset(), max_len=None, outside=True):
     """starts: [(cell, dir)] the first cells out of the new block's ports and the direction into them;
-    goals: {facing cell: dir into the network's port}. Returns the cheapest Route, or None."""
+    goals: {facing cell: dir into the network's port}; outside=False keeps the route off the hull's outside (no
+    conveyors sprawling over it: the owner). Returns the cheapest Route, or None."""
     if not goals:
         return None
     L = max(MIN_LEN, int(LEN_SHARE * max(np.ptp(np.array(list(site.occ)), axis=0)))) if max_len is None else max_len
     heap, best = [], {}
     for cell, d in starts:
-        k = _kind(site, cell, tier, rooms)
+        k = _kind(site, cell, tier, rooms, outside)
         if k is None:
             continue
         heapq.heappush(heap, (COST[k], 1, cell, d, ((cell, d, k),)))
@@ -143,7 +150,7 @@ def route(site, starts, goals, tier, rooms=frozenset(), max_len=None):
             if dout == (-din[0], -din[1], -din[2]):
                 continue
             m = (c[0] + dout[0], c[1] + dout[1], c[2] + dout[2])
-            k = _kind(site, m, tier, rooms)
+            k = _kind(site, m, tier, rooms, outside)
             if k is None or any(p[0] == m for p in path):
                 continue
             heapq.heappush(heap, (cost + COST[k] + (TURN if dout != din else 0), n + 1, m, dout, path + ((m, dout, k),)))

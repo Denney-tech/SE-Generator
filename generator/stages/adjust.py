@@ -250,7 +250,7 @@ class Site:
         self.edit_groups(remove=[tuple(a["min"])])
         changes.append(("remove", a))
 
-    def connect(self, a, joins, t):
+    def connect(self, a, joins, t, outside=True, max_len=None):
         """Join an added block's ports to the network(s) holding a block that passes joins(anchor) (named by what
         they hold: network ids change as blocks are added): [] when a port already meets one, the route's pieces
         and the hull cells they swap, or None when it can't be joined."""
@@ -270,7 +270,8 @@ class Site:
                 continue
             if f not in self.rooms and f not in self.others:
                 starts.append((f, v))
-        r = routing.route(self, starts, net.open_ports(nets, self), t, frozenset(self.rooms))
+        r = routing.route(self, starts, net.open_ports(nets, self, None if outside else t), t, frozenset(self.rooms),
+                          max_len=max_len, outside=outside)
         if r is None:
             return None
         if self.pal is None:
