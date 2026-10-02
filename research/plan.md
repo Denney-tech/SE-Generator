@@ -1821,6 +1821,29 @@ or `GEN_TRACE=N`.
   - Stretch-to-fit rebuilt 7 times while warnings no longer length could fix remained: it stops
     after 2 longer tries in a row no better (`FIT_PATIENCE`).
 
+**Rooms open or enclosed (built 2026-10-02, the owner: "rooms need to be optionally open or enclosed;
+the III has a medbay open to the ship, missed in the analysis").**
+- **Analysis:** a block that makes a zone by itself (`layout.SOLO`: a medical room, a toilet, a
+  kitchen) keeps the air beside it as that zone, even inside a hall or a bigger room, and isn't
+  merged away as too small.
+  - Rooms whose air holds more than one zone list them as `open_zones`.
+  - The III now reads hall (35: engineering 11, hall 11, **medbay 8**, cargo hold 3, office 2).
+- **Generation:** a moulded stretch's zones are open (the default: part of the hall) or
+  enclosed (`--stretch ...:zone=galley+farm:rooms=enclosed`; the viewer's "New section's rooms
+  are").
+  - Enclosed: every zone cell beside another room's air becomes a bulkhead, the design's light
+    armour cube. Pass-through blocks there (catwalks, railings) are taken out; solid ones stay
+    as part of the wall.
+  - One door a walk level a bulkhead (the design's own upright one-cell door), at the most
+    central cell the walk crosses. Two zones meeting share one bulkhead.
+  - The rooms made are counted from the air, and the variant check expects them.
+  - **The III +5, galley + farm, enclosed:** 3 bulkheads, 9 wall blocks, 6 doors (the hall's
+    deck and catwalk levels), 3 rooms made, checks pass. The kitchen, food processor and farm
+    plots fit; the irrigation no longer does in the smaller farm (a longer stretch gives it
+    room).
+- **Next:** bulkheads in the design's interior wall style (panels) rather than armour cubes;
+  enclosure for grown compartments' twins; the Add zone popup's open/enclosed choice.
+
 **3. Generation chains** (iterative growth).
 - **Two actions** (the owner's revision, 2026-10-02):
   - **Generate from source:** a fresh chain from the source; a random seed when there's no

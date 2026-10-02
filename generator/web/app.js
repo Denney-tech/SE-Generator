@@ -1024,6 +1024,7 @@ function applySettings(req) {
   document.getElementById("stretch-by").dispatchEvent(new Event("input"));
   for (const i of document.querySelectorAll("#stretch-zones input")) i.checked = (st.zone || []).includes(i.value);
   set("stretch-floor", st.floor === "copy" ? "copy" : "");
+  set("stretch-rooms", st.rooms === "enclosed" ? "enclosed" : "");
   if (st.at) { stretchWant = String(st.at); }
   loadStretchCuts();
   for (const cb of document.querySelectorAll("#stage-rows input[type=checkbox]")) {
@@ -1842,9 +1843,10 @@ function stretchRequest() {               // {at, by, moulded, fit, bay}, or nul
   const moulded = document.getElementById("stretch-moulded").checked;
   const zone = moulded ? stretchZones() : [];
   const floor = moulded ? document.getElementById("stretch-floor").value : "";
+  const rooms = moulded && zone.length ? document.getElementById("stretch-rooms").value : "";
   return Object.assign({ at: document.getElementById("stretch-at").value || "auto", by, moulded, bay,
     fit: moulded ? Math.max(0, parseInt(document.getElementById("stretch-fit").value) || 0) : 0 }, zone.length ? { zone } : {},
-    floor ? { floor } : {});
+    floor ? { floor } : {}, rooms ? { rooms } : {});
 }
 
 // the stretch's cut: this design's stations (stretch.cuts), auto first; moulded changes which cuts are open

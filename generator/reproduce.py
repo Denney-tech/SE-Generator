@@ -150,7 +150,8 @@ def stretch_arg(text):
     parts = text.split(":")
     zones = [z for p in parts if p.startswith("zone=") for z in p[5:].split("+") if z]
     floors = [p[6:] for p in parts if p.startswith("floor=")]
-    parts = [p for p in parts if not p.startswith("zone=") and not p.startswith("floor=")]
+    enclosure = [p[6:] for p in parts if p.startswith("rooms=")]
+    parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms="))]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
         p = parts.pop()
         fit = 0 if p == "fixed" else int(p.partition("=")[2] or FIT)
@@ -165,6 +166,11 @@ def stretch_arg(text):
                 raise SystemExit("--stretch ...:floor= takes fill (the design's floor block, conveyors rejoined at "
                                  "build) or copy (the cut's conveyors repeated)")
             out["floor"] = floors[-1]
+        if enclosure:
+            if enclosure[-1] not in ("open", "enclosed"):
+                raise SystemExit("--stretch ...:rooms= takes open (the new section's zones open to the hall) or "
+                                 "enclosed (walled, a door where the walk crosses)")
+            out["rooms"] = enclosure[-1]
         if zones:
             if not moulded:
                 raise SystemExit("--stretch ...:zone=Z needs :moulded (the new section's rooms are zoned)")
@@ -289,7 +295,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
            compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=()):
     t = time.time()
     original, note = src, None
-    bay_skipped = []
+    bay_skipped, rooms_stretch = [], 0
     if stretch:
         from . import stretch as stretch_mod
         # the main stretch (by cells at its cut), then the machinery bay (bay cells at the best cut through
@@ -308,6 +314,12 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                 return {"name": src, "src": src, "status": "cant", "message": str(e), "stages": {}, "anchors": 0}
             notes.append(("the machinery bay: " if spec["at"] == "bay" else "") + n)
             src = "file:" + path
+            try:                                            # zones walled into rooms of their own
+                import json as _json
+                rooms_stretch += int(_json.load(open(os.path.join(os.path.dirname(path), "stretch.json"),
+                                                     encoding="utf-8")).get("rooms_added") or 0)
+            except (OSError, ValueError):
+                pass
         note = "; then ".join(notes) or None
     grown, rooms_added = None, 0
     grows = [g for g in (grow if isinstance(grow, list) else [grow] if grow else []) if g]
@@ -394,7 +406,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         furnished = sum(max(0, (x["built"] or 0) - x["source"]) for x in res.get("targets") or [] if x["target"] in FACILITIES)
         furnished += int(res.get("room_taken") or 0)        # machinery in rooms, false walls: room floor taken
         ok, lines = verify.variant_check(bp, src_bp, grow=bool(stretch or grow), furnished=int(furnished),
-                                         rooms_added=rooms_added)
+                                         rooms_added=rooms_added + rooms_stretch)
         res["variant"] = {"ok": ok, "lines": lines}
     if check:
         good, text, problems = verify.check_bp(bp)

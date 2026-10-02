@@ -348,6 +348,14 @@ def make(src, spec, out_root=None):
             if not pick["strict"]:
                 note += "; a relaxed cut (%s), checked: rooms sealed, walk and networks whole" % "; ".join(pick["issues"])
             note += _zone(out, pick["station"], by, k, sign, spec.get("zone") or [])
+            if spec.get("zone") and spec.get("rooms") == "enclosed":
+                n_rooms, n_note = _enclose(out, path, k, model.main.large)
+                note += n_note
+                ok, lines = verify.variant_check(out, path, grow=True, networks=floor != "fill", rooms_added=n_rooms)
+                if not ok:
+                    tried.append("station %d enclosed: %s" % (pick["station"], "; ".join(
+                        l.strip() for l in lines if "(source" in l)))
+                    continue
             return out, note
         tried.append("station %d: %s" % (pick["station"], "; ".join(l.strip() for l in lines if "(source" in l)))
     raise ValueError("no cut of %s stretches cleanly: the %d best were built and each changed what a stretch must "
@@ -401,6 +409,129 @@ def _floor_template(model):
         return by_id[under.most_common(1)[0][0]]
     cubes = [b for b in g.blocks if b.subtype in ("LargeBlockArmorBlock", "SmallBlockArmorBlock")]
     return cubes[0] if cubes else None
+
+
+DOOR_TYPES = ("AirtightSlideDoor", "Door")
+
+
+def _enclose(out, src_path, k, large):
+    """The new section's zones walled in (rooms "enclosed"): every zone cell beside another room's air (the rest of the
+    hall) becomes wall, the design's light armour cube, except where the walk crosses: there the design's own upright
+    one-cell door (else the game's sliding door), facing across. grow.json marks the zones enclosed, stretch.json
+    counts the rooms they make. (rooms made, a note's tail)."""
+    import json
+    from .analyze.model import VEC2DIR
+    from .analyze.shell import ship_axes
+    gpath = os.path.join(os.path.dirname(out), "grow.json")
+    info = json.load(open(gpath, encoding="utf-8"))
+    comps = [c for c in info.get("compartments") or [] if c.get("side") == "moulded"]
+    if not comps:
+        return 0, ""
+    from .analyze import walk as walk_mod
+    m = Model("file:" + out)
+    airres = air.analyse(m)
+    walk = set(tuple(c) for c in (walk_mod.analyse(m, frame.analyse(m), airres).get("_cells") or ()))
+    rooms = airres["rooms"]
+    room_cells = {c for r in rooms for c in r}
+    u = tuple(int(x) for x in ship_axes(frame.analyse(m))[1])
+    tree = ET.parse(out)
+    main = list(tree.getroot().iter("CubeGrid"))[m.main.index]
+    cb = main.find("CubeBlocks")
+    elems = list(cb)
+    # the templates: the design's most-used one-cell upright door, and its light armour cube
+    door_t, cube_t = None, None
+    for b, e in zip(m.main.blocks, elems):
+        if door_t is None and b.type in DOOR_TYPES and len(b.cells()) == 1 and b.up == VEC2DIR[u]:
+            door_t = e
+        if cube_t is None and b.subtype in ("LargeBlockArmorBlock", "SmallBlockArmorBlock"):
+            cube_t = e
+    used = {e.text for e in tree.getroot().iter("EntityId") if e.text}
+    rng = random.Random(len(used))
+
+    def new_id():
+        while True:
+            x = str(rng.randrange(72057594037927936, 144115188075855872))
+            if x not in used:
+                used.add(x)
+                return x
+
+    def place(tmpl, typ, sub, cell, fwd, up):
+        e = copy.deepcopy(tmpl) if tmpl is not None else ET.Element(
+            "MyObjectBuilder_CubeBlock", {"{http://www.w3.org/2001/XMLSchema-instance}type": "MyObjectBuilder_" + typ})
+        for tag in ("SubtypeName", "Min", "BlockOrientation", "EntityId", "ShowOnHUD", "CustomName"):
+            x = e.find(tag)
+            if x is not None:
+                e.remove(x)
+        if tmpl is None:
+            ET.SubElement(e, "SubtypeName").text = sub
+        else:
+            ET.SubElement(e, "SubtypeName").text = tmpl.findtext("SubtypeName") or sub
+        ET.SubElement(e, "EntityId").text = new_id()
+        ET.SubElement(e, "Min", {a: str(int(v)) for a, v in zip("xyz", cell)})
+        ET.SubElement(e, "BlockOrientation", {"Forward": fwd, "Up": up})
+        cb.append(e)
+    walls = doors = 0
+    zone_cells = {}
+    for c in comps:
+        for x in c["cells"]:
+            zone_cells[tuple(x)] = c["zone"]
+    elem_of = {id(b): e for b, e in zip(m.main.blocks, elems)}
+    PASS = {"catwalks", "railings and trim", "stairs and ramps", "corridors and passages", "passages", "ladders"}
+
+    def clear(c):
+        """A pass-through block in a bulkhead's cell taken out (a catwalk, a railing): True; a solid one: False."""
+        b = m.main.occ.get(c)
+        if b is None:
+            return True
+        if b.lib.get("family") in PASS and len(b.cells()) == 1:
+            e = elem_of.get(id(b))
+            if e is not None and e in list(cb):
+                cb.remove(e)
+            return True
+        return False
+    order = {c["zone"]: i for i, c in enumerate(comps)}
+    for comp in comps:
+        mine = {tuple(x) for x in comp["cells"]}
+        bulk = collections.defaultdict(list)               # (direction, plane) -> the zone's cells on that face
+        for c in mine:
+            for d in NEIGH:
+                n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+                if n in room_cells and zone_cells.get(n) != comp["zone"] and n not in mine:
+                    if n in zone_cells and order[zone_cells[n]] < order[comp["zone"]]:
+                        continue                           # two zones meet: the first one's wall is enough
+                    bulk[(d, int(np.dot(c, np.abs(d))))].append(c)
+        taken = set()
+        for (d, _), cells in sorted(bulk.items()):
+            # a door a walk level, where the walk crosses, the most central such cell; the rest wall
+            crossing = [c for c in cells if c in walk and (c[0] + d[0], c[1] + d[1], c[2] + d[2]) in walk]
+            levels = collections.defaultdict(list)
+            for c in crossing:
+                levels[int(np.dot(c, u))].append(c)
+            centre = np.mean(np.array(cells, float), axis=0)
+            door_cells = {min(cs, key=lambda c: float(np.sum((np.array(c, float) - centre) ** 2))) for cs in levels.values()}
+            for c in sorted(set(cells)):
+                if c in taken or not clear(c):
+                    continue
+                if c in door_cells:
+                    place(door_t, "AirtightSlideDoor", "LargeBlockSlideDoor" if large else "SmallBlockSlideDoor", c,
+                          VEC2DIR[tuple(d)], VEC2DIR[u])
+                    doors += 1
+                else:
+                    place(cube_t, "CubeBlock", "LargeBlockArmorBlock" if large else "SmallBlockArmorBlock", c,
+                          "Forward", "Up")
+                    walls += 1
+                taken.add(c)
+        comp["cells"] = [list(x) for x in sorted(mine - taken)]
+        comp["enclosed"] = True
+    tree.write(out, encoding="utf-8", xml_declaration=True)
+    json.dump(info, open(gpath, "w", encoding="utf-8"), indent=1)
+    side = os.path.join(os.path.dirname(out), "stretch.json")
+    sinfo = json.load(open(side, encoding="utf-8")) if os.path.exists(side) else {}
+    made = len(air.analyse(Model("file:" + out))["rooms"]) - len(rooms)
+    sinfo["rooms_added"] = made
+    json.dump(sinfo, open(side, "w", encoding="utf-8"), indent=1)
+    return made, "; its zones enclosed: %d wall blocks and %d doors (one a walk level a bulkhead), %d room%s made" % (
+        walls, doors, made, "" if made == 1 else "s")
 
 
 def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy"):

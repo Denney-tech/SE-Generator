@@ -110,6 +110,9 @@ HELM_CLAIM = 3                       # a helm seat claims a big room's cells as 
 HALL_DENSITY = 0.15                  # a hub is a hall while its top zone has under this many votes a cell
 SPLIT_M3 = 24 * 2.5 ** 3             # rooms with more air than this (24 large cells) are split into zones
 REACH_M = 5.0                        # a voting block claims the room's cells this near it (2 large cells)
+SOLO = {"medbay", "bathroom", "galley"}                # a zone one block in a room makes (a medical room, a toilet, a
+#                                                        kitchen): open in a bigger space when no wall parts it (the III's
+#                                                        medbay, the owner 2026-10-02)
 MIN_ZONE_M3 = 2 * 2.5 ** 3           # a zone smaller than this joins the zone beside it
 WALK_CLAIM = 3.0                     # a walked cell joins a zone when its blocks claim it this strongly (two near)
 WALKWAY = 0.5                        # a hub at least this share walked is a hall
@@ -564,6 +567,18 @@ def _split(g, r, voters, rest, walk=frozenset()):
     need = np.array([WALK_CLAIM if c in walk else 1.0 for c in cells])
     claimed = weight.max(1) >= need
     zone_of = {c: (zones[best[i]] if claimed[i] else rest) for i, c in enumerate(cells)}
+    # a block that makes a zone by itself (SOLO) keeps the air beside it as that zone: an open medbay in a hall
+    solo = set()
+    rset = set(cells)
+    for b, z, w in voters:
+        if z not in SOLO:
+            continue
+        for x in b.cells():
+            for d in NEIGH:
+                n = (x[0] + d[0], x[1] + d[1], x[2] + d[2])
+                if n in rset and not any(o is not b and n in o.cells() for o, z2, _ in voters if z2 in SOLO):
+                    zone_of[n] = z
+                    solo.add(n)
     # connected parts per zone; the small ones join their neighbour
     min_cells = max(1, int(round(MIN_ZONE_M3 / g.size ** 3)))
     for _ in range(3):
@@ -584,7 +599,7 @@ def _split(g, r, voters, rest, walk=frozenset()):
             parts.append((lab, part))
         moved = False
         for lab, part in parts:
-            if len(part) >= min_cells:
+            if len(part) >= min_cells or (lab in SOLO and any(x in solo for x in part)):
                 continue
             ps = set(part)
             touch = collections.Counter(zone_of[n] for x in part for d in NEIGH
@@ -693,7 +708,8 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None):
         else:
             label = own
         zones = None
-        if big and label != "airlock" and len(votes) > 0:
+        solo_in = any(z in SOLO and w == 2 and z != label for _, z, w in voters)
+        if (big or (solo_in and label in ("hall", "passage", "engineering", "cargo hold", "quarters", "office")))                and label != "airlock" and len(votes) > 0:
             rest = "hangar" if bay else label if outside else "hall" if degree[i] >= 2 or label == "hall" else label
             z = _split(g, r, voters, rest, walk)
             z.update({c: "docking bay" for c in docks})
@@ -706,7 +722,10 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None):
             zones = dict(collections.Counter(zone_of[c] for c in r).most_common())
         if zones is None:
             zone_of.update({c: label for c in r})
+        # zones sharing this air are open to each other (no wall between them): a room of one zone is enclosed
+        open_zones = sorted(zones) if zones and len(zones) > 1 else []
         out.append({"room": i, "cells": len(r), "label": label, "votes": dict(votes.most_common(4)),
+                    "open_zones": open_zones,
                     "doors": degree[i], "hub": degree[i] >= 3, "transit": i in transit,
                     "decks": len({int(np.dot(c, up)) for c in r}), "zones": zones,
                     "exterior": outside, "docked": len(set().union(*(craft[c] for c in r if c in craft))) if held else 0})
