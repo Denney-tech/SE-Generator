@@ -54,6 +54,18 @@ def with_bay(stretch, bay):
     return dict(stretch or {"at": "auto", "by": 0, "moulded": True, "fit": 0}, bay=int(bay))
 
 
+def symmetry_arg(items):
+    """--symmetry GROUP=mirror|none ... -> auto entries "sym:GROUP=mode" (adjust.symmetry_for)."""
+    from .stages.adjust import SYM_GROUPS
+    out = []
+    for x in items or ():
+        g, _, m = x.strip().lower().partition("=")
+        if g not in SYM_GROUPS or m not in ("mirror", "none"):
+            raise SystemExit("--symmetry takes GROUP=mirror|none, GROUP one of %s (got %r)" % (", ".join(SYM_GROUPS), x))
+        out.append("sym:%s=%s" % (g, m))
+    return tuple(out)
+
+
 def machinery_hosts_arg(value):
     """--machinery-hosts a,b,c -> an auto entry (adjust.machine_hosts)."""
     hosts = [h.strip().lower() for h in (value or "").split(",") if h.strip()]

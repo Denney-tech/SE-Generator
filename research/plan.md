@@ -1682,6 +1682,53 @@ designs don't name blocks), only the check.
     landing pads 68, open hangars 19; connectors docking 513, port 275 (those without a 10-cell approach, or on
     joints), apparatus 72, unexplained 66.
 
+### Queued: generation chains, the stretch's floor, sun decks that widen (the owner, 2026-10-02)
+
+**Recommended order:**
+1. Sun decks that widen (the IIIc look).
+2. The stretch's floor.
+3. Generation chains.
+
+Built the same day, beforehand: mirroring by kind (`--symmetry GROUP=mirror|none`; the
+viewer's "Mirroring by kind"). Furnishings in rooms default to one-sided; sun blocks, thrusters,
+machinery and mounts follow the master toggle. So a one-sided galley no longer needs the master
+off, which also un-paired the thrusters and sun blocks.
+
+**1. Sun decks that widen** ("the sun blocks should look like IIIc–IIIe's").
+- **What IIIc–IIIe do:** their flange decks grow outward. The solar decks, top and bottom,
+  become wide wings past the hull, with angled ends, many more panels, and the farms in line on
+  the deck. Lengthening the hull (a moulded stretch) only extends the deck's rows, and what
+  doesn't fit lands on the roof.
+- **Plan:** a sun-deck growth step (the envelope stage).
+  - When sun blocks find no preferred place, the deck that carries the design's sun rows grows
+    outward, edge by edge, by copying its outer column: the deck frame (catwalk trusses, armour
+    rims) and its end pieces, carried out like the stretch's runs.
+  - Knobs: how far (cells), which decks (top, bottom, both), and the end shape (square, or
+    angled like the IIIc's slopes).
+  - Mirrored with the sun group's symmetry. A warning fix offers it.
+
+**2. The stretch's floor** ("not filled with conveyor blocks").
+- The stretch copies a slice's conveyor blocks like structure: 18 conveyor blocks in the III's
+  +6 section, 3 a slice.
+- **Instead:** the new section's floor gets the grid's own floor block (its most-used floor
+  piece there, else its light armour cube). The networks the cut parted are then joined by the
+  routing stage like any other route: the fewest pieces, armoured ducts through the floor where
+  the style has them.
+
+**3. Generation chains** (iterative growth).
+- **Two actions:** generate from the source (fresh; a random seed when there's no source) and
+  generate from the last generation. A chain of builds, each with its own knobs, so mirroring,
+  zones and the other knobs apply step by step.
+- **The viewer's Source/Generated switch** becomes a list to cycle through: source, gen 1,
+  gen 2 ... latest.
+- **Each generation keeps its own settings.** Selecting it loads them into the panel.
+  - Fidelity and targets are relative to the previous generation, not the source.
+  - The read-only "source" values show the selected generation's parent, plus the original
+    source for reference.
+- **Storage:** chains live in `build/generator/chains/`, one folder a chain: each generation's
+  blueprint, its request, and its parent. The build log records the chain and generation. The
+  CLI gets `reproduce --from-chain CHAIN[:N]`.
+
 ### Calibration queue (the owner, 2026-10-01)
 - **Red Team Exploration Frigate** (corpus 3608435872): a protected landing pad on the stern deck, and an open
   hangar (a landing bay) abeam of the ship. Both are partly zoned as exterior deck. Landing pads and open bays

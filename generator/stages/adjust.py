@@ -124,6 +124,38 @@ def conveyor_policy(design, auto=()):
     return "allow" if design.get("class") in ("station", "base") else "avoid"
 
 
+SYM_GROUPS = {"rooms": "furnishings in rooms (kitchens, farm plots, beds ...)", "sun": "sun blocks (solar panels, "
+              "algae and oxygen farms)", "thrust": "thrusters", "machinery": "machinery (power, batteries, tanks, cargo, "
+              "refineries, assemblers)", "mounts": "turrets and fixed weapons"}
+SYM_DEFAULT = {"rooms": "none"}    # one lopsided room is the default (the owner, 2026-10-02); the rest follow the master
+
+
+def symmetry_group(target):
+    from .furnish import SUN
+    if target in SUN:
+        return "sun"
+    if target in FACILITIES:
+        return "rooms"
+    if target.split(".")[0] in ("accel", "thrust", "thrusters"):
+        return "thrust"
+    if target in KINDS and KINDS[target]["place"] in ("mount", "fire"):
+        return "mounts"
+    return "machinery"
+
+
+def symmetry_for(target, master, auto=()):
+    """Whether additions and removals for target come in mirrored pairs: its group's setting (--symmetry GROUP=mirror|
+    none, "sym:<group>=<mode>" in auto), else SYM_DEFAULT, else the master toggle (--no-symmetry turns the master off;
+    --auto asymmetric too)."""
+    g = symmetry_group(target)
+    for x in auto or ():
+        if x.startswith("sym:%s=" % g):
+            return x.split("=", 1)[1] == "mirror"
+    if g in SYM_DEFAULT:
+        return SYM_DEFAULT[g] == "mirror"
+    return master
+
+
 def fix(label, patch, cli, recommended=False):
     """An adjustment a placement warning offers: patch is the build request's change (stretch {moulded, fit} merged
     into the stretch, targets {target: spec} merged, symmetric, grow {...}); cli the same as reproduce flags."""
@@ -1489,7 +1521,8 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         if any(u[0] == target for u in unmet):
             continue                                      # unmet once: the report has it
         fam = target.split(".")[0]
-        if fam in ("accel", "thrust", "power", "storage", "h2", "o2"):
+        sym = symmetry_for(target, symmetric, auto)        # mirroring by kind of addition (SYM_GROUPS)
+        if fam in ("accel", "thrust", "thrusters", "power", "storage", "h2", "o2"):
             # measured as the ship stands now: what earlier targets added counts (a lateral pair pushes both ways),
             # and its mass too (furnishings and sun blocks add mass the running tally doesn't see)
             now = systems.measure(design, [a for a in site.anchors])
@@ -1504,20 +1537,20 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             why = "the %s stage's fidelity leaves its anchors as style only: the systems stage chooses (not built yet)" % stage
         elif target in FACILITIES and wanted > have:
             from . import furnish
-            why = furnish.add(site, target, wanted, have, symmetric, t, changes)
+            why = furnish.add(site, target, wanted, have, sym, t, changes)
         elif target in FACILITIES:
             blocks = [a for a in site.anchors if a["grid"] == site.gi and furnish.counts_as(a, target)]
-            n, got = _remove(site, blocks, lambda b: 1.0, have, wanted, symmetric, changes)
+            n, got = _remove(site, blocks, lambda b: 1.0, have, wanted, sym, changes)
             if got > wanted and getattr(site, "removal_blocked", False):
                 why = "no more could be removed after %d: the rest are named by toolbars or have no mirror twin" % n
         elif fam == "thrusters":
             _, dname, tname = target.split(".")
             if wanted > have:
-                why = _thrust(site, dname, wanted, now, symmetric, auto, t, changes, kinds=[THRUST_KINDS[tname]],
+                why = _thrust(site, dname, wanted, now, sym, auto, t, changes, kinds=[THRUST_KINDS[tname]],
                               count=True)
             else:
                 blocks = [a for a in _pushing(site, dname) if _kind_of(a) == THRUST_KINDS[tname]]
-                n, got = _remove(site, blocks, lambda b: 1.0, have, wanted, symmetric, changes, plug=True)
+                n, got = _remove(site, blocks, lambda b: 1.0, have, wanted, sym, changes, plug=True)
                 if got > wanted and getattr(site, "removal_blocked", False):
                     why = "no more could be removed after %d: the rest are named by toolbars or have no mirror twin" % n
         elif wanted < have and (fam in ("accel", "thrust") or target in KINDS):
@@ -1530,11 +1563,11 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                           and (fill is None or _kind_of(a) in fill)]
                 want_v = wanted if fam == "accel" else wanted / max(now["mass"], 1)
                 n, got = _remove(site, blocks, lambda b: _stat(b["key"], "ForceMagnitude"), now["thrust." + dname],
-                                 want_v, symmetric, changes, value_of=lambda v, m: v / max(m, 1), plug=True)
+                                 want_v, sym, changes, value_of=lambda v, m: v / max(m, 1), plug=True)
             else:
                 want_v = wanted
                 blocks = [a for a in site.anchors if a["grid"] == site.gi and KINDS[target]["test"](a)]
-                n, got = _remove(site, blocks, lambda b: KINDS[target]["value"](b["key"]), have, wanted, symmetric, changes)
+                n, got = _remove(site, blocks, lambda b: KINDS[target]["value"](b["key"]), have, wanted, sym, changes)
             if abs(got - want_v) > TOLERANCE * abs(want_v) + 1e-9:
                 if getattr(site, "removal_blocked", False):
                     why = ("no more could be removed after %d: %.4g of %.4g; the blocks a closer step needs are named by "
@@ -1544,9 +1577,9 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         elif fam in ("accel", "thrust"):
             dname = target.split(".")[1]
             want_accel = wanted if fam == "accel" else wanted / max(now["mass"], 1)
-            why = _thrust(site, dname, want_accel, now, symmetric, auto, t, changes, kinds=fill_kinds(auto, dname))
+            why = _thrust(site, dname, want_accel, now, sym, auto, t, changes, kinds=fill_kinds(auto, dname))
         elif target in KINDS:
-            why = _add_kind(site, target, wanted, now, symmetric, t, changes)
+            why = _add_kind(site, target, wanted, now, sym, t, changes)
         else:
             why = "adjusting %s isn't built yet (it needs %s)" % (
                 target, "room layout: crew places go in rooms with walkways" if target == "crew"

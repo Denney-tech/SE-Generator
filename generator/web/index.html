@@ -234,6 +234,11 @@
         </details>
         <p class="note" id="grow-note" hidden><span></span> <button type="button" id="grow-remove">Remove</button></p>
         <div class="knob"><label for="sym">Mirrored additions and removals</label><input type="checkbox" id="sym" checked></div>
+        <details id="sym-groups"><summary>Mirroring by kind <span class="note" id="sym-sum"></span></summary>
+          <p class="note">Each kind of addition mirrored or not, over the master toggle above: a one-sided galley with
+            mirrored thrusters and sun blocks, say.</p>
+          <div id="sym-list"></div>
+        </details>
         <div class="knob"><label for="chk">Run the game's check (slower)</label><input type="checkbox" id="chk"></div>
         <div class="knob"><label for="conv-out" title="never: inside only; avoid: inside first, outside with a warning where no inside route is found; allow: outside runs are normal (bases joining structures, side modules)">Conveyors over the hull's outside</label>
           <select id="conv-out"><option value="">auto (by class)</option><option value="never">never</option>

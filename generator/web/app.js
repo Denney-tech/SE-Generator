@@ -1359,7 +1359,7 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
   return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
     auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : []),
-      ...(mach ? ["machinery:" + mach] : []), ...hostsRequest()])], blocks: blocksRequest(),
+      ...(mach ? ["machinery:" + mach] : []), ...hostsRequest(), ...symRequest()])], blocks: blocksRequest(),
     placement: rulesRequest(),
     seed: Math.max(1, parseInt(document.getElementById("seed").value) || 1), stretch: stretchRequest(),
     grow: fixGrow };
@@ -1387,6 +1387,29 @@ const STRETCH_ZONES = ["galley", "farm", "quarters", "bathroom", "office", "medb
     host.appendChild(l);
   }
 })();
+// mirroring by kind (adjust.SYM_GROUPS): auto entries "sym:<group>=mirror|none"; "" follows the default
+const SYM_KINDS = [["rooms", "Furnishings in rooms", "none"], ["sun", "Sun blocks", ""], ["thrust", "Thrusters", ""],
+  ["machinery", "Machinery", ""], ["mounts", "Turrets and guns", ""]];
+(function () {
+  const host = document.getElementById("sym-list");
+  for (const [g, label, def] of SYM_KINDS) {
+    const row = document.createElement("div");
+    row.className = "knob";
+    row.innerHTML = `<label for="sym-${g}">${label}</label><select id="sym-${g}" data-def="${def}">
+      <option value="">${def === "none" ? "one-sided (default)" : "as the master (default)"}</option>
+      <option value="mirror">mirrored</option><option value="none">one-sided</option></select>`;
+    row.querySelector("select").addEventListener("change", symSummary);
+    host.appendChild(row);
+  }
+})();
+function symRequest() {
+  return SYM_KINDS.map(([g]) => [g, document.getElementById("sym-" + g).value]).filter(([, v]) => v).map(([g, v]) => `sym:${g}=${v}`);
+}
+function symSummary() {
+  const set = symRequest();
+  document.getElementById("sym-sum").textContent = set.length ? set.map(x => x.slice(4).replace("=", ": ")).join(", ") : "";
+}
+
 function stretchZones() { return [...document.querySelectorAll("#stretch-zones input:checked")].map(i => i.value); }
 function setStretchZone(z, on = true) {
   const i = document.querySelector(`#stretch-zones input[value="${z}"]`);
@@ -1984,6 +2007,7 @@ document.getElementById("import-file").addEventListener("change", async e => {
   for (const x of req.auto || []) {
     if (x.startsWith("conveyors:")) set("conv-out", x.slice(10));
     if (x.startsWith("machinery:")) set("mach-rooms", x.slice(10) === "both" ? "" : x.slice(10));
+    if (x.startsWith("sym:")) { const [g, v] = x.slice(4).split("="); set("sym-" + g, v); symSummary(); }
   }
   build(Object.assign({}, req, { src: designSrc }));
 });

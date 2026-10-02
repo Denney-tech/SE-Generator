@@ -95,6 +95,9 @@ def main():
                     help="machinery (batteries, tanks, reactors, cargo) with no dead space left: dead (none in rooms), "
                          "walls (against an engineering/production/cargo room's walls, off the walk), hidden (behind a "
                          "false wall there) or both (walls, then hidden: the default); each piece in a room warns")
+    rp.add_argument("--symmetry", action="append", default=[],
+                    help="GROUP=mirror|none: mirroring by kind of addition (rooms: furnishings, sun, thrust, machinery, "
+                         "mounts); rooms default to none (one lopsided room), the rest follow --no-symmetry's master")
     rp.add_argument("--machinery-hosts", help="the rooms machinery may stand in, comma-separated labels (default "
                                               "engineering,production,cargo,refinery,workshop,hangar,storage; hall, "
                                               "passage, quarters ... too)")
@@ -198,7 +201,8 @@ def main():
                                auto=tuple(a.auto) + reproduce.thrust_fill_arg(a.thrust_fill)
                                + reproduce.conveyor_outside_arg(a.conveyor_outside)
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
-                               + reproduce.machinery_hosts_arg(a.machinery_hosts),
+                               + reproduce.machinery_hosts_arg(a.machinery_hosts)
+                               + reproduce.symmetry_arg(a.symmetry),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),
                                stretch=reproduce.with_bay(reproduce.stretch_arg(a.stretch), a.bay),
