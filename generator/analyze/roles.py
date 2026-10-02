@@ -155,6 +155,8 @@ def crew(model):
 
 
 _SCREENED = None
+# poses a character takes standing at a block (the helm consoles, the console modules): screens there aren't a seat
+STANDING = {"HelmCockpitPose", "HelmCockpitPoseSmall", "ConsoleModulePose"}
 
 
 def screened():
@@ -189,8 +191,10 @@ def crew_range(model):
                         oxygen and hunger while they're away; the owner)
       beds              with pods, the maximum is beds and pods together (one place each); beds alone: one each
       neither           low: 1 with a seat that flies it (0 for an unmanned station); high: the work stations
-    Work stations: the seats a crew member works at: the seats that fly it, desks with chairs (the captain's desk),
-    and seats with screens (a console with LCDs). Every other seat (passenger seats and benches, couches) is a
+    Work stations: where a crew member works: the seats and helms that fly it, desks with chairs (the captain's desk),
+    and other seats with screens. Screens and a seat are cross-checked: a seat is a Cockpit block a character sits
+    in (its pose isn't a STANDING one), and screens are its definition's ScreenAreas; an LCD block has no seat, and
+    a console module's screens are used standing. Every other seat (passenger seats and benches, couches) is a
     passenger's; passengers aren't crew. A toilet isn't a seat.
     {low, high, beds, cryo, helms, stations, passengers, basis}."""
     from .modules import subtree
@@ -205,8 +209,10 @@ def crew_range(model):
                 else:
                     cryo += 1
             elif b.type == "Cockpit" and fam != "bathrooms":
-                helm = bool(b.d) and b.d.get("stats", {}).get("EnableShipControl", True) is not False
-                if helm or fam == "desks" or b.subtype in screens:
+                st = (b.d or {}).get("stats", {})
+                helm = bool(b.d) and st.get("EnableShipControl", True) is not False
+                seated = st.get("CharacterAnimation") not in STANDING
+                if helm or fam == "desks" or (seated and b.subtype in screens):
                     stations += 1
                     helms += helm
                 else:
