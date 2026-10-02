@@ -54,8 +54,22 @@ def with_bay(stretch, bay):
     return dict(stretch or {"at": "auto", "by": 0, "moulded": True, "fit": 0}, bay=int(bay))
 
 
-def sun_wings_arg(n):
-    return ("sunwings:%d" % int(n),) if n else ()
+def sun_wings_arg(n, ends=None, surfaces=()):
+    """--sun-wings N, --sun-wing-ends MODE, --sun-surfaces KIND=SURFACES ... -> auto entries."""
+    out = ["sunwings:%d" % int(n)] if n else []
+    if ends:
+        if ends not in ("square", "angled", "stepped"):
+            raise SystemExit("--sun-wing-ends takes square, angled or stepped (got %r)" % ends)
+        out.append("sunends:" + ends)
+    for x in surfaces or ():
+        k, _, v = x.strip().lower().partition("=")
+        parts = v.split("+")
+        if k not in ("solar", "algae", "oxygen", "all") or not v or any(p not in ("top", "bottom", "sides", "ends")
+                                                                          for p in parts):
+            raise SystemExit("--sun-surfaces takes KIND=SURFACE[+SURFACE], KIND solar, algae, oxygen or all, SURFACE "
+                             "top, bottom, sides or ends (got %r)" % x)
+        out.append("sunsurf:%s=%s" % (k, v))
+    return tuple(out)
 
 
 def symmetry_arg(items):

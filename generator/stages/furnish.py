@@ -428,8 +428,15 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         cs = set(cells)
         for c in cells:
             s_ = 1 if np.dot(c, rvec) > 0 else -1
-            if int(np.dot(c, rvec)) * s_ - side_bound[s_] > wings:
+            d_ = int(np.dot(c, rvec)) * s_ - side_bound[s_]
+            if d_ > wings:
                 return False
+            if ends == "stepped" and d_ > col_w:          # a column farther out: a panel shorter at each end
+                ext = row_extent.get((tuple(int(v) for v in fa), int(np.dot(cells[0], fa)), s_))
+                j = (d_ - 1) // col_w
+                al = int(np.dot(c, fvec))
+                if ext is None or not (ext[0] + j * col_l <= al <= ext[1] - j * col_l):
+                    return False
             inward = tuple(int(x) for x in np.array(c) - s_ * rvec)
             if not (inward in sun_cells or inward in cs or inward in site.original):
                 return False
@@ -461,6 +468,25 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         return True
 
     wings = sun_wings(site.ctx.get("auto"))
+    ends = sun_wing_ends(site.ctx.get("auto"))
+    surfaces = sun_surfaces(site.ctx.get("auto"), target)
+    fvec = next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "forward")
+    t_cells = cells_of({"key": key, "min": [0, 0, 0], "fwd": "Up", "up": "Forward"})    # a panel lying flat, along
+    col_w = max(1, len({c[0] for c in t_cells}))                                         # across: its width
+    col_l = max(1, len({c[2] for c in t_cells}))                                         # along: its length
+    row_extent = {}                                        # (plane axis, level, side) -> along span of its held rows
+
+    def extents():
+        row_extent.clear()
+        for c, a in sun_cells.items():
+            fa_ = tuple(int(abs(v)) for v in armorfit.DIRS[a["fwd"]])
+            s_ = 1 if np.dot(c, rvec) > 0 else -1
+            if int(np.dot(c, rvec)) * s_ > side_bound[s_]:
+                continue                                   # a wing cell: the rows are what the hull holds
+            k_ = (fa_, int(np.dot(c, fa_)), s_)
+            al = int(np.dot(c, fvec))
+            lo_, hi_ = row_extent.get(k_, (al, al))
+            row_extent[k_] = (min(lo_, al), max(hi_, al))
     rvec = next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "right")
     side_bound = {s_: max(int(np.dot(c, rvec)) * s_ for c in site.original) for s_ in (1, -1)}
     held_of = {}
@@ -492,10 +518,13 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     from .. import trace
     while have + added < want:
         cell_memo.clear()                                  # the site changed: what a cell allows may have too
+        extents()
         cands = []
         _t0 = _time.time()
         for f in dirs:
             n = tuple(f)
+            if surfaces is not None and SURFACE_OF.get(site.ship(np.array(n))) not in surfaces:
+                continue                                   # --sun-surfaces: not on this one
             sign = 1 if sum(outward.get(n, {}).values()) == 0 or outward[n][True] >= outward[n][False] else -1
             fwd = VEC2DIR[tuple(x * sign for x in n)]
             surface = {c for c in site.occ if site.free_out(tuple(c[i] + n[i] for i in range(3)))}
@@ -608,6 +637,10 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             planes.add((tuple(int(v) for v in fa), int(np.dot(cells_of(a)[0], fa))))
             added += 1
     site.notes.append("placed %d %s (%s) on the hull in the sun" % (added, target, key.split("/", 1)[1]))
+    if ends in ("angled", "stepped") and wings and key in CORNERS:
+        n_c = _corner_wings(site, changes, key, rvec, fvec, side_bound, tmpl)
+        if n_c:
+            site.notes.append("%s wing ends: %d panels cut on the diagonal (corner panels)" % (ends, n_c))
     from .adjust import count_fix, fit_fix, fix
 
     def wings_fix(now_):
@@ -629,6 +662,69 @@ def add_sun(site, target, want, have, symmetric, t, changes):
 
 FIT_DEFAULT = 4                      # reproduce.FIT: the stations :fit may add
 WINGS_FIX = 2                        # the wing a warning's fix offers: one large panel's width (the IIIc's)
+
+
+SUN_KIND = {"solar panels": "solar", "algae farms": "algae", "oxygen farms": "oxygen"}
+SURFACE_OF = {"up": "top", "down": "bottom", "left": "sides", "right": "sides", "forward": "ends", "back": "ends"}
+WING_ENDS = ("square", "angled", "stepped")
+CORNERS = {"SolarPanel/LargeBlockColorableSolarPanel": ("SolarPanel/LargeBlockColorableSolarPanelCorner",
+                                                       "SolarPanel/LargeBlockColorableSolarPanelCornerInverted")}
+
+
+def _corner_wings(site, changes, key, rvec, fvec, side_bound, tmpl):
+    """Wing ends cut on the diagonal (--sun-wing-ends angled|stepped): in each wing column (the panels past the hull's
+    side, on one plane and side, at one distance out), the panels at its fore and aft ends become corner panels, up
+    toward their end, the mirrored kind as the side, the facing and the end ask (the IIIc's). Only panels lying
+    along the ship (their Up fore or aft): the corner's footprint is theirs. How many were cut."""
+    corner, inverted = CORNERS[key]
+    fname = VEC2DIR[tuple(int(v) for v in fvec)]
+    bname = VEC2DIR[tuple(int(-v) for v in fvec)]
+    cols = {}
+    for a in [a for a in site.anchors if a["grid"] == site.gi and a["key"] == key]:
+        if a["up"] not in (fname, bname):
+            continue
+        cs = cells_of(a)
+        s_ = 1 if np.dot(cs[0], rvec) > 0 else -1
+        d_ = min(int(np.dot(c, rvec)) * s_ for c in cs) - side_bound[s_]
+        if d_ < 1:
+            continue                                       # not a wing panel
+        fa = tuple(int(abs(v)) for v in armorfit.DIRS[a["fwd"]])
+        cols.setdefault((fa, int(np.dot(cs[0], fa)), s_, d_, a["fwd"]), []).append(a)
+    n = 0
+    for (fa, lvl, s_, d_, fwd), panels in cols.items():
+        al = lambda a: max(int(np.dot(c, fvec)) for c in cells_of(a))          # noqa: E731
+        ordered = sorted(panels, key=al)
+        ends_ = [(ordered[-1], 1)] + ([(ordered[0], -1)] if len(ordered) > 1 else [])
+        dsign = 1 if np.dot(np.array(armorfit.DIRS[fwd]), site.u) > 0 else -1
+        for a, e in ends_:
+            new_key = inverted if s_ * dsign * e > 0 else corner
+            up = fname if e > 0 else bname
+            site.remove(a, changes)
+            b = _place(tmpl, new_key, a["min"], fwd, up, site, fresh_id=True)
+            b["order"] = a.get("order", 2_600_000)
+            site.add(b, changes)
+            n += 1
+    return n
+
+
+def sun_surfaces(auto, target):
+    """The surfaces a kind of sun block may be added on (--sun-surfaces KIND=top+bottom+sides+ends, "sunsurf:<kind|all>=
+    ..." in auto; the kind's own over all): a set of top, bottom, sides, ends, or None (any)."""
+    kind, out = SUN_KIND.get(target), {}
+    for x in auto or ():
+        if x.startswith("sunsurf:"):
+            k, _, v = x[8:].partition("=")
+            out[k] = {s for s in v.split("+") if s in ("top", "bottom", "sides", "ends")}
+    return out.get(kind) or out.get("all")
+
+
+def sun_wing_ends(auto=()):
+    """--sun-wing-ends square|angled|stepped ("sunends:<mode>" in auto): a wing's ends straight, cut on the diagonal by
+    corner panels (the IIIc's), or each column farther out a panel shorter at each end, corners at the steps."""
+    for x in auto or ():
+        if x.startswith("sunends:") and x[8:] in WING_ENDS:
+            return x[8:]
+    return "square"
 
 
 def sun_wings(auto=()):

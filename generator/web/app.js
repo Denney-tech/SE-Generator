@@ -1047,7 +1047,8 @@ function applySettings(req) {
     tr.querySelector("select").value = fill ? fill.split("=")[1] : "";
   }
   thrustSummary();
-  set("conv-out", ""); set("mach-rooms", ""); set("sun-wings", 0);
+  set("conv-out", ""); set("mach-rooms", ""); set("sun-wings", 0); set("sun-ends", "");
+  for (const i of document.querySelectorAll("#sun-surf input")) i.checked = false;
   for (const g of SYM_KINDS) set("sym-" + g[0], "");
   let hosts = null;
   for (const x of req.auto || []) {
@@ -1055,9 +1056,16 @@ function applySettings(req) {
     if (x.startsWith("machinery:")) set("mach-rooms", x.slice(10) === "both" ? "" : x.slice(10));
     if (x.startsWith("machinery-hosts:")) hosts = x.slice(16).split("+");
     if (x.startsWith("sunwings:")) set("sun-wings", x.slice(9));
+    if (x.startsWith("sunends:")) set("sun-ends", x.slice(8));
+    if (x.startsWith("sunsurf:")) {
+      const [k, v] = x.slice(8).split("=");
+      for (const tr of document.querySelectorAll(`#sun-surf tbody tr${k === "all" ? "" : `[data-kind="${k}"]`}`))
+        for (const i of tr.querySelectorAll("input")) i.checked = v.split("+").includes(i.value);
+    }
     if (x.startsWith("sym:")) { const [g, v] = x.slice(4).split("="); set("sym-" + g, v); }
   }
   symSummary();
+  sunSummary();
   for (const b of document.querySelectorAll("#mach-host-list input")) b.checked = hosts ? hosts.includes(b.value) : !!b.dataset.def;
   hostSummary();
   fixGrow = req.grow ? (Array.isArray(req.grow) ? req.grow : [req.grow]) : null;
@@ -1508,7 +1516,7 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
   return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
     auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : []),
-      ...(mach ? ["machinery:" + mach] : []), ...hostsRequest(), ...symRequest(),
+      ...(mach ? ["machinery:" + mach] : []), ...hostsRequest(), ...symRequest(), ...sunRequest(),
       ...(parseInt(document.getElementById("sun-wings").value) > 0 ? ["sunwings:" + parseInt(document.getElementById("sun-wings").value)] : [])])],
     blocks: blocksRequest(),
     placement: rulesRequest(),
@@ -1560,6 +1568,34 @@ function symRequest() {
 function symSummary() {
   const set = symRequest();
   document.getElementById("sym-sum").textContent = set.length ? set.map(x => x.slice(4).replace("=", ": ")).join(", ") : "";
+}
+
+// sun decks: where each kind may be added ("sunsurf:<kind>=a+b"), and the wings' ends ("sunends:<mode>")
+const SUN_KINDS = [["solar", "Solar panels"], ["algae", "Algae farms"], ["oxygen", "Oxygen farms"]];
+const SURFS = ["top", "bottom", "sides", "ends"];
+(function () {
+  const tb = document.querySelector("#sun-surf tbody");
+  for (const [k, label] of SUN_KINDS) {
+    const tr = document.createElement("tr");
+    tr.dataset.kind = k;
+    tr.innerHTML = `<td>${label}</td>` + SURFS.map(s => `<td><input type="checkbox" value="${s}" aria-label="${label} on the ${s}"></td>`).join("");
+    for (const i of tr.querySelectorAll("input")) i.addEventListener("change", sunSummary);
+    tb.appendChild(tr);
+  }
+  document.getElementById("sun-ends").addEventListener("change", sunSummary);
+})();
+function sunRequest() {
+  const out = [];
+  for (const tr of document.querySelectorAll("#sun-surf tbody tr")) {
+    const on = [...tr.querySelectorAll("input:checked")].map(i => i.value);
+    if (on.length) out.push(`sunsurf:${tr.dataset.kind}=${on.join("+")}`);
+  }
+  const e = document.getElementById("sun-ends").value;
+  if (e) out.push("sunends:" + e);
+  return out;
+}
+function sunSummary() {
+  document.getElementById("sun-sum").textContent = sunRequest().map(x => x.replace(/^sun(surf|ends):/, "")).join(", ");
 }
 
 function stretchZones() { return [...document.querySelectorAll("#stretch-zones input:checked")].map(i => i.value); }

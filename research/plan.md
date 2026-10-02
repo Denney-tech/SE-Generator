@@ -1741,8 +1741,21 @@ authoritative: "we're aiming for better", the owner).
   - **On the III** (the owner's settings, 16 panels, wings 2, +8 like the IIIc's length): all
     16 panels in wide rows top and bottom, the algae farms in the rows; the oxygen farms still
     land on the roof.
-  - **Next:** angled wing ends (corner panels), and farms in line on the decks. Farms may stand
-    sideways where the place makes sense (the owner); a facing knob is welcome but not needed.
+  - **Built next (2026-10-02, the owner: "knobs for directions and rectangle vs triangle"):**
+    - `--sun-surfaces KIND=top+bottom+sides+ends` (solar, algae, oxygen or all): where each kind
+      may be added. The owner's III: solar on the top deck only.
+    - `--sun-wing-ends square|angled|stepped`:
+      - square: straight ends;
+      - angled: each wing column's fore and aft panels become corner panels, up toward their
+        end, Corner or CornerInverted by side, facing and end (the IIIc's arrangement exactly);
+      - stepped: each column farther out is a panel shorter at each end, with corners at the
+        steps (a curved taper; needs wings of two columns or more).
+    - The viewer's "Sun decks": a surfaces table per kind and the wing ends.
+    - **On the III +8**, solar top only: angled (wings 2) puts 14 of 16 panels in the rows;
+      stepped (wings 4) puts all 16 in a tapered deck.
+  - **Next:** the oxygen farms still land on the roof (their rows are full or shaded); farms in
+    line on the decks. Farms may stand sideways where the place makes sense (the owner); a
+    facing knob is welcome but not needed.
 - **Original plan, for reference:**
 - **What IIIc–IIIe do:** their flange decks grow outward. The solar decks, top and bottom,
   become wide wings past the hull, with angled ends, many more panels, and the farms in line on
