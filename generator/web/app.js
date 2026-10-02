@@ -1002,9 +1002,157 @@ async function loadDesign(src) {
     document.getElementById("build-controls").hidden = false;
     document.getElementById("gen-bar").hidden = false;
     presetBuild();
+    restoreSessionIfAny();
   } catch (e) {
     st.textContent = "failed: " + e.message;
   }
+}
+
+
+// ---- a build request back into the panel (import, the last session, a recent build): every control it maps to
+function applySettings(req) {
+  const set = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+  set("fid", req.fidelity); set("fid-val", (+req.fidelity || 1).toFixed(2)); set("seed", req.seed);
+  if ("symmetric" in req) document.getElementById("sym").checked = !!req.symmetric;
+  if ("check" in req) document.getElementById("chk").checked = !!req.check;
+  if (req.trace) set("trace-level", req.trace);
+  const st = req.stretch || {};
+  set("stretch-by", st.by || 0); set("bay-by", st.bay || 0); set("stretch-fit", st.fit || 0);
+  stretchMoulded.checked = !!st.moulded;
+  document.getElementById("stretch-fit").disabled = !st.moulded;
+  document.getElementById("stretch-by").dispatchEvent(new Event("input"));
+  for (const i of document.querySelectorAll("#stretch-zones input")) i.checked = (st.zone || []).includes(i.value);
+  if (st.at) { stretchWant = String(st.at); }
+  loadStretchCuts();
+  for (const cb of document.querySelectorAll("#stage-rows input[type=checkbox]")) {
+    const stage = cb.id.slice(4), v = (req.stages || {})[stage];
+    cb.checked = v !== undefined; cb.dispatchEvent(new Event("change"));
+    if (v !== undefined) { const rg = document.getElementById("sf-" + stage); rg.value = v; rg.dispatchEvent(new Event("input")); }
+  }
+  for (const tr of document.querySelectorAll("#targets tbody tr")) {   // every target: the request's, else unchanged
+    const spec = (req.targets || {})[tr.dataset.target];
+    const m = spec && /^(x|\+|-|=)?([0-9.]+)(%)?$/.exec(spec);
+    tr.querySelector("select").value = m ? (m[1] === "x" ? "x" : m[1] === "=" ? "=" : (m[1] || "=") + (m[3] ? "%" : "")) : "x";
+    tr.querySelector("input").value = m ? m[2] : 1;
+    tr.querySelector("input").dispatchEvent(new Event("input"));
+  }
+  for (const tr of document.querySelectorAll("#thrust-table tbody tr")) {      // pins and fills
+    for (const i of tr.querySelectorAll("input")) {
+      const v = (req.targets || {})[`thrusters.${tr.dataset.dir}.${i.dataset.type}`];
+      i.value = v ? String(v).replace(/^=/, "") : "";
+      i.classList.toggle("pinned", !!v);
+    }
+    const fill = (req.auto || []).find(x => x.startsWith(`fill:${tr.dataset.dir}=`) || x.startsWith("fill:all="));
+    tr.querySelector("select").value = fill ? fill.split("=")[1] : "";
+  }
+  thrustSummary();
+  set("conv-out", ""); set("mach-rooms", ""); set("sun-wings", 0);
+  for (const g of SYM_KINDS) set("sym-" + g[0], "");
+  let hosts = null;
+  for (const x of req.auto || []) {
+    if (x.startsWith("conveyors:")) set("conv-out", x.slice(10));
+    if (x.startsWith("machinery:")) set("mach-rooms", x.slice(10) === "both" ? "" : x.slice(10));
+    if (x.startsWith("machinery-hosts:")) hosts = x.slice(16).split("+");
+    if (x.startsWith("sunwings:")) set("sun-wings", x.slice(9));
+    if (x.startsWith("sym:")) { const [g, v] = x.slice(4).split("="); set("sym-" + g, v); }
+  }
+  symSummary();
+  for (const b of document.querySelectorAll("#mach-host-list input")) b.checked = hosts ? hosts.includes(b.value) : !!b.dataset.def;
+  hostSummary();
+  fixGrow = req.grow ? (Array.isArray(req.grow) ? req.grow : [req.grow]) : null;
+  showGrow();
+  // block styles and DLCs, placement rules: the layers the request names
+  const bl = req.blocks;
+  if (bl) {
+    setDlcs(bl.dlcs === "all" || bl.dlcs === "none" ? bl.dlcs : bl.dlcs || "all");
+    set("style", (bl.style || {}).global);
+    for (const [lv, rows] of Object.entries(bl.style || {})) {
+      if (lv === "global") continue;
+      for (const tr of document.querySelectorAll(`#style-layers details[data-level="${lv}"] tr[data-name]`)) {
+        if (tr.dataset.name in rows) tr.querySelector("select").value = rows[tr.dataset.name];
+      }
+    }
+    blockSummary();
+  }
+  const pl = req.placement;
+  if (pl) {
+    for (const knob of ["access", "visibility"]) {
+      for (const [lv, rows] of Object.entries(pl[knob] || {})) {
+        if (lv === "global") setRule(knob, "global", "", rows);
+        else for (const [name, v] of Object.entries(rows)) setRule(knob, lv, name, v);
+      }
+    }
+    rulesSummary();
+  }
+}
+
+// ---- the last session: the source and the panel's settings, kept in this browser and restored on a refresh
+const SESSION_KEY = "se-generator.session";
+let sessionRestore = null;                 // {src, request} waiting for its design to load
+function saveSession() {
+  if (!designSrc || !designInfo) return;
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ src: designSrc, request: buildRequest(), saved: Date.now() })); }
+  catch (e) { /* storage off: nothing kept */ }
+}
+let sessionTimer = null;
+document.getElementById("build-controls").addEventListener("input", () => { clearTimeout(sessionTimer); sessionTimer = setTimeout(saveSession, 400); });
+document.getElementById("build-controls").addEventListener("change", () => { clearTimeout(sessionTimer); sessionTimer = setTimeout(saveSession, 400); });
+function restoreSessionIfAny() {           // after a design loads: its waiting settings, once
+  if (!sessionRestore || sessionRestore.src !== designSrc) return;
+  const r = sessionRestore;
+  sessionRestore = null;
+  try { applySettings(r.request); }
+  catch (e) {                                        // a partial restore beats none: say what failed
+    console.error("se-generator: restoring the settings failed:", e);
+    document.getElementById("build-status").textContent = "couldn't restore every setting: " + e.message;
+    return;
+  }
+  if (r.bp) { buildSrc = "file:" + r.bp; buildCount += 1; document.getElementById("view-switch").hidden = false; }
+  const st = document.getElementById("build-status");
+  st.textContent = r.note || "settings restored from your last session";
+  console.info("se-generator: " + st.textContent + ": " + JSON.stringify({ src: designSrc,
+    stretch: stretchRequest(), targets: Object.keys(buildRequest().targets).length }));
+}
+
+// ---- recent builds (the server's list: up to 10, pinned ones kept): open one, pin it
+async function recents() {
+  const host = document.getElementById("recent-list");
+  let list = [];
+  try { list = await (await fetch("/api/recents")).json(); } catch (e) { list = []; }
+  host.innerHTML = "";
+  document.getElementById("recent-sum").textContent = list.length ? `${list.length}` : "none yet";
+  for (const r of list) {
+    const row = document.createElement("div");
+    row.className = "recent";
+    const pin = document.createElement("button");
+    pin.type = "button";
+    pin.className = "pin";
+    pin.textContent = r.pinned ? "★" : "☆";
+    pin.title = r.pinned ? "Pinned: never cleared. Click to unpin" : "Pin: keep it in the list for good";
+    pin.addEventListener("click", async () => {
+      await fetch("/api/recents/pin", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: r.id, pinned: !r.pinned }) });
+      recents();
+    });
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "open";
+    open.innerHTML = `<b></b><span class="note"></span>`;
+    open.querySelector("b").textContent = r.name;
+    open.querySelector(".note").textContent = `${r.time} · ${r.summary}`;
+    open.title = "Load this source with these settings (and show the ship it built)";
+    open.addEventListener("click", () => openRecent(r));
+    row.append(pin, open);
+    host.appendChild(row);
+  }
+}
+async function openRecent(r) {
+  sessionRestore = { src: r.src, request: r.request, bp: r.bp, note: `settings from the recent build of ${r.time}` };
+  if (r.src === designSrc && designInfo) { restoreSessionIfAny(); return; }
+  const sel = document.getElementById("source");
+  if (![...sel.options].some(o => o.value === r.src)) await sources(r.src);
+  sel.value = r.src;
+  load(r.src);
 }
 
 // ---- block style and DLC preferences (blockstyle.py): a preferred style, per-family overrides, the DLC filter
@@ -1758,6 +1906,8 @@ window.addEventListener("resize", () => { snapMsg(); saveMsgPlace(); });
 
 async function build(req) {
   if (!designSrc) return;
+  saveSession();
+  setTimeout(recents, 1500);                         // the server lists the build once it's done (and again below)
   const st = document.getElementById("build-status"), out = document.getElementById("build-result");
   const btn = document.getElementById("build");
   btn.disabled = true;
@@ -1921,6 +2071,11 @@ async function build(req) {
     }
     out.appendChild(det);
     buildSrc = r.scene_src;
+    recents();
+    try {                                            // the session remembers the ship it built too
+      const ses = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      if (ses && ses.src === designSrc) localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign(ses, { bp: r.bp })));
+    } catch (e) { /* storage off */ }
     buildCount += 1;                                  // the generated ship's analysis is new
     document.getElementById("view-switch").hidden = false;
     await showBuild(true);
@@ -1988,35 +2143,7 @@ document.getElementById("import-file").addEventListener("change", async e => {
       { textContent: `${req.src}\n\nLoad that design first, then import again (the settings are kept as they are).` }));
     return;
   }
-  // the panel's own controls follow where they map plainly; the build runs with the file's request as it is
-  const set = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
-  set("fid", req.fidelity); set("fid-val", (+req.fidelity || 1).toFixed(2)); set("seed", req.seed);
-  if ("symmetric" in req) document.getElementById("sym").checked = !!req.symmetric;
-  if ("check" in req) document.getElementById("chk").checked = !!req.check;
-  const st = req.stretch || {};
-  set("stretch-by", st.by || 0); set("bay-by", st.bay || 0); set("stretch-fit", st.fit || 0);
-  stretchMoulded.checked = !!st.moulded;
-  document.getElementById("stretch-by").dispatchEvent(new Event("input"));
-  if (st.at) { stretchWant = String(st.at); loadStretchCuts(); }
-  for (const [stage, v] of Object.entries(req.stages || {})) {
-    const cb = document.getElementById("sfo-" + stage), rg = document.getElementById("sf-" + stage);
-    if (cb && rg) { cb.checked = true; cb.dispatchEvent(new Event("change")); rg.value = v; rg.dispatchEvent(new Event("input")); }
-  }
-  for (const [t, spec] of Object.entries(req.targets || {})) {
-    const tr = document.querySelector(`#targets tbody tr[data-target="${t}"]`);
-    const m = /^(x|\+|-|=)?([0-9.]+)(%)?$/.exec(spec);
-    if (tr && m) {
-      tr.querySelector("select").value = m[1] === "x" ? "x" : m[1] === "=" ? "=" : (m[1] || "=") + (m[3] ? "%" : "");
-      tr.querySelector("input").value = m[2];
-      tr.querySelector("input").dispatchEvent(new Event("input"));
-    }
-  }
-  for (const x of req.auto || []) {
-    if (x.startsWith("conveyors:")) set("conv-out", x.slice(10));
-    if (x.startsWith("machinery:")) set("mach-rooms", x.slice(10) === "both" ? "" : x.slice(10));
-    if (x.startsWith("sunwings:")) set("sun-wings", x.slice(9));
-    if (x.startsWith("sym:")) { const [g, v] = x.slice(4).split("="); set("sym-" + g, v); symSummary(); }
-  }
+  applySettings(req);
   build(Object.assign({}, req, { src: designSrc }));
 });
 document.getElementById("reset-targets").addEventListener("click", () => {
@@ -2034,6 +2161,11 @@ document.getElementById("reset-targets").addEventListener("click", () => {
   if (ceilInfo) fillCeilings(ceilInfo);
   for (const sel of document.querySelectorAll("#style-layers select")) sel.value = "";
   setDlcs("all");
+  // the rest of the panel (stretch, bay, wings, zones, mirroring, pins, hosts ...) back to the source's too
+  applySettings({ fidelity: 1, seed: 1, symmetric: true, check: false, stages: {}, targets: {}, auto: [], stretch: null,
+    grow: null, trace: 1 });
+  saveSession();
+  document.getElementById("build-status").textContent = "settings reset to the source's";
 });
 document.getElementById("view-src").addEventListener("click", () => showBuild(false));
 document.getElementById("view-build").addEventListener("click", () => showBuild(true));
@@ -2089,4 +2221,14 @@ const query = new URLSearchParams(location.search);
 if (query.get("rooms") === "0") document.getElementById("show-rooms").checked = false;   // a link without the overlay
 if (query.get("frame") === "0") document.getElementById("show-frame").checked = false;
 const pre = query.get("src");
+recents();
 if (pre) load(pre);                                  // (it analyses as it loads)
+else {                                               // no source in the link: the last session's, if any
+  let ses = null;
+  try { ses = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { ses = null; }
+  if (ses && ses.src) {
+    sessionRestore = { src: ses.src, request: ses.request || {}, bp: ses.bp,
+      note: "settings restored from your last session (Reset settings clears them)" };
+    (async () => { await sources(ses.src); document.getElementById("source").value = ses.src; load(ses.src); })();
+  }
+}

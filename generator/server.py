@@ -469,6 +469,87 @@ def api_build():
 
 
 VIEWER_LOG = os.path.join(paths.BUILD, "viewer")
+RECENTS = 10                       # recent builds kept (pinned ones aside: never cleared automatically)
+
+
+def _recents_file():
+    return os.path.join(VIEWER_LOG, "recents.json")
+
+
+def _recents():
+    try:
+        return json.load(open(_recents_file(), encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+
+
+def _save_recents(rows):
+    os.makedirs(VIEWER_LOG, exist_ok=True)
+    tmp = _recents_file() + ".part"
+    json.dump(rows, open(tmp, "w", encoding="utf-8"), indent=1)
+    os.replace(tmp, _recents_file())
+
+
+def _summary(req):
+    """A recent build's one line: the knobs it changed."""
+    bits = []
+    st = req.get("stretch") or {}
+    if st.get("by"):
+        bits.append("stretch %s%s%s" % (st["by"], " moulded" if st.get("moulded") else "",
+                                        " (%s)" % "+".join(st["zone"]) if st.get("zone") else ""))
+    if st.get("bay"):
+        bits.append("bay %s" % st["bay"])
+    t = req.get("targets") or {}
+    if t:
+        bits.append("%d target%s" % (len(t), "" if len(t) == 1 else "s"))
+    if req.get("stages"):
+        bits.append(", ".join("%s %s" % kv for kv in req["stages"].items()))
+    if float(req.get("fidelity", 1)) != 1:
+        bits.append("fidelity %s" % req["fidelity"])
+    return "; ".join(bits) or "as the source"
+
+
+def _add_recent(req, res):
+    """A built build at the top of the recents (the same settings move up; pinned ones are never dropped)."""
+    import hashlib
+    import time as time_mod
+    rid = hashlib.sha1(json.dumps(req, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+    rows = _recents()
+    old = next((r for r in rows if r["id"] == rid), None)
+    rows = [r for r in rows if r["id"] != rid]
+    try:                                                  # the source's own name (a stretch renames the copy)
+        from . import design as design_mod
+        name = design_mod.cached(req.get("src", ""))[0]["name"]
+    except Exception:                                     # noqa: BLE001 - a name is cosmetic
+        name = res.get("name") or req.get("src", "")
+    rows.insert(0, {"id": rid, "time": time_mod.strftime("%Y-%m-%d %H:%M"), "src": req.get("src"), "name": name,
+                    "summary": _summary(req), "request": req, "bp": res.get("bp"),
+                    "pinned": bool(old and old.get("pinned"))})
+    kept, n = [], 0
+    for r in rows:
+        if r.get("pinned"):
+            kept.append(r)
+        elif n < RECENTS:
+            kept.append(r)
+            n += 1
+    _save_recents(kept)
+
+
+@app.route("/api/recents")
+def api_recents():
+    """The recent builds, newest first: {id, time, src, name, summary, request, bp, pinned}."""
+    return jsonify(_recents())
+
+
+@app.route("/api/recents/pin", methods=["POST"])
+def api_recents_pin():
+    b = request.get_json(force=True) or {}
+    rows = _recents()
+    for r in rows:
+        if r["id"] == b.get("id"):
+            r["pinned"] = bool(b.get("pinned"))
+    _save_recents(rows)
+    return jsonify({"ok": True})
 
 
 def _log_build(req, res):
@@ -487,6 +568,8 @@ def _log_build(req, res):
            "warnings": [w.get("text") for w in res.get("warnings") or []], "targets": res.get("targets"),
            "variant": res.get("variant"), "check": res.get("check"), "stretch": res.get("stretch"),
            "log": res.get("log")}
+    if res.get("status") == "built":
+        _add_recent(req, res)
     with open(os.path.join(VIEWER_LOG, "builds.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps(row, default=report._default) + "\n")
 

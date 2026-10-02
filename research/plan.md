@@ -749,6 +749,12 @@ what makes the UI live.
      - cache limits and the port.
      Saved to `config/` beside the executable. The per-browser settings (localStorage) become
      overrides of these defaults.
+   - **A File menu with recents (the owner, 2026-10-02):** a bottom section, above "Exit", lists
+     up to 10 recent builds, each opening its source, its settings and the ship it built. Pinned
+     ones are never cleared automatically. The list behind it is built already: the server's
+     `build/generator/viewer/recents.json` (`/api/recents`, `/api/recents/pin`); the viewer
+     shows it as "Recent builds" under Source. The app keeps it beside the executable, and
+     restores the last session on start, as the viewer does on a refresh.
 
 ## Queued work (the owner, 2026-09-30, for the next session)
 

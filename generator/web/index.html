@@ -35,6 +35,11 @@
   .knob input[type=range] { width: 100%; }
   .knob input[type=number], .knob select { width: 100%; }
   .note { color: var(--muted); font-size: 12px; margin: 6px 0; }
+  .recent { display: flex; gap: 4px; align-items: stretch; margin: 3px 0; }
+  .recent .pin { padding: 0 6px; font-size: 14px; }
+  .recent .open { flex: 1; text-align: left; display: flex; flex-direction: column; gap: 1px; padding: 3px 6px; min-width: 0; }
+  .recent .open b { font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recent .open .note { margin: 0; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .warn { border-left: 3px solid var(--accent); padding: 4px 8px; margin: 6px 0; font-size: 12px; }
   .warn p { margin: 4px 0; }
   .cut { display: grid; grid-template-columns: 18px 14px 1fr 66px 50px; gap: 6px; align-items: center; margin: 5px 0; }
@@ -145,6 +150,11 @@
     <div class="row" style="margin-top:6px"><button id="load-file" title="Any blueprint, prefab, world save, .sbcB5 or .bin: converted automatically">Load file ...</button>
       <input type="file" id="file-input" hidden accept=".sbc,.sbcB5,.sbs,.sbsB5,.bin,.zip">
       <span class="note" id="file-status"></span></div>
+    <details id="recents"><summary>Recent builds <span class="note" id="recent-sum"></span></summary>
+      <div id="recent-list"></div>
+      <p class="note">Up to 10 recent builds; pinned ones (★) are kept for good. Opening one loads its source, its
+        settings and the ship it built.</p>
+    </details>
     <div class="info" id="info">Pick a blueprint to load it.</div>
     <h2>Render</h2>
     <div class="knob"><label for="detail">Model detail (the game's levels of detail)</label>
