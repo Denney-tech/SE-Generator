@@ -108,7 +108,6 @@ function gameShader(shader, f) {
   sePaint = ${f.add ? "texture2D(emissiveMap, vEmissiveMapUv).a" : "0.0"};
 #endif
   ${f.mask ? "if (texture2D(seMask, vMapUv).r < 0.5) discard;" : ""}
-  sePaint *= clamp(1.0 - clamp(seMetal - 0.4, 0.0, 1.0) / 0.3, 0.0, 1.0);
 #ifdef USE_COLOR
 #endif
   diffuseColor.rgb *= seBase;`)
@@ -121,13 +120,16 @@ function gameShader(shader, f) {
   dropBackFacesOnCut(shader);
 }
 
-// one material a game material, a design load and a pass (solid, or the cutaway's faded side)
+// one material a game material, skin, design load and pass (solid, or the cutaway's faded side). A skin swaps
+// textures by material name (the game's AssetModifiers) and may let paint cover metal.
 let gameMats = new Map();
-function gameMaterial(id, faded, pattern = false) {
-  const k = id + (faded ? "f" : "s") + (pattern ? "p" : "");
+let sceneSkins = {};
+function gameMaterial(id, faded, pattern = false, skin = "") {
+  const k = id + (faded ? "f" : "s") + (pattern ? "p" : "") + "|" + skin;
   if (gameMats.has(k)) return gameMats.get(k);
   const md = meshMaterials[id] || { technique: "MESH", textures: {} };
-  const tx = texSize ? md.textures : {};
+  const sk = sceneSkins[skin];
+  const tx = texSize ? Object.assign({}, md.textures, sk?.textures?.[md.name] || {}) : {};
   const cm = tx.ColorMetalTexture || tx.DiffuseTexture, ng = tx.NormalGlossTexture || tx.NormalTexture;
   const add = tx.AddMapsTexture, am = tx.AlphamaskTexture, tech = md.technique;
   const glass = tech === "GLASS", holo = tech === "HOLO", decal = tech.startsWith("DECAL");
@@ -143,9 +145,9 @@ function gameMaterial(id, faded, pattern = false) {
   if (holo) Object.assign(mat, { transparent: true, opacity: 0.25, depthWrite: false });
   if (decal) Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   const f = { textured: !!cm, metal: !!tx.ColorMetalTexture, gloss: !!tx.NormalGlossTexture, add: !!add,
-    mask: am ? gameTexture(am, false) : null, pattern };
+    mask: am ? gameTexture(am, false) : null, pattern, metalPaint: !!sk?.metal };
   mat.onBeforeCompile = shader => gameShader(shader, f);
-  mat.customProgramCacheKey = () => ["se", f.textured, f.metal, f.gloss, f.add, !!f.mask, f.pattern].join();
+  mat.customProgramCacheKey = () => ["se", f.textured, f.metal, f.gloss, f.add, !!f.mask, f.pattern, f.metalPaint].join();
   (faded ? fadedMats : solidMats).push(mat);
   gameMats.set(k, mat);
   return mat;
@@ -676,12 +678,13 @@ async function load(src, opts = {}) {
   const res = await fetch("/api/scene?src=" + encodeURIComponent(src));
   const s = await res.json();
   if (s.error) { status.textContent = s.error; return; }
-  await fetchMeshes(Object.entries(s.keys).filter(([, v]) => v.mesh).map(([k]) => k));
+  sceneSkins = s.skins || {};
+  await fetchMeshes([...new Set(Object.entries(s.keys).filter(([, v]) => v.mesh).map(([k, v]) => v.model ?? k))]);
   clearDesign();
   const m4 = new THREE.Matrix4(), col = new THREE.Color();
   let n = 0;
   for (const [key, v] of Object.entries(s.keys)) {
-    let geo = meshCache.get(key + "|" + detail);
+    let geo = meshCache.get((v.model ?? key) + "|" + detail);
     if (!geo) {
       const cell = v.cell;
       geo = new THREE.BoxGeometry(v.size[0] * cell * 0.98, v.size[1] * cell * 0.98, v.size[2] * cell * 0.98);
@@ -698,7 +701,7 @@ async function load(src, opts = {}) {
       geo = g;
     }
     let mat;
-    if (game) mat = geo.userData.matIds.map(id => gameMaterial(id, false, pattern));
+    if (game) mat = geo.userData.matIds.map(id => gameMaterial(id, false, pattern, v.skin || ""));
     else {
       mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: !geo.userData.smooth,
         side: THREE.DoubleSide, transparent: v.glass, opacity: v.glass ? 0.45 : 1, clippingPlanes: solidPlanes });
@@ -721,7 +724,7 @@ async function load(src, opts = {}) {
     design.add(im);
     // the faded twin: the same instances, only the cut side, see-through and never hiding what's behind it
     let fmat;
-    if (game) fmat = geo.userData.matIds.map(id => gameMaterial(id, true, pattern));
+    if (game) fmat = geo.userData.matIds.map(id => gameMaterial(id, true, pattern, v.skin || ""));
     else {
       fmat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: !geo.userData.smooth,
         side: THREE.DoubleSide, transparent: true, opacity: fadeOpacity, depthWrite: true,

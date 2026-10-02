@@ -125,27 +125,47 @@ def scene():
     fr = scene_frame(src, path, model)
     _, index = mesh_store()
     full = meshpack.models(0)
-    drawn, tiles = set(), {}
+    drawn, tiles, look = set(), {}, None
     if full:
         index = set(index) | set(full[2]["blocks"])
-        from . import armor                          # armour as the game draws it: face tiles and edges
+        from . import appearance, armor              # armour as the game draws it; construction stages
         lower = model_keys()
         tiles, drawn = armor.instances(model, lambda k: lower.get(k.lower()))
-    inst = blueprint.instances(model, defs(), skip=drawn)
+        table = armor.table()
+
+        def look(b):                                 # a part-built block: its construction stage's model
+            st = appearance.stage(b, table)
+            k = lower.get(("Model/" + st[0]).lower()) if st else None
+            return (k, st[1], (defs().get(b["key"]) or {}).get("model_offset") or [0, 0, 0]) if k else None
+    inst = blueprint.instances(model, defs(), skip=drawn, look=look)
     keys = {}
+
+    def group(key, rows, **extra):
+        """Instances by model and skin (a skin swaps the model's textures, so it's drawn apart)."""
+        by = {}
+        for r in rows:
+            by.setdefault(r[4], []).append(r)
+        for skin, rs in by.items():
+            keys[key + ("#" + skin if skin else "")] = dict(
+                {"model": key, "skin": skin, "m": [r[0] for r in rs], "c": [r[1] for r in rs], "k": [r[3] for r in rs],
+                 "cell": rs[0][2]}, **{k: (v(rs) if callable(v) else v) for k, v in extra.items()})
+
     for key, rows in tiles.items():
-        keys[key] = {"m": [r[0] for r in rows], "c": [r[1] for r in rows], "k": [r[3] for r in rows],
-                     "cell": rows[0][2], "mesh": True, "size": [1, 1, 1], "glass": False,
-                     "o": [r[4] for r in rows] if rows[0][4] is not None else None}
+        group(key, rows, mesh=True, size=[1, 1, 1], glass=False,
+              o=lambda rs: [r[5] for r in rs] if rs[0][5] is not None else None)
     for key, rows in inst.items():
         d = defs().get(key)
-        keys[key] = {"m": [r[0] for r in rows], "c": [r[1] for r in rows], "k": [r[3] for r in rows], "cell": rows[0][2],
-                     "mesh": key in index, "size": d["size"] if d else [1, 1, 1],
-                     "glass": "Window" in key or "Glass" in key}
+        group(key, rows, mesh=key in index, size=d["size"] if d else [1, 1, 1],
+              glass="Window" in key or "Glass" in key)
+    used = {v["skin"] for v in keys.values() if v["skin"]}
+    skins = {}
+    if used:
+        from . import appearance
+        skins = {k: v for k, v in appearance.skins().items() if k in used}
     out = {"name": model["name"], "author": model["author"], "grids": len(model["grids"]),
            "blocks": sum(len(g["blocks"]) for g in model["grids"]), "keys": keys,
            "types": len({b["key"] for g in model["grids"] for b in g["blocks"]}),
-           "frame": fr["scene"], "frames": {str(k): v for k, v in fr["grids"].items()}}
+           "frame": fr["scene"], "frames": {str(k): v for k, v in fr["grids"].items()}, "skins": skins}
     if len(_scenes) > 16:
         _scenes.pop(next(iter(_scenes)))
     _scenes[stamp] = out

@@ -135,6 +135,7 @@ def read(path):
             col = tuple(float(c.get(k, 0)) for k in "xyz") if c is not None else None
             blk = {"key": "%s/%s" % (t, st), "type": t, "subtype": st, "min": m, "fwd": f, "up": u,
                    "colour": col, "name": b.findtext("CustomName"), "skin": b.findtext("SkinSubtypeId"),
+                   "build": float(b.findtext("BuildPercent") or 1.0),
                    "eid": b.findtext("EntityId"), "top": b.findtext("TopBlockId"),
                    "enabled": b.findtext("Enabled") != "false", "items": _items(b), "actions": _actions(b)}
             if t == "ConveyorSorter":
@@ -154,10 +155,12 @@ def read(path):
     return {"name": name, "author": author, "path": path, "grids": grids}
 
 
-def instances(model, defs, skip=()):
+def instances(model, defs, skip=(), look=None):
     """Every block's placement in the first grid's frame: {key: [(3x4 matrix as 12 floats, rgb, grid size, paint)]}.
     The matrix maps the block's mesh (model-offset applied, metres) into the first grid's frame; paint is the raw
-    ColorMaskHSV the game's shader colourises with (unpainted blocks: the game's default grey)."""
+    ColorMaskHSV the game's shader colourises with (unpainted blocks: the game's default grey), then the skin.
+    look(block) may draw a block as another model: (model key, (fwd, up), model offset), e.g. a construction stage
+    (appearance.py); its key then groups it."""
     from .paint import hsv_to_rgb
     out = {}
     for g in model["grids"]:
@@ -170,13 +173,19 @@ def instances(model, defs, skip=()):
             Rb = block_basis(b["fwd"], b["up"])
             ext = np.abs(Rb) @ size
             centre = (np.array(b["min"], float) + (ext - 1) / 2.0) * S
+            other = look(b) if look else None
+            key = b["key"]
+            if other:
+                key, (f, u), off = other
+                Rb = block_basis(f, u)
+                centre = centre + Rb @ np.asarray(off, float)
             M = g["R"] @ Rb
             T = g["R"] @ centre + g["pos"]
             mat = [M[0, 0], M[0, 1], M[0, 2], T[0], M[1, 0], M[1, 1], M[1, 2], T[1], M[2, 0], M[2, 1], M[2, 2], T[2]]
             rgb = hsv_to_rgb(b["colour"]) if b["colour"] is not None else (0.6, 0.6, 0.6)
             hsv = b["colour"] if b["colour"] is not None else (0.0, -1.0, 0.0)
-            out.setdefault(b["key"], []).append(([round(float(v), 4) for v in mat], [round(float(v), 3) for v in rgb], S,
-                                                 [round(float(v), 4) for v in hsv]))
+            out.setdefault(key, []).append(([round(float(v), 4) for v in mat], [round(float(v), 3) for v in rgb], S,
+                                            [round(float(v), 4) for v in hsv], b.get("skin") or ""))
     return out
 
 

@@ -797,7 +797,30 @@ first; `generator/armor.py`):
 - **Speed:** scenes are cached per file and modification time. A 13,700-block station builds in
   about 4.5 s the first time.
 - **Not done:** deformation (the game bends armour vertices for damage, and when a block is
-  missing), skins (`SkinSubtypeId`, with the other skin work).
+  missing).
+
+**Built 2026-10-02: skins and construction stages** (`generator/appearance.py`):
+- **Why first:** skins are on 84 of the 90 corpus blueprints, and on 88 % of their blocks
+  (Weldless, Clean, Battered, Plastic, Carbon Fibre…).
+- **How skins work:** a skin (the game's `AssetModifiers`) swaps textures by material name, on any
+  block whose model uses that material, armour or not, and may let paint cover metal
+  (`MetalnessColorable`).
+  - The scene groups instances by model and skin, and sends the skins it uses.
+  - The viewer builds a material per material, skin and pass, with the skin's textures.
+  - Edges carry their first block's skin, and a skin change shows a seam, as in the game.
+- **Construction:** a block saved part built (`BuildPercent`) shows the first construction stage
+  whose bound covers its ratio (`MySlimBlock.CalculateCurrentModel`).
+  - Random-orientation stages turn by the game's 24 rotations, indexed by the grid-position hash.
+  - Armour under its last stage shows that model instead of its tiles and edges.
+  - 2,372 blocks across the blueprints are part built; the Void Station has 621.
+  - The construction models are in the model dump: the cache is now 980, 449 and 178 MB.
+- **Texture decoding fixed:** Pillow's BC7 decoder gets some of the game's blocks wrong; the
+  Plastic skin came out as black and white noise. Textures are now read from the DDS mips with
+  `texture2ddecoder` (a new pip dependency), Pillow for the rest (DXT1, uncompressed).
+  - This matches Pillow wherever Pillow is right, and is about 8× faster.
+  - The old cache was dropped (the cache is now `textures/v2`).
+- **Checked:** a test row of skins (Clean, Battered, Hazard, Weldless, Corrugated, Plastic,
+  Silver, Sci-Fi), the Stellar Horizon and the Void Station.
 
 **Step 1: complete models** (`dump-models` in OfflineBaker, beside `dump-meshes`):
 - **LOD:** a chosen LOD (default the full model) instead of the lowest.
