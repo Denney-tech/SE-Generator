@@ -1362,6 +1362,24 @@ did by hand:
   panels on the stern top and one on another panel: the detached look the owner warned of. The
   support rule above rules it out.
 
+**Calibration: how sun blocks are placed** (the owner, 2026-10-02: they can face any way, and lying flat facing
+up and down is the III's style; `research/tools/sun_survey.py`, `research/sun-blocks.md`):
+- **The survey:** 574 sun blocks in 121 designs.
+  - Facing on main grids: up or down 52 %, forward or back 28 %, left or right 20 %. Each faces
+    out of the surface it's on, and most designs use one surface.
+  - 39 sit on rotors or hinges (sun trackers, 7 designs including the Stellar Horizon: Phase 5
+    modules).
+  - 44 % hang with nothing solid behind them.
+- **`add_sun` now:**
+  - any outer surface, flush, the sign as the design has it;
+  - the design's own surfaces first, then the corpus order;
+  - a design that hangs its own arrays may hang new ones edge to edge with their row;
+  - otherwise half the cells on solid faces (the owner's "nothing detached").
+  - The III is unchanged (its own up and down).
+- **Checked:** the Hestia gets its panels. The C22 merchant's array is full and corner-capped,
+  so it reports that it needs a bigger frame. Growing a capped array (moving its corner panels
+  outward) is still to do.
+
 **Frame growth: the hull's runs carried through** (2026-10-02, `stretch.py _carried`):
 - **The rule:** on the hull's outside, a run of identical blocks (the flange's Passage2Walls,
   plating) ending at the cut in end pieces (up to 3: the armour end, the PassageSciFi end wall)

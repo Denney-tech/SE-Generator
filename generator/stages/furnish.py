@@ -286,13 +286,19 @@ def grown_compartments(design):
 
 
 def add_sun(site, target, want, have, symmetric, t, changes):
-    """Sun blocks (SUN: algae farms, oxygen farms, solar panels) on the hull's outside: lying flat (their panel,
-    their Forward, along the design's up or down: two-sided), every cell with a main-grid block behind its back
-    (SUPPORT: nothing hangs off an edge, nothing floats away from the grid), SHADE cells of open sky in front, clear
-    of what must stay clear (grow.keep_out: exhaust, tools, connectors, turrets, outer doors, craft). Best first: a
-    place continuing a row of the design's own sun blocks (sharing an edge, the same facing), then at their height,
-    then the face (top or bottom) they use. Pieces with conveyor ports join the main network where a route is found.
-    None, or why the target can't be met."""
+    """Sun blocks (SUN: algae farms, oxygen farms, solar panels) on the hull's outside. They can face any way; how
+    they do is style (research/sun-blocks.md, the calibration survey: builders lay them flush on a surface, facing
+    out of it: on the roof up or down, on the sides left or right, on the ends forward or back, most designs on one
+    surface only). So a sun block lies flush on any outer surface of the main grid (its panel, its Forward, along
+    the surface's normal: two-sided, the sign as the source has it on that surface, else outward), with:
+      SUPPORT   half its cells held by a solid face, a non-sun block whose face toward it seals (nothing hangs off
+                an edge or a panel, nothing looks detached: the owner)
+      SHADE     cells of open sky in front, never shading a sun block behind it (up to the first block)
+      keep-out  clear of exhaust, tools, connectors, turrets, outer doors, craft (grow.keep_out)
+    Best first: continuing a row of the same block (sharing an edge, the same facing), then the surfaces the
+    design's own sun blocks use, then their plane, then the corpus's preference (top, then the ends, the sides, the
+    bottom). Sub-grids that track the sun (rotors, hinges) are modules (phase 5). Pieces with conveyor ports join
+    the main network where a route is found. None, or why the target can't be met."""
     from .. import grow
     from ..analyze import air as air_mod
     key, own = _key_for(site, target)
@@ -311,9 +317,32 @@ def add_sun(site, target, want, have, symmetric, t, changes):
              and lib().get(a["key"], {}).get("family") and a["key"].split("/")[0] in ("SolarPanel", "OxygenFarm", "FunctionalBlock")]
     sun_cells = {c: a for a in sunny for c in cells_of(a)}
     faces = collections.Counter(tuple(int(v) for v in np.array(armorfit.DIRS[a["fwd"]])) for a in sunny)
-    heights = {int(np.dot(c, up)) for c in sun_cells}
-    horiz = [v for v in NEIGH if np.dot(v, up) == 0]
-    dirs = [up, tuple(-x for x in up)]
+    planes = {(tuple(abs(int(v)) for v in np.array(armorfit.DIRS[a["fwd"]])),
+               int(np.dot(cells_of(a)[0], np.abs(np.array(armorfit.DIRS[a["fwd"]]))))) for a in sunny}
+    dirs = list(NEIGH)                                     # every outer surface: its normal
+
+    def surface_of(a):
+        """The outer surface a placed sun block is on: the normal pointing away from what holds it."""
+        fv = np.array(armorfit.DIRS[a["fwd"]])
+        for sgn in (1, -1):
+            if any(tuple(int(x) for x in np.array(c) - fv * sgn) in site.occ for c in cells_of(a)):
+                return tuple(int(x) for x in fv * sgn)
+        return tuple(int(x) for x in fv)
+    own_surface = collections.Counter(surface_of(a) for a in sunny)
+    # its sign on a surface: as the design's own (the III: up on the roof, down underneath), else outward
+    outward = {}
+    for a in sunny:
+        n = surface_of(a)
+        fv = tuple(int(v) for v in np.array(armorfit.DIRS[a["fwd"]]))
+        outward.setdefault(n, collections.Counter())[fv == n] += 1
+    prior = _corpus_facings()
+    # the design's own way: when most of its sun blocks hang in arrays (nothing solid behind them: 44 % across the
+    # corpus), a new one may hang too, edge to edge with its own row (never alone, never off another kind)
+    def held(a):
+        fv = np.array(armorfit.DIRS[a["fwd"]])
+        return any(tuple(int(x) for x in np.array(c) - fv * sg) in site.occ and
+                   tuple(int(x) for x in np.array(c) - fv * sg) not in sun_cells for c in cells_of(a) for sg in (1, -1))
+    hanging = bool(sunny) and sum(1 for a in sunny if not held(a)) * 2 > len(sunny)
 
     why = collections.Counter()
 
@@ -342,27 +371,35 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             if b is not None and behind not in sun_cells and air_mod.seals(b, behind, tuple(int(x) for x in face)):
                 backed += 1
         if backed < SUPPORT * len(cells):
-            why["not held by solid faces"] += 1
-            return None
+            across = [v for v in NEIGH if np.dot(v, face) == 0]
+            in_row = any(sun_cells.get((c[0] + v[0], c[1] + v[1], c[2] + v[2]), {}).get("key") == key and
+                         sun_cells[(c[0] + v[0], c[1] + v[1], c[2] + v[2])]["fwd"] == fwd for c in cells for v in across)
+            if not (hanging and in_row):
+                why["not held by solid faces"] += 1
+                return None
         return cells
 
-    def score(cells, fwd):
+    def score(cells, fwd, n):
         face = tuple(int(v) for v in np.array(armorfit.DIRS[fwd]))
-        row = sum(1 for c in cells for v in horiz if (c[0] + v[0], c[1] + v[1], c[2] + v[2]) in sun_cells
+        across = [v for v in NEIGH if np.dot(v, n) == 0]
+        row = sum(1 for c in cells for v in across if (c[0] + v[0], c[1] + v[1], c[2] + v[2]) in sun_cells
                   and sun_cells[(c[0] + v[0], c[1] + v[1], c[2] + v[2])]["key"] == key        # the same block's row
                   and tuple(int(x) for x in np.array(armorfit.DIRS[sun_cells[(c[0] + v[0], c[1] + v[1], c[2] + v[2])]["fwd"]])) == face)
-        level = int(np.dot(cells[0], up)) in heights
-        return (row > 0, row, level, faces.get(face, 0))
+        axis = tuple(abs(int(v)) for v in n)
+        level = (axis, int(np.dot(cells[0], axis))) in planes
+        return (row > 0, row, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
 
     added, taken = 0, set()
     refused = set()
     rooms_before = len(air_mod.analyse(_model(site))["rooms"])
     while have + added < want:
         best = None
-        surface = {c for c in site.occ for f in dirs if site.free_out(tuple(c[i] + f[i] for i in range(3)))}
         for f in dirs:
-            fwd = VEC2DIR[tuple(f)]
-            for u2 in horiz:
+            n = tuple(f)
+            sign = 1 if sum(outward.get(n, {}).values()) == 0 or outward[n][True] >= outward[n][False] else -1
+            fwd = VEC2DIR[tuple(x * sign for x in n)]
+            surface = {c for c in site.occ if site.free_out(tuple(c[i] + n[i] for i in range(3)))}
+            for u2 in [v for v in NEIGH if np.dot(v, n) == 0]:
                 upd = VEC2DIR[tuple(u2)]
                 offs = cells_of({"key": key, "min": [0, 0, 0], "fwd": fwd, "up": upd})
                 for sc in surface:
@@ -372,16 +409,16 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                         cells = place_ok(mn, fwd, upd, taken)
                         if cells is None:
                             continue
-                        sc_ = score(cells, fwd)
+                        sc_ = score(cells, fwd, n)
                         if best is None or sc_ > best[0]:
                             best = (sc_, mn, fwd, upd, cells)
         if best is None:
             if os.environ.get("GEN_SUN_DEBUG"):
                 print("  [sun] %s: %s" % (target, why.most_common(8)))
-            return ("no more room for %s in the sun after adding %d: %d of %d (a sun block lies flat on the hull's top "
-                    "or bottom, every cell backed by the grid, %d cells of open sky in front, clear of exhaust, tools, "
-                    "connectors, turrets and doors; more needs the hull's frame to grow: a moulded stretch or a "
-                    "wider flange)" % (target, added, have + added, want, SHADE))
+            return ("no more room for %s in the sun after adding %d: %d of %d (a sun block lies flush on an outer "
+                    "surface, half its cells on solid faces, %d cells of open sky in front, clear of exhaust, tools, "
+                    "connectors, turrets and doors; more needs the hull's frame to grow: a moulded stretch carries the "
+                    "hull's runs; a sun tracker on a rotor is a module)" % (target, added, have + added, want, SHADE))
         _, mn, fwd, upd, cells = best
         group = [(mn, fwd, upd)]
         if symmetric and have + added + 2 <= want:
@@ -409,7 +446,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             taken.update(cells_of(a))
             for c in cells_of(a):
                 sun_cells[c] = a
-            heights.add(int(np.dot(cells_of(a)[0], up)))
+            fa = np.abs(np.array(armorfit.DIRS[a["fwd"]]))
+            planes.add((tuple(int(v) for v in fa), int(np.dot(cells_of(a)[0], fa))))
             added += 1
         for a in placed_now:
             if d.get("conveyor_ports"):
@@ -423,6 +461,25 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                         key.split("/", 1)[1], tuple(a["min"])))
     site.notes.append("placed %d %s (%s) on the hull in the sun" % (added, target, key.split("/", 1)[1]))
     return None
+
+
+_PRIOR = None
+
+
+def _corpus_facings():
+    """{facing: share} of sun blocks on main grids across the corpus (research/tools/sun_survey.py), else the survey's
+    order as of 2026-10-02 (up, down, forward, back, right, left)."""
+    global _PRIOR
+    if _PRIOR is None:
+        import json
+        from .. import paths
+        f = os.path.join(paths.ROOT, "research", "corpus", "sun_blocks.json")
+        counts = {"up": 130, "down": 114, "forward": 67, "back": 62, "right": 53, "left": 40}
+        if os.path.exists(f):
+            counts = json.load(open(f, encoding="utf-8"))["summary"].get("main: facing") or counts
+        total = sum(counts.values()) or 1
+        _PRIOR = {k: v / total for k, v in counts.items()}
+    return _PRIOR
 
 
 def add(site, target, want, have, symmetric, t, changes):
