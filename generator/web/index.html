@@ -296,6 +296,9 @@
     <div id="gen-bar" hidden>
       <button id="build" class="primary" title="Build the design with the targets and knobs set in the panel (regenerates the ship)">Generate ship</button>
       <button id="reset-targets" title="Put every target and build knob back to the source's">Reset settings</button>
+      <button id="export-settings" title="Save the build settings as a .json file (to share, or replay: python -m generator replay FILE)">Export settings</button>
+      <button id="import-settings" title="Load a .json of build settings and generate with them">Import settings</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
       <span class="note" id="build-status"></span></div>
     <div id="status"></div>
     <div id="axis-legend" hidden aria-label="What the arrows over the design show">

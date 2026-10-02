@@ -1888,6 +1888,61 @@ fid.addEventListener("input", () => { fidVal.value = parseFloat(fid.value).toFix
 fidVal.addEventListener("input", () => { const v = parseFloat(fidVal.value); if (!isNaN(v)) fid.value = Math.min(1, Math.max(0, v)); });
 fidVal.addEventListener("change", () => { fidVal.value = parseFloat(fid.value).toFixed(2); });
 document.getElementById("build").addEventListener("click", () => build(buildRequest()));
+
+// settings out and in: the build request as a file (the server logs every build too: build/generator/viewer/)
+document.getElementById("export-settings").addEventListener("click", () => {
+  if (!designSrc) return;
+  const req = buildRequest();
+  const blob = new Blob([JSON.stringify({ note: "SE generator build settings (python -m generator replay FILE)",
+    exported: new Date().toISOString(), request: req }, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "se-gen-settings-" + (designSrc.split(/[\\/:]/).pop() || "design").replace(/\W+/g, "_") + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+document.getElementById("import-settings").addEventListener("click", () => document.getElementById("import-file").click());
+document.getElementById("import-file").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  let req;
+  try { const j = JSON.parse(await f.text()); req = j.request || j; }
+  catch (err) { showMsg("error", "Import failed").appendChild(Object.assign(document.createElement("pre"), { textContent: String(err) })); return; }
+  if (req.src && req.src !== designSrc) {
+    showMsg("warning", "Imported settings are for another design").appendChild(Object.assign(document.createElement("pre"),
+      { textContent: `${req.src}\n\nLoad that design first, then import again (the settings are kept as they are).` }));
+    return;
+  }
+  // the panel's own controls follow where they map plainly; the build runs with the file's request as it is
+  const set = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+  set("fid", req.fidelity); set("fid-val", (+req.fidelity || 1).toFixed(2)); set("seed", req.seed);
+  if ("symmetric" in req) document.getElementById("sym").checked = !!req.symmetric;
+  if ("check" in req) document.getElementById("chk").checked = !!req.check;
+  const st = req.stretch || {};
+  set("stretch-by", st.by || 0); set("bay-by", st.bay || 0); set("stretch-fit", st.fit || 0);
+  stretchMoulded.checked = !!st.moulded;
+  document.getElementById("stretch-by").dispatchEvent(new Event("input"));
+  if (st.at) { stretchWant = String(st.at); loadStretchCuts(); }
+  for (const [stage, v] of Object.entries(req.stages || {})) {
+    const cb = document.getElementById("sfo-" + stage), rg = document.getElementById("sf-" + stage);
+    if (cb && rg) { cb.checked = true; cb.dispatchEvent(new Event("change")); rg.value = v; rg.dispatchEvent(new Event("input")); }
+  }
+  for (const [t, spec] of Object.entries(req.targets || {})) {
+    const tr = document.querySelector(`#targets tbody tr[data-target="${t}"]`);
+    const m = /^(x|\+|-|=)?([0-9.]+)(%)?$/.exec(spec);
+    if (tr && m) {
+      tr.querySelector("select").value = m[1] === "x" ? "x" : m[1] === "=" ? "=" : (m[1] || "=") + (m[3] ? "%" : "");
+      tr.querySelector("input").value = m[2];
+      tr.querySelector("input").dispatchEvent(new Event("input"));
+    }
+  }
+  for (const x of req.auto || []) {
+    if (x.startsWith("conveyors:")) set("conv-out", x.slice(10));
+    if (x.startsWith("machinery:")) set("mach-rooms", x.slice(10) === "both" ? "" : x.slice(10));
+  }
+  build(Object.assign({}, req, { src: designSrc }));
+});
 document.getElementById("reset-targets").addEventListener("click", () => {
   for (const tr of document.querySelectorAll("#targets tbody tr")) {
     tr.querySelector("select").value = "x";

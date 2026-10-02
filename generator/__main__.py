@@ -58,6 +58,10 @@ def main():
     sh.add_argument("--gpu", action="store_true", help="render on the GPU (else on the CPU, the same everywhere)")
     sh.add_argument("--view", help="where the camera looks from: front/back, left/right, top/bottom joined by '-', "
                                    "e.g. back-left-top (the default back-right-top)")
+    rq = sub.add_parser("replay", help="rebuild a viewer build: an exported settings file, or the viewer's last")
+    rq.add_argument("file", nargs="?", help="a settings .json (Export settings); default the viewer's last request "
+                                            "(build/generator/viewer/last-request.json)")
+    rq.add_argument("--check", action="store_true", help="run the game's check too")
     cg = sub.add_parser("catalogue")
     cg.add_argument("--add-mod", help="a mod folder or Workshop id")
     cg.add_argument("--name", help="the mod's name in the library (default: its id)")
@@ -225,6 +229,21 @@ def main():
     elif a.cmd == "calibrate":
         from . import calibrate
         calibrate.run(write=a.write)
+    elif a.cmd == "replay":
+        import json
+        from . import paths
+        f = a.file or os.path.join(paths.BUILD, "viewer", "last-request.json")
+        if not os.path.exists(f):
+            sys.stderr.write("error: no settings file at %s (Export settings in the viewer, or build there once)\n" % f)
+            raise SystemExit(2)
+        req = json.load(open(f, encoding="utf-8"))
+        req = req.get("request", req)                     # an exported file wraps it with a note
+        from . import reproduce
+        kw = reproduce.from_request(req, check=a.check or bool(req.get("check")))
+        src = kw.pop("src")
+        kw.pop("check")
+        print("replaying %s: %s" % (f, json.dumps(req)[:300]))
+        raise SystemExit(reproduce.run(src, check=a.check or bool(req.get("check")), **kw))
     elif a.cmd == "shot":
         from . import shot
         w, h = (int(x) for x in a.size.lower().split("x"))

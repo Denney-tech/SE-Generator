@@ -23,6 +23,7 @@ API
 """
 import json
 import os
+import sys
 
 import numpy as np
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
@@ -453,18 +454,39 @@ def api_build():
     Returns reproduce.build's result; a built one carries scene_src, the build as a source to view."""
     from . import report, reproduce
     b = request.get_json(force=True) or {}
+    _log_build(b, None)
     try:
-        r = reproduce.build(b.get("src", ""), float(b.get("fidelity", 1.0)), int(b.get("seed", 1)),
-                            {k: float(v) for k, v in (b.get("stages") or {}).items()} or None,
-                            b.get("targets") or None, bool(b.get("symmetric", True)), tuple(b.get("auto") or ()),
-                            check=bool(b.get("check")), blocks=b.get("blocks") or None,
-                            placement=b.get("placement") or None, stretch=b.get("stretch") or None,
-                            grow=b.get("grow") or None)
+        r = reproduce.build(**reproduce.from_request(b))
     except (OSError, ValueError, KeyError) as e:
+        _log_build(b, {"status": "error", "message": str(e)})
         return jsonify({"status": "error", "message": str(e)}), 400
     if r.get("status") == "built":
         r["scene_src"] = "file:" + r["bp"]
+    _log_build(b, r)
     return Response(json.dumps(r, default=report._default), mimetype="application/json")
+
+
+VIEWER_LOG = os.path.join(paths.BUILD, "viewer")
+
+
+def _log_build(req, res):
+    """The viewer's builds, for review and replay (python -m generator replay): build/generator/viewer/
+    last-request.json (the latest request, as Export settings saves it) and builds.jsonl (a line a build: the
+    request, then its outcome: status, blueprint, warnings, the paused report or the error, the log)."""
+    import time as time_mod
+    from . import report
+    os.makedirs(VIEWER_LOG, exist_ok=True)
+    if res is None:
+        with open(os.path.join(VIEWER_LOG, "last-request.json"), "w", encoding="utf-8") as f:
+            json.dump(req, f, indent=1)
+        return
+    row = {"time": time_mod.strftime("%Y-%m-%d %H:%M:%S"), "request": req, "status": res.get("status"),
+           "bp": res.get("bp"), "message": res.get("message"), "report": res.get("report"),
+           "warnings": [w.get("text") for w in res.get("warnings") or []], "targets": res.get("targets"),
+           "variant": res.get("variant"), "check": res.get("check"), "stretch": res.get("stretch"),
+           "log": res.get("log")}
+    with open(os.path.join(VIEWER_LOG, "builds.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, default=report._default) + "\n")
 
 
 @app.route("/api/schema")
@@ -477,6 +499,13 @@ def api_schema():
 
 
 def serve(port=8765, open_browser=False):
+    import socket
+    with socket.socket() as s:                            # one server a port: a second would answer some requests
+        s.settimeout(0.5)                                 # with old code
+        if s.connect_ex(("127.0.0.1", port)) == 0:
+            sys.stderr.write("error: something already answers on port %d (an earlier viewer server?): stop it, or "
+                             "serve on another port (--port N)\n" % port)
+            raise SystemExit(2)
     if open_browser:
         import webbrowser
         webbrowser.open("http://127.0.0.1:%d/" % port)

@@ -36,6 +36,17 @@ def tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks=None, plac
     return tag
 
 
+def from_request(b, check=None):
+    """A viewer build request (the Build panel's, as the server gets it or Export settings saves it) as build()'s
+    keyword arguments: one mapping for the server and the CLI's replay."""
+    return dict(src=b.get("src", ""), fidelity=float(b.get("fidelity", 1.0)), seed=int(b.get("seed", 1)),
+                stage_fidelity={k: float(v) for k, v in (b.get("stages") or {}).items()} or None,
+                targets=b.get("targets") or None, symmetric=bool(b.get("symmetric", True)),
+                auto=tuple(b.get("auto") or ()), check=bool(b.get("check")) if check is None else check,
+                blocks=b.get("blocks") or None, placement=b.get("placement") or None,
+                stretch=b.get("stretch") or None, grow=b.get("grow") or None)
+
+
 def with_bay(stretch, bay):
     """--bay N joins the stretch request: {.., "bay": N} (a stretch of its own when there's no --stretch)."""
     if not bay:
