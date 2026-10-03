@@ -943,7 +943,7 @@ async function loadDesign(src) {
   designInfo = null;
   fixGrow = null;
   showGrow();
-  live.cur = live.anchor = null; live.steps = 0; liveUI();
+  live.cur = live.anchor = null; live.steps = 0; live.history = []; live.panel = null; liveUI();
   try {
     const d = await (await fetch("/api/design?src=" + encodeURIComponent(src))).json();
     if (src !== designSrc) return;                     // another source was loaded meanwhile
@@ -2138,9 +2138,15 @@ async function build(req) {
     out.appendChild(det);
     buildSrc = r.scene_src;
     if (live.on) {                                   // the ship on screen is this one now
+      const panel = buildRequest();
+      if (req.live) {                                // a step: what it replaced is kept for Undo step
+        live.history.push({ cur: live.cur, steps: live.steps, anchor: live.anchor, panel: live.panel });
+        if (live.history.length > 30) live.history.shift();
+        live.steps += 1;
+      }
       live.cur = buildSrc;
-      if (req.live) live.steps += 1;
-      else { live.anchor = live.cur; live.steps = 0; }
+      if (!req.live) { live.anchor = live.cur; live.steps = 0; live.history = []; }
+      live.panel = panel;
       liveUI();
     }
     recents();
@@ -2311,8 +2317,87 @@ async function bmLoadBlocks() {
     return m;
   });
 }
+// the panel's cutaway and analysis controls, moved into build mode's View popup while building (the same elements:
+// their state and listeners go with them), and back on leaving
+const bvHome = [];
+function bvMove(into) {
+  if (into && !bvHome.length) {
+    for (const [id, host] of [["cutaway", "bv-cut"], ["analysis-box", "bv-ana"]]) {
+      const el = document.getElementById(id), mark = document.createComment(id);
+      el.parentNode.insertBefore(mark, el);
+      document.getElementById(host).appendChild(el);
+      bvHome.push([el, mark]);
+    }
+  } else if (!into) {
+    for (const [el, mark] of bvHome.splice(0)) { mark.parentNode.insertBefore(el, mark); mark.remove(); }
+  }
+}
+
+// panels over the view can be dragged by any part that isn't a control, and are kept inside the view (a panel that
+// opens partly off screen is pulled back in); where each was left is remembered
+const POP_KEY = "se-generator.panels";
+let popPos = {};
+try { popPos = JSON.parse(localStorage.getItem(POP_KEY) || "{}") || {}; } catch (e) { popPos = {}; }
+function placePop(el, left, top) {
+  const host = el.offsetParent || document.querySelector("main");
+  const W = host.clientWidth, H = host.clientHeight;
+  if (el.id === "build-menu" && !el.style.height) el.style.height = el.offsetHeight + "px";   // it was stretched top to bottom
+  left = Math.max(4, Math.min(left, W - el.offsetWidth - 4));
+  top = Math.max(4, Math.min(top, H - el.offsetHeight - 4));
+  Object.assign(el.style, { left: left + "px", top: top + "px", right: "auto", bottom: "auto" });
+  return [left, top];
+}
+function clampPop(el) {                      // back inside the view, at its remembered place if it has one
+  if (el.hidden || !el.offsetParent) return;
+  const host = el.offsetParent.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const kept = popPos[el.id];
+  const out = r.left < host.left || r.top < host.top || r.right > host.right || r.bottom > host.bottom;
+  if (kept || out || el.style.left) placePop(el, kept ? kept[0] : r.left - host.left, kept ? kept[1] : r.top - host.top);
+}
+function movable(el) {
+  el.classList.add("movable");
+  let from = null;
+  el.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.target.closest("input, select, textarea, button, a, summary, label, pre, [contenteditable]")) return;
+    const r = el.getBoundingClientRect();
+    if (e.clientX > r.left + el.clientLeft + el.clientWidth || e.clientY > r.top + el.clientTop + el.clientHeight) return;   // its scrollbar
+    const host = el.offsetParent.getBoundingClientRect();
+    from = { x: e.clientX, y: e.clientY, left: r.left - host.left, top: r.top - host.top, moved: false };
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener("pointermove", e => {
+    if (!from) return;
+    const dx = e.clientX - from.x, dy = e.clientY - from.y;
+    if (!from.moved && Math.hypot(dx, dy) < 4) return;
+    from.moved = true;
+    el.classList.add("dragging");
+    popPos[el.id] = placePop(el, from.left + dx, from.top + dy);
+    e.preventDefault();
+  });
+  const end = e => {
+    if (!from) return;
+    if (from.moved) { try { localStorage.setItem(POP_KEY, JSON.stringify(popPos)); } catch (err) { /* not kept */ } }
+    from = null;
+    el.classList.remove("dragging");
+    try { el.releasePointerCapture(e.pointerId); } catch (err) { /* already released */ }
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  new MutationObserver(() => requestAnimationFrame(() => clampPop(el))).observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  new ResizeObserver(() => clampPop(el)).observe(el);          // its content grew (a long settings list): still inside
+}
+const MOVABLE = ["block-pop", "build-settings", "build-report", "build-view", "build-menu", "build-help"];
+for (const id of MOVABLE) movable(document.getElementById(id));
+window.addEventListener("resize", () => { for (const id of MOVABLE) clampPop(document.getElementById(id)); });
+document.getElementById("build-view-btn").addEventListener("click", () => {
+  const p = document.getElementById("build-view");
+  p.hidden = !p.hidden;
+});
+document.getElementById("bv-close").addEventListener("click", () => { document.getElementById("build-view").hidden = true; });
+
 async function enterBuild() {
   if (!currentSrc) return;
+  bvMove(true);
   bm.on = true; bm.base = currentSrc; bm.src = currentSrc; bm.edits = []; bm.sel = null;
   document.body.classList.add("building");
   document.getElementById("build-ui").hidden = false;
@@ -2329,6 +2414,8 @@ function exitBuild() {
   bmSelect(null);
   bmChoose(null);
   document.body.classList.remove("building");
+  bvMove(false);
+  document.getElementById("build-view").hidden = true;
   document.getElementById("build-ui").hidden = true;
   document.getElementById("build-mode").setAttribute("aria-pressed", "false");
   resize();
@@ -2417,8 +2504,10 @@ async function bmApply(edit, reselect) {     // one edit more: the server rebuil
     }
     bm.edits = edits;
     bm.src = edits.length ? r.src : bm.base;
+    const analysed = !document.getElementById("analysis").hidden;
     await load(bm.src, { asBuild: true, keepCamera: true, label: "the edited ship" });
     await bmLoadBlocks();
+    if (analysed) document.getElementById("analysis-status").textContent = "edited since: Analyse runs it on the ship as it is now";
     st.textContent = edits.length ? `${edits.length} edit${edits.length > 1 ? "s" : ""}; ${r.manual.length} hand-placed block${r.manual.length === 1 ? "" : "s"} anchored` : "no edits";
     document.getElementById("build-validate").hidden = !edits.length;
     if (reselect) {
@@ -2631,11 +2720,17 @@ async function bmMenu() {
   bmMenuList();
 }
 function bmMenuList() {
-  const q = document.getElementById("bmenu-find").value.trim().toLowerCase();
+  // every word must match somewhere: the game's name, the family, the internal name (its words split: LargeBlock ...)
+  const words = document.getElementById("bmenu-find").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const q = words.length;
   const host = document.getElementById("bmenu-list");
   host.innerHTML = "";
   const fam = {};
-  for (const x of bp.cat) if (!q || x.name.toLowerCase().includes(q) || x.family.includes(q)) (fam[x.family] ||= []).push(x);
+  for (const x of bp.cat) {
+    x.hay ||= [x.label || "", x.family, x.key, x.key.replace(/([a-z0-9])([A-Z])/g, "$1 $2"), bp.catSize + " grid",
+      x.dlcs.length ? "dlc " + x.dlcs.join(" ") : ""].join(" ").toLowerCase();
+    if (words.every(w => x.hay.includes(w))) (fam[x.family] ||= []).push(x);
+  }
   for (const [f, xs] of Object.entries(fam)) {
     const det = document.createElement("details");
     det.open = !!q;
@@ -2643,7 +2738,10 @@ function bmMenuList() {
     for (const x of xs) {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = x.name + (x.size.join("") !== "111" ? ` (${x.size.join("×")})` : "") + (x.dlcs.length ? " · DLC" : "");
+      b.textContent = (x.label || x.name || x.key) + (x.size.join("") !== "111" ? ` (${x.size.join("×")})` : "") + (x.dlcs.length ? " · DLC" : "");
+      if (x.label) b.appendChild(Object.assign(document.createElement("small"), { textContent: "  " + (x.name || x.key) }));
+      b.dataset.key = x.key;
+      b.title = x.key;
       b.setAttribute("aria-pressed", String(bp.key === x.key));
       b.addEventListener("click", () => bmChoose(bp.key === x.key ? null : x));
       det.appendChild(b);
@@ -2655,8 +2753,8 @@ function bmChoose(x) {
   bp.key = x ? x.key : null;
   bp.size = x ? x.size : null;
   bp.fwd = "Forward"; bp.up = "Up";
-  document.getElementById("bmenu-sel").textContent = x ? "placing " + x.name : "no block chosen: clicks select";
-  for (const b of document.querySelectorAll("#bmenu-list button")) b.setAttribute("aria-pressed", String(!!x && b.textContent.startsWith(x.name)));
+  document.getElementById("bmenu-sel").textContent = x ? "placing " + (x.label || x.name || x.key) : "no block chosen: clicks select";
+  for (const b of document.querySelectorAll("#bmenu-list button")) b.setAttribute("aria-pressed", String(!!x && b.dataset.key === x.key));
   if (x) bmSelect(null);
   bmGhost(null);
 }
@@ -2741,13 +2839,18 @@ canvas.addEventListener("contextmenu", e => { if (bm.on && bp.key) { e.preventDe
 // end-of-build checks); structural knobs (stretch, bay, fidelity, seed, block styles, placement rules) rebuild from
 // the source with the whole panel. Validate checks and repairs the ship as it stands (validate.py), from the last
 // validated one.
-const live = { on: false, cur: null, anchor: null, steps: 0, timer: null };
+// Each step is kept (history: the ship and the panel before it), so Undo step takes the last one back.
+const live = { on: false, cur: null, anchor: null, steps: 0, timer: null, history: [], panel: null, muted: false };
 const STRUCTURAL = /^(stretch-|bay-by|fid|sf-|sfv-|sfo-|seed|style|dlc-|access|visibility)/;
 function liveUI() {
   const v = document.getElementById("live-validate");
   v.hidden = !live.on;
   v.disabled = !live.steps;
   v.textContent = live.steps ? `Validate (${live.steps} step${live.steps > 1 ? "s" : ""} unchecked)` : "Validate";
+  const u = document.getElementById("live-undo");
+  u.hidden = !live.on;
+  u.disabled = !live.history.length;
+  u.textContent = live.history.length ? `Undo step (${live.history.length})` : "Undo step";
   document.getElementById("build").textContent = live.on ? "Rebuild from the source" : "Generate ship";
   document.getElementById("build").title = live.on
     ? "Live mode: build the whole ship again from the source with every setting in the panel, checked as a normal build"
@@ -2757,8 +2860,36 @@ function liveStart() {
   live.cur = buildSrc || designSrc;
   live.anchor = live.cur;
   live.steps = 0;
+  live.history = [];
+  try { live.panel = designSrc ? buildRequest() : null; } catch (e) { live.panel = null; }   // the panel as it stands
   liveUI();
 }
+async function liveUndo() {                  // the last step taken back: the ship before it, and the panel as it was
+  if (!live.on || !live.history.length || document.getElementById("build").disabled) return;
+  const h = live.history.pop();
+  live.cur = h.cur; live.steps = h.steps; live.anchor = h.anchor;
+  live.muted = true;                         // putting the panel back isn't a step
+  clearTimeout(live.timer);
+  try {
+    if (h.panel) applySettings(h.panel);
+    live.panel = h.panel;
+    saveSession();
+  } finally { setTimeout(() => { clearTimeout(live.timer); live.muted = false; }, 700); }
+  const built = h.cur && h.cur !== designSrc;
+  buildSrc = built ? h.cur : null;
+  buildCount += 1;
+  document.getElementById("view-switch").hidden = !built;
+  await showBuild(built);
+  liveUI();
+  document.getElementById("build-status").textContent = "live: the last step undone" + (live.history.length ? "" : " (back at the start)");
+}
+document.getElementById("live-undo").addEventListener("click", liveUndo);
+window.addEventListener("keydown", e => {
+  if (!live.on || bm.on || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.shiftKey) return;
+  if (e.target.closest && e.target.closest("input, select, textarea")) return;       // a field's own undo
+  e.preventDefault();
+  liveUndo();
+});
 document.getElementById("gen-mode").addEventListener("change", e => {
   live.on = e.target.value === "live";
   if (live.on) liveStart();
@@ -2768,7 +2899,7 @@ document.getElementById("gen-mode").addEventListener("change", e => {
     : "all at once: set the knobs, then Generate";
 });
 function liveStep(delta) {                   // one change applied to the ship on screen
-  if (!live.on || !designSrc) return;
+  if (!live.on || !designSrc || live.muted) return;
   if (!live.cur) liveStart();
   const base = buildRequest();
   const req = Object.assign({}, base, { src: live.cur, targets: delta.targets || {}, stretch: delta.stretch || null,
@@ -2782,7 +2913,7 @@ function liveRowStep(tr) {                   // a target row changed: its wanted
   liveStep({ targets: { [tr.dataset.target]: "=" + (Number.isInteger(want) ? want : want.toPrecision(6)) } });
 }
 document.getElementById("build-controls").addEventListener("change", e => {
-  if (!live.on) return;
+  if (!live.on || live.muted) return;
   const t = e.target;
   clearTimeout(live.timer);
   const tr = t.closest("#targets tbody tr");

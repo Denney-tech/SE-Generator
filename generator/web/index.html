@@ -108,12 +108,21 @@
   #build-top { position: absolute; left: 12px; top: 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
     max-width: 70%; }
   #build-top .note { background: color-mix(in srgb, var(--bg) 70%, transparent); padding: 2px 6px; margin: 0; }
-  #build-help { position: absolute; left: 12px; bottom: 30px; max-width: 520px; margin: 0; padding: 4px 8px;
+  #build-help { position: absolute; left: 284px; bottom: 30px; max-width: 520px; margin: 0; padding: 4px 8px;
     background: color-mix(in srgb, var(--bg) 70%, transparent); }
   #block-pop, #build-settings { position: absolute; right: 12px; top: 52px; width: 300px; max-height: 70%; overflow-y: auto;
     background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; z-index: 6; }
   #build-settings { top: auto; bottom: 30px; }
-  #block-pop[hidden], #build-settings[hidden], #build-report[hidden] { display: none; }
+  #block-pop[hidden], #build-settings[hidden], #build-report[hidden], #build-view[hidden] { display: none; }
+  #build-view { position: absolute; right: 324px; top: 52px; width: 350px; max-height: 80%; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; z-index: 6; }
+  #build-view h3 { font-size: 12px; margin: 8px 0 4px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .movable { cursor: grab; touch-action: none; }
+  .movable.dragging { cursor: grabbing; user-select: none; }
+  .movable input, .movable select, .movable button, .movable textarea, .movable summary, .movable label,
+  .movable pre { cursor: auto; }
+  .movable button, .movable summary, .movable label { cursor: pointer; }
+  #bmenu-list button small { color: var(--muted); }
   #build-report { position: absolute; right: 12px; bottom: 30px; width: 340px; max-height: 60%; overflow-y: auto;
     background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; z-index: 7; }
   #br-body p { margin: 4px 0; font-size: 12px; }
@@ -130,7 +139,6 @@
   #bmenu-list button { display: block; width: 100%; text-align: left; padding: 2px 6px; margin: 1px 0; font-size: 12px; }
   #bmenu-list button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
   body.building #app { overflow: hidden; }
-  #build-help { left: 284px !important; }
   canvas { display: block; width: 100%; height: 100%; }
   #status { position: absolute; right: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none;
     text-align: right; max-width: 45%; }
@@ -367,6 +375,7 @@
     <div id="gen-bar" hidden>
       <button id="build" class="primary" title="Build the design with the targets and knobs set in the panel (regenerates the ship)">Generate ship</button>
       <button id="add-zone" title="Add a room to the ship: its kind, how it joins the hull (moulded in or bolted on), open or enclosed, and what to furnish it with">Add zone ...</button>
+      <button id="live-undo" hidden disabled title="Live mode: take back the last step (Ctrl+Z): the ship and the panel's settings as they were before it">Undo step</button>
       <button id="live-validate" class="primary" hidden title="Live mode: check the ship as it stands (air, conveyors, pathing, and against the source) and repair what the steps broke">Validate</button>
       <button id="reset-targets" title="Put every target and build knob back to the source's">Reset settings</button>
       <button id="export-settings" title="Save the build settings as a .json file (to share, or replay: python -m generator replay FILE)">Export settings</button>
@@ -380,12 +389,13 @@
         <button id="build-exit" title="Leave build mode (the view keeps your edits)">Exit build mode</button>
         <button id="build-undo" title="Undo the last edit (Ctrl+Z)" disabled>Undo</button>
         <button id="build-validate" class="primary" title="Check and repair the build after hand edits: air (holes plugged), conveyors (blocks rejoined), pathing (reported); the repairs are edits, so Undo takes them back" hidden>Validate build</button>
+        <button id="build-view-btn" title="The cutaway and the analysis (rooms, zones, overlay) for the ship as edited, without leaving build mode">View</button>
         <button id="build-settings-btn" title="Movement keys, movement relative to the camera or the grid, ghost colours">Settings</button>
         <span class="note" id="build-status"></span>
       </div>
       <div id="build-menu">
         <div class="pop-head"><b>Build menu</b><span class="note" id="bmenu-sel">no block chosen: clicks select</span></div>
-        <input type="search" id="bmenu-find" placeholder="Find a block ..." aria-label="Find a block">
+        <input type="search" id="bmenu-find" placeholder="Find a block ... (several words narrow it)" aria-label="Find a block" title="Every word must match: the game's name, the family or the internal name. E.g. large ion thruster">
         <div id="bmenu-list"></div>
       </div>
       <div id="build-help" class="note">Choose a block in the build menu to place it: the ghost shows where (its colour:
@@ -398,6 +408,14 @@
         <div class="note" id="pop-key"></div>
         <div id="pop-fields"></div>
         <div class="row"><button id="pop-apply" class="primary">Apply settings</button><button id="pop-remove">Remove block</button></div>
+      </div>
+      <div id="build-view" hidden>
+        <div class="pop-head"><b>View</b><button id="bv-close" type="button" aria-label="Close">×</button></div>
+        <p class="note">The cutaway and the analysis of the ship as edited. After an edit, Analyse runs it again on
+          the edited ship. A click in the view selects a block here: pick zones by their labels below. Drag any
+          panel by its background to move it.</p>
+        <h3>Cutaway</h3><div id="bv-cut"></div>
+        <h3>Analysis</h3><div id="bv-ana"></div>
       </div>
       <div id="build-report" hidden>
         <div class="pop-head"><b>Validate build</b><button id="br-close" type="button" aria-label="Close">×</button></div>

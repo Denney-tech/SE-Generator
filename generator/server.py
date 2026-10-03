@@ -589,19 +589,56 @@ def _log_build(req, res):
         f.write(json.dumps(row, default=report._default) + "\n")
 
 
+_LABELS = None
+
+
+def block_labels():
+    """{block key: the game's display name} ("Thrust/LargeBlockLargeThrust": "Large Ion Thruster"), read once from the
+    game install (CubeBlocks*.sbc name each block's text id; Localization/MyTexts.resx has the English text). Empty
+    when the install isn't there: the menu shows subtype names."""
+    global _LABELS
+    if _LABELS is not None:
+        return _LABELS
+    import glob
+    import re
+    from .paths import GAME_DATA
+    out = {}
+    try:
+        texts = dict(re.findall(r'<data name="([^"]+)"[^>]*>\s*<value>([^<]*)</value>',
+                                open(os.path.join(GAME_DATA, "Localization", "MyTexts.resx"), encoding="utf-8").read()))
+        for f in glob.glob(os.path.join(GAME_DATA, "CubeBlocks", "*.sbc")):
+            body = open(f, encoding="utf-8", errors="replace").read()
+            for d in re.findall(r"<Definition[\s>][\s\S]*?</Definition>", body):
+                t = re.search(r"<TypeId>([^<]*)</TypeId>", d)
+                sub = re.search(r"<SubtypeId>([^<]*)</SubtypeId>|<SubtypeId\s*/>", d)
+                n = re.search(r"<DisplayName>([^<]*)</DisplayName>", d)
+                if not (t and sub and n):
+                    continue
+                key = "%s/%s" % (t.group(1).replace("MyObjectBuilder_", ""), sub.group(1) or "")
+                label = texts.get(n.group(1), "")
+                if label:
+                    out.setdefault(key, label)
+    except OSError as e:
+        print("block names: %s (the build menu shows subtype names)" % e, file=sys.stderr)
+    _LABELS = out
+    return out
+
+
 @app.route("/api/catalogue")
 def api_catalogue():
-    """Build mode's build menu: the public blocks of a grid size, {key, name, family, size, dlcs}, by family."""
+    """Build mode's build menu: the public blocks of a grid size, {key, name, label, family, size, dlcs}, by family
+    (label: the game's display name, block_labels)."""
     from .analyze.model import defs, lib
     size = request.args.get("size", "Large")
+    labels = block_labels()
     out = []
     for k, d in defs().items():
         if d.get("cube_size") != size or d.get("public") is False:
             continue
         e = lib().get(k) or {}
-        out.append({"key": k, "name": k.split("/", 1)[1], "family": e.get("family") or "other", "size": d.get("size"),
-                    "dlcs": d.get("dlcs") or []})
-    out.sort(key=lambda x: (x["family"], x["name"]))
+        out.append({"key": k, "name": k.split("/", 1)[1], "label": labels.get(k) or "",
+                    "family": e.get("family") or "other", "size": d.get("size"), "dlcs": d.get("dlcs") or []})
+    out.sort(key=lambda x: (x["family"], x["label"] or x["name"]))
     return jsonify(out)
 
 
