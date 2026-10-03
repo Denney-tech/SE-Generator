@@ -822,6 +822,8 @@ what makes the UI live.
 
 ## Queued work (the owner, 2026-09-30, for the next session)
 
+**Start here after the usage reset: "Resume plan (2026-10-03)" at the end of this file.**
+
 ### Viewer: the in-game look (the owner, 2026-10-01; before phase 7)
 Two requests: every block fully modelled (gatling turrets lack their barrels, several blocks lack
 pieces), and textures and shaders, preferably pulled from the local game install at runtime,
@@ -2199,3 +2201,138 @@ The owner's three expectations for the III's aft stretch (interior zones left as
 - **Not yet:** the stretch's cut list and the host and sun-zone lists still come from the source, not the
   generation's parent (the build itself uses the parent); no way to name, list or delete chains in the viewer; no
   random seed start without a source (phase 4).
+
+### Queued: build mode tools (the owner, 2026-10-03; Phase 7)
+Not built. Four tools, each building on the one before.
+
+**1. Multi-cell select.**
+- A selection is a set of cells (and the blocks in them), moved, rotated and deleted as one group.
+- **Adding to it:** click single cells to add or remove them; click and drag to select a line or a plane of cells.
+- The group moves with the same keys as one block (camera- or grid-relative); swaps and re-anchoring apply to the
+  group as a whole.
+- Kept general: the module phase (5) reuses it to mark a cluster as a module.
+
+**2. Zone painter.**
+- A paint tool that sets a cell's zone: painted directly (click or drag over cells), or applied to the selected
+  blocks.
+- **A painted zone is binding and releasable** (the owner's answer): it's an anchor the generator respects at the
+  next regeneration (furnishing, room rules, layout rules), and it can be released like any other anchor.
+- Stored beside the blueprint with the hand edits, so it travels with a generation.
+
+**3. Palette painter and colour picker.** Shares the zone painter's code (paint cells or the selection).
+- The ship's palette gives the colours offered. Colours can be added to the palette, texture skins included.
+- A picker takes a colour and skin from a block in the view.
+- Ties into the Finish stage's palette layers (grid, zone, role, granular): a painted colour is the most granular
+  layer.
+
+**4. Cut, copy and paste.**
+- The selection can be cut, copied and pasted, with a ghost of the whole group at the pointer.
+- **Pasting over occupied cells: rearrange, else refuse** (the owner's answer). Blocks the layout allows to move
+  are shifted aside. Anything fixed (anchored, structural, or with nowhere to go) blocks the paste, and the ghost
+  shows the invalid colour.
+- Paste is an edit like any other: Undo takes it back, Validate build repairs air, conveyors and pathing after it.
+
+### Queued: rooms, layouts and layout rules (the owner, 2026-10-03; Phases 1b, 3 and 7)
+Not built. These tie the analysis, the generator and build mode together.
+
+**Rooms with releasable anchors.**
+- A room, open or closed, has an anchor. Released, the room can be relocated on the ship.
+- A room is not a zone: a zone may span several rooms, and a large room may hold several zones. This is the
+  module idea applied to interiors, and it relates to Phase 5.
+
+**Layouts.**
+- A layout describes a design the way a real-life plan would, not as the literal game blueprint: its composition,
+  and the relationships between rooms, zones and conventions (placement).
+- It's what the analysis should produce and what the generator should consume. Part of it belongs in Phase 1b:
+  the passes report rooms, zones and their relationships; the layout is the refined result.
+
+**Layout rules.**
+- A layout decides which rooms may go in which areas. The OFSV III's, for example: engineering, production, cargo
+  and farms (plots and irrigation) on the lower deck and keel; the bridge, midway, quarters, lounge and other crew
+  areas on the upper deck.
+- By the standing rule, these are knobs with defaults per layout, not engine rules: a room placed against one
+  still places, and the build warns with the knob that would allow it.
+
+**Room tools in build mode** (with room anchors released).
+- **Room select:** picks a whole room and moves it around the grid.
+- **A pop-up for the selected room:** what it is, the zones and blocks in it, and controls:
+  - release or restore its anchor;
+  - split its zones; modify one zone;
+  - make the room open or closed; make each zone its own closed room.
+- **Auto-sort layout:** relocates the modified rooms and reworks what the move touches: hull, skin, interior,
+  walkways, conveyors, with walls and doors added as required.
+  - **How far it may go** (the owner's answer): it may grow the hull if needed, and it may also retailor the room
+    to fit. Walls may share existing walls, needing only a door here or there. Furnishings may need rearranging.
+    Fidelity tunes how much it may change.
+  - It reports what it changed, and warns where a room ended off its preferred place.
+
+**Where each part goes.**
+- Phase 1b: layouts as the analysis's output (rooms, zones, relationships, conventions); room anchors identified.
+- Phase 3 (the zoning stage's re-place tier, not built yet): moving room walls, relocating rooms, layout rules as
+  knobs. Auto-sort is this engine work with a button.
+- Phase 7: the build mode tools above, and the room select tool and pop-up.
+- Phase 5: multi-select and room anchors reused for modules.
+
+### Resume plan (2026-10-03, for when the weekly usage resets)
+The owner's order: Phase 1b first, then the build tools. State at the pause: branch `se-generator`, last commit
+b045c75 plus this plan update; the III reproduces 2381/2381 at fidelity 1; nothing tested in game.
+
+**Before any new work**
+1. Restart the viewer server (`python -m generator serve --port 8765`); it stops after two hours.
+2. Run the regressions: the III at fidelity 1 (100 %), the fore and aft moulded stretches with solar and sideways
+   thrust, the moulded airlock, the frigate's bolted airlock with tank and interlock. All passed at the pause.
+3. Ask the owner whether an in-game test has happened. Untested there: the airlock automation (wired from the
+   game's code, never run), stretched hulls, generation chains' blueprints.
+
+**Step 1. Phase 1b: analysis in passes, with layouts as its output**
+1. **Inventory the current stages** (`generator/analyze/`: frame, air, roles, modules, walk, networks, layout) and
+   list, per stage, its inputs, outputs, and the hard calls it makes alone. `layout.py` first: it's the monolith.
+2. **Define the shared currency:** a hypothesis (kind, subject cells or blocks, confidence, evidence, the pass that
+   made it). Define the pass interface in `generator/analyze/passes/`: name, facts read, hypothesis kinds produced,
+   whether it may rerun with new weights; registered by a decorator.
+3. **The overview pass:** class and kind (station, carrier, miner, rover), rough counts (landing pads, hangars,
+   docked craft and where they're held). Check it on the Void Station (station, 6 pads, no hangar, one docked
+   ship) and the Stellar Horizon (carrier, one ship in a hangar, two docked outside).
+4. **Port the focused passes one at a time,** each behind the old stage's output so reports can be compared:
+   rooms and zones, docking, the walk, networks, modules, style, crew. After each port, the III's report and its
+   100 % reproduction must hold.
+5. **The refinement pass:** weighs the passes against each other and the overview, reruns a pass where the weights
+   change its answer, in a bounded number of rounds.
+6. **The layout:** the refined result as a design's plan: rooms (open or closed), zones (a zone over several
+   rooms, several zones in one room), their relationships, the placement conventions, and a releasable anchor a
+   room. Layout rules read from it (which rooms sit on which deck) as knobs with defaults.
+7. **Fold in the calibration queue:** landing pads and open hangars as zone labels of their own, connector
+   purposes (docking, apparatus link, transfer port, unexplained), auxiliary zones as subtypes.
+8. **Check:** the whole corpus re-analysed; the four calibration designs (Stellar Horizon, AD-09, Red Team
+   frigate, Void Station) against the owner's earlier readings; the viewer's analysis overlay and legend still
+   work; the generator still reads what it needs (rooms, walk, zones, room labels, machine hosts, sun zones).
+
+**Step 2. Build mode tools (Phase 7)**
+In this order, each usable before the next starts:
+1. Multi-cell select (click to add, drag a line or plane; move, rotate, delete as a group; one edit, one Undo).
+2. Cut, copy and paste (group ghost; rearrange, else refuse).
+3. Zone painter (binding, releasable; stored with the hand edits).
+4. Palette painter and colour picker (shares the painter; palette from the ship, colours and skins added).
+5. Carry-overs from the first pass of build mode: hand edits replayed on regeneration, block-model ghosts.
+
+**Step 3. Rooms that move (Phases 3 and 7)**
+1. The zoning stage's re-place tier: moving a room's walls, relocating a room, retailoring it to fit (shared walls,
+   a door where needed, furnishings rearranged), growing the hull when it must; fidelity tunes how far.
+2. Layout rules as knobs, with the warning and its fixes when a room lands against one.
+3. Build mode's room select, its pop-up (description, zones, blocks, release anchor, split zones, open or closed,
+   each zone a closed room) and the Auto-sort layout button.
+
+**Step 4. Close out Phase 3**
+- The III variant as one build (midship bay, food production, oxygen farms, fore bay, office or suite), set aside
+  on 2026-10-03 at the owner's word; pick it up once rooms move.
+- The owner's visual inspection and in-game test.
+
+**Open loose ends, not scheduled above**
+- Airlock: lights, a locker, buttons; the interlock's controllers make a long room (small-grid controllers on a
+  sub-grid, or controllers elsewhere, would shorten it).
+- Chains: the panel's cut, host and sun-zone lists come from the source, not the shown generation's parent; no
+  naming, listing or deleting of chains in the viewer.
+- Live mode reloads the whole render each step; no in-place update.
+- Stretch: fill cells with no armour ahead or behind stay cubes; an aft cut's flange carries only when sun blocks
+  are added (knob `runs`).
+- Then Phases 4 (random and fleets), 5 (modules), 6 (classes), 8 (the app shell).
