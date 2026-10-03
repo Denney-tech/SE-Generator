@@ -61,7 +61,8 @@ COUNTS = {"turrets": lambda k, t, e: e.get("family") in ("turrets", "interior tu
           "lab equipment": lambda k, t, e: e.get("family") == "lab screens and billboards" and "Lab" in k,
           "food dispensers": lambda k, t, e: e.get("family") == "food dispensers",
           "lockers": lambda k, t, e: e.get("family") == "inset storage" and "Locker" in k,
-          "interior turrets": lambda k, t, e: e.get("family") == "interior turrets"}
+          "interior turrets": lambda k, t, e: e.get("family") == "interior turrets",
+          "air vents": lambda k, t, e: t == "AirVent"}
 _INV = None
 
 

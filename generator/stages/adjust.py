@@ -49,7 +49,7 @@ from .skin import _volume, cells_of
 
 FACILITIES = ("kitchens", "food processors", "farms", "irrigation", "beds", "bathrooms", "farm plots", "planters",
               "algae farms", "oxygen farms", "solar panels",
-              "medical rooms", "refill stations", "survival kits", "desks", "couches", "entertainment", "consoles", "lab benches", "lab equipment", "food dispensers", "lockers", "interior turrets")
+              "medical rooms", "refill stations", "survival kits", "desks", "couches", "entertainment", "consoles", "lab benches", "lab equipment", "food dispensers", "lockers", "interior turrets", "air vents")
 TOLERANCE = 0.02                   # a target counts as met within 2 %
 TIERS = [(0.95, "keep"), (0.7, "swap"), (0.5, "shift"), (0.3, "re-place"), (0.0, "style only")]
 FLAME = 3                          # cells ahead of a thruster's flame face that must be clear
@@ -65,7 +65,7 @@ OWNER = {"accel": "placement", "thrust": "placement", "cargo": "placement", "pow
          "refineries": "placement", "assemblers": "placement", "crew": "placement",
          "kitchens": "zoning", "food processors": "zoning", "farms": "zoning", "irrigation": "zoning",
          "beds": "zoning", "bathrooms": "zoning", "farm plots": "zoning", "planters": "zoning",
-         "medical rooms": "zoning", "refill stations": "zoning", "survival kits": "zoning", "desks": "zoning", "couches": "zoning", "entertainment": "zoning", "consoles": "zoning", "lab benches": "zoning", "lab equipment": "zoning", "food dispensers": "zoning", "lockers": "zoning", "interior turrets": "zoning",
+         "medical rooms": "zoning", "refill stations": "zoning", "survival kits": "zoning", "desks": "zoning", "couches": "zoning", "entertainment": "zoning", "consoles": "zoning", "lab benches": "zoning", "lab equipment": "zoning", "food dispensers": "zoning", "lockers": "zoning", "interior turrets": "zoning", "air vents": "zoning",
          # sun blocks only add to the hull's outside, moving nothing: placement, allowed at its keep tier
          "algae farms": "placement", "oxygen farms": "placement", "solar panels": "placement"}
 NEIGH = routing.NEIGH

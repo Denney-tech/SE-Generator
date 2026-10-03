@@ -1998,3 +1998,28 @@ overridden (the same override tiers as the style and placement knobs).
   for your review in the UI, and your in-game test.
 - **In-game tests** only in phases 3 and 4. Before that, the checks and the UI's live renders
   (and headless renders) are the review. I never touch saves or worlds.
+
+### Built: the airlock kit (2026-10-02)
+The owner: "Need an airlock kit", with "an optional isolated airtank on a separate conveyor network".
+- **Kind `airlock`** in the Add zone dialog and `--grow FLOOR:SIDE:SYMMETRY:TWIN:airlock`. Always bolted on (it
+  needs a wall onto space), 4 cells of floor by default.
+- **Two doors:** the inner door as for any compartment; an outer door in the far wall, in line with it, so the walk
+  goes straight through. Named Airlock Inner Door and Airlock Outer Door. Recorded in `grow.json` (`outer_door`).
+- **Kit:** one air vent (new target `air vents`: the design's own vent, else the plain `AirVent/`), joined to the
+  ship's conveyors like any ported piece.
+- **Its own tank** (the dialog's checkbox, `--airlock-tank`, `tank` in the grow spec):
+  - the room is grown 3 deep and 2 wide (6 cells): the way through, and a row of three beside it;
+  - the vent and an oxygen tank (`OxygenTank/`, lying along the wall: headroom is 1 cell) stand in that row, port
+    to port, with no conveyor between, so nothing else can join;
+  - a vent with a port at its back only is swapped for the full-block vent (`AirVentFull`, no DLC), whose side
+    port meets the tank;
+  - checked: the vent and tank are a network of exactly those two blocks;
+  - when the room can't take the row, the build warns, offers the fix (grow it 3 × 2), and the vent joins the
+    ship's conveyors.
+- **Checked** on the Red Team frigate: variant check ok, check-bp clean, networks with machines 2 → 3 with the tank.
+- **Not yet:**
+  - the III's hull takes no bolted-on compartment at all (no wall block beside its walk to make a door of), so it
+    takes no added airlock; a moulded airlock (a stretch section with an outer door) isn't built;
+  - automation (sensors, timers, event controllers, buttons: the III's own airlock has them), door interlock,
+    lights, a locker;
+  - the tank starts empty and nothing refills it but the room's own air.

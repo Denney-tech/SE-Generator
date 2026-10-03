@@ -1537,7 +1537,7 @@ function showGrow() {
   const n = document.getElementById("grow-note");
   n.hidden = !(fixGrow && fixGrow.length);
   if (!n.hidden) n.querySelector("span").textContent = "Grows " + fixGrow.map(g =>
-    `a ${g.zone || "spare"} compartment (${g.floor} cells of floor, bolted on)`).join(", then ") + ", from warnings' fixes.";
+    `${/^[aeiou]/.test(g.zone || "") ? "an" : "a"} ${g.zone || "spare"} compartment (${g.floor} cells of floor, bolted on${g.tank ? ", its own oxygen tank" : ""})`).join(", then ") + ".";
 }
 document.getElementById("grow-remove").addEventListener("click", () => { fixGrow = null; showGrow(); });
 
@@ -1701,7 +1701,9 @@ function applyFixes(req, fixes) {
     }
     if (patch.grow) {                               // several compartments: one after another in one build
       const list = Array.isArray(next.grow) ? next.grow : next.grow ? [next.grow] : [];
-      if (!list.some(g => (g.zone || null) === (patch.grow.zone || null))) list.push(patch.grow);
+      const at = list.findIndex(g => (g.zone || null) === (patch.grow.zone || null));
+      if (at < 0) list.push(patch.grow);
+      else if (patch.grow.tank) list[at] = Object.assign({}, list[at], patch.grow);   // the same airlock, reshaped for its tank
       next.grow = fixGrow = list;
       showGrow();
     }
@@ -2853,12 +2855,20 @@ function zdKit() {
   }
 }
 function zdHow() {
-  const moulded = document.getElementById("zd-how").value === "moulded";
+  const airlock = document.getElementById("zd-kind").value === "airlock";
+  const how = document.getElementById("zd-how");
+  if (airlock) {                              // an airlock is a compartment with a door out: bolted on, small
+    how.value = "bolted";
+    if (!how.dataset.was) { how.dataset.was = "1"; document.getElementById("zd-floor").value = 4; }
+  } else delete how.dataset.was;
+  how.disabled = airlock;
+  document.getElementById("zd-airlock").hidden = !airlock;
+  const moulded = how.value === "moulded";
   document.getElementById("zd-moulded").hidden = !moulded;
   document.getElementById("zd-bolted").hidden = moulded;
 }
 function zoneKits() { return designInfo?.zone_kits || ZONE_KITS; }    // the engine's list (furnish.ZONE_KITS)
-document.getElementById("zd-kind").addEventListener("change", zdKit);
+document.getElementById("zd-kind").addEventListener("change", () => { zdKit(); zdHow(); });
 document.getElementById("zd-how").addEventListener("change", zdHow);
 document.getElementById("add-zone").addEventListener("click", () => {
   if (!designSrc) return;
@@ -2905,6 +2915,10 @@ zd.addEventListener("close", () => {
     step.grow = [{ floor: Math.max(1, parseInt(document.getElementById("zd-floor").value) || 6),
       side: document.getElementById("zd-side").value, symmetry: document.getElementById("zd-sym").value,
       twin: document.getElementById("zd-twin").value, zone: kind }];
+    if (kind === "airlock" && document.getElementById("zd-tank").checked) {   // its own tank: 3 deep, 2 wide
+      step.grow[0].tank = true;
+      step.grow[0].floor = Math.max(6, step.grow[0].floor);
+    }
     fixGrow = [...(fixGrow || []), step.grow[0]];
     showGrow();
   }

@@ -56,13 +56,19 @@ FAMILIES = {"kitchens": {"kitchen"}, "food processors": {"food processors"}, "fa
             "desks": {"desks"}, "couches": {"couches"}, "entertainment": {"entertainment"},
             "consoles": {"command furniture"}, "lab benches": {"laboratory decor"},
             "lab equipment": {"lab screens and billboards"}, "food dispensers": {"food dispensers"},
-            "lockers": {"inset storage"}, "interior turrets": {"interior turrets"}}
+            "lockers": {"inset storage"}, "interior turrets": {"interior turrets"},
+            # an airlock's vent: it fills and empties the room (on the ship's conveyors, or its own tank: AIRLOCK_TANK)
+            "air vents": {"air"}}
 ZONE = {"kitchens": "galley", "food processors": "galley", "farms": "farm", "irrigation": "farm", "beds": "quarters",
         "bathrooms": "bathroom", "farm plots": "farm", "planters": "farm", "algae farms": "farm",
         "oxygen farms": "farm", "solar panels": "farm",
         "medical rooms": "medbay", "refill stations": "medbay", "survival kits": "medbay", "desks": "office",
         "couches": "lounge", "entertainment": "lounge", "consoles": "bridge", "lab benches": "lab",
-        "lab equipment": "lab", "food dispensers": "galley", "lockers": "armory", "interior turrets": "armory"}
+        "lab equipment": "lab", "food dispensers": "galley", "lockers": "armory", "interior turrets": "armory",
+        "air vents": "airlock"}
+AIRLOCK_TANK = "OxygenTank/"         # an airlock's own tank ("airlock:isolated" in auto): the vent joins it and nothing else
+TANK_VENT = "AirVent/AirVentFull"    # the vent beside its tank: ports on its sides (a plain vent's is at its back)
+TANK_ROUTE = 8                       # the longest conveyor from an airlock's vent to its tank, in cells
 # what a room of each kind is furnished with by default (the Add zone dialog's kit: target, count); machinery rooms
 # take their machines (targets of adjust.KINDS); a kind with no kit is an empty room of that zone
 ZONE_KITS = {"galley": [("kitchens", 1), ("food processors", 1), ("food dispensers", 0)],
@@ -74,6 +80,7 @@ ZONE_KITS = {"galley": [("kitchens", 1), ("food processors", 1), ("food dispense
              "armory": [("lockers", 2), ("interior turrets", 0)],
              "bridge": [("consoles", 2)],
              "production": [("refineries", 1), ("assemblers", 1)],
+             "airlock": [("air vents", 1)],
              "cargo hold": [], "engineering": [], "spare": []}
 # a target narrower than its family: the blocks whose key holds this
 KEY_HAS = {"farm plots": "FarmPlot", "planters": "Planter", "algae farms": "AlgaeFarm", "oxygen farms": "OxygenFarm",
@@ -92,7 +99,7 @@ SUPPORT = 0.5                        # the share of its cells held by a solid fa
                                      # one column along its length, as the IIIc's inner panels sit)
 # rooms a new zone may start in, best first (never an airlock, a bridge, a hangar or a docking area)
 HOSTS = ("hall", "passage", "cargo hold", "office", "lab", "engineering", "quarters", "galley", "farm", "medbay",
-         "lounge", "armory", "bridge")
+         "lounge", "armory", "bridge", "airlock")
 FALLBACK_KEYS = {"farm plots": "FunctionalBlock/LargeBlockFarmPlot", "planters": "Planter/LargeBlockPlanters",
                  "algae farms": "FunctionalBlock/LargeBlockAlgaeFarm", "oxygen farms": "OxygenFarm/LargeBlockOxygenFarm",
                  "solar panels": "SolarPanel/LargeBlockColorableSolarPanel",
@@ -104,7 +111,8 @@ FALLBACK_KEYS = {"farm plots": "FunctionalBlock/LargeBlockFarmPlot", "planters":
                  "couches": "Cockpit/LargeBlockCouch", "entertainment": "Jukebox/Jukebox",
                  "consoles": "CubeBlock/LargeBlockConsoleModule", "lab benches": "CubeBlock/LargeBlockLabDesk",
                  "lab equipment": "LCDPanelsBlock/LabEquipment", "food dispensers": "VendingMachine/FoodDispenser",
-                 "lockers": "CargoContainer/LargeBlockLockers", "interior turrets": "InteriorTurret/LargeInteriorTurret"}
+                 "lockers": "CargoContainer/LargeBlockLockers", "interior turrets": "InteriorTurret/LargeInteriorTurret",
+                 "air vents": "AirVent/"}
 MIRRORED = 0.5                       # a design this mirror-symmetric (its left-right score) furnishes in pairs
 MIN_FLOOR = 4                        # a void needs this many floor cells (empty, a block beneath) to be worth a door
 MAX_VOIDS = 3                        # voids one target may open
@@ -308,6 +316,152 @@ def _components(cells):
                     seen.add(y)
                     todo.append(y)
     return n
+
+
+def _beside_tank(site, vent, changes, taken, tmpl, cells_room, door_front, up):
+    """The vent and its tank in a row: the vent turned so one of its ports meets the tank's, the tank lying along the
+    wall (a room one cell high takes no upright tank). No conveyor between them, so nothing else can join. The row
+    keeps clear of the doors' fronts, and the way from door to door stays open. The (tank, vent's old cells) or None."""
+    from . import routing as routing_mod
+    room = set(cells_room)
+    mine = set(cells_of(vent))
+    hor = [v for v in NEIGH if np.dot(v, up) == 0]
+    fronts = [c for c in room if c in door_front]
+
+    def free(c):
+        return (c in room and c not in door_front and c not in site.others and (c not in taken or c in mine)
+                and (site.occ.get(c) is None or site.occ.get(c) is vent))
+
+    def through(blocked):
+        if len(fronts) < 2:
+            return True
+        seen, todo = {fronts[0]}, [fronts[0]]
+        while todo:
+            x = todo.pop()
+            for v in hor:
+                y = (x[0] + v[0], x[1] + v[1], x[2] + v[2])
+                if y in room and y not in blocked and y not in seen and (site.occ.get(y) is None or y in mine):
+                    seen.add(y)
+                    todo.append(y)
+        return all(f in seen for f in fronts)
+
+    old = {k: vent[k] for k in ("key", "min", "fwd", "up", "xml")}
+    keys = [vent["key"]] + [k for k in (TANK_VENT,) if k != vent["key"] and k in defs()]
+    up_name = VEC2DIR[up]
+    tank_tmpl = _template(site, AIRLOCK_TANK, tmpl)
+    options = []
+    for c in sorted(room):
+        for v in hor:                                    # the tank lies along v, beyond the vent
+            row = [c, (c[0] + v[0], c[1] + v[1], c[2] + v[2]), (c[0] + 2 * v[0], c[1] + 2 * v[1], c[2] + 2 * v[2])]
+            if not all(free(x) for x in row) or not through(set(row)):
+                continue
+            for fv in hor:                               # the vent's face: onto open floor of the room
+                front = (c[0] + fv[0], c[1] + fv[1], c[2] + fv[2])
+                if front in row or front not in room or (site.occ.get(front) is not None and front not in mine):
+                    continue
+                walls = sum(1 for x in row for w in hor
+                            if (x[0] + w[0], x[1] + w[1], x[2] + w[2]) not in room)
+                options.append((-walls, c == tuple(old["min"]) and -1 or 0, row, v, fv))
+    for key, (_, _, row, v, fv) in ((k, o) for k in keys for o in sorted(options, key=lambda o: (o[0], o[1], o[2]))):
+        state, mark = site.snapshot(), len(changes)
+        for x in mine:
+            if site.occ.get(x) is vent:
+                del site.occ[x]
+        turned = _place(vent, key, row[0], VEC2DIR[fv], up_name, site, fresh_id=False)
+        vent.update(key=key, min=turned["min"], fwd=turned["fwd"], up=turned["up"], xml=turned["xml"])
+        site.occ[row[0]] = vent
+        mn = tuple(min(row[1][i], row[2][i]) for i in range(3))
+        ok = False
+        for tank_up in (v, (-v[0], -v[1], -v[2])):
+            tank = _place(tank_tmpl, AIRLOCK_TANK, mn, up_name, VEC2DIR[tank_up], site, fresh_id=True)
+            if set(cells_of(tank)) != set(row[1:]):
+                continue
+            meets = {(pc, pv) for pc, pv, _ in routing_mod.ports_of(tank)}
+            if not any(((pc[0] + pv[0], pc[1] + pv[1], pc[2] + pv[2]), (-pv[0], -pv[1], -pv[2])) in meets
+                       for pc, pv, _ in routing_mod.ports_of(vent)):
+                continue
+            tank["order"] = 2_500_000 + len(changes)
+            site.add(tank, changes)
+            net = routing_mod.Networks(site)
+            if all(b is tank or b is vent for b in net.blocks if net.of[id(b)] == net.of[id(tank)]) \
+                    and net.of[id(vent)] == net.of[id(tank)]:
+                ok = True
+                break
+            site.remove(tank, changes)
+        if ok:
+            return tank, mine
+        site.restore(state)
+        del changes[mark:]
+        vent.update(old)
+    return None
+
+
+def _own_tank(site, vent, t, changes, taken, walk, base, tmpl, door_front=frozenset()):
+    """An airlock's own oxygen tank (AIRLOCK_TANK), in the vent's room, joined to the vent and nothing else: a separate
+    conveyor network, so cycling the airlock moves air between the room and this tank alone (the owner, 2026-10-02).
+    First beside the vent, port to port (_beside_tank); else upright on a floor cell against a wall where the room has
+    the headroom, a short route (TANK_ROUTE) from the vent's port to it. True when it's placed and joined."""
+    from . import routing as routing_mod
+    if AIRLOCK_TANK not in defs():
+        return False
+    up = tuple(int(x) for x in site.u)
+    up_name = VEC2DIR[up]
+    room = grown_compartments(site.design)
+    here = room.get(tuple(cells_of(vent)[0]))
+    cells_room = [c for c, comp in room.items() if comp is here] if here is not None else []
+    got = _beside_tank(site, vent, changes, taken, tmpl, cells_room, door_front, up)
+    if got:
+        tank, was = got
+        taken.difference_update(was)
+        taken.update(cells_of(vent))
+        taken.update(cells_of(tank))
+        site.notes.append("the airlock's vent at %s has a tank of its own beside it at %s, port to port: a conveyor "
+                          "network apart from the ship's" % (tuple(vent["min"]), tuple(tank["min"])))
+        return True
+    sides = [v for v in NEIGH if np.dot(v, up) == 0]
+    spots = []
+    for c in cells_room:
+        if c in site.occ or c in taken or c not in walk:
+            continue
+        for f in ("Forward", "Backward", "Left", "Right"):
+            if np.dot(armorfit.DIRS[f], up):
+                continue
+            top = (c[0] + up[0], c[1] + up[1], c[2] + up[2])
+            mn = tuple(min(c[i], top[i]) for i in range(3))
+            cs = cells_of({"key": AIRLOCK_TANK, "min": list(mn), "fwd": f, "up": up_name})
+            if set(cs) != {c, top} or any(x in site.occ or x in taken or x in site.others for x in cs):
+                continue
+            if not any((x[0] + v[0], x[1] + v[1], x[2] + v[2]) in site.occ for x in cs for v in sides):
+                continue                                   # against a wall
+            if _components(walk - taken - set(cs)) > base:
+                continue                                   # it would cut the walk (the way through the airlock)
+            dist = sum(abs(c[i] - vent["min"][i]) for i in range(3))
+            spots.append((dist, mn, f))
+            break
+    for _, mn, f in sorted(spots)[:6]:
+        state, mark = site.snapshot(), len(changes)
+        tank = _place(_template(site, AIRLOCK_TANK, tmpl), AIRLOCK_TANK, mn, f, up_name, site, fresh_id=True)
+        tank["order"] = 2_500_000 + len(changes)
+        site.add(tank, changes)
+        r = site.connect(vent, lambda x, tank=tank: x is tank, t, outside=False, max_len=TANK_ROUTE)
+        if r is None:
+            site.restore(state)
+            del changes[mark:]
+            continue
+        site.apply_route(r, changes)
+        net = routing_mod.Networks(site)
+        mine = net.of.get(id(tank))
+        own = {id(tank), id(vent)} | {id(p) for p in r[0]}
+        others = [b for b in net.blocks if net.of[id(b)] == mine and id(b) not in own]
+        if others:                                         # the route touched another network: not isolated
+            site.restore(state)
+            del changes[mark:]
+            continue
+        taken.update(cells_of(tank))
+        site.notes.append("the airlock's vent at %s has a tank of its own at %s, on a conveyor network apart from the "
+                          "ship's (%d pieces)" % (tuple(vent["min"]), tuple(mn), len(r[0])))
+        return True
+    return False
 
 
 def grown_compartments(design):
@@ -1000,6 +1154,21 @@ def add(site, target, want, have, symmetric, t, changes):
                     for a in grp:
                         if d.get("conveyor_ports"):
                             from .adjust import _joins
+                            comp = grown.get(tuple(cells_of(a)[0])) or {}
+                            if target == "air vents" and comp.get("zone") == "airlock" and (
+                                    comp.get("tank") or "airlock:isolated" in (site.ctx.get("auto") or ())):
+                                if _own_tank(site, a, t, changes, taken, walk, base, tmpl, door_front):
+                                    continue
+                                from .adjust import fix
+                                site.warn_off(1, 1, "the airlock's own oxygen tank",
+                                              "beside its vent in the airlock, on a conveyor network of its own",
+                                              ["an airlock of 6 cells or more, 3 deep (the way through, and a row of "
+                                               "three beside it for the vent and the tank)"],
+                                              [fix("Grow the airlock 3 deep and 2 wide (6 cells), so its tank fits",
+                                                   {"grow": {"floor": 6, "side": "auto", "symmetry": "none",
+                                                             "twin": "spare", "zone": "airlock", "tank": True}},
+                                                   "--grow 6:auto:none:spare:airlock --airlock-tank", True)],
+                                              note="the vent joins the ship's conveyors instead")
                             joins = _joins(site, "main", key)
                             r = site.connect(a, joins, t, max_len=SUN_ROUTE) if joins else None
                             if r:

@@ -154,7 +154,7 @@ def _mirror(c, axis, plane):
     return tuple(c)
 
 
-def sites(model, fr, airres, walked, keep, floor, height):
+def sites(model, fr, airres, walked, keep, floor, height, min_depth=1, min_span=1):
     """Where a compartment of at least `floor` cells and `height` headroom can go: [{door, out, side, cells, shell,
     hull, score, ...}], best first."""
     g = model.main
@@ -199,7 +199,7 @@ def sites(model, fr, airres, walked, keep, floor, height):
             edge = passage[-1] if passage else door       # the hull's outer face here
             for a, b_ in SHAPES:
                 for depth, span in ((a, b_), (b_, a)):     # out from the hull, along it
-                    if depth * span < floor:
+                    if depth * span < floor or depth < min_depth or span < min_span:
                         continue
                     for shift in range(span):
                         site = _site(occ, inside, keep, edge, d, t, u, depth, span, shift, height, set(passage), door)
@@ -291,6 +291,8 @@ def make(src, spec, out_root=None):
     from . import design as design_mod, verify
     from .paths import BUILD
     floor = int(spec.get("floor", 6))
+    if spec.get("tank"):
+        floor = max(floor, 6)                             # an airlock with its tank: 3 deep, 2 wide
     if not 1 <= floor <= 64:
         raise ValueError("a compartment is 1 to 64 cells of floor (got %d)" % floor)
     name = convert.work_name(src)
@@ -328,7 +330,10 @@ def make(src, spec, out_root=None):
     want_side = spec.get("side", "auto")
     WHY.clear()
     cands = []
-    for s in sites(model, fr, airres, walked, keep, floor, height):
+    # an airlock with a tank of its own: the way through, and a row of three beside it (the vent and its tank)
+    tank = bool(spec.get("tank"))
+    for s in sites(model, fr, airres, walked, keep, max(floor, 6) if tank else floor, height,
+                   min_depth=3 if tank else 1, min_span=2 if tank else 1):
         if want_side != "auto" and s["side"] != want_side:
             continue
         s["use"], s["zone"] = "requested", zone
@@ -365,6 +370,10 @@ def make(src, spec, out_root=None):
         seen.add(key)
         if len(tried) >= TRIES:
             break
+        for s in group:                                   # an airlock: a door out too (the requested room's)
+            if spec.get("outer_door", zone == "airlock") and s.get("use", "requested") != "spare":
+                s["outer_door"] = True
+                s["tank"] = bool(spec.get("tank"))
         out, note = _write(model, path, work, group, height, _prior(src))
         ok, lines = verify.variant_check(out, path, grow=True, rooms_added=len(group))
         reached = _reached(out, group)
@@ -578,8 +587,28 @@ def _write(model, path, work, group, height, prior=()):
 
     added = removed = 0
     gone = set()
+    outer_note = ""
     for s in group:
+        outer = None
+        if s.get("outer_door"):
+            # the far wall's cell in line with the inner door (else any far-wall cell at the door's level behind which
+            # the room is): the walk goes straight through
+            dv = np.array(s["door"]) - np.array(s["walk"])
+            room = set(s["cells"]) | set(s.get("passage") or ())
+            upv = np.array(_v(frame_up(model)))
+            level = int(np.dot(np.array(s["door"]), upv))
+            cands = [c for c in s["shell"] if _t(np.array(c) - dv) in room and int(np.dot(np.array(c), upv)) == level]
+            inline = [c for c in cands if not np.any(np.cross(np.array(c) - np.array(s["door"]), dv))]
+            pick = inline or cands
+            if pick:
+                outer = max(pick, key=lambda c: int(np.dot(np.array(c) - np.array(s["door"]), dv)))
+                s["outer"] = outer
+                outer_note = "; an outer door at %s (an airlock: a door in, a door out)" % (outer,)
+            else:
+                outer_note = "; no far wall at the door's level took an outer door"
         for c in s["shell"]:
+            if c == outer:
+                continue                                  # the outer door stands here
             if c not in looks:
                 continue                                  # the fitted outline passes inside this cell
             sub, fw, up, colour, skin = looks[c]
@@ -592,9 +621,20 @@ def _write(model, path, work, group, height, prior=()):
             gone.add(id(model.main.occ[c]))
         d = np.array(s["door"]) - np.array(s["walk"])
         from .analyze.model import VEC2DIR
-        cb.append(element(door_t, "MyObjectBuilder_Door", door_key.split("/", 1)[1], s["door"], VEC2DIR[_t(d)],
-                          frame_up(model), old))
+        inner = element(door_t, "MyObjectBuilder_Door", door_key.split("/", 1)[1], s["door"], VEC2DIR[_t(d)],
+                        frame_up(model), old)
+        cb.append(inner)
         added += 1
+        if outer is not None:
+            oe = element(door_t, "MyObjectBuilder_Door", door_key.split("/", 1)[1], outer, VEC2DIR[_t(d)],
+                         frame_up(model), old)
+            for e_, name in ((inner, "Airlock Inner Door"), (oe, "Airlock Outer Door")):
+                n_ = e_.find("CustomName")
+                if n_ is None:
+                    n_ = ET.SubElement(e_, "CustomName")
+                n_.text = name
+            cb.append(oe)
+            added += 1
     for b, e in zip(model.main.blocks, blocks_x):
         if id(b) in gone:
             cb.remove(e)
@@ -621,6 +661,8 @@ def _write(model, path, work, group, height, prior=()):
     json.dump({"compartments": [{"use": s.get("use", "requested"), "zone": s.get("zone"),
                                  "suggested": bool(s.get("suggested")), "side": s.get("side"),
                                  "door": list(s["door"]),
+                                 **({"outer_door": list(s["outer"])} if s.get("outer") else {}),
+                                 **({"tank": True} if s.get("tank") else {}),
                                  "cells": [list(c) for c in list(s["cells"]) + list(s.get("passage") or ())]}
                                 for s in group] + list(prior)},
               open(os.path.join(dest, "grow.json"), "w", encoding="utf-8"), indent=1)
@@ -633,6 +675,7 @@ def _write(model, path, work, group, height, prior=()):
                 (" (the mirrored twin is a spare room, suggested for %s: change it with its zone)" % (
                     spare[0].get("zone") or "nothing")) if spare else "", sum(len(s["cells"]) // height for s in group),
                 added - len(group), cube, len(group), door_key, removed, "s" if removed > 1 else ""))
+    note += outer_note
     return out, note
 
 

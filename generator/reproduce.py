@@ -111,6 +111,21 @@ def sun_wings_arg(n, ends=None, surfaces=()):
     return tuple(out)
 
 
+def airlock_grow(grow, auto):
+    """An airlock asked with a tank of its own (airlock:isolated in auto): its compartment takes the shape the tank
+    needs (grow.make: tank)."""
+    if grow and "airlock:isolated" in (auto or ()):
+        for g in (grow if isinstance(grow, list) else [grow]):
+            if g.get("zone") == "airlock":
+                g.setdefault("tank", True)
+    return grow
+
+
+def airlock_arg(tank):
+    """--airlock-tank -> an auto entry: an added airlock's vent takes a tank of its own (furnish._own_tank)."""
+    return ("airlock:isolated",) if tank else ()
+
+
 def symmetry_arg(items):
     """--symmetry GROUP=mirror|none ... -> auto entries "sym:GROUP=mode" (adjust.symmetry_for)."""
     from .stages.adjust import SYM_GROUPS
@@ -349,6 +364,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         note = "; then ".join(notes) or None
     grown, rooms_added = None, 0
     grows = [g for g in (grow if isinstance(grow, list) else [grow] if grow else []) if g]
+    airlock_grow(grows, auto)
     if grows:
         from . import grow as grow_mod
         notes_g = []
