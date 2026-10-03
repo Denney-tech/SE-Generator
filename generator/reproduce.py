@@ -196,7 +196,8 @@ def stretch_arg(text):
     zones = [z for p in parts if p.startswith("zone=") for z in p[5:].split("+") if z]
     floors = [p[6:] for p in parts if p.startswith("floor=")]
     enclosure = [p[6:] for p in parts if p.startswith("rooms=")]
-    parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms="))]
+    runs = [p[5:] for p in parts if p.startswith("runs=")]
+    parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs="))]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
         p = parts.pop()
         fit = 0 if p == "fixed" else int(p.partition("=")[2] or FIT)
@@ -211,6 +212,11 @@ def stretch_arg(text):
                 raise SystemExit("--stretch ...:floor= takes fill (the design's floor block, conveyors rejoined at "
                                  "build) or copy (the cut's conveyors repeated)")
             out["floor"] = floors[-1]
+        if runs:
+            if runs[-1] not in ("auto", "carry", "profile"):
+                raise SystemExit("--stretch ...:runs= takes auto (carry the hull's runs ahead of the cut when sun blocks "
+                                 "are added), carry or profile (repeat the cut face's armour)")
+            out["runs"] = runs[-1]
         if enclosure:
             if enclosure[-1] not in ("open", "enclosed"):
                 raise SystemExit("--stretch ...:rooms= takes open (the new section's zones open to the hall) or "
@@ -345,6 +351,9 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         from . import stretch as stretch_mod
         # the main stretch (by cells at its cut), then the machinery bay (bay cells at the best cut through
         # machinery: dead space for batteries, tanks, reactors)
+        from .stages.furnish import SUN as _SUN
+        if any(k_ in _SUN for k_ in (targets or {})):       # sun blocks asked: their rows' runs carry through the cut
+            stretch = dict(stretch, sun=True)
         steps = ([dict(stretch)] if int(stretch.get("by") or 0) > 0 else []) + (
             [{"at": "bay", "by": int(stretch["bay"]), "moulded": True}] if int(stretch.get("bay") or 0) > 0 else [])
         notes = []

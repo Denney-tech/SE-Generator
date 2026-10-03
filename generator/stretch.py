@@ -339,13 +339,22 @@ def make(src, spec, out_root=None):
     tried = []
     from . import trace
     floor = spec.get("floor") or ("fill" if moulded else "copy")
+    # runs ending at the cut from ahead (an aft cut's flange): "carry" continues them through the new section,
+    # "profile" repeats the cut face's armour instead (the hull's section: the owner likes that look on the III's
+    # aft); "auto" carries them when the build adds sun blocks, whose rows lie on those runs (spec "sun": the owner,
+    # 2026-10-03: "I would expect the flange to stretch ... as a styling detection with the solar panels")
+    runs = spec.get("runs") or "auto"
+    if runs not in ("auto", "carry", "profile"):
+        raise ValueError("runs is auto, carry or profile (got %r)" % runs)
+    ahead_runs = runs == "carry" or (runs == "auto" and bool(spec.get("sun")))
     for pick in cands[:TRIES]:
         trace.t(1, "stretch", "cut at station %d, %d cells%s", pick["station"], by, " (moulded)" if moulded else "")
-        out, note = _write(model, path, work, pick, by, k, sign, moulded, floor=floor)
+        out, note = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, ahead_runs=ahead_runs)
         # filled floors part conveyor lines on purpose: the build rejoins them (adjust._rejoin)
         ok, lines = verify.variant_check(out, path, grow=True, networks=floor != "fill")
         if not ok and moulded:                             # a shaped wall may leak where a cube sealed: cubes then
-            out2, note2 = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, shaped=False)
+            out2, note2 = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, shaped=False,
+                                 ahead_runs=ahead_runs)
             ok2, lines2 = verify.variant_check(out2, path, grow=True, networks=floor != "fill")
             if ok2:
                 out, note, ok, lines = out2, note2 + "; walled with cubes (shaped walls didn't seal here)", ok2, lines2
@@ -539,7 +548,7 @@ def _enclose(out, src_path, k, large):
         walls, doors, made, "" if made == 1 else "s")
 
 
-def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", shaped=True):
+def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", shaped=True, ahead_runs=False):
     """One stretch written: (path, note). floor "fill": the slice's conveyor blocks aren't repeated, nor the lines
     the cut crosses bridged; their cells take the design's floor block (_floor_template), and stretch.json beside
     the blueprint lists them (fill: the router may swap them for ducts at any tier) and the lines to rejoin, which
@@ -614,6 +623,29 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
         for cap in caps:
             _shift_vec(_min(elem_of[id(cap)]), k, by * sign)
     carried_ids = {id(cap) for _, caps in carried.values() for cap in caps}
+    # runs ending at the cut from the other side (an aft cut: the flange lies ahead of its aft tips): the end pieces
+    # stay where they are, and the run continues through the new cells between them and the run that moved on
+    carried_a = {c: v for c, v in (_carried_ahead(model, t, k, sign).items() if moulded and ahead_runs else ())
+                 if c not in carried}
+    for cap_cell, (run, caps) in carried_a.items():
+        first = t + sign * len(caps)
+        copied[tuple(cap_cell)] = run if run is not None else caps[0]   # the cut's cell: not a hole to wall
+        for i in range(0, by):
+            cell = list(cap_cell)
+            cell[k] = first + sign * i
+            if run is None:                               # left empty for a sun row to continue into
+                copied[tuple(cell)] = caps[0]
+                continue
+            c = copy.deepcopy(elem_of[id(run)])
+            for a, v in zip("xyz", cell):
+                _min(c).set(a, str(v))
+            eid = c.find("EntityId")
+            if eid is not None:
+                eid.text = new_id()
+            copies.append(c)
+            copied[tuple(cell)] = run
+    carried_ids |= {id(cap) for _, caps in carried_a.values() for cap in caps}
+    carried = {**carried, **carried_a}
     fill_cells, rejoin = [], []
     floor_b = _floor_template(model) if floor == "fill" else None
     if floor == "fill":
@@ -1001,6 +1033,38 @@ def _carried(model, t, k, sign):
                 out[q] = (("fit", b) + tuple(fit[:3]), [b])
                 ends.append(q)
                 grew = True
+    return out
+
+
+def _carried_ahead(model, t, k, sign):
+    """_carried from the other side: runs lying ahead of the cut that end at it (an aft cut: a flange's aft tips at
+    the cut, the flange ahead of them). {cut cell: (a block of the run, [its end pieces, from the cut forwards])};
+    the run None where a sun row ends there (its cells are left for the row to continue into)."""
+    g = model.main
+    env = air.envelope(g)
+    out = {}
+
+    def fore(c, n):
+        return g.occ.get(tuple(c[i] + n * sign * (i == k) for i in range(3)))
+    for c, cap0 in g.occ.items():
+        if c[k] != t or len(cap0.cells()) != 1 or cap0.lib.get("family") not in RUNNY:
+            continue
+        if not any(x in env["skin"] for x in (c, tuple(c[i] + sign * (i == k) for i in range(3)))):
+            continue
+        caps = [cap0]
+        nxt = fore(c, 1)
+        if nxt is not None and nxt.type in SUN_TYPES:
+            out[c] = (None, caps)
+            continue
+        for n in range(1, CAPS + 1):
+            b1, b2 = fore(c, n), fore(c, n + 1)
+            if any(b is None or len(b.cells()) != 1 or b.lib.get("family") not in RUNNY for b in (b1, b2)):
+                break
+            if _sig(b1, k) == _sig(b2, k):
+                if _sig(b1, k) != _sig(caps[-1], k):
+                    out[c] = (b1, caps)
+                break
+            caps.append(b1)
     return out
 
 
