@@ -50,12 +50,35 @@ FAMILIES = {"kitchens": {"kitchen"}, "food processors": {"food processors"}, "fa
             "irrigation": {"irrigation"}, "beds": {"beds and cryo"}, "bathrooms": {"bathrooms"},
             "farm plots": {"farms"}, "planters": {"planters"},
             # sun blocks: they work in sunlight (the game's solar logic), so they stand on the hull's outside (add_sun)
-            "algae farms": {"farms"}, "oxygen farms": {"farms"}, "solar panels": {"solar"}}
+            "algae farms": {"farms"}, "oxygen farms": {"farms"}, "solar panels": {"solar"},
+            # more room kinds (the owner, 2026-10-02: "more zone types"): each a furnishing target with its zone
+            "medical rooms": {"medical"}, "refill stations": {"medical"}, "survival kits": {"survival kits"},
+            "desks": {"desks"}, "couches": {"couches"}, "entertainment": {"entertainment"},
+            "consoles": {"command furniture"}, "lab benches": {"laboratory decor"},
+            "lab equipment": {"lab screens and billboards"}, "food dispensers": {"food dispensers"},
+            "lockers": {"inset storage"}, "interior turrets": {"interior turrets"}}
 ZONE = {"kitchens": "galley", "food processors": "galley", "farms": "farm", "irrigation": "farm", "beds": "quarters",
         "bathrooms": "bathroom", "farm plots": "farm", "planters": "farm", "algae farms": "farm",
-        "oxygen farms": "farm", "solar panels": "farm"}
+        "oxygen farms": "farm", "solar panels": "farm",
+        "medical rooms": "medbay", "refill stations": "medbay", "survival kits": "medbay", "desks": "office",
+        "couches": "lounge", "entertainment": "lounge", "consoles": "bridge", "lab benches": "lab",
+        "lab equipment": "lab", "food dispensers": "galley", "lockers": "armory", "interior turrets": "armory"}
+# what a room of each kind is furnished with by default (the Add zone dialog's kit: target, count); machinery rooms
+# take their machines (targets of adjust.KINDS); a kind with no kit is an empty room of that zone
+ZONE_KITS = {"galley": [("kitchens", 1), ("food processors", 1), ("food dispensers", 0)],
+             "farm": [("farm plots", 2), ("irrigation", 1), ("planters", 0)],
+             "quarters": [("beds", 2)], "bathroom": [("bathrooms", 1)],
+             "medbay": [("medical rooms", 1), ("survival kits", 0), ("refill stations", 0)],
+             "office": [("desks", 1)], "lounge": [("couches", 2), ("entertainment", 0)],
+             "lab": [("lab benches", 1), ("lab equipment", 1)],
+             "armory": [("lockers", 2), ("interior turrets", 0)],
+             "bridge": [("consoles", 2)],
+             "production": [("refineries", 1), ("assemblers", 1)],
+             "cargo hold": [], "engineering": [], "spare": []}
 # a target narrower than its family: the blocks whose key holds this
-KEY_HAS = {"farm plots": "FarmPlot", "planters": "Planter", "algae farms": "AlgaeFarm", "oxygen farms": "OxygenFarm"}
+KEY_HAS = {"farm plots": "FarmPlot", "planters": "Planter", "algae farms": "AlgaeFarm", "oxygen farms": "OxygenFarm",
+           "medical rooms": "MedicalRoom/LargeMedicalRoom", "refill stations": "RefillStation", "lockers": "Locker",
+           "lab equipment": "Lab"}
 SUN = ("algae farms", "oxygen farms", "solar panels")
 MAX_TRIES = 120                      # places a sun block is tried at in all, a step (each runs the air analysis)
 ROUTE_TRIES = 40                     # places a sun block with ports is tried at for a conveyor route through the inside
@@ -68,13 +91,20 @@ SHADE = 6                            # cells of open sky a sun block needs above
 SUPPORT = 0.5                        # the share of its cells held by a solid face behind (a panel on a flange wall:
                                      # one column along its length, as the IIIc's inner panels sit)
 # rooms a new zone may start in, best first (never an airlock, a bridge, a hangar or a docking area)
-HOSTS = ("hall", "passage", "cargo hold", "office", "lab", "engineering", "quarters", "galley", "farm", "medbay")
+HOSTS = ("hall", "passage", "cargo hold", "office", "lab", "engineering", "quarters", "galley", "farm", "medbay",
+         "lounge", "armory", "bridge")
 FALLBACK_KEYS = {"farm plots": "FunctionalBlock/LargeBlockFarmPlot", "planters": "Planter/LargeBlockPlanters",
                  "algae farms": "FunctionalBlock/LargeBlockAlgaeFarm", "oxygen farms": "OxygenFarm/LargeBlockOxygenFarm",
                  "solar panels": "SolarPanel/LargeBlockColorableSolarPanel",
                  "kitchens": "Kitchen/LargeBlockKitchen", "food processors": "Assembler/FoodProcessor",
                  "farms": "FunctionalBlock/LargeBlockFarmPlot", "irrigation": "OxygenGenerator/IrrigationSystem",
-                 "beds": "CryoChamber/LargeBlockInsetBed", "bathrooms": "Cockpit/LargeBlockBathroom"}
+                 "beds": "CryoChamber/LargeBlockInsetBed", "bathrooms": "Cockpit/LargeBlockBathroom",
+                 "medical rooms": "MedicalRoom/LargeMedicalRoom", "refill stations": "MedicalRoom/LargeRefillStation",
+                 "survival kits": "SurvivalKit/SurvivalKitLarge", "desks": "Cockpit/LargeBlockDesk",
+                 "couches": "Cockpit/LargeBlockCouch", "entertainment": "Jukebox/Jukebox",
+                 "consoles": "CubeBlock/LargeBlockConsoleModule", "lab benches": "CubeBlock/LargeBlockLabDesk",
+                 "lab equipment": "LCDPanelsBlock/LabEquipment", "food dispensers": "VendingMachine/FoodDispenser",
+                 "lockers": "CargoContainer/LargeBlockLockers", "interior turrets": "InteriorTurret/LargeInteriorTurret"}
 MIRRORED = 0.5                       # a design this mirror-symmetric (its left-right score) furnishes in pairs
 MIN_FLOOR = 4                        # a void needs this many floor cells (empty, a block beneath) to be worth a door
 MAX_VOIDS = 3                        # voids one target may open

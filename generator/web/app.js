@@ -1542,7 +1542,8 @@ function showGrow() {
 document.getElementById("grow-remove").addEventListener("click", () => { fixGrow = null; showGrow(); });
 
 // the new section's zones (a moulded stretch): checkboxes, the zones furnishing knows
-const STRETCH_ZONES = ["galley", "farm", "quarters", "bathroom", "office", "medbay", "lab", "engineering", "cargo hold"];
+const STRETCH_ZONES = ["galley", "farm", "quarters", "bathroom", "medbay", "office", "lounge", "lab", "armory", "bridge",
+  "production", "cargo hold", "engineering", "spare"];
 (function () {
   const host = document.getElementById("stretch-zones");
   for (const z of STRETCH_ZONES) {
@@ -2841,7 +2842,7 @@ const zd = document.getElementById("zone-dialog");
 function zdKit() {
   const host = document.getElementById("zd-kit");
   host.innerHTML = "";
-  const kit = ZONE_KITS[document.getElementById("zd-kind").value] || [];
+  const kit = zoneKits()[document.getElementById("zd-kind").value] || [];
   if (!kit.length) host.innerHTML = '<p class="note">Nothing by default for this kind: add targets in the table afterwards.</p>';
   for (const [t, n] of kit) {
     if (!document.querySelector(`#targets tbody tr[data-target="${t}"]`)) continue;
@@ -2856,14 +2857,15 @@ function zdHow() {
   document.getElementById("zd-moulded").hidden = !moulded;
   document.getElementById("zd-bolted").hidden = moulded;
 }
-(function () {
-  const sel = document.getElementById("zd-kind");
-  for (const z of Object.keys(ZONE_KITS)) sel.appendChild(Object.assign(document.createElement("option"), { value: z, textContent: z }));
-  sel.addEventListener("change", zdKit);
-  document.getElementById("zd-how").addEventListener("change", zdHow);
-})();
+function zoneKits() { return designInfo?.zone_kits || ZONE_KITS; }    // the engine's list (furnish.ZONE_KITS)
+document.getElementById("zd-kind").addEventListener("change", zdKit);
+document.getElementById("zd-how").addEventListener("change", zdHow);
 document.getElementById("add-zone").addEventListener("click", () => {
   if (!designSrc) return;
+  const sel = document.getElementById("zd-kind"), keep = sel.value;
+  sel.innerHTML = "";
+  for (const z of Object.keys(zoneKits())) sel.appendChild(Object.assign(document.createElement("option"), { value: z, textContent: z }));
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
   zdKit(); zdHow();
   document.getElementById("zd-mode").textContent = live.on
     ? "Live: the zone is added to the ship on screen now."
@@ -2872,7 +2874,9 @@ document.getElementById("add-zone").addEventListener("click", () => {
 });
 zd.addEventListener("close", () => {
   if (zd.returnValue !== "add") return;
-  const kind = document.getElementById("zd-kind").value, moulded = document.getElementById("zd-how").value === "moulded";
+  let kind = document.getElementById("zd-kind").value;
+  const moulded = document.getElementById("zd-how").value === "moulded";
+  if (kind === "spare" && !moulded) kind = "";              // a bolted-on spare room: no zone asked
   const step = { targets: {} };
   for (const i of document.querySelectorAll("#zd-kit input")) {
     const n = parseInt(i.value) || 0;

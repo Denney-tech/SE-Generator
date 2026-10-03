@@ -48,7 +48,20 @@ COUNTS = {"turrets": lambda k, t, e: e.get("family") in ("turrets", "interior tu
           "bathrooms": lambda k, t, e: e.get("family") == "bathrooms",
           "farm plots": lambda k, t, e: "FarmPlot" in k, "planters": lambda k, t, e: e.get("family") == "planters",
           "algae farms": lambda k, t, e: "AlgaeFarm" in k, "oxygen farms": lambda k, t, e: t == "OxygenFarm",
-          "solar panels": lambda k, t, e: t == "SolarPanel"}
+          "solar panels": lambda k, t, e: t == "SolarPanel",
+          # more room kinds' furnishings (furnish.FAMILIES, KEY_HAS)
+          "medical rooms": lambda k, t, e: k.startswith("MedicalRoom/LargeMedicalRoom"),
+          "refill stations": lambda k, t, e: "RefillStation" in k,
+          "survival kits": lambda k, t, e: e.get("family") == "survival kits",
+          "desks": lambda k, t, e: e.get("family") == "desks",
+          "couches": lambda k, t, e: e.get("family") == "couches",
+          "entertainment": lambda k, t, e: e.get("family") == "entertainment",
+          "consoles": lambda k, t, e: e.get("family") == "command furniture",
+          "lab benches": lambda k, t, e: e.get("family") == "laboratory decor",
+          "lab equipment": lambda k, t, e: e.get("family") == "lab screens and billboards" and "Lab" in k,
+          "food dispensers": lambda k, t, e: e.get("family") == "food dispensers",
+          "lockers": lambda k, t, e: e.get("family") == "inset storage" and "Locker" in k,
+          "interior turrets": lambda k, t, e: e.get("family") == "interior turrets"}
 _INV = None
 
 

@@ -1907,6 +1907,20 @@ knobs, validate on demand").**
     hit Windows' path limit; long names are cut with a hash (`convert.work_name`).
   - **Tested** on the III: a first build, a solar step, a moulded galley added from the dialog
     (the ship became "stretched +4", 496 blocks), then Validate: all four checks pass.
+- **More zone kinds** (the owner: "shouldn't we have more zone types than that?"). The dialog's list is
+  the engine's (`furnish.ZONE_KITS`, served with the design), 14 kinds: galley, farm, quarters,
+  bathroom, medbay, office, lounge, lab, armory, bridge, production, cargo hold, engineering, spare.
+  - Twelve new furnishing targets, each with its zone and a default block: medical rooms, refill
+    stations, survival kits (medbay); desks (office); couches, entertainment (lounge); lab
+    benches, lab equipment (lab); lockers, interior turrets (armory); consoles (bridge); food
+    dispensers (galley). They're rows in the targets table too.
+  - Machinery rooms (production, cargo hold, engineering) host their machines: a zone added for
+    them counts as a machinery host room.
+  - **Tested on the III +4:** lounge (2 couches), lab (a bench), armory (2 lockers) and medbay
+    (a survival kit, a refill station) furnish in their new section. A 2 x 2 medical room finds
+    no floor in the III's narrow hall, and says so.
+  - **Not offered yet** (they need structure, not only furniture): hangar, landing pad, airlock,
+    brig, gym, observatory, docking ring, shipyard bay.
   - **Next:** in-place render updates (add and remove instances without a reload); steps
     listed with undo; this becomes the generation chain's lightweight step.
 
