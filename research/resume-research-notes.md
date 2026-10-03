@@ -11,6 +11,8 @@
   prototype.
 - Step 3 (rooms that move, layout rules, Auto-sort): outline only, from what steps 1 and 2 showed. This is the
   least certain section.
+- The viewer's panel (the owner, 2026-10-03: "growing and becoming more confusing and cluttered ... read-only
+  knobs feel confusing"): researched from the page's markup and the schema. Proposals only, no mock-ups.
 - Not reached: reading `layout.py`'s functions in full, the corpus reports, the viewer's overlay code, timing.
 
 What is verified below was read in the code on 2026-10-03. What is a proposal says so.
@@ -227,6 +229,82 @@ shared code *from* the zone painter, so this is a suggestion to raise, not a dec
 - This is the largest piece of the three. Moving a room touches every stage. Proposed first version: a room moves
   only into space that is already free or dead, with no hull change, and only closed rooms.
 - The III has little free interior. It is a poor first test; the frigate or a station from the corpus is better.
+
+---
+
+## The viewer's panel: less clutter (the owner, 2026-10-03)
+
+### What the panel is today (verified in `web/index.html`, `web/app.js`, `/api/schema`)
+One scrolling side panel, in this order: Source and recent builds, Render (3 controls), Analysis, Cutaway, Knobs,
+Build. Counted in the static markup alone: 27 inputs, 14 selects, 8 buttons, 31 explanatory notes, 9 collapsible
+groups; the targets table, thruster table, zone lists and rule lists are added on top when a design loads.
+
+**Why the read-only knobs confuse.** There are two knob systems side by side:
+- **"Knobs"** lists the schema's 59 knobs in 12 groups (Design, Hull, Zones, Systems, Placement, Networks,
+  Armour, Finish, Modules, Docked craft, Inventory, Block style). Every one is rendered disabled. Its note still
+  says "in phase 0 the viewer shows loaded blueprints". It is a phase 0 placeholder that was never retired.
+- **"Build"** holds the controls that actually work (fidelity, targets, stretch, sun decks, thrusters, mirroring,
+  machinery, block style, ceilings, placement rules), added one request at a time, in the order they were asked
+  for rather than by what they do.
+- Some schema knobs are duplicated by a working Build control (block style and DLCs, placement rules: the Knobs
+  row just says "(Build panel)"). Most have no working control at all. Nothing tells the two apart except that
+  one set is greyed out.
+
+**Other sources of clutter.**
+- Viewing controls (Render, Analysis, Cutaway) and generating controls (Build) share one column, so reaching the
+  build knobs means scrolling past the view ones.
+- Each control carries its explanation inline as a note, on top of its hover text.
+- The Build group mixes three different things: what to build from (source, seed, fidelity), what to change
+  (targets, stretch, zones), and how the engine may behave (mirroring, conveyor policy, machinery rooms, block
+  style, placement rules).
+- Controls that only apply in some states stay visible (moulded-only stretch options, the airlock options).
+- The generate buttons, view list, build mode bar and message popup sit over the view, each added separately.
+
+### Proposals, smallest first
+1. **Retire the read-only Knobs list from the main panel.** Three options:
+   - remove it, and show a knob only once it works;
+   - move it to a "Planned knobs" reference page or a collapsed group at the very bottom, labelled as not yet
+     wired, with the corpus ranges it already carries;
+   - (recommended) merge: one knob list driven by the schema, where a knob the engine reads is editable and one it
+     doesn't yet is hidden unless "Show planned knobs" is ticked. This makes the schema the single source for the
+     panel, which the plan intended from phase 0.
+2. **Split the panel into tabs or modes** by what the user is doing, so only one set shows at a time:
+   - **View:** render, cutaway, analysis and its overlay.
+   - **Generate:** source, fidelity, targets, structure (stretch, zones), then engine behaviour.
+   - **Build mode** already hides the panel and has its own bar; it stays the third mode.
+   Build mode's movable View panel shows the approach works: the same controls, shown where they're needed.
+3. **Order the Generate tab by the pipeline,** as the plan's stages run: Design (source, seed, fidelity) → Hull
+   (stretch, bay, sides, floor) → Zones (add zone, ceilings, rooms) → Systems (targets, thrusters) → Placement
+   (machinery, placement rules, mirroring) → Networks (conveyor policy) → Armour and Finish (block style, DLCs).
+   The schema already groups its knobs this way, and per-stage fidelity uses the same names. Each stage's
+   fidelity slider would sit in its own group rather than in a separate list.
+4. **Basic and advanced.** Each group shows its two or three most used controls; "More" opens the rest. Candidates
+   for basic: fidelity, targets, stretch, Add zone. Everything else starts collapsed.
+5. **Show what's changed.** A group whose controls differ from the source's values gets a marker and a count in
+   its heading, with a per-group reset. Collapsed groups then still say whether they matter to the next build.
+   The targets table already marks changed rows; several groups already have a summary note in their heading.
+6. **Hide what doesn't apply,** rather than disabling it: moulded-only options when the stretch isn't moulded,
+   sun-deck options when the design has no sun blocks, hydrogen rows when it has no hydrogen.
+7. **Move explanations out of the flow.** Keep one short line a group; put the rest in the hover text or behind an
+   "i" toggle. The 31 inline notes are a large share of the panel's height.
+8. **A knob search box** over the Generate tab (as the build menu's block search): type "conveyor" and see the
+   three controls that mention it. Cheap once the knobs come from one list.
+9. **Presets.** Export and import of settings exist. Named presets ("IIIc-style sun decks", "aft stretch with
+   farms") would let a common set of knobs be applied in one click instead of found one by one.
+10. **One home for actions over the view.** A single toolbar for generate, view list, build mode and validate,
+    instead of separate floating groups. This is the app shell's menu bar (phase 8) arriving early.
+
+### Suggested order
+1, then 5 and 6 (small, and they cut the noise most), then 2 and 3 together (the real restructuring), then 4, 7, 8.
+9 and 10 can wait for the app shell. Proposals 2 and 3 would change where every control lives, so they are best
+done in one pass with the owner choosing the grouping first.
+
+### Risks and open questions
+- **Session, recents and exports name controls by id.** A restructure must keep the ids or migrate saved settings.
+- **Live mode** watches the Build group for changes; moving controls between containers needs that listener moved
+  too.
+- **Open questions for the owner:** tabs or one long panel with stronger grouping? Should planned knobs be visible
+  at all? Which controls count as basic? Not asked yet.
 
 ---
 
