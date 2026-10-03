@@ -621,6 +621,17 @@ def api_edit():
     return jsonify({"src": "file:" + path, "notes": notes, "manual": manual})
 
 
+@app.route("/api/validate", methods=["POST"])
+def api_validate():
+    """Build mode's Validate build: {base, src} -> validate.validate's checks and repairs (as edits)."""
+    from . import validate
+    b = request.get_json(force=True) or {}
+    try:
+        return jsonify(validate.validate(b.get("base", ""), b.get("src", "")))
+    except (OSError, ValueError, KeyError, StopIteration) as e:
+        return jsonify({"error": str(e)}), 400
+
+
 @app.route("/api/schema")
 def api_schema():
     from . import blockstyle

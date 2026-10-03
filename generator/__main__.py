@@ -64,6 +64,10 @@ def main():
     rq.add_argument("--check", action="store_true", help="run the game's check too")
     rq.add_argument("-v", "--verbose", action="count", default=0, help="trace: -v steps, -vv detail (build/generator/trace.log)")
     rq.add_argument("--trace-file", help="the trace's file (default build/generator/trace.log)")
+    va = sub.add_parser("validate", help="check and repair a hand-edited blueprint against the one it was edited from")
+    va.add_argument("base", help="the blueprint edits began from (a source: corpus:ID, file:PATH ...)")
+    va.add_argument("edited", help="the edited one (build/generator/edits/.../bp.sbc, as a source)")
+    va.add_argument("--apply", action="store_true", help="write the repaired blueprint too (its path printed)")
     cg = sub.add_parser("catalogue")
     cg.add_argument("--add-mod", help="a mod folder or Workshop id")
     cg.add_argument("--name", help="the mod's name in the library (default: its id)")
@@ -252,6 +256,19 @@ def main():
     elif a.cmd == "calibrate":
         from . import calibrate
         calibrate.run(write=a.write)
+    elif a.cmd == "validate":
+        import json
+        from . import edit, validate
+        r = validate.validate(a.base, a.edited)
+        for c in r["checks"]:
+            print("%-7s %-9s %s" % (c.get("state", "ok" if c["ok"] else "problem"), c["name"], c["detail"]))
+        print("%d repair edit%s" % (len(r["repairs"]), "" if len(r["repairs"]) == 1 else "s"))
+        if a.apply and r["repairs"]:
+            p, notes, _ = edit.apply(a.edited, r["repairs"])
+            print("wrote", p)
+            for n in notes:
+                print("  " + n)
+        raise SystemExit(0 if all(c["ok"] for c in r["checks"]) else 1)
     elif a.cmd == "replay":
         import json
         from . import paths

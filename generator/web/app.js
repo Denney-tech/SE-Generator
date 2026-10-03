@@ -2395,13 +2395,13 @@ async function bmApply(edit, reselect) {     // one edit more: the server rebuil
   bm.busy = true; bmUndoState();
   const st = document.getElementById("build-status");
   st.textContent = "applying ...";
-  const edits = edit ? [...bm.edits, edit] : bm.edits;
+  const edits = Array.isArray(edit) ? [...bm.edits, ...edit] : edit ? [...bm.edits, edit] : bm.edits;
   try {
     const r = await (await fetch("/api/edit", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ src: bm.base, edits }) })).json();
     if (r.error) { st.textContent = r.error; return; }
     const refused = (r.notes || []).filter(n => n.startsWith(`edit ${edits.length} `));
-    if (edit && refused.length) {             // refused: not kept, said so
+    if (edit && !Array.isArray(edit) && refused.length) {   // refused: not kept, said so
       st.textContent = refused[0].replace(/^edit \d+ /, "");
       return;
     }
@@ -2458,6 +2458,7 @@ function rotated(name, axis, turns) {        // a direction name turned about an
   return DIRN[v.map(x => Math.round(x)).join(",")];
 }
 
+window.__bm = { state: bm, apply: bmApply, select: bmSelect };   // for scripted tests (build mode's state and edits)
 document.getElementById("build-mode").addEventListener("click", () => bm.on ? exitBuild() : enterBuild());
 document.getElementById("build-exit").addEventListener("click", exitBuild);
 document.getElementById("build-undo").addEventListener("click", () => {
@@ -2467,6 +2468,37 @@ document.getElementById("build-undo").addEventListener("click", () => {
   bmApply(null, last.at ? { g: last.grid, at: last.at } : null);
 });
 document.getElementById("pop-close").addEventListener("click", () => bmSelect(null));
+document.getElementById("br-close").addEventListener("click", () => { document.getElementById("build-report").hidden = true; });
+document.getElementById("build-validate").addEventListener("click", async () => {
+  if (bm.busy || !bm.edits.length) return;
+  const st = document.getElementById("build-status"), rep = document.getElementById("build-report");
+  const body = document.getElementById("br-body");
+  st.textContent = "validating (air, conveyors, pathing) ...";
+  bm.busy = true; bmUndoState();
+  let r;
+  try {
+    r = await (await fetch("/api/validate", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ base: bm.base, src: bm.src }) })).json();
+  } catch (e) { r = { error: String(e) }; }
+  bm.busy = false; bmUndoState();
+  body.innerHTML = "";
+  if (r.error) { body.textContent = r.error; rep.hidden = false; st.textContent = "validation failed"; return; }
+  for (const c of r.checks) {
+    const p = document.createElement("p");
+    const state = c.state || (c.ok ? "ok" : "problem");
+    p.className = state === "problem" ? "bad" : "ok";
+    p.textContent = { ok: "✓ ", fixed: "🔧 fixed · ", problem: "⚠ " }[state] + c.name + ": " + c.detail;
+    body.appendChild(p);
+  }
+  rep.hidden = false;
+  if (r.repairs.length) {
+    const p = document.createElement("p");
+    p.className = "note";
+    p.textContent = `${r.repairs.length} repair edit${r.repairs.length > 1 ? "s" : ""} added (Undo takes them back one by one).`;
+    body.appendChild(p);
+    await bmApply(r.repairs, null);
+  } else st.textContent = "validated: nothing to repair";
+});
 document.getElementById("pop-apply").addEventListener("click", () => {
   const s = bm.sel;
   if (!s) return;

@@ -113,7 +113,11 @@
   #block-pop, #build-settings { position: absolute; right: 12px; top: 52px; width: 300px; max-height: 70%; overflow-y: auto;
     background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; z-index: 6; }
   #build-settings { top: auto; bottom: 30px; }
-  #block-pop[hidden], #build-settings[hidden] { display: none; }
+  #block-pop[hidden], #build-settings[hidden], #build-report[hidden] { display: none; }
+  #build-report { position: absolute; right: 12px; bottom: 30px; width: 340px; max-height: 60%; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; z-index: 7; }
+  #br-body p { margin: 4px 0; font-size: 12px; }
+  #br-body .ok { color: #6fcf6f; } #br-body .bad { color: #e0a05a; }
   .pop-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
   #pop-fields .knob { grid-template-columns: 1fr 140px; }
   #pop-fields input[type=text] { width: 100%; }
@@ -366,7 +370,7 @@
         <b>Build mode</b>
         <button id="build-exit" title="Leave build mode (the view keeps your edits)">Exit build mode</button>
         <button id="build-undo" title="Undo the last edit (Ctrl+Z)" disabled>Undo</button>
-        <button id="build-validate" title="Check and repair the build after hand edits (conveyors, air, pathing): coming next" disabled hidden>Validate build</button>
+        <button id="build-validate" class="primary" title="Check and repair the build after hand edits: air (holes plugged), conveyors (blocks rejoined), pathing (reported); the repairs are edits, so Undo takes them back" hidden>Validate build</button>
         <button id="build-settings-btn" title="Movement keys, movement relative to the camera or the grid, ghost colours">Settings</button>
         <span class="note" id="build-status"></span>
       </div>
@@ -385,6 +389,10 @@
         <div class="note" id="pop-key"></div>
         <div id="pop-fields"></div>
         <div class="row"><button id="pop-apply" class="primary">Apply settings</button><button id="pop-remove">Remove block</button></div>
+      </div>
+      <div id="build-report" hidden>
+        <div class="pop-head"><b>Validate build</b><button id="br-close" type="button" aria-label="Close">×</button></div>
+        <div id="br-body"></div>
       </div>
       <div id="build-settings" hidden>
         <div class="pop-head"><b>Build settings</b><button id="bs-close" type="button" aria-label="Close">×</button></div>

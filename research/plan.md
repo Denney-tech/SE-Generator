@@ -720,6 +720,35 @@ what makes the UI live.
      - **Moving:** W/A/S/D/Shift/Space move the selected block forward, left, back, right, down
        and up. The keys are configurable in settings. Movement is relative to the camera by
        default, or optionally to the grid's forward and up.
+   - **Built 2026-10-02 (parts 1 to 3):**
+     - **The edit model:** `edit.py` applies an edit list (move, rotate, set, remove, add) to a
+       blueprint, written to `build/generator/edits/.../bp.sbc` with `edits.json` (the edits and
+       the manual anchors). A move onto one block swaps the two; refusals are said in plain
+       words. Endpoints: `/api/blocks` (each block's cells and settings) and `/api/edit`.
+     - **The viewer's Build mode:**
+       - the panel and generation buttons hide;
+       - a click selects a block (white overlay) by cell from the render's hit point, and a
+         settings popup edits its plain fields;
+       - W/A/S/D/Space/Shift move it (camera- or grid-relative), the game's rotation keys turn
+         it, Ctrl+Z undoes;
+       - Settings holds the movement mode, the ghost palette (green/red, blue/orange,
+         white/magenta) and the key bindings.
+     - **Placing:** the build menu (`/api/catalogue`: the grid size's public blocks by family,
+       searchable). The ghost on the face under the pointer is valid or invalid (overlap, the
+       wrong grid size). A click adds the block, painted as the block it attaches to.
+     - **Validate build** (`validate.py`, `/api/validate`, `python -m generator validate BASE
+       EDITED [--apply]`) compares with the blueprint edits began from:
+       - air: holes a removed or moved block left are plugged with the block that was there;
+       - conveyors: blocks that fell off the main network are rejoined by the router (matched
+         by EntityId);
+       - pathing: the walk and the blocks used in person, reported.
+
+       Repairs come back as edits (Undo takes them back). Results read ✓ ok, 🔧 fixed or
+       ⚠ problem. Tested: a junction and a hull slope removed gives a hole plugged with the
+       slope, 4 blocks rejoined with 3 ducts, and a clean second validation.
+     - **Next:** blocks as their models in the ghost; settings beyond plain fields (colour,
+       skin); edits replayed with a regeneration (manual anchors kept); pathing repairs;
+       the game's check in Validate.
    - **Edit mode** (the owner, 2026-10-02): select a block in the grid, then:
      - **settings:** its terminal settings (name, on/off, the block's own options: a sorter's
        filters, a thruster's override ...), its colour and skin;
