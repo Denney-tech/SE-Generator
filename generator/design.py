@@ -72,7 +72,7 @@ def stage_of(b, g, model):
 
 
 def extract(src, out_dir=None):
-    name = convert.safe(src.replace(":", "_").replace("/", "_"))
+    name = convert.work_name(src)
     out_dir = out_dir or os.path.join(DESIGNS, name)
     os.makedirs(out_dir, exist_ok=True)
     path = source_blueprint(src, os.path.join(out_dir, "source"))
@@ -176,7 +176,7 @@ def load(path):
 def cached(src):
     """The design of a source, extracted once: re-extracted only when the source file or the generator's own
     analysis and design code changed since."""
-    name = convert.safe(src.replace(":", "_").replace("/", "_"))
+    name = convert.work_name(src)
     out_dir = os.path.join(DESIGNS, name)
     path = os.path.join(out_dir, "design.json")
     if os.path.exists(path):

@@ -1884,6 +1884,32 @@ the III has a medbay open to the ship, missed in the analysis").**
 - **Next:** bulkheads in the design's interior wall style (panels) rather than armour cubes;
   enclosure for grown compartments' twins; the Add zone popup's open/enclosed choice.
 
+**Add zone and live mode (built 2026-10-02, a first pass; the owner: "a secondary option: iterate as we adjust
+knobs, validate on demand").**
+- **Add zone** (the gen bar's button, a dialog): the room's kind; how it joins the ship; and its
+  furnishings (the zone's default kit, counts editable).
+  - Moulded in: a stretch whose new section is the zone, with a length and open or enclosed.
+  - Bolted on: a compartment, with floor, side, one-sided or mirrored, and the twin's use.
+  - It makes one step. The panel takes it (stretch, zones, targets, compartments), so a rebuild
+    from the source has it; then all at once generates, and live applies it to the ship shown.
+- **Live mode** (the Build panel's Generation: all at once | live):
+  - A change to a target row, a thruster pin or an added zone is built from the ship on screen
+    (`/api/build` with `src` the current blueprint and `live: true`: the end-of-build checks are
+    skipped, "most" is taken). The render reloads.
+  - Structural knobs (stretch, bay, fidelity, seed, block styles, placement rules) rebuild from
+    the source with the whole panel. Generate becomes "Rebuild from the source".
+  - **Validate** (the gen bar) runs `validate.py` from the last validated ship (air plugs,
+    conveyor rejoins, pathing), applies the repairs, and reports what the ship keeps from its
+    source.
+  - A build's zones travel with it (`grow.json` and the stretch's filler are copied beside each
+    built blueprint), so a step still knows the ship's zoned sections.
+  - **Fixed:** work folders were named after their source's whole path, so a build of a build
+    hit Windows' path limit; long names are cut with a hash (`convert.work_name`).
+  - **Tested** on the III: a first build, a solar step, a moulded galley added from the dialog
+    (the ship became "stretched +4", 496 blocks), then Validate: all four checks pass.
+  - **Next:** in-place render updates (add and remove instances without a reload); steps
+    listed with undo; this becomes the generation chain's lightweight step.
+
 **3. Generation chains** (iterative growth).
 - **Two actions** (the owner's revision, 2026-10-02):
   - **Generate from source:** a fresh chain from the source; a random seed when there's no

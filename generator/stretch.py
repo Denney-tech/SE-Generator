@@ -275,7 +275,7 @@ def cuts(src, moulded=False, purpose="room"):
     (dead space a copy gains), strict, issues}] from the bow}."""
     from . import design as design_mod
     from .paths import BUILD
-    name = convert.safe(src.replace(":", "_").replace("/", "_"))
+    name = convert.work_name(src)
     path = design_mod.source_blueprint(src, os.path.join(BUILD, "designs", name, "source"))
     model = Model("file:" + path)
     cands = _ranked(model, frame.analyse(model), moulded, purpose)
@@ -316,7 +316,7 @@ def make(src, spec, out_root=None):
         at = "auto"
     if not 1 <= by <= 20:
         raise ValueError("a stretch is 1 to 20 cells (got %d)" % by)
-    name = convert.safe(src.replace(":", "_").replace("/", "_"))
+    name = convert.work_name(src)
     work = os.path.join(out_root or os.path.join(BUILD, "designs"), name)
     path = design_mod.source_blueprint(src, os.path.join(work, "source"))
     model = Model("file:" + path)

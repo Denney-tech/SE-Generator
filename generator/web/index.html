@@ -155,6 +155,11 @@
     display: flex; flex-direction: column; background: var(--panel); border: 1px solid #e0a05a; border-radius: 6px;
     box-shadow: 0 6px 24px rgba(0, 0, 0, .45); resize: both; overflow: hidden; z-index: 5; }
   #gen-msg[hidden] { display: none; }
+  #zone-dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; width: 380px;
+    padding: 14px; }
+  #zone-dialog::backdrop { background: rgba(0, 0, 0, .5); }
+  #zone-dialog h3 { margin: 0 0 8px; font-size: 15px; }
+  #zone-dialog .knob { grid-template-columns: 1fr 170px; }
   #gen-msg.error, #gen-msg.cant { border-color: #d86a6a; }
   #gen-msg-head { cursor: move; padding: 6px 8px; font-weight: 600; display: flex; justify-content: space-between;
     align-items: center; gap: 8px; user-select: none; touch-action: none;
@@ -296,6 +301,8 @@
         <div class="knob"><label for="chk">Run the game's check (slower)</label><input type="checkbox" id="chk"></div>
         <div class="knob"><label for="trace-level" title="Every build writes its steps to build/generator/viewer/trace.log as it runs (for finding a stall or a loop); detail adds the places tried and why they were refused">Build log detail</label>
           <select id="trace-level"><option value="1">steps</option><option value="2">detail</option></select></div>
+        <div class="knob"><label for="gen-mode" title="All at once: set the knobs, then Generate builds and checks the whole ship. Live: each change to a target, a thruster pin or an added zone is applied to the ship on screen as you make it (structural knobs such as stretch and fidelity still rebuild from the source); the end-of-build checks wait for Validate.">Generation</label>
+          <select id="gen-mode"><option value="all">all at once (Generate)</option><option value="live">live: apply as I adjust</option></select></div>
         <div class="knob"><label for="conv-out" title="never: inside only; avoid: inside first, outside with a warning where no inside route is found; allow: outside runs are normal (bases joining structures, side modules)">Conveyors over the hull's outside</label>
           <select id="conv-out"><option value="">auto (by class)</option><option value="never">never</option>
             <option value="avoid">avoid</option><option value="allow">allow</option></select></div>
@@ -359,6 +366,8 @@
       <button id="view-build" aria-pressed="true" title="The ship the last Generate made">Generated</button></div>
     <div id="gen-bar" hidden>
       <button id="build" class="primary" title="Build the design with the targets and knobs set in the panel (regenerates the ship)">Generate ship</button>
+      <button id="add-zone" title="Add a room to the ship: its kind, how it joins the hull (moulded in or bolted on), open or enclosed, and what to furnish it with">Add zone ...</button>
+      <button id="live-validate" class="primary" hidden title="Live mode: check the ship as it stands (air, conveyors, pathing, and against the source) and repair what the steps broke">Validate</button>
       <button id="reset-targets" title="Put every target and build knob back to the source's">Reset settings</button>
       <button id="export-settings" title="Save the build settings as a .json file (to share, or replay: python -m generator replay FILE)">Export settings</button>
       <button id="import-settings" title="Load a .json of build settings and generate with them">Import settings</button>
@@ -411,6 +420,35 @@
       <div><span class="sw" style="background:#6fcf6f"></span>Up (the short arrow)</div>
       <div><span class="sw box" style="border-color:#6fa6e6"></span>Mirror plane (left and right)</div>
       <div class="note" id="axis-legend-src"></div></div>
+    <dialog id="zone-dialog" aria-labelledby="zd-title">
+      <form method="dialog">
+        <h3 id="zd-title">Add a zone</h3>
+        <div class="knob"><label for="zd-kind">Kind of room</label>
+          <select id="zd-kind"></select></div>
+        <div class="knob"><label for="zd-how" title="Moulded in: the hull is lengthened and the new section is the room (the IIIc's way). Bolted on: a compartment is built onto the hull with a door.">How it joins the ship</label>
+          <select id="zd-how"><option value="moulded">moulded in (the hull lengthens)</option><option value="bolted">bolted on (a compartment)</option></select></div>
+        <div id="zd-moulded">
+          <div class="knob"><label for="zd-cells" title="How many cells longer the hull gets: the room's length">Length (cells)</label>
+            <input type="number" id="zd-cells" min="1" max="12" value="4"></div>
+          <div class="knob"><label for="zd-rooms" title="Open: part of the hall, no walls. Enclosed: walled where it meets the rest of the ship, a door where the walk crosses.">The room is</label>
+            <select id="zd-rooms"><option value="">open</option><option value="enclosed">enclosed</option></select></div>
+        </div>
+        <div id="zd-bolted" hidden>
+          <div class="knob"><label for="zd-floor">Floor (cells)</label><input type="number" id="zd-floor" min="1" max="64" value="6"></div>
+          <div class="knob"><label for="zd-side">Side</label>
+            <select id="zd-side"><option value="auto">auto</option><option value="port">port</option><option value="starboard">starboard</option>
+              <option value="fore">fore</option><option value="aft">aft</option></select></div>
+          <div class="knob"><label for="zd-sym" title="One-sided: a single room. Mirrored: a twin on the other side.">Mirroring</label>
+            <select id="zd-sym"><option value="none">one-sided (default)</option><option value="mirror">mirrored (a twin)</option></select></div>
+          <div class="knob"><label for="zd-twin" title="Mirrored only: the twin is a spare room (a suggested zone, easy to change) or the same kind again">The twin is</label>
+            <select id="zd-twin"><option value="spare">a spare room</option><option value="match">the same kind</option></select></div>
+        </div>
+        <p class="note">Furnish it with:</p>
+        <div id="zd-kit"></div>
+        <p class="note" id="zd-mode"></p>
+        <div class="row"><button id="zd-add" value="add" class="primary">Add zone</button><button value="cancel">Cancel</button></div>
+      </form>
+    </dialog>
     <div id="gen-msg" hidden role="alertdialog" aria-labelledby="gen-msg-title">
       <div id="gen-msg-head" title="Drag to move; resize from the bottom right corner">
         <span id="gen-msg-title"></span><span class="note">drag · resize ◢</span>

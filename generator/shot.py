@@ -52,6 +52,23 @@ def _free_port():
         return s.getsockname()[1]
 
 
+def close_browser(proc, profile):
+    """Every process of a headless browser run stopped: the one started, its tree, and any left that name the run's
+    profile folder on their command line (a browser's helpers outlive the process that started them: left running
+    they pile up, gigabytes of them); then the profile folder removed."""
+    import shutil
+    if proc is not None:
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+    if profile and os.name == "nt":
+        name = os.path.basename(os.path.normpath(profile)).replace("'", "''")
+        subprocess.run(["powershell", "-NoProfile", "-Command",
+                        "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*%s*' -and "
+                        "$_.Name -match 'msedge|chrome|chromium' } | ForEach-Object { Stop-Process -Id $_.ProcessId "
+                        "-Force -ErrorAction SilentlyContinue }" % name], capture_output=True)
+    if profile:
+        shutil.rmtree(profile, ignore_errors=True)
+
+
 def shot(source, out, zoom=1.0, size=(1600, 1000), space=False, detail=0, tex=512, rooms=False, gpu=False,
          port=8765, timeout=600, view=None):
     """Screenshot the viewer showing source into out (PNG). Returns out."""
@@ -97,7 +114,7 @@ def shot(source, out, zoom=1.0, size=(1600, 1000), space=False, detail=0, tex=51
             im.crop((0, 0, size[0], min(size[1], im.height))).save(out)
         os.remove(tmp)
     finally:
-        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+        close_browser(proc, profile)
         if server:
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(server.pid)], capture_output=True)
         shutil.rmtree(profile, ignore_errors=True)

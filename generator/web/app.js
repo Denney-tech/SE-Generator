@@ -943,6 +943,7 @@ async function loadDesign(src) {
   designInfo = null;
   fixGrow = null;
   showGrow();
+  live.cur = live.anchor = null; live.steps = 0; liveUI();
   try {
     const d = await (await fetch("/api/design?src=" + encodeURIComponent(src))).json();
     if (src !== designSrc) return;                     // another source was loaded meanwhile
@@ -2133,6 +2134,12 @@ async function build(req) {
     }
     out.appendChild(det);
     buildSrc = r.scene_src;
+    if (live.on) {                                   // the ship on screen is this one now
+      live.cur = buildSrc;
+      if (req.live) live.steps += 1;
+      else { live.anchor = live.cur; live.steps = 0; }
+      liveUI();
+    }
     recents();
     try {                                            // the session remembers the ship it built too
       const ses = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
@@ -2724,6 +2731,183 @@ canvas.addEventListener("pointermove", e => {
   bmGhost(bmTarget(e));
 });
 canvas.addEventListener("contextmenu", e => { if (bm.on && bp.key) { e.preventDefault(); bmChoose(null); } });
+
+
+// ---- live mode (a second way to generate): each change to a target, a thruster pin or an added zone is applied to
+// the ship on screen, as a step built from it (the server builds from the current blueprint: {live: true} skips the
+// end-of-build checks); structural knobs (stretch, bay, fidelity, seed, block styles, placement rules) rebuild from
+// the source with the whole panel. Validate checks and repairs the ship as it stands (validate.py), from the last
+// validated one.
+const live = { on: false, cur: null, anchor: null, steps: 0, timer: null };
+const STRUCTURAL = /^(stretch-|bay-by|fid|sf-|sfv-|sfo-|seed|style|dlc-|access|visibility)/;
+function liveUI() {
+  const v = document.getElementById("live-validate");
+  v.hidden = !live.on;
+  v.disabled = !live.steps;
+  v.textContent = live.steps ? `Validate (${live.steps} step${live.steps > 1 ? "s" : ""} unchecked)` : "Validate";
+  document.getElementById("build").textContent = live.on ? "Rebuild from the source" : "Generate ship";
+  document.getElementById("build").title = live.on
+    ? "Live mode: build the whole ship again from the source with every setting in the panel, checked as a normal build"
+    : "Build the design with the targets and knobs set in the panel (regenerates the ship)";
+}
+function liveStart() {
+  live.cur = buildSrc || designSrc;
+  live.anchor = live.cur;
+  live.steps = 0;
+  liveUI();
+}
+document.getElementById("gen-mode").addEventListener("change", e => {
+  live.on = e.target.value === "live";
+  if (live.on) liveStart();
+  liveUI();
+  document.getElementById("build-status").textContent = live.on
+    ? "live: changes to targets, thruster pins and added zones apply to the ship shown; Validate checks it"
+    : "all at once: set the knobs, then Generate";
+});
+function liveStep(delta) {                   // one change applied to the ship on screen
+  if (!live.on || !designSrc) return;
+  if (!live.cur) liveStart();
+  const base = buildRequest();
+  const req = Object.assign({}, base, { src: live.cur, targets: delta.targets || {}, stretch: delta.stretch || null,
+    grow: delta.grow || null, live: true, auto: [...new Set([...(base.auto || []), "most"])] });
+  build(req);
+}
+function liveRowStep(tr) {                   // a target row changed: its wanted value, absolute, on the current ship
+  const mode = tr.querySelector("select").value, n = parseFloat(tr.querySelector("input").value);
+  if (isNaN(n)) return;
+  const want = wantedOf(parseFloat(tr.dataset.value), mode, n);
+  liveStep({ targets: { [tr.dataset.target]: "=" + (Number.isInteger(want) ? want : want.toPrecision(6)) } });
+}
+document.getElementById("build-controls").addEventListener("change", e => {
+  if (!live.on) return;
+  const t = e.target;
+  clearTimeout(live.timer);
+  const tr = t.closest("#targets tbody tr");
+  if (tr) { live.timer = setTimeout(() => liveRowStep(tr), 500); return; }
+  const pin = t.closest("#thrust-table tbody tr");
+  if (pin && t.matches("input") && t.value !== "") {
+    const key = `thrusters.${pin.dataset.dir}.${t.dataset.type}`;
+    live.timer = setTimeout(() => liveStep({ targets: { [key]: "=" + Math.max(0, parseInt(t.value) || 0) } }), 500);
+    return;
+  }
+  if (STRUCTURAL.test(t.id || "") || t.closest("#style-layers, #dlc-list, #access-rules, #visibility-rules, #ceiling-rules, #stretch-zones")) {
+    live.timer = setTimeout(() => build(buildRequest()), 900);    // structural: the whole ship again, from the source
+  }
+});
+document.getElementById("live-validate").addEventListener("click", async () => {
+  if (!live.on || !live.cur) return;
+  const st = document.getElementById("build-status"), btn = document.getElementById("live-validate");
+  btn.disabled = true;
+  st.textContent = "validating the ship as it stands ...";
+  let r;
+  try {
+    r = await (await fetch("/api/validate", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ base: live.anchor, src: live.cur, source: designSrc }) })).json();
+  } catch (e) { r = { error: String(e) }; }
+  if (r.error) { showMsg("error", "Validation failed").appendChild(Object.assign(document.createElement("pre"), { textContent: r.error })); liveUI(); return; }
+  const bad = r.checks.filter(c => (c.state || (c.ok ? "ok" : "problem")) === "problem").length;
+  const box = showMsg(bad ? "warning" : "ok", bad ? `Validated: ${bad} problem${bad > 1 ? "s" : ""} left` : "Validated");
+  for (const c of r.checks) {
+    const state = c.state || (c.ok ? "ok" : "problem");
+    const p = document.createElement("pre");
+    p.textContent = { ok: "✓ ", fixed: "🔧 fixed · ", problem: "⚠ " }[state] + c.name + ": " + c.detail;
+    box.appendChild(p);
+  }
+  if (r.repairs.length) {
+    const e = await (await fetch("/api/edit", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ src: live.cur, edits: r.repairs }) })).json();
+    if (!e.error) {
+      live.cur = buildSrc = e.src;
+      buildCount += 1;
+      await showBuild(true);
+      box.appendChild(Object.assign(document.createElement("p"), { className: "note",
+        textContent: `${r.repairs.length} repair${r.repairs.length > 1 ? "s" : ""} applied to the ship.` }));
+    }
+  }
+  live.anchor = live.cur;
+  live.steps = 0;
+  liveUI();
+  st.textContent = bad ? "validated, with problems left (see the message)" : "validated";
+});
+
+// ---- Add zone: a room's kind, how it joins the ship, and its furnishings, as one step. All at once: the step joins
+// the panel's settings and the ship is generated; live: it's applied to the ship on screen (and the panel keeps it,
+// so a rebuild from the source has it too).
+const ZONE_KITS = {                          // what a zone is furnished with by default (targets, counts)
+  galley: [["kitchens", 1], ["food processors", 1]], farm: [["farm plots", 2], ["irrigation", 1], ["planters", 0]],
+  quarters: [["beds", 2]], bathroom: [["bathrooms", 1]], medbay: [], office: [], lab: [], engineering: [], "cargo hold": [],
+};
+const zd = document.getElementById("zone-dialog");
+function zdKit() {
+  const host = document.getElementById("zd-kit");
+  host.innerHTML = "";
+  const kit = ZONE_KITS[document.getElementById("zd-kind").value] || [];
+  if (!kit.length) host.innerHTML = '<p class="note">Nothing by default for this kind: add targets in the table afterwards.</p>';
+  for (const [t, n] of kit) {
+    if (!document.querySelector(`#targets tbody tr[data-target="${t}"]`)) continue;
+    const row = document.createElement("div");
+    row.className = "knob";
+    row.innerHTML = `<label>${LABELS[t] || t}</label><input type="number" min="0" max="12" value="${n}" data-target="${t}">`;
+    host.appendChild(row);
+  }
+}
+function zdHow() {
+  const moulded = document.getElementById("zd-how").value === "moulded";
+  document.getElementById("zd-moulded").hidden = !moulded;
+  document.getElementById("zd-bolted").hidden = moulded;
+}
+(function () {
+  const sel = document.getElementById("zd-kind");
+  for (const z of Object.keys(ZONE_KITS)) sel.appendChild(Object.assign(document.createElement("option"), { value: z, textContent: z }));
+  sel.addEventListener("change", zdKit);
+  document.getElementById("zd-how").addEventListener("change", zdHow);
+})();
+document.getElementById("add-zone").addEventListener("click", () => {
+  if (!designSrc) return;
+  zdKit(); zdHow();
+  document.getElementById("zd-mode").textContent = live.on
+    ? "Live: the zone is added to the ship on screen now."
+    : "All at once: the zone joins the panel's settings and the ship is generated.";
+  zd.showModal();
+});
+zd.addEventListener("close", () => {
+  if (zd.returnValue !== "add") return;
+  const kind = document.getElementById("zd-kind").value, moulded = document.getElementById("zd-how").value === "moulded";
+  const step = { targets: {} };
+  for (const i of document.querySelectorAll("#zd-kit input")) {
+    const n = parseInt(i.value) || 0;
+    if (n <= 0) continue;
+    step.targets[i.dataset.target] = "+" + n;
+    // the panel's row: that many more than it asks for now
+    const tr = document.querySelector(`#targets tbody tr[data-target="${i.dataset.target}"]`);
+    const s = tr.querySelector("select"), inp = tr.querySelector("input");
+    const now = wantedOf(parseFloat(tr.dataset.value), s.value, parseFloat(inp.value));
+    s.value = "="; inp.value = now + n;
+    inp.dispatchEvent(new Event("input"));
+  }
+  if (moulded) {
+    const cells = Math.max(1, parseInt(document.getElementById("zd-cells").value) || 4);
+    const rooms = document.getElementById("zd-rooms").value;
+    step.stretch = Object.assign({ at: "auto", by: cells, moulded: true, zone: [kind], fit: 0 }, rooms ? { rooms } : {});
+    const by = document.getElementById("stretch-by");                    // the panel: that much longer, zoned
+    by.value = (parseInt(by.value) || 0) + cells;
+    by.dispatchEvent(new Event("input"));
+    stretchMoulded.checked = true;
+    document.getElementById("stretch-fit").disabled = false;
+    setStretchZone(kind);
+    if (rooms) document.getElementById("stretch-rooms").value = rooms;
+    loadStretchCuts();
+  } else {
+    step.grow = [{ floor: Math.max(1, parseInt(document.getElementById("zd-floor").value) || 6),
+      side: document.getElementById("zd-side").value, symmetry: document.getElementById("zd-sym").value,
+      twin: document.getElementById("zd-twin").value, zone: kind }];
+    fixGrow = [...(fixGrow || []), step.grow[0]];
+    showGrow();
+  }
+  saveSession();
+  if (live.on) liveStep(step);
+  else build(buildRequest());
+});
 
 renderer.setAnimationLoop(() => {
   controls.update();

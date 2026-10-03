@@ -250,7 +250,7 @@ def apply(src, edits):
             continue
         notes.append("edit %d: unknown op %r" % (n + 1, op))
     h = hashlib.sha1((src + json.dumps(edits, sort_keys=True)).encode("utf-8")).hexdigest()[:10]
-    dest = os.path.join(paths.BUILD, "edits", convert.safe(src.replace(":", "_").replace("/", "_"))[-80:], h)
+    dest = os.path.join(paths.BUILD, "edits", convert.work_name(src), h)
     os.makedirs(dest, exist_ok=True)
     out = os.path.join(dest, "bp.sbc")
     tree.write(out, encoding="utf-8", xml_declaration=True)

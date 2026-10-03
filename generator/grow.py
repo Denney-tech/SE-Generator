@@ -293,7 +293,7 @@ def make(src, spec, out_root=None):
     floor = int(spec.get("floor", 6))
     if not 1 <= floor <= 64:
         raise ValueError("a compartment is 1 to 64 cells of floor (got %d)" % floor)
-    name = convert.safe(src.replace(":", "_").replace("/", "_"))
+    name = convert.work_name(src)
     work = os.path.join(out_root or os.path.join(BUILD, "designs"), name)
     path = design_mod.source_blueprint(src, os.path.join(work, "source"))
     model = Model("file:" + path)

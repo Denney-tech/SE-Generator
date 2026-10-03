@@ -577,7 +577,7 @@ def _log_build(req, res):
            "warnings": [w.get("text") for w in res.get("warnings") or []], "targets": res.get("targets"),
            "variant": res.get("variant"), "check": res.get("check"), "stretch": res.get("stretch"),
            "log": res.get("log")}
-    if res.get("status") == "built":
+    if res.get("status") == "built" and not req.get("live"):   # a live step isn't a recent build of its own
         _add_recent(req, res)
     with open(os.path.join(VIEWER_LOG, "builds.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps(row, default=report._default) + "\n")
@@ -627,7 +627,18 @@ def api_validate():
     from . import validate
     b = request.get_json(force=True) or {}
     try:
-        return jsonify(validate.validate(b.get("base", ""), b.get("src", "")))
+        r = validate.validate(b.get("base", ""), b.get("src", ""))
+        if b.get("source"):                              # live mode: what the ship keeps from its source, reported
+            from . import design as design_mod, verify
+            _, od = design_mod.cached(b["source"])
+            ok, lines = verify.variant_check(blueprint.find(b["src"]),
+                                             design_mod.source_blueprint(b["source"], os.path.join(od, "source")),
+                                             grow=True, furnished=9999)
+            changed = [l.strip() for l in lines if "(source" in l]
+            r["checks"].append({"name": "against the source", "ok": ok, "state": "ok" if ok else "problem",
+                                "detail": "rooms, walk and conveyor networks hold as in the source (grown where it "
+                                          "grew)" if ok else "changed: " + "; ".join(" ".join(c.split()) for c in changed)})
+        return jsonify(r)
     except (OSError, ValueError, KeyError, StopIteration) as e:
         return jsonify({"error": str(e)}), 400
 

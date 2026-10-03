@@ -96,6 +96,16 @@ def safe(name):
     return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip() or "unnamed"
 
 
+def work_name(src):
+    """A source's folder name under build/: its name made safe; a long one (a build of a build of a build: live steps,
+    generation chains) is cut to its tail with a hash of the whole, so paths stay under Windows' limit."""
+    import hashlib
+    n = safe(src.replace(":", "_").replace("/", "_"))
+    if len(n) <= 60:
+        return n
+    return n[-36:].lstrip("_") + "-" + hashlib.sha1(src.encode("utf-8")).hexdigest()[:10]
+
+
 def prefab_id(pf):
     """A prefab's name: its Id's Subtype attribute, or (the oldest format) its SubtypeId element."""
     i = pf.find("Id")

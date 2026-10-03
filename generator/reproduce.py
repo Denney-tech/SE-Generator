@@ -15,9 +15,10 @@ verify {category: [matched, total]}, check {ok, text}, report (paused: lines, op
 import hashlib
 import json
 import os
+import shutil
 import time
 
-from . import blockstyle, design as design_mod, engine, verify
+from . import blockstyle, blueprint, design as design_mod, engine, verify
 from .stages import systems
 
 
@@ -44,7 +45,32 @@ def from_request(b, check=None):
                 targets=b.get("targets") or None, symmetric=bool(b.get("symmetric", True)),
                 auto=tuple(b.get("auto") or ()), check=bool(b.get("check")) if check is None else check,
                 blocks=b.get("blocks") or None, placement=b.get("placement") or None,
-                stretch=b.get("stretch") or None, grow=b.get("grow") or None)
+                stretch=b.get("stretch") or None, grow=b.get("grow") or None,
+                compare=not b.get("live"))                 # a live step: checked on Validate, not at each step
+
+
+def _carry_sidecars(src, dest):
+    """A build's source's zones carried beside the built blueprint (grow.json: grown compartments and a stretch's zoned
+    section; stretch.json's filler, its lines rejoined by now), so a build from this one (a live step, a generation
+    chain) still knows them."""
+    import json
+    try:
+        d = os.path.dirname(blueprint.find(src).split("#")[0])
+    except (OSError, ValueError, StopIteration):
+        return
+    if os.path.abspath(d) == os.path.abspath(dest):
+        return
+    g = os.path.join(d, "grow.json")
+    if os.path.exists(g):
+        shutil.copyfile(g, os.path.join(dest, "grow.json"))
+    s = os.path.join(d, "stretch.json")
+    if os.path.exists(s):
+        try:
+            info = json.load(open(s, encoding="utf-8"))
+        except ValueError:
+            return
+        json.dump({"fill": info.get("fill") or [], "rejoin": []}, open(os.path.join(dest, "stretch.json"), "w",
+                                                                         encoding="utf-8"), indent=1)
 
 
 def with_bay(stretch, bay):
@@ -374,6 +400,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     os.makedirs(dest, exist_ok=True)
     bp = os.path.join(dest, "bp.sbc")
     open(bp, "wb").write(xml)
+    _carry_sidecars(src, dest)
     # a fix the request already has (the stretch's fit at that or more) isn't offered again
     have_fit = int((stretch or {}).get("fit") or 0) if (stretch or {}).get("moulded") else 0
     for w in warnings or []:
@@ -399,7 +426,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         cats, diffs = verify.compare(bp, src_bp)
         res["verify"] = {c: list(v) for c, v in cats.items()}
         res["diffs"] = [list(x) for x in diffs[:15]]
-    if stretch or grow or min([fidelity] + list((stage_fidelity or {}).values())) < 1.0:
+    if compare and (stretch or grow or min([fidelity] + list((stage_fidelity or {}).values())) < 1.0):
         _, orig_dir = design_mod.cached(original)
         src_bp = design_mod.source_blueprint(original, os.path.join(orig_dir, "source"))
         from .stages.adjust import FACILITIES
