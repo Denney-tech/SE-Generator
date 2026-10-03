@@ -164,6 +164,16 @@ def automate(site, changes):
         ctrl = sorted(off, key=lambda c: (-float(np.abs(np.array(c) - centre).sum()), c))[:2]
         if mode == "interlock" and len(ctrl) < 2:
             tank = bool(comp.get("tank"))
+            if comp.get("how") == "hull":                  # cut through the hull: as much as the hull there allows
+                site.warn_off(1, 1, "airlock door interlock", "two event controllers (full blocks) on free cells of "
+                              "the airlock off the way through",
+                              ["thicker hull beside the walk (a longer moulded stretch), or the airlock bolted on"],
+                              note="the hull there had %d free cell%s beside the way through; the airlock cycles without "
+                                   "the interlock: nothing stops both doors being opened by hand" % (
+                                       len(ctrl), "" if len(ctrl) == 1 else "s"))
+                mode = "cycle"
+        if mode == "interlock" and len(ctrl) < 2:
+            tank = bool(comp.get("tank"))
             site.warn_off(1, 1, "airlock door interlock", "two event controllers (full blocks) on free cells of the "
                           "airlock off the way through",
                           ["an airlock with %d cells beside the way through (grown for the interlock: %d cells of "

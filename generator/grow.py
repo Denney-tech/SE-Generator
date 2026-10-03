@@ -215,6 +215,120 @@ def sites(model, fr, airres, walked, keep, floor, height, fits=None):
     return out
 
 
+HULL_RUN = 6                         # the thickest hull an in-hull airlock is cut through, in cells
+HULL_BESIDE = 6                      # the most cells carved beside its way through
+HULL_CLEAR = 2                       # hull blocks cleared beyond its outer door (the door stands recessed)
+HULL_SQUARE = 4                      # sloped armour around it squared to cubes, so it seals
+
+
+def hull_sites(model, fr, airres, walked, keep, beside, row=False):
+    """Where an airlock can be cut through the hull itself (moulded in: nothing stands proud of the hull): from a
+    walk cell a wall block becomes the inner door, the hull blocks behind it in a straight line are cut away as the
+    way through, and the last one, open space beyond it, becomes the outer door. Cells beside the way are carved for
+    what the airlock holds (`beside`: the vent, its tank, the interlock's controllers; row: three of them in a row,
+    the vent and its tank). Only armour and wall blocks are cut, and every face of what's cut stays sealed by the
+    hull left standing. Best first: [{door, walk, side, cells, way, outer_cell, ...}]."""
+    g = model.main
+    occ = g.occ
+    inside = airres["env"]["volume"]
+    f, u, r = _v(fr["forward"]), _v(fr["up"]), _v(fr["right"])
+    lo, hi = np.array(g.lo), np.array(g.hi)
+    k_f = int(np.argmax(np.abs(f)))
+    mid = (lo[k_f] + hi[k_f]) / 2.0
+    sides = {"starboard": r, "port": -r, "fore": f, "aft": -f}
+    out = []
+
+    def gaps(x, room):
+        """The neighbours of cut cell x that don't seal toward it: [] sealed; armour among them can be squared (a
+        slope swapped for a cube); None when one can't be (open space, a block that isn't armour)."""
+        bad = []
+        for n in NEIGH:
+            y = (x[0] + n[0], x[1] + n[1], x[2] + n[2])
+            if y in room:
+                continue
+            b = occ.get(y)
+            if b is not None and air.seals(b, y, (-n[0], -n[1], -n[2])):
+                continue
+            if b is None or b.lib.get("family") not in ARMOUR or len(b.cells()) != 1 or y in keep:
+                return None
+            bad.append(y)
+        return bad
+
+    for w in walked:
+        here = occ.get(w)
+        if (here is not None and here.lib.get("family") not in FLOORED) or (here is None and _t(np.array(w) - u) not in occ):
+            WHY["the walk cell isn't level floor (a slope, a window, a step)"] += 1
+            continue
+        for side, d in sides.items():
+            door = _t(np.array(w) + d)
+            if not _wall(occ.get(door)) or door in keep:
+                WHY["no wall block to make a door of beside the walk"] += 1
+                continue
+            t = r if side in ("fore", "aft") else f
+            run, c = [], np.array(door) + d
+            while len(run) <= HULL_RUN and _wall(occ.get(_t(c))) and _t(c) not in keep:
+                run.append(_t(c))
+                c = c + d
+            beyond = _t(c)
+            if len(run) < 2 or beyond in occ or beyond in inside or beyond in keep:
+                WHY["the hull behind the wall is too thin for an airlock inside it (a door, a cell, a door), or doesn't "
+                    "open onto clear space"] += 1
+                continue
+            # the way through as deep as the hull seals around it; the outer door after it; what's left of the hull
+            # beyond the door (its sloped skin) cleared, so the door stands recessed
+            best = None
+            for k in range(len(run) - 1, 0, -1):
+                way, outer, clear = run[:k], run[k], run[k + 1:]
+                if len(clear) > HULL_CLEAR:
+                    break
+                fixed = {door, outer}
+                room, square = set(way), set()
+                ok = True
+                for x in way:
+                    bad = gaps(x, room | fixed)
+                    if bad is None:
+                        ok = False
+                        break
+                    square |= set(bad)
+                if not ok:
+                    continue
+                carved, todo = [], list(way)
+                want_n = min(max(beside, 1), HULL_BESIDE)
+                while todo and len(carved) < want_n:
+                    x = todo.pop(0)
+                    for n in (t, -t, d, -d):
+                        y = _t(np.array(x) + n)
+                        if len(carved) >= want_n:
+                            break
+                        if y in room or y in fixed or y in keep or y in clear or y in square or not _wall(occ.get(y)):
+                            continue
+                        bad = gaps(y, room | fixed | {y})
+                        if bad is None or any(q in clear for q in bad):
+                            continue
+                        room.add(y)
+                        square |= set(bad)
+                        carved.append(y)
+                        todo.append(y)
+                square -= room
+                if not carved or len(square) > HULL_SQUARE:
+                    continue
+                lined = any(all(_t(np.array(x) + np.array(n) * i) in carved for i in range(3))
+                            for x in carved for n in (t, d))
+                score = (3 * min(len(carved), beside) + (4 if (lined or not row) else 0) - len(way) - len(clear)
+                         - 0.5 * len(square) - abs(door[k_f] - mid) * 0.25)
+                if best is None or score > best["score"]:
+                    best = {"door": door, "walk": w, "side": side, "cells": list(way) + carved, "way": list(way),
+                            "shell": [], "hull": [], "passage": [], "outer_cell": outer, "in_hull": True,
+                            "depth": len(way), "span": 1, "carved": carved, "hug": 0, "clear": list(clear),
+                            "square": sorted(square), "score": score}
+            if best is None:
+                WHY["the hull around the way through doesn't seal, or no cell beside it can be carved for the vent"] += 1
+                continue
+            out.append(best)
+    out.sort(key=lambda s: -s["score"])
+    return out
+
+
 def _wall(b):
     return (b is not None and b.lib.get("family") in WALLS and len(b.cells()) == 1
             and not (b.d or {}).get("conveyor_ports"))
@@ -338,11 +452,19 @@ def make(src, spec, out_root=None):
     want_side = spec.get("side", "auto")
     WHY.clear()
     cands = []
-    for s in sites(model, fr, airres, walked, keep, floor, height, fits=fits if airlock else None):
+    how = spec.get("how") or "bolted"                    # bolted: a room outside the hull; hull: cut through it
+    if how not in ("bolted", "hull"):
+        raise ValueError("how is bolted or hull (got %r)" % how)
+    if how == "hull" and not airlock:
+        raise ValueError("only an airlock is cut through the hull (how: hull); other rooms are bolted on or moulded "
+                         "by a stretch")
+    found = (hull_sites(model, fr, airres, walked, keep, beside, row=tank) if how == "hull" else
+             sites(model, fr, airres, walked, keep, floor, height, fits=fits if airlock else None))
+    for s in found:
         if want_side != "auto" and s["side"] != want_side:
             continue
         s["use"], s["zone"] = "requested", zone
-        if not mirror:
+        if not mirror or how == "hull":
             cands.append([s])
         elif s["side"] in ("fore", "aft"):
             xs = [c[axis] for c in s["cells"]]
@@ -353,6 +475,11 @@ def make(src, spec, out_root=None):
             if twin is not None and not set(twin["cells"]) & set(s["cells"]):
                 twin["use"], twin["zone"] = twin_use, zone if twin_use == "match" else None
                 cands.append([s, twin])
+    if not cands and how == "hull":
+        raise ValueError("no place in %s's hull takes an airlock cut through it: beside the walk it needs a wall block "
+                         "(the inner door), hull at least two cells thick behind it in a straight line (the way through "
+                         "and the outer door) opening onto clear space, and a cell beside the way to carve for the vent"
+                         % model.name + " (tried: %s)" % "; ".join("%s %d" % kv for kv in WHY.most_common(5)))
     if not cands:
         raise ValueError("no place on %s's hull takes a %d-cell compartment at deck level: every face is taken by "
                          "what must stay clear (thrusters' exhaust, tools, connectors, landing gear, turrets, doors, "
@@ -381,6 +508,7 @@ def make(src, spec, out_root=None):
                 s["tank"] = bool(spec.get("tank"))
                 s["automation"] = spec.get("automation") or "interlock"   # stages/airlock.py: none, cycle, interlock
         out, note = _write(model, path, work, group, height, _prior(src))
+        _carry_stretch(src, os.path.dirname(out))
         ok, lines = verify.variant_check(out, path, grow=True, rooms_added=len(group))
         reached = _reached(out, group)
         if ok and reached:
@@ -535,6 +663,19 @@ def _prior(src):
         return []
 
 
+def _carry_stretch(src, dest):
+    """A stretched source's stretch.json (its floor filler, the conveyor lines to rejoin at build) beside the grown
+    blueprint too: the build that follows still has them to rejoin."""
+    import shutil
+    from . import blueprint
+    try:
+        p = os.path.join(os.path.dirname(blueprint.find(src).split("#")[0]), "stretch.json")
+    except (OSError, ValueError, KeyError, StopIteration):
+        return
+    if os.path.exists(p) and os.path.abspath(os.path.dirname(p)) != os.path.abspath(dest):
+        shutil.copyfile(p, os.path.join(dest, "stretch.json"))
+
+
 def _write(model, path, work, group, height, prior=()):
     tree = ET.parse(path)
     root = tree.getroot()
@@ -544,7 +685,7 @@ def _write(model, path, work, group, height, prior=()):
     blocks_x = list(cb)
     assert len(blocks_x) == len(model.main.blocks)
     cube, outside = _style(model)
-    looks = restyle(model, frame.analyse(model), group)
+    looks = restyle(model, frame.analyse(model), group) if any(s["shell"] for s in group) else {}
     template = next((e for b, e in zip(model.main.blocks, blocks_x) if b.lib.get("family") in ARMOUR
                      and len(b.cells()) == 1), None)
     doors = collections.Counter(b.key for b in model.main.blocks if b.type == "Door")
@@ -596,7 +737,23 @@ def _write(model, path, work, group, height, prior=()):
     outer_note = ""
     for s in group:
         outer = None
-        if s.get("outer_door"):
+        if s.get("in_hull"):                              # cut through the hull: its last block is the outer door
+            outer = s["outer"] = s["outer_cell"]
+            gone.add(id(model.main.occ[outer]))
+            for c in list(s["cells"]) + list(s["clear"]):
+                gone.add(id(model.main.occ[c]))
+            for c in s["square"]:                         # a slope that wouldn't seal: the cube, in its colour
+                ob = model.main.occ[c]
+                gone.add(id(ob))
+                cb.append(element(template, "MyObjectBuilder_CubeBlock",
+                                  "LargeHeavyBlockArmorBlock" if "Heavy" in ob.key else "LargeBlockArmorBlock",
+                                  c, "Forward", "Up", ob))
+                added += 1
+            outer_note = ("; cut through the hull: %d cells of way, %d carved beside it, an outer door at %s%s%s" % (
+                len(s["way"]), len(s["carved"]), (outer,),
+                ", %d hull blocks beyond it cleared (the door stands recessed)" % len(s["clear"]) if s["clear"] else "",
+                ", %d sloped armour blocks squared so it seals" % len(s["square"]) if s["square"] else ""))
+        elif s.get("outer_door"):
             # the far wall's cell in line with the inner door (else any far-wall cell at the door's level behind which
             # the room is): the walk goes straight through
             dv = np.array(s["door"]) - np.array(s["walk"])
@@ -669,6 +826,7 @@ def _write(model, path, work, group, height, prior=()):
                                  "door": list(s["door"]),
                                  **({"outer_door": list(s["outer"])} if s.get("outer") else {}),
                                  **({"tank": True} if s.get("tank") else {}),
+                                 **({"how": "hull"} if s.get("in_hull") else {}),
                                  **({"automation": s["automation"]} if s.get("automation") else {}),
                                  "cells": [list(c) for c in list(s["cells"]) + list(s.get("passage") or ())]}
                                 for s in group] + list(prior)},

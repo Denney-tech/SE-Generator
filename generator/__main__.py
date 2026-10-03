@@ -87,9 +87,10 @@ def main():
                                       "breaks (walls, conveyor bridges) instead of refusing it (stretch.py); "
                                       ":moulded:fit[=N] grows up to N (4) more stations until no placement warns that "
                                       "it's off its preferred place")
-    rp.add_argument("--grow", action="append", default=[], help="(repeatable: one compartment each) build a compartment onto the hull: FLOOR[:SIDE[:SYMMETRY[:TWIN[:ZONE]]]], SIDE "
+    rp.add_argument("--grow", action="append", default=[], help="(repeatable: one compartment each) build a compartment onto the hull: FLOOR[:SIDE[:SYMMETRY[:TWIN[:ZONE[:HOW]]]]], SIDE "
                                    "auto, port, starboard, fore or aft; SYMMETRY auto, mirror or none; TWIN spare or "
-                                   "match; ZONE the room it's for (galley, farm, quarters ...) (grow.py)")
+                                   "match; ZONE the room it's for (galley, farm, quarters ...); HOW bolted (a room outside "
+                                   "the hull) or hull (an airlock cut through the hull wall) (grow.py)")
     rp.add_argument("--keep", help="with --stretch or --grow: keep the original's ratios on the heavier hull, comma-"
                                    "separated: accel (thrust-to-weight every way), power, storage, h2, solar (panels "
                                    "per mass, in quads) -- the III branch's growth rules as knobs")

@@ -1537,7 +1537,7 @@ function showGrow() {
   const n = document.getElementById("grow-note");
   n.hidden = !(fixGrow && fixGrow.length);
   if (!n.hidden) n.querySelector("span").textContent = "Grows " + fixGrow.map(g =>
-    `${/^[aeiou]/.test(g.zone || "") ? "an" : "a"} ${g.zone || "spare"} compartment (${g.floor} cells of floor, bolted on${g.tank ? ", its own oxygen tank" : ""}${g.automation && g.automation !== "none" ? ", automated" : ""})`).join(", then ") + ".";
+    `${/^[aeiou]/.test(g.zone || "") ? "an" : "a"} ${g.zone || "spare"} compartment (${g.how === "hull" ? "cut through the hull wall" : g.floor + " cells of floor, bolted on"}${g.tank ? ", its own oxygen tank" : ""}${g.automation && g.automation !== "none" ? ", automated" : ""})`).join(", then ") + ".";
 }
 document.getElementById("grow-remove").addEventListener("click", () => { fixGrow = null; showGrow(); });
 
@@ -2857,14 +2857,16 @@ function zdKit() {
 function zdHow() {
   const airlock = document.getElementById("zd-kind").value === "airlock";
   const how = document.getElementById("zd-how");
-  if (airlock) {                              // an airlock is a compartment with a door out: bolted on, small
-    how.value = "bolted";
-    if (!how.dataset.was) { how.dataset.was = "1"; document.getElementById("zd-floor").value = 4; }
+  const cells = document.getElementById("zd-cells");
+  if (airlock) {                              // an airlock is small: a compartment bolted on, or cut through the hull
+    if (!how.dataset.was) { how.dataset.was = "1"; document.getElementById("zd-floor").value = 4; cells.value = 2; }
   } else delete how.dataset.was;
-  how.disabled = airlock;
+  cells.min = airlock ? 0 : 1;
   document.getElementById("zd-airlock").hidden = !airlock;
   document.getElementById("zd-airlock-auto").hidden = !airlock;
   const moulded = how.value === "moulded";
+  document.getElementById("zd-airlock-note").hidden = !(airlock && moulded);
+  document.getElementById("zd-rooms").closest(".knob").hidden = airlock;
   document.getElementById("zd-moulded").hidden = !moulded;
   document.getElementById("zd-bolted").hidden = moulded;
 }
@@ -2900,7 +2902,24 @@ zd.addEventListener("close", () => {
     s.value = "="; inp.value = now + n;
     inp.dispatchEvent(new Event("input"));
   }
-  if (moulded) {
+  if (moulded && kind === "airlock") {              // cut through the hull wall, the hull lengthened first
+    const n = Math.max(0, parseInt(document.getElementById("zd-cells").value) || 0);
+    if (n > 0) {
+      step.stretch = { at: "auto", by: n, moulded: true, fit: 0 };
+      const by = document.getElementById("stretch-by");
+      by.value = (parseInt(by.value) || 0) + n;
+      by.dispatchEvent(new Event("input"));
+      stretchMoulded.checked = true;
+      document.getElementById("stretch-fit").disabled = false;
+      loadStretchCuts();
+    }
+    const g = { floor: 2, side: "auto", symmetry: "none", twin: "spare", zone: kind, how: "hull",
+      automation: document.getElementById("zd-auto").value };
+    if (document.getElementById("zd-tank").checked) g.tank = true;
+    step.grow = [g];
+    fixGrow = [...(fixGrow || []), g];
+    showGrow();
+  } else if (moulded) {
     const cells = Math.max(1, parseInt(document.getElementById("zd-cells").value) || 4);
     const rooms = document.getElementById("zd-rooms").value;
     step.stretch = Object.assign({ at: "auto", by: cells, moulded: true, zone: [kind], fit: 0 }, rooms ? { rooms } : {});

@@ -2018,8 +2018,8 @@ The owner: "Need an airlock kit", with "an optional isolated airtank on a separa
     ship's conveyors.
 - **Checked** on the Red Team frigate: variant check ok, check-bp clean, networks with machines 2 → 3 with the tank.
 - **Not yet:**
-  - the III's hull takes no bolted-on compartment at all (no wall block beside its walk to make a door of), so it
-    takes no added airlock; a moulded airlock (a stretch section with an outer door) isn't built;
+  - the III's hull takes no bolted-on compartment at all (no wall block beside its walk to make a door of): it
+    takes the moulded airlock below;
   - lights, a locker, buttons.
 - **The tank needs no fill** (the owner, 2026-10-02): it's a buffer. It starts empty; a full tank can't reclaim the
   room's air.
@@ -2047,3 +2047,25 @@ controllers, but a vent has its own room-full and room-empty actions).
   **Not tested in game**: the wiring is from the game's code, not from a run.
 - **Not yet:** the controllers inside a 5-deep room make a long airlock; small-grid controllers on a sub-grid or
   controllers elsewhere in the ship would keep it short.
+
+### Built: the moulded airlock, cut through the hull (2026-10-03)
+`grow.hull_sites`; `how: hull` in the grow spec, `--grow FLOOR:SIDE:SYMMETRY:TWIN:airlock:hull`; in the Add zone
+dialog an airlock "moulded in" (Length: how far the hull is lengthened first, 0 for the hull as it is).
+- **What it cuts:** from a walk cell, a wall block becomes the inner door; the hull blocks behind it in a straight
+  line are the way through; the next is the outer door. Only armour and wall blocks are cut.
+- **Recessed door:** up to 2 hull blocks beyond the outer door (the sloped skin) are cleared, so the door stands
+  recessed in the hull's side.
+- **Beside the way:** cells are carved for the vent, the tank and the controllers, as many as the hull there seals
+  around (at least one, for the vent).
+- **Sealing:** every face of what's cut must meet a block sealing toward it. Sloped armour that wouldn't is squared
+  to a cube in its colour (up to 4).
+- **With a stretch:** a moulded stretch gives a narrow hull thick walls to cut. The stretch's rejoin data now
+  follows into the grown blueprint (`grow._carry_stretch`; before, a stretch then a compartment left its lines
+  parted).
+- **On the III** (stretched 2 cells, no zone): inner door at (-1, 1, 2), one cell of way, one cell carved for the
+  vent, the outer door at (-3, 1, 2) with the tip beyond it cleared. Variant check ok, check-bp clean, the vent on
+  the ship's network. It cycles (sensor and vent); the interlock's two controllers don't fit, and the build warns.
+- **Not yet:**
+  - the airlock isn't tied to the stretch's new section: it goes wherever the hull is best for it;
+  - mirrored pairs;
+  - the frame around the recessed door is whatever the hull had there: no fitted trim.
