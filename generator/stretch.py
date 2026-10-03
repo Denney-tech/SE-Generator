@@ -344,6 +344,11 @@ def make(src, spec, out_root=None):
         out, note = _write(model, path, work, pick, by, k, sign, moulded, floor=floor)
         # filled floors part conveyor lines on purpose: the build rejoins them (adjust._rejoin)
         ok, lines = verify.variant_check(out, path, grow=True, networks=floor != "fill")
+        if not ok and moulded:                             # a shaped wall may leak where a cube sealed: cubes then
+            out2, note2 = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, shaped=False)
+            ok2, lines2 = verify.variant_check(out2, path, grow=True, networks=floor != "fill")
+            if ok2:
+                out, note, ok, lines = out2, note2 + "; walled with cubes (shaped walls didn't seal here)", ok2, lines2
         if ok:
             if not pick["strict"]:
                 note += "; a relaxed cut (%s), checked: rooms sealed, walk and networks whole" % "; ".join(pick["issues"])
@@ -534,7 +539,7 @@ def _enclose(out, src_path, k, large):
         walls, doors, made, "" if made == 1 else "s")
 
 
-def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy"):
+def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", shaped=True):
     """One stretch written: (path, note). floor "fill": the slice's conveyor blocks aren't repeated, nor the lines
     the cut crosses bridged; their cells take the design's floor block (_floor_template), and stretch.json beside
     the blueprint lists them (fill: the router may swap them for ducts at any tier) and the lines to rejoin, which
@@ -670,8 +675,9 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy"):
                 copied[cell] = b
     walled = bridged = 0
     if moulded:
+        fill_stats = {}
         extra, walled, bridged = _mould(model, t, k, sign, by, copied, new_id, blocks_x,
-                                        bridge=floor != "fill", fill_out=fill_cells)
+                                        bridge=floor != "fill", fill_out=fill_cells, shaped=shaped, stats=fill_stats)
         copies.extend(extra)
     cb = main.find("CubeBlocks")
     for c in copies:
@@ -743,7 +749,10 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy"):
                      "%d conveyor blocks bridging the lines it crossed; %d of the hull's runs carried through (flanges, "
                      "walls and plating lengthened, their ends moved on)" % (
                          by, t, 100 * pick["fraction"], len(copies) - walled - bridged, fitted, moved, shifted, walled,
-                         bridged, len(carried))) + tail
+                         bridged, len(carried))) + (
+            "; of the walled cells %d take the shape of the hull beside them along the stretch and %d its paint" % (
+                fill_stats.get("shaped", 0), fill_stats.get("painted", 0))
+            if fill_stats.get("shaped") or fill_stats.get("painted") else "") + tail
     note = ("stretched +%d cells at station %d (%.0f %% from the bow): %d blocks copied (%d of them armour fitted to the "
             "hull's profile), %d moved forward, %d grids moved; the slice crosses %d room cells, %d blocks left out of "
             "the copies (where only one kind of air meets them)" % (
@@ -751,7 +760,7 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy"):
     return out, note
 
 
-def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_out=None):
+def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_out=None, shaped=True, stats=None):
     """The moulded stretch's repairs in the copies (the docstring): ([new block elements], cells walled, conveyor blocks
     bridging)."""
     g = model.main
@@ -868,14 +877,47 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
                 out.append(e)
                 bridged += 1
             else:
-                e = copy.deepcopy(elem[id(like)]) if like is not None else ET.Element("MyObjectBuilder_CubeBlock")
+                # a walled cell continues what stands beside it along the stretch (the owner, 2026-10-03: "filling
+                # with its neighbor block and color": gold angled armour, not a white cube): the block ahead of the
+                # cut, else the one behind it. Its armour's profile is held through the new cells (_extruded: a slope
+                # stays a slope); its colour and skin are taken even when it isn't armour (a thruster in a gold band).
+                # With neither, a cube in the nearest armour's colour, as before.
+                sub = "LargeBlockArmorBlock" if g.large else "SmallBlockArmorBlock"
+                fwd_, up_ = "Forward", "Up"
+                ahead_b, behind_b = g.occ.get(at(pp, t + sign)), g.occ.get(at(pp, t - sign))
+                base, paint = like, None
+                for nb, face in ((ahead_b, -sign), (behind_b, sign)):
+                    if nb is None or nb.lib.get("family") == "conveyors":
+                        continue                         # conveyors aren't a look to continue: the networks stage's
+                    if paint is None and nb.colour is not None:
+                        paint = nb
+                    if shaped and _synthesisable(nb):
+                        fit = _extruded(nb, k, face)
+                        if fit is not None:
+                            sub, fwd_, up_ = fit[:3]
+                            base, paint = nb, nb
+                            if stats is not None and sub != ("LargeBlockArmorBlock" if g.large else "SmallBlockArmorBlock"):
+                                stats["shaped"] = stats.get("shaped", 0) + 1
+                            break
+                e = copy.deepcopy(elem[id(base)]) if base is not None else ET.Element("MyObjectBuilder_CubeBlock")
                 for tag in ("SubtypeName", "Min", "BlockOrientation", "EntityId"):
                     x = e.find(tag)
                     if x is not None:
                         e.remove(x)
-                ET.SubElement(e, "SubtypeName").text = "LargeBlockArmorBlock" if g.large else "SmallBlockArmorBlock"
+                if paint is not None and paint is not base:      # the neighbour's paint on the nearest armour's block
+                    for tag in ("ColorMaskHSV", "SkinSubtypeId"):
+                        x = e.find(tag)
+                        if x is not None:
+                            e.remove(x)
+                    ET.SubElement(e, "ColorMaskHSV", {a: repr(float(v)) for a, v in zip("xyz", paint.colour)})
+                    if paint.skin:
+                        ET.SubElement(e, "SkinSubtypeId").text = paint.skin
+                if stats is not None and paint is not None and like is not None and like.colour is not None and \
+                        tuple(paint.colour) != tuple(like.colour):
+                    stats["painted"] = stats.get("painted", 0) + 1
+                ET.SubElement(e, "SubtypeName").text = sub
                 ET.SubElement(e, "Min", {a: str(v) for a, v in zip("xyz", cell)})
-                ET.SubElement(e, "BlockOrientation", {"Forward": "Forward", "Up": "Up"})
+                ET.SubElement(e, "BlockOrientation", {"Forward": fwd_, "Up": up_})
                 out.append(e)
                 walled += 1
     return out, walled, bridged

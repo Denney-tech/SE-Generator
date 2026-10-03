@@ -1544,7 +1544,17 @@ def _rejoin(site, changes, t):
             missed.append((a_cell, b_cell, "no route"))
             trace.t(1, "rejoin", "line %s - %s: no route", a_cell, b_cell)
             continue
+        # a rejoin joins these two networks and no other: networks the design keeps apart on purpose (a sorter's
+        # section, an isolated tank) stay apart (the owner, 2026-10-03)
+        before = len(set(net.of.values()))
+        state, mark = site.snapshot(), len(changes)
         site.apply_route(r, changes)
+        if len(set(routing.Networks(site).of.values())) < before - 1:
+            site.restore(state)
+            del changes[mark:]
+            missed.append((a_cell, b_cell, "its route would join a network the design keeps apart"))
+            trace.t(1, "rejoin", "line %s - %s: the route would join another network: left apart", a_cell, b_cell)
+            continue
         pieces += len(r[0])
         joined += 1
         trace.t(1, "rejoin", "line %s - %s: joined (%d pieces)", a_cell, b_cell, len(r[0]))

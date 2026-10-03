@@ -2069,3 +2069,33 @@ dialog an airlock "moulded in" (Length: how far the hull is lengthened first, 0 
   - the airlock isn't tied to the stretch's new section: it goes wherever the hull is best for it;
   - mirrored pairs;
   - the frame around the recessed door is whatever the hull had there: no fitted trim.
+
+### Built: viewer panels, search, live undo, view controls in build mode (2026-10-03)
+- **Movable panels:** build mode's panels (block settings, build settings, validate report, build menu, help, View)
+  drag by any part that isn't a control, stay inside the view (one that opens partly off screen is pulled back in),
+  and remember where they were left.
+- **Block search:** every word must match; it searches the game's display names (read from the game install:
+  "Large Ion Thruster"), the family and the internal name. The menu shows the display name with the internal one
+  beside it.
+- **Live mode's Undo step** (Ctrl+Z): each step keeps the ship and the panel before it (30 deep). A rebuild from the
+  source or a new source clears the history.
+- **Build mode's View panel:** the cutaway and the analysis controls (the same elements, moved in while building).
+  Analyse runs on the ship as edited; zones are picked by their labels, since a click in the view selects a block.
+
+### Built: the stretch's fill follows its neighbours (2026-10-03)
+The owner: the stretch "needs to do better about filling with its neighbor block and color (except conveyors ...)":
+the III was "filling with full-size white armor blocks instead of gold angled armor where it matters".
+- **A walled cell** (where a block that isn't copied stood: a thruster, a machine) continues what stands beside it
+  along the stretch: the block ahead of the cut, else the one behind.
+  - Armour there: its profile is held through the new cells (a slope stays a slope), in its colour and skin.
+  - Not armour (a thruster in a gold band): its colour and skin on a cube.
+  - Neither: a cube in the nearest armour's colour, as before.
+  - If the shaped walls don't seal, the cut is rebuilt with cubes and says so.
+- **Conveyors are never a look to continue.** A moulded stretch fills their cells with the floor block and the
+  build's networks repair rejoins each parted line (`adjust._rejoin`). A rejoin now joins its two networks and no
+  other: a route that would merge a network the design keeps apart is taken back and reported.
+- **The III** (`--stretch 4:4:moulded`): of 56 walled cells, 16 take the hull's shape (the gold slopes at the four
+  corners carry through) and 52 its paint. Rooms sealed, 3 of 3 lines rejoined, check-bp clean.
+- **Not yet:** cells with no armour along the stretch (the III's side thruster column) are cubes; fitting them to
+  the hull's outline across the slice (the skin stage's fitter) would shape those too. Isolated networks are
+  protected at the rejoin only: no design with a sorter-isolated line across a cut has been tested.
