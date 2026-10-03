@@ -721,16 +721,31 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
     def face(cells):
         return max(c[ax] for c in cells) if sgn > 0 else min(c[ax] for c in cells)
     banks = [(face(cells_of(a)), cells_of(a)) for a in siblings]
+    # the bank's row: the axis its thrusters keep (the III's side bank: one height, strung along the length). A new
+    # thruster is in the row when it keeps it too; a bank of one, or one that keeps no axis, takes either
+    spans = [[(min(c[i_] for c in bc), max(c[i_] for c in bc)) for i_ in range(3)] for _, bc in banks]
+    kept = [i_ for i_ in range(3) if i_ != ax and len(spans) > 1 and len({s_[i_] for s_ in spans}) == 1]
+    _bank_memo = [None, None]
+
+    def bank_now():
+        """The bank as it stands: the design's thrusters and the ones this build added facing the same way (the
+        row continues from the last one placed, not from where it started: the owner, 2026-10-03)."""
+        if _bank_memo[0] != len(changes):
+            more = [x for kind_, x in changes if kind_ == "add" and x["key"] == key and x["fwd"] == tmpl["fwd"]]
+            cells_ = [c for a in list(siblings) + more for c in cells_of(a)] or [[0.0, 0.0, 0.0]]
+            _bank_memo[0], _bank_memo[1] = len(changes), np.array(cells_, float)
+        return _bank_memo[1]
 
     def in_line(cells):
         f = face(cells)
+        axes = kept or [i_ for i_ in range(3) if i_ != ax]
         for bf, bc in banks:
             if bf != f:
                 continue
-            for i in range(3):
-                if i != ax and min(c[i] for c in bc) <= min(c[i] for c in cells) and \
-                        max(c[i] for c in cells) <= max(c[i] for c in bc):
-                    return True                           # the same row: it shares the bank thruster's span there
+            ok = [min(c[i_] for c in bc) <= min(c[i_] for c in cells) and max(c[i_] for c in cells) <= max(c[i_] for c in bc)
+                  for i_ in axes]
+            if (all(ok) if kept else any(ok)):
+                return True                               # the same row: it keeps what the bank's thrusters keep
         return False
     # wall slots: from the swap tier, a thruster may take the place of single-cell hull plating (removed first,
     # as a conveyor duct takes it), so a bank grows along the hull wall rather than standing on it
@@ -759,8 +774,11 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
         slot = any(plating(c) for c in cells)
         if slot:
             # in the wall: its nozzle never meets a room's air or the walk, and a kept block holds it
-            if any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in near_air for c in cells for d in NEIGH
-                   if (c[0] + d[0], c[1] + d[1], c[2] + d[2]) not in cs):
+            # (the nozzle end's cells: a deep thruster's back may stand against a room, as the III's bank backs onto
+            # its machinery; the air check after placing it, air_kept, keeps every room sealed either way)
+            tip = max(int(np.dot(c, front)) for c in cells)
+            if any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in near_air for c in cells if int(np.dot(c, front)) == tip
+                   for d in NEIGH if (c[0] + d[0], c[1] + d[1], c[2] + d[2]) not in cs):
                 return None
             if not any(n in site.original and n not in cs and not plating(n)
                        for c in cells for n in ((c[0] + d[0], c[1] + d[1], c[2] + d[2]) for d in NEIGH)):
@@ -777,7 +795,7 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
 
     def score(cells):
         p = np.array(cells, float)
-        dist = np.min(np.linalg.norm(sib[:, None, :] - p[None, :, :], axis=2))
+        dist = np.min(np.linalg.norm(bank_now()[:, None, :] - p[None, :, :], axis=2))
         stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
         return (0 if in_line(cells) else LINE) + dist + 2.0 * stick
 
@@ -817,8 +835,10 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
         stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
         if not siblings:
             return stick == 0 and any(c in slots for c in cells)
+        if kept:                                           # a true row: anywhere along it, close first (score),
+            return stick == 0 and in_line(cells)           # spaced out where the cells beside the bank are taken
         return (stick == 0 and in_line(cells)
-                and float(np.min(np.abs(sib[:, None, :] - p[None, :, :]).sum(axis=2))) <= BANK_GAP)
+                and float(np.min(np.abs(bank_now()[:, None, :] - p[None, :, :]).sum(axis=2))) <= BANK_GAP)
 
     def candidates():
         return _shell(site) | {c for c in site.original if plating(c)}
@@ -873,8 +893,8 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
                     dname, cs_, x["up"], in_line(cs_), float(np.min(np.abs(sib[:, None, :] - p_[None, :, :]).sum(axis=2)))))
     site.mass = mass
     site.warn_off(off[0], added, "%s thrusters pushing %s" % (key.split("/")[1], dname),
-                  "in a row of a bank of the design's own, its nozzle in the bank's plane, at most a cell's gap from "
-                  "it, in the hull's wall or on it, flames clear",
+                  "in the row of a bank of the design's own (its nozzle in the bank's plane, keeping the bank's line), "
+                  "in the hull's wall or on it, flames clear",
                   ["a longer stretch gives the banks more wall (--stretch AT:CELLS:moulded, :fit tries longer)",
                    "a lower target (--target accel.%s=..., or --keep without accel)" % dname,
                    "--auto asymmetric (single thrusters rather than mirrored pairs)",
@@ -1558,7 +1578,18 @@ def _rejoin(site, changes, t):
         pieces += len(r[0])
         joined += 1
         trace.t(1, "rejoin", "line %s - %s: joined (%d pieces)", a_cell, b_cell, len(r[0]))
-    return joined, pieces, missed
+    # a line with no route of its own may be joined all the same, through the lines rejoined after it (both its
+    # blocks on one network): that's whole, not a miss
+    net = routing.Networks(site)
+    still = []
+    for a_cell, b_cell, why_ in missed:
+        a, b = site.occ.get(a_cell), site.occ.get(b_cell)
+        if a is not None and b is not None and net.of.get(id(a)) is not None and net.of.get(id(a)) == net.of.get(id(b)):
+            joined += 1
+            trace.t(1, "rejoin", "line %s - %s: joined through another line", a_cell, b_cell)
+        else:
+            still.append((a_cell, b_cell, why_))
+    return joined, pieces, still
 
 
 def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambda stage: 1.0):

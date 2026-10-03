@@ -2152,3 +2152,24 @@ The owner's three expectations for the III's aft stretch (interior zones left as
     cells the farms don't fit lengthwise: they turn across the deck or go to the roof and keel, with the warning.
 - **Not yet:** the `runs` knob isn't in the viewer's panel (CLI and request only); the two "couldn't be rejoined"
   lines reported on aft cuts although the network is whole.
+
+### Cleared: loose ends (2026-10-03)
+- **The stretch's `runs` knob is in the panel:** "New section's sides" (auto, continue the runs, repeat the cut's
+  armour), kept with the session and the exported settings.
+- **The false "couldn't be rejoined" warning:** a parted line with no route of its own that the lines rejoined after
+  it join anyway (both its blocks on one network) now counts as rejoined. The III's aft cut: 6 of 6.
+- **The thruster row:**
+  - the bank is read as it stands (the design's thrusters and the ones this build added), so the row continues from
+    the last one placed; before, distance was measured from the original bank only, and the row's last cell lost to
+    a place on the roof;
+  - a bank's row is the axis its thrusters keep (the III's side bank: one height along the length); a place that
+    only shares the bank's length isn't in the row;
+  - in a true row any free place along it is preferred, nearest first: the bank spaces out where the cells beside
+    it are taken;
+  - a wall-embedded thruster may back onto a room (only its nozzle end keeps clear of room air and the walk); the
+    air check after placing it keeps every room sealed.
+  - The III, aft stretch, sideways x1.9: all four a side in the row, no warning. Fore stretch, x1.6: embedded in
+    the new section's gold side armour, no warning (before: standing proud by a cell, warned).
+- **Left as they are:** stretch-fill cells with no armour ahead or behind stay cubes (no case seen where that
+  reads wrong). Still open: the airlock in game, its lights, locker and buttons; hand edits replayed on
+  regeneration; block-model ghosts; live mode's in-place render.
