@@ -2099,3 +2099,15 @@ the III was "filling with full-size white armor blocks instead of gold angled ar
 - **Not yet:** cells with no armour along the stretch (the III's side thruster column) are cubes; fitting them to
   the hull's outline across the slice (the skin stage's fitter) would shape those too. Isolated networks are
   protected at the rejoin only: no design with a sorter-isolated line across a cut has been tested.
+
+### Fixed: an end shape moves as a whole (2026-10-03)
+The owner: "the white angled tips move but not the inside corner block that matches in between them".
+- **Cause:** `stretch._carried` looked at each line of cells along the stretch on its own. A tip ending a run was
+  carried to the new section's far end; the inside corner between two tips ends no run of its own (a bathroom
+  stands behind it on the III), so it stayed at the cut and its sloped front face was repeated through the new
+  cells instead.
+- **Fix:** armour in the cut's slice that touches a carried end piece and changes along the stretch itself (a tip,
+  a corner, an inside corner: `_tapers`) moves on with it. What it leaves behind continues its back face (cubes
+  behind the III's inside corner).
+- **The III** (`--stretch 4:4:moulded`): 12 runs carried (8 before); the nose of tips and inside corner stands
+  whole at the forward end, flat deck behind it. Sealed, check-bp clean.

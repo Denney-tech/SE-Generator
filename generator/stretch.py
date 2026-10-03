@@ -592,7 +592,16 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
                 cell[k] = first + sign * i
                 copied[tuple(cell)] = caps[0]
                 continue
-            c = copy.deepcopy(elem_of[id(run)])
+            fit = run if isinstance(run, tuple) else None    # ("fit", block, subtype, fwd, up): its back face held
+            run_b = fit[1] if fit is not None else run
+            c = copy.deepcopy(elem_of[id(run_b)])
+            if fit is not None:
+                c.find("SubtypeName").text = fit[2]
+                o_ = c.find("BlockOrientation")
+                if o_ is None:
+                    o_ = ET.SubElement(c, "BlockOrientation")
+                o_.set("Forward", fit[3])
+                o_.set("Up", fit[4])
             cell = list(cap_cell)
             cell[k] = first + sign * i
             for a, v in zip("xyz", cell):
@@ -601,7 +610,7 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
             if eid is not None:
                 eid.text = new_id()
             copies.append(c)
-            copied[tuple(cell)] = run
+            copied[tuple(cell)] = run_b
         for cap in caps:
             _shift_vec(_min(elem_of[id(cap)]), k, by * sign)
     carried_ids = {id(cap) for _, caps in carried.values() for cap in caps}
@@ -957,4 +966,41 @@ def _carried(model, t, k, sign):
                     out[c] = (b1, caps)                    # a run behind its end pieces
                 break
             caps.append(b1)
+    # an end shape is more than its tips: armour in the cut's slice that touches a carried end piece and changes
+    # along the stretch itself (an inside corner between two tips: sloped at its front, full behind) is part of the
+    # same nose, and moves on with them (the owner, 2026-10-03: "the white angled tips move but not the inside corner
+    # block that matches in between them"). What it leaves behind continues its back face: ("fit", block, piece).
+    ends = [c for c, (run, caps) in out.items() if _synthesisable(caps[0])]
+    grew = True
+    while grew:
+        grew = False
+        for c in list(ends):
+            for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                q = list(c)
+                for i, v in zip([i for i in range(3) if i != k], d):
+                    q[i] += v
+                q = tuple(q)
+                b = g.occ.get(q)
+                if q in out or b is None or not _synthesisable(b) or not _tapers(b, k):
+                    continue
+                fit = _extruded(b, k, -sign)               # its back face, held through the new cells
+                if fit is None:
+                    continue
+                out[q] = (("fit", b) + tuple(fit[:3]), [b])
+                ends.append(q)
+                grew = True
     return out
+
+
+def _tapers(b, k):
+    """An armour piece whose section changes along axis k (a tip, a corner, an inside corner): not one a stretch can
+    repeat, an end shape."""
+    from .lib import armorfit
+    from .stages.shapes import shapes
+    ss = shapes("Large" if b.grid.large else "Small")
+    o = ss.occ(b.subtype, b.fwd, b.up)
+    if o is None:
+        return False
+    N = armorfit.N
+    grid = o.reshape(N, N, N)
+    return not np.array_equal(np.take(grid, 0, axis=k), np.take(grid, N - 1, axis=k))
