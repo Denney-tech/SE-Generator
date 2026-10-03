@@ -2111,3 +2111,21 @@ The owner: "the white angled tips move but not the inside corner block that matc
   behind the III's inside corner).
 - **The III** (`--stretch 4:4:moulded`): 12 runs carried (8 before); the nose of tips and inside corner stands
   whole at the forward end, flat deck behind it. Sealed, check-bp clean.
+
+### Tested and fixed: solar panels on a stretch, an aft stretch (2026-10-03)
+- **Solar on the fore stretch** (`--stretch 4:4:moulded --target "solar panels=+4"`): the panels were turned across
+  the rows and hung 2 cells past the hull, though a panel lying as the row lies fits the new cells exactly. Two
+  places tied in the ranking. Now, among places that continue a row equally: the one lying as the row's blocks lie
+  (the same way up, then the same axis), then the one more of which the hull holds. The 4 continue the 4 rows.
+- **+8:** 4 continue the rows; 3 land on the roof and keel centreline, 1 finds no place. Panels off the rows are now
+  warned of even when the target falls short too (the warning was skipped on that path), with the wings fix.
+- **Aft stretch** (`--stretch 9:4:moulded`): the sides repeat the cut face's profile (white sloped section, gold
+  band): the owner likes them as they are.
+  - **The roof was open:** the slice's roof ducts and inset light aren't repeated, and a hole touching only the
+    outside stayed empty. A skin hole is now filled where hull stands ahead of or behind it along the stretch; a
+    block standing proud of the hull (a turret) still leaves its cells empty.
+  - **Conveyors:** cells where a duct stood are listed as filler, so the rejoin may take them back. 4 of 6 lines
+    rejoin by route (1 before); the network is whole (one network, 77 blocks), though two pairs are still reported
+    as not rejoined.
+- **Not done:** an aft-pointing end's run (the flange behind aft tips) isn't continued into an aft stretch; the
+  owner prefers the present look.

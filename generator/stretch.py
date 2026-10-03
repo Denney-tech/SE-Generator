@@ -827,6 +827,15 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
                     sides.add(x)
         if len(sides) > 1:
             walls.update(run)
+        elif sides == {("open",)}:
+            # a hole in the hull's skin (a roof duct, an inset light: nothing but the outside touches it): the hull's
+            # surface continues over it where hull stands ahead of or behind it along the stretch; a block standing
+            # proud of the hull (a turret, an antenna) has none, and its cells stay empty (the owner, 2026-10-03:
+            # "what happened to the roof")
+            for pp in run:
+                if any((nb := g.occ.get(at(pp, t + s_))) is not None and len(nb.cells()) == 1
+                       and nb.lib.get("family") in RUNNY for s_ in (sign, -sign)):
+                    walls.add(pp)
     # conveyor lines crossing the cut: a port in slice t facing one in the slice ahead
     bridges, bridges_skipped = {}, set()
     for b in g.blocks:
@@ -929,6 +938,9 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
                 ET.SubElement(e, "BlockOrientation", {"Forward": fwd_, "Up": up_})
                 out.append(e)
                 walled += 1
+                was = g.occ.get(cell_t)
+                if fill_out is not None and was is not None and was.lib.get("family") == "conveyors":
+                    fill_out.append(list(int(v) for v in cell))   # a duct stood here: the rejoin may take it back
     return out, walled, bridged
 
 

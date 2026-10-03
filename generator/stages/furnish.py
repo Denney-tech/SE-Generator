@@ -605,6 +605,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             backed += r
         face = np.array(face)
         held_of[tuple(cells)] = backed >= SUPPORT * len(cells)
+        backed_of[tuple(cells)] = backed
         if backed < SUPPORT * len(cells):
             across = [v for v in NEIGH if np.dot(v, face) == 0]
             in_row = any(sun_cells.get((c[0] + v[0], c[1] + v[1], c[2] + v[2]), {}).get("key") == key and
@@ -689,8 +690,10 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     rvec = next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "right")
     side_bound = {s_: max(int(np.dot(c, rvec)) * s_ for c in site.original) for s_ in (1, -1)}
     held_of = {}
+    backed_of = {}                                         # a place's cells held by solid faces: more is less overhang
     added_on = collections.Counter()                       # sun blocks added a surface (its outward normal)
     fwd_now = [None]
+    up_now = [None]                                        # the orientation being scored (score: aligned)
 
     def score(cells, fwd, n, plug=True):
         face = tuple(int(v) for v in np.array(armorfit.DIRS[fwd]))
@@ -709,7 +712,17 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             share = -(added_in[z] + 1) / (zone_own[z] * w)
         else:
             share = -(added_on[n] + 1) / own_surface[n] - 1e6 if own_surface.get(n) else -1e9
-        return (plug, preferred(cells, n), held_of.get(tuple(cells), True), share, row > 0, row, beside > 0, own_surface.get(n, 0), level, prior.get(site.ship(np.array(n)), 0))
+        # among places that continue a row equally: the one lying as the row's blocks lie (a panel lengthwise in a
+        # lengthwise row, not turned across it), then the one more of which the hull holds (less overhang)
+        ups = {sun_cells[x]["up"] for c in cells for v in across
+               if (x := (c[0] + v[0], c[1] + v[1], c[2] + v[2])) in sun_cells and sun_cells[x]["key"] == key}
+        axis_of = lambda d: tuple(abs(int(v)) for v in armorfit.DIRS[d])            # noqa: E731
+        aligned = 0
+        if ups and up_now[0] is not None:
+            aligned = 2 if up_now[0] in ups else int(any(axis_of(u_) == axis_of(up_now[0]) for u_ in ups))
+        return (plug, preferred(cells, n), held_of.get(tuple(cells), True), share, row > 0, row, aligned,
+                backed_of.get(tuple(cells), 0), beside > 0, own_surface.get(n, 0), level,
+                prior.get(site.ship(np.array(n)), 0))
 
     def preferred(cells, n):
         """On one of the design's own sun planes, beside a sun block (its rows: the IIIc's farms on the flange decks
@@ -724,6 +737,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     rooms_before = len(air_mod.analyse(_model(site))["rooms"])
     import time as _time
     from .. import trace
+    short = None
     while have + added < want:
         cell_memo.clear()                                  # the site changed: what a cell allows may have too
         extents()
@@ -754,13 +768,15 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                             if z0 and zweight.get(z0, zweight.get("all", 1.0)) == 0:
                                 why["--sun-zone %s=0" % z0] += 1
                                 continue
+                        up_now[0] = upd
                         cands.append((score(cells, fwd, n, plugged(mn, fwd, upd)), mn, fwd, upd, cells))
         if not cands:
             trace.t(1, "sun", "%s: no place left; refusals: %s", target, why.most_common(8))
-            return ("no more room for %s in the sun after adding %d: %d of %d (a sun block lies flush on an outer "
-                    "surface, half its cells on solid faces, %d cells of open sky in front, clear of exhaust, tools, "
-                    "connectors, turrets and doors; more needs the hull's frame to grow: a moulded stretch carries the "
-                    "hull's runs; a sun tracker on a rotor is a module)" % (target, added, have + added, want, SHADE))
+            short = ("no more room for %s in the sun after adding %d: %d of %d (a sun block lies flush on an outer "
+                     "surface, half its cells on solid faces, %d cells of open sky in front, clear of exhaust, tools, "
+                     "connectors, turrets and doors; more needs the hull's frame to grow: a moulded stretch carries the "
+                     "hull's runs; a sun tracker on a rotor is a module)" % (target, added, have + added, want, SHADE))
+            break                                          # short of the target: what was placed is still warned of
         cands.sort(key=lambda x: x[0], reverse=True)
         from .. import trace
         trace.t(1, "sun", "%s: step %d of %d, %d candidate places (%.1f s to find)", target, have + added + 1, want,
@@ -825,8 +841,9 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             break
         if not done:
             if fallback is None:
-                return ("no place for %s in the sun after adding %d: %d of %d (every place either sealed off a pocket "
-                        "of air or found no conveyor route)" % (target, added, have + added, want))
+                short = ("no place for %s in the sun after adding %d: %d of %d (every place either sealed off a pocket "
+                         "of air or found no conveyor route)" % (target, added, have + added, want))
+                break
             placed_now = []                               # the best place: over the outside if the policy avoids
             for mn_, f_, u_ in fallback:                  # rather than forbids it, else worked by hand (said so)
                 a = _place(tmpl, key, mn_, f_, u_, site, fresh_id=True)
@@ -880,7 +897,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                    "fewer of them, or fewer solar panels sharing the rows (--target %s=..., --keep without solar)" % target,
                    "place them by hand (manual placement, phase 7)"],
                   fixes=[wings_fix(wings), fit_fix(recommended=not wings_fix(wings)), count_fix(target, int(round(have + added - off)), int(round(have)))])
-    return None
+    return short
 
 
 FIT_DEFAULT = 4                      # reproduce.FIT: the stations :fit may add
