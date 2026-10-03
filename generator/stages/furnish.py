@@ -720,6 +720,16 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         aligned = 0
         if ups and up_now[0] is not None:
             aligned = 2 if up_now[0] in ups else int(any(axis_of(u_) == axis_of(up_now[0]) for u_ in ups))
+        if not aligned:
+            # beside another kind's row (a farm beside the solar panels): lying along it, its long side with theirs
+            def long_axis(cs):
+                ext = [max(c[i] for c in cs) - min(c[i] for c in cs) for i in range(3)]
+                return int(np.argmax(ext)) if max(ext) > min(e for e in ext if True) else None
+            mine = long_axis(cells)
+            near = {id(sun_cells[x]): sun_cells[x] for c in cells for v in across
+                    if (x := (c[0] + v[0], c[1] + v[1], c[2] + v[2])) in sun_cells}
+            if mine is not None and any(long_axis(cells_of(a_)) == mine for a_ in near.values()):
+                aligned = 1
         return (plug, preferred(cells, n), held_of.get(tuple(cells), True), share, row > 0, row, aligned,
                 backed_of.get(tuple(cells), 0), beside > 0, own_surface.get(n, 0), level,
                 prior.get(site.ship(np.array(n)), 0))
@@ -735,6 +745,13 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     added, taken, off = 0, set(), 0
     refused = set()
     rooms_before = len(air_mod.analyse(_model(site))["rooms"])
+
+    def sealed_cells():
+        """Cells of sealed rooms as the site stands: a conveyor route that swaps hull plating for a duct air passes
+        opens a room to space, and this drops."""
+        a_ = air_mod.analyse(_model(site))
+        return sum(len(r_) for r_, s_ in zip(a_["rooms"], a_["sealed"]) if s_)
+    sealed_before = sealed_cells()
     import time as _time
     from .. import trace
     short = None
@@ -833,10 +850,19 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                     del changes[mark:]
                     why["no short conveyor route through the inside"] += 1
                     continue
+                feeds0 = set(site.feeds)
                 for r in routes:
                     if r:
                         site.feeds.update(c for p in r[0] for c in cells_of(p) if not site.inside(c))
                         site.apply_route(r, changes)
+                if any(routes) and sealed_cells() < sealed_before:
+                    if fallback is None:
+                        fallback = group
+                    site.restore(state)
+                    del changes[mark:]
+                    site.feeds = feeds0
+                    why["its conveyor route opened a room to space"] += 1
+                    continue
             done = True
             break
         if not done:
@@ -854,8 +880,13 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                 joins = _joins(site, "main", key) if d.get("conveyor_ports") else None
                 r = site.connect(a, joins, t, outside=True) if joins and site.conveyor_outside == "avoid" else None
                 if r:
+                    st_, mk_ = site.snapshot(), len(changes)
                     site.apply_route(r, changes)
-                elif joins:
+                    if sealed_cells() < sealed_before:        # the route would open a room to space: by hand instead
+                        site.restore(st_)
+                        del changes[mk_:]
+                        r = None
+                if not r and joins:
                     site.notes.append("%s at %s: no conveyor route through the hull's inside within %d cells (it works "
                                       "by hand; conveyors outside: %s)" % (key.split("/", 1)[1], tuple(a["min"]),
                                                                             SUN_ROUTE, site.conveyor_outside))

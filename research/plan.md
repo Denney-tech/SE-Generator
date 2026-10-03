@@ -2129,3 +2129,26 @@ The owner: "the white angled tips move but not the inside corner block that matc
     as not rejoined.
 - **Not done:** an aft-pointing end's run (the flange behind aft tips) isn't continued into an aft stretch; the
   owner prefers the present look.
+
+### Built: sun rows, side thrusters and farms on an aft stretch (2026-10-03)
+The owner's three expectations for the III's aft stretch (interior zones left aside for now).
+- **The flange stretches when sun blocks are added.** A run ending at the cut from ahead (the flange ahead of its
+  aft tips) is carried through the new section: the end pieces stay, the run fills the cells between
+  (`stretch._carried_ahead`). Knob `runs` (`--stretch ...:runs=auto|carry|profile`): `auto` carries when the build
+  adds sun blocks (their rows lie on those runs: the styling cue), else repeats the cut face's armour (the look the
+  owner likes on the plain aft stretch); `carry` and `profile` force either.
+  - `--stretch 9:4:moulded --target "solar panels=+4"`: flange and passage walls continue, the four new panels
+    line up with the four rows, the aft tips stay. Sealed, one network, check-bp clean.
+- **Side thrusters** (`accel.left`/`accel.right` raised): they continue the existing bank's row, embedded in the
+  gold side armour of the new section (x1.3: one a side at the row's end; x1.9: three a side in the row). The
+  fourth a side found no place in the row and went to the roof, with the warning. The row's last new cell stays
+  armour; why it's refused isn't traced yet.
+- **Farms beside the solar rows:**
+  - a farm beside another kind's row lies along it (long side with the row's), after the same-kind tie-breakers;
+  - **a route that opens a room to space is refused** (new: the sealed room cells are counted before and after
+    each sun block's conveyor route; before, six farms' routes dropped the III's sealed share from 0.82 to 0.19);
+  - `--stretch 9:8:moulded` with +4 solar, +4 oxygen farms, +4 algae farms: panels continue the rows, the farms
+    lie lengthwise on the flange decks behind them, all joined, sealed share 0.875, no placement warning. With 6
+    cells the farms don't fit lengthwise: they turn across the deck or go to the roof and keel, with the warning.
+- **Not yet:** the `runs` knob isn't in the viewer's panel (CLI and request only); the two "couldn't be rejoined"
+  lines reported on aft cuts although the network is whole.
