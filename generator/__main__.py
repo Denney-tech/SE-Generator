@@ -119,6 +119,10 @@ def main():
     rp.add_argument("--airlock-tank", action="store_true",
                     help="an added airlock's air vent takes an oxygen tank of its own, on a conveyor network apart from "
                          "the ship's (else the vent joins the ship's conveyors)")
+    rp.add_argument("--airlock-automation", choices=("none", "cycle", "interlock"),
+                    help="an added airlock's automation: none (doors by hand), cycle (a sensor closes the doors and "
+                         "toggles the vent; the vent opens the inner door when the room is full, the outer when it's "
+                         "empty), interlock (default: cycle, and two event controllers so both doors are never open)")
     rp.add_argument("--symmetry", action="append", default=[],
                     help="GROUP=mirror|none: mirroring by kind of addition (rooms: furnishings, sun, thrust, machinery, "
                          "mounts); rooms default to none (one lopsided room), the rest follow --no-symmetry's master")
@@ -226,7 +230,7 @@ def main():
                                + reproduce.conveyor_outside_arg(a.conveyor_outside)
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
                                + reproduce.machinery_hosts_arg(a.machinery_hosts)
-                               + reproduce.airlock_arg(a.airlock_tank) + reproduce.symmetry_arg(a.symmetry) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces)
+                               + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces)
                                + reproduce.sun_zone_arg(a.sun_zone),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),

@@ -113,17 +113,21 @@ def sun_wings_arg(n, ends=None, surfaces=()):
 
 def airlock_grow(grow, auto):
     """An airlock asked with a tank of its own (airlock:isolated in auto): its compartment takes the shape the tank
-    needs (grow.make: tank)."""
-    if grow and "airlock:isolated" in (auto or ()):
-        for g in (grow if isinstance(grow, list) else [grow]):
-            if g.get("zone") == "airlock":
+    needs (grow.make: tank). airlock-automation:<none|cycle|interlock> in auto: how it's automated (stages/airlock.py)."""
+    mode = next((x.split(":", 1)[1] for x in (auto or ()) if x.startswith("airlock-automation:")), None)
+    for g in (grow if isinstance(grow, list) else [grow] if grow else []):
+        if g.get("zone") == "airlock":
+            if "airlock:isolated" in (auto or ()):
                 g.setdefault("tank", True)
+            if mode:
+                g.setdefault("automation", mode)
     return grow
 
 
-def airlock_arg(tank):
-    """--airlock-tank -> an auto entry: an added airlock's vent takes a tank of its own (furnish._own_tank)."""
-    return ("airlock:isolated",) if tank else ()
+def airlock_arg(tank, automation=None):
+    """--airlock-tank, --airlock-automation -> auto entries: an added airlock's vent takes a tank of its own
+    (furnish._own_tank); how the airlock is automated (stages/airlock.py)."""
+    return (("airlock:isolated",) if tank else ()) + (("airlock-automation:" + automation,) if automation else ())
 
 
 def symmetry_arg(items):

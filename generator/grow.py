@@ -154,7 +154,7 @@ def _mirror(c, axis, plane):
     return tuple(c)
 
 
-def sites(model, fr, airres, walked, keep, floor, height, min_depth=1, min_span=1):
+def sites(model, fr, airres, walked, keep, floor, height, fits=None):
     """Where a compartment of at least `floor` cells and `height` headroom can go: [{door, out, side, cells, shell,
     hull, score, ...}], best first."""
     g = model.main
@@ -199,7 +199,7 @@ def sites(model, fr, airres, walked, keep, floor, height, min_depth=1, min_span=
             edge = passage[-1] if passage else door       # the hull's outer face here
             for a, b_ in SHAPES:
                 for depth, span in ((a, b_), (b_, a)):     # out from the hull, along it
-                    if depth * span < floor or depth < min_depth or span < min_span:
+                    if depth * span < floor or (fits is not None and not fits(depth, span)):
                         continue
                     for shift in range(span):
                         site = _site(occ, inside, keep, edge, d, t, u, depth, span, shift, height, set(passage), door)
@@ -291,8 +291,16 @@ def make(src, spec, out_root=None):
     from . import design as design_mod, verify
     from .paths import BUILD
     floor = int(spec.get("floor", 6))
-    if spec.get("tank"):
-        floor = max(floor, 6)                             # an airlock with its tank: 3 deep, 2 wide
+    # an airlock's shape: the way through (one cell wide, as deep as the room), and beside it room for the vent, its
+    # tank (two more cells, in a row of three with the vent) and the door interlock's event controllers (two full
+    # blocks)
+    airlock = (spec.get("zone") == "airlock")
+    tank = airlock and bool(spec.get("tank"))
+    locked = airlock and (spec.get("automation") or "interlock") == "interlock"
+    beside = 1 + (2 if tank else 0) + (2 if locked else 0)
+
+    def fits(depth, span):
+        return depth * (span - 1) >= beside and (not tank or depth >= 3 or span >= 4)
     if not 1 <= floor <= 64:
         raise ValueError("a compartment is 1 to 64 cells of floor (got %d)" % floor)
     name = convert.work_name(src)
@@ -330,10 +338,7 @@ def make(src, spec, out_root=None):
     want_side = spec.get("side", "auto")
     WHY.clear()
     cands = []
-    # an airlock with a tank of its own: the way through, and a row of three beside it (the vent and its tank)
-    tank = bool(spec.get("tank"))
-    for s in sites(model, fr, airres, walked, keep, max(floor, 6) if tank else floor, height,
-                   min_depth=3 if tank else 1, min_span=2 if tank else 1):
+    for s in sites(model, fr, airres, walked, keep, floor, height, fits=fits if airlock else None):
         if want_side != "auto" and s["side"] != want_side:
             continue
         s["use"], s["zone"] = "requested", zone
@@ -374,6 +379,7 @@ def make(src, spec, out_root=None):
             if spec.get("outer_door", zone == "airlock") and s.get("use", "requested") != "spare":
                 s["outer_door"] = True
                 s["tank"] = bool(spec.get("tank"))
+                s["automation"] = spec.get("automation") or "interlock"   # stages/airlock.py: none, cycle, interlock
         out, note = _write(model, path, work, group, height, _prior(src))
         ok, lines = verify.variant_check(out, path, grow=True, rooms_added=len(group))
         reached = _reached(out, group)
@@ -663,6 +669,7 @@ def _write(model, path, work, group, height, prior=()):
                                  "door": list(s["door"]),
                                  **({"outer_door": list(s["outer"])} if s.get("outer") else {}),
                                  **({"tank": True} if s.get("tank") else {}),
+                                 **({"automation": s["automation"]} if s.get("automation") else {}),
                                  "cells": [list(c) for c in list(s["cells"]) + list(s.get("passage") or ())]}
                                 for s in group] + list(prior)},
               open(os.path.join(dest, "grow.json"), "w", encoding="utf-8"), indent=1)

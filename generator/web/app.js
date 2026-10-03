@@ -1537,7 +1537,7 @@ function showGrow() {
   const n = document.getElementById("grow-note");
   n.hidden = !(fixGrow && fixGrow.length);
   if (!n.hidden) n.querySelector("span").textContent = "Grows " + fixGrow.map(g =>
-    `${/^[aeiou]/.test(g.zone || "") ? "an" : "a"} ${g.zone || "spare"} compartment (${g.floor} cells of floor, bolted on${g.tank ? ", its own oxygen tank" : ""})`).join(", then ") + ".";
+    `${/^[aeiou]/.test(g.zone || "") ? "an" : "a"} ${g.zone || "spare"} compartment (${g.floor} cells of floor, bolted on${g.tank ? ", its own oxygen tank" : ""}${g.automation && g.automation !== "none" ? ", automated" : ""})`).join(", then ") + ".";
 }
 document.getElementById("grow-remove").addEventListener("click", () => { fixGrow = null; showGrow(); });
 
@@ -2863,6 +2863,7 @@ function zdHow() {
   } else delete how.dataset.was;
   how.disabled = airlock;
   document.getElementById("zd-airlock").hidden = !airlock;
+  document.getElementById("zd-airlock-auto").hidden = !airlock;
   const moulded = how.value === "moulded";
   document.getElementById("zd-moulded").hidden = !moulded;
   document.getElementById("zd-bolted").hidden = moulded;
@@ -2915,9 +2916,11 @@ zd.addEventListener("close", () => {
     step.grow = [{ floor: Math.max(1, parseInt(document.getElementById("zd-floor").value) || 6),
       side: document.getElementById("zd-side").value, symmetry: document.getElementById("zd-sym").value,
       twin: document.getElementById("zd-twin").value, zone: kind }];
-    if (kind === "airlock" && document.getElementById("zd-tank").checked) {   // its own tank: 3 deep, 2 wide
-      step.grow[0].tank = true;
-      step.grow[0].floor = Math.max(6, step.grow[0].floor);
+    if (kind === "airlock") {        // the room's shape follows: its tank 3 deep, the interlock's controllers 3 wide
+      const g = step.grow[0], locked = document.getElementById("zd-auto").value === "interlock";
+      g.automation = document.getElementById("zd-auto").value;
+      if (document.getElementById("zd-tank").checked) g.tank = true;
+      g.floor = Math.max(g.floor, g.tank && locked ? 10 : g.tank || locked ? 6 : 0);
     }
     fixGrow = [...(fixGrow || []), step.grow[0]];
     showGrow();

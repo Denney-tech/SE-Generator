@@ -445,6 +445,8 @@
         </div>
         <div class="knob" id="zd-airlock" hidden><label for="zd-tank" title="The airlock's vent gets an oxygen tank of its own in the room, on a conveyor network apart from the ship's: cycling the airlock moves air between the room and that tank alone. Unticked: the vent joins the ship's conveyors.">Its own oxygen tank (isolated)</label>
           <input type="checkbox" id="zd-tank"></div>
+        <div class="knob" id="zd-airlock-auto" hidden><label for="zd-auto" title="How the airlock works. By hand: two doors and a vent. Cycle: a sensor closes both doors and toggles the vent when someone steps in; the vent opens the inner door when the room is full and the outer door when it's empty. Cycle with interlock: also two event controllers that switch one door off while the other is open, and keep the vent's mode matching the door last used. A door that's on can always be opened by hand.">Automation</label>
+          <select id="zd-auto"><option value="interlock">cycle with door interlock</option><option value="cycle">cycle</option><option value="none">by hand</option></select></div>
         <p class="note">Furnish it with:</p>
         <div id="zd-kit"></div>
         <p class="note" id="zd-mode"></p>

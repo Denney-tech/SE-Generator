@@ -2020,6 +2020,30 @@ The owner: "Need an airlock kit", with "an optional isolated airtank on a separa
 - **Not yet:**
   - the III's hull takes no bolted-on compartment at all (no wall block beside its walk to make a door of), so it
     takes no added airlock; a moulded airlock (a stretch section with an outer door) isn't built;
-  - automation (sensors, timers, event controllers, buttons: the III's own airlock has them), door interlock,
-    lights, a locker;
-  - the tank starts empty and nothing refills it but the room's own air.
+  - lights, a locker, buttons.
+- **The tank needs no fill** (the owner, 2026-10-02): it's a buffer. It starts empty; a full tank can't reclaim the
+  room's air.
+
+### Built: airlock automation (2026-10-02)
+`generator/stages/airlock.py`; `automation` in the grow spec (`none`, `cycle`, `interlock`: the default),
+`--airlock-automation`, and the Add zone dialog's Automation select. No script and no timer: the game's own triggers,
+each holding up to ten actions a state (toolbars of 2 slots x 10 pages; the game has no room-pressure event for event
+controllers, but a vent has its own room-full and room-empty actions).
+- **cycle:** a sensor and the vent.
+  - Sensor, someone enters: both doors close, the vent's Depressurize toggles. The room empties: both doors close.
+  - Vent, room full: the inner door opens. Room empty: the outer door opens.
+- **interlock:** cycle, and an event controller a door (event 9, door opened).
+  - Inner door opens: the outer door is switched off, the vent set to pressurize. Closes: the outer door on.
+  - Outer door opens: the inner door is switched off, the vent set to depressurize. Closes: the inner door on.
+  - So both are never open, and the vent's mode always matches the door last used: the toggle goes the right way.
+- **By hand always works:** a door that's on opens by hand. With the tank empty (nothing to fill the room) or full
+  (it can't take the room's air) the vent's actions never fire.
+- **Placement:** the sensor hangs from the ceiling over the way through (the walk passes under it, its field the room
+  less 0.5 m). An event controller is a full block: the two stand off the way.
+- **The room's shape follows** (`grow.make`): cells beside the way through for the vent (1), the tank (2 more, in a
+  row of three) and the controllers (2). On the frigate: 3 x 2 with the interlock, 5 x 2 with the tank too.
+  When they don't fit, the build warns, offers the fix, and falls back (interlock to cycle, cycle to by hand).
+- **Checked** on the Red Team frigate: variant check ok, check-bp clean, the walk kept, ids unique.
+  **Not tested in game**: the wiring is from the game's code, not from a run.
+- **Not yet:** the controllers inside a 5-deep room make a long airlock; small-grid controllers on a sub-grid or
+  controllers elsewhere in the ship would keep it short.

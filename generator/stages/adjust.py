@@ -1552,7 +1552,8 @@ def _rejoin(site, changes, t):
 
 
 def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambda stage: 1.0):
-    if not spec and not stretch_side(design).get("rejoin"):
+    from . import airlock
+    if not spec and not stretch_side(design).get("rejoin") and not airlock.pending(design):
         return []
     spec = spec or {}
     now = systems.measure(design, [a for blocks in placed.values() for a in blocks])
@@ -1712,6 +1713,8 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                                               "machinery in host rooms (--machinery-rooms walls, hidden or both)"
                                               if mmode == "dead" else "the host rooms are full (machinery rooms: %s): "
                                               "more host rooms (--machinery-hosts ...,hall)" % mmode))})
+    if airlock.pending(design):                            # once its vent stands: the airlock's automation
+        airlock.automate(site, changes)
     removed = {id(a) for kind, a in changes if kind == "remove"}
     for stage in list(placed):
         placed[stage] = [a for a in placed[stage] if id(a) not in removed]
