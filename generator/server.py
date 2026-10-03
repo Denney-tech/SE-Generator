@@ -479,8 +479,30 @@ def api_build():
         return jsonify({"status": "error", "message": str(e)}), 400
     if r.get("status") == "built":
         r["scene_src"] = "file:" + r["bp"]
+        ch = b.get("chain")
+        if isinstance(ch, dict) and not b.get("live"):     # a generation of a chain (chains.py): kept in the chain
+            from . import chains
+            try:
+                c = chains.record(ch.get("id"), ch.get("parent"), r["bp"], b, ch.get("source") or b.get("src"),
+                                  name=r.get("name"), warnings=len(r.get("warnings") or []))
+                r["chain"] = c
+                r["bp"] = c["gens"][-1]["bp"]
+                r["scene_src"] = c["gens"][-1]["src"]
+            except (OSError, ValueError) as e:
+                r["chain_error"] = str(e)
+                print("chain: %s" % e, file=sys.stderr)
     _log_build(b, r)
     return Response(json.dumps(r, default=report._default), mimetype="application/json")
+
+
+@app.route("/api/chain")
+def api_chain():
+    """A generation chain (chains.py): {id, source, gens [{n, parent, src, request, time}]}."""
+    from . import chains
+    try:
+        return jsonify(chains.load(request.args.get("id", "")))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 404
 
 
 VIEWER_LOG = os.path.join(paths.BUILD, "viewer")
@@ -583,6 +605,8 @@ def _log_build(req, res):
            "warnings": [w.get("text") for w in res.get("warnings") or []], "targets": res.get("targets"),
            "variant": res.get("variant"), "check": res.get("check"), "stretch": res.get("stretch"),
            "log": res.get("log")}
+    if res.get("chain"):                                   # the chain and the generation this build became
+        row["chain"] = {"id": res["chain"]["id"], "generation": res["chain"]["gens"][-1]["n"]}
     if res.get("status") == "built" and not req.get("live"):   # a live step isn't a recent build of its own
         _add_recent(req, res)
     with open(os.path.join(VIEWER_LOG, "builds.jsonl"), "a", encoding="utf-8") as f:

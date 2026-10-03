@@ -904,6 +904,11 @@ async function knobs() {
 
 // ---- the Build panel (phase 2): targets, fidelity, the build, and the engine's pause report with its options
 let designSrc = null, buildSrc = null, designInfo = null, buildCount = 0;
+// generation chains (chains.py): the source, then each generation built from the one before it, with its own
+// settings. shownGen: 0 the source, n a generation, -1 a working copy (a live step, hand edits, a restored build);
+// baseGen: the generation a working copy came from; panelSrc: the design the panel's read-only values are of (a
+// generation's parent, when one is selected); originRows: the source's own values, for reference
+let chain = null, shownGen = 0, baseGen = 0, panelSrc = null, originRows = null;
 const MODES = [["x", "×"], ["+%", "+%"], ["-%", "−%"], ["+", "+"], ["-", "−"], ["=", "="]];
 const LABELS = { "accel.forward": "Forward accel.", "accel.back": "Reverse accel.", "accel.left": "Left accel.",
   "accel.right": "Right accel.", "accel.up": "Up accel.", "accel.down": "Down accel.", power: "Power", storage: "Batteries",
@@ -944,12 +949,43 @@ async function loadDesign(src) {
   fixGrow = null;
   showGrow();
   live.cur = live.anchor = null; live.steps = 0; live.history = []; live.panel = null; liveUI();
+  chain = null; shownGen = 0; baseGen = 0; panelSrc = null; originRows = null; viewUI();
   try {
     const d = await (await fetch("/api/design?src=" + encodeURIComponent(src))).json();
     if (src !== designSrc) return;                     // another source was loaded meanwhile
     if (d.error) { st.textContent = d.error; return; }
     designInfo = d;
-    st.textContent = `${d.name}: ${d.class}, ${d.grid} grid, ${d.sub_class}; ${d.mass_t.toFixed(0)} t`;
+    panelSrc = src;
+    originRows = Object.fromEntries(d.rows.map(r => [r.target, r.value]));
+    fillDesign(d, null);
+    document.getElementById("build-controls").hidden = false;
+    document.getElementById("gen-bar").hidden = false;
+    presetBuild();
+    restoreSessionIfAny();
+  } catch (e) {
+    st.textContent = "failed: " + e.message;
+  }
+}
+
+// the panel on another design: a selected generation's settings are relative to its parent, so the read-only values
+// become the parent's (the source's own shown beside them where they differ)
+async function rebase(src) {
+  if (!src || panelSrc === src) return true;
+  const st = document.getElementById("design-status");
+  st.textContent = "Reading the generation's parent ...";
+  const d = await (await fetch("/api/design?src=" + encodeURIComponent(src))).json();
+  if (d.error) { st.textContent = d.error; return false; }
+  designInfo = d;
+  panelSrc = src;
+  fillDesign(d, src === designSrc ? null : originRows);
+  return true;
+}
+
+function fillDesign(d, orig) {
+  const st = document.getElementById("design-status");
+  {
+    st.textContent = `${d.name}: ${d.class}, ${d.grid} grid, ${d.sub_class}; ${d.mass_t.toFixed(0)} t` +
+      (orig ? " (the shown generation's parent: its settings are relative to this)" : "");
     const tb = document.querySelector("#targets tbody");
     tb.innerHTML = "";
     for (const r of d.rows) {
@@ -958,7 +994,9 @@ async function loadDesign(src) {
       tr.dataset.value = r.value;
       tr.dataset.unit = r.unit;
       const sel = MODES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
-      tr.innerHTML = `<td>${LABELS[r.target] || r.target}</td><td class="num">${fmt(r.value, r.unit)}</td>
+      const o = orig && orig[r.target] !== undefined && Math.abs(orig[r.target] - r.value) > 1e-9
+        ? `<span class="orig" title="The original source's value">source ${fmt(orig[r.target], r.unit)}</span>` : "";
+      tr.innerHTML = `<td>${LABELS[r.target] || r.target}</td><td class="num">${fmt(r.value, r.unit)}${o}</td>
         <td><select aria-label="${LABELS[r.target]} change">${sel}</select></td>
         <td><input type="number" step="any" value="1" aria-label="${LABELS[r.target]} amount"></td><td class="num wanted"></td>`;
       const s = tr.querySelector("select"), i = tr.querySelector("input");
@@ -1001,12 +1039,6 @@ async function loadDesign(src) {
     fillBlocks(d.blocks);
     fillRules(d.placement);
     fillCeilings(d.placement.ceiling);
-    document.getElementById("build-controls").hidden = false;
-    document.getElementById("gen-bar").hidden = false;
-    presetBuild();
-    restoreSessionIfAny();
-  } catch (e) {
-    st.textContent = "failed: " + e.message;
   }
 }
 
@@ -1106,7 +1138,13 @@ const SESSION_KEY = "se-generator.session";
 let sessionRestore = null;                 // {src, request} waiting for its design to load
 function saveSession() {
   if (!designSrc || !designInfo) return;
-  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ src: designSrc, request: buildRequest(), saved: Date.now() })); }
+  try {
+    let bp;
+    try { bp = (JSON.parse(localStorage.getItem(SESSION_KEY) || "null") || {}).bp; } catch (e) { bp = undefined; }
+    const req = panelSrc && panelSrc !== designSrc && chain && chain.gens.length ? chain.gens[0].request : buildRequest();
+    localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({ src: designSrc, request: req, saved: Date.now() },
+      chain ? { chain: chain.id } : {}, bp ? { bp } : {})));
+  }
   catch (e) { /* storage off: nothing kept */ }
 }
 let sessionTimer = null;
@@ -1123,6 +1161,15 @@ function restoreSessionIfAny() {           // after a design loads: its waiting 
     return;
   }
   if (r.bp) { buildSrc = "file:" + r.bp; buildCount += 1; document.getElementById("view-switch").hidden = false; }
+  if (r.chain) {                                     // its generation chain: the list is back, the source shown
+    fetch("/api/chain?id=" + encodeURIComponent(r.chain)).then(x => x.json()).then(c => {
+      if (c.error || c.source !== designSrc) return;
+      chain = c;
+      if (c.gens.length) { buildSrc = c.gens[c.gens.length - 1].src; document.getElementById("view-switch").hidden = false; }
+      viewUI();
+    }).catch(() => {});
+  }
+  viewUI();
   const st = document.getElementById("build-status");
   st.textContent = r.note || "settings restored from your last session";
   console.info("se-generator: " + st.textContent + ": " + JSON.stringify({ src: designSrc,
@@ -1519,7 +1566,8 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
   const thr = thrustRequest(), conv = document.getElementById("conv-out").value;
   const mach = document.getElementById("mach-rooms").value;
   Object.assign(targets, thr.targets);
-  return { src: designSrc, fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
+  return { src: designSrc, chain: { id: null, parent: 0, source: designSrc },
+    fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
     auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : []),
       ...(mach ? ["machinery:" + mach] : []), ...hostsRequest(), ...symRequest(), ...sunRequest(),
@@ -2158,7 +2206,11 @@ async function build(req) {
     } catch (e) { /* storage off */ }
     buildCount += 1;                                  // the generated ship's analysis is new
     document.getElementById("view-switch").hidden = false;
-    await showBuild(true);
+    if (r.chain) {                                    // a generation of a chain: shown, the panel on its parent
+      chain = r.chain;
+      saveSession();
+      await selectGen(chain.gens.length, req);
+    } else await showBuild(true);
   } catch (e) {
     st.textContent = "failed";
     const pre = document.createElement("pre");
@@ -2184,13 +2236,93 @@ for (const [id, key, set] of [["detail", "se-detail", v => { detail = v; }], ["t
   });
 }
 
+function genOf(src) {                        // the chain's generation a blueprint is, or 0
+  const g = chain && chain.gens.find(x => x.src === src);
+  return g ? g.n : 0;
+}
+function viewUI() {                          // the view list: Source, each generation, a working copy if there's one
+  const host = document.getElementById("view-list");
+  if (!host) return;
+  host.innerHTML = "";
+  const add = (label, n, title) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.title = title;
+    b.setAttribute("aria-pressed", String(shownGen === n));
+    b.addEventListener("click", () => selectGen(n));
+    host.appendChild(b);
+  };
+  add("Source", 0, "The loaded blueprint as it is");
+  for (const g of (chain ? chain.gens : [])) {
+    const t = Object.entries(g.request.targets || {}).map(([k, v]) => k + " " + v).join(", ");
+    const s = g.request.stretch && g.request.stretch.by ? `stretch +${g.request.stretch.by}` : "";
+    add(String(g.n), g.n, `Generation ${g.n}, built ${g.time} from ${g.parent ? "generation " + g.parent : "the source"}` +
+      ([s, t].filter(Boolean).length ? ": " + [s, t].filter(Boolean).join("; ") : "") +
+      (g.warnings ? ` (${g.warnings} warning${g.warnings > 1 ? "s" : ""})` : ""));
+  }
+  const hasWork = !!((buildSrc && !genOf(buildSrc)) || working);
+  if (hasWork) add(live.on ? "live" : "working copy", -1,
+    "The ship as it stands, not a generation yet (live steps, hand edits or a restored build): Generate from this generation keeps it");
+  document.getElementById("view-prev").disabled = shownGen === 0;
+  const last = hasWork ? -1 : (chain ? chain.gens.length : 0);
+  document.getElementById("view-next").disabled = shownGen === last;
+  const bt = document.getElementById("build-this");
+  bt.disabled = shownGen === 0;
+  const later = chain && shownGen > 0 ? chain.gens.length - shownGen : 0;
+  document.getElementById("view-note").textContent = shownGen > 0 && later
+    ? `generating from ${shownGen} drops ${later} later generation${later > 1 ? "s" : ""}` : "";
+}
 async function showBuild(on) {
-  document.getElementById("view-build").setAttribute("aria-pressed", on);
-  document.getElementById("view-src").setAttribute("aria-pressed", !on);
-  if (on && buildSrc) await load(buildSrc, { asBuild: true, keepCamera: true, label: "the generated ship",
-                                              analysisKey: buildSrc + "#" + buildCount });
+  shownGen = on && buildSrc ? (genOf(buildSrc) || -1) : 0;
+  if (shownGen > 0) baseGen = shownGen;
+  viewUI();
+  if (on && buildSrc) await load(buildSrc, { asBuild: true, keepCamera: true, label: shownGen > 0 ? "generation " + shownGen : "the generated ship",
+                                              analysisKey: buildSrc + "#" + (shownGen > 0 ? chain.gens[shownGen - 1].time : buildCount) });
   else if (designSrc) await load(designSrc, { asBuild: true, keepCamera: true, label: "the source" });
 }
+let working = null;                          // the working copy's blueprint, while a generation is shown instead
+async function selectGen(n, settings) {      // show the source (0), a generation (n) or the working copy (-1)
+  if (bm.on) return;
+  if (buildSrc && !genOf(buildSrc)) working = buildSrc;
+  if (n === 0) { await showBuild(false); return; }
+  if (n < 0) { if (working) { buildSrc = working; await showBuild(true); } return; }
+  const g = chain && chain.gens[n - 1];
+  if (!g) return;
+  buildSrc = g.src;
+  if (settings) working = null;              // just built: the working copy it came from is this generation now
+  await showBuild(true);
+  // its settings in the panel, on its parent's values
+  live.muted = true;
+  clearTimeout(live.timer);
+  try {
+    if (await rebase(n === 1 ? designSrc : chain.gens[n - 2].src)) applySettings(settings || g.request);
+    document.getElementById("build-status").textContent = `generation ${n} of ${chain.gens.length}: its settings, relative to ` +
+      (n === 1 ? "the source" : "generation " + (n - 1));
+    if (live.on) { live.cur = live.anchor = buildSrc; live.steps = 0; live.history = []; live.panel = buildRequest(); liveUI(); }
+  } finally { setTimeout(() => { clearTimeout(live.timer); live.muted = false; }, 700); }
+}
+function cycleGen(step) {
+  const order = [0, ...(chain ? chain.gens.map(g => g.n) : []), ...((buildSrc && !genOf(buildSrc)) || working ? [-1] : [])];
+  const i = order.indexOf(shownGen);
+  const j = Math.max(0, Math.min(order.length - 1, (i < 0 ? 0 : i) + step));
+  if (order[j] !== shownGen) selectGen(order[j]);
+}
+document.getElementById("view-prev").addEventListener("click", () => cycleGen(-1));
+document.getElementById("view-next").addEventListener("click", () => cycleGen(1));
+window.addEventListener("keydown", e => {
+  if (bm.on || e.ctrlKey || e.metaKey || e.altKey || (e.target.closest && e.target.closest("input, select, textarea"))) return;
+  if (document.getElementById("view-switch").hidden) return;
+  if (e.key === "[") cycleGen(-1);
+  if (e.key === "]") cycleGen(1);
+});
+document.getElementById("build-this").addEventListener("click", () => {
+  if (!designSrc || !buildSrc || shownGen === 0) return;
+  const req = buildRequest();
+  req.src = buildSrc;                        // the generation shown (or the working copy), as the parent
+  req.chain = { id: chain ? chain.id : null, parent: shownGen > 0 ? shownGen : (chain ? Math.min(baseGen, chain.gens.length) : 0),
+    source: designSrc };
+  build(req);
+});
 
 const fid = document.getElementById("fid"), fidVal = document.getElementById("fid-val");
 fid.addEventListener("input", () => { fidVal.value = parseFloat(fid.value).toFixed(2); });
@@ -2247,8 +2379,6 @@ document.getElementById("reset-targets").addEventListener("click", () => {
   saveSession();
   document.getElementById("build-status").textContent = "settings reset to the source's";
 });
-document.getElementById("view-src").addEventListener("click", () => showBuild(false));
-document.getElementById("view-build").addEventListener("click", () => showBuild(true));
 
 document.getElementById("fit").addEventListener("click", frame);
 document.getElementById("analyse").addEventListener("click", () => analyse(true));
@@ -2424,8 +2554,8 @@ function exitBuild() {
   if (bm.edits.length && bm.src !== bm.base) {         // the edited ship stays in view, as the generated one
     buildSrc = bm.src; buildCount += 1;
     document.getElementById("view-switch").hidden = false;
-    document.getElementById("view-build").setAttribute("aria-pressed", "true");
-    document.getElementById("view-src").setAttribute("aria-pressed", "false");
+    shownGen = -1;
+    viewUI();
   }
 }
 function bmUndoState() { document.getElementById("build-undo").disabled = !bm.edits.length || bm.busy; }
@@ -2853,10 +2983,10 @@ function liveUI() {
   u.hidden = !live.on;
   u.disabled = !live.history.length;
   u.textContent = live.history.length ? `Undo step (${live.history.length})` : "Undo step";
-  document.getElementById("build").textContent = live.on ? "Rebuild from the source" : "Generate ship";
+  document.getElementById("build").textContent = live.on ? "Rebuild from the source" : "Generate from source";
   document.getElementById("build").title = live.on
     ? "Live mode: build the whole ship again from the source with every setting in the panel, checked as a normal build"
-    : "Build the design with the targets and knobs set in the panel (regenerates the ship)";
+    : "Build from the source with the targets and knobs set in the panel: a fresh chain, its generation 1";
 }
 function liveStart() {
   live.cur = buildSrc || designSrc;
@@ -3099,7 +3229,7 @@ else {                                               // no source in the link: t
   let ses = null;
   try { ses = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { ses = null; }
   if (ses && ses.src) {
-    sessionRestore = { src: ses.src, request: ses.request || {}, bp: ses.bp,
+    sessionRestore = { src: ses.src, request: ses.request || {}, bp: ses.bp, chain: ses.chain,
       note: "settings restored from your last session (Reset settings clears them)" };
     (async () => { await sources(ses.src); document.getElementById("source").value = ses.src; load(ses.src); })();
   }

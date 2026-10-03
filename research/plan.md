@@ -2173,3 +2173,29 @@ The owner's three expectations for the III's aft stretch (interior zones left as
 - **Left as they are:** stretch-fill cells with no armour ahead or behind stay cubes (no case seen where that
   reads wrong). Still open: the airlock in game, its lights, locker and buttons; hand edits replayed on
   regeneration; block-model ghosts; live mode's in-place render.
+
+### Built: generation chains (2026-10-03)
+`generator/chains.py`; the viewer's two generate buttons and generation list; `reproduce --chain` and
+`--from-chain CHAIN[:N]`; `/api/chain`.
+- **Two actions:**
+  - **Generate from source:** a fresh chain, its generation 1 (every plain build is one: imports, fixes, a live
+    mode rebuild).
+  - **Generate from this generation:** builds from the one shown, with the panel's settings relative to it; the
+    result is the next generation. Shown mid-chain, the later generations are dropped (the view says how many
+    before the click).
+- **The view list** (top left): Source, 1, 2 ... with previous and next buttons, and `[` and `]`. A working copy
+  (live steps, hand edits, a restored build) shows as its own entry; Generate from this generation keeps it as a
+  generation.
+- **Each generation keeps its settings.** Selecting one loads them into the panel, and the panel's read-only values
+  become its parent's, with the source's own beside them where they differ.
+- **Storage:** `build/generator/chains/<chain>/`: `chain.json` (source, each generation's parent, request, time)
+  and `gen-N/` (the blueprint, its sidecars, `request.json`). The blueprint is copied in, so a later build with the
+  same settings can't change a generation. `builds.jsonl` rows carry the chain and generation.
+- **The session** remembers the chain: a refresh brings the list back, the source shown.
+- **Live mode** steps aren't generations; they change the working copy.
+- **Checked:** in the viewer, headless: generation 1 (stretch 4, +4 solar), generation 2 from it (stretched and
+  +4 again: 370, 498, 626 blocks), selecting, cycling, regenerating 2 from 1, a refresh. From the command line: 1,
+  2, then a replacement 2 from 1.
+- **Not yet:** the stretch's cut list and the host and sun-zone lists still come from the source, not the
+  generation's parent (the build itself uses the parent); no way to name, list or delete chains in the viewer; no
+  random seed start without a source (phase 4).

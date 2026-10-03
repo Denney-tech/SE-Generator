@@ -154,6 +154,9 @@
   #view-switch { position: absolute; left: 12px; top: 10px; display: flex; gap: 6px; align-items: center; }
   #gen-bar { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 6px; align-items: center; max-width: 50%; }
   #view-switch[hidden], #gen-bar[hidden] { display: none; }
+  #view-list { display: flex; gap: 4px; flex-wrap: wrap; max-width: 52vw; }
+  #view-list button { min-width: 30px; }
+  #targets .orig { color: var(--muted); font-size: 11px; display: block; }
   @media (max-width: 1000px) { #status { bottom: 56px; max-width: 70%; } }
   #view-switch .note, #gen-bar .note { background: color-mix(in srgb, var(--bg) 70%, transparent); padding: 2px 6px;
     border-radius: 4px; }
@@ -249,8 +252,8 @@
     <h2>Build</h2>
     <div id="build-box">
       <p class="note" id="design-status">Load a blueprint to build from it.</p>
-      <p class="note">Set the targets and knobs here, then Generate ship (bottom left of the view). The switch at the
-        view's top left shows the source or the generated ship.</p>
+      <p class="note">Set the targets and knobs here, then Generate from source (bottom left of the view). The list at the
+        view's top left shows the source and each generation; Generate from this generation builds the next one from the one shown, with these settings relative to it.</p>
       <div id="build-controls" hidden>
         <p class="note">Targets change what the design provides; fidelity is how far the engine may bend its
           blocks to get there (1 keep: add or remove only · 0.8 swap · 0.6 shift · 0.4 re-place · 0.2 style only).</p>
@@ -372,10 +375,13 @@
       <button id="build-mode" title="Edit the shown blueprint by hand: select, move, rotate and set blocks (the panel and the generation buttons hide)">Build mode</button>
     </div>
     <div id="view-switch" hidden><span class="note">View:</span>
-      <button id="view-src" aria-pressed="false" title="The loaded blueprint as it is">Source</button>
-      <button id="view-build" aria-pressed="true" title="The ship the last Generate made">Generated</button></div>
+      <button id="view-prev" title="The generation before the one shown ([)" aria-label="Previous generation">◀</button>
+      <span id="view-list"></span>
+      <button id="view-next" title="The generation after the one shown (])" aria-label="Next generation">▶</button>
+      <span class="note" id="view-note"></span></div>
     <div id="gen-bar" hidden>
-      <button id="build" class="primary" title="Build the design with the targets and knobs set in the panel (regenerates the ship)">Generate ship</button>
+      <button id="build" class="primary" title="Build from the source with the targets and knobs set in the panel: a fresh chain, its generation 1">Generate from source</button>
+      <button id="build-this" class="primary" disabled title="Build from the generation shown, with the targets and knobs set in the panel (relative to it): it becomes the next generation, and any generations after the one shown are dropped">Generate from this generation</button>
       <button id="add-zone" title="Add a room to the ship: its kind, how it joins the hull (moulded in or bolted on), open or enclosed, and what to furnish it with">Add zone ...</button>
       <button id="live-undo" hidden disabled title="Live mode: take back the last step (Ctrl+Z): the ship and the panel's settings as they were before it">Undo step</button>
       <button id="live-validate" class="primary" hidden title="Live mode: check the ship as it stands (air, conveyors, pathing, and against the source) and repair what the steps broke">Validate</button>

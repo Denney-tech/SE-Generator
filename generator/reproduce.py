@@ -537,7 +537,9 @@ def placement_arg(access=(), visibility=(), ceiling=()):
 
 
 def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None,
-        placement=None, stretch=None, grow=None, keep=(), verbose=0, trace_file=None):
+        placement=None, stretch=None, grow=None, keep=(), verbose=0, trace_file=None, chain=None):
+    """chain: (chain id or None, parent generation, the chain's source): a built result is recorded as the next
+    generation (chains.py: --from-chain, --chain)."""
     if verbose or trace_file:
         print("trace: %s (level %d)" % (trace_file or "build/generator/trace.log", max(verbose, 1)))
     r = build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check=check, blocks=blocks,
@@ -554,6 +556,15 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
     if r["status"] == "paused":
         print("  paused: " + "\n  ".join(r["report"]))
         return 3
+    if chain is not None and r.get("status") == "built":
+        from . import chains
+        c = chains.record(chain[0], chain[1], r["bp"],
+                          {"src": src, "fidelity": fidelity, "seed": seed, "stages": stage_fidelity or {},
+                           "targets": targets or {}, "symmetric": symmetric, "auto": list(auto or ()), "blocks": blocks,
+                           "placement": placement, "stretch": stretch, "grow": grow, "check": check},
+                          chain[2] or src, name=r.get("name"), warnings=len(r.get("warnings") or []))
+        r["bp"] = c["gens"][-1]["bp"]
+        print("  chain      %s: generation %d (%s)" % (c["id"], c["gens"][-1]["n"], c["gens"][-1]["bp"]))
     if r.get("stretch"):
         print("  stretch    " + r["stretch"])
     if r.get("grow"):

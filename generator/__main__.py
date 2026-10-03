@@ -75,7 +75,13 @@ def main():
     sub.add_parser("convert", add_help=False)
     sub.add_parser("gamedata", add_help=False)
     rp = sub.add_parser("reproduce")
-    rp.add_argument("source")
+    rp.add_argument("source", nargs="?")
+    rp.add_argument("--from-chain", metavar="CHAIN[:N]",
+                    help="build from generation N (the last without N) of a generation chain "
+                         "(build/generator/chains/CHAIN) instead of a source; the result becomes generation N+1, and "
+                         "the generations after N are dropped")
+    rp.add_argument("--chain", action="store_true",
+                    help="start a generation chain from the source: the result is its generation 1")
     rp.add_argument("--fidelity", type=float, default=1.0)
     rp.add_argument("--seed", type=int, default=1)
     rp.add_argument("--no-check", action="store_true")
@@ -224,7 +230,20 @@ def main():
         meshpack.dump_models(tuple(a.lod) if a.lod else meshpack.LODS)
     elif a.cmd == "reproduce":
         from . import reproduce
-        sys.exit(reproduce.run(a.source, a.fidelity, a.seed, check=not a.no_check,
+        chain = None
+        if a.from_chain:                                   # build from a chain's generation: the next one of it
+            from . import chains
+            cid, _, n = a.from_chain.partition(":")
+            try:
+                row = chains.gen(cid, int(n) if n else None)
+            except ValueError as e:
+                sys.exit("error: %s" % e)
+            a.source, chain = row["src"], (cid, row["n"], chains.load(cid)["source"])
+        elif a.chain:                                      # a new chain from the source
+            chain = (None, 0, a.source)
+        if not a.source:
+            sys.exit("error: reproduce takes a source, or --from-chain CHAIN[:N]")
+        sys.exit(reproduce.run(a.source, a.fidelity, a.seed, check=not a.no_check, chain=chain,
                                stage_fidelity={k: float(v) for k, v in (s.split("=", 1) for s in a.stage)},
                                targets=dict(t.split("=", 1) for t in a.target), symmetric=not a.no_symmetry,
                                auto=tuple(a.auto) + reproduce.thrust_fill_arg(a.thrust_fill)
