@@ -2327,6 +2327,14 @@ In this order, each usable before the next starts:
   on 2026-10-03 at the owner's word; pick it up once rooms move.
 - The owner's visual inspection and in-game test.
 
+**Added 2026-10-04 (recorded only; see "Queued: mirroring, manual stretch cuts, build mode selection and moves")**
+- Step 1 gains: mirror detection on every axis, with wall, ceiling and floor blocks counted as armour substitutes,
+  and the exterior scored apart from the interior.
+- Step 2 gains, before the tools: the cutaway selection bug (first: it blocks editing interiors), mirroring in
+  build mode, and the two move modes.
+- Step 3 gains: move-to-destination with displacement, which is room relocation driven by one block.
+- Stretch gains manual cut controls; no step depends on them.
+
 **Open loose ends, not scheduled above**
 - Airlock: lights, a locker, buttons; the interlock's controllers make a long room (small-grid controllers on a
   sub-grid, or controllers elsewhere, would shorten it).
@@ -2336,3 +2344,58 @@ In this order, each usable before the next starts:
 - Stretch: fill cells with no armour ahead or behind stay cubes; an aft cut's flange carries only when sun blocks
   are added (knob `runs`).
 - Then Phases 4 (random and fleets), 5 (modules), 6 (classes), 8 (the app shell).
+
+### Queued: mirroring, manual stretch cuts, build mode selection and moves (the owner, 2026-10-04)
+Recorded only: usage was low, nothing was built or researched beyond what's noted.
+
+**Mirroring is configurable.**
+- A design's mirror settings become knobs: which axes mirror, and where each plane lies.
+- **The OFSV III** mirrors left to right. The owner sees mirroring between top and bottom too, which either isn't
+  detected or wasn't set in the blueprint when it was made.
+  - Known from the code: a grid can carry mirror planes in its blueprint. `stretch.py` strips the elements
+    `XMirroxPlane`, `YMirroxPlane` and `ZMirroxPlane` (the game's spelling) from a stretched grid. Whether the
+    III's blueprint has them, and whether the analysis reads them, is unchecked.
+  - Today's frame analysis scores all three axes and keeps the best as the left-right mirror (the III: x 0.948,
+    y 0.711, z 0.527). The other axes' scores are computed and not used.
+- **Detection should improve** (the owner's observations on the III, typical of most designs):
+  - the exterior mirrors itself more closely than the interior, so the two are scored apart;
+  - the hull's skin isn't all armour: valid wall, ceiling and floor blocks in the hull count as armour
+    substitutes. Read that way, the skin is nearly perfectly mirrored in most places on X and Y, and fairly well
+    on Z too, along Z 16.25.
+- Belongs with Phase 1b (the frame's facts and a mirroring pass), and feeds the knobs below.
+
+**Stretch: manual cut controls.** The current model stays (stations along forward, auto and listed cuts,
+moulded). Added beside it:
+- the stretch vector chosen by hand (which way the hull grows);
+- the cut plane chosen by hand (where, and on which axis);
+- whether the cut plane honours mirroring (a cut on a mirrored axis grows both sides alike, or one side only).
+
+**Build mode honours mirroring.**
+- An edit on one side is made on its mirror too, on the axes that are switched on.
+- Mirror settings are easy to set in build mode: planes switched on and off and moved, reusing the game's own
+  build-mode keys where possible.
+- The same settings as the design's mirroring knobs above: one place, shown in both.
+
+**Bug: build mode selects blocks the cutaway hides.**
+- The owner wanted to edit interior blocks on the III, and a click always selected a skin, hull or other exterior
+  block rather than the catwalk inside.
+- **Wanted:** a block faded or hidden by the cutaway can't be selected; the click passes through to what's shown.
+- Likely cause, not verified: the pick ray tests every drawn block. It skips the separate faded copies, but the
+  cut side of a solid block is hidden by clipping planes in the shader, which a ray test ignores. The fix would
+  test each hit against the active cut planes (and the zone cut) and take the first hit that's visible. The same
+  applies to placing: the ghost should land on visible faces only.
+- First in Step 2: it blocks editing interiors at all.
+
+**Moving blocks: two modes.**
+- **Step by step (today's):** a block moved one cell at a time swaps with each block it passes.
+- **Pick and place (new):** pick the block, then pick its destination. The block lands there, and what was there
+  is displaced, never deleted.
+  - **Destination is armour, floor or open space:** the block replaces those cells. Its old place is backfilled
+    with the most fitting fill: open space in a room; matching wall, floor or ceiling where the block was embedded
+    rather than exposed.
+  - **Destination holds another machine** (an assembler moved onto a refinery): there's rarely room for a straight
+    swap, and the moved block may come from another room or zone. The displaced block moves to a valid place of its
+    own. The moved block may join the displaced one's room or zone, so the room is reshaped to hold both, which
+    can force the whole layout to reshape, and the moved block's old place is backfilled.
+- This is the room and layout work reached from one block: it needs Step 1's layout and Step 3's rooms that move.
+  The simple case (armour, floor, open space, with backfill) needs neither and can come first.
