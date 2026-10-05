@@ -2399,3 +2399,9 @@ moulded). Added beside it:
     can force the whole layout to reshape, and the moved block's old place is backfilled.
 - This is the room and layout work reached from one block: it needs Step 1's layout and Step 3's rooms that move.
   The simple case (armour, floor, open space, with backfill) needs neither and can come first.
+- **Both modes apply to groups too** (the owner, 2026-10-04: the examples were single blocks, the behaviour isn't):
+  a multi-block selection moves step by step, swapping as a whole, or is picked and placed, displacing what's
+  there and backfilling where it came from. Most of all when whole rooms and zones move in a layout: a room
+  picked and placed is the same operation, with the displaced rooms finding valid places of their own. So the
+  move ops are written for a set of blocks from the start (multi-cell select's group ops), with one block as the
+  set of one.
