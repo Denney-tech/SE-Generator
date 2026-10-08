@@ -546,6 +546,12 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
               placement=placement, stretch=stretch, grow=grow, keep=keep,
               trace_level=max(verbose, 1) if (verbose or trace_file) else None, trace_file=trace_file,
               trace_echo=bool(verbose))
+    request = {"src": src, "fidelity": fidelity, "seed": seed, "stages": stage_fidelity or {},
+               "targets": targets or {}, "symmetric": symmetric, "auto": list(auto or ()), "blocks": blocks,
+               "placement": placement, "stretch": stretch, "grow": grow, "check": check}
+    if r["status"] != "built":                              # a shared instance's pages show why (shared.py)
+        from . import shared
+        shared.publish_build(request, r)
     if r["status"] == "cant" and not r.get("stages"):
         print("can't %s %s: %s" % ("grow" if grow and not stretch else "stretch", src, r["message"]))
         return 2
@@ -558,13 +564,15 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
         return 3
     if chain is not None and r.get("status") == "built":
         from . import chains
-        c = chains.record(chain[0], chain[1], r["bp"],
-                          {"src": src, "fidelity": fidelity, "seed": seed, "stages": stage_fidelity or {},
-                           "targets": targets or {}, "symmetric": symmetric, "auto": list(auto or ()), "blocks": blocks,
-                           "placement": placement, "stretch": stretch, "grow": grow, "check": check},
+        c = chains.record(chain[0], chain[1], r["bp"], request,
                           chain[2] or src, name=r.get("name"), warnings=len(r.get("warnings") or []))
         r["bp"] = c["gens"][-1]["bp"]
         print("  chain      %s: generation %d (%s)" % (c["id"], c["gens"][-1]["n"], c["gens"][-1]["bp"]))
+    else:
+        c = None
+    from . import shared
+    if shared.publish_build(request, r, c):                # a shared instance: every page shows this build
+        print("  shared     shown in the shared instance's pages")
     if r.get("stretch"):
         print("  stretch    " + r["stretch"])
     if r.get("grow"):

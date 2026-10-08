@@ -474,6 +474,8 @@ const ROOM_COLOURS = { hall: 0x6fa6e6, bridge: 0xd2a23a, "auxiliary controls": 0
 let overlay = new THREE.Group();
 scene.add(overlay);
 let roomsGroup = null, frameGroup = null, currentSrc = null;
+let designReady = Promise.resolve();      // the Build panel of the source being loaded (loadDesign)
+let shownStamp = 0;                       // when the shown blueprint was loaded: a rebuilt file at the same path is new
 
 // The analysis of each view, kept so switching between the source and the generated ship doesn't redo it: the
 // source's under its own key, a generated ship's under its source and the generation's count (a regeneration is
@@ -585,6 +587,7 @@ function applyZones() {                   // highlight the selection, fill the l
     legend.appendChild(clr);
   }
   applyZoneCut();
+  sharePublish("view");
 }
 
 function describe(z) { return { label: z.label, keys: z.keys }; }
@@ -692,6 +695,7 @@ async function analyse(force = false) {
 async function load(src, opts = {}) {
   status.textContent = "Loading " + (opts.label || src) + " ...";
   currentSrc = src;
+  shownStamp = Date.now();
   viewKey = opts.analysisKey || src;
   if (!opts.asBuild) {                                 // a new source: its design fills the Build panel
     designSrc = src;
@@ -700,7 +704,7 @@ async function load(src, opts = {}) {
     zoneSel = [];
     document.getElementById("zone-cut").checked = false;
     document.getElementById("view-switch").hidden = true;
-    loadDesign(src);
+    designReady = loadDesign(src);
   }
   clearOverlay();
   document.getElementById("analysis").hidden = true;
@@ -804,6 +808,7 @@ async function load(src, opts = {}) {
   if (!opts.keepCamera || turned) frame();
   rangeCutaway(sameDesign);
   analyse();                                          // automatic: kept per view (analysisCache)
+  sharePublish("design"); sharePublish("view");
 }
 
 async function sources(keep) {
@@ -962,6 +967,7 @@ async function loadDesign(src) {
     document.getElementById("gen-bar").hidden = false;
     presetBuild();
     restoreSessionIfAny();
+    sharePublish("design");
   } catch (e) {
     st.textContent = "failed: " + e.message;
   }
@@ -1137,6 +1143,7 @@ function applySettings(req) {
 const SESSION_KEY = "se-generator.session";
 let sessionRestore = null;                 // {src, request} waiting for its design to load
 function saveSession() {
+  sharePublish("design");
   if (!designSrc || !designInfo) return;
   try {
     let bp;
@@ -2032,6 +2039,49 @@ async function build(req) {
   try {
     const r = await (await fetch("/api/build", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req) })).json();
+    if (!reportBuild(req, r)) { sharePublish("result", { n: Date.now(), req, r }); return; }
+    buildSrc = r.scene_src;
+    if (live.on) {                                   // the ship on screen is this one now
+      const panel = buildRequest();
+      if (req.live) {                                // a step: what it replaced is kept for Undo step
+        live.history.push({ cur: live.cur, steps: live.steps, anchor: live.anchor, panel: live.panel });
+        if (live.history.length > 30) live.history.shift();
+        live.steps += 1;
+      }
+      live.cur = buildSrc;
+      if (!req.live) { live.anchor = live.cur; live.steps = 0; live.history = []; }
+      live.panel = panel;
+      liveUI();
+    }
+    recents();
+    try {                                            // the session remembers the ship it built too
+      const ses = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      if (ses && ses.src === designSrc) localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign(ses, { bp: r.bp })));
+    } catch (e) { /* storage off */ }
+    buildCount += 1;                                  // the generated ship's analysis is new
+    document.getElementById("view-switch").hidden = false;
+    if (r.chain) {                                    // a generation of a chain: shown, the panel on its parent
+      chain = r.chain;
+      saveSession();
+      await selectGen(chain.gens.length, req);
+    } else await showBuild(true);
+    sharePublish("result", { n: Date.now(), req, r });
+  } catch (e) {
+    st.textContent = "failed";
+    const pre = document.createElement("pre");
+    pre.textContent = e.message;
+    showMsg("error", "Generation failed").appendChild(pre);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// A build's outcome in the page: the message (why it can't, what's unmet, the placement warnings, each with its fixes)
+// and, built, the targets, checks and log under the panel. Returns whether it built.
+function reportBuild(req, r) {
+  const st = document.getElementById("build-status"), out = document.getElementById("build-result");
+  out.innerHTML = "";
+  {
     if (r.status === "error" || r.status === "cant") {
       st.textContent = r.status === "cant" ? "can't generate" : "error";
       const body = showMsg(r.status, r.status === "cant" ? "Can't generate with these settings" : "Generation error");
@@ -2048,7 +2098,7 @@ async function build(req) {
       }
       if (!(r.fixes || []).length) body.appendChild(Object.assign(document.createElement("p"), { className: "note",
         textContent: "No automatic fix is known for this; the message says what blocked it." }));
-      return;
+      return false;
     }
     if (r.status === "paused") {
       st.textContent = "paused (see the message)";
@@ -2097,7 +2147,7 @@ async function build(req) {
         });
         box.appendChild(b);
       }
-      return;
+      return false;
     }
     // built: placement warnings (pieces off their preferred place, with the knobs that would allow it) open the
     // message too, each with its fixes as buttons (the recommended one starred); a clean build clears it
@@ -2186,39 +2236,8 @@ async function build(req) {
       out.appendChild(w);
     }
     out.appendChild(det);
-    buildSrc = r.scene_src;
-    if (live.on) {                                   // the ship on screen is this one now
-      const panel = buildRequest();
-      if (req.live) {                                // a step: what it replaced is kept for Undo step
-        live.history.push({ cur: live.cur, steps: live.steps, anchor: live.anchor, panel: live.panel });
-        if (live.history.length > 30) live.history.shift();
-        live.steps += 1;
-      }
-      live.cur = buildSrc;
-      if (!req.live) { live.anchor = live.cur; live.steps = 0; live.history = []; }
-      live.panel = panel;
-      liveUI();
-    }
-    recents();
-    try {                                            // the session remembers the ship it built too
-      const ses = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-      if (ses && ses.src === designSrc) localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign(ses, { bp: r.bp })));
-    } catch (e) { /* storage off */ }
-    buildCount += 1;                                  // the generated ship's analysis is new
-    document.getElementById("view-switch").hidden = false;
-    if (r.chain) {                                    // a generation of a chain: shown, the panel on its parent
-      chain = r.chain;
-      saveSession();
-      await selectGen(chain.gens.length, req);
-    } else await showBuild(true);
-  } catch (e) {
-    st.textContent = "failed";
-    const pre = document.createElement("pre");
-    pre.textContent = e.message;
-    showMsg("error", "Generation failed").appendChild(pre);
-  } finally {
-    btn.disabled = false;
   }
+  return true;
 }
 
 {
@@ -2243,6 +2262,7 @@ function genOf(src) {                        // the chain's generation a bluepri
 function viewUI() {                          // the view list: Source, each generation, a working copy if there's one
   const host = document.getElementById("view-list");
   if (!host) return;
+  sharePublish("design");
   host.innerHTML = "";
   const add = (label, n, title) => {
     const b = document.createElement("button");
@@ -2527,19 +2547,21 @@ document.getElementById("build-view-btn").addEventListener("click", () => {
 });
 document.getElementById("bv-close").addEventListener("click", () => { document.getElementById("build-view").hidden = true; });
 
-async function enterBuild() {
+async function enterBuild(from) {            // from: another page's build mode ({base, src, edits}), in a shared instance
   if (!currentSrc) return;
   bvMove(true);
-  bm.on = true; bm.base = currentSrc; bm.src = currentSrc; bm.edits = []; bm.sel = null;
+  bm.on = true; bm.base = from?.base || currentSrc; bm.src = from?.src || currentSrc; bm.edits = from?.edits || []; bm.sel = null;
   document.body.classList.add("building");
   document.getElementById("build-ui").hidden = false;
   document.getElementById("build-mode").setAttribute("aria-pressed", "true");
   resize();
   document.getElementById("build-status").textContent = "reading the blocks ...";
   await bmLoadBlocks();
-  document.getElementById("build-status").textContent = bm.grids.length ? "no edits yet" : "";
+  document.getElementById("build-status").textContent = bm.grids.length ? (bm.edits.length ? `${bm.edits.length} edit${bm.edits.length > 1 ? "s" : ""}` : "no edits yet") : "";
+  document.getElementById("build-validate").hidden = !bm.edits.length;
   bmUndoState();
   bmMenu();
+  sharePublish("build");
 }
 function exitBuild() {
   bm.on = false;
@@ -2557,6 +2579,7 @@ function exitBuild() {
     shownGen = -1;
     viewUI();
   }
+  sharePublish("build");
 }
 function bmUndoState() { document.getElementById("build-undo").disabled = !bm.edits.length || bm.busy; }
 
@@ -2581,6 +2604,7 @@ function bmSelect(s) {
   if (bm.hl) { scene.remove(bm.hl); bm.hl.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); bm.hl = null; }
   bm.sel = s;
   const pop = document.getElementById("block-pop");
+  sharePublish("build");
   if (!s) { pop.hidden = true; return; }
   const g = bm.grids[s.g], cells = s.b.cells;
   const mn = [0, 1, 2].map(i => Math.min(...cells.map(c => c[i]))), mx = [0, 1, 2].map(i => Math.max(...cells.map(c => c[i])));
@@ -2650,6 +2674,7 @@ async function bmApply(edit, reselect) {     // one edit more: the server rebuil
     st.textContent = "failed: " + err.message;
   } finally {
     bm.busy = false; bmUndoState();
+    sharePublish("build");
   }
 }
 
@@ -3212,6 +3237,219 @@ zd.addEventListener("close", () => {
   else build(buildRequest());
 });
 
+// ---- the shared instance (shared.py; python -m generator serve --shared-instance): every page on the server shows
+// the same thing, and the command line sees it and can change it. The state is four sections (design, view, build,
+// result), each replaced whole by whoever changes it. This page posts a section when something in it changes here
+// (a moment later, and only when it differs from what was last sent or applied), and applies what others post.
+// While it applies, and for a moment after, it posts nothing: what it applied is the new baseline, unless the user did
+// something here meanwhile (then every section is told as it stands). A page opened on a link to a source (?src=)
+// stays a page of its own.
+var share = { on: false, me: Math.random().toString(36).slice(2, 10), rev: -1, hold: 0, last: {}, timers: {}, extra: {},
+  setting: false, touched: 0 };                // setting: this page is putting controls as another has them (not the user)
+
+function shareGet(name) {
+  if (name === "design") {
+    if (!designSrc || !designInfo) return undefined;       // between sources: nothing to tell yet
+    return { src: designSrc, panelSrc, request: buildRequest(), chain: chain ? chain.id : null, gens: chain ? chain.gens.length : 0,
+      bp: buildSrc, working, shown: shownGen, base: baseGen, shownSrc: currentSrc, stamp: shownStamp, key: viewKey };
+  }
+  if (name === "view") {
+    const r3 = v => v.toArray().map(x => Math.round(x * 1000) / 1000);
+    return { cut: Object.fromEntries(AXES.map(a => [a, { on: !!cut[a].on, pos: cut[a].pos, flip: !!cut[a].flip }])),
+      fade: fadeOpacity, follow: followCamera, planes: showPlanes,
+      rooms: document.getElementById("show-rooms").checked, frame: document.getElementById("show-frame").checked,
+      zoneCut: document.getElementById("zone-cut").checked,
+      zones: zoneSel.map(d => ({ label: d.label, keys: [...(d.keys || [])] })),
+      surround, detail, tex: texSize, cam: { p: r3(camera.position), t: r3(controls.target) } };
+  }
+  if (name === "build") {
+    return { on: bm.on, base: bm.on ? bm.base : null, src: bm.on ? bm.src : null, edits: bm.on ? bm.edits : [],
+      sel: bm.on && bm.sel ? { g: bm.sel.g, at: bm.sel.b.min } : null };
+  }
+  return share.extra[name];
+}
+
+function sharePublish(name, data) {           // a section may have changed here: posted shortly, if it has
+  if (!share || !share.on || share.hold) return;
+  if (data !== undefined) share.extra[name] = data;
+  clearTimeout(share.timers[name]);
+  share.timers[name] = setTimeout(() => {
+    if (share.hold) return;
+    let d;
+    try { d = shareGet(name); } catch (e) { return; }      // mid-load: the next change tells it
+    if (d === undefined) return;
+    const body = JSON.stringify(d);
+    if (share.last[name] === body) return;
+    share.last[name] = body;
+    fetch("/api/shared", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: `{"client":${JSON.stringify(share.me)},"sections":{${JSON.stringify(name)}:${body}}}` }).catch(() => {});
+  }, name === "view" ? 120 : 200);
+}
+
+async function shareSetDesign(d) {
+  let fresh = false;
+  if (d.src !== designSrc) {
+    sessionRestore = null;
+    const sel = document.getElementById("source");
+    if (![...sel.options].some(o => o.value === d.src)) await sources(d.src);
+    sel.value = d.src;
+    await load(d.src);
+    fresh = true;
+  }
+  await designReady;
+  if (!designInfo || designSrc !== d.src) return;
+  if (d.chain) {
+    if (!chain || chain.id !== d.chain || chain.gens.length !== d.gens) {
+      try {
+        const c = await (await fetch("/api/chain?id=" + encodeURIComponent(d.chain))).json();
+        if (!c.error) chain = c;
+      } catch (e) { /* the list stays as it was */ }
+    }
+  } else chain = null;
+  buildSrc = d.bp || null; working = d.working || null; baseGen = d.base || 0; shownGen = d.shown || 0;
+  if (buildSrc) buildCount += 1;
+  document.getElementById("view-switch").hidden = !(buildSrc || (chain && chain.gens.length));
+  live.muted = true;                                       // the panel put as the other page has it isn't a live step
+  clearTimeout(live.timer);
+  try {
+    if (d.panelSrc) await rebase(d.panelSrc);
+    share.setting = true;
+    if (d.request) applySettings(d.request);
+  } catch (e) { console.error("se-generator: shared settings:", e); }
+  finally {
+    share.setting = false;
+    setTimeout(() => { clearTimeout(live.timer); live.muted = false; }, 700);
+  }
+  viewUI();
+  const shown = d.shownSrc || d.src;
+  if (shown !== currentSrc || (d.stamp !== shownStamp && !(fresh && shown === d.src))) {
+    await load(shown, { asBuild: true, keepCamera: true, analysisKey: d.key || shown,
+      label: d.shown > 0 ? "generation " + d.shown : d.shown < 0 ? "the generated ship" : "the source" });
+  }
+  shownStamp = d.stamp;
+}
+
+function shareSetView(v) {
+  const el = id => document.getElementById(id);
+  for (const a of AXES) {
+    const c = (v.cut || {})[a];
+    if (!c) continue;
+    cut[a].on = !!c.on; cut[a].pos = c.pos; cut[a].flip = !!c.flip;
+    el("cut-" + a).checked = cut[a].on;
+    el("pos-" + a).value = c.pos; el("val-" + a).value = (+c.pos).toFixed(2);
+    el("flip-" + a).setAttribute("aria-pressed", cut[a].flip);
+    el("flip-" + a).disabled = !!v.follow;
+  }
+  fadeOpacity = v.fade; el("cut-fade").value = v.fade; el("val-fade").value = (+v.fade).toFixed(2);
+  followCamera = !!v.follow; el("cut-auto").checked = followCamera;
+  showPlanes = !!v.planes; el("cut-show").checked = showPlanes;
+  applyCutaway();
+  for (const [id, on] of [["show-rooms", v.rooms], ["show-frame", v.frame]]) {
+    if (el(id).checked !== !!on) { el(id).checked = !!on; el(id).dispatchEvent(new Event("change")); }
+  }
+  el("zone-cut").checked = !!v.zoneCut;
+  zoneSel = (v.zones || []).map(d => ({ label: d.label, keys: new Set(d.keys) }));
+  applyZones();
+  for (const [id, val, now] of [["surround", v.surround, surround], ["detail", v.detail, detail], ["tex-size", v.tex, texSize]]) {
+    if (val !== undefined && String(val) !== String(now)) { el(id).value = String(val); el(id).dispatchEvent(new Event("change")); }
+  }
+  if (v.cam) {
+    camera.position.fromArray(v.cam.p);
+    controls.target.fromArray(v.cam.t);
+    controls.update();
+  }
+}
+
+async function shareSetBuild(b) {
+  if (b.on && !bm.on) await enterBuild(b);
+  else if (!b.on && bm.on) exitBuild();
+  else if (b.on && (b.src !== bm.src || JSON.stringify(b.edits) !== JSON.stringify(bm.edits))) {
+    bm.base = b.base; bm.src = b.src; bm.edits = b.edits || [];
+    await bmLoadBlocks();
+    const n = bm.edits.length;
+    document.getElementById("build-status").textContent = n ? `${n} edit${n > 1 ? "s" : ""}` : "no edits";
+    document.getElementById("build-validate").hidden = !n;
+    bmUndoState();
+  }
+  if (!b.on) return;
+  const blk = b.sel ? bm.cellOf[b.sel.g]?.get(b.sel.at.join(",")) : null;
+  const now = bm.sel ? bm.sel.g + ":" + bm.sel.b.min.join(",") : "";
+  if ((blk ? b.sel.g + ":" + blk.min.join(",") : "") !== now) bmSelect(blk ? { g: b.sel.g, b: blk } : null);
+}
+
+function shareSetResult(x) {
+  if (!x || !x.r || !designInfo) return;
+  const req = x.req || {};                     // only the build of what's loaded here: not an earlier source's
+  if (x.r.status === "built" ? ![x.r.scene_src, "file:" + x.r.bp].includes(buildSrc)
+    : ![designSrc, currentSrc, panelSrc].includes(req.src)) return;
+  const built = reportBuild(x.req || {}, x.r);
+  if (built) document.getElementById("build-status").textContent =
+    `generated in ${x.r.seconds ?? "?"} s` + (x.from ? ` (from ${x.from})` : " (from another page)");
+  recents();
+}
+
+async function shareApply(sections) {          // others' sections, in the order they depend on each other
+  share.hold += 1;
+  const began = performance.now();
+  try {
+    for (const name of ["design", "view", "build", "result"]) {
+      const sec = sections[name];
+      if (!sec || sec.by === share.me) continue;
+      try {
+        if (name === "design") await shareSetDesign(sec.data);
+        else if (name === "view") { share.setting = true; try { shareSetView(sec.data); } finally { share.setting = false; } }
+        else if (name === "build") await shareSetBuild(sec.data);
+        else shareSetResult(sec.data);
+      } catch (e) { console.error("se-generator: shared " + name + ":", e); }
+    }
+  } finally {
+    setTimeout(() => {                         // an applied section as it is here now is the baseline, not news;
+      share.hold -= 1;                         // what applying it changed in another (a load framed the camera) is told
+      const mine = share.touched > began;      // the user acted here while it applied: that's news too
+      for (const name of ["design", "view", "build"]) {
+        if (mine || !sections[name] || sections[name].by === share.me) { sharePublish(name); continue; }
+        try { const d = shareGet(name); if (d !== undefined) share.last[name] = JSON.stringify(d); } catch (e) { /* later */ }
+      }
+    }, 900);
+  }
+}
+
+async function shareFollow() {
+  for (;;) {
+    try {
+      const r = await (await fetch(`/api/shared?rev=${share.rev}&wait=1`)).json();
+      if (!r.shared) return;
+      if (r.rev < share.rev) share.rev = -1;               // the server started over: everything is news
+      const news = Object.fromEntries(Object.entries(r.sections || {}).filter(([, v]) => v.by !== share.me));
+      share.rev = r.rev;
+      if (Object.keys(news).length) await shareApply(news);
+    } catch (e) { await new Promise(done => setTimeout(done, 2000)); }   // the server is away: tried again
+  }
+}
+
+async function shareStart() {                  // true when a shared instance has something loaded (this page shows it)
+  let r;
+  try { r = await (await fetch("/api/shared?rev=-1")).json(); } catch (e) { return false; }
+  if (!r.shared) return false;
+  share.on = true;
+  share.rev = r.rev;
+  document.getElementById("shared-badge").hidden = false;
+  for (const id of ["cutaway", "analysis-box", "detail", "tex-size", "surround"]) {
+    for (const ev of ["input", "change", "click"]) document.getElementById(id).addEventListener(ev, () => sharePublish("view"));
+  }
+  controls.addEventListener("change", () => sharePublish("view"));
+  for (const ev of ["pointerdown", "keydown", "wheel", "input", "change", "click"]) {
+    window.addEventListener(ev, () => { if (!share.setting) share.touched = performance.now(); }, true);
+  }
+  const has = !!(r.sections.design && r.sections.design.data && r.sections.design.data.src);
+  if (has) {
+    for (const sec of Object.values(r.sections)) sec.by = "";          // a page that just opened takes it all
+    shareApply(r.sections).then(shareFollow);
+  } else shareFollow();
+  return has;
+}
+window.__share = share; window.__shareGet = shareGet;   // for scripted tests
+
 renderer.setAnimationLoop(() => {
   controls.update();
   if (followCamera && solidPlanes.length) orientPlanes();      // the faded side keeps facing the viewer
@@ -3224,7 +3462,8 @@ if (query.get("rooms") === "0") document.getElementById("show-rooms").checked = 
 if (query.get("frame") === "0") document.getElementById("show-frame").checked = false;
 const pre = query.get("src");
 recents();
-if (pre) load(pre);                                  // (it analyses as it loads)
+if (pre) load(pre);                                  // (it analyses as it loads; a link to a source is a page of its own)
+else if (await shareStart()) { /* a shared instance with something loaded: this page shows it */ }
 else {                                               // no source in the link: the last session's, if any
   let ses = null;
   try { ses = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { ses = null; }

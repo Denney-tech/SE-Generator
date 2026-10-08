@@ -2405,3 +2405,36 @@ moulded). Added beside it:
   picked and placed is the same operation, with the displaced rooms finding valid places of their own. So the
   move ops are written for a set of blocks from the start (multi-cell select's group ops), with one block as the
   set of one.
+
+### Built: the shared instance (the owner, 2026-10-08)
+`python -m generator serve --shared-instance`: every page open on the server, and the command line, share one
+state. Without the flag each page keeps a state of its own (the default), as before.
+
+- **What's shared** (`generator/shared.py`), in four sections, each replaced whole by whoever changes it:
+  - design: the source, the panel's settings, the generation chain, the blueprint shown;
+  - view: the cutaway, the analysis toggles and zone selection, the render settings, the camera;
+  - build: build mode on or off, the hand edits, the selected block;
+  - result: the last build's outcome (message, targets, log).
+- **Pages:** a page posts a section when something in it changes there and applies what others post
+  (`/api/shared`, held open until something changes). A page that opens takes the whole state. While a page
+  applies, it posts nothing unless the user acted meanwhile. The heading shows "shared instance".
+- **The command line:**
+  - a `reproduce` or `replay` build is shown in every page, with its outcome (built, paused or can't);
+  - `shared` as a source is the blueprint shown (`info shared`, `shot shared out.png`, `analyse shared` ...);
+  - `python -m generator shared` prints what's loaded; `shared show SOURCE` loads a source in every page;
+    `--settings FILE` saves the panel's settings for `replay`; `--copy DIR` copies the shown blueprint.
+- The state is kept in `build/generator/viewer/shared.json` (with the server's port), so it survives a restart.
+- A page opened on a link to a source (`?src=`, as the headless `shot` does) stays a page of its own.
+- **Tested** with two headless browsers and the command line: source, settings, cutaway, camera, build mode
+  (enter, an edit, a selection, exit) each way; `shared show`; a paused and a built command-line build.
+- **Not shared:** live mode's on/off and its undo history, the "Generating ..." busy state, an analysis re-run
+  by hand, pop-up positions, the build menu's chosen block, key bindings. The last writer wins; two people
+  dragging the same control at once will fight.
+
+### Decisions (the owner, 2026-10-08)
+- **In-game tests:** none run yet; offline testing is enough for now.
+- **Painter order:** the palette painter first, then the zone painter.
+- **Corrections to the analysis:** welcome at any pass, not just the overview; tuning the analysis from the
+  corrections is better still. (So a correction is a certain hypothesis from the pass "owner", kept with the
+  design, and the set of corrections is calibration data for the passes' weights.)
+- **Panel restructure:** tabs, with stronger grouping still worth having inside each tab.

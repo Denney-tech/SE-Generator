@@ -16,6 +16,9 @@ API
   GET  /api/analysis?src=...         the phase 1 analysis: {text, report, overlay (rooms, frame)}
   POST /api/upload (file)            load any file with grids: auto-converted to blueprints ({kind, sources})
   GET  /api/design?src=...           a source's design: targets with the source's values, stages, fidelity tiers
+  GET  /api/shared?rev=N[&wait=1]    the shared instance (shared.py): {shared, rev, sections newer than N}; held
+                                     open until something changes with wait. {shared: false} without --shared-instance
+  POST /api/shared {client, sections} sections replaced: every page applies them
   POST /api/build {src, fidelity, stages, targets, symmetric, auto, check, blocks {dlcs, style {global, class, size, grid, family, purpose, type, block}},
                    placement {access, visibility: {global, class, size, grid, style, family, purpose, type, block}}}
                                      build it: built (scene_src, targets, verify, check, log), paused (report,
@@ -710,6 +713,23 @@ def api_validate():
         return jsonify({"error": str(e)}), 400
 
 
+@app.route("/api/shared", methods=["GET", "POST"])
+def api_shared():
+    """The shared instance's state (shared.py): pages and the command line read and post its sections."""
+    from . import shared
+    if not shared.ON:
+        return jsonify({"shared": False})
+    if request.method == "POST":
+        b = request.get_json(force=True) or {}
+        rev = shared.update(str(b.get("client") or "?"), b.get("sections") or {})
+        return jsonify({"shared": True, "rev": rev})
+    try:
+        rev = int(request.args.get("rev", -1))
+    except ValueError:
+        rev = -1
+    return jsonify(shared.changes(rev, wait=request.args.get("wait") == "1"))
+
+
 @app.route("/api/schema")
 def api_schema():
     from . import blockstyle
@@ -719,7 +739,7 @@ def api_schema():
     return jsonify(sc)
 
 
-def serve(port=8765, open_browser=False):
+def serve(port=8765, open_browser=False, shared_instance=False):
     import socket
     with socket.socket() as s:                            # one server a port: a second would answer some requests
         s.settimeout(0.5)                                 # with old code
@@ -727,6 +747,10 @@ def serve(port=8765, open_browser=False):
             sys.stderr.write("error: something already answers on port %d (an earlier viewer server?): stop it, or "
                              "serve on another port (--port N)\n" % port)
             raise SystemExit(2)
+    if shared_instance:
+        from . import shared
+        shared.start(port)
+        print("shared instance: every page on this server shows the same thing (python -m generator shared)")
     if open_browser:
         import webbrowser
         webbrowser.open("http://127.0.0.1:%d/" % port)

@@ -1,6 +1,11 @@
 """The generator's command line (every UI action has a headless command here).
 
-  python -m generator serve [--port 8765] [--open]      the web UI
+  python -m generator serve [--port 8765] [--open] [--shared-instance]
+                                                         the web UI; --shared-instance: every page (and the command
+                                                         line) shares one state instead of each page its own
+  python -m generator shared [show <source>] [--json] [--settings FILE] [--copy DIR]
+                                                         the shared instance: what's loaded, load a source in every
+                                                         page, save its settings or its blueprint (shared.py)
   python -m generator info <source>                      a blueprint's grids and blocks
   python -m generator render <source> <out.png>          a headless render (the offline rasteriser)
   python -m generator shot <source> <out.png> [--zoom Z] [--space] [--detail N] [--tex N] [--gpu]
@@ -24,7 +29,8 @@
                                                          for the viewer: build/generator/models-lodN
   python -m generator calibrate [--write]                fit the analysis against the designs' titles (research/calibration.md)
 
-A source is a path to a bp.sbc or prefab, 'corpus:<workshop id>' or 'local:<blueprint folder>'.
+A source is a path to a bp.sbc or prefab, 'corpus:<workshop id>' or 'local:<blueprint folder>', or 'shared': the
+blueprint a shared instance shows.
 """
 import argparse
 import json
@@ -40,6 +46,14 @@ def main():
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8765)
     s.add_argument("--open", action="store_true")
+    s.add_argument("--shared-instance", action="store_true",
+                   help="one state for every page and the command line (shared.py); the default is a state a page")
+    sd = sub.add_parser("shared", help="the shared instance: what's loaded there; show SOURCE loads one in every page")
+    sd.add_argument("action", nargs="?", choices=("show",))
+    sd.add_argument("value", nargs="?", help="with show: the source")
+    sd.add_argument("--json", action="store_true", help="the whole state")
+    sd.add_argument("--settings", metavar="FILE", help="write the panel's settings (replay runs them)")
+    sd.add_argument("--copy", metavar="DIR", help="copy the shown blueprint there")
     i = sub.add_parser("info")
     i.add_argument("source")
     r = sub.add_parser("render")
@@ -182,9 +196,20 @@ def main():
         from . import gamedata
         sys.exit(gamedata.main(sys.argv[2:]))
     a = ap.parse_args()
+    for name in ("source", "base", "edited"):              # 'shared': the blueprint a shared instance shows
+        if getattr(a, name, None) == "shared":
+            from . import shared
+            try:
+                setattr(a, name, shared.source())
+            except ValueError as e:
+                sys.exit("error: %s" % e)
+            print("shared: %s" % getattr(a, name))
     if a.cmd == "serve":
         from . import server
-        server.serve(a.port, a.open)
+        server.serve(a.port, a.open, a.shared_instance)
+    elif a.cmd == "shared":
+        from . import shared
+        sys.exit(shared.main(a))
     elif a.cmd == "info":
         m = blueprint.read(blueprint.find(a.source))
         print("%s by %s: %d grids" % (m["name"], m["author"], len(m["grids"])))
