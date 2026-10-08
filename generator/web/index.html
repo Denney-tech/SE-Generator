@@ -246,10 +246,6 @@
         Positions are in metres and snap to small-grid cell faces (every 0.5 m; large-grid faces are every fifth
         one), so a cut lies between blocks rather than through them. Sub-grids at other poses won't line up.</p>
     </div>
-    <h2>Knobs</h2>
-    <p class="note">The knobs are listed from the schema. They drive the engine from phase 1 on; in phase 0 the
-      viewer shows loaded blueprints.</p>
-    <div id="knobs"></div>
     <h2>Build</h2>
     <div id="build-box">
       <p class="note" id="design-status">Load a blueprint to build from it.</p>
@@ -367,6 +363,11 @@
         <div id="build-result"></div>
       </div>
     </div>
+    <details id="planned-knobs"><summary>Planned knobs (reference: not wired yet)</summary>
+      <p class="note">Every knob in the schema, with its range. These are read-only here: the ones the engine
+        already reads are set under Build above. The rest become editable there as each is wired.</p>
+      <div id="knobs"></div>
+    </details>
   </aside>
   <main>
     <canvas id="view"></canvas>

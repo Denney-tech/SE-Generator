@@ -2590,13 +2590,21 @@ function exitBuild() {
 }
 function bmUndoState() { document.getElementById("build-undo").disabled = !bm.edits.length || bm.busy; }
 
+// The first thing under the pointer that the cutaway leaves in view: the cut side of a block is hidden by clipping
+// planes when it's drawn, which a ray doesn't know of (it would pick the hidden hull over the room behind it).
+function seenHit(ray, meshes) {
+  for (const h of ray.intersectObjects(meshes, false)) {
+    if (solidPlanes.every(pl => pl.distanceToPoint(h.point) >= -1e-4)) return h;
+  }
+  return null;
+}
 function bmPick(e) {                         // the block under the pointer: {g, b} or null
   const r = canvas.getBoundingClientRect();
   const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   const ray = new THREE.Raycaster();
   ray.setFromCamera(ndc, camera);
   const meshes = design.children.filter(o => o.isInstancedMesh && o.visible && !o.userData.faded);
-  const hit = ray.intersectObjects(meshes, false)[0];
+  const hit = seenHit(ray, meshes);
   if (!hit) return null;
   for (let gi = 0; gi < bm.grids.length; gi++) {
     const g = bm.grids[gi];
@@ -2721,7 +2729,7 @@ function rotated(name, axis, turns) {        // a direction name turned about an
   return DIRN[v.map(x => Math.round(x)).join(",")];
 }
 
-window.__bm = { state: bm, apply: bmApply, select: bmSelect };   // for scripted tests (build mode's state and edits)
+window.__bm = { state: bm, apply: bmApply, select: bmSelect, pick: bmPick };   // for scripted tests (build mode's state and edits)
 document.getElementById("build-mode").addEventListener("click", () => bm.on ? exitBuild() : enterBuild());
 document.getElementById("build-exit").addEventListener("click", exitBuild);
 document.getElementById("build-undo").addEventListener("click", () => {
@@ -2939,7 +2947,7 @@ function bmTarget(e) {                       // where the chosen block would go:
   const ray = new THREE.Raycaster();
   ray.setFromCamera(ndc, camera);
   const meshes = design.children.filter(o => o.isInstancedMesh && o.visible && !o.userData.faded);
-  const hit = ray.intersectObjects(meshes, false)[0];
+  const hit = seenHit(ray, meshes);
   if (!hit) return null;
   for (let gi = 0; gi < bm.grids.length; gi++) {
     const g = bm.grids[gi];

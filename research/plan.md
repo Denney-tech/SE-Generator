@@ -2452,3 +2452,33 @@ state. Without the flag each page keeps a state of its own (the default), as bef
   corrections is better still. (So a correction is a certain hypothesis from the pass "owner", kept with the
   design, and the set of corrections is calibration data for the passes' weights.)
 - **Panel restructure:** tabs, with stronger grouping still worth having inside each tab.
+
+### Regressions run after the usage reset (2026-10-08): all pass
+Run from the command line with the owner watching in the shared instance. The commands, for next time (each with
+`python -m generator reproduce`; the game check on):
+1. `corpus:3360816659`: 2381/2381, check-bp clean.
+2. `corpus:3360816659 --stretch 4:4:moulded --target "solar panels=+4" --target accel.left=x1.3 --target
+   accel.right=x1.3`: built; variant check ok, one network, check-bp clean. One placement warning: at fidelity 1
+   the two new left thrusters can't take hull plating's place in their row (`--stage placement=0.9` allows it).
+3. `corpus:3360816659 --stretch 9:4:moulded` with the same targets and `--stage placement=0.9`: no warnings,
+   sealed share 0.853, one network, check-bp clean.
+4. `corpus:3360816659 --stretch auto:2:moulded --grow 2:auto:none:spare:airlock:hull --target "air vents=+1"
+   --stage zoning=0.9`: vent furnished, cycle automation, the interlock's controllers warn (no free cells), check-bp
+   clean.
+5. `corpus:3608435872 --grow 10:auto:none:spare:airlock --airlock-tank --airlock-automation interlock --target
+   "air vents=+1" --stage zoning=0.9`: tank on its own network, interlock placed, check-bp clean.
+- **Note:** an airlock grown from the command line gets no vent (so no tank and no automation) unless the vent is
+  asked for: `--target "air vents=+1" --stage zoning=0.9`. The viewer's Add zone dialog adds the target itself.
+  Worth making the command line do the same.
+
+### Fixed: build mode picks through the cutaway (2026-10-08)
+- A click or a placement in build mode now takes the first hit the cutaway leaves in view (`seenHit`): hits on the
+  cut side of an active plane are skipped. The cause was as guessed: the cut side is hidden by clipping planes
+  when drawn, which the pick ray ignored.
+- Checked on the III with the X plane on: five picks that landed on the roof and side armour without the cut land
+  on the interior (conveyor, cargo, a light, the medical room) with it.
+
+### Changed: the read-only knob list (2026-10-08)
+The schema's 59 read-only knobs moved from the middle of the panel to a closed group at its end, "Planned knobs
+(reference: not wired yet)", with a note saying the working ones are under Build. The first of the panel
+proposals; the tabs come with the restructure after Phase 1b.
