@@ -13,8 +13,11 @@ The state is a set of sections, each replaced whole by whoever changes it (the l
   design   the source, the panel's settings, the generation chain, the blueprint shown
   view     the cutaway, the analysis overlay and its zone selection, the render settings, the camera
   build    build mode: on or off, the hand edits, the selected block
+  live     live mode: on or off, the ship the steps apply to, the steps taken (Undo step works from any page)
   result   the last build's outcome (its message, targets and log)
-A page posts a section when the user changes something in it and applies the sections others post; a build from the
+  busy     a build is running (who started it, when): every page shows it and none starts another
+A page posts a section when the user changes something in it and applies the sections others post (a post made
+without having seen the section's latest change is refused, so the newer change stands); a build from the
 command line posts design and result, so the pages show it. The server keeps the state in memory and in
 build/generator/viewer/shared.json (with its port: how the command line finds it), so it survives a restart.
 """
@@ -27,8 +30,9 @@ import time
 from . import paths
 
 FILE = os.path.join(paths.BUILD, "viewer", "shared.json")
-SECTIONS = ("design", "view", "build", "result")
+SECTIONS = ("design", "view", "build", "live", "result", "busy")
 WAIT = 20                          # seconds a page's request for changes is held open
+BUSY_STALE = 15 * 60               # seconds: a build marked running longer ago than this is taken as dead
 
 ON = False
 _cond = threading.Condition()
@@ -48,6 +52,8 @@ def start(port):
         _state["sections"] = {k: v for k, v in (old.get("sections") or {}).items() if k in SECTIONS}
     except (OSError, ValueError):
         pass
+    if (_state["sections"].get("busy") or {}).get("data", {}).get("on"):
+        update("server", {"busy": {"on": False}})         # a build the last server left marked running
     _save()
 
 
@@ -63,12 +69,19 @@ def _save():
     os.replace(tmp, FILE)
 
 
-def update(client, sections):
-    """Sections replaced: {name: data}. Returns the new revision."""
+def update(client, sections, bases=None):
+    """Sections replaced: {name: data}. bases: {name: the section's revision the poster last saw}; a section someone
+    else has changed since is left as it is (a page's late follow-up mustn't undo a newer change: the page takes the
+    newer one instead). Returns (the new revision, the names refused)."""
     global _timer
+    refused = []
     with _cond:
         for name, data in sections.items():
             if name not in SECTIONS:
+                continue
+            now = _state["sections"].get(name)
+            if bases and name in bases and now and now["by"] != client and now["rev"] > bases[name]:
+                refused.append(name)
                 continue
             _state["rev"] += 1
             _state["sections"][name] = {"rev": _state["rev"], "by": client, "data": data}
@@ -77,7 +90,7 @@ def update(client, sections):
             _timer = threading.Timer(0.5, _save)
             _timer.daemon = True
             _timer.start()
-        return _state["rev"]
+        return _state["rev"], refused
 
 
 def changes(rev, wait=False):
@@ -92,7 +105,51 @@ def changes(rev, wait=False):
                 "sections": {k: v for k, v in _state["sections"].items() if v["rev"] > rev}}
 
 
+def _fresh(b):
+    return b if b and b.get("on") and time.time() - b.get("since", 0) / 1000.0 < BUSY_STALE else None
+
+
+def busy_now():
+    """The running build's record ({on, src, from, since}), or None (the server's side)."""
+    with _cond:
+        return _fresh((_state["sections"].get("busy") or {}).get("data"))
+
+
+def set_busy(on, src=None, who=None):
+    update("server", {"busy": {"on": True, "src": src, "from": who, "since": int(time.time() * 1000)} if on
+                      else {"on": False}})
+
+
+def busy_text(b):
+    return "a build is already running (started from %s, %d s ago): wait for it to finish" % (
+        b.get("from") or "elsewhere", max(0, time.time() - b.get("since", 0) / 1000.0))
+
+
 # ---- the command line's side: the server is asked over HTTP (the file says which port)
+_claimed = False
+
+
+def cli_claim(src):
+    """A command-line build about to start: marked running in a shared instance. Returns why it can't (another build
+    is running there), or None."""
+    global _claimed
+    st = state()
+    if st is None:
+        return None
+    b = _fresh(section("busy", st))
+    if b:
+        return busy_text(b) + " (python -m generator shared --clear-busy if it died)"
+    _claimed = push({"busy": {"on": True, "src": src, "from": "the command line", "since": int(time.time() * 1000)}})
+    return None
+
+
+def cli_release():
+    global _claimed
+    if _claimed:
+        _claimed = False
+        push({"busy": {"on": False}})
+
+
 def _file():
     try:
         return json.load(open(FILE, encoding="utf-8"))
@@ -178,7 +235,12 @@ def publish_build(request, r, chain=None):
 
 
 def main(a):
-    """python -m generator shared [show SOURCE] [--json] [--settings FILE] [--copy DIR]"""
+    """python -m generator shared [show SOURCE] [--json] [--settings FILE] [--copy DIR] [--clear-busy]"""
+    if a.clear_busy:
+        if not push({"busy": {"on": False}}):
+            sys.exit("error: no shared instance answers")
+        print("cleared: no build is marked running")
+        return 0
     if a.action == "show":
         if not a.value:
             sys.exit("error: shared show takes a source")
@@ -216,6 +278,13 @@ def main(a):
         if req.get("auto"):
             bits.append("auto " + ", ".join(req["auto"]))
         print("settings   " + "; ".join(bits))
+    lv = section("live", st) or {}
+    if lv.get("on"):
+        print("live mode  on, %d step%s (undo: %d)" % (lv.get("steps", 0), "" if lv.get("steps") == 1 else "s",
+                                                      len(lv.get("history") or [])))
+    bz = _fresh(section("busy", st))
+    if bz:
+        print("building   " + busy_text(bz))
     if b.get("on"):
         print("build mode on, %d hand edit%s" % (len(b.get("edits") or []), "" if len(b.get("edits") or []) == 1 else "s"))
     cut = [k for k, c in (v.get("cut") or {}).items() if c.get("on")]

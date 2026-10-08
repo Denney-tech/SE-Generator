@@ -27,6 +27,8 @@ API
 import json
 import os
 import sys
+import threading
+import time
 
 import numpy as np
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
@@ -472,6 +474,45 @@ def api_build():
     Returns reproduce.build's result; a built one carries scene_src, the build as a source to view."""
     from . import report, reproduce
     b = request.get_json(force=True) or {}
+    key, why = _claim_build(b.get("src", ""))
+    if why:
+        return jsonify({"status": "error", "busy": True, "message": why}), 409
+    try:
+        return _build(b, report, reproduce)
+    finally:
+        _release_build(key)
+
+
+_building = {}                     # running builds: {key: (who, since)}; one a source, one in all on a shared instance
+_build_lock = threading.Lock()
+
+
+def _claim_build(src):
+    """(key, None) when a build of src may start, (None, why) when one is running: two at once write the same files."""
+    from . import shared
+    key = "*" if shared.ON else src
+    with _build_lock:
+        other = _building.get(key)
+        if other is None and shared.ON:                    # the command line's, marked in the shared state
+            b = shared.busy_now()
+            other = (b.get("from"), b.get("since", 0) / 1000.0) if b else None
+        if other:
+            return None, shared.busy_text({"from": other[0], "since": other[1] * 1000})
+        _building[key] = ("a page", time.time())
+    if shared.ON:
+        shared.set_busy(True, src, "a page")
+    return key, None
+
+
+def _release_build(key):
+    from . import shared
+    with _build_lock:
+        _building.pop(key, None)
+    if shared.ON:
+        shared.set_busy(False)
+
+
+def _build(b, report, reproduce):
     _log_build(b, None)
     try:
         # every viewer build is traced (level 1, the panel's Build log detail raises it): build/generator/viewer/trace.log
@@ -721,8 +762,8 @@ def api_shared():
         return jsonify({"shared": False})
     if request.method == "POST":
         b = request.get_json(force=True) or {}
-        rev = shared.update(str(b.get("client") or "?"), b.get("sections") or {})
-        return jsonify({"shared": True, "rev": rev})
+        rev, refused = shared.update(str(b.get("client") or "?"), b.get("sections") or {}, b.get("bases"))
+        return jsonify({"shared": True, "rev": rev, "refused": refused})
     try:
         rev = int(request.args.get("rev", -1))
     except ValueError:

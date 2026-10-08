@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import shutil
+import sys
 import time
 
 from . import blockstyle, blueprint, design as design_mod, engine, verify
@@ -542,10 +543,18 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
     generation (chains.py: --from-chain, --chain)."""
     if verbose or trace_file:
         print("trace: %s (level %d)" % (trace_file or "build/generator/trace.log", max(verbose, 1)))
-    r = build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check=check, blocks=blocks,
-              placement=placement, stretch=stretch, grow=grow, keep=keep,
-              trace_level=max(verbose, 1) if (verbose or trace_file) else None, trace_file=trace_file,
-              trace_echo=bool(verbose))
+    from . import shared
+    why = shared.cli_claim(src)                             # a shared instance: one build at a time, shown as running
+    if why:
+        sys.stderr.write("error: %s\n" % why)
+        return 2
+    try:
+        r = build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check=check, blocks=blocks,
+                  placement=placement, stretch=stretch, grow=grow, keep=keep,
+                  trace_level=max(verbose, 1) if (verbose or trace_file) else None, trace_file=trace_file,
+                  trace_echo=bool(verbose))
+    finally:
+        shared.cli_release()
     request = {"src": src, "fidelity": fidelity, "seed": seed, "stages": stage_fidelity or {},
                "targets": targets or {}, "symmetric": symmetric, "auto": list(auto or ()), "blocks": blocks,
                "placement": placement, "stretch": stretch, "grow": grow, "check": check}

@@ -3,7 +3,7 @@
   python -m generator serve [--port 8765] [--open] [--shared-instance]
                                                          the web UI; --shared-instance: every page (and the command
                                                          line) shares one state instead of each page its own
-  python -m generator shared [show <source>] [--json] [--settings FILE] [--copy DIR]
+  python -m generator shared [show <source>] [--json] [--settings FILE] [--copy DIR] [--clear-busy]
                                                          the shared instance: what's loaded, load a source in every
                                                          page, save its settings or its blueprint (shared.py)
   python -m generator info <source>                      a blueprint's grids and blocks
@@ -54,6 +54,7 @@ def main():
     sd.add_argument("--json", action="store_true", help="the whole state")
     sd.add_argument("--settings", metavar="FILE", help="write the panel's settings (replay runs them)")
     sd.add_argument("--copy", metavar="DIR", help="copy the shown blueprint there")
+    sd.add_argument("--clear-busy", action="store_true", help="unmark a build as running (one that died)")
     i = sub.add_parser("info")
     i.add_argument("source")
     r = sub.add_parser("render")

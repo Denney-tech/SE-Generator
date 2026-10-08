@@ -2427,9 +2427,23 @@ state. Without the flag each page keeps a state of its own (the default), as bef
 - A page opened on a link to a source (`?src=`, as the headless `shot` does) stays a page of its own.
 - **Tested** with two headless browsers and the command line: source, settings, cutaway, camera, build mode
   (enter, an edit, a selection, exit) each way; `shared show`; a paused and a built command-line build.
-- **Not shared:** live mode's on/off and its undo history, the "Generating ..." busy state, an analysis re-run
-  by hand, pop-up positions, the build menu's chosen block, key bindings. The last writer wins; two people
-  dragging the same control at once will fight.
+- **Live mode is shared** (added the same day): the switch, the ship the steps apply to, and the step history, so
+  Undo step works from any page.
+- **One build at a time, shown everywhere** (added the same day): a running build is a section of its own
+  (`busy`: who started it, when). Every page shows "Generating ..." and disables its generate buttons; the server
+  refuses a second build (HTTP 409) and the command line refuses too (exit 2). A build marked running for more
+  than 15 minutes is taken as dead; `python -m generator shared --clear-busy` unmarks one by hand. Without
+  `--shared-instance` the server still refuses a second build of the same source while one runs.
+- **Conflicts:** a post made without having seen a section's latest change is refused, so a page's late
+  follow-up (the stretch cut list arriving) can't undo a newer change from another page. A change the user made
+  here in the last 3 seconds that isn't told yet stands over one that arrives, and is told at once. Otherwise
+  the last to act wins; two people dragging the same control at once will still fight.
+- `window.__share.log` in a page holds the last 300 sharing events (posted, applied, held, kept mine), for
+  diagnosis.
+- **Not shared, on purpose:** pop-up positions, key bindings, the build menu's chosen block and its ghost (the
+  placed block is shared), an analysis re-run by hand (every page analyses what it loads).
+- **Seen once in tests, not chased:** a page logged "Failed to fetch" loading a ship as a shared change arrived
+  right after it opened; the page showed the right ship afterwards.
 
 ### Decisions (the owner, 2026-10-08)
 - **In-game tests:** none run yet; offline testing is enough for now.

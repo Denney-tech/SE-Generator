@@ -2032,13 +2032,14 @@ async function build(req) {
   saveSession();
   setTimeout(recents, 1500);                         // the server lists the build once it's done (and again below)
   const st = document.getElementById("build-status"), out = document.getElementById("build-result");
-  const btn = document.getElementById("build");
-  btn.disabled = true;
+  if (shareBusy()) { st.textContent = "a build is running (started from " + (share.busy.from || "elsewhere") + "): wait for it"; return; }
+  building = true; busyUI();
   st.textContent = "Generating ...";
   out.innerHTML = "";
   try {
     const r = await (await fetch("/api/build", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req) })).json();
+    if (r.busy) { st.textContent = r.message; return; }      // another build is running: nothing started
     if (!reportBuild(req, r)) { sharePublish("result", { n: Date.now(), req, r }); return; }
     buildSrc = r.scene_src;
     if (live.on) {                                   // the ship on screen is this one now
@@ -2072,8 +2073,14 @@ async function build(req) {
     pre.textContent = e.message;
     showMsg("error", "Generation failed").appendChild(pre);
   } finally {
-    btn.disabled = false;
+    building = false; busyUI();
   }
+}
+var building = false;                         // this page's build is running
+function busyUI() {                          // no second build while one runs (here, or anywhere on a shared instance)
+  const on = building || shareBusy();
+  document.getElementById("build").disabled = on;
+  document.getElementById("build-this").disabled = on || shownGen === 0;
 }
 
 // A build's outcome in the page: the message (why it can't, what's unmet, the placement warnings, each with its fixes)
@@ -2287,7 +2294,7 @@ function viewUI() {                          // the view list: Source, each gene
   const last = hasWork ? -1 : (chain ? chain.gens.length : 0);
   document.getElementById("view-next").disabled = shownGen === last;
   const bt = document.getElementById("build-this");
-  bt.disabled = shownGen === 0;
+  bt.disabled = shownGen === 0 || building || shareBusy();
   const later = chain && shownGen > 0 ? chain.gens.length - shownGen : 0;
   document.getElementById("view-note").textContent = shownGen > 0 && later
     ? `generating from ${shownGen} drops ${later} later generation${later > 1 ? "s" : ""}` : "";
@@ -3012,6 +3019,7 @@ function liveUI() {
   document.getElementById("build").title = live.on
     ? "Live mode: build the whole ship again from the source with every setting in the panel, checked as a normal build"
     : "Build from the source with the targets and knobs set in the panel: a fresh chain, its generation 1";
+  sharePublish("live");
 }
 function liveStart() {
   live.cur = buildSrc || designSrc;
@@ -3238,14 +3246,38 @@ zd.addEventListener("close", () => {
 });
 
 // ---- the shared instance (shared.py; python -m generator serve --shared-instance): every page on the server shows
-// the same thing, and the command line sees it and can change it. The state is four sections (design, view, build,
-// result), each replaced whole by whoever changes it. This page posts a section when something in it changes here
+// the same thing, and the command line sees it and can change it. The state is sections (design, view, build, live,
+// result, and busy: a build is running), each replaced whole by whoever changes it. This page posts a section when something in it changes here
 // (a moment later, and only when it differs from what was last sent or applied), and applies what others post.
 // While it applies, and for a moment after, it posts nothing: what it applied is the new baseline, unless the user did
 // something here meanwhile (then every section is told as it stands). A page opened on a link to a source (?src=)
 // stays a page of its own.
 var share = { on: false, me: Math.random().toString(36).slice(2, 10), rev: -1, hold: 0, last: {}, timers: {}, extra: {},
-  setting: false, touched: 0 };                // setting: this page is putting controls as another has them (not the user)
+  setting: false, touched: 0, touchedAt: {}, log: [], busy: null, queue: Promise.resolve(), seen: {} };   // seen: each section's revision known here    // setting: this page is putting controls as another has them (not the user)
+function shareLog(...a) {                      // the last few hundred sharing events, for diagnosis (window.__share.log)
+  share.log.push([Math.round(performance.now()), ...a]);
+  if (share.log.length > 300) share.log.shift();
+}
+const SHARED = ["design", "view", "build", "live"];   // the sections a page tells (result: once a build; busy: the server)
+
+function shareBusy() {                         // a build is running somewhere on the shared instance
+  return !!(share && share.on && share.busy && share.busy.on && Date.now() - share.busy.since < 15 * 60 * 1000);
+}
+function shareSetBusy(b) {
+  share.busy = b;
+  busyUI();
+  if (building) return;                        // this page's own: it says so already
+  const st = document.getElementById("build-status");
+  if (shareBusy()) st.textContent = "Generating ... (started from " + (b.from || "elsewhere") + ")";
+  else if (st.textContent.startsWith("Generating ...")) st.textContent = "";
+}
+function shareSetLive(v) {
+  Object.assign(live, { on: !!v.on, cur: v.cur || null, anchor: v.anchor || null, steps: v.steps || 0,
+    history: v.history || [], panel: v.panel || null });
+  document.getElementById("gen-mode").value = live.on ? "live" : "all";
+  liveUI();
+  viewUI();                                    // the working copy's name in the view list: live, or not
+}
 
 function shareGet(name) {
   if (name === "design") {
@@ -3262,6 +3294,7 @@ function shareGet(name) {
       zones: zoneSel.map(d => ({ label: d.label, keys: [...(d.keys || [])] })),
       surround, detail, tex: texSize, cam: { p: r3(camera.position), t: r3(controls.target) } };
   }
+  if (name === "live") return { on: live.on, cur: live.cur, anchor: live.anchor, steps: live.steps, history: live.history, panel: live.panel };
   if (name === "build") {
     return { on: bm.on, base: bm.on ? bm.base : null, src: bm.on ? bm.src : null, edits: bm.on ? bm.edits : [],
       sel: bm.on && bm.sel ? { g: bm.sel.g, at: bm.sel.b.min } : null };
@@ -3270,20 +3303,46 @@ function shareGet(name) {
 }
 
 function sharePublish(name, data) {           // a section may have changed here: posted shortly, if it has
-  if (!share || !share.on || share.hold) return;
+  if (!share || !share.on) return;
+  if (share.hold) { if (name !== "view") shareLog("held", name); return; }
   if (data !== undefined) share.extra[name] = data;
   clearTimeout(share.timers[name]);
   share.timers[name] = setTimeout(() => {
-    if (share.hold) return;
+    const quiet = why => { if (name !== "view") shareLog("not told", name, why); };
+    if (share.hold) return quiet("applying");
     let d;
-    try { d = shareGet(name); } catch (e) { return; }      // mid-load: the next change tells it
-    if (d === undefined) return;
+    try { d = shareGet(name); } catch (e) { return quiet(String(e)); }      // mid-load: the next change tells it
+    if (d === undefined) return quiet("not loaded");
     const body = JSON.stringify(d);
-    if (share.last[name] === body) return;
+    if (share.last[name] === body) return quiet("unchanged");
     share.last[name] = body;
+    // based on the section as last seen here: refused when another changed it since (that change is on its way)
+    const bases = name in share.seen && name !== "result" ? `,"bases":{${JSON.stringify(name)}:${share.seen[name]}}` : "";
     fetch("/api/shared", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: `{"client":${JSON.stringify(share.me)},"sections":{${JSON.stringify(name)}:${body}}}` }).catch(() => {});
+      body: `{"client":${JSON.stringify(share.me)}${bases},"sections":{${JSON.stringify(name)}:${body}}}` })
+      .then(x => x.json()).then(x => {
+        if (name !== "view") shareLog("posted", name, x.rev, (x.refused || []).join());
+        if ((x.refused || []).includes(name)) share.last[name] = null;
+        else if (x.rev) share.seen[name] = Math.max(share.seen[name] ?? -1, x.rev);
+      }).catch(e => shareLog("post failed", name, String(e)));
   }, name === "view" ? 120 : 200);
+}
+
+// The user changed this section here a moment ago and it isn't told yet (it waits a moment, or was refused): theirs
+// stands, and is told now, over what arrives (the last to act wins, not the last message to arrive).
+function shareMine(name) {
+  if (!SHARED.includes(name) || performance.now() - (share.touchedAt[name] || -1e9) > 3000) return false;
+  let d;
+  try { d = shareGet(name); } catch (e) { return false; }
+  return d !== undefined && share.last[name] !== undefined && JSON.stringify(d) !== share.last[name];
+}
+function shareForce(name) {
+  clearTimeout(share.timers[name]);
+  const body = JSON.stringify(shareGet(name));
+  share.last[name] = body;
+  fetch("/api/shared", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: `{"client":${JSON.stringify(share.me)},"sections":{${JSON.stringify(name)}:${body}}}` })
+    .then(x => x.json()).then(x => { if (x.rev) share.seen[name] = Math.max(share.seen[name] ?? -1, x.rev); }).catch(() => {});
 }
 
 async function shareSetDesign(d) {
@@ -3385,6 +3444,9 @@ function shareSetResult(x) {
   const built = reportBuild(x.req || {}, x.r);
   if (built) document.getElementById("build-status").textContent =
     `generated in ${x.r.seconds ?? "?"} s` + (x.from ? ` (from ${x.from})` : " (from another page)");
+  if (built && x.from && live.on) {            // the command line's build: the ship live steps apply to now
+    live.cur = live.anchor = buildSrc; live.steps = 0; live.history = []; live.panel = buildRequest(); liveUI();
+  }
   recents();
 }
 
@@ -3392,21 +3454,25 @@ async function shareApply(sections) {          // others' sections, in the order
   share.hold += 1;
   const began = performance.now();
   try {
-    for (const name of ["design", "view", "build", "result"]) {
+    for (const name of [...SHARED, "result"]) {
       const sec = sections[name];
       if (!sec || sec.by === share.me) continue;
+      if (shareMine(name)) { shareLog("kept mine", name); delete sections[name]; shareForce(name); continue; }
+      shareLog("apply", name, sec.rev, sec.by);
       try {
         if (name === "design") await shareSetDesign(sec.data);
         else if (name === "view") { share.setting = true; try { shareSetView(sec.data); } finally { share.setting = false; } }
         else if (name === "build") await shareSetBuild(sec.data);
+        else if (name === "live") shareSetLive(sec.data);
         else shareSetResult(sec.data);
       } catch (e) { console.error("se-generator: shared " + name + ":", e); }
     }
   } finally {
     setTimeout(() => {                         // an applied section as it is here now is the baseline, not news;
       share.hold -= 1;                         // what applying it changed in another (a load framed the camera) is told
-      const mine = share.touched > began;      // the user acted here while it applied: that's news too
-      for (const name of ["design", "view", "build"]) {
+      for (const name of SHARED) {
+        const mine = (share.touchedAt[name] || 0) > began;   // the user acted here while it applied: that's news too
+        if (mine) { shareLog("mine after apply", name); share.last[name] = null; }   // told whatever was last sent
         if (mine || !sections[name] || sections[name].by === share.me) { sharePublish(name); continue; }
         try { const d = shareGet(name); if (d !== undefined) share.last[name] = JSON.stringify(d); } catch (e) { /* later */ }
       }
@@ -3420,9 +3486,12 @@ async function shareFollow() {
       const r = await (await fetch(`/api/shared?rev=${share.rev}&wait=1`)).json();
       if (!r.shared) return;
       if (r.rev < share.rev) share.rev = -1;               // the server started over: everything is news
+      for (const [k, v] of Object.entries(r.sections || {})) share.seen[k] = Math.max(share.seen[k] ?? -1, v.rev);
       const news = Object.fromEntries(Object.entries(r.sections || {}).filter(([, v]) => v.by !== share.me));
       share.rev = r.rev;
-      if (Object.keys(news).length) await shareApply(news);
+      if (news.busy) { shareSetBusy(news.busy.data); delete news.busy; }
+      // applied in turn, without holding up the next request: a slow one (a ship loading) mustn't delay busy
+      if (Object.keys(news).length) share.queue = share.queue.then(() => shareApply(news));
     } catch (e) { await new Promise(done => setTimeout(done, 2000)); }   // the server is away: tried again
   }
 }
@@ -3438,14 +3507,27 @@ async function shareStart() {                  // true when a shared instance ha
     for (const ev of ["input", "change", "click"]) document.getElementById(id).addEventListener(ev, () => sharePublish("view"));
   }
   controls.addEventListener("change", () => sharePublish("view"));
+  const AREAS = [["design", "#build-controls, #gen-bar, #view-switch, #source, #recents, #gen-msg, dialog"],
+    ["view", "#cutaway, #analysis-box, #detail, #tex-size, #surround, canvas"],
+    ["build", "#build-ui, #block-pop, #build-settings, #build-menu, #build-report, canvas"]];
   for (const ev of ["pointerdown", "keydown", "wheel", "input", "change", "click"]) {
-    window.addEventListener(ev, () => { if (!share.setting) share.touched = performance.now(); }, true);
+    window.addEventListener(ev, e => {         // what the user did here, by the section it's in (anywhere else: all)
+      if (share.setting) return;
+      const t = performance.now(), el = e.target && e.target.closest ? e.target : null;
+      const hit = AREAS.filter(([, sel]) => el && el.closest(sel)).map(([n]) => n);
+      for (const n of hit.length ? hit : SHARED) share.touchedAt[n] = t;
+      if (hit.includes("design")) share.touchedAt.live = t;
+      share.touched = t;
+    }, true);
   }
+  for (const [k, v] of Object.entries(r.sections)) share.seen[k] = v.rev;
+  if (r.sections.busy) { shareSetBusy(r.sections.busy.data); delete r.sections.busy; }
   const has = !!(r.sections.design && r.sections.design.data && r.sections.design.data.src);
   if (has) {
     for (const sec of Object.values(r.sections)) sec.by = "";          // a page that just opened takes it all
-    shareApply(r.sections).then(shareFollow);
-  } else shareFollow();
+    share.queue = share.queue.then(() => shareApply(r.sections));
+  }
+  shareFollow();                               // at once: what changes while this page loads isn't missed or late
   return has;
 }
 window.__share = share; window.__shareGet = shareGet;   // for scripted tests
