@@ -1,0 +1,39 @@
+{
+ "_about": [
+  "Zone schemes (analyze/passes/plan.py): how a zone that serves one purpose gathers its parts, wherever they stand.",
+  "A scheme is data, so a new kind of zone is an entry here, not code. Each one:",
+  "  kind       the zone's label; plural: the group over all of that kind (with their controls)",
+  "  seed       where one starts. rooms: room labels that seed one each; transit: true for the rooms the networks",
+  "             stage finds with a door out and a door in (an airlock, whatever the room is labelled);",
+  "             blocks: block types that seed one each when they stand in no seeded room (not used yet)",
+  "  works      the block types that make it work: the parts in the room that are operated or supplied",
+  "  controls   true: the automation acting on its works (timers, event controllers, sensors, button panels,",
+  "             programmable blocks), and whatever triggers those, joins the zone from wherever it stands; the",
+  "             controls of all zones of the kind are a zone of their own ('<kind> controls')",
+  "  supply     conveyor networks that are part of it when they're apart from the design's main network:",
+  "             from (the works they serve), needs (a block type the network must hold), name (how it's reported)",
+  "  optional   what a zone of the kind is better for but doesn't need: name, families (the block families that give",
+  "             it), instead (room labels that make it unnecessary when one adjoins: an airlock wants storage for",
+  "             suits and tools unless an EVA prep room is beside it). The analysis reports whether it's there;",
+  "             the generator may add it, and never fails for the lack of it"
+ ],
+ "schemes": [
+  {"kind": "airlock", "plural": "airlocks",
+   "seed": {"rooms": ["airlock"]},
+   "works": ["Door", "AdvancedDoor", "AirtightSlideDoor", "AirtightHangarDoor", "AirVent"],
+   "controls": true,
+   "supply": [{"from": ["AirVent"], "needs": ["OxygenTank"], "name": "its own air"}],
+   "optional": [{"name": "EVA storage", "families": ["inset storage", "cargo", "freight"], "instead": ["eva prep"]}]},
+  {"kind": "hangar", "plural": "hangars",
+   "seed": {"rooms": ["hangar"]},
+   "works": ["AirtightHangarDoor", "Door", "AdvancedDoor", "AirtightSlideDoor", "AirVent", "ShipConnector", "MergeBlock",
+             "LandingGear", "MagneticPlate"],
+   "controls": true,
+   "supply": []},
+  {"kind": "medbay", "plural": "medbays",
+   "seed": {"rooms": ["medbay"]},
+   "works": ["MedicalRoom", "CryoChamber", "SurvivalKit"],
+   "controls": true,
+   "supply": []}
+ ]
+}

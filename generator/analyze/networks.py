@@ -130,7 +130,8 @@ def conveyors(model):
         sorters.append({"from": sides["in"], "to": sides["out"], "whitelist": f.get("whitelist"),
                         "drain": f.get("drain"), "filters": (f.get("types") or []) + (f.get("ids") or []),
                         "enabled": s.enabled})
-    return {"networks": net_rows, "sections": sec_rows, "sorters": sorters,
+    return {"_nets": list(nets.values()),                  # each network's blocks, for the plan pass
+            "networks": net_rows, "sections": sec_rows, "sorters": sorters,
             "isolated_sections": sum(1 for r in sec_rows if r["blocks"] > 1) if sorters else 0,
             "small_links": sum(1 for *_, sm in links if sm)}
 

@@ -2744,3 +2744,70 @@ calls are mostly vote ties, which a hangar or pad prior doesn't speak to.
 - The layout: the refined result as a plan (decks, rooms, zones, relationships, rules as knobs).
 - Tuning from corrections; the refinement flipping labels.
 - The calibration queue's leftovers, and the viewer's overlay reading the hypotheses (confidence shown on a room).
+
+### Built: the plan pass, rooms and zones apart (the owner, 2026-10-08)
+**The owner's requirement.** The layout needs labels for rooms and for zones, as different things.
+- **A room** is the air volume and what's in it. The III's airlock room: its inner and outer door, vent, sensor,
+  and the weapons locker inset in its wall.
+- **A zone** is what serves one purpose, wherever it stands. The airlock zone: the room, plus related parts
+  outside it: an isolated conveyor network joining the vent to a dedicated oxygen tank, and the automation that
+  works the airlock (timers, event controllers, buttons).
+- **Zones overlap:** an airlock's automation outside its room is also part of an automation zone (control
+  systems; like engineering or a bridge, not necessarily those).
+- **Zones nest:** the airlock controls are one zone, each airlock its own, and "airlocks" holds them all.
+- **Loose, not airlock-shaped:** these were examples; the mechanism must stretch to similar schemes.
+- **Optional parts:** an airlock doesn't need storage, but storage is good when no dedicated EVA prep room is near.
+
+**What's built** (`analyze/passes/plan.py`, `data/zone_schemes.json`; report key `plan`).
+- **`plan.rooms`:** one an air room: its label, cells, doors, and its blocks: what stands in it, its doors, and the
+  fittings set in its walls (lockers, lights, button panels, screens, sensors). A thruster or conveyor in the same
+  wall is not the room's.
+- **`plan.zones`:** each with a kind, its rooms, its blocks (wherever they stand), what it overlaps, a parent group,
+  and why.
+  - The old chain's zones, one each, as labelled.
+  - **Scheme zones**, from data. A scheme says how a zone of a kind gathers its parts:
+    - `seed`: where one starts (room labels);
+    - `works`: the block types that make it work;
+    - `controls`: the automation acting on its works, and what triggers that, joins from wherever it stands; all
+      of a kind's controls are a zone of their own (`airlock controls`);
+    - `supply`: conveyor networks apart from the main one that serve its works (the vent's own tank);
+    - `optional`: what it's better for and doesn't need, and the neighbouring room that makes it unnecessary.
+    Three schemes so far: airlock, hangar, medbay. A new kind on this pattern is an entry in the file, not code.
+  - **`automation`:** every timer, event controller, sensor, button panel and programmable block: the control
+    systems zone the other zones' controls are part of.
+  - **Groups:** a kind with two zones or more, or with controls of its own (`airlocks`: each airlock and the
+    airlock controls).
+- **In the analysis text:** a plan line with the groups, and each scheme zone with its working parts, controls,
+  supply and optional parts.
+
+**Readings**
+- **The III:** `airlock 1` is room 2: the locker, vent, sensor, slide door, hatch door and two lights in the room,
+  plus a timer and an event controller outside it (3 control blocks, 2 outside). Its vent is on the ship's
+  network. EVA storage: 1 block (the locker). `airlocks` = airlock 1 and airlock controls 1. The automation zone (5
+  blocks) overlaps the office, the airlock and the airlock controls.
+- **The frigate with the generated airlock (tank, interlock):** room 0 reads as an airlock by itself; its zone has
+  both doors, the vent, the sensor and the two event controllers (outside the room: they fill their cells), and
+  "its own air: a conveyor network apart from the main one (2 blocks, 1 OxygenTank)". EVA storage: none
+  (optional).
+- **The Stellar Horizon:** 8 airlocks, most worked by two control blocks outside the room; a hangar zone with 8
+  control blocks, 7 outside.
+
+**Found on the way**
+- The networks stage calls any sealed room with a door out and a door in an airlock, so a 257-cell hall counted.
+  The scheme seeds on the room's label instead.
+- The generator's bare grown airlock (no vent asked) is 10 cells and reads as a passage: the room rule's limit is
+  8 cells. With its kit in, 8 free cells are left and it reads as an airlock. Worth a look when the size rule
+  becomes a weight.
+
+**Not built**
+- "Near" for optional parts is "adjoins by a door" for now; there is no EVA prep room label yet, so that branch has
+  nothing to match.
+- Seeding a scheme zone from blocks outside any room (a hangar in the open, an airlock on a sub-grid).
+- The plan in the viewer: zones that aren't cells of one room (controls, automation, groups) aren't drawn or
+  selectable yet; corrections of a zone.
+- Decks, relationships between rooms, and layout rules: the rest of the layout.
+
+**Checked over 586 designs:** no pass errors. 143 airlock zones, 37 hangar zones, 17 medbay zones; 42 designs have
+airlock controls, 23 hangar controls, 5 medbay controls; 480 have an automation zone. 78 scheme zones have controls
+outside their room. 6 have a supply network of their own. Of the airlocks, 50 have storage in the room and 93 have
+none. The III reproduces 2381/2381, check-bp clean.

@@ -130,6 +130,8 @@ def analyse(src, keep_overlay=False):
     zones = (res.get("layout") or {}).pop("_zones", None)
     for k in ("_connectors", "_bridge"):                  # the passes' working data, kept out of the report
         (res.get("layout") or {}).pop(k, None)
+    ((res.get("networks") or {}).get("conveyors") or {}).pop("_nets", None)
+    out["plan"] = getattr(ctx, "plan", None)
     for k, v in res.items():
         if k == "air":
             out[k] = _rooms_summary(m, v, res.get("frame")) if v else None

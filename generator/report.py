@@ -84,6 +84,17 @@ def text(r):
         n = collections.Counter(h["value"] for h in conn)
         L.append("  connectors: %s%s" % (", ".join("%d %s" % (v, k) for k, v in n.most_common()),
                                          "; " + cap[0]["evidence"][0] if cap else ""))
+    pl = r.get("plan")
+    if pl:                                     # the plan: rooms and zones apart; zones overlap and nest
+        zs = pl["zones"]
+        groups = [z for z in zs if z["level"] == "group"]
+        L.append("  plan: %d rooms, %d zones, %d groups (%s)" % (
+            len(pl["rooms"]), len(zs) - len(groups), len(groups),
+            "; ".join("%s: %s" % (z["id"], ", ".join(z["members"])) for z in groups[:6]) or "none"))
+        for z in zs:
+            if z["level"] == "zone" and (z["why"].startswith("room ") or z["kind"].endswith(" controls") or z["kind"] == "automation"):
+                L.append("    %s: %d blocks%s%s" % (z["id"], z["block_count"], "; " + z["why"] if z["why"] else "",
+                                                   "; overlaps " + ", ".join(z["overlaps"][:5]) if z["overlaps"] else ""))
     rv = r.get("review") or []
     if rv:                                     # the refinement: what a prior or a correction should decide
         L.append("  to review (%d):" % len(rv))
