@@ -2811,3 +2811,40 @@ calls are mostly vote ties, which a hangar or pad prior doesn't speak to.
 airlock controls, 23 hangar controls, 5 medbay controls; 480 have an automation zone. 78 scheme zones have controls
 outside their room. 6 have a supply network of their own. Of the airlocks, 50 have storage in the room and 93 have
 none. The III reproduces 2381/2381, check-bp clean.
+
+### Changed: an airlock needs a vent that works it; its size weighs (the owner, 2026-10-08)
+**The owner's rule.** An airlock has some degree of automation. The bare minimum is a vent that's always
+depressurising the room. It needn't be always depressurising, but must then be automated in some way: a button, a
+sensor, a timer, an event, or other automation controls, even if not fully automatic. A vent "depressurising" the
+outside of a grid (filling tanks from a planet's air) is a different thing. A large room that passed the earlier
+check would likely not pass this one. And an airlock is typically small: the larger the room, the less it weighs
+towards an airlock even with all of that; a pressurised hangar is an alternative.
+
+**Built** (`layout.room_vents`, the airlock rule in `layout.rooms` and `passes/rooms.py`; the blueprint reader keeps
+a vent's `IsDepressurizing`).
+- **A vent serves a room** when it stands in the room's cells, or in its walls with its grate on the room. One
+  facing out of the grid serves no room.
+- **It works the room** when it's set to depressurise, or automation acts on it (a sensor, timer, event
+  controller, button panel, script, a seat's toolbar or a remote control), or it acts on things itself (its own
+  toolbar: the generator's airlock opens its doors that way).
+- **The airlock rule** is now: a door out and a door in, no zone of its own, no helm seat, a vent that works it,
+  and not too big.
+- **Size weighs:** with a working vent the limit is twice the typical air (`AIRLOCK_MOST` 2.0: 16 large cells),
+  and the confidence falls as the room grows: sure at 4 cells, 0.5 at 16. Past that the room isn't an airlock, and
+  "hangar" is offered as an alternative with the evidence "it may be a pressurised hangar".
+- The evidence of every two-door room says how its vent stands: "set to depressurise", "worked by a sensor, an
+  event controller; acts on 2 things itself", "1, none set to depressurise or worked by automation", or "none".
+
+**Effect over 586 designs** (the pass and the old chain still agree on all 2,907 rooms; no errors):
+- **Airlocks: 63** (143 before). 40 vents are set to depressurise, 42 are worked by automation, 23 act on things
+  themselves (a vent can be several). 21 of the 63 have 9 to 16 cells: too big under the old limit.
+- **97 small two-door rooms are no longer airlocks:** 72 have no vent at all, 24 a vent that nothing works. They
+  take their own vote now: passage (25), cargo hold (29), engineering (27), and a few others.
+- 23 rooms have a working vent and are too big: flagged as possible pressurised hangars.
+- **The III's** airlock stays one: its vent is set to depressurise. **The frigate's** own airlock (two doors, button
+  panels, a locker, no vent) is now "cargo hold" by its locker's vote; the generated one with its kit is an airlock
+  (worked by a sensor and an event controller, and its vent acts on 2 things).
+
+**Open question for the owner:** what to call a small pass-through with two doors and no working vent. It falls
+to its blocks' vote, which reads badly (a locker makes it a cargo hold). A label of its own (entry, vestibule)
+would be better; it isn't added, because a new room label touches the generator's kits and colours.

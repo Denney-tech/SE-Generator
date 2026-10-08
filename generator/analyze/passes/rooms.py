@@ -4,7 +4,8 @@ layout.rooms labels a room by the first rule it passes, in this order (layout.py
   hangar     a big room with a hangar door, or one a docked craft stands in with a craft door
   exterior   leaky, with enough of its cells beside open space: a zone its blocks vote for, a docking bay, else an
              exterior deck
-  airlock    a door out and a door in, small, no zone of its own, no helm seat
+  airlock    a door out and a door in, small, no zone of its own, no helm seat, and a vent that works the room (set
+             to depressurise, or automated in some way)
   hall       three doors or more, and mostly walkway
   own        its top vote, else a passage
 A rule that fails by a hair hides what's behind it, and nothing says the call was close. Here every rule is scored
@@ -30,7 +31,7 @@ def _soft(x, t, width):
     return min(1.0, max(0.0, 0.5 + 0.5 * (x - t) / width)) if width else (1.0 if x >= t else 0.0)
 
 
-def _measures(ctx, i, r, degree, transit, craft):
+def _measures(ctx, i, r, degree, transit, craft, onto):
     """What the rules read about room i (cells r)."""
     g, a = ctx.model.main, ctx.fact("air")
     walk = set((ctx.fact("walk") or {}).get("_cells") or ())
@@ -50,7 +51,9 @@ def _measures(ctx, i, r, degree, transit, craft):
             if any(craft.get((c[0] + dx, c[1] + dy, c[2] + dz)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)):
                 docks += 1
     ranked = votes.most_common(2)
-    return {"cells": len(r), "m3": len(r) * g.size ** 3, "sealed": bool(a["sealed"][i]), "votes": votes, "inside": inside,
+    vents, working, vent_why = L.room_vents(g, r, onto)
+    return {"vents": len(vents), "vent_works": len(working), "vent_why": vent_why,
+            "cells": len(r), "m3": len(r) * g.size ** 3, "sealed": bool(a["sealed"][i]), "votes": votes, "inside": inside,
             "top": ranked[0][1] if ranked else 0, "second": ranked[1][1] if len(ranked) > 1 else 0,
             "own": ranked[0][0] if ranked else "passage", "next": ranked[1][0] if len(ranked) > 1 else None,
             "top_in": inside.most_common(1)[0] if inside else (None, 0),
@@ -74,10 +77,15 @@ def judge(m, w=lambda name, default: default):
                "docking bay" if (m["held"] and m["docks"] == m["cells"]) else "exterior deck")
     rules.append(("exterior", ext, 0.0 if m["sealed"] else
                   _soft(m["open_share"], L.EXTERIOR_SHARE, w("rooms.exterior.width", 0.2)), ext_lab))
-    lock = m["transit"] and m["m3"] <= L.AIRLOCK_M3 and m["top"] < L.STRONG and not m["helm"]
+    most = L.AIRLOCK_M3 * L.AIRLOCK_MOST
+    lock = m["transit"] and m["m3"] <= most and m["top"] < L.STRONG and not m["helm"] and m["vent_works"] > 0
+    # its size weighs: sure at half the typical air, 0.5 at the most it may have, fading between
+    size_s = _soft(most - m["m3"], 0, w("rooms.airlock.size", most - L.AIRLOCK_M3 / 2))
+    # no vent working the room: not an airlock, but how near it came is kept (an entry that only lacks one)
     rules.append(("airlock", lock, 0.0 if (not m["transit"] or m["helm"]) else
-                  min(_soft(L.AIRLOCK_M3 - m["m3"], 0, w("rooms.airlock.size", L.AIRLOCK_M3 / 2)),
-                      _soft(L.STRONG - 0.5 - m["top"], 0, w("rooms.airlock.votes", 3.0))), "airlock"))
+                  w("rooms.airlock.novent", 0.3) * min(size_s, _soft(L.STRONG - 0.5 - m["top"], 0, w("rooms.airlock.votes", 3.0)))
+                  if not m["vent_works"] else
+                  min(size_s, _soft(L.STRONG - 0.5 - m["top"], 0, w("rooms.airlock.votes", 3.0))), "airlock"))
     dens = m["top_in"][1] / max(m["cells"], 1)
     hall = m["doors"] >= 3 and (m["walk_share"] >= L.WALKWAY or dens < L.HALL_DENSITY)
     rules.append(("hall", hall, min(_soft(m["doors"], 2.5, w("rooms.hall.doors", 1.5)),
@@ -95,6 +103,9 @@ def judge(m, w=lambda name, default: default):
     for n, (_, _, s, lab) in enumerate(rules):
         if n != k and lab != label and s > 0.05:
             alts[lab] = max(alts.get(lab, 0), round(s, 3))
+    if m["transit"] and m["vent_works"] and m["m3"] > most and label != "hangar":
+        # everything an airlock has, in a room too big to be one: it may be a pressurised hangar
+        alts["hangar"] = max(alts.get("hangar", 0), round(w("rooms.pressurised_hangar", 0.3), 3))
     if rule == "own" and m["next"] and m["next"] != label:
         alts[m["next"]] = max(alts.get(m["next"], 0), round(0.5 - 0.5 * lead, 3))
     ev = ["%d cells (%.0f m3), %d door%s%s, %s" % (m["cells"], m["m3"], m["doors"], "" if m["doors"] == 1 else "s",
@@ -105,6 +116,12 @@ def judge(m, w=lambda name, default: default):
           "rule: " + rule]
     if m["held"]:
         ev.append("a docked craft stands in %d of its cells" % m["held"])
+    if m["transit"]:
+        if m["vent_works"] and m["m3"] > most:
+            ev.append("too big for an airlock (%.0f m3, at most %.0f): with a working vent it may be a pressurised hangar"
+                      % (m["m3"], most))
+        ev.append("vent: " + ("; ".join(m["vent_why"]) if m["vent_works"] else
+                              "%d, none set to depressurise or worked by automation" % m["vents"] if m["vents"] else "none"))
     return label, conf, sorted(alts.items(), key=lambda kv: -kv[1]), ev, rule
 
 
@@ -120,8 +137,10 @@ def room_kinds(ctx):
                 degree[s] += 1
     transit = {x["room"] for x in net["automation"]["airlocks"]}
     craft = L._craft_cells(ctx.model)
+    from ..networks import targets
+    onto = targets(ctx.model)[1]
     out = []
     for i, r in enumerate(a["rooms"]):
-        label, conf, alts, ev, _ = judge(_measures(ctx, i, r, degree, transit, craft), ctx.weight)
+        label, conf, alts, ev, _ = judge(_measures(ctx, i, r, degree, transit, craft, onto), ctx.weight)
         out.append(hyp("room kind", i, label, conf, ev, alts))
     return out

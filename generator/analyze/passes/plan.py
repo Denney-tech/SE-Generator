@@ -59,31 +59,6 @@ def _ref(b):
     return [b.grid.index, [int(v) for v in b.min], b.key]
 
 
-def _targets(model):
-    """{id(source block): [target blocks]} for every block with actions, and {id(target): [sources]}."""
-    groups = {}
-    for g in model.grids:
-        cells = {tuple(int(v) for v in c): b for c, b in g.occ.items()}
-        for name, members in g.groups.items():
-            groups.setdefault(name, []).extend(b for b in (cells.get(tuple(m)) for m in members) if b is not None)
-    acts, onto = {}, collections.defaultdict(list)
-    for b in model.blocks():
-        if not b.actions or b.type not in AUTOMATION:
-            continue
-        ts = []
-        for tgt, _ in b.actions:
-            if tgt and tgt.startswith("group:"):
-                ts += groups.get(tgt[6:], [])
-            else:
-                t = model.by_eid.get(tgt)
-                if t is not None:
-                    ts.append(t)
-        acts[id(b)] = (b, ts)
-        for t in ts:
-            onto[id(t)].append(b)
-    return acts, onto
-
-
 def build(ctx):
     m, g, a = ctx.model, ctx.model.main, ctx.fact("air")
     lay, net = ctx.fact("layout") or {}, ctx.fact("networks") or {}
@@ -143,7 +118,8 @@ def build(ctx):
             else "open to space" if z.get("open") else "the blocks in the room vote for it")
 
     # scheme zones: the room, what works it from wherever it stands, and its own supply
-    acts, onto = _targets(m)
+    from ..networks import targets
+    acts, onto = targets(m)
     nets = (net.get("conveyors") or {}).get("_nets") or []
     net_of = {id(b): n for n, bs in enumerate(nets) for b in bs}
     biggest = max(range(len(nets)), key=lambda n: len(nets[n])) if nets else None

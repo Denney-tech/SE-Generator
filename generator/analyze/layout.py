@@ -11,7 +11,14 @@ for production ...). A room is:
   airlock   a pass-through between the outside and the inside (a sealed room with a door to space or to a
             leaky room and one into another sealed room: networks.automation), small (up to AIRLOCK_M3 of
             air: a few people between two doors), with no zone of its own (its top vote under STRONG) and no
-            helm seat in it. A big or furnished room with a door to the outside keeps its own label: a bridge
+            helm seat in it, and with a vent that works it (the owner, 2026-10-08: an airlock has some degree of
+            automation): a vent serving the room that's set to depressurise, or that automation acts on (a button,
+            a sensor, a timer, an event controller, a script, a seat's toolbar), or that acts on things itself
+            (its own toolbar). It needn't be fully automatic. With such a vent the room's size weighs rather
+            than decides: the bigger it is the less likely an airlock (up to AIRLOCK_MOST times the typical air; past
+            that it's something else: a pressurised hangar, a hall). A vent that faces out of the grid (drawing a planet's
+            air into the tanks) serves no room and doesn't count. Two doors and no such vent is an entry, labelled
+            by whatever else is in it. A big or furnished room with a door to the outside keeps its own label: a bridge
             (a seat that flies the ship makes the bow's small bridge a bridge, whatever its doors), a hangar
   exterior  a room open to space: leaky (the gas flood from outside reaches it) with at least EXTERIOR_SHARE
             of its cells beside open space (a deck, a recess, a catwalk round the hull; a ship that simply isn't
@@ -103,7 +110,8 @@ VOTES = {
     "office": {"desks", "programmable blocks"},
 }
 CRAFT_DOOR_M = 5.0                   # a door this wide and tall lets a craft through (the 10 x 5 m Gate)
-AIRLOCK_M3 = 8 * 2.5 ** 3            # an airlock's air: up to 8 large cells (125 m³)
+AIRLOCK_M3 = 8 * 2.5 ** 3            # an airlock's air: typically up to 8 large cells (125 m³)
+AIRLOCK_MOST = 2.0                   # times that at the very most: the bigger the room, the less likely an airlock
 STRONG = 6                           # a top vote this strong is a zone of its own (3 blocks in it, or 6 on its walls)
 EXTERIOR_SHARE = 0.35                # a leaky room this much beside open space is outside (corpus: 0 inside, 0.4+ out)
 HELM_CLAIM = 3                       # a helm seat claims a big room's cells as strongly as this many blocks
@@ -125,6 +133,9 @@ MIN_BAY = 32                         # a roofed craft space this big is an open 
 APPROACH = 3                         # clear cells ahead of an exterior port
 BAY_APPROACH = 10                    # clear cells ahead of a side-facing connector that make it a docking bay of its own
 DOCKING = {"hangar", "open hangar", "landing pad", "docking bay"}
+AUTOMATION_NAMES = {"SensorBlock": "a sensor", "TimerBlock": "a timer", "EventControllerBlock": "an event controller",
+                    "ButtonPanel": "buttons", "Cockpit": "a seat's toolbar", "RemoteControl": "a remote control",
+                    "MyProgrammableBlock": "a script"}
 RIGS = {"Drill": "drilling rig", "ShipWelder": "welding rig", "ShipGrinder": "grinding rig"}
 # subtype: its kind (the analysis and the generator share it)
 SUBTYPES = {"auxiliary controls": "bridge", "open hangar": "hangar", **{v: "tool rig" for v in RIGS.values()}}
@@ -523,6 +534,32 @@ def connectors(model, zone_of, spaces, rig_grids=frozenset()):
     return dict(counts.most_common()), odd, rows
 
 
+def room_vents(g, r, onto):
+    """(the vents serving a room, the ones that work it as an airlock's does, why): a vent in the room's cells, or
+    in its walls with its grate (its Forward face) on the room. One works it when it's set to depressurise, is acted
+    on by automation (onto: networks.targets), or acts on things itself."""
+    rset = r if isinstance(r, (set, frozenset)) else set(r)
+    vents = {}
+    for c in rset:
+        b = g.occ.get(c)
+        if b is not None and b.type == "AirVent":
+            vents[id(b)] = b
+        for d in NEIGH:
+            b = g.occ.get((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
+            if b is not None and b.type == "AirVent" and id(b) not in vents and any(f in rset for f in _front_cells(b)):
+                vents[id(b)] = b
+    working, why = [], []
+    for b in vents.values():
+        how = (["set to depressurise"] if getattr(b, "depressurize", False) else []) + \
+              (["worked by " + ", ".join(sorted({AUTOMATION_NAMES.get(s.type, s.type) for s in onto.get(id(b), ())}))]
+               if onto.get(id(b)) else []) + (["acts on %d thing%s itself" % (len(b.actions), "" if len(b.actions) == 1 else "s")]
+                                               if b.actions else [])
+        if how:
+            working.append(b)
+            why.append("; ".join(how))
+    return list(vents.values()), working, why
+
+
 def _exterior(airres, i, r):
     if airres["sealed"][i]:
         return False
@@ -710,6 +747,8 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
             if s != "space":
                 degree[s] += 1
     transit = {a["room"] for a in net["automation"]["airlocks"]}       # a door out and a door in
+    from .networks import targets
+    onto = targets(model)[1]
     out, zone_of, bay_of = [], {}, {}      # bay_of: a docking bay cell's craft (one bay a craft)
     vol = g.size ** 3
     craft = _craft_cells(model)
@@ -746,7 +785,8 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         elif outside:
             top_in = inside.most_common(1)[0] if inside else (None, 0)
             label = top_in[0] if top_in[1] >= 4 else "docking bay" if len(docks) == len(r) else "exterior deck"
-        elif i in transit and len(r) * vol <= AIRLOCK_M3 and top < STRONG and not helm:
+        elif (i in transit and len(r) * vol <= AIRLOCK_M3 * AIRLOCK_MOST and top < STRONG and not helm
+              and room_vents(g, r, onto)[1]):
             label = "airlock"
         elif degree[i] >= 3 and (sum(1 for c in r if c in walk) / max(len(r), 1) >= WALKWAY or
                                  (inside.most_common(1)[0][1] if inside else 0) / max(len(r), 1) < HALL_DENSITY):

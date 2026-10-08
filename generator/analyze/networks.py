@@ -136,6 +136,32 @@ def conveyors(model):
             "small_links": sum(1 for *_, sm in links if sm)}
 
 
+def targets(model):
+    """What the design's automation acts on: ({id(source): (source block, [target blocks])}, {id(target): [source
+    blocks]}), for every block with toolbar actions that's an automation source (AUTOMATION)."""
+    groups = {}
+    for g in model.grids:
+        cells = {tuple(int(v) for v in c): b for c, b in g.occ.items()}
+        for name, members in g.groups.items():
+            groups.setdefault(name, []).extend(b for b in (cells.get(tuple(m)) for m in members) if b is not None)
+    acts, onto = {}, collections.defaultdict(list)
+    for b in model.blocks():
+        if not b.actions or b.type not in AUTOMATION:
+            continue
+        ts = []
+        for tgt, _ in b.actions:
+            if tgt and tgt.startswith("group:"):
+                ts += groups.get(tgt[6:], [])
+            else:
+                t = model.by_eid.get(tgt)
+                if t is not None:
+                    ts.append(t)
+        acts[id(b)] = (b, ts)
+        for t in ts:
+            onto[id(t)].append(b)
+    return acts, onto
+
+
 def automation(model, airres):
     groups = {}
     for g in model.grids:

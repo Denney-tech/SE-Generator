@@ -149,6 +149,8 @@ def read(path):
                                  "ids": ["%s/%s" % (i.get("Type", "").replace("MyObjectBuilder_", ""), i.get("Subtype", ""))
                                          for i in _own(b, "Id") if i.get("Type")] if b.find("DefinitionIds") is not None else [],
                                  "types": [x.text for x in b.find("DefinitionTypes") or []]}
+            if t == "AirVent":                                 # set to draw the air out of its room
+                blk["depressurize"] = b.findtext("IsDepressurizing") == "true"
             if b.findtext("IsMainCockpit") == "true":          # the seat the builder set to fly the grid
                 blk["main"] = True
             blocks.append(blk)
