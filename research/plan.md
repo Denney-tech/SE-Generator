@@ -2694,3 +2694,53 @@ a label, and the layout. Corrections stored with a design and settable in the vi
   cell's centre and each face, 1.25 m apart) and 16.25 m, the face between cells 6 and 7, scores best. It wasn't a
   rounding to the old steps.
 - Checked in a headless page: typed 0.5, 0.25, 0 and -1.25 are kept; 0.1 snaps to 0; the slider reaches 0.
+
+### Built: Phase 1b, bridges, craft spaces, connectors, the refinement's review list, and corrections (2026-10-08)
+**Three more passes** (`passes/craft.py`), each the old chain's call restated with a confidence, alternatives and
+evidence (they agree with it by construction):
+- **bridges:** one a bridge zone; the main bridge's lead over the runner-up is the confidence.
+- **craft spaces:** one a space in the open; an open hangar or docking bay is as sure as it stands clear of the
+  two lines that divide them (how open above, how big).
+- **connectors:** one a connector, and what the design could hold.
+  - A connector on a joint that nothing explains was a `port` in the old chain. That is the overview's maybe, and
+    it's now scored both ways: a docking arm (surer with a landing gear or magnetic plate within 4 cells), or an
+    apparatus' own.
+  - **capacity:** the places a craft could dock, a pair side by side counted once, beside what's docked now.
+  - **The III:** 2 ports on its hinged arms, each with a magnetic plate near: docking arms at 0.8, apparatus 0.2;
+    it could hold 2 craft, none docked. As the owner read it. **The AD-09:** 4 apparatus, could hold none. **The
+    Void Station:** 30 docking, 1 craft; 25 places (the owner's count by pads and bays was 17 plus the 8 edge
+    connectors).
+- The confidences in these three are starting points set by reasoning (weights `craft.*`), not fitted.
+
+**The refinement** (`passes/refine.py`) changes no label yet. It lists what's worth a second look ("to review" in
+the analysis text): close calls (under 0.6), findings the overview makes unlikely (the frigate's open hangar,
+where nothing a craft could pass through was counted) or expects and didn't find, and the owner's corrections
+with what the pass had said. Labels flipped by a prior, and reruns, wait for evidence worth flipping on: the close
+calls are mostly vote ties, which a hangar or pad prior doesn't speak to.
+
+**Corrections** (`generator/corrections.py`; the owner, 2026-10-08: welcome at any pass, and to tune from).
+- Kept in `build/generator/corrections/<source>.json`, never in the blueprint's folder.
+- **A room's label** is the first kind: named by a cell of the room, so it survives the rooms being renumbered.
+  The room takes the label everywhere: the old chain's label (so the overlay, the zones and the design's plan
+  follow), and the pass's own answer is kept beside it, marked corrected. A design's cache is rebuilt when its
+  corrections change.
+- **In the viewer:** with the zones of one air room selected, "Room N is a [label] Correct / Take back" under the
+  legend, with what the analysis said and how sure. The analysis runs again with it.
+- **From the command line:** `python -m generator correct SOURCE [room INDEX LABEL | room INDEX --clear]`;
+  `/api/corrections`.
+- **Not built:** correcting anything but a room's label (a zone inside a room, a mirror plane, a connector's
+  purpose, the overview), and tuning the weights from the corrections.
+
+**Checked**
+- All passes over 586 designs: no errors. Connector purposes agree with the old chain in all 586. 392 review
+  items: 358 close calls, 34 against the overview.
+- A correction end to end, command line and viewer (the III's room 4 to office; the frigate's room 2 to lab), each
+  taken back afterwards: no correction is left in place.
+- The III reproduces 2381/2381, check-bp clean.
+
+**What's left of Phase 1b**
+- The zone split's choices as hypotheses (whether a room splits, what its rest is), and corrections of a zone.
+- Banks as a pass.
+- The layout: the refined result as a plan (decks, rooms, zones, relationships, rules as knobs).
+- Tuning from corrections; the refinement flipping labels.
+- The calibration queue's leftovers, and the viewer's overlay reading the hypotheses (confidence shown on a room).

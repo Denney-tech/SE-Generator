@@ -290,7 +290,9 @@ def api_analysis():
     src = request.args.get("src", "")
     try:
         path = blueprint.find(src).split("#")[0]
-        key = (src, os.path.getmtime(path) if os.path.exists(path) else 0)
+        from . import corrections
+        cp = corrections.path(src)                         # a correction is a new analysis
+        key = (src, os.path.getmtime(path) if os.path.exists(path) else 0, os.path.getmtime(cp) if os.path.exists(cp) else 0)
     except (OSError, StopIteration, ValueError) as e:
         return jsonify({"error": "could not analyse %s: %s" % (src, e)}), 400
     if key not in _analyses or request.args.get("fresh"):
@@ -751,6 +753,24 @@ def api_validate():
                                           "grew)" if ok else "changed: " + "; ".join(" ".join(c.split()) for c in changed)})
         return jsonify(r)
     except (OSError, ValueError, KeyError, StopIteration) as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/corrections", methods=["GET", "POST"])
+def api_corrections():
+    """The owner's corrections to a source's analysis (corrections.py). GET ?src=: the list. POST {src, kind: "room
+    kind", room: index, value: label | null}: a room's label set or taken back; the next analysis has it."""
+    from . import corrections
+    if request.method == "GET":
+        return jsonify(corrections.load(request.args.get("src", "")))
+    b = request.get_json(force=True) or {}
+    try:
+        if b.get("kind") == "room kind":
+            row = {"kind": "room kind", "at": corrections.room_cell(b.get("src", ""), int(b.get("room"))), "value": b.get("value")}
+        else:
+            row = {"kind": b.get("kind"), "subject": b.get("subject"), "value": b.get("value")}
+        return jsonify(corrections.put(b.get("src", ""), row))
+    except (OSError, ValueError, KeyError, TypeError, StopIteration) as e:
         return jsonify({"error": str(e)}), 400
 
 

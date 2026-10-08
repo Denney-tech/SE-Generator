@@ -3,6 +3,8 @@
   python -m generator serve [--port 8765] [--open] [--shared-instance] [--host 0.0.0.0]
                                                          the web UI; --shared-instance: every page (and the command
                                                          line) shares one state instead of each page its own
+  python -m generator correct <source> [room INDEX LABEL | room INDEX --clear]
+                                                         your corrections to a design's analysis (corrections.py)
   python -m generator shared [show <source>] [--json] [--settings FILE] [--copy DIR] [--clear-busy]
                                                          the shared instance: what's loaded, load a source in every
                                                          page, save its settings or its blueprint (shared.py)
@@ -51,6 +53,12 @@ def main():
                         "its networks too (no sign-in: use on a network you trust, behind the firewall)")
     s.add_argument("--shared-instance", action="store_true",
                    help="one state for every page and the command line (shared.py); the default is a state a page")
+    co = sub.add_parser("correct", help="the owner's corrections to a design's analysis (corrections.py)")
+    co.add_argument("source")
+    co.add_argument("what", nargs="?", choices=("room",))
+    co.add_argument("index", nargs="?")
+    co.add_argument("value", nargs="?")
+    co.add_argument("--clear", action="store_true")
     sd = sub.add_parser("shared", help="the shared instance: what's loaded there; show SOURCE loads one in every page")
     sd.add_argument("action", nargs="?", choices=("show",))
     sd.add_argument("value", nargs="?", help="with show: the source")
@@ -211,6 +219,9 @@ def main():
     if a.cmd == "serve":
         from . import server
         server.serve(a.port, a.open, a.shared_instance, a.host)
+    elif a.cmd == "correct":
+        from . import corrections
+        sys.exit(corrections.main(a))
     elif a.cmd == "shared":
         from . import shared
         sys.exit(shared.main(a))

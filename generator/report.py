@@ -77,12 +77,20 @@ def text(r):
             c.get("docked craft", 0), c.get("craft doors", 0), "" if c.get("craft doors") == 1 else "s",
             c.get("connectors", 0), "" if c.get("connectors") == 1 else "s", c.get("connectors on joints", 0),
             c.get("landing connectors", 0), ", ".join("%s %.2f" % kv for kv in pr.items())))
-    close = [h for h in hy if h["kind"] == "room kind" and h["confidence"] < 0.6]
-    if close:                                  # the room kinds pass: the calls a prior or a correction should decide
-        L.append("  close calls: " + "; ".join("room %s %s %.2f%s" % (
-            h["subject"], h["value"], h["confidence"],
-            " (or %s)" % h["alternatives"][0]["value"] if h["alternatives"] else "") for h in close[:8])
-            + (" ... %d more" % (len(close) - 8) if len(close) > 8 else ""))
+    cap = [h for h in hy if h["kind"] == "capacity"]
+    conn = [h for h in hy if h["kind"] == "connector"]
+    if conn:                                   # the connectors pass: each one's purpose, and what the design could hold
+        import collections
+        n = collections.Counter(h["value"] for h in conn)
+        L.append("  connectors: %s%s" % (", ".join("%d %s" % (v, k) for k, v in n.most_common()),
+                                         "; " + cap[0]["evidence"][0] if cap else ""))
+    rv = r.get("review") or []
+    if rv:                                     # the refinement: what a prior or a correction should decide
+        L.append("  to review (%d):" % len(rv))
+        for x in rv[:10]:
+            L.append("    %s: %s" % (x["why"], x["text"]))
+        if len(rv) > 10:
+            L.append("    ... %d more" % (len(rv) - 10))
     sh = r.get("shell")
     if sh:
         p, a = sh["profile"], sh["armour"]

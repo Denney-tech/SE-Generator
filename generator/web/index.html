@@ -222,6 +222,12 @@
         each one's analysis and these settings. Click a zone in the view, or a label here, to select it (several
         at once); only the selection is highlighted. Analyse re-runs the shown view's.</p>
       <div id="room-legend"></div>
+      <div class="row" id="room-correct" hidden>
+        <label for="rc-label" title="Your correction to the analysis: the room takes this label everywhere (the overlay, the zones, what's generated from the design), and is kept with what the analysis had said, for tuning it">Room <span id="rc-room"></span> is a</label>
+        <select id="rc-label"></select>
+        <button id="rc-apply" title="Correct the analysis: this room is what you say">Correct</button>
+        <button id="rc-clear" title="Take your correction of this room back: the analysis decides again">Take back</button>
+        <span class="note" id="rc-note"></span></div>
       <pre id="analysis" hidden></pre>
     </div>
     <h2>Cutaway</h2>

@@ -532,7 +532,7 @@ function drawOverlay(ov) {
     r.cells.forEach((c, k) => im.setMatrixAt(k, m4.makeTranslation(c[0], c[1], c[2])));
     im.renderOrder = 3;
     im.userData.sharedGeo = true;
-    im.userData.zone = { label: r.label, index: i, cells: r.cells, keys: new Set(r.cells.map(cellKey)) };
+    im.userData.zone = { label: r.label, index: i, room: r.room, cells: r.cells, keys: new Set(r.cells.map(cellKey)) };
     roomsGroup.add(im);
     zoneMeshes.push(im);
   });
@@ -592,8 +592,47 @@ function applyZones() {                   // highlight the selection, fill the l
     legend.appendChild(clr);
   }
   applyZoneCut();
+  roomCorrectUI();
   sharePublish("view");
 }
+
+// ---- corrections (corrections.py): with the zones of one air room selected, the owner can say what the room is.
+// The analysis runs again with it; the room keeps the label everywhere, and what the analysis had said is kept
+// beside the correction (the "to review" list shows the pair).
+function roomCorrectUI() {
+  const row = document.getElementById("room-correct");
+  const rooms = zoneSel.length ? [...new Set(selectedHere().map(z => z.room).filter(r => r !== null && r !== undefined))] : [];
+  row.hidden = rooms.length !== 1;
+  if (row.hidden) return;
+  const room = rooms[0], sel = document.getElementById("rc-label");
+  row.dataset.room = room;
+  document.getElementById("rc-room").textContent = room;
+  if (!sel.options.length) {
+    for (const k of Object.keys(ROOM_COLOURS).sort()) sel.appendChild(Object.assign(document.createElement("option"), { value: k, textContent: k }));
+  }
+  const rep = shownAnalysis && shownAnalysis.report;
+  const mine = ((rep && rep.corrections) || []).find(c => c.kind === "room kind" && c.subject === room);
+  const now = rep && rep.layout && rep.layout.rooms && rep.layout.rooms[room] ? rep.layout.rooms[room].label : null;
+  if (now && [...sel.options].some(o => o.value === now)) sel.value = now;
+  const said = ((rep && rep.hypotheses) || []).find(h => h.kind === "room kind" && h.subject === room && h.by !== "owner");
+  document.getElementById("rc-clear").hidden = !mine;
+  document.getElementById("rc-note").textContent = (mine ? "yours: " + mine.value + "; " : "") +
+    (said ? `the analysis: ${said.value} (${said.confidence.toFixed(2)}` + (said.alternatives.length ? `, or ${said.alternatives[0].value}` : "") + ")" : "");
+}
+async function roomCorrect(value) {
+  const row = document.getElementById("room-correct"), note = document.getElementById("rc-note");
+  if (!currentSrc || row.hidden) return;
+  note.textContent = value === null ? "taking it back ..." : "correcting ...";
+  try {
+    const r = await (await fetch("/api/corrections", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ src: currentSrc, kind: "room kind", room: +row.dataset.room, value }) })).json();
+    if (r.error) { note.textContent = r.error; return; }
+    analysisCache.delete(viewKey || currentSrc);
+    await analyse(true);                                   // the analysis again, with the correction
+  } catch (e) { note.textContent = "failed: " + e.message; }
+}
+document.getElementById("rc-apply").addEventListener("click", () => roomCorrect(document.getElementById("rc-label").value));
+document.getElementById("rc-clear").addEventListener("click", () => roomCorrect(null));
 
 function describe(z) { return { label: z.label, keys: z.keys }; }
 

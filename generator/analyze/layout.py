@@ -451,7 +451,9 @@ def craft_spaces(model, fr, zone_of, craft):
 
 
 def connectors(model, zone_of, spaces, rig_grids=frozenset()):
-    """Each connector's purpose (the docstring): ({purpose: count}, [unexplained: {subtype, grid, cell}])."""
+    """Each connector's purpose (the docstring): ({purpose: count}, [unexplained: {subtype, grid, cell}], rows: one a
+    connector, {grid, cell, main_cell, purpose, and what the rules read: craft, docking, link, rig, joint, mates,
+    on_joint, clear} for the connectors pass)."""
     from .modules import subtree, world
     g = model.main
     R, pos = np.asarray(g.R, float), np.asarray(g.pos, float)
@@ -472,7 +474,7 @@ def connectors(model, zone_of, spaces, rig_grids=frozenset()):
     for sp in spaces:
         for c in sp["_all"]:
             space_of[c] = sp["label"]
-    counts, odd = collections.Counter(), []
+    counts, odd, rows = collections.Counter(), [], []
     tree = {id(sg) for sg in subtree(g)}
     for sg in model.grids:
         if id(sg) not in tree:
@@ -490,6 +492,15 @@ def connectors(model, zone_of, spaces, rig_grids=frozenset()):
                 near.add(c)
                 near.update((c[0] + d[0], c[1] + d[1], c[2] + d[2]) for d in NEIGH)
             others = {c: t for c in near for t in [own.get(c)] if t is not None and t[1] != sg.index}
+            fw = b.vec("Forward")
+            read = {"craft": any(t[0] == "craft" for t in others.values()),
+                    "docking": any(space_of.get(c) or (zone_of.get(c) in DOCKING) for c in near),
+                    "link": sg is g and any(g.occ.get(c) is not None and g.occ[c] is not b and
+                                            g.occ[c].type == "ShipConnector" for c in front),
+                    "rig": sg.index in rig_grids, "joint": any(t[0] == "joint" for t in others.values()),
+                    "mates": sg is not g and any(c in g.occ for c in front), "on_joint": sg is not g,
+                    "clear": sg is g and all(not any((c[0] + fw[0] * k, c[1] + fw[1] * k, c[2] + fw[2] * k) in g.occ
+                                                     for k in range(APPROACH)) for c in front)}
             if any(t[0] == "craft" for t in others.values()):
                 purpose = "craft"
             elif any(space_of.get(c) or (zone_of.get(c) in DOCKING) for c in near):
@@ -507,7 +518,9 @@ def connectors(model, zone_of, spaces, rig_grids=frozenset()):
                 purpose = "unexplained"
                 odd.append({"subtype": b.subtype, "grid": sg.index, "cell": [int(v) for v in b.min]})
             counts[purpose] += 1
-    return dict(counts.most_common()), odd
+            rows.append({"grid": sg.index, "cell": [int(v) for v in b.min], "main_cell": [int(v) for v in front[0]],
+                         "name": b.name if getattr(b, "name", None) else None, "purpose": purpose, **read})
+    return dict(counts.most_common()), odd, rows
 
 
 def _exterior(airres, i, r):
@@ -653,7 +666,40 @@ def _main_bridge(g, zone_of, forward):
     return {c: "auxiliary controls" for part in parts if part is not main for c in part}
 
 
-def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None):
+def bridge_scores(g, zone_of, forward):
+    """[{cell (its lowest), cells, label, score, helms, command}] for each bridge zone (main and auxiliary): what
+    _main_bridge chose between, for the bridges pass."""
+    cells = {c for c, z in zone_of.items() if parent(z) == "bridge"}
+    out, seen = [], set()
+    for c in sorted(cells):
+        if c in seen:
+            continue
+        part, todo = [], [c]
+        seen.add(c)
+        while todo:
+            x = todo.pop()
+            part.append(x)
+            for d in NEIGH:
+                n = (x[0] + d[0], x[1] + d[1], x[2] + d[2])
+                if n in cells and n not in seen:
+                    seen.add(n)
+                    todo.append(n)
+        blocks = {}
+        for x in part:
+            for d in ((0, 0, 0),) + tuple(NEIGH):
+                b = g.occ.get((x[0] + d[0], x[1] + d[1], x[2] + d[2]))
+                if b is not None:
+                    blocks[id(b)] = b
+        helms = [b for b in blocks.values() if _helm(b)]
+        ahead = sum(1 for b in helms if forward is not None and b.vec("Forward") == tuple(forward))
+        command = sum(1 for b in blocks.values() if not _helm(b) and _family_zone(b) == "bridge")
+        out.append({"cell": [int(v) for v in min(part)], "cells": len(part), "label": zone_of[part[0]],
+                    "score": 2 * ahead + (len(helms) - ahead) + command, "helms": len(helms), "ahead": ahead,
+                    "command": command})
+    return out
+
+
+def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None):
     """(room rows, {cell: zone label}, {docking bay cell: its craft's grid index}). up, forward: the design's in grid axes (its decks are levels along up); walk:
     the cells a character stands in (walk.py), when walked."""
     walk = walk or set()
@@ -707,6 +753,9 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None):
             label = "hall"
         else:
             label = own
+        if forced and i in forced:         # the owner's correction (corrections.py): the room is what they say
+            label = forced[i]
+            bay = label == "hangar"
         zones = None
         solo_in = any(z in SOLO and w == 2 and z != label for _, z, w in voters)
         if (big or (solo_in and label in ("hall", "passage", "engineering", "cargo hold", "quarters", "office")))                and label != "airlock" and len(votes) > 0:
@@ -806,9 +855,10 @@ def placement(model, fr, airres, room_rows):
     return rows, summary
 
 
-def analyse(model, fr, airres, net, walk=None):
+def analyse(model, fr, airres, net, walk=None, forced=None):
+    """forced: {room index: label}, the owner's corrections."""
     rr, zone_of, bay_of = rooms(model, airres, net, DIRS[fr["up"]] if fr else (0, 1, 0), set(walk or ()),
-                        DIRS[fr["forward"]] if fr else None)
+                        DIRS[fr["forward"]] if fr else None, forced)
     spaces, relabel = craft_spaces(model, fr, zone_of, _craft_cells(model)) if fr else ([], {})
     if relabel:                                    # exterior-deck cells a craft space takes in
         zone_of.update(relabel)
@@ -850,7 +900,7 @@ def analyse(model, fr, airres, net, walk=None):
     from .modules import subtree
     rigs = {sg.index for z in subs if z["kind"] == "tool rig" for c in model.main.children if c.index == z["grid"]
             for sg in subtree(c)}
-    ports, odd = connectors(model, zone_of, spaces, rigs)
+    ports, odd, conn_rows = connectors(model, zone_of, spaces, rigs)
     machines = machinery_zones(model, zone_of)
     # a rig on a joint is one apparatus: its mount, the mechanisms beside it and the rig tools near it join it
     g = model.main
@@ -878,4 +928,5 @@ def analyse(model, fr, airres, net, walk=None):
             "machinery": [{k: v for k, v in z.items() if k not in ("cells", "room", "machinery")} for z in machines],
             "craft_spaces": [{"label": sp["label"], "cells": len(sp["_all"]), "open_above": sp["open_above"],
                               "connectors": sp["connectors"], "positions": sp["positions"]} for sp in spaces],
-            "connectors": {"purposes": ports, "unexplained": odd}}
+            "connectors": {"purposes": ports, "unexplained": odd}, "_connectors": conn_rows,
+            "_bridge": bridge_scores(model.main, zone_of, DIRS[fr["forward"]] if fr else None)}

@@ -184,6 +184,8 @@ def cached(src):
         here = os.path.dirname(os.path.abspath(__file__))
         code = [os.path.join(here, "design.py")] + [os.path.join(here, "analyze", f) for f in os.listdir(os.path.join(here, "analyze"))
                                                     if f.endswith(".py")]
+        from . import corrections                           # the owner's corrections change what the design is
+        code += [f for f in [corrections.path(src)] if os.path.exists(f)]
         newest = max([os.path.getmtime(src_path)] + [os.path.getmtime(f) for f in code]) if os.path.exists(src_path) else 0
         if os.path.getmtime(path) >= newest:
             return load(path), out_dir

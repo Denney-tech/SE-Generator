@@ -113,17 +113,23 @@ def analyse(src, keep_overlay=False):
         run("style", lambda: style.analyse(m, a))
         run("networks", lambda: networks.analyse(m, a))
         run("stock", lambda: stock.analyse(m, a))
+    from .. import corrections as corrections_mod
+    corr, forced = corrections_mod.resolve(corrections_mod.load(src), a)   # the owner's corrections to this source
     if fr and a and res.get("networks"):
-        run("layout", lambda: layout.analyse(m, fr, a, res["networks"], (res.get("walk") or {}).get("_cells")))
-    ctx = passes.Context(m, res)
+        run("layout", lambda: layout.analyse(m, fr, a, res["networks"], (res.get("walk") or {}).get("_cells"), forced))
+    ctx = passes.Context(m, res, corr)
     run("passes", lambda: passes.run(ctx))
     done = res.pop("passes", None) or {"hypotheses": [], "passes": {}}
     out["hypotheses"], out["passes"] = done["hypotheses"], done["passes"]
+    out["review"] = [{"about": h["subject"], "why": h["value"], "text": h["evidence"][0]} for h in ctx.of("review")]
+    out["corrections"] = corr
     out["overview"] = {"class": ctx.best("class", "design"), "sub-class": ctx.best("sub-class", "design"),
                        "counts": {h["subject"]: h["value"] for h in ctx.of("count")},
                        "priors": {h["subject"]: h["value"] for h in ctx.of("prior")}}
     walk_cells = (res.get("walk") or {}).pop("_cells", None)
     zones = (res.get("layout") or {}).pop("_zones", None)
+    for k in ("_connectors", "_bridge"):                  # the passes' working data, kept out of the report
+        (res.get("layout") or {}).pop(k, None)
     for k, v in res.items():
         if k == "air":
             out[k] = _rooms_summary(m, v, res.get("frame")) if v else None
