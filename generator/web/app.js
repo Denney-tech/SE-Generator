@@ -197,10 +197,12 @@ let showPlanes = true;
 const solidMats = [], fadedMats = [], fadedMeshes = [];
 let bounds = new THREE.Box3(new THREE.Vector3(-10, -10, -10), new THREE.Vector3(10, 10, 10));
 
-// Plane positions snap to the small-grid cell faces of the first grid: blocks are centred on whole cells, so
-// faces lie at 0.25 + 0.5k m (a large-grid face, 1.25 + 2.5k, is every fifth one). A cut on a face then
-// separates whole cells instead of slicing them.
-const SNAP = 0.5, SNAP_AT = 0.25;
+// Plane positions snap to quarter metres: every place a cut can mean something. Blocks are centred on whole cells,
+// so a small-grid cell (0.5 m) has its centre at 0.5k and its faces at 0.25 + 0.5k; a large-grid cell (2.5 m, five
+// small ones) its centre at 2.5k and its faces at 1.25 + 2.5k. All are multiples of 0.25. A cut on a face separates
+// whole cells; a cut on a centre halves a row of them, which is where an odd mirror plane lies (the OFSV III's
+// left-right and up-down planes run through the middle of its centre row; its fore-aft plane lies between two rows).
+const SNAP = 0.25, SNAP_AT = 0;
 const snap = v => Math.round((v - SNAP_AT) / SNAP) * SNAP + SNAP_AT;
 const snapDown = v => Math.floor((v - SNAP_AT) / SNAP) * SNAP + SNAP_AT;
 const snapUp = v => Math.ceil((v - SNAP_AT) / SNAP) * SNAP + SNAP_AT;

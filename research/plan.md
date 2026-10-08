@@ -2679,3 +2679,18 @@ a label, and the layout. Corrections stored with a design and settable in the vi
 - Checked on the III in a headless page: defaults taken, a hand-placed Z kept through re-analysis, the button
   restoring it. The server was restarted to load the passes (it had been running the code from before them, so
   the Analysis panel wasn't showing the new lines until now).
+
+### Fixed: the cutaway's positions step in quarter metres (the owner, 2026-10-08)
+- **The bug:** a plane could be set only at 0.25 + 0.5k m (small-grid cell faces), so the III's left-right and
+  up-down mirror planes at 0.00 could be reached by Reset positions but not by hand.
+- **Why it was wrong:** blocks are centred on whole cells. A small-grid cell (0.5 m) has its centre at 0.5k and
+  its faces at 0.25 + 0.5k; a large-grid cell (2.5 m, five small ones) its centre at 2.5k and its faces at
+  1.25 + 2.5k. The old lattice held only the faces. A mirror plane is odd (through the middle of a centre row of
+  cells) or even (between two rows), as the game's own symmetry mode has it: the III's X and Y are odd, its Z is
+  even.
+- **Now:** positions snap to multiples of 0.25 m, which holds every face and every centre of both grid sizes. The
+  sliders and fields step by 0.25. The note under the cutaway says what a cut on a face and a cut on a middle mean.
+- **The III's Z plane is exactly 16.25 m:** the mirroring pass tries every plane a large grid can mirror on (each
+  cell's centre and each face, 1.25 m apart) and 16.25 m, the face between cells 6 and 7, scores best. It wasn't a
+  rounding to the old steps.
+- Checked in a headless page: typed 0.5, 0.25, 0 and -1.25 are kept; 0.1 snaps to 0; the slider reaches 0.
