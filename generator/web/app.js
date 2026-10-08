@@ -287,6 +287,7 @@ function setupCutawayControls() {
     const val = document.getElementById("val-" + a), flip = document.getElementById("flip-" + a);
     box.addEventListener("change", () => { cut[a].on = box.checked; applyCutaway(); });
     pos.addEventListener("input", () => {
+      cut[a].placed = true;
       cut[a].pos = parseFloat(pos.value);
       val.value = cut[a].pos.toFixed(2);
       orientPlanes();
@@ -296,6 +297,7 @@ function setupCutawayControls() {
     val.addEventListener("input", () => {
       const v = parseFloat(val.value);
       if (isNaN(v)) return;
+      cut[a].placed = true;
       cut[a].pos = snap(v);                        // the field keeps what's typed until it's committed
       pos.value = cut[a].pos;
       orientPlanes();
@@ -340,7 +342,7 @@ function rangeCutaway(keep = false) {
     const pos = document.getElementById("pos-" + a);
     pos.min = snapDown(bounds.min[a]);             // on the lattice, so the slider's steps are cell faces
     pos.max = snapUp(bounds.max[a]);
-    if (!keep) cut[a].pos = snap((bounds.min[a] + bounds.max[a]) / 2);
+    if (!keep) { cut[a].pos = snap((bounds.min[a] + bounds.max[a]) / 2); cut[a].placed = false; }
     pos.value = cut[a].pos;
     document.getElementById("val-" + a).value = cut[a].pos.toFixed(2);
   }
@@ -648,8 +650,35 @@ function applyZoneCut() {
 }
 
 let zonePreset = true;                    // &zones=bridge,engineering and &zonecut, once (a link that shows a view)
+// The cutaway's planes on the design's mirror planes (the analysis's mirroring pass: per axis, the plane the hull's
+// skin mirrors best across). move: "unplaced" (a new analysis: only the planes the user hasn't placed go there),
+// "all" (the button) or "none" (only the button and its note are set). A mirror plane through the middle of a row
+// of blocks is kept exactly (the cut halves that row): it's the plane itself that's wanted, not the nearest face.
+function mirrorPlanes(a, move) {
+  // one an axis: the owner's correction when there is one, else the pass's own
+  const all = ((a && a.report && a.report.hypotheses) || []).filter(h => h.kind === "mirror" && h.value && h.value.view);
+  const hs = all.filter(h => h.by === "owner" || !("corrected" in h));
+  const btn = document.getElementById("cut-mirror"), note = document.getElementById("cut-mirror-note");
+  btn.disabled = !hs.length;
+  note.textContent = hs.length ? "defaults, the mirror planes: " + hs.map(h => `${h.value.view.axis.toUpperCase()} ${h.value.view.at} m` +
+    (h.by === "owner" ? " (yours)" : ` (${Math.round(100 * h.value.skin)} %)`)).join(", ") : "";
+  let moved = false;
+  for (const h of hs) {
+    const ax = h.value.view.axis, c = cut[ax];
+    if (!c || move === "none" || (c.placed && move !== "all") || c.pos === h.value.view.at) continue;
+    c.pos = h.value.view.at;
+    c.placed = false;
+    document.getElementById("pos-" + ax).value = c.pos;
+    document.getElementById("val-" + ax).value = c.pos.toFixed(2);
+    moved = true;
+  }
+  if (moved) { applyCutaway(); sharePublish("view"); wakeRender(); }
+}
+document.getElementById("cut-mirror").addEventListener("click", () => mirrorPlanes(shownAnalysis, "all"));
+
 function showAnalysis(a) {
   shownAnalysis = a;
+  mirrorPlanes(a, share && share.hold ? "none" : "unplaced");   // (applying a shared view: its planes are as the other page has them)
   if (zonePreset) {
     zonePreset = false;
     const q = new URLSearchParams(location.search);
@@ -3432,7 +3461,7 @@ function shareSetView(v) {
   for (const a of AXES) {
     const c = (v.cut || {})[a];
     if (!c) continue;
-    cut[a].on = !!c.on; cut[a].pos = c.pos; cut[a].flip = !!c.flip;
+    cut[a].on = !!c.on; cut[a].pos = c.pos; cut[a].flip = !!c.flip; cut[a].placed = true;
     el("cut-" + a).checked = cut[a].on;
     el("pos-" + a).value = c.pos; el("val-" + a).value = (+c.pos).toFixed(2);
     el("flip-" + a).setAttribute("aria-pressed", cut[a].flip);

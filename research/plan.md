@@ -2660,3 +2660,22 @@ close calls.
 **Next:** the zone split's choices and the main bridge as passes; craft spaces with overlaps resolved by score;
 connectors (where "docking arm or apparatus" is settled); then the refinement, which is the first thing to change
 a label, and the layout. Corrections stored with a design and settable in the viewer belong with the refinement.
+
+### Built: the cutaway's planes default to the mirror planes (the owner, 2026-10-08)
+- The mirroring pass gives each axis's plane in the viewer's frame (`view {axis, at}`).
+- **Defaults:** when a design's analysis arrives, each cutaway plane the user hasn't placed goes to the mirror plane
+  on its axis (before: the middle of the design's bounds, snapped). The III: X 0 m, Y 0 m, Z 16.25 m.
+- **A plane the user moves stays** where it was put, through re-analysis and switching between the source and a
+  generation. Loading another source starts over.
+- **Reset positions** (a button in the Cutaway group): all three planes back to their defaults. Its note lists
+  them. The owner asked for this after wondering whether a remembered setting was hiding the default: on a shared
+  instance the planes arrive with the shared view and count as placed, so they don't move by themselves; the
+  button is how to get the defaults there.
+- **Corrections:** the default is the owner's corrected plane when there is one, else the pass's (the viewer
+  already prefers a hypothesis by "owner"). Setting a correction isn't built yet: it comes with the refinement.
+- **A mirror plane through the middle of a row of blocks is kept exactly** (the III's X and Y at 0 m), so the cut
+  halves that row. Other positions still snap to cell faces. If halved blocks look wrong, the alternative is the
+  nearest face (0.25 m off the true plane).
+- Checked on the III in a headless page: defaults taken, a hand-placed Z kept through re-analysis, the button
+  restoring it. The server was restarted to load the passes (it had been running the code from before them, so
+  the Analysis panel wasn't showing the new lines until now).

@@ -81,6 +81,19 @@ def measure(g, skin, planes=PLANES):
     return out
 
 
+def _in_view(g, name, plane):
+    """The plane in the viewer's frame (the first grid's): {axis, at (metres)}; None when the main grid lies askew
+    in it (no single cutaway axis is its mirror axis)."""
+    a = "xyz".index(name)
+    R, e = np.asarray(g.R, float), np.zeros(3)
+    e[a] = 1.0
+    n = R @ e
+    k = int(np.argmax(np.abs(n)))
+    if abs(abs(n[k]) - 1.0) > 1e-3:
+        return None
+    return {"axis": "xyz"[k], "at": round(float((R @ (e * plane * g.size) + np.asarray(g.pos, float))[k]), 3)}
+
+
 @analysis_pass("mirroring", reads=("frame", "air"), produces=("mirror",))
 def mirroring(ctx):
     a, fr, g = ctx.fact("air"), ctx.fact("frame"), ctx.model.main
@@ -100,7 +113,8 @@ def mirroring(ctx):
             ev.append("the blueprint has a mirror plane saved on this axis (%s)" % saved[name])
         out.append(hyp("mirror", name,
                        {"role": role.get(name), "plane": v["plane"],
-                        "plane_m": round(float(v["plane"] * g.size), 3),       # the view is in the main grid's frame
+                        "plane_m": round(float(v["plane"] * g.size), 3),       # in the main grid's own frame
+                        "view": _in_view(g, name, v["plane"]),                 # where the viewer's cutaway puts it
                         "skin": v["skin"], "inside": v["inside"], "strict": v["strict"], "mirrored": v["skin"] >= limit},
                        v["skin"], ev))
     return out
