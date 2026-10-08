@@ -2885,3 +2885,28 @@ the least clear examples from the corpus, shown, not just counted (the owner, 20
 
 **Edge cases collected** (68 rooms: big airlocks, small hangars, manual airlocks with another reading, vented rooms
 too big) for the owner's review, one or two at a time.
+
+### Calibration: the Hestia-Class Colony Ship (corpus 566384576; the owner, 2026-10-08)
+Shown on the shared instance (room 1 cut out) as the least clear big airlock. The owner's reading:
+- **Its airlocks and its hangar are right** (rooms 1, 5 and 9 airlocks of 11 to 13 cells; room 3 the hangar).
+- **The exterior "hangars" were wrong.** What looks like a door or ramp is made of blast-door blocks. The side
+  connectors are an open docking position, not a hangar bay. They're on pistons, as the OFSV III's arms are: for
+  temporary docking, not a ship complement (the Hestia and the III could dock to each other).
+- **The bridge area is no hangar.** Pressurised, but neither hangar nor airlock.
+- **The rule:** a pressurised hangar must have doors to space, large doors weighing more. A hangar can also be
+  fully interior, but then it has large doors into an adjacent hangar that leads out.
+
+**What was wrong, and the fixes**
+- **The bridge (room 4, 142 cells) was a hangar** because a hangar-door-family block sat in its walls: blast-door
+  blocks built in, no door at all. Its only doors are two small ones to the hall. Now a hangar needs a working
+  door from the air stage's doors (`layout.craft_access`): a hangar door to space or a leaky room; or a craft door
+  into a big room that has one (an interior hangar); or a docked craft inside with a craft door. A Gate out alone
+  still isn't a hangar's (the Stellar Horizon's stern cargo hall, 2026-10-01). Room 4 is now a bridge (zones:
+  bridge 96 cells, hall 46).
+- **The exterior open hangars** were flooded from two "docked craft": grids 1 and 2, 13 blocks each with a rotor
+  head, saved apart from their bases. A grid holding a rotor, hinge or piston head (or a wheel) is the design's own
+  mechanism, not a craft (`layout.HEADS`). The Hestia now has 0 docked craft, no exterior open hangars, its
+  carrier prior 0.25 (0.75 before), and its two piston connectors read as docking arms.
+- **Effect over 586 designs:** pass and old chain still agree on all 2,907 rooms; no errors. Hangars 57 → 36 (by
+  any rule or vote). The Stellar Horizon's hangar (room 9, a Gate and a craft inside) stays; its stern cargo hall
+  stays a hall.

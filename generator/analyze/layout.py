@@ -4,10 +4,14 @@ the placement stage learns its rules from, plan stage 4).
 Room labels: each block in a room (2 votes) or on its walls (1) votes for zones by its family (a helm
 seat for the bridge, beds and cryo for quarters, medical for the medbay, refineries and assemblers
 for production ...). A room is:
-  hangar    a bay for craft, however many doors: a big room (over SPLIT_M3) with a hangar door in its walls,
-            or any room a docked craft stands in (a separate grid held by a connector, merge block or landing
-            gear) with a craft door in its walls (a hangar door, or a door at least CRAFT_DOOR_M across both
-            ways: the Gate). A connector alone is no hangar: it docks craft outside the hull, or moves cargo
+  hangar    a bay for craft, however many doors: a big room (over SPLIT_M3) with a hangar door to space or to a
+            leaky room, or one with a craft door (a hangar door, or a door at least CRAFT_DOOR_M across both ways:
+            the Gate) into such a hangar (an interior hangar, reached through the outer one); or any room a docked
+            craft stands in with a craft door. A Gate out alone isn't a hangar's (the Stellar Horizon's stern cargo
+            hall has one: the owner, 2026-10-01); with a craft docked inside, it is. The door must be a working door between this room and the
+            other side (the air stage's doors): blast-door blocks built into a wall, or a hangar door in a wall
+            that only faces the hull, are no way in for a craft (the owner, 2026-10-08: the Hestia's bridge,
+            pressurised, with hangar-door blocks in its walls and only small doors, is no hangar) A connector alone is no hangar: it docks craft outside the hull, or moves cargo
   airlock   a pass-through between the outside and the inside (a sealed room with a door to space or to a
             leaky room and one into another sealed room: networks.automation), small (up to AIRLOCK_M3 of
             air: a few people between two doors), with no zone of its own (its top vote under STRONG) and no
@@ -149,6 +153,7 @@ SUBTYPES = {"auxiliary controls": "bridge", "open hangar": "hangar", "manual air
             **{v: "tool rig" for v in RIGS.values()}}
 ROOM_ONLY = {"hangar", "armory"}      # zones only a room can be (machinery and sub-grid zones never are)
 MACHINE_MIN = 2                      # a machinery zone has at least this many voting blocks
+HEADS = {"MotorRotor", "MotorAdvancedRotor", "PistonTop", "Wheel"}      # the moving half of a joint
 APPARATUS = {"ExtendedPistonBase", "PistonBase", "MotorStator", "MotorAdvancedStator", "MotorSuspension",
              "ShipConnector", "MergeBlock", "Projector"}           # mechanisms that join a rig beside them
 STRUCTURE = {"light armour", "heavy armour", "armour panels", "railings and trim", "catwalks",
@@ -270,6 +275,8 @@ def _craft_cells(model):
     for root in model.grids:
         if root is model.main or root.parent is not None:
             continue
+        if any(b.type in HEADS for b in root.blocks):
+            continue                       # a rotor's, hinge's or piston's head saved apart from its base: the design's
         for c in _main_cells(model, subtree(root)):
             out[c].add(root.index)
     return out
@@ -542,6 +549,37 @@ def connectors(model, zone_of, spaces, rig_grids=frozenset()):
     return dict(counts.most_common()), odd, rows
 
 
+def craft_access(g, airres):
+    """{room index: {any, out, hangar_out, inner, hangar_door, to}} from the air stage's working doors: whether a
+    room has a craft door at all, one to space or a leaky room (out), a hangar door proper out (hangar_out), one
+    into a big room that has a hangar door out (inner: a hangar reached through another), whether any is a hangar
+    door proper, and the rooms its craft doors join (to)."""
+    rooms, sealed = airres["rooms"], airres["sealed"]
+    vol = g.size ** 3
+    out = {i: {"any": False, "out": False, "hangar_out": False, "inner": False, "hangar_door": False, "to": set()}
+           for i in range(len(rooms))}
+    for d in airres["doors"]:
+        b = d["block"]
+        if not _craft_door(b):
+            continue
+        sides = [s for s in d["sides"]]
+        outward = "space" in sides or any(s != "space" and not sealed[s] for s in sides)
+        for s in sides:
+            if s == "space":
+                continue
+            o = out[s]
+            o["any"] = True
+            o["hangar_door"] |= b.lib.get("family") == "hangar doors"
+            o["out"] |= outward and any(x == "space" or (x != s and not sealed[x]) for x in sides)
+            o["hangar_out"] |= o["out"] and b.lib.get("family") == "hangar doors" and outward
+            o["to"] |= {x for x in sides if x not in ("space", s)}
+    big = {i for i, r in enumerate(rooms) if len(r) * vol > SPLIT_M3}
+    outer = {i for i in big if out[i]["hangar_out"]}
+    for i in big:
+        out[i]["inner"] = not out[i]["hangar_out"] and bool(out[i]["to"] & outer)
+    return out
+
+
 def room_vents(g, r, onto):
     """(the vents serving a room, the ones that work it as an airlock's does, why): a vent in the room's cells, or
     in its walls with its grate (its Forward face) on the room. One works it when it's set to depressurise, is acted
@@ -757,6 +795,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
     transit = {a["room"] for a in net["automation"]["airlocks"]}       # a door out and a door in
     from .networks import targets
     onto = targets(model)[1]
+    access = craft_access(g, airres)
     out, zone_of, bay_of = [], {}, {}      # bay_of: a docking bay cell's craft (one bay a craft)
     vol = g.size ** 3
     craft = _craft_cells(model)
@@ -774,9 +813,9 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         big = len(r) * vol > SPLIT_M3
         doors = _wall_blocks(g, r)
         held = sum(1 for c in r if c in craft)
-        bay = ((big and any(b.lib.get("family") == "hangar doors" for b in doors)) or
-               (held > 0 and any(_craft_door(b) for b in doors)) or
-               (i in transit and len(r) * vol > AIRLOCK_M3 and any(_craft_door(b) for b in doors)))
+        acc = access[i]
+        bay = ((big and (acc["hangar_out"] or acc["inner"])) or (held > 0 and acc["any"]) or
+               (i in transit and len(r) * vol > AIRLOCK_M3 and acc["hangar_out"]))
         helm = any(z == "bridge" and w == 2 and b.type == "Cockpit" for b, z, w in voters)
         outside = _exterior(airres, i, r)
         docks = {}                         # a cell beside a docked craft in an exterior room: that craft's bay

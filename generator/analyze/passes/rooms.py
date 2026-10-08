@@ -1,7 +1,8 @@
 """The room kinds pass: what each air room is, as a scored judgement (layout.rooms' label rules, restated).
 
 layout.rooms labels a room by the first rule it passes, in this order (layout.py's docstring has each in full):
-  hangar     a big room with a hangar door, or one a docked craft stands in with a craft door
+  hangar     a big room with a craft door to space (or into a hangar that has one), or one a docked craft stands in
+             with a craft door; the door a working one, not blast-door blocks in a wall
   exterior   leaky, with enough of its cells beside open space: a zone its blocks vote for, a docking bay, else an
              exterior deck
   airlock    a door out and a door in, small, no zone of its own, no helm seat, and a vent that works the room (set
@@ -32,7 +33,7 @@ def _soft(x, t, width):
     return min(1.0, max(0.0, 0.5 + 0.5 * (x - t) / width)) if width else (1.0 if x >= t else 0.0)
 
 
-def _measures(ctx, i, r, degree, transit, craft, onto):
+def _measures(ctx, i, r, degree, transit, craft, onto, access):
     """What the rules read about room i (cells r)."""
     g, a = ctx.model.main, ctx.fact("air")
     walk = set((ctx.fact("walk") or {}).get("_cells") or ())
@@ -58,8 +59,8 @@ def _measures(ctx, i, r, degree, transit, craft, onto):
             "top": ranked[0][1] if ranked else 0, "second": ranked[1][1] if len(ranked) > 1 else 0,
             "own": ranked[0][0] if ranked else "passage", "next": ranked[1][0] if len(ranked) > 1 else None,
             "top_in": inside.most_common(1)[0] if inside else (None, 0),
-            "hangar_door": any(b.lib.get("family") == "hangar doors" for b in doors),
-            "craft_door": any(L._craft_door(b) for b in doors), "held": held, "docks": docks,
+            "hangar_door": access[i]["hangar_door"], "craft_door": access[i]["any"], "craft_out": access[i]["out"], "hangar_out": access[i]["hangar_out"],
+            "craft_inner": access[i]["inner"], "held": held, "docks": docks,
             "helm": any(z == "bridge" and w == 2 and b.type == "Cockpit" for b, z, w in voters),
             "open_share": near / max(len(r), 1), "open_near": near, "walk_share": sum(1 for c in r if c in walk) / max(len(r), 1),
             "doors": degree[i], "transit": i in transit}
@@ -71,9 +72,11 @@ def judge(m, w=lambda name, default: default):
     big_s = _soft(m["m3"], L.SPLIT_M3, w("rooms.big.width", L.SPLIT_M3 / 2))
     big = m["m3"] > L.SPLIT_M3
     rules = []                                             # (rule, passes, score, its label)
-    small_bay = m["transit"] and m["m3"] > L.AIRLOCK_M3 and m["craft_door"]     # past an airlock's size, a craft door
-    rules.append(("hangar", (big and m["hangar_door"]) or (m["held"] > 0 and m["craft_door"]) or small_bay,
-                  max(big_s if m["hangar_door"] else 0.0, 1.0 if (m["held"] and m["craft_door"]) else 0.0,
+    small_bay = m["transit"] and m["m3"] > L.AIRLOCK_M3 and m["hangar_out"]     # past an airlock's size, a hangar door out
+    way_in = m["hangar_out"] or m["craft_inner"]
+    rules.append(("hangar", (big and way_in) or (m["held"] > 0 and m["craft_door"]) or small_bay,
+                  max(min(big_s, 1.0 if m["hangar_out"] else w("rooms.hangar.inner", 0.8)) if way_in else 0.0,
+                      1.0 if (m["held"] and m["craft_door"]) else 0.0,
                       (w("rooms.hangar.small", 0.6) + (w("rooms.hangar.vent", 0.15) if m["vent_works"] else 0)
                        + (0.1 if m["hangar_door"] else 0)) if small_bay else 0.0), "hangar"))
     ext = (not m["sealed"]) and m["open_near"] >= L.EXTERIOR_SHARE * m["cells"]
@@ -128,6 +131,13 @@ def judge(m, w=lambda name, default: default):
           "rule: " + rule]
     if m["held"]:
         ev.append("a docked craft stands in %d of its cells" % m["held"])
+    if m["craft_door"]:
+        ev.append("craft door%s: %s" % ("" if m["hangar_door"] else " (no hangar door proper)",
+                                        "a hangar door to space or a leaky room" if m["hangar_out"] else
+                                        "to space or a leaky room (a Gate: not a hangar's without a craft inside)"
+                                        if m["craft_out"] else
+                                        "into a hangar that opens out (an interior hangar)" if m["craft_inner"] else
+                                        "between rooms only, none out"))
     if m["transit"]:
         if m["vent_works"] and m["m3"] > most:
             ev.append("too big for an airlock (%.0f m3, at most %.0f): with a working vent it may be a pressurised hangar"
@@ -153,8 +163,9 @@ def room_kinds(ctx):
     craft = L._craft_cells(ctx.model)
     from ..networks import targets
     onto = targets(ctx.model)[1]
+    access = L.craft_access(ctx.model.main, a)
     out = []
     for i, r in enumerate(a["rooms"]):
-        label, conf, alts, ev, _ = judge(_measures(ctx, i, r, degree, transit, craft, onto), ctx.weight)
+        label, conf, alts, ev, _ = judge(_measures(ctx, i, r, degree, transit, craft, onto, access), ctx.weight)
         out.append(hyp("room kind", i, label, conf, ev, alts))
     return out
