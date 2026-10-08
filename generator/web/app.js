@@ -518,6 +518,7 @@ function clearOverlay() {
   document.getElementById("axis-legend").hidden = true;
   zoneMeshes = [];
   document.getElementById("room-legend").innerHTML = "";
+  planOutline(null);
 }
 
 function drawOverlay(ov) {
@@ -593,7 +594,176 @@ function applyZones() {                   // highlight the selection, fill the l
   }
   applyZoneCut();
   roomCorrectUI();
+  roomTableMarks();
   sharePublish("view");
+}
+
+// ---- the side panel's tabs: View (render, cutaway), Analysis, Generate. Which one is open is this viewer's own
+// (kept in the browser, not shared)
+const TAB_KEY = "se-generator.tab";
+function showTab(name) {
+  for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
+  for (const t of document.querySelectorAll(".tab")) t.hidden = t.id !== "tab-" + name;
+  store(TAB_KEY, name);
+}
+for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => showTab(b.dataset.tab));
+showTab(["view", "analysis", "generate"].includes(stored(TAB_KEY, "generate")) ? stored(TAB_KEY, "generate") : "generate");
+
+// ---- the analysis's rooms and the plan's zones as lists: a room found by its number, the close calls at a glance
+function analysisRooms() {
+  const rep = shownAnalysis && shownAnalysis.report;
+  if (!rep || !rep.layout || !rep.layout.rooms) return [];
+  const said = new Map(), mine = new Set();
+  for (const h of rep.hypotheses || []) if (h.kind === "room kind" && h.by !== "owner") said.set(h.subject, h);
+  for (const c of rep.corrections || []) if (c.kind === "room kind") mine.add(c.subject);
+  return rep.layout.rooms.map(r => ({ i: r.room, label: r.label, cells: r.cells, zones: r.zones, h: said.get(r.room), mine: mine.has(r.room) }));
+}
+function roomColour(label) { return "#" + (ROOM_COLOURS[label] ?? 0xbbbbbb).toString(16).padStart(6, "0"); }
+function fillRoomTable() {
+  const body = document.querySelector("#room-table tbody"), rows = analysisRooms();
+  const onlyClose = document.getElementById("room-close").checked;
+  body.innerHTML = "";
+  let close = 0;
+  for (const r of rows) {
+    const sure = r.h ? r.h.confidence : null;
+    if (sure !== null && sure < 0.6) close++;
+    if (onlyClose && !(sure !== null && sure < 0.6)) continue;
+    const tr = document.createElement("tr");
+    tr.dataset.room = r.i;
+    tr.className = (sure !== null && sure < 0.6 ? "close" : "") + (r.mine ? " mine" : "");
+    const zones = r.zones ? Object.keys(r.zones).filter(z => z !== r.label) : [];
+    const alt = r.h && r.h.alternatives.length ? r.h.alternatives[0].value : "";
+    tr.innerHTML = `<td class="num"></td><td class="label"></td><td class="num"></td><td class="num sure"></td><td></td>`;
+    tr.cells[0].textContent = r.i;
+    tr.cells[1].textContent = r.label + (zones.length ? ` (+${zones.length})` : "");
+    tr.cells[1].style.setProperty("--c", roomColour(r.label));
+    tr.cells[1].title = r.zones ? "Zones in it: " + Object.entries(r.zones).map(([z, n]) => `${z} ${n}`).join(", ") : "One zone";
+    tr.cells[2].textContent = r.cells;
+    tr.cells[3].textContent = sure === null ? "" : sure.toFixed(2);
+    tr.cells[4].textContent = alt;
+    tr.addEventListener("click", e => {
+      const add = e.ctrlKey || e.metaKey || e.shiftKey;
+      const now = selectedRooms();
+      if (add) selectRooms(now.includes(r.i) ? now.filter(x => x !== r.i) : [...now, r.i]);
+      else selectRooms(now.length === 1 && now[0] === r.i ? [] : [r.i]);
+    });
+    body.appendChild(tr);
+  }
+  document.getElementById("ana-rooms-sum").textContent = rows.length ? `${rows.length}, ${close} close call${close === 1 ? "" : "s"}` : "";
+  roomTableMarks();
+}
+document.getElementById("room-close").addEventListener("change", fillRoomTable);
+function selectedRooms() {
+  return zoneSel.length ? [...new Set(selectedHere().map(z => z.room).filter(r => r !== null && r !== undefined))] : [];
+}
+function selectRooms(list) {                   // the zones of these rooms selected (nothing else)
+  const want = new Set(list.map(Number));
+  zoneSel = zoneMeshes.map(m => m.userData.zone).filter(z => want.has(z.room)).map(describe);
+  planOutline(null);
+  applyZones();
+  const missing = [...want].filter(i => !zoneMeshes.some(m => m.userData.zone.room === i));
+  document.getElementById("rc-note").textContent = missing.length ? `no room ${missing.join(", ")} in this analysis` : document.getElementById("rc-note").textContent;
+}
+function parseRooms(text) {                    // "3, 5-7" -> [3, 5, 6, 7]
+  const out = [];
+  for (const part of text.split(/[,\s]+/).filter(Boolean)) {
+    const m = /^(\d+)(?:-(\d+))?$/.exec(part);
+    if (!m) continue;
+    const a = +m[1], b = m[2] === undefined ? a : +m[2];
+    for (let i = Math.min(a, b); i <= Math.max(a, b) && out.length < 500; i++) out.push(i);
+  }
+  return out;
+}
+{
+  const pick = document.getElementById("room-pick");
+  const go = add => { const list = parseRooms(pick.value); selectRooms(add ? [...new Set([...selectedRooms(), ...list])] : list); };
+  pick.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(e.shiftKey); } });
+  document.getElementById("room-pick-go").addEventListener("click", () => go(false));
+  document.getElementById("room-pick-clear").addEventListener("click", () => { pick.value = ""; selectRooms([]); });
+}
+function roomTableMarks() {
+  const on = new Set(selectedRooms());
+  for (const tr of document.querySelectorAll("#room-table tbody tr")) tr.classList.toggle("on", on.has(+tr.dataset.room));
+  // one room: what the analysis read in it, and the plan's zones it's part of
+  const box = document.getElementById("room-detail"), rooms = [...on];
+  const rep = shownAnalysis && shownAnalysis.report;
+  box.hidden = rooms.length !== 1 || !rep;
+  if (box.hidden) return;
+  const i = rooms[0], r = analysisRooms().find(x => x.i === i);
+  if (!r) { box.hidden = true; return; }
+  box.innerHTML = "";
+  const head = document.createElement("div");
+  head.innerHTML = "<b></b> <span class='note'></span>";
+  head.querySelector("b").textContent = `Room ${i}: ${r.label}`;
+  head.querySelector(".note").textContent = r.h ? `sure ${r.h.confidence.toFixed(2)}` +
+    (r.h.alternatives.length ? "; or " + r.h.alternatives.map(a => `${a.value} ${a.confidence.toFixed(2)}`).join(", ") : "") : "";
+  box.appendChild(head);
+  const ul = document.createElement("ul");
+  for (const e of (r.h ? r.h.evidence : [])) ul.appendChild(Object.assign(document.createElement("li"), { textContent: e }));
+  if (r.zones) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "zones in it: " + Object.entries(r.zones).map(([z, n]) => `${z} ${n} cells`).join(", ") }));
+  const pr = rep.plan && rep.plan.rooms.find(x => x.index === i);
+  if (pr) {
+    const n = {};
+    for (const b of pr.blocks) { const k = b[2].split("/")[1] || b[2].split("/")[0]; n[k] = (n[k] || 0) + 1; }
+    ul.appendChild(Object.assign(document.createElement("li"), { textContent: `its blocks (${pr.blocks.length}): ` +
+      Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, c]) => c > 1 ? `${k} ×${c}` : k).join(", ") }));
+  }
+  const zs = rep.plan ? rep.plan.zones.filter(z => z.level === "zone" && z.rooms.includes("room " + i)).map(z => z.id) : [];
+  if (zs.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "in the plan's zones: " + zs.join(", ") }));
+  box.appendChild(ul);
+}
+
+// the plan's zones and groups: one selected outlines its blocks (wherever they stand) and selects its rooms
+let planHL = null;
+function planOutline(z) {
+  if (planHL) { scene.remove(planHL); planHL.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); planHL = null; }
+  for (const tr of document.querySelectorAll("#zone-table tbody tr")) tr.classList.toggle("on", !!z && tr.dataset.zone === z.id);
+  if (!z) return;
+  const rep = shownAnalysis.report, S = overlay.userData.cell || 2.5;
+  const ids = new Set([z.id, ...(z.members || [])]);
+  const blocks = rep.plan.zones.filter(x => ids.has(x.id)).flatMap(x => x.blocks).filter(b => b[0] === 0);
+  const geo = new THREE.BoxGeometry(S * 1.04, S * 1.04, S * 1.04), edges = new THREE.EdgesGeometry(geo);
+  planHL = new THREE.Group();
+  const mat = new THREE.LineBasicMaterial({ color: 0xffd34d, depthTest: false });
+  const seen = new Set();
+  for (const b of blocks) {
+    const k = b[1].join(",");
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const l = new THREE.LineSegments(edges, mat);
+    l.position.set(b[1][0] * S, b[1][1] * S, b[1][2] * S);
+    l.renderOrder = 6;
+    planHL.add(l);
+  }
+  scene.add(planHL);
+  wakeRender();
+}
+function fillZoneTable() {
+  const body = document.querySelector("#zone-table tbody"), rep = shownAnalysis && shownAnalysis.report;
+  body.innerHTML = "";
+  const zones = (rep && rep.plan && rep.plan.zones) || [];
+  const groups = zones.filter(z => z.level === "group"), loose = zones.filter(z => z.level === "zone" && !z.parent);
+  const row = (z, indent) => {
+    const tr = document.createElement("tr");
+    tr.dataset.zone = z.id;
+    tr.innerHTML = `<td class="label"></td><td class="num"></td><td class="num"></td><td></td>`;
+    tr.cells[0].textContent = (indent ? "  " : "") + z.id;
+    tr.cells[0].style.paddingLeft = indent ? "16px" : "";
+    tr.cells[0].style.setProperty("--c", roomColour(z.kind));
+    tr.cells[0].title = z.why || "";
+    tr.cells[1].textContent = z.block_count;
+    tr.cells[2].textContent = z.cells || "";
+    tr.cells[3].textContent = z.rooms.map(r => r.replace("room ", "")).join(", ");
+    tr.addEventListener("click", () => {
+      const already = tr.classList.contains("on");
+      selectRooms(already ? [] : z.rooms.map(r => +r.replace("room ", "")));
+      planOutline(already ? null : z);
+    });
+    body.appendChild(tr);
+  };
+  for (const g of groups) { row(g, false); for (const id of g.members || []) { const z = zones.find(x => x.id === id); if (z) row(z, true); } }
+  for (const z of loose) row(z, false);
+  document.getElementById("ana-zones-sum").textContent = zones.length ? `${zones.length - groups.length} zones, ${groups.length} groups` : "";
 }
 
 // ---- corrections (corrections.py): with the zones of one air room selected, the owner can say what the room is.
@@ -734,6 +904,8 @@ function showAnalysis(a) {
   out.textContent = a.text;
   out.hidden = false;
   if (a.overlay) drawOverlay(a.overlay); else clearOverlay();
+  fillRoomTable();
+  fillZoneTable();
 }
 
 async function analyse(force = false) {

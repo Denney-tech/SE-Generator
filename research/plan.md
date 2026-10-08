@@ -2910,3 +2910,31 @@ Shown on the shared instance (room 1 cut out) as the least clear big airlock. Th
 - **Effect over 586 designs:** pass and old chain still agree on all 2,907 rooms; no errors. Hangars 57 → 36 (by
   any rule or vote). The Stellar Horizon's hangar (room 9, a Gate and a craft inside) stays; its stern cargo hall
   stays a hall.
+
+### Built: the Analysis tab, a rooms list and the plan's zones (the owner, 2026-10-08)
+**The owner:** better analysis controls are needed before more analysis feedback. Selecting a room in the render
+is hard when looking for a specific number: select rooms by number in the panel. The plan's UI improvements can go
+in parallel with Phase 1b.
+
+**Recorded, not acted on yet (the owner asked to hold specific analysis feedback):** the [AXT] Gallant Cruiser's
+room 18 (484 cells; read as a hall with a bridge zone, 5 hangar doors into room 5) is a sort of engineering room, and
+shouldn't count as a hangar.
+
+**Built**
+- **Tabs** (the panel restructure's first step; the owner chose tabs on 2026-10-08): View (render and cutaway),
+  Analysis, Generate (the Build controls and the planned knobs). The source, recent builds and the design's line
+  stay above them. Which tab is open is each viewer's own (kept in the browser, not shared).
+- **Rooms** (Analysis tab): every air room in a list: number, label (with how many other zones it holds), cells, how
+  sure, and the runner-up. Close calls are marked; "close calls" shows only them; your corrections carry a ✎.
+  - Click a row to select that room, Ctrl+click to add or remove one.
+  - **Room numbers:** type "3, 5-7" and Enter (Shift+Enter adds to the selection).
+  - With one room selected, its details: the label, how sure, the alternatives, every line of evidence, the zones
+    in it, its blocks by type, and the plan's zones it belongs to. The correction control stays below the legend.
+- **Zones and groups (the plan):** every zone, grouped (each group with its members indented), with its blocks,
+  cells and rooms; the hover text says why. Clicking one selects its rooms and outlines its blocks wherever they
+  stand (yellow boxes: an airlock's timers outside the room show). Blocks on sub-grids aren't outlined yet.
+- Checked on the Hestia in a headless page: 42 rooms (3 close calls); "3, 4" selects both; room 4's details read
+  in full; the airlocks group selects rooms 1, 5 and 9 and outlines their blocks.
+
+**Still open from the panel proposals:** order Generate by the pipeline, basic and advanced controls, changed
+markers per group, hiding what doesn't apply, explanations out of the flow, a knob search, presets, one toolbar.
