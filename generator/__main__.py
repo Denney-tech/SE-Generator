@@ -1,6 +1,6 @@
 """The generator's command line (every UI action has a headless command here).
 
-  python -m generator serve [--port 8765] [--open] [--shared-instance]
+  python -m generator serve [--port 8765] [--open] [--shared-instance] [--host 0.0.0.0]
                                                          the web UI; --shared-instance: every page (and the command
                                                          line) shares one state instead of each page its own
   python -m generator shared [show <source>] [--json] [--settings FILE] [--copy DIR] [--clear-busy]
@@ -46,6 +46,9 @@ def main():
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8765)
     s.add_argument("--open", action="store_true")
+    s.add_argument("--host", default="127.0.0.1",
+                   help="the address to serve on: 127.0.0.1 (default) this computer only; 0.0.0.0 other computers on "
+                        "its networks too (no sign-in: use on a network you trust, behind the firewall)")
     s.add_argument("--shared-instance", action="store_true",
                    help="one state for every page and the command line (shared.py); the default is a state a page")
     sd = sub.add_parser("shared", help="the shared instance: what's loaded there; show SOURCE loads one in every page")
@@ -207,7 +210,7 @@ def main():
             print("shared: %s" % getattr(a, name))
     if a.cmd == "serve":
         from . import server
-        server.serve(a.port, a.open, a.shared_instance)
+        server.serve(a.port, a.open, a.shared_instance, a.host)
     elif a.cmd == "shared":
         from . import shared
         sys.exit(shared.main(a))

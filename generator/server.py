@@ -780,7 +780,9 @@ def api_schema():
     return jsonify(sc)
 
 
-def serve(port=8765, open_browser=False, shared_instance=False):
+def serve(port=8765, open_browser=False, shared_instance=False, host="127.0.0.1"):
+    """host: the address served on. 127.0.0.1 (the default) is this computer only; 0.0.0.0 is every network it's on.
+    The server has no sign-in: whoever reaches it can load files, build and edit."""
     import socket
     with socket.socket() as s:                            # one server a port: a second would answer some requests
         s.settimeout(0.5)                                 # with old code
@@ -795,4 +797,6 @@ def serve(port=8765, open_browser=False, shared_instance=False):
     if open_browser:
         import webbrowser
         webbrowser.open("http://127.0.0.1:%d/" % port)
-    app.run(host="127.0.0.1", port=port, debug=False, threaded=True)
+    if host != "127.0.0.1":
+        print("serving on %s:%d: reachable from other computers, with no sign-in" % (host, port))
+    app.run(host=host, port=port, debug=False, threaded=True)
