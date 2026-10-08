@@ -314,3 +314,125 @@ done in one pass with the owner choosing the grouping first.
 - The viewer's overlay and legend code, for the zone painter's immediate recolouring.
 - The game's skin list and how skins are named in a blueprint.
 - Timings of each analysis stage on the large corpus designs.
+
+---
+
+## Step 1.1 done: `layout.py` read in full (2026-10-08)
+All 881 lines read. This replaces the guesses in "What exists today" above where they differ.
+
+### The order the judgements run in (`layout.analyse`)
+1. `rooms()`: each air room gets a label; big rooms are split into zones (`_split`); then the main bridge is
+   chosen among bridge zones (`_main_bridge`).
+2. `craft_spaces()`: open pads, side ports, clamps, then sheltered floods; relabels exterior-deck cells it takes.
+3. Room rows are patched for the relabelled cells.
+4. `placement()`: per-block statistics, using the zones so far.
+5. Zones are cut into connected parts (one a zone, one a docked craft's bay).
+6. `subgrid_zones()`, then `connectors()` (needs craft spaces and the rig grids), then `machinery_zones()`.
+7. Rigs absorb nearby mechanisms and tool-rig machinery zones (a loop until nothing joins).
+
+So there are three real dependencies, and everything else could run in any order:
+- craft spaces need the rooms' exterior decks;
+- connectors need craft spaces, room zones and the rig sub-grids;
+- the rig merge needs sub-grid zones and machinery zones.
+
+### Every hard call, with what decides it
+**Room label (`rooms`), a first-match chain. Order matters: an earlier rule hides the later ones.**
+
+| # | Label | Rule | Thresholds |
+|---|---|---|---|
+| 1 | hangar | big room with a hangar door in its walls, or a docked craft in it and a craft door | `SPLIT_M3` (24 cells), `CRAFT_DOOR_M` 5.0 |
+| 2 | exterior: a zone, `docking bay` or `exterior deck` | leaky and enough cells beside open space; then inside votes of 4 or more name a zone | `EXTERIOR_SHARE` 0.35; the 4 is unnamed |
+| 3 | airlock | a door out and a door in, small, weak top vote, no helm seat | `AIRLOCK_M3` (8 cells), `STRONG` 6 |
+| 4 | hall | three or more doors, and half walked or sparse votes inside | 3 unnamed; `WALKWAY` 0.5, `HALL_DENSITY` 0.15 |
+| 5 | top vote, else `passage` | blocks in the room 2 votes, on its walls 1 | the 2 and 1 are unnamed |
+
+**Zone split (`_split`), for big rooms and rooms holding a "solo" block.**
+- Claim radius `REACH_M` 5.0 m with linear fall-off; a helm seat counts `HELM_CLAIM` 3 times.
+- A walked cell needs `WALK_CLAIM` 3.0 to join a zone, any other cell 1.0 (unnamed).
+- `SOLO` kinds (medbay, bathroom, galley) keep the cells beside their block whatever the weights say.
+- Parts under `MIN_ZONE_M3` (2 cells) join the neighbour they touch most, in at most 3 rounds (unnamed).
+- Which rooms split at all: big, or a solo block in a hall, passage, engineering, cargo hold, quarters or office
+  (an unnamed list in the code).
+- The "rest" label for unclaimed cells is itself a chain: hangar, the exterior label, hall (two or more doors),
+  else the room's label.
+
+**Main bridge (`_main_bridge`).** Helm seat facing the bow 2, facing aside 1, other command block 1; the highest
+score is the bridge, ties broken by size. All four numbers unnamed.
+
+**Craft spaces (`craft_spaces`), four seed kinds in a fixed order, each claiming cells the later ones can't.**
+- Open pad: an up-facing connector with `HEADROOM` 10 clear cells above; the deck floods on its own layer.
+- Side port: a sideways connector with `BAY_APPROACH` 10 clear cells ahead, not sheltered, no craft docked.
+- Clamp: a landing gear or magnetic plate whose pad doesn't face down.
+- Sheltered flood: from connector fronts and docked craft cells, through cells with hull within `SHELTER_REACH` 10
+  on `SHELTER_SIDES` 4 of 6 sides.
+- Label: pad, else clamp is a docking bay, else dropped when mostly open above with no craft, else `open hangar`
+  when roofed and at least `MIN_BAY` 32 cells, else `docking bay`. `OPEN_ABOVE` 0.5, `MIN_SPACE` 4.
+
+**Connectors (`connectors`), a first-match chain:** craft, docking, link, apparatus, port (`APPROACH` 3),
+unexplained.
+
+**Machinery zones (`machinery_zones`).** Blocks of one zone within 2 cells of each other (unnamed) cluster;
+`MACHINE_MIN` 2; command blocks out there count only with a helm seat.
+
+**Sub-grid zones.** The top vote of the joint's subtree, no threshold at all: one voting block decides.
+
+**Rig merge.** Mechanisms within 2 cells (`_near`'s default, unnamed) join, repeated until nothing does.
+
+### What this changes in the proposal
+- **25 named thresholds, and about 12 unnamed ones** (the vote weights 2 and 1, the exterior vote of 4, the hub's
+  3 doors, the bridge scores, the cluster gaps of 2, the split's room list). The unnamed ones are as much
+  judgement as the named ones and should become weights too.
+- **The first-match chains are where confidence is lost.** A room that's 34 % beside open space and has three
+  doors is never asked whether it's an exterior deck: rule 2 fails outright and rule 4 takes it. Each chain
+  becomes "every rule scores, the best wins, and the runner-up and the margin are kept". A small margin is exactly
+  where a correction from the owner, or the overview's prior, should decide.
+- **The split is the hardest to soften.** It's a field computation over cells, not a rule. Proposed: leave it as a
+  fact provider (the claim weights a cell and zone), and make the choices around it into hypotheses: whether the
+  room splits at all, what the rest label is, whether a small part joins its neighbour.
+- **Craft spaces claim cells in seed order.** The order is a judgement in disguise (a pad beats a sheltered
+  flood). Proposed: every seed kind proposes its space, overlaps are resolved by score, not by who ran first.
+- **Three parts are really measurements and can be ported unchanged:** placement statistics, the connected-part
+  cut, `_craft_cells`.
+- **Nothing here reads the walk beyond its cells.** The walk's main line (which rooms a route passes through)
+  would be new evidence for halls and passages, and for the layout's relationships.
+
+### Passes, revised from the read
+| Pass | From | Produces | Reads |
+|---|---|---|---|
+| overview | new | class, kind, craft and door counts as priors | roles, counts, `_craft_cells` |
+| mirroring | new | mirror planes by axis, exterior and interior apart, wall and floor blocks as armour | frame, air, shell |
+| room kinds | `rooms` rules 1-5 | a scored label a room, with runner-up | air, networks (airlocks), walk, votes |
+| zone split | `_split` and its choices | zones in a room | room kinds, votes, walk |
+| bridges | `_main_bridge` | main bridge and auxiliary controls | zone split, frame |
+| craft spaces | `craft_spaces` | pads, bays, open hangars | room kinds (exterior decks), frame |
+| connectors | `connectors` | each connector's purpose | craft spaces, zones, rigs |
+| machinery | `machinery_zones`, `subgrid_zones`, the rig merge | zones outside rooms | zones, modules |
+| banks | new (the owner, 2026-10-08) | groups of like blocks with their arrangement | zones, frame, mirroring |
+| placement | `placement` | the statistics | everything above; runs once, last |
+| refinement | new | winners, reruns | all hypotheses, overview |
+
+### Corrections from the owner (2026-10-08: at any pass, and used for tuning)
+- A correction is a hypothesis with confidence 1 from the pass "owner", stored with the design (a sidecar beside
+  the blueprint, as `grow.json` and `edits.json` are), keyed by what it's about: a room (its cells), a zone, a
+  connector, a bank, the overview.
+- Because every rule keeps its score and runner-up, a correction can be compared with what the pass said: "said
+  hall by 0.08 over passage; corrected to passage". The set of these over the corpus is the tuning data.
+- Tuning (`calibrate.py` already fits the analysis against the designs' titles): fit the weights so the passes
+  agree with the corrections, and report what else moves. A correction must never be silently unlearned: after a
+  fit, every stored correction is re-checked and the ones the passes still get wrong are listed.
+
+### Banks as a pass (the owner, 2026-10-08; sketch only)
+- Candidates: blocks of one family (or the bank kind's allowed families) on one grid, grouped by adjacency or a
+  small gap, as `machinery_zones` groups voting blocks today.
+- Described by: members and their types (mixed or not), the direction they serve (thrusters), the deck or zone
+  they're in, and their arrangement: the extents of the group along forward, up and across give row (one long
+  axis), flat cluster (two) or 3D cluster (three); the fill ratio and outline tell rectangle from oval.
+- Mirroring decides the count: a group and its mirror twin are one bank with two halves or two banks. That is a
+  knob, which is why the pass reads the mirroring pass.
+- `adjust.py`'s thruster rows and `furnish.add_sun`'s rows would read these instead of working the rows out
+  again on every build.
+
+### Still not researched
+- How often each rule is near its threshold over the corpus (needs the scores, so it falls out of the port).
+- Stage timings on the large designs.
+- `roles.py`'s judgements (class, role mix, sub-class): the overview pass wraps them, unread so far.
