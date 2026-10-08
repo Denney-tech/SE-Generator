@@ -64,6 +64,7 @@ async function setSurroundings() {
       cube.colorSpace = THREE.SRGBColorSpace;
       cube.needsUpdate = true;
       spaceSky = { cube, env: pmrem.fromCubemap(cube).texture };
+      wakeRender(3000);
     }
     scene.background = spaceSky.cube;
     scene.environment = spaceSky.env;
@@ -87,7 +88,7 @@ function gameTexture(path, srgb, size = texSize) {
     .then(r => r.ok ? r.blob() : null)
     // the channels are data (metalness, gloss, paint mask in alpha): no premultiplying, no colour management
     .then(b => b && createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" }))
-    .then(img => { if (img) { t.image = img; t.needsUpdate = true; } })
+    .then(img => { if (img) { t.image = img; t.needsUpdate = true; wakeRender(); } })
     .catch(() => {});
   texCache.set(k, t);
   return t;
@@ -2749,7 +2750,7 @@ function rotated(name, axis, turns) {        // a direction name turned about an
 
 window.__bm = { state: bm, apply: bmApply, select: bmSelect, pick: bmPick };
 // for scripted tests and diagnosis: the camera, and everything a ray through a screen point hits, nearest first
-window.__view = { camera, controls, gridMat };
+window.__view = { camera, controls, gridMat, renderer, drawing: () => [renderOnce, Math.round(renderUntil), Math.round(performance.now())] };
 window.__bm.probe = (x, y, n = 8) => {
   const r = canvas.getBoundingClientRect();
   const ray = new THREE.Raycaster();
@@ -3330,7 +3331,7 @@ function shareGet(name) {
       rooms: document.getElementById("show-rooms").checked, frame: document.getElementById("show-frame").checked,
       zoneCut: document.getElementById("zone-cut").checked,
       zones: zoneSel.map(d => ({ label: d.label, keys: [...(d.keys || [])] })),
-      surround, detail, tex: texSize, cam: { p: r3(camera.position), t: r3(controls.target) } };
+      surround, cam: { p: r3(camera.position), t: r3(controls.target) } };
   }
   if (name === "live") return { on: live.on, cur: live.cur, anchor: live.anchor, steps: live.steps, history: live.history, panel: live.panel };
   if (name === "build") {
@@ -3447,7 +3448,8 @@ function shareSetView(v) {
   el("zone-cut").checked = !!v.zoneCut;
   zoneSel = (v.zones || []).map(d => ({ label: d.label, keys: new Set(d.keys) }));
   applyZones();
-  for (const [id, val, now] of [["surround", v.surround, surround], ["detail", v.detail, detail], ["tex-size", v.tex, texSize]]) {
+  // (model detail and texture size are each device's own: a tablet draws low detail, this needn't)
+  for (const [id, val, now] of [["surround", v.surround, surround]]) {
     if (val !== undefined && String(val) !== String(now)) { el(id).value = String(val); el(id).dispatchEvent(new Event("change")); }
   }
   if (v.cam) {
@@ -3541,7 +3543,7 @@ async function shareStart() {                  // true when a shared instance ha
   share.on = true;
   share.rev = r.rev;
   document.getElementById("shared-badge").hidden = false;
-  for (const id of ["cutaway", "analysis-box", "detail", "tex-size", "surround"]) {
+  for (const id of ["cutaway", "analysis-box", "surround"]) {
     for (const ev of ["input", "change", "click"]) document.getElementById(id).addEventListener(ev, () => sharePublish("view"));
   }
   controls.addEventListener("change", () => sharePublish("view"));
@@ -3570,10 +3572,38 @@ async function shareStart() {                  // true when a shared instance ha
 }
 window.__share = share; window.__shareGet = shareGet;   // for scripted tests
 
-renderer.setAnimationLoop(() => {
-  controls.update();
+// ---- drawn on demand: the view is redrawn while something may be changing it, and left as it is otherwise (a
+// still view costs the graphics card nothing). What wakes it: the camera moving, anything the user does, any request
+// to the server coming back (a ship, an analysis, a build, a shared change), a texture arriving. Each keeps it drawing
+// for a moment after, which covers what follows from it; and each is drawn at least once, however slowly this
+// device draws (a frame can take longer than the moment).
+// A browser that stops giving animation frames to a still page (a headless one does) is drawn from a timer instead.
+var renderUntil = 0, renderOnce = true, renderTimer = null;
+function wakeRender(ms = 1500) {
+  renderOnce = true;
+  renderUntil = Math.max(renderUntil, performance.now() + ms);
+  if (!renderTimer) renderTimer = setTimeout(() => { renderTimer = null; if (renderOnce) drawView(); }, 150);
+}
+function drawView() {
+  renderOnce = false;
   if (followCamera && solidPlanes.length) orientPlanes();      // the faded side keeps facing the viewer
   renderer.render(scene, camera);
+}
+{
+  const fetch0 = window.fetch.bind(window);
+  window.fetch = (...a) => fetch0(...a).finally(() => wakeRender());
+  controls.addEventListener("change", () => wakeRender(300));
+  for (const ev of ["pointerdown", "pointerup", "wheel", "keydown", "keyup", "input", "change", "click"]) {
+    window.addEventListener(ev, () => wakeRender(), true);
+  }
+  canvas.addEventListener("pointermove", () => wakeRender(300));
+  window.addEventListener("resize", () => wakeRender());
+  document.addEventListener("visibilitychange", () => wakeRender());
+  wakeRender(3000);
+}
+renderer.setAnimationLoop(() => {
+  controls.update();                                           // (damping: the camera glides on after a drag)
+  if (renderOnce || performance.now() <= renderUntil) drawView();
 });
 sources();
 knobs();

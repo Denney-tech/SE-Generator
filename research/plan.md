@@ -2589,3 +2589,32 @@ string).
   Station: carrier 0.3 (one docked craft, no craft door).
 - The old chain's connectors stage already calls the III's two `port`; the port of that stage to a pass is where
   "docking arm or apparatus" is settled.
+
+### Built: the viewer on the LAN, drawn on demand, render quality a device (2026-10-08)
+- **On the LAN:** `serve --host 0.0.0.0` (default 127.0.0.1: this computer only). The server has no sign-in:
+  whoever reaches it can load files, build and edit. A Windows firewall rule allows inbound TCP 8765 from the local
+  subnet ("SE Generator viewer (TCP 8765, local subnet)").
+- **Drawn on demand:** the view was redrawn every frame, moving or not. Now it's drawn while something may be
+  changing it and left alone otherwise. What wakes it: the camera moving, anything the user does, any request to
+  the server coming back, a texture arriving. Each wake draws at least once and keeps drawing for a moment after.
+  A browser that gives a still page no animation frames (a headless one) is drawn from a timer.
+  - Measured in a headless browser: 0 frames in 5 idle seconds (every frame before); a camera move and a cutaway
+    change each draw. The headless `shot` still comes out whole, textures and all.
+  - Not measured: the graphics card's load in the owner's browser.
+- **Render quality is each device's own:** model detail and texture size left the shared view (they were shared, so
+  a tablet and the desktop were forced to one setting). Surroundings stay shared.
+
+### Queued: streaming the view to thin clients (the owner, 2026-10-08; noted for later)
+For a device too weak to draw the ship itself. Not built. Three ways, cheapest last to first by use:
+- **Video from a host page:** one page on the desktop draws as now and sends its canvas as live video (WebRTC);
+  other devices show the video beside the normal panel and send clicks and drags back. Full interaction, one
+  graphics card. Needs a signalling endpoint on the server, the capture, and input forwarding (orbit, build mode
+  picks, the placement ghost).
+- **Snapshots:** the host page posts a JPEG of its canvas a few times a second; others show the latest. For
+  watching, not interacting. Small.
+- **A headless host:** the first, with the drawing page a hidden browser the server starts, so no tab need be open.
+- **Costs:** a delay on orbiting and compression blur on fine edges; one view for everyone (a streamed device has
+  no camera of its own).
+- **To check first:** whether a browser's canvas capture and WebRTC work over plain http to a LAN address (some
+  browser features need HTTPS).
+- As a per-device "thin" mode, so capable devices keep drawing themselves.
