@@ -2482,3 +2482,55 @@ Run from the command line with the owner watching in the shared instance. The co
 The schema's 59 read-only knobs moved from the middle of the panel to a closed group at its end, "Planned knobs
 (reference: not wired yet)", with a note saying the working ones are under Build. The first of the panel
 proposals; the tabs come with the restructure after Phase 1b.
+
+### Fixed: build mode picks the block that's drawn (2026-10-08)
+The owner: picks through the cutaway work, but some blocks (passage wall pieces) were hard to select, only from
+the right angle. Cause: a pick took the cell just behind the hit point, and a thin piece sits at its cell's edge,
+so that point often lay in the next cell. Now the hit instance's own centre names the block; the old rule is the
+fallback.
+
+### Queued: banks (the owner, 2026-10-08; after Phase 1b)
+Not built. Recorded only.
+
+**What a bank is.** A niche control beside zones, rooms and layouts: a definition for a group of blocks of the
+same or a similar type, for specific cases. Examples: power banks (batteries, reactors, other generators),
+thruster banks (atmospheric, ion, hydrogen).
+- **Not the same as today's "bank" in the code.** `adjust.py` already calls a direction's thrusters of one type a
+  bank, read off the design each build, to continue its row (`BANK_GAP`, `LINE`, `bank_now`). That is one fixed
+  rule for one case. The owner's bank is a defined thing with its own settings, which that rule would become one
+  instance of.
+
+**What a bank decides.**
+- **Arrangement:** how its blocks are placed relative to each other:
+  - in a row;
+  - clustered in a flat pattern: rectangular, square, circular or oval;
+  - clustered in a 3D shape (a 3 x 3 x 3 cube of batteries).
+- **Membership:** which blocks are allowed: one type, or mixed (ion with hydrogen; batteries with reactors).
+
+**How many.** Any number of a kind.
+- Thrusters: typically six on a flying grid, one a thrust direction (a grid can have fewer), and a grid can have
+  several banks a direction.
+- **The OFSV III:** arguably one thruster bank a side, or two to four a side depending on how mirroring is applied
+  to banks. Its aft thrusters mix ion and hydrogen, and could be defined as two mixed banks arranged a certain way.
+
+**Banks and growth.** When a variant adds blocks of a bank's kind, the bank's definition controls how:
+- an existing bank grows in relation to the ship (its row lengthens, its cluster widens);
+- or a new bank is added instead of growing an old one. The OFSV V and VI added large hydrogen thruster pods on
+  the hull's sides where the III and IV had none: that is a new bank as growth.
+- **From the owner's hand-built III variant** (in game, in progress): two banks that apply to its growth are
+  linear banks of side thrusters, and linear banks of reactors on the keel deck.
+
+**The IV-VI are a reference, not a target.** They show objectives for III variants to improve on when fleet
+variants start; they aren't authoritative examples of the result and never calibrate the generator (the standing
+rule).
+
+**Where it goes.**
+- Phase 1b: a pass that recognises banks of a block type in a design and describes each (members, arrangement,
+  direction or deck, mirroring) could be useful, the owner notes. It would feed the layout, and mirror detection
+  decides how many banks a side has.
+- Phase 3 and 4: bank definitions as knobs with the design's own as defaults; growth by bank (grow one, or add
+  one); today's thruster row rule and the sun rows restated as banks.
+- Phase 7: banks shown and edited in build mode, beside rooms and zones.
+- **Open questions, not asked yet:** whether sun blocks (solar rows, farms) and cargo are banks too; whether a
+  bank is tied to a zone or room (reactors on the keel deck) or stands on its own; how a bank's mirror twin is
+  counted (one bank or two).

@@ -2606,7 +2606,24 @@ function bmPick(e) {                         // the block under the pointer: {g,
   const meshes = design.children.filter(o => o.isInstancedMesh && o.visible && !o.userData.faded);
   const hit = seenHit(ray, meshes);
   if (!hit) return null;
-  for (let gi = 0; gi < bm.grids.length; gi++) {
+  // the block drawn there: the hit instance's own centre names it (a thin piece, a wall panel or a catwalk, sits at
+  // its cell's edge, so a point just behind the hit can lie in the next cell)
+  if (hit.instanceId !== undefined && hit.object.userData.orig) {
+    const c = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(hit.object.userData.orig, hit.instanceId * 16));
+    for (let gi = 0; gi < bm.grids.length; gi++) {
+      const g = bm.grids[gi];
+      const l = c.clone().applyMatrix4(gridMat(g).invert()).divideScalar(g.size);
+      const seen = new Set();
+      for (const x of [Math.floor(l.x), Math.ceil(l.x)]) for (const y of [Math.floor(l.y), Math.ceil(l.y)]) for (const z of [Math.floor(l.z), Math.ceil(l.z)]) {
+        const blk = bm.cellOf[gi].get([x, y, z].join(","));
+        if (!blk || seen.has(blk)) continue;
+        seen.add(blk);
+        const n = blk.cells.length, mid = [0, 1, 2].map(i => blk.cells.reduce((t, cell) => t + cell[i], 0) / n);
+        if (Math.abs(mid[0] - l.x) + Math.abs(mid[1] - l.y) + Math.abs(mid[2] - l.z) < 0.3) return { g: gi, b: blk };
+      }
+    }
+  }
+  for (let gi = 0; gi < bm.grids.length; gi++) {            // else the cell just behind the hit
     const g = bm.grids[gi];
     const inv = gridMat(g).invert();
     const p = hit.point.clone().addScaledVector(ray.ray.direction, g.size * 0.3).applyMatrix4(inv).divideScalar(g.size);
