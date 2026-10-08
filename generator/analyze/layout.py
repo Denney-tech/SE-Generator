@@ -16,7 +16,14 @@ for production ...). A room is:
             a sensor, a timer, an event controller, a script, a seat's toolbar), or that acts on things itself
             (its own toolbar). It needn't be fully automatic. With such a vent the room's size weighs rather
             than decides: the bigger it is the less likely an airlock (up to AIRLOCK_MOST times the typical air; past
-            that it's something else: a pressurised hangar, a hall). A vent that faces out of the grid (drawing a planet's
+            that it's something else: a pressurised hangar, a hall).
+  manual airlock  (a subtype of airlock; the owner, 2026-10-08) the same pass-through with no vent working it, kept
+            to the typical size (AIRLOCK_M3): plenty of designs have one. The builder didn't know how to automate it,
+            or had no room for the parts, or built for an atmosphere where it needn't hold air, or didn't mind the
+            air lost each time it opens. It's the second choice, after an automated airlock and a pressurised
+            hangar, and is weighed against what the room's blocks vote for (its top vote under STRONG, as before)
+  hangar    also a room past an airlock's typical size with a door out, a door in and a craft door: a door that
+            big says craft, not people (a small pressurised hangar, automated or not) A vent that faces out of the grid (drawing a planet's
             air into the tanks) serves no room and doesn't count. Two doors and no such vent is an entry, labelled
             by whatever else is in it. A big or furnished room with a door to the outside keeps its own label: a bridge
             (a seat that flies the ship makes the bow's small bridge a bridge, whatever its doors), a hangar
@@ -138,7 +145,8 @@ AUTOMATION_NAMES = {"SensorBlock": "a sensor", "TimerBlock": "a timer", "EventCo
                     "MyProgrammableBlock": "a script"}
 RIGS = {"Drill": "drilling rig", "ShipWelder": "welding rig", "ShipGrinder": "grinding rig"}
 # subtype: its kind (the analysis and the generator share it)
-SUBTYPES = {"auxiliary controls": "bridge", "open hangar": "hangar", **{v: "tool rig" for v in RIGS.values()}}
+SUBTYPES = {"auxiliary controls": "bridge", "open hangar": "hangar", "manual airlock": "airlock",
+            **{v: "tool rig" for v in RIGS.values()}}
 ROOM_ONLY = {"hangar", "armory"}      # zones only a room can be (machinery and sub-grid zones never are)
 MACHINE_MIN = 2                      # a machinery zone has at least this many voting blocks
 APPARATUS = {"ExtendedPistonBase", "PistonBase", "MotorStator", "MotorAdvancedStator", "MotorSuspension",
@@ -767,7 +775,8 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         doors = _wall_blocks(g, r)
         held = sum(1 for c in r if c in craft)
         bay = ((big and any(b.lib.get("family") == "hangar doors" for b in doors)) or
-               (held > 0 and any(_craft_door(b) for b in doors)))
+               (held > 0 and any(_craft_door(b) for b in doors)) or
+               (i in transit and len(r) * vol > AIRLOCK_M3 and any(_craft_door(b) for b in doors)))
         helm = any(z == "bridge" and w == 2 and b.type == "Cockpit" for b, z, w in voters)
         outside = _exterior(airres, i, r)
         docks = {}                         # a cell beside a docked craft in an exterior room: that craft's bay
@@ -788,6 +797,8 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         elif (i in transit and len(r) * vol <= AIRLOCK_M3 * AIRLOCK_MOST and top < STRONG and not helm
               and room_vents(g, r, onto)[1]):
             label = "airlock"
+        elif i in transit and len(r) * vol <= AIRLOCK_M3 and top < STRONG and not helm:
+            label = "manual airlock"
         elif degree[i] >= 3 and (sum(1 for c in r if c in walk) / max(len(r), 1) >= WALKWAY or
                                  (inside.most_common(1)[0][1] if inside else 0) / max(len(r), 1) < HALL_DENSITY):
             label = "hall"
@@ -798,7 +809,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
             bay = label == "hangar"
         zones = None
         solo_in = any(z in SOLO and w == 2 and z != label for _, z, w in voters)
-        if (big or (solo_in and label in ("hall", "passage", "engineering", "cargo hold", "quarters", "office")))                and label != "airlock" and len(votes) > 0:
+        if (big or (solo_in and label in ("hall", "passage", "engineering", "cargo hold", "quarters", "office")))                and parent(label) != "airlock" and len(votes) > 0:
             rest = "hangar" if bay else label if outside else "hall" if degree[i] >= 2 or label == "hall" else label
             z = _split(g, r, voters, rest, walk)
             z.update({c: "docking bay" for c in docks})

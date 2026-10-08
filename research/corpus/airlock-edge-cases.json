@@ -1,0 +1,1793 @@
+[
+ {
+  "why": "vented, too big",
+  "src": "corpus:1180794207",
+  "name": "Heavy Cruiser Vesta GFHS-1397",
+  "room": 18,
+  "cells": 391,
+  "label": "hangar",
+  "conf": 1.0,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.0
+   },
+   {
+    "value": "hall",
+    "confidence": 0.0
+   }
+  ],
+  "evidence": [
+   "391 cells (6109 m3), 12 doors, a door out and a door in, sealed",
+   "votes: hangar 10, engineering 8; 29 % walked",
+   "rule: hangar",
+   "too big for an airlock (6109 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: worked by buttons; worked by buttons"
+  ],
+  "blocks": 8393
+ },
+ {
+  "why": "manual airlock or engineering",
+  "src": "corpus:2898345858",
+  "name": "IRW Empire - Assault Carrier (Vesta Class)",
+  "room": 1,
+  "cells": 8,
+  "label": "manual airlock",
+  "conf": 0.5,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.5
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "8 cells (125 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 4; 100 % walked",
+   "rule: manual airlock",
+   "vent: 1, none set to depressurise or worked by automation"
+  ],
+  "blocks": 4273
+ },
+ {
+  "why": "manual airlock or engineering",
+  "src": "corpus:2898345858",
+  "name": "IRW Empire - Assault Carrier (Vesta Class)",
+  "room": 23,
+  "cells": 8,
+  "label": "manual airlock",
+  "conf": 0.5,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.5
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "8 cells (125 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 4; 100 % walked",
+   "rule: manual airlock",
+   "vent: 1, none set to depressurise or worked by automation"
+  ],
+  "blocks": 4273
+ },
+ {
+  "why": "manual airlock or lab",
+  "src": "corpus:3565415240",
+  "name": "Heighsteel Omnibowser",
+  "room": 41,
+  "cells": 6,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "lab",
+    "confidence": 0.35
+   },
+   {
+    "value": "airlock",
+    "confidence": 0.275
+   }
+  ],
+  "evidence": [
+   "6 cells (94 m3), 1 door, a door out and a door in, sealed",
+   "votes: lab 2, quarters 1; 0 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 17550
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "corpus:3576283730",
+  "name": "Raza",
+  "room": 14,
+  "cells": 3,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.35
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "3 cells (47 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 4; 100 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 5146
+ },
+ {
+  "why": "manual airlock or hall",
+  "src": "corpus:3607699942",
+  "name": "Stellar Horizon 2_0",
+  "room": 21,
+  "cells": 7,
+  "label": "manual airlock",
+  "conf": 0.575,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.425
+   },
+   {
+    "value": "office",
+    "confidence": 0.425
+   }
+  ],
+  "evidence": [
+   "7 cells (109 m3), 3 doors, a door out and a door in, sealed",
+   "votes: office 4, engineering 2, cargo hold 2; 71 % walked",
+   "rule: manual airlock",
+   "vent: 1, none set to depressurise or worked by automation"
+  ],
+  "blocks": 4049
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "corpus:3608435872",
+  "name": "Red Team Exploration Frigate",
+  "room": 6,
+  "cells": 8,
+  "label": "manual airlock",
+  "conf": 0.5,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.5
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "8 cells (125 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 2; 100 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 2482
+ },
+ {
+  "why": "big airlock",
+  "src": "corpus:566384576",
+  "name": "Hestia-Class Colony Ship (Large,ORIG)",
+  "room": 1,
+  "cells": 13,
+  "label": "airlock",
+  "conf": 0.625,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.375
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "13 cells (203 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 3; 54 % walked",
+   "rule: airlock",
+   "vent: set to depressurise; worked by a seat's toolbar, buttons"
+  ],
+  "blocks": 6556
+ },
+ {
+  "why": "big airlock",
+  "src": "corpus:566384576",
+  "name": "Hestia-Class Colony Ship (Large,ORIG)",
+  "room": 5,
+  "cells": 11,
+  "label": "airlock",
+  "conf": 0.708,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.292
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.292
+   }
+  ],
+  "evidence": [
+   "11 cells (172 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 2; 100 % walked",
+   "rule: airlock",
+   "vent: worked by a seat's toolbar, buttons"
+  ],
+  "blocks": 6556
+ },
+ {
+  "why": "big airlock",
+  "src": "corpus:566384576",
+  "name": "Hestia-Class Colony Ship (Large,ORIG)",
+  "room": 9,
+  "cells": 13,
+  "label": "airlock",
+  "conf": 0.625,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.375
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "13 cells (203 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 3; 54 % walked",
+   "rule: airlock",
+   "vent: worked by a seat's toolbar, buttons"
+  ],
+  "blocks": 6556
+ },
+ {
+  "why": "manual airlock or quarters",
+  "src": "sample:3721804051",
+  "name": "LIM Bengal Fleet Carrier",
+  "room": 6,
+  "cells": 7,
+  "label": "manual airlock",
+  "conf": 0.575,
+  "alts": [
+   {
+    "value": "quarters",
+    "confidence": 0.425
+   },
+   {
+    "value": "airlock",
+    "confidence": 0.225
+   }
+  ],
+  "evidence": [
+   "7 cells (109 m3), 1 door, a door out and a door in, sealed",
+   "votes: quarters 4; 86 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 75361
+ },
+ {
+  "why": "vented, too big",
+  "src": "sample:3567554236",
+  "name": "[RED] Adventure class Frigate",
+  "room": 2,
+  "cells": 46,
+  "label": "hangar",
+  "conf": 1.0,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.0
+   },
+   {
+    "value": "hall",
+    "confidence": 0.0
+   }
+  ],
+  "evidence": [
+   "46 cells (719 m3), 11 doors, a door out and a door in, sealed",
+   "votes: hangar 10, engineering 4, bridge 4; 67 % walked",
+   "rule: hangar",
+   "too big for an airlock (719 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: worked by a timer; acts on 2 things itself"
+  ],
+  "blocks": 1052
+ },
+ {
+  "why": "small hangar",
+  "src": "sample:3604169005",
+  "name": "CLV-25 Hitori Aviation Cruiser",
+  "room": 0,
+  "cells": 19,
+  "label": "hangar",
+  "conf": 0.6,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.4
+   },
+   {
+    "value": "bridge",
+    "confidence": 0.4
+   }
+  ],
+  "evidence": [
+   "19 cells (297 m3), 3 doors, a door out and a door in, sealed",
+   "votes: bridge 10, cargo hold 4, office 4; 84 % walked",
+   "rule: hangar",
+   "vent: 1, none set to depressurise or worked by automation"
+  ],
+  "blocks": 3501
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "sample:3604169005",
+  "name": "CLV-25 Hitori Aviation Cruiser",
+  "room": 1,
+  "cells": 6,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.35
+   },
+   {
+    "value": "airlock",
+    "confidence": 0.275
+   }
+  ],
+  "evidence": [
+   "6 cells (94 m3), 1 door, a door out and a door in, sealed",
+   "votes: cargo hold 1, office 1; 0 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 3501
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "sample:3604169005",
+  "name": "CLV-25 Hitori Aviation Cruiser",
+  "room": 2,
+  "cells": 6,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.35
+   },
+   {
+    "value": "airlock",
+    "confidence": 0.275
+   }
+  ],
+  "evidence": [
+   "6 cells (94 m3), 1 door, a door out and a door in, sealed",
+   "votes: cargo hold 1, office 1; 0 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 3501
+ },
+ {
+  "why": "vented, too big",
+  "src": "sample:3613738888",
+  "name": "(MCI) Atlas-Class Mobile Logistics Hub",
+  "room": 0,
+  "cells": 696,
+  "label": "hangar",
+  "conf": 1.0,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.0
+   },
+   {
+    "value": "hall",
+    "confidence": 0.0
+   }
+  ],
+  "evidence": [
+   "696 cells (10875 m3), 54 doors, a door out and a door in, sealed",
+   "votes: hangar 52, cargo hold 9, engineering 4; 32 % walked",
+   "rule: hangar",
+   "too big for an airlock (10875 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: worked by buttons"
+  ],
+  "blocks": 9378
+ },
+ {
+  "why": "small hangar",
+  "src": "sample:1122302152",
+  "name": "Chiron Planet Defense Pulse Cannon",
+  "room": 4,
+  "cells": 19,
+  "label": "hangar",
+  "conf": 0.7,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.3
+   },
+   {
+    "value": "manual airlock",
+    "confidence": 0.2
+   }
+  ],
+  "evidence": [
+   "19 cells (297 m3), 4 doors, a door out and a door in, sealed",
+   "votes: hangar 3, armory 2, engineering 2; 47 % walked",
+   "rule: hangar",
+   "vent: 1, none set to depressurise or worked by automation"
+  ],
+  "blocks": 16784
+ },
+ {
+  "why": "vented, too big",
+  "src": "sample:3729890206",
+  "name": "Procyon Forge Works",
+  "room": 7,
+  "cells": 95,
+  "label": "hangar",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.25
+   },
+   {
+    "value": "cargo hold",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "95 cells (1484 m3), 3 doors, a door out and a door in, sealed",
+   "votes: cargo hold 17, engineering 7, medbay 1; 41 % walked",
+   "rule: hangar",
+   "too big for an airlock (1484 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: worked by a timer; worked by a timer"
+  ],
+  "blocks": 3954
+ },
+ {
+  "why": "manual airlock or quarters",
+  "src": "sample:3618710979",
+  "name": "MBV Elmo",
+  "room": 7,
+  "cells": 5,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "quarters",
+    "confidence": 0.35
+   },
+   {
+    "value": "airlock",
+    "confidence": 0.225
+   }
+  ],
+  "evidence": [
+   "5 cells (78 m3), 1 door, a door out and a door in, sealed",
+   "votes: quarters 4, office 2, farm 2; 80 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 4063
+ },
+ {
+  "why": "manual airlock or quarters",
+  "src": "sample:3618710979",
+  "name": "MBV Elmo",
+  "room": 17,
+  "cells": 5,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "quarters",
+    "confidence": 0.35
+   },
+   {
+    "value": "airlock",
+    "confidence": 0.225
+   }
+  ],
+  "evidence": [
+   "5 cells (78 m3), 1 door, a door out and a door in, sealed",
+   "votes: quarters 4, office 2, farm 2; 80 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 4063
+ },
+ {
+  "why": "big airlock",
+  "src": "sample:3661689336",
+  "name": "ECC Sagitta Reach",
+  "room": 1,
+  "cells": 10,
+  "label": "airlock",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.25
+   },
+   {
+    "value": "hall",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "10 cells (156 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 2, medbay 2, quarters 2; 90 % walked",
+   "rule: airlock",
+   "vent: worked by a timer; acts on 4 things itself"
+  ],
+  "blocks": 5502
+ },
+ {
+  "why": "vented, too big",
+  "src": "sample:3661689336",
+  "name": "ECC Sagitta Reach",
+  "room": 3,
+  "cells": 286,
+  "label": "hangar",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.25
+   },
+   {
+    "value": "quarters",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "286 cells (4469 m3), 15 doors, a door out and a door in, sealed",
+   "votes: quarters 56, cargo hold 34, engineering 31; 83 % walked",
+   "rule: hangar",
+   "too big for an airlock (4469 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: worked by a timer; worked by a timer; acts on 10 things itself"
+  ],
+  "blocks": 5502
+ },
+ {
+  "why": "vented, too big",
+  "src": "sample:3661689336",
+  "name": "ECC Sagitta Reach",
+  "room": 5,
+  "cells": 25,
+  "label": "hangar",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.25
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "25 cells (391 m3), 5 doors, a door out and a door in, sealed",
+   "votes: engineering 9; 60 % walked",
+   "rule: hangar",
+   "too big for an airlock (391 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: worked by a timer; worked by a timer; acts on 6 things itself"
+  ],
+  "blocks": 5502
+ },
+ {
+  "why": "vented, too big",
+  "src": "sample:3661689336",
+  "name": "ECC Sagitta Reach",
+  "room": 10,
+  "cells": 143,
+  "label": "hangar",
+  "conf": 1.0,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.0
+   },
+   {
+    "value": "hall",
+    "confidence": 0.0
+   }
+  ],
+  "evidence": [
+   "143 cells (2234 m3), 12 doors, a door out and a door in, sealed",
+   "votes: engineering 18, hangar 10, armory 4; 34 % walked",
+   "rule: hangar",
+   "too big for an airlock (2234 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: worked by a timer; worked by a timer; worked by a timer; worked by a timer; worked by a timer; worked by a timer; worked by a timer; acts on 4 things itself; worked by a timer"
+  ],
+  "blocks": 5502
+ },
+ {
+  "why": "vented, too big",
+  "src": "sample:3661689336",
+  "name": "ECC Sagitta Reach",
+  "room": 13,
+  "cells": 46,
+  "label": "hangar",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.25
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "46 cells (719 m3), 4 doors, a door out and a door in, sealed",
+   "votes: engineering 16, cargo hold 5, armory 4; 4 % walked",
+   "rule: hangar",
+   "too big for an airlock (719 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: worked by a timer; worked by a timer; worked by a timer; acts on 4 things itself; worked by a timer"
+  ],
+  "blocks": 5502
+ },
+ {
+  "why": "vented, too big",
+  "src": "sample:3661689336",
+  "name": "ECC Sagitta Reach",
+  "room": 20,
+  "cells": 25,
+  "label": "hangar",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.25
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "25 cells (391 m3), 5 doors, a door out and a door in, sealed",
+   "votes: engineering 9; 64 % walked",
+   "rule: hangar",
+   "too big for an airlock (391 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: worked by a timer; worked by a timer; acts on 6 things itself"
+  ],
+  "blocks": 5502
+ },
+ {
+  "why": "big airlock",
+  "src": "sample:3661689336",
+  "name": "ECC Sagitta Reach",
+  "room": 23,
+  "cells": 10,
+  "label": "airlock",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.25
+   },
+   {
+    "value": "hall",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "10 cells (156 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 2, medbay 2, quarters 2; 90 % walked",
+   "rule: airlock",
+   "vent: worked by a timer; acts on 4 things itself"
+  ],
+  "blocks": 5502
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/BossDroneL 1RL.2GT.1MT.2IT",
+  "name": "BossDroneL 1RL.2GT.1MT.2IT",
+  "room": 0,
+  "cells": 27,
+  "label": "engineering",
+  "conf": 0.667,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.333
+   },
+   {
+    "value": "hangar",
+    "confidence": 0.3
+   }
+  ],
+  "evidence": [
+   "27 cells (422 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 4, cargo hold 1; 52 % walked",
+   "rule: own",
+   "too big for an airlock (422 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: set to depressurise; worked by buttons"
+  ],
+  "blocks": 363
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/Eco_Ship_AmbassadorExplorer",
+  "name": "Eco_Ship_AmbassadorExplorer",
+  "room": 3,
+  "cells": 39,
+  "label": "hangar",
+  "conf": 1.0,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.0
+   },
+   {
+    "value": "hall",
+    "confidence": 0.0
+   }
+  ],
+  "evidence": [
+   "39 cells (609 m3), 4 doors, a door out and a door in, sealed",
+   "votes: hangar 3, cargo hold 2, engineering 2; 59 % walked",
+   "rule: hangar",
+   "too big for an airlock (609 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: worked by an event controller"
+  ],
+  "blocks": 903
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/Eco_Ship_B60BulkFreighter",
+  "name": "Eco_Ship_B60BulkFreighter",
+  "room": 0,
+  "cells": 37,
+  "label": "hall",
+  "conf": 0.703,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.297
+   },
+   {
+    "value": "hangar",
+    "confidence": 0.297
+   }
+  ],
+  "evidence": [
+   "37 cells (578 m3), 4 doors, a door out and a door in, sealed",
+   "votes: cargo hold 8, engineering 2, medbay 2; 62 % walked",
+   "rule: hall",
+   "too big for an airlock (578 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: set to depressurise; worked by an event controller"
+  ],
+  "blocks": 1208
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Eco_Ship_B60BulkFreighter",
+  "name": "Eco_Ship_B60BulkFreighter",
+  "room": 3,
+  "cells": 9,
+  "label": "airlock",
+  "conf": 0.583,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.417
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.417
+   }
+  ],
+  "evidence": [
+   "9 cells (141 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 5, cargo hold 1; 11 % walked",
+   "rule: airlock",
+   "vent: worked by an event controller; acts on 2 things itself"
+  ],
+  "blocks": 1208
+ },
+ {
+  "why": "manual airlock or engineering",
+  "src": "game:prefabs/Eco_Ship_B980Hauler",
+  "name": "Eco_Ship_B980Hauler",
+  "room": 1,
+  "cells": 2,
+  "label": "manual airlock",
+  "conf": 0.55,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.45
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "2 cells (31 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 5, cargo hold 1; 100 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 314
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Eco_Ship_H1IndustrialCorvette",
+  "name": "Eco_Ship_H1IndustrialCorvette",
+  "room": 0,
+  "cells": 16,
+  "label": "airlock",
+  "conf": 0.5,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.5
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.5
+   }
+  ],
+  "evidence": [
+   "16 cells (250 m3), 3 doors, a door out and a door in, sealed",
+   "votes: engineering 4, medbay 3, cargo hold 3; 62 % walked",
+   "rule: airlock",
+   "vent: acts on 6 things itself"
+  ],
+  "blocks": 388
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/Eco_Ship_HF3NarrowframeFreighter",
+  "name": "Eco_Ship_HF3NarrowframeFreighter",
+  "room": 1,
+  "cells": 31,
+  "label": "hall",
+  "conf": 0.667,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.333
+   },
+   {
+    "value": "hangar",
+    "confidence": 0.3
+   }
+  ],
+  "evidence": [
+   "31 cells (484 m3), 3 doors, a door out and a door in, sealed",
+   "votes: engineering 6, bridge 2, medbay 2; 61 % walked",
+   "rule: hall",
+   "too big for an airlock (484 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: set to depressurise; worked by an event controller; acts on 4 things itself"
+  ],
+  "blocks": 584
+ },
+ {
+  "why": "manual airlock or engineering",
+  "src": "game:prefabs/Eco_Ship_HorizonForge",
+  "name": "Eco_Ship_HorizonForge",
+  "room": 1,
+  "cells": 3,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.35
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "3 cells (47 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 4, cargo hold 2, medbay 1; 67 % walked",
+   "rule: manual airlock",
+   "vent: 1, none set to depressurise or worked by automation"
+  ],
+  "blocks": 552
+ },
+ {
+  "why": "manual airlock or medbay",
+  "src": "game:prefabs/Eco_Ship_LunarArk",
+  "name": "Eco_Ship_LunarArk",
+  "room": 0,
+  "cells": 6,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "medbay",
+    "confidence": 0.35
+   },
+   {
+    "value": "airlock",
+    "confidence": 0.275
+   }
+  ],
+  "evidence": [
+   "6 cells (94 m3), 1 door, a door out and a door in, sealed",
+   "votes: medbay 2, quarters 2, cargo hold 2; 83 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 553
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Eco_Ship_LunarArk",
+  "name": "Eco_Ship_LunarArk",
+  "room": 2,
+  "cells": 16,
+  "label": "airlock",
+  "conf": 0.5,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.5
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.5
+   }
+  ],
+  "evidence": [
+   "16 cells (250 m3), 4 doors, a door out and a door in, sealed",
+   "votes: engineering 3, cargo hold 3, medbay 1; 56 % walked",
+   "rule: airlock",
+   "vent: set to depressurise; worked by an event controller; acts on 6 things itself"
+  ],
+  "blocks": 553
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Eco_Ship_LunarArk",
+  "name": "Eco_Ship_LunarArk",
+  "room": 4,
+  "cells": 11,
+  "label": "airlock",
+  "conf": 0.708,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.292
+   },
+   {
+    "value": "quarters",
+    "confidence": 0.292
+   }
+  ],
+  "evidence": [
+   "11 cells (172 m3), 3 doors, a door out and a door in, sealed",
+   "votes: quarters 3, engineering 3, office 2; 45 % walked",
+   "rule: airlock",
+   "vent: acts on 9 things itself"
+  ],
+  "blocks": 553
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/Eco_Ship_RST6Salvador",
+  "name": "Eco_Ship_RST6Salvador",
+  "room": 1,
+  "cells": 122,
+  "label": "hangar",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.25
+   },
+   {
+    "value": "cargo hold",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "122 cells (1906 m3), 5 doors, a door out and a door in, sealed",
+   "votes: cargo hold 9, office 3, engineering 2; 54 % walked",
+   "rule: hangar",
+   "too big for an airlock (1906 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: set to depressurise; worked by an event controller; acts on 10 things itself"
+  ],
+  "blocks": 1237
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/Eco_Ship_WaylineSutler",
+  "name": "Eco_Ship_WaylineSutler",
+  "room": 1,
+  "cells": 22,
+  "label": "hall",
+  "conf": 0.697,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.303
+   },
+   {
+    "value": "hangar",
+    "confidence": 0.3
+   }
+  ],
+  "evidence": [
+   "22 cells (344 m3), 4 doors, a door out and a door in, sealed",
+   "votes: engineering 4, cargo hold 4, medbay 2; 50 % walked",
+   "rule: hall",
+   "too big for an airlock (344 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: set to depressurise; worked by an event controller; acts on 14 things itself"
+  ],
+  "blocks": 756
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_Outpost_10",
+  "name": "Economy_Outpost_10",
+  "room": 1,
+  "cells": 10,
+  "label": "airlock",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.25
+   },
+   {
+    "value": "hall",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "10 cells (156 m3), 3 doors, a door out and a door in, sealed",
+   "votes: cargo hold 4, engineering 3, medbay 1; 70 % walked",
+   "rule: airlock",
+   "vent: set to depressurise; worked by an event controller; acts on 2 things itself"
+  ],
+  "blocks": 1245
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_Outpost_11",
+  "name": "Economy_Outpost_11",
+  "room": 0,
+  "cells": 9,
+  "label": "airlock",
+  "conf": 0.792,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.208
+   },
+   {
+    "value": "hall",
+    "confidence": 0.208
+   }
+  ],
+  "evidence": [
+   "9 cells (141 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 3, quarters 1, cargo hold 1; 11 % walked",
+   "rule: airlock",
+   "vent: set to depressurise; worked by an event controller"
+  ],
+  "blocks": 895
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_Outpost_11_Pirate",
+  "name": "Economy_Outpost_11_Pirate",
+  "room": 0,
+  "cells": 9,
+  "label": "airlock",
+  "conf": 0.792,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.208
+   },
+   {
+    "value": "hall",
+    "confidence": 0.208
+   }
+  ],
+  "evidence": [
+   "9 cells (141 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 3, quarters 1, cargo hold 1; 11 % walked",
+   "rule: airlock",
+   "vent: set to depressurise; worked by an event controller"
+  ],
+  "blocks": 1089
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_Outpost_12",
+  "name": "Economy_Outpost_12",
+  "room": 1,
+  "cells": 12,
+  "label": "airlock",
+  "conf": 0.667,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.333
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "12 cells (188 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 4, quarters 1; 8 % walked",
+   "rule: airlock",
+   "vent: set to depressurise; worked by an event controller"
+  ],
+  "blocks": 900
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_Outpost_12",
+  "name": "Economy_Outpost_12",
+  "room": 2,
+  "cells": 9,
+  "label": "airlock",
+  "conf": 0.583,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.417
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.417
+   }
+  ],
+  "evidence": [
+   "9 cells (141 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 5, medbay 1; 56 % walked",
+   "rule: airlock",
+   "vent: worked by an event controller"
+  ],
+  "blocks": 900
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_Outpost_12_Pirate",
+  "name": "Economy_Outpost_12_Pirate",
+  "room": 1,
+  "cells": 12,
+  "label": "airlock",
+  "conf": 0.667,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.333
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "12 cells (188 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 4, quarters 1; 8 % walked",
+   "rule: airlock",
+   "vent: worked by an event controller"
+  ],
+  "blocks": 935
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_Outpost_12_Pirate",
+  "name": "Economy_Outpost_12_Pirate",
+  "room": 2,
+  "cells": 9,
+  "label": "airlock",
+  "conf": 0.583,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.417
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.417
+   }
+  ],
+  "evidence": [
+   "9 cells (141 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 5, medbay 1; 56 % walked",
+   "rule: airlock",
+   "vent: worked by an event controller"
+  ],
+  "blocks": 935
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/Economy_Outpost_14",
+  "name": "Economy_Outpost_14",
+  "room": 1,
+  "cells": 30,
+  "label": "cargo hold",
+  "conf": 0.6,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.4
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "30 cells (469 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 5, engineering 4, medbay 2; 57 % walked",
+   "rule: own",
+   "too big for an airlock (469 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: set to depressurise; worked by an event controller; acts on 2 things itself"
+  ],
+  "blocks": 1319
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/Economy_SpaceStation_10",
+  "name": "Economy_SpaceStation_10",
+  "room": 4,
+  "cells": 19,
+  "label": "cargo hold",
+  "conf": 0.5,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.5
+   },
+   {
+    "value": "airlock",
+    "confidence": 0.375
+   }
+  ],
+  "evidence": [
+   "19 cells (297 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 4, engineering 4, medbay 1; 37 % walked",
+   "rule: own",
+   "too big for an airlock (297 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: set to depressurise; worked by an event controller; acts on 2 things itself"
+  ],
+  "blocks": 1513
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_SpaceStation_11",
+  "name": "Economy_SpaceStation_11",
+  "room": 1,
+  "cells": 13,
+  "label": "airlock",
+  "conf": 0.625,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.375
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "13 cells (203 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 4, cargo hold 3; 38 % walked",
+   "rule: airlock",
+   "vent: set to depressurise; worked by an event controller"
+  ],
+  "blocks": 1166
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_SpaceStation_11_Pirate",
+  "name": "Economy_SpaceStation_11_Pirate",
+  "room": 2,
+  "cells": 13,
+  "label": "airlock",
+  "conf": 0.625,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.375
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "13 cells (203 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 4, cargo hold 3; 38 % walked",
+   "rule: airlock",
+   "vent: set to depressurise; worked by an event controller"
+  ],
+  "blocks": 1222
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_SpaceStation_13",
+  "name": "Economy_SpaceStation_13",
+  "room": 3,
+  "cells": 10,
+  "label": "airlock",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.25
+   },
+   {
+    "value": "hall",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "10 cells (156 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 4, cargo hold 2, medbay 1; 80 % walked",
+   "rule: airlock",
+   "vent: set to depressurise; worked by an event controller; acts on 2 things itself"
+  ],
+  "blocks": 1077
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_SpaceStation_15",
+  "name": "Economy_SpaceStation_15",
+  "room": 0,
+  "cells": 12,
+  "label": "airlock",
+  "conf": 0.667,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.333
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "12 cells (188 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 4, cargo hold 2, medbay 1; 50 % walked",
+   "rule: airlock",
+   "vent: set to depressurise; worked by an event controller"
+  ],
+  "blocks": 998
+ },
+ {
+  "why": "big airlock",
+  "src": "game:prefabs/Economy_SpaceStation_15_Pirate",
+  "name": "Economy_SpaceStation_15_Pirate",
+  "room": 0,
+  "cells": 12,
+  "label": "airlock",
+  "conf": 0.667,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.333
+   },
+   {
+    "value": "engineering",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "12 cells (188 m3), 2 doors, a door out and a door in, sealed",
+   "votes: engineering 4, cargo hold 2, medbay 1; 50 % walked",
+   "rule: airlock",
+   "vent: set to depressurise; worked by an event controller"
+  ],
+  "blocks": 1022
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/Encounter Vulture vessel",
+  "name": "Encounter Vulture vessel",
+  "room": 0,
+  "cells": 28,
+  "label": "quarters",
+  "conf": 0.5,
+  "alts": [
+   {
+    "value": "engineering",
+    "confidence": 0.5
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "28 cells (438 m3), 2 doors, a door out and a door in, sealed",
+   "votes: quarters 4, engineering 4, office 4; 43 % walked",
+   "rule: own",
+   "too big for an airlock (438 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: set to depressurise"
+  ],
+  "blocks": 366
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/GE_ListeningPost",
+  "name": "GE_ListeningPost",
+  "room": 1,
+  "cells": 25,
+  "label": "hall",
+  "conf": 0.667,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.333
+   },
+   {
+    "value": "hangar",
+    "confidence": 0.3
+   }
+  ],
+  "evidence": [
+   "25 cells (391 m3), 3 doors, a door out and a door in, sealed",
+   "votes: cargo hold 8, engineering 5; 60 % walked",
+   "rule: hall",
+   "too big for an airlock (391 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: set to depressurise; worked by an event controller"
+  ],
+  "blocks": 1562
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "game:prefabs/P10_MilitaryBarracks",
+  "name": "P10_MilitaryBarracks",
+  "room": 0,
+  "cells": 6,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.35
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "6 cells (94 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 2, bridge 2, bathroom 2; 67 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 625
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "game:prefabs/P10_MilitaryBarracks_Moon",
+  "name": "P10_MilitaryBarracks_Moon",
+  "room": 0,
+  "cells": 6,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.35
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "6 cells (94 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 2, bridge 2, bathroom 2; 67 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 625
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/P15_PirateStronghold",
+  "name": "P15_PirateStronghold",
+  "room": 1,
+  "cells": 31,
+  "label": "hangar",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.25
+   },
+   {
+    "value": "cargo hold",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "31 cells (484 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 13, engineering 4, bathroom 1; 42 % walked",
+   "rule: hangar",
+   "too big for an airlock (484 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: acts on 4 things itself"
+  ],
+  "blocks": 915
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/P15_PirateStrongholdFrozen",
+  "name": "P15_PirateStrongholdFrozen",
+  "room": 1,
+  "cells": 31,
+  "label": "hangar",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.25
+   },
+   {
+    "value": "cargo hold",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "31 cells (484 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 13, engineering 4, bathroom 1; 42 % walked",
+   "rule: hangar",
+   "too big for an airlock (484 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: acts on 4 things itself"
+  ],
+  "blocks": 915
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "game:prefabs/P5_ProspectingStation",
+  "name": "P5_ProspectingStation",
+  "room": 1,
+  "cells": 7,
+  "label": "manual airlock",
+  "conf": 0.55,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.45
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "7 cells (109 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 5, office 2, engineering 2; 86 % walked",
+   "rule: manual airlock",
+   "vent: 1, none set to depressurise or worked by automation"
+  ],
+  "blocks": 565
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "game:prefabs/P5_ProspectingStation_Moon",
+  "name": "P5_ProspectingStation_Moon",
+  "room": 1,
+  "cells": 7,
+  "label": "manual airlock",
+  "conf": 0.55,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.45
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "7 cells (109 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 5, office 2, engineering 2; 86 % walked",
+   "rule: manual airlock",
+   "vent: 1, none set to depressurise or worked by automation"
+  ],
+  "blocks": 565
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "game:prefabs/P6_OreProcessingFacility",
+  "name": "P6_OreProcessingFacility",
+  "room": 2,
+  "cells": 4,
+  "label": "manual airlock",
+  "conf": 0.55,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.45
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "4 cells (62 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 5, engineering 3, production 1; 75 % walked",
+   "rule: manual airlock",
+   "vent: 1, none set to depressurise or worked by automation"
+  ],
+  "blocks": 806
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "game:prefabs/P6_OreProcessingFacility_Moon",
+  "name": "P6_OreProcessingFacility_Moon",
+  "room": 2,
+  "cells": 4,
+  "label": "manual airlock",
+  "conf": 0.55,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.45
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "4 cells (62 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 5, engineering 3, production 1; 75 % walked",
+   "rule: manual airlock",
+   "vent: 1, none set to depressurise or worked by automation"
+  ],
+  "blocks": 806
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "game:prefabs/P7_FieldResearchOutpost",
+  "name": "P7_FieldResearchOutpost",
+  "room": 1,
+  "cells": 6,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.35
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "6 cells (94 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 2; 100 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 341
+ },
+ {
+  "why": "manual airlock or cargo hold",
+  "src": "game:prefabs/P7_FieldResearchOutpost_Moon",
+  "name": "P7_FieldResearchOutpost_Moon",
+  "room": 1,
+  "cells": 6,
+  "label": "manual airlock",
+  "conf": 0.65,
+  "alts": [
+   {
+    "value": "cargo hold",
+    "confidence": 0.35
+   },
+   {
+    "value": "hall",
+    "confidence": 0.333
+   }
+  ],
+  "evidence": [
+   "6 cells (94 m3), 2 doors, a door out and a door in, sealed",
+   "votes: cargo hold 2; 100 % walked",
+   "rule: manual airlock",
+   "vent: none"
+  ],
+  "blocks": 341
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/RE24_PirateHideout",
+  "name": "RE24_PirateHideout",
+  "room": 1,
+  "cells": 47,
+  "label": "hangar",
+  "conf": 0.75,
+  "alts": [
+   {
+    "value": "hall",
+    "confidence": 0.25
+   },
+   {
+    "value": "cargo hold",
+    "confidence": 0.25
+   }
+  ],
+  "evidence": [
+   "47 cells (734 m3), 3 doors, a door out and a door in, sealed",
+   "votes: cargo hold 12, engineering 8, bridge 2; 53 % walked",
+   "rule: hangar",
+   "too big for an airlock (734 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: set to depressurise; worked by a timer"
+  ],
+  "blocks": 316
+ },
+ {
+  "why": "vented, too big",
+  "src": "game:prefabs/The Pilgrims Curiosity",
+  "name": "The Pilgrims Curiosity",
+  "room": 1,
+  "cells": 26,
+  "label": "hangar",
+  "conf": 0.85,
+  "alts": [
+   {
+    "value": "manual airlock",
+    "confidence": 0.15
+   },
+   {
+    "value": "hall",
+    "confidence": 0.15
+   }
+  ],
+  "evidence": [
+   "26 cells (406 m3), 4 doors, a door out and a door in, sealed",
+   "votes: engineering 3, production 2, hangar 2; 46 % walked",
+   "rule: hangar",
+   "too big for an airlock (406 m3, at most 250): with a working vent it may be a pressurised hangar",
+   "vent: set to depressurise; worked by a timer"
+  ],
+  "blocks": 1937
+ }
+]

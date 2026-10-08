@@ -6,6 +6,7 @@ layout.rooms labels a room by the first rule it passes, in this order (layout.py
              exterior deck
   airlock    a door out and a door in, small, no zone of its own, no helm seat, and a vent that works the room (set
              to depressurise, or automated in some way)
+  manual airlock   the same pass-through at the typical size with no vent working it: the second choice
   hall       three doors or more, and mostly walkway
   own        its top vote, else a passage
 A rule that fails by a hair hides what's behind it, and nothing says the call was close. Here every rule is scored
@@ -70,8 +71,11 @@ def judge(m, w=lambda name, default: default):
     big_s = _soft(m["m3"], L.SPLIT_M3, w("rooms.big.width", L.SPLIT_M3 / 2))
     big = m["m3"] > L.SPLIT_M3
     rules = []                                             # (rule, passes, score, its label)
-    rules.append(("hangar", (big and m["hangar_door"]) or (m["held"] > 0 and m["craft_door"]),
-                  max(big_s if m["hangar_door"] else 0.0, 1.0 if (m["held"] and m["craft_door"]) else 0.0), "hangar"))
+    small_bay = m["transit"] and m["m3"] > L.AIRLOCK_M3 and m["craft_door"]     # past an airlock's size, a craft door
+    rules.append(("hangar", (big and m["hangar_door"]) or (m["held"] > 0 and m["craft_door"]) or small_bay,
+                  max(big_s if m["hangar_door"] else 0.0, 1.0 if (m["held"] and m["craft_door"]) else 0.0,
+                      (w("rooms.hangar.small", 0.6) + (w("rooms.hangar.vent", 0.15) if m["vent_works"] else 0)
+                       + (0.1 if m["hangar_door"] else 0)) if small_bay else 0.0), "hangar"))
     ext = (not m["sealed"]) and m["open_near"] >= L.EXTERIOR_SHARE * m["cells"]
     ext_lab = (m["top_in"][0] if m["top_in"][1] >= 4 else
                "docking bay" if (m["held"] and m["docks"] == m["cells"]) else "exterior deck")
@@ -86,6 +90,12 @@ def judge(m, w=lambda name, default: default):
                   w("rooms.airlock.novent", 0.3) * min(size_s, _soft(L.STRONG - 0.5 - m["top"], 0, w("rooms.airlock.votes", 3.0)))
                   if not m["vent_works"] else
                   min(size_s, _soft(L.STRONG - 0.5 - m["top"], 0, w("rooms.airlock.votes", 3.0))), "airlock"))
+    # the second choice: the same pass-through at the typical size with no vent working it, weighed against its votes
+    typical = _soft(L.AIRLOCK_M3 - m["m3"], 0, w("rooms.airlock.size", L.AIRLOCK_M3 / 2))
+    weak = _soft(L.STRONG - 0.5 - m["top"], 0, w("rooms.airlock.votes", 3.0))
+    manual = m["transit"] and m["m3"] <= L.AIRLOCK_M3 and m["top"] < L.STRONG and not m["helm"]
+    rules.append(("manual airlock", manual, 0.0 if (not m["transit"] or m["helm"]) else
+                  0.5 + (min(typical, weak) - 0.5) * w("rooms.airlock.manual", 0.6), "manual airlock"))
     dens = m["top_in"][1] / max(m["cells"], 1)
     hall = m["doors"] >= 3 and (m["walk_share"] >= L.WALKWAY or dens < L.HALL_DENSITY)
     rules.append(("hall", hall, min(_soft(m["doors"], 2.5, w("rooms.hall.doors", 1.5)),
@@ -103,6 +113,8 @@ def judge(m, w=lambda name, default: default):
     for n, (_, _, s, lab) in enumerate(rules):
         if n != k and lab != label and s > 0.05:
             alts[lab] = max(alts.get(lab, 0), round(s, 3))
+    if rule == "manual airlock" and m["own"] != "passage":     # what its blocks vote for is the other reading
+        alts[m["own"]] = max(alts.get(m["own"], 0), round(1.0 - score, 3))
     if m["transit"] and m["vent_works"] and m["m3"] > most and label != "hangar":
         # everything an airlock has, in a room too big to be one: it may be a pressurised hangar
         alts["hangar"] = max(alts.get("hangar", 0), round(w("rooms.pressurised_hangar", 0.3), 3))
@@ -122,6 +134,8 @@ def judge(m, w=lambda name, default: default):
                       % (m["m3"], most))
         ev.append("vent: " + ("; ".join(m["vent_why"]) if m["vent_works"] else
                               "%d, none set to depressurise or worked by automation" % m["vents"] if m["vents"] else "none"))
+    # an alternative is never surer than the winner leaves room for (a later rule's own score isn't on that scale)
+    alts = {k: round(min(v, 1.0 - conf), 3) for k, v in alts.items()}
     return label, conf, sorted(alts.items(), key=lambda kv: -kv[1]), ev, rule
 
 

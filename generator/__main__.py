@@ -62,6 +62,7 @@ def main():
     sd = sub.add_parser("shared", help="the shared instance: what's loaded there; show SOURCE loads one in every page")
     sd.add_argument("action", nargs="?", choices=("show",))
     sd.add_argument("value", nargs="?", help="with show: the source")
+    sd.add_argument("--room", type=int, help="with show: this room's zones selected, the rest cut away")
     sd.add_argument("--json", action="store_true", help="the whole state")
     sd.add_argument("--settings", metavar="FILE", help="write the panel's settings (replay runs them)")
     sd.add_argument("--copy", metavar="DIR", help="copy the shown blueprint there")

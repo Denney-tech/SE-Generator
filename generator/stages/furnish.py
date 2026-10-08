@@ -99,7 +99,7 @@ SUPPORT = 0.5                        # the share of its cells held by a solid fa
                                      # one column along its length, as the IIIc's inner panels sit)
 # rooms a new zone may start in, best first (never an airlock, a bridge, a hangar or a docking area)
 HOSTS = ("hall", "passage", "cargo hold", "office", "lab", "engineering", "quarters", "galley", "farm", "medbay",
-         "lounge", "armory", "bridge", "airlock")
+         "lounge", "armory", "bridge", "airlock", "manual airlock")
 FALLBACK_KEYS = {"farm plots": "FunctionalBlock/LargeBlockFarmPlot", "planters": "Planter/LargeBlockPlanters",
                  "algae farms": "FunctionalBlock/LargeBlockAlgaeFarm", "oxygen farms": "OxygenFarm/LargeBlockOxygenFarm",
                  "solar panels": "SolarPanel/LargeBlockColorableSolarPanel",

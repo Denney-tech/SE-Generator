@@ -2848,3 +2848,40 @@ a vent's `IsDepressurizing`).
 **Open question for the owner:** what to call a small pass-through with two doors and no working vent. It falls
 to its blocks' vote, which reads badly (a locker makes it a cargo hold). A label of its own (entry, vestibule)
 would be better; it isn't added, because a new room label touches the generator's kits and colours.
+
+### Changed: the manual airlock, and small hangars by their doors (the owner, 2026-10-08)
+**The owner, on second thought.** The vent rule alone is too strict: plenty of builders made airlocks that aren't
+"proper" ones (they didn't know how, or had no room for the parts without spoiling the design). Grids meant for an
+atmosphere needn't manage air at all and may have an airlock-like room with only a locker, as the III's has. Others
+are meant to be worked by hand, or the builder didn't mind the air lost each time. Which applies is hard to say
+without a closer look. So: a manual airlock is a second option, for when it isn't an automated airlock or a
+pressurised hangar, weighed against the other possibilities. Hangars can be pressurised and not automated (save for
+door controls), and they typically have much larger doors, which weighs for a hangar against a large airlock.
+
+**Built**
+- **`manual airlock`**, a subtype of airlock (as auxiliary controls is of bridge): a door out and a door in, at
+  the typical size (8 cells), no zone of its own, no helm seat, and no vent working it. It comes after the automated
+  airlock in the rules, and its confidence is scaled down (weight `rooms.airlock.manual` 0.6), with what its blocks
+  vote for as the alternative. The airlock scheme seeds on both, so a manual airlock gets its zone, its controls
+  and its optional storage too.
+- **Small hangars:** a room past an airlock's typical size with a door out, a door in and a craft door (a hangar
+  door, or a door 5 m across both ways) is a hangar, before the airlock rule is tried: a door that big says craft.
+  Surer with a working vent (pressurised) and with a hangar door proper.
+- An alternative is no longer listed as surer than the winner leaves room for (a later rule's own score wasn't on
+  the same scale: "cargo hold 1.0" beside a winner at 0.5).
+- The viewer has a colour for manual airlocks; the furnishing's host list takes them as it takes airlocks.
+
+**Effect over 586 designs** (the pass and the old chain agree on all 2,907 rooms; no errors)
+- 63 airlocks, 101 manual airlocks, 57 hangars. Of the manual airlocks, 79 have "airlock" as their other reading
+  (66 with no vent, 13 with a vent nothing works), and 22 have a zone (cargo hold 12, engineering 4, quarters 3).
+- 2 rooms became hangars by the craft-door clause (both 19 cells, no working vent).
+- 21 airlocks have 9 to 16 cells; 23 rooms have a working vent and are past 16.
+- The frigate's own airlock (two doors, buttons, a locker, no vent) is a manual airlock again, cargo hold as its
+  alternative. The III's stays an automated one.
+
+**Showing a room** (`python -m generator shared show SOURCE --room N`): loads the source in every page of the
+shared instance with that room's zones selected and the rest cut away. For questions to the owner about a rule:
+the least clear examples from the corpus, shown, not just counted (the owner, 2026-10-08).
+
+**Edge cases collected** (68 rooms: big airlocks, small hangars, manual airlocks with another reading, vented rooms
+too big) for the owner's review, one or two at a time.

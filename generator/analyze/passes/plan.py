@@ -105,7 +105,8 @@ def build(ctx):
     for sc in schemes():
         seed = sc.get("seed") or {}
         for i in labels:
-            if i not in seeded and ((seed.get("transit") and i in transit) or labels[i] in (seed.get("rooms") or ())):
+            if i not in seeded and ((seed.get("transit") and i in transit) or
+                                    L.parent(labels[i]) in (seed.get("rooms") or ())):
                 seeded[i] = sc
     for z in lay.get("_zones") or []:
         sc = seeded.get(z.get("room"))

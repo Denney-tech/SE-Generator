@@ -3,6 +3,7 @@
   python -m generator serve --shared-instance     every page open on the server shows the same thing
   python -m generator shared                       what's loaded there (--json: the whole state)
   python -m generator shared show <source>         load a source in every page
+  python -m generator shared show <source> --room N    ... with room N's zones selected and everything else cut away
   python -m generator shared --settings FILE       the panel's settings, as Export settings saves them (replay runs it)
   python -m generator shared --copy DIR            the shown blueprint, copied
   python -m generator <command> shared ...         'shared' as a source: the blueprint shown there
@@ -206,12 +207,32 @@ def source():
     return src
 
 
-def show(src):
-    """A source loaded in every page."""
+def _key(cell):
+    """A cell's key as the viewer makes it (app.js cellKey: quarter metres, joined)."""
+    return ",".join("%g" % (round(x * 4) / 4.0 + 0.0) for x in cell)
+
+
+def show(src, room=None):
+    """A source loaded in every page. room: an air room's index (as the analysis lists it): its zones selected and
+    everything outside them cut away, so the room is what's looked at."""
     now = int(time.time() * 1000)
-    return push({"design": {"src": src, "panelSrc": src, "request": None, "chain": None, "gens": 0, "bp": None,
-                            "working": None, "shown": 0, "base": 0, "shownSrc": src, "stamp": now, "key": src},
-                 "build": {"on": False}})
+    sections = {"design": {"src": src, "panelSrc": src, "request": None, "chain": None, "gens": 0, "bp": None,
+                           "working": None, "shown": 0, "base": 0, "shownSrc": src, "stamp": now, "key": src},
+                "build": {"on": False}}
+    if room is not None:
+        from . import analyze
+        r = analyze.analyse(src, keep_overlay=True)
+        zones = [{"label": z["label"], "keys": [_key(c) for c in z["cells"]]}
+                 for z in (r.get("overlay") or {}).get("rooms", []) if z.get("room") == room]
+        if not zones:
+            raise ValueError("%s has no room %s" % (src, room))
+        view = dict(section("view") or {})
+        view.pop("cam", None)                              # each page frames the new design itself
+        view.update(cut={a: {"on": False, "pos": 0, "flip": False} for a in "xyz"}, fade=view.get("fade", 0.1),
+                    follow=view.get("follow", True), planes=view.get("planes", True), rooms=True, frame=False,
+                    zoneCut=True, zones=zones, surround=view.get("surround", "studio"))
+        sections["view"] = view
+    return push(sections)
 
 
 def publish_build(request, r, chain=None):
@@ -244,9 +265,13 @@ def main(a):
     if a.action == "show":
         if not a.value:
             sys.exit("error: shared show takes a source")
-        if not show(a.value):
+        try:
+            ok = show(a.value, a.room)
+        except ValueError as e:
+            sys.exit("error: %s" % e)
+        if not ok:
             sys.exit("error: no shared instance answers (start one: python -m generator serve --shared-instance)")
-        print("shown in every page: %s" % a.value)
+        print("shown in every page: %s%s" % (a.value, "" if a.room is None else ", room %d cut out" % a.room))
         return 0
     st = state()
     if st is None:
