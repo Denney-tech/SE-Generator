@@ -63,6 +63,26 @@ def text(r):
         L.append("  frame: forward %s, up %s (%s); mirror across %s %.2f (score %.2f)" % (
             fr["forward"], fr["up"], fr["signal"], fr["left_right_axis"], fr["left_right_symmetry"]["plane"],
             fr["left_right_symmetry"]["score"]))
+    hy = r.get("hypotheses") or []
+    mir = [h for h in hy if h["kind"] == "mirror"]
+    if mir:                                    # the mirroring pass: each axis, the skin apart from the inside
+        L.append("  mirroring (skin / inside): " + "; ".join(
+            "%s (%s) at %s m: %.0f %% / %.0f %%%s" % (h["subject"].upper(), h["value"]["role"] or "?", ("%g" % h["value"]["plane_m"]),
+                                                   100 * h["value"]["skin"], 100 * h["value"]["inside"],
+                                                   "" if h["value"]["mirrored"] else " (not mirrored)") for h in mir))
+    ov = r.get("overview")
+    if ov and ov.get("counts"):
+        c, pr = ov["counts"], ov.get("priors") or {}
+        L.append("  overview: %d docked craft, %d craft door%s, %d connector%s (%d on joints, %d landing); likely: %s" % (
+            c.get("docked craft", 0), c.get("craft doors", 0), "" if c.get("craft doors") == 1 else "s",
+            c.get("connectors", 0), "" if c.get("connectors") == 1 else "s", c.get("connectors on joints", 0),
+            c.get("landing connectors", 0), ", ".join("%s %.2f" % kv for kv in pr.items())))
+    close = [h for h in hy if h["kind"] == "room kind" and h["confidence"] < 0.6]
+    if close:                                  # the room kinds pass: the calls a prior or a correction should decide
+        L.append("  close calls: " + "; ".join("room %s %s %.2f%s" % (
+            h["subject"], h["value"], h["confidence"],
+            " (or %s)" % h["alternatives"][0]["value"] if h["alternatives"] else "") for h in close[:8])
+            + (" ... %d more" % (len(close) - 8) if len(close) > 8 else ""))
     sh = r.get("shell")
     if sh:
         p, a = sh["profile"], sh["armour"]

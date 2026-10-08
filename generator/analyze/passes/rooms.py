@@ -1,0 +1,127 @@
+"""The room kinds pass: what each air room is, as a scored judgement (layout.rooms' label rules, restated).
+
+layout.rooms labels a room by the first rule it passes, in this order (layout.py's docstring has each in full):
+  hangar     a big room with a hangar door, or one a docked craft stands in with a craft door
+  exterior   leaky, with enough of its cells beside open space: a zone its blocks vote for, a docking bay, else an
+             exterior deck
+  airlock    a door out and a door in, small, no zone of its own, no helm seat
+  hall       three doors or more, and mostly walkway
+  own        its top vote, else a passage
+A rule that fails by a hair hides what's behind it, and nothing says the call was close. Here every rule is scored
+(0.5 at its threshold, towards 0 and 1 either side); the label is still the first rule that passes, exactly as
+before, so the two agree by construction. What's new is beside it:
+  confidence     how clear the call was: the smallest margin among the rule that won and the rules before it that
+                 failed (a room 34 % beside open space, where 35 % makes it exterior, is a hall with confidence ~0.5)
+  alternatives   what else it could be: every other rule's label with its score
+  evidence       the numbers the rules read
+A room with no votes at all is a passage with a middling confidence (0.75): nothing contests it, nothing backs it.
+A prior (the overview's) or a correction decides the close ones in the refinement; the scores' widths are weights
+(`rooms.*`) for tuning.
+"""
+import collections
+
+from .. import layout as L
+from ..model import NEIGH
+from . import analysis_pass, hyp
+
+
+def _soft(x, t, width):
+    """0.5 at the threshold t, 1 a width above it, 0 a width below."""
+    return min(1.0, max(0.0, 0.5 + 0.5 * (x - t) / width)) if width else (1.0 if x >= t else 0.0)
+
+
+def _measures(ctx, i, r, degree, transit, craft):
+    """What the rules read about room i (cells r)."""
+    g, a = ctx.model.main, ctx.fact("air")
+    walk = set((ctx.fact("walk") or {}).get("_cells") or ())
+    voters = L._voters(g, r)
+    votes, inside = collections.Counter(), collections.Counter()
+    for _, z, w in voters:
+        votes[z] += w
+        if w == 2:
+            inside[z] += w
+    doors = L._wall_blocks(g, r)
+    op = a["env"]["open"]
+    near = sum(1 for c in r if any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in op for d in NEIGH))
+    held = sum(1 for c in r if c in craft)
+    docks = 0
+    if held:
+        for c in r:
+            if any(craft.get((c[0] + dx, c[1] + dy, c[2] + dz)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)):
+                docks += 1
+    ranked = votes.most_common(2)
+    return {"cells": len(r), "m3": len(r) * g.size ** 3, "sealed": bool(a["sealed"][i]), "votes": votes, "inside": inside,
+            "top": ranked[0][1] if ranked else 0, "second": ranked[1][1] if len(ranked) > 1 else 0,
+            "own": ranked[0][0] if ranked else "passage", "next": ranked[1][0] if len(ranked) > 1 else None,
+            "top_in": inside.most_common(1)[0] if inside else (None, 0),
+            "hangar_door": any(b.lib.get("family") == "hangar doors" for b in doors),
+            "craft_door": any(L._craft_door(b) for b in doors), "held": held, "docks": docks,
+            "helm": any(z == "bridge" and w == 2 and b.type == "Cockpit" for b, z, w in voters),
+            "open_share": near / max(len(r), 1), "open_near": near, "walk_share": sum(1 for c in r if c in walk) / max(len(r), 1),
+            "doors": degree[i], "transit": i in transit}
+
+
+def judge(m, w=lambda name, default: default):
+    """(label, confidence, alternatives [(label, score)], evidence [text], the rule that won) from a room's measures.
+    The pass/fail of each rule is layout.rooms' own, to the comparison; the scores say how near each was."""
+    big_s = _soft(m["m3"], L.SPLIT_M3, w("rooms.big.width", L.SPLIT_M3 / 2))
+    big = m["m3"] > L.SPLIT_M3
+    rules = []                                             # (rule, passes, score, its label)
+    rules.append(("hangar", (big and m["hangar_door"]) or (m["held"] > 0 and m["craft_door"]),
+                  max(big_s if m["hangar_door"] else 0.0, 1.0 if (m["held"] and m["craft_door"]) else 0.0), "hangar"))
+    ext = (not m["sealed"]) and m["open_near"] >= L.EXTERIOR_SHARE * m["cells"]
+    ext_lab = (m["top_in"][0] if m["top_in"][1] >= 4 else
+               "docking bay" if (m["held"] and m["docks"] == m["cells"]) else "exterior deck")
+    rules.append(("exterior", ext, 0.0 if m["sealed"] else
+                  _soft(m["open_share"], L.EXTERIOR_SHARE, w("rooms.exterior.width", 0.2)), ext_lab))
+    lock = m["transit"] and m["m3"] <= L.AIRLOCK_M3 and m["top"] < L.STRONG and not m["helm"]
+    rules.append(("airlock", lock, 0.0 if (not m["transit"] or m["helm"]) else
+                  min(_soft(L.AIRLOCK_M3 - m["m3"], 0, w("rooms.airlock.size", L.AIRLOCK_M3 / 2)),
+                      _soft(L.STRONG - 0.5 - m["top"], 0, w("rooms.airlock.votes", 3.0))), "airlock"))
+    dens = m["top_in"][1] / max(m["cells"], 1)
+    hall = m["doors"] >= 3 and (m["walk_share"] >= L.WALKWAY or dens < L.HALL_DENSITY)
+    rules.append(("hall", hall, min(_soft(m["doors"], 2.5, w("rooms.hall.doors", 1.5)),
+                                    max(_soft(m["walk_share"], L.WALKWAY, w("rooms.hall.walk", 0.3)),
+                                        _soft(L.HALL_DENSITY - dens, 0, w("rooms.hall.density", 0.15)))), "hall"))
+    lead = (m["top"] - m["second"]) / m["top"] if m["top"] else 0.0
+    # a room nothing votes for is a passage by default: not a close call, only an unexplained one
+    rules.append(("own", True, 0.5 + 0.5 * lead if m["top"] else 0.5 + 0.5 * w("rooms.passage.default", 0.5), m["own"]))
+    k = next(n for n, x in enumerate(rules) if x[1])
+    rule, _, score, label = rules[k]
+    # how clear: the winner past its threshold, and every rule before it short of its own
+    margins = [abs(score - 0.5) * 2] + [abs(s - 0.5) * 2 for _, _, s, _ in rules[:k]]
+    conf = 0.5 + 0.5 * min(margins)
+    alts = collections.OrderedDict()
+    for n, (_, _, s, lab) in enumerate(rules):
+        if n != k and lab != label and s > 0.05:
+            alts[lab] = max(alts.get(lab, 0), round(s, 3))
+    if rule == "own" and m["next"] and m["next"] != label:
+        alts[m["next"]] = max(alts.get(m["next"], 0), round(0.5 - 0.5 * lead, 3))
+    ev = ["%d cells (%.0f m3), %d door%s%s, %s" % (m["cells"], m["m3"], m["doors"], "" if m["doors"] == 1 else "s",
+                                                  ", a door out and a door in" if m["transit"] else "",
+                                                  "sealed" if m["sealed"] else "leaky, %.0f %% beside open space" % (100 * m["open_share"])),
+          "votes: %s; %.0f %% walked" % (", ".join("%s %d" % kv for kv in m["votes"].most_common(3)) or "none",
+                                         100 * m["walk_share"]),
+          "rule: " + rule]
+    if m["held"]:
+        ev.append("a docked craft stands in %d of its cells" % m["held"])
+    return label, conf, sorted(alts.items(), key=lambda kv: -kv[1]), ev, rule
+
+
+@analysis_pass("room kinds", reads=("air", "networks", "walk", "prior"), produces=("room kind",))
+def room_kinds(ctx):
+    a, net = ctx.fact("air"), ctx.fact("networks")
+    if not a or not net:
+        return []
+    degree = collections.Counter()
+    for d in a["doors"]:
+        for s in d["sides"]:
+            if s != "space":
+                degree[s] += 1
+    transit = {x["room"] for x in net["automation"]["airlocks"]}
+    craft = L._craft_cells(ctx.model)
+    out = []
+    for i, r in enumerate(a["rooms"]):
+        label, conf, alts, ev, _ = judge(_measures(ctx, i, r, degree, transit, craft), ctx.weight)
+        out.append(hyp("room kind", i, label, conf, ev, alts))
+    return out

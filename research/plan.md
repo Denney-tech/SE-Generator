@@ -2618,3 +2618,45 @@ For a device too weak to draw the ship itself. Not built. Three ways, cheapest l
 - **To check first:** whether a browser's canvas capture and WebRTC work over plain http to a LAN address (some
   browser features need HTTPS).
 - As a per-device "thin" mode, so capable devices keep drawing themselves.
+
+### Built: Phase 1b, the room kinds pass and the mirroring pass (2026-10-08)
+Both run beside the old chain; nothing in the generator reads them yet.
+
+**Room kinds** (`passes/rooms.py`): `layout.rooms`' five label rules, each scored (0.5 at its threshold).
+- The label is still the first rule that passes, to the comparison, so it agrees with the old label by
+  construction. New beside it: a confidence (the smallest margin among the winning rule and the rules before it
+  that failed), the alternatives with their scores, and the numbers the rules read.
+- **Corpus check** (586 designs: the corpus, the samples and the game's prefabs; 2,907 rooms): 2,849 the same
+  label, 0 different, 58 relabelled afterwards by steps not ported yet (the main bridge, craft spaces).
+- **What the confidences show:** 258 rooms (9 %) are close calls (under 0.6).
+  - 199 of them are a tie or near tie in the votes between two zones (office or quarters, cargo hold or bridge,
+    engineering or production). The III's room 4 is one: quarters 0.50, or office: the captain's quarters with
+    its desk.
+  - The rest sit near a rule's threshold: airlock or the room's own zone (22), hall or its zone (17), passage or
+    exterior deck (10).
+  - 987 rooms have no votes at all: passages by default, given a middling 0.75 (nothing contests them, nothing
+    backs them). They aren't close calls, they're unexplained ones.
+- So the threshold rules are mostly clear; the weak point is the vote, where two blocks of different families
+  decide a room. That is where the layout (what's next door, which deck) and the owner's corrections should weigh
+  in, and where the vote weights (2 in a room, 1 on its walls, every family equal) are worth tuning first.
+
+**Mirroring** (`passes/mirroring.py`): each axis scored at its best plane, the skin (cells touching the open
+space outside) apart from the inside; on the skin any hull piece matches any other (armour, armour panels, walls,
+floors, windows, passage pieces), other blocks match by type.
+- **The III:** X (left-right) at 0 m: skin 99 %, inside 86 %. Y (up-down) at 0 m: skin 81 %, inside 47 %. Z
+  (fore-aft) at 16.25 m: skin 64 %, inside 36 %. The owner's reading (2026-10-04) was nearly perfect on X and Y
+  and fairly good on Z along 16.25: the plane agrees, and Y now reads as mirrored (the old type-for-type score
+  gave it 0.68). Its blueprint has no mirror planes saved: the up-down mirroring wasn't set, it was built.
+- The frigate: X 99 %, with a saved plane on X. The Void Station: X and Z both 100 % (saved on all three). The
+  Stellar Horizon: X only 35 % on the skin although a plane is saved: lopsided as built (its starboard deck and
+  clamps), which the saved plane alone would have hidden.
+- A saved plane is evidence, not the answer. It's read from the blueprint file's first match an axis, which may be
+  a sub-grid's.
+- `MIRRORED` 0.8 on the skin calls an axis mirrored; a weight.
+
+**In the analysis text** (the viewer's Analysis panel and `analyse`): a mirroring line, the overview line, and the
+close calls.
+
+**Next:** the zone split's choices and the main bridge as passes; craft spaces with overlaps resolved by score;
+connectors (where "docking arm or apparatus" is settled); then the refinement, which is the first thing to change
+a label, and the layout. Corrections stored with a design and settable in the viewer belong with the refinement.
