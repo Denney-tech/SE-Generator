@@ -2,9 +2,14 @@
 is a prior for the focused passes, not a finding: "nothing a craft could pass through, so a hangar is unlikely".
 
   class        the design's class and sub-class, from the roles stage (how sure: the sub-class's own score)
-  count        docked craft (separate grids no joint of the design carries), craft doors (a hangar door, or a door a
-               craft passes), landing connectors (facing up with open sky over them), connectors in all
-  prior        how likely the design has a hangar, a landing pad, a docking area at all (0..1)
+  count        docked craft (separate grids no joint of the design carries: its complement as saved), craft doors (a
+               hangar door, or a door a craft passes), landing connectors (facing up with open sky over them),
+               connectors (the main grid's and the ones its joints carry), connectors on joints, clamps (landing gear
+               and magnetic plates on joints)
+  prior        how likely the design has a hangar, a landing pad, a docking area at all, and is a carrier (0..1).
+               Connectors only on joints make docking a maybe: a docking arm (the OFSV III's two, with a magnetic
+               plate each: it could hold two small craft though none is docked), or an apparatus' own (the AD-09's
+               drill string). The overview can't tell which; the connectors pass does
 
 The prior values are starting points, set by reasoning rather than fitted: tuning (corrections, calibrate.py) owns
 them through the weights `overview.*`.
@@ -23,12 +28,17 @@ def _counts(ctx):
         return all(not any((c[0] + up[0] * k, c[1] + up[1] * k, c[2] + up[2] * k) in occ and
                            occ[(c[0] + up[0] * k, c[1] + up[1] * k, c[2] + up[2] * k)] is not b
                            for k in range(1, HEADROOM + 1)) for c in b.cells())
+    from ..modules import subtree
     conns = [b for b in g.blocks if b.type == "ShipConnector"]
+    carried = [b for sg in subtree(g) if sg is not g for b in sg.blocks]          # what the design's joints carry
     craft = {i for ids in _craft_cells(m).values() for i in ids}
+    on_joints = sum(1 for b in carried if b.type == "ShipConnector")
     return {"docked craft": len(craft),
             "craft doors": sum(1 for b in g.blocks if _craft_door(b)),
             "landing connectors": sum(1 for b in conns if b.vec("Forward") == tuple(up) and sky(b)),
-            "connectors": len(conns)}
+            "connectors": len(conns) + on_joints,
+            "connectors on joints": on_joints,
+            "clamps on joints": sum(1 for b in carried if b.type in ("LandingGear", "MagneticPlate"))}
 
 
 @analysis_pass("overview", reads=("frame", "roles"), produces=("class", "sub-class", "count", "prior"))
@@ -55,7 +65,21 @@ def overview(ctx):
     out.append(hyp("prior", "hangar", p, 1.0, ["%d craft door%s, %d docked craft" % (doors, "" if doors == 1 else "s", craft)]))
     p = w("overview.pad.none", 0.1) if not land else min(1.0, w("overview.pad.one", 0.6) + w("overview.pad.more", 0.1) * (land - 1))
     out.append(hyp("prior", "landing pad", p, 1.0, ["%d connector%s facing up under open sky" % (land, "" if land == 1 else "s")]))
-    p = w("overview.docking.none", 0.05) if not (conns or craft) else w("overview.docking.some", 0.5) + (
-        w("overview.docking.craft", 0.4) if craft else 0)
-    out.append(hyp("prior", "docking", p, 1.0, ["%d connector%s, %d docked craft" % (conns, "" if conns == 1 else "s", craft)]))
+    joints, clamps = n["connectors on joints"], n["clamps on joints"]
+    why = ["%d connector%s (%d on joints), %d docked craft" % (conns, "" if conns == 1 else "s", joints, craft)]
+    if craft:
+        p = w("overview.docking.some", 0.5) + w("overview.docking.craft", 0.4)
+    elif conns > joints:
+        p = w("overview.docking.some", 0.5)
+    elif joints:                                           # only on joints: a docking arm, or an apparatus' own
+        p = w("overview.docking.joints", 0.4) + (w("overview.docking.clamps", 0.1) if clamps else 0)
+        why.append("connectors only on joints: docking arms%s, or an apparatus' own (the connectors pass decides)"
+                   % (" (with %d clamp%s beside them)" % (clamps, "" if clamps == 1 else "s") if clamps else ""))
+    else:
+        p = w("overview.docking.none", 0.05)
+    out.append(hyp("prior", "docking", p, 1.0, why))
+    # a carrier keeps craft: a complement docked as saved, and a way in for them
+    p = min(1.0, w("overview.carrier.none", 0.05) + w("overview.carrier.craft", 0.25) * craft
+            + (w("overview.carrier.door", 0.2) if doors else 0))
+    out.append(hyp("prior", "carrier", p, 1.0, ["%d docked craft, %d craft door%s" % (craft, doors, "" if doors == 1 else "s")]))
     return out

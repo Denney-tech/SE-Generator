@@ -2557,3 +2557,35 @@ rule).
   - The III reproduces 2381/2381, check-bp clean.
 - **Next:** port the room kinds (the first-match chain of five rules) as a scoring pass run beside `rooms()`, with
   a corpus diff of old against new labels; then the mirroring pass.
+
+### Fixed: build mode picks pass through armour edge trims (2026-10-08)
+The owner, from the III's starboard side with the X cutaway on: the aft light on the gold armour couldn't be
+selected, passage walls gave the blocks behind or the solar panels, and a sloped corner tip gave the inverted corner
+behind it unless clicked at its very tip.
+- Reproduced from the owner's camera (read from the shared instance) on a page of its own. With the pick by the hit
+  mesh's own block (the fix before this one) the near-side passage walls pick themselves on 97 to 100 % of rays
+  through their cells, so the owner's page was most likely still on the code before that fix.
+- **A second cause, found here:** the edge trims drawn between armour blocks (`armor\EdgeStraight.mwm`,
+  `EdgeDiagonal.mwm`) are meshes of their own that belong to no block. A click on one fell back to "the cell behind
+  the hit", which is the block behind a tip. A pick now passes through any mesh that names no block. On rays through
+  every armour cell from that camera: 1012 fell back before, 6 after.
+- Diagnosis hooks kept: `window.__bm.probe(x, y)` lists what a ray through a screen point hits, `window.__view`
+  holds the camera.
+- **Not verified:** the small light on the armour. It's a tiny mesh (3 % of rays through its cell hit it); it's
+  pickable where its lamp is drawn, and nowhere else in its cell.
+
+### Overview pass: connectors on joints are a maybe (the owner, 2026-10-08)
+The owner on the III's first reading: it's no carrier and has no complement, which is right, but it might have
+docking connectors; "might", because until another pass looks, they could be an apparatus' own (the AD-09's drill
+string).
+- The overview counted the main grid's connectors only, so the III read as having none. Its two are on hinged arms
+  (sub-grids 4 and 5, "Connector Left" and "Right"), each with a magnetic plate on a sub-grid beside it.
+- **Now:** connectors are counted over the design's own tree (the main grid and what its joints carry), with
+  "connectors on joints" and "clamps on joints" apart. Connectors only on joints give a docking prior of 0.4 (0.5
+  with clamps beside them), with the evidence saying which of the two it could be and that the connectors pass
+  decides. A new prior, carrier, from the docked craft and craft doors.
+- **Readings:** the III: 2 connectors on joints, 2 clamps, docking 0.5, carrier 0.05, no docked craft. The AD-09:
+  4 on joints, no clamps, docking 0.4. The Stellar Horizon: carrier 1.0 (3 docked craft, craft doors). The Void
+  Station: carrier 0.3 (one docked craft, no craft door).
+- The old chain's connectors stage already calls the III's two `port`; the port of that stage to a pass is where
+  "docking arm or apparatus" is settled.

@@ -2592,23 +2592,23 @@ function bmUndoState() { document.getElementById("build-undo").disabled = !bm.ed
 
 // The first thing under the pointer that the cutaway leaves in view: the cut side of a block is hidden by clipping
 // planes when it's drawn, which a ray doesn't know of (it would pick the hidden hull over the room behind it).
-function seenHit(ray, meshes) {
-  for (const h of ray.intersectObjects(meshes, false)) {
-    if (solidPlanes.every(pl => pl.distanceToPoint(h.point) >= -1e-4)) return h;
-  }
-  return null;
+function seenHits(ray, meshes) {
+  return ray.intersectObjects(meshes, false).filter(h => solidPlanes.every(pl => pl.distanceToPoint(h.point) >= -1e-4));
 }
+function seenHit(ray, meshes) { return seenHits(ray, meshes)[0] || null; }
 function bmPick(e) {                         // the block under the pointer: {g, b} or null
   const r = canvas.getBoundingClientRect();
   const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   const ray = new THREE.Raycaster();
   ray.setFromCamera(ndc, camera);
   const meshes = design.children.filter(o => o.isInstancedMesh && o.visible && !o.userData.faded);
-  const hit = seenHit(ray, meshes);
-  if (!hit) return null;
+  const hits = seenHits(ray, meshes);
+  if (!hits.length) return null;
   // the block drawn there: the hit instance's own centre names it (a thin piece, a wall panel or a catwalk, sits at
-  // its cell's edge, so a point just behind the hit can lie in the next cell)
-  if (hit.instanceId !== undefined && hit.object.userData.orig) {
+  // its cell's edge, so a point just behind the hit can lie in the next cell). A mesh that's no block (the edge
+  // trims drawn between armour blocks) is passed through to what's behind it
+  for (const hit of hits) {
+    if (hit.instanceId === undefined || !hit.object.userData.orig) continue;
     const c = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(hit.object.userData.orig, hit.instanceId * 16));
     for (let gi = 0; gi < bm.grids.length; gi++) {
       const g = bm.grids[gi];
@@ -2619,11 +2619,12 @@ function bmPick(e) {                         // the block under the pointer: {g,
         if (!blk || seen.has(blk)) continue;
         seen.add(blk);
         const n = blk.cells.length, mid = [0, 1, 2].map(i => blk.cells.reduce((t, cell) => t + cell[i], 0) / n);
-        if (Math.abs(mid[0] - l.x) + Math.abs(mid[1] - l.y) + Math.abs(mid[2] - l.z) < 0.3) return { g: gi, b: blk };
+        if (Math.abs(mid[0] - l.x) + Math.abs(mid[1] - l.y) + Math.abs(mid[2] - l.z) < 0.3) return { g: gi, b: blk, how: "mesh" };
       }
     }
   }
-  for (let gi = 0; gi < bm.grids.length; gi++) {            // else the cell just behind the hit
+  const hit = hits[0];
+  for (let gi = 0; gi < bm.grids.length; gi++) {            // else the cell just behind the first hit
     const g = bm.grids[gi];
     const inv = gridMat(g).invert();
     const p = hit.point.clone().addScaledVector(ray.ray.direction, g.size * 0.3).applyMatrix4(inv).divideScalar(g.size);
@@ -2746,7 +2747,19 @@ function rotated(name, axis, turns) {        // a direction name turned about an
   return DIRN[v.map(x => Math.round(x)).join(",")];
 }
 
-window.__bm = { state: bm, apply: bmApply, select: bmSelect, pick: bmPick };   // for scripted tests (build mode's state and edits)
+window.__bm = { state: bm, apply: bmApply, select: bmSelect, pick: bmPick };
+// for scripted tests and diagnosis: the camera, and everything a ray through a screen point hits, nearest first
+window.__view = { camera, controls, gridMat };
+window.__bm.probe = (x, y, n = 8) => {
+  const r = canvas.getBoundingClientRect();
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
+  const meshes = design.children.filter(o => o.isInstancedMesh && o.visible && !o.userData.faded);
+  return ray.intersectObjects(meshes, false).slice(0, n).map(h => ({ key: h.object.userData.key, i: h.instanceId,
+    d: +h.distance.toFixed(2), seen: solidPlanes.every(pl => pl.distanceToPoint(h.point) >= -1e-4),
+    at: h.object.userData.orig && bm.grids[0] ? new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(h.object.userData.orig, h.instanceId * 16))
+      .applyMatrix4(gridMat(bm.grids[0]).invert()).divideScalar(bm.grids[0].size).toArray().map(x => +x.toFixed(2)) : null }));
+};   // for scripted tests (build mode's state and edits)
 document.getElementById("build-mode").addEventListener("click", () => bm.on ? exitBuild() : enterBuild());
 document.getElementById("build-exit").addEventListener("click", exitBuild);
 document.getElementById("build-undo").addEventListener("click", () => {
