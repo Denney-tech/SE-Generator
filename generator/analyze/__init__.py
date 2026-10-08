@@ -13,12 +13,15 @@ Stages, in order (each takes the model and what the stages before it found):
   networks  conveyors, sorter sections, door automation, airlocks        networks.py
   stock     inventories by category, holder and room                      stock.py
   layout    room labels and placement statistics                          layout.py
+  passes    the judgements as hypotheses (phase 1b): the overview so far   passes/
+            report keys: overview {class, sub-class, counts, priors}, hypotheses, passes (each one's time and count)
 A stage that fails records its error and the rest still run, so a corpus pass always completes.
 """
 import time
 import traceback
 
 from . import air, frame, layout, model as model_mod, modules, networks, roles, shell, stock, style, walk
+from . import passes
 
 
 def _rooms_summary(model, a, fr=None):
@@ -112,6 +115,13 @@ def analyse(src, keep_overlay=False):
         run("stock", lambda: stock.analyse(m, a))
     if fr and a and res.get("networks"):
         run("layout", lambda: layout.analyse(m, fr, a, res["networks"], (res.get("walk") or {}).get("_cells")))
+    ctx = passes.Context(m, res)
+    run("passes", lambda: passes.run(ctx))
+    done = res.pop("passes", None) or {"hypotheses": [], "passes": {}}
+    out["hypotheses"], out["passes"] = done["hypotheses"], done["passes"]
+    out["overview"] = {"class": ctx.best("class", "design"), "sub-class": ctx.best("sub-class", "design"),
+                       "counts": {h["subject"]: h["value"] for h in ctx.of("count")},
+                       "priors": {h["subject"]: h["value"] for h in ctx.of("prior")}}
     walk_cells = (res.get("walk") or {}).pop("_cells", None)
     zones = (res.get("layout") or {}).pop("_zones", None)
     for k, v in res.items():

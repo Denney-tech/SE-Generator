@@ -2534,3 +2534,26 @@ rule).
 - **Open questions, not asked yet:** whether sun blocks (solar rows, farms) and cargo are banks too; whether a
   bank is tied to a zone or room (reactors on the keel deck) or stands on its own; how a bank's mirror twin is
   counted (one bank or two).
+
+### Built: Phase 1b, the pass framework and the overview pass (2026-10-08)
+- **Step 1.1, the inventory:** `layout.py` read in full; every hard call, its thresholds (25 named, about 12
+  unnamed) and the order they run in are in `research/resume-research-notes.md` ("Step 1.1 done"), with the passes
+  revised from the read, and sketches for the owner's corrections and for banks as a pass.
+- **The framework** (`generator/analyze/passes/__init__.py`): a hypothesis (kind, subject, value, confidence,
+  evidence, alternatives, the pass that made it); `@analysis_pass(name, reads, produces, rerun)`; a context with
+  the model, the stages' facts, the hypotheses so far, weights and the owner's corrections; passes ordered by what
+  they read. A correction is a hypothesis by "owner" with confidence 1; the pass's own answer is kept beside it,
+  marked corrected (the pairs are the tuning data). Corrections aren't stored or read from a design yet.
+- **The overview pass** (`passes/overview.py`): class and sub-class (from the roles stage), counts (docked craft,
+  craft doors, landing connectors, connectors) and priors (hangar, landing pad, docking). The prior values are
+  starting points set by reasoning, held as weights `overview.*` for tuning.
+- **In the report:** `overview`, `hypotheses`, `passes`. The old chain is untouched and nothing reads the new keys
+  yet.
+- **Checked** against the owner's readings:
+  - Void Station: station, 1 docked craft, no craft door (hangar prior 0.1), 16 landing connectors (the four small pads' four and the two large pads' twelve), landing pad prior 1.0;
+  - Stellar Horizon: 3 docked craft (one in the hangar, two outside), 4 craft doors, hangar prior 0.8, no landing
+    connectors. Its sub-class still reads destroyer, not carrier: that's the roles stage's call, unchanged;
+  - the frigate: 1 landing connector, no craft door; the III and the AD-09: nothing to dock at on the main grid.
+  - The III reproduces 2381/2381, check-bp clean.
+- **Next:** port the room kinds (the first-match chain of five rules) as a scoring pass run beside `rooms()`, with
+  a corpus diff of old against new labels; then the mirroring pass.
