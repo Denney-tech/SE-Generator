@@ -97,6 +97,9 @@ def text(r):
             if z["level"] == "zone" and (z["why"].startswith("room ") or z["kind"].endswith(" controls") or z["kind"] == "automation"):
                 L.append("    %s: %d blocks%s%s" % (z["id"], z["block_count"], "; " + z["why"] if z["why"] else "",
                                                    "; overlaps " + ", ".join(z["overlaps"][:5]) if z["overlaps"] else ""))
+    if pl and pl.get("sections"):                 # the general arrangement: sections fore to aft, their levels
+        L.append("  sections (bow to stern): " + "; ".join("%s [%s]" % (s["name"], ", ".join(
+            "%s %g m" % (l["name"], l["metres"]) for l in reversed(s["levels"]))) for s in pl["sections"]))
     if pl and pl.get("decks"):
         L.append("  decks (bottom up): " + "; ".join("%d: %s" % (d["deck"], ", ".join(
             "%s%s" % (k, " x%d" % n if n > 1 else "") for k, n in d["kinds"].items())) for d in pl["decks"]))

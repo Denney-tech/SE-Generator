@@ -318,6 +318,11 @@
         at once); only the selection is highlighted. Analyse re-runs the shown view's.</p>
       <div id="room-legend"></div>
       <div class="row" id="deck-bar" hidden><span class="note" style="margin:0">Deck:</span><span id="deck-buttons"></span></div>
+      <details id="ana-sections" open><summary>Sections and decks <span class="note" id="ana-sections-sum"></span></summary>
+        <div class="ana-list"><table id="section-table" class="sortable"><thead><tr><th>Section / level</th><th title="Height of its floor">m</th><th>Cells</th><th title="Along the length: from the bow (0) aft">Stations</th></tr></thead><tbody></tbody></table></div>
+        <p class="note">Sections run fore to aft, each with its own decks and galleries (catwalks over a tall space),
+          named by what stands on them. Click one to outline where people stand on it.</p>
+      </details>
       <details id="ana-rooms" open><summary>Rooms <span class="note" id="ana-rooms-sum"></span></summary>
         <div class="row"><input id="room-pick" type="search" placeholder="search: hangar open 2, 5-7" style="width:170px"
             title="Search the rooms as you type. Every word must match: a word matches a room whose number contains it (2: rooms 2, 12, 23 ...), whose label or zones contain it (open, hangar), a range of numbers (5-7), or a deck (deck2: the rooms on deck 2). Commas separate searches whose results add up (quarters, 5-7). Enter selects every room listed; Shift+Enter adds them to what's selected">

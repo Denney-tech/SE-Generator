@@ -241,6 +241,8 @@ def build(ctx):
         z.setdefault("overlaps", [])
         z["block_count"] = len(z.pop("_blocks"))
     decks, rules = _decks(ctx, rooms, zones)
+    from . import sections as sections_mod
+    secs = sections_mod.analyse(ctx.model, ctx.fact("frame"), (ctx.fact("walk") or {}).get("_cells") or (), a)
     deck_of_room = {r["index"]: r.get("deck") for r in rooms}
     for z in zones:
         z.pop("_cells", None)
@@ -250,7 +252,8 @@ def build(ctx):
     for z in lay.get("_zones") or []:                      # a zone the plan made over (an airlock): its room's deck
         if "deck" not in z and z.get("room") is not None:
             z["deck"] = deck_of_room.get(z["room"])
-    return {"rooms": rooms, "zones": zones, "decks": decks, "rules": rules}, hyps
+    return {"rooms": rooms, "zones": zones, "decks": decks, "rules": rules, "spaces": secs["spaces"],
+            "sections": secs["sections"]}, hyps
 
 
 DECK_STEP = 2.0                    # metres: walk levels closer than this are one deck

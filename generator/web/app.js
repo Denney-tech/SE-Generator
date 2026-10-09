@@ -519,6 +519,7 @@ function clearOverlay() {
   zoneMeshes = [];
   document.getElementById("room-legend").innerHTML = "";
   planOutline(null);
+  if (typeof outlineCells === "function") outlineCells(null);
 }
 
 function drawOverlay(ov) {
@@ -909,6 +910,55 @@ function fillRoomTable() {
   resort(document.getElementById("room-table"));
 }
 document.getElementById("room-close").addEventListener("change", fillRoomTable);
+
+// ---- sections and their levels (analyze/passes/sections.py): the general arrangement, fore to aft
+let levelHL = null;
+function outlineCells(cells) {
+  if (levelHL) { scene.remove(levelHL); levelHL.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); levelHL = null; }
+  if (!cells || !cells.length) { wakeRender(); return; }
+  const S = overlay.userData.cell || 2.5;
+  const geo = new THREE.BoxGeometry(S * 0.9, S * 0.12, S * 0.9);
+  const mat = new THREE.MeshBasicMaterial({ color: 0x4dd2ff, transparent: true, opacity: 0.55, depthTest: false });
+  const im = new THREE.InstancedMesh(geo, mat, cells.length);
+  const m4 = new THREE.Matrix4();
+  cells.forEach((c, i) => im.setMatrixAt(i, m4.makeTranslation(c[0] * S, c[1] * S - S * 0.44, c[2] * S)));   // a pad at each walked floor
+  im.renderOrder = 7;
+  levelHL = im;
+  scene.add(im);
+  wakeRender();
+}
+function fillSectionTable() {
+  const body = document.querySelector("#section-table tbody"), rep = shownAnalysis && shownAnalysis.report;
+  body.textContent = "";
+  const secs = (rep && rep.plan && rep.plan.sections) || [];
+  document.getElementById("ana-sections-sum").textContent = secs.length ? `${secs.length} section${secs.length === 1 ? "" : "s"}` : "";
+  const row = (label, metres, cells, stations, at, indent, title) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td></td><td class="num"></td><td class="num"></td><td></td>`;
+    tr.cells[0].textContent = label;
+    tr.cells[0].style.paddingLeft = indent ? "16px" : "";
+    tr.cells[0].style.fontWeight = indent ? "" : "600";
+    tr.title = title || "";
+    tr.cells[1].textContent = metres;
+    tr.cells[2].textContent = cells;
+    tr.cells[3].textContent = stations;
+    tr.addEventListener("click", () => {
+      const on = tr.classList.contains("on");
+      for (const x of body.querySelectorAll("tr.on")) x.classList.remove("on");
+      if (!on) tr.classList.add("on");
+      outlineCells(on ? null : at);
+    });
+    body.appendChild(tr);
+  };
+  for (const s of secs) {
+    const all = s.levels.flatMap(l => l.at || []);
+    row(s.name, "", all.length, `${s.stations[1]} to ${s.stations[0]}`, all, false, `${s.id}: ${s.levels.length} level${s.levels.length === 1 ? "" : "s"}`);
+    for (const l of [...s.levels].reverse()) row(l.name, l.metres, l.cells, "", l.at || [], true,
+      (l.kind === "gallery" ? "A gallery: over a lower space of the section, not joined to it. " : "") +
+      "What stands here: " + (Object.entries(l.roles || {}).map(([k, v]) => `${k} ${v}`).join(", ") || "nothing telling"));
+  }
+  resort(document.getElementById("section-table"));
+}
 
 // ---- decks: one chosen filters the rooms and zones lists to it and selects its zones in the view (with "Cut away
 // everything outside the zones" on, only that deck shows)
@@ -1301,6 +1351,7 @@ function showAnalysis(a) {
   out.hidden = false;
   if (a.overlay) drawOverlay(a.overlay); else clearOverlay();
   fillDeckBar();
+  fillSectionTable();
   fillRoomTable();
   fillZoneTable();
   fillStats();

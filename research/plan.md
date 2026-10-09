@@ -3144,3 +3144,55 @@ this engineering room").
     whole length; -2.5 m runs from station -4 to -17 (the middle and aft); 0 m is a patch forward (stations -3 to
     -6). The owner describes it as a forward and an aft section with different levels or decks in each: the
     analysis has no notion of sections yet.
+
+### Built: spaces, sections, and each section's decks and galleries, named by role (the owner, 2026-10-09)
+**The owner's description of the IIIc 2** (of the finished ship, terms used loosely): a catwalk spans the
+production/engineering section from the inner airlock door to a door into the crew deck; the crew deck holds the
+quarters, bathroom, galley, farm and bridge on the top level; the maintenance deck below it holds the irrigation,
+gyros and a small cargo area, with another door back out to the production/engineering section. The owner asked
+for research into how real ships, buildings and vehicles name their parts, and for the analysis's and the
+generator's language and function to improve from it.
+
+**Research:** `research/terminology.md`. Ship terms (deck, platform, flat, bulkhead, compartment, main vertical
+zone, machinery space, catwalk, weather deck, fantail, general arrangement), building terms (floor, mezzanine,
+split level, double-height space, gallery, wing, service floor), vehicle terms (compartment, bay); the IIIc 2 read
+in them; what the analysis should say; what it means for generation. From my own knowledge, not looked up.
+
+**Built** (`analyze/passes/sections.py`; plan keys `spaces`, `sections`):
+- **Space:** the walk split at doors (stairs, ladders and steps between levels joined): what a person roams
+  without opening a door.
+- **Section:** spaces sharing most of their length are one section (a ship's main vertical zone); small spaces
+  join the section their door opens into. Numbered from the bow.
+- **A section's levels:** its own decks, split levels merged as before. A level is a **gallery** when it stands
+  over another space of its section, isn't joined to it, isn't bigger than the floor it overlooks, and is narrow,
+  or hangs over open air, or barely stands on a floor (it's on catwalks and the machines' tops).
+- **Roles and names** from what stands on each level: crew (beds, bathrooms, kitchens, food, farms), command (a
+  helm seat counts heavily, consoles lightly), machinery (production, power, gas, jump drives), service (irrigation,
+  gyros, gravity, air), cargo. Conveyors, ducts and the hull's thrusters run everywhere and don't count. A second
+  role nearly as strong joins the name ("cargo and maintenance deck"). A level outside the hull's envelope is a
+  weather deck. Two levels of one name are told apart by height.
+- **In the analysis text:** "sections (bow to stern)" with each section's levels, top first.
+- **In the viewer (Analysis tab):** "Sections and decks": each section and its levels (height, cells, stations),
+  sortable; a click outlines where people stand on it (a pad at each walked cell).
+
+**Readings**
+- **The IIIc 2:** crew section [crew deck 2.5 m, cargo and maintenance deck -2.5 m]; machinery section [gallery
+  2.5 m, machinery floor -2.5 m]; exterior [weather deck 2.5 m: the stern platform]. As the owner described it,
+  in other words.
+- The III: one machinery and cargo section with one deck, and the stern platform. The frigate: a command section
+  forward, a machinery and crew section aft with four levels. The Hestia and the Stellar Horizon: one long section
+  each, five and four levels.
+- All passes over 586 designs: no errors. The III reproduces 2381/2381.
+
+**Known gaps**
+- The frigate's top level (40 m, walkways round the edge, per the owner) reads "maintenance and cargo deck", not a
+  weather deck: its cells count as inside the hull's envelope.
+- The bridge on the IIIc 2 sits in its own tiny space at the bow and joins the crew section by station; the
+  owner puts it on the crew deck's top level, which is what that amounts to, but it isn't said.
+- Long hulls with no doors across them read as one section (the Hestia, the Stellar Horizon): sections need doors
+  or bulkheads to part them; a bulkhead without a door isn't looked for.
+- Names are the analysis's; corrections of a section's or a level's name aren't built.
+
+**For generation (recorded, not built):** stretch by section (cut at a section's bulkheads), layout rules by deck
+role ("accommodation on the crew deck"), a level grown past most of its section's length becomes a deck, and the
+panel's words in these terms ("add a zone on the maintenance deck", "stretch the machinery space").
