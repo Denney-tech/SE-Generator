@@ -3076,3 +3076,17 @@ reactors' uranium, the game's turning and speed caps, weapons' damage.
   - **The Hestia:** six decks (0, 2.5, 5, 12.5, 15 and 20 m): the hangar on 1, the bridge on 5, the farms on 6.
   - **The frigate:** five decks at consecutive levels (27.5 to 35 m, then 40 m). Consecutive 2.5 m levels with many
     walked cells each may be split levels or half-height floors, not separate decks: **to check with the owner**.
+
+### Built: a deck filter and sortable tables (the owner, 2026-10-09)
+The owner: choose a deck and filter the zones by it; every table, or anything shown like a table, sorts by its
+columns. Reviewing the frigate's decks was hard without them.
+- **Deck filter** (Analysis tab, above the rooms list): "all" and a button a deck (hover: its height and the zone
+  kinds on it). One chosen filters the rooms list (rooms on that deck or spanning it) and the zones list (zones on
+  it; groups with a member on it), and selects its zones in the view; with "Cut away everything outside the zones"
+  on, only that deck shows. Each overlay zone carries its deck (the plan's reading). The deck chosen is this page's
+  own; the zone selection it makes is shared.
+- **Sorting:** a click on a column's heading sorts by it, again the other way, a third time back to as listed.
+  Numbers sort as numbers ("12.5 MW", "7 min"). A table refilled (a search, a deck) keeps its sort. The rooms and
+  zones lists (the zones list gained a Deck column) and every table in the Stats tab.
+- Checked on the frigate in a headless page: deck 2 lists rooms 0, 3, 7 and 14 and its zones, and selects 4 zones;
+  sorting by cells goes up, down, and holds when the filter changes.

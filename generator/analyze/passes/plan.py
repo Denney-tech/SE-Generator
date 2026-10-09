@@ -133,6 +133,7 @@ def build(ctx):
                  why="a sub-grid's" if z.get("grid") is not None else "machinery outside the rooms" if z.get("machinery")
                  else "open to space" if z.get("open") else "the blocks in the room vote for it")
         zz["_cells"] = cells
+        zz["_src"] = z                                     # the overlay's zone: it takes the deck read below
 
     # scheme zones: the room, what works it from wherever it stands, and its own supply
     from ..networks import targets
@@ -230,8 +231,15 @@ def build(ctx):
         z.setdefault("overlaps", [])
         z["block_count"] = len(z.pop("_blocks"))
     decks, rules = _decks(ctx, rooms, zones)
+    deck_of_room = {r["index"]: r.get("deck") for r in rooms}
     for z in zones:
         z.pop("_cells", None)
+        src = z.pop("_src", None)
+        if src is not None:
+            src["deck"] = z.get("deck")
+    for z in lay.get("_zones") or []:                      # a zone the plan made over (an airlock): its room's deck
+        if "deck" not in z and z.get("room") is not None:
+            z["deck"] = deck_of_room.get(z["room"])
     return {"rooms": rooms, "zones": zones, "decks": decks, "rules": rules}, hyps
 
 

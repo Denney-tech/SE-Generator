@@ -533,7 +533,7 @@ function drawOverlay(ov) {
     r.cells.forEach((c, k) => im.setMatrixAt(k, m4.makeTranslation(c[0], c[1], c[2])));
     im.renderOrder = 3;
     im.userData.sharedGeo = true;
-    im.userData.zone = { label: r.label, index: i, room: r.room, cells: r.cells, keys: new Set(r.cells.map(cellKey)) };
+    im.userData.zone = { label: r.label, index: i, room: r.room, deck: r.deck, cells: r.cells, keys: new Set(r.cells.map(cellKey)) };
     roomsGroup.add(im);
     zoneMeshes.push(im);
   });
@@ -597,6 +597,43 @@ function applyZones() {                   // highlight the selection, fill the l
   roomTableMarks();
   sharePublish("view");
 }
+
+// ---- sortable tables: a click on a column's heading sorts by it (again: the other way; a third time: as listed).
+// Numbers sort as numbers ("12.5 MW", "7 min" too); a table refilled keeps its sort.
+const sortState = new WeakMap();
+function cellValue(td) {
+  const t = (td ? td.textContent : "").trim();
+  const m = /^-?\d+(\.\d+)?/.exec(t.replace(/,/g, ""));
+  return m ? parseFloat(m[0]) : t.toLowerCase();
+}
+function resort(table) {
+  const st = sortState.get(table);
+  const rows = [...table.rows].filter(r => !r.querySelector("th"));
+  if (!rows.length) return;
+  const body = rows[0].parentNode;
+  if (!st) return;
+  if (!table._listed) table._listed = new Map();
+  rows.forEach((r, i) => { if (!table._listed.has(r)) table._listed.set(r, i); });
+  const sorted = st.dir === 0 ? rows.sort((a, b) => table._listed.get(a) - table._listed.get(b)) : rows.sort((a, b) => {
+    const x = cellValue(a.cells[st.col]), y = cellValue(b.cells[st.col]);
+    const c = typeof x === "number" && typeof y === "number" ? x - y : typeof x === "number" ? -1 : typeof y === "number" ? 1 : String(x).localeCompare(String(y));
+    return st.dir * c;
+  });
+  for (const r of sorted) body.appendChild(r);
+  const ths = [...table.querySelectorAll("th")];
+  ths.forEach((th, i) => th.setAttribute("aria-sort", st.dir && i === st.col ? (st.dir > 0 ? "ascending" : "descending") : "none"));
+}
+document.addEventListener("click", e => {
+  const th = e.target.closest && e.target.closest("th");
+  const table = th && th.closest("table");
+  if (!table || !(table.classList.contains("sortable") || table.closest("#stats-body"))) return;
+  const col = [...th.parentNode.children].indexOf(th), st = sortState.get(table);
+  table._listed = new Map();                              // the order as listed now is "unsorted"
+  [...table.rows].filter(r => !r.querySelector("th")).forEach((r, i) => table._listed.set(r, i));
+  const dir = !st || st.col !== col ? 1 : st.dir === 1 ? -1 : st.dir === -1 ? 0 : 1;
+  sortState.set(table, { col, dir });
+  resort(table);
+});
 
 // ---- the Stats tab (analyze/stats.py): what the design can do, drawn as small SVG charts. Colours: the load cases
 // are ordered (empty to heaviest), so one blue light to dark; two series (with air, airless) take the first two
@@ -841,6 +878,7 @@ function fillRoomTable() {
     if (sure !== null && sure < 0.6) close++;
     if (onlyClose && !(sure !== null && sure < 0.6)) continue;
     if (!searchMatch(query, r.i, [r.label, ...Object.keys(r.zones || {}), ...(r.decks || []).map(d => "deck" + d)])) continue;
+    if (deckFilter !== null && !(r.decks || []).includes(deckFilter) && r.deck !== deckFilter) continue;
     shown++;
     const tr = document.createElement("tr");
     tr.dataset.room = r.i;
@@ -868,8 +906,41 @@ function fillRoomTable() {
   document.getElementById("ana-rooms-sum").textContent = rows.length ? `${rows.length}, ${close} close call${close === 1 ? "" : "s"}` +
     (shown < rows.length ? `; ${shown} listed` : "") : "";
   roomTableMarks();
+  resort(document.getElementById("room-table"));
 }
 document.getElementById("room-close").addEventListener("change", fillRoomTable);
+
+// ---- decks: one chosen filters the rooms and zones lists to it and selects its zones in the view (with "Cut away
+// everything outside the zones" on, only that deck shows)
+let deckFilter = null;
+function fillDeckBar() {
+  const rep = shownAnalysis && shownAnalysis.report, decks = (rep && rep.plan && rep.plan.decks) || [];
+  const bar = document.getElementById("deck-bar"), host = document.getElementById("deck-buttons");
+  bar.hidden = !decks.length;
+  host.textContent = "";
+  if (deckFilter !== null && !decks.some(d => d.deck === deckFilter)) deckFilter = null;
+  const btn = (label, value, title) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.title = title;
+    b.setAttribute("aria-pressed", String(deckFilter === value));
+    b.addEventListener("click", () => chooseDeck(deckFilter === value ? null : value));
+    host.appendChild(b);
+  };
+  btn("all", null, "Every deck");
+  for (const d of decks) btn(String(d.deck), d.deck, `Deck ${d.deck} at ${d.metres} m: ` +
+    (Object.entries(d.kinds).map(([k, n]) => n > 1 ? `${k} ×${n}` : k).join(", ") || "no zones") + ` (${d.rooms.length} room${d.rooms.length === 1 ? "" : "s"})`);
+}
+function chooseDeck(n) {
+  deckFilter = n;
+  fillDeckBar();
+  fillRoomTable();
+  fillZoneTable();
+  zoneSel = n === null ? [] : zoneMeshes.map(m => m.userData.zone).filter(z => z.deck === n).map(describe);
+  planOutline(null);
+  applyZones();
+}
 function selectedRooms() {
   return zoneSel.length ? [...new Set(selectedHere().map(z => z.room).filter(r => r !== null && r !== undefined))] : [];
 }
@@ -1000,17 +1071,20 @@ function fillZoneTable() {
   let shown = 0;
   const row = (z, indent) => {
     if (!hit(z)) return;
+    if (deckFilter !== null && z.level === "zone" && z.deck !== deckFilter) return;
+    if (deckFilter !== null && z.level === "group" && !(z.members || []).some(id => (zones.find(x => x.id === id) || {}).deck === deckFilter)) return;
     shown++;
     const tr = document.createElement("tr");
     tr.dataset.zone = z.id;
-    tr.innerHTML = `<td class="label"></td><td class="num"></td><td class="num"></td><td></td>`;
+    tr.innerHTML = `<td class="label"></td><td class="num"></td><td class="num"></td><td class="num"></td><td></td>`;
     tr.cells[0].textContent = (indent ? "  " : "") + z.id;
     tr.cells[0].style.paddingLeft = indent ? "16px" : "";
     tr.cells[0].style.setProperty("--c", roomColour(z.kind));
     tr.cells[0].title = z.why || "";
-    tr.cells[1].textContent = z.block_count;
-    tr.cells[2].textContent = z.cells || "";
-    tr.cells[3].textContent = z.rooms.map(r => r.replace("room ", "")).join(", ");
+    tr.cells[1].textContent = z.deck ?? "";
+    tr.cells[2].textContent = z.block_count;
+    tr.cells[3].textContent = z.cells || "";
+    tr.cells[4].textContent = z.rooms.map(r => r.replace("room ", "")).join(", ");
     tr.addEventListener("click", () => {
       const already = tr.classList.contains("on");
       selectRooms(already ? [] : z.rooms.map(r => +r.replace("room ", "")));
@@ -1021,7 +1095,8 @@ function fillZoneTable() {
   for (const g of groups) { row(g, false); for (const id of g.members || []) { const z = zones.find(x => x.id === id); if (z) row(z, true); } }
   for (const z of loose) row(z, false);
   document.getElementById("ana-zones-sum").textContent = zones.length ? `${zones.length - groups.length} zones, ${groups.length} groups` +
-    (query.trim() ? `; ${shown} listed` : "") : "";
+    (query.trim() || deckFilter !== null ? `; ${shown} listed` : "") : "";
+  resort(document.getElementById("zone-table"));
 }
 
 // ---- corrections (corrections.py): with the zones of one air room selected, the owner can say what the room is.
@@ -1162,6 +1237,7 @@ function showAnalysis(a) {
   out.textContent = a.text;
   out.hidden = false;
   if (a.overlay) drawOverlay(a.overlay); else clearOverlay();
+  fillDeckBar();
   fillRoomTable();
   fillZoneTable();
   fillStats();

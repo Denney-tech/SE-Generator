@@ -105,6 +105,13 @@
   #room-table tr.mine td.label::after { content: " ✎"; color: var(--accent); }
   #room-table td.label::before, #zone-table td.label::before { content: ""; display: inline-block; width: 9px; height: 9px;
     border-radius: 2px; margin-right: 5px; background: var(--c, #bbb); }
+  #deck-buttons { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+  #deck-buttons button { padding: 1px 7px; font-size: 12px; }
+  #deck-buttons button[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  table.sortable th { cursor: pointer; user-select: none; white-space: nowrap; }
+  table.sortable th:hover { color: var(--ink); }
+  table.sortable th[aria-sort="ascending"]::after { content: " ▲"; font-size: 9px; }
+  table.sortable th[aria-sort="descending"]::after { content: " ▼"; font-size: 9px; }
   .ana-list { max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: 4px; margin-top: 4px; }
   #room-detail { font-size: 12px; margin-top: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 4px; }
   #room-detail ul { margin: 4px 0 0 16px; padding: 0; }
@@ -302,12 +309,13 @@
         each one's analysis and these settings. Click a zone in the view, or a label here, to select it (several
         at once); only the selection is highlighted. Analyse re-runs the shown view's.</p>
       <div id="room-legend"></div>
+      <div class="row" id="deck-bar" hidden><span class="note" style="margin:0">Deck:</span><span id="deck-buttons"></span></div>
       <details id="ana-rooms" open><summary>Rooms <span class="note" id="ana-rooms-sum"></span></summary>
         <div class="row"><input id="room-pick" type="search" placeholder="search: hangar open 2, 5-7" style="width:170px"
             title="Search the rooms as you type. Every word must match: a word matches a room whose number contains it (2: rooms 2, 12, 23 ...), whose label or zones contain it (open, hangar), a range of numbers (5-7), or a deck (deck2: the rooms on deck 2). Commas separate searches whose results add up (quarters, 5-7). Enter selects every room listed; Shift+Enter adds them to what's selected">
           <button id="room-pick-go" title="Select every room the search lists">Select</button><button id="room-pick-clear" title="Clear the search and the selection">Clear</button>
           <label style="font-weight:400;font-size:12px" title="Only the rooms the analysis is least sure of (under 0.6)"><input type="checkbox" id="room-close"> close calls</label></div>
-        <div class="ana-list"><table id="room-table"><thead><tr><th>#</th><th>Room</th><th title="The deck it stands on, from the bottom">Deck</th><th>Cells</th><th title="How sure the analysis is of the label (0.5: a coin toss)">Sure</th><th title="What else it could be">Or</th></tr></thead><tbody></tbody></table></div>
+        <div class="ana-list"><table id="room-table" class="sortable"><thead><tr><th>#</th><th>Room</th><th title="The deck it stands on, from the bottom">Deck</th><th>Cells</th><th title="How sure the analysis is of the label (0.5: a coin toss)">Sure</th><th title="What else it could be">Or</th></tr></thead><tbody></tbody></table></div>
         <p class="note">Click a room to select it, Ctrl+click to add or remove one. ✎: your correction.</p>
       </details>
       <div id="room-detail" hidden></div>
@@ -321,7 +329,7 @@
         <div class="row"><input id="zone-pick" type="search" placeholder="search: airlock controls, 3" style="width:170px"
             title="Search the zones and groups as you type, as the rooms' search does: every word must match the zone's name, kind, why, or a room number it covers; commas add searches up. Enter selects every zone listed (their rooms, and their blocks outlined)">
           <button id="zone-pick-go">Select</button><button id="zone-pick-clear">Clear</button></div>
-        <div class="ana-list"><table id="zone-table"><thead><tr><th>Zone</th><th>Blocks</th><th>Cells</th><th>Rooms</th></tr></thead><tbody></tbody></table></div>
+        <div class="ana-list"><table id="zone-table" class="sortable"><thead><tr><th>Zone</th><th>Deck</th><th>Blocks</th><th>Cells</th><th>Rooms</th></tr></thead><tbody></tbody></table></div>
         <p class="note">A zone serves one purpose wherever its blocks stand (an airlock and the timers that work it); zones
           overlap and groups hold them. Click one to select its rooms and outline its blocks.</p>
       </details>

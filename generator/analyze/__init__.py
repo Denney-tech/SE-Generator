@@ -54,7 +54,7 @@ def overlay(m, fr, a, lay, walk_cells=None, zones=None):
     rooms = []
     if zones is not None:                  # a big room split into its zones (layout.py): each zone drawn as a room
         for z in zones:
-            rooms.append({"label": z["label"], "kind": z.get("kind", z["label"]), "room": z["room"],
+            rooms.append({"label": z["label"], "kind": z.get("kind", z["label"]), "room": z["room"], "deck": z.get("deck"),
                           **({"grid": z["grid"]} if z.get("grid") is not None else {}),
                           **({"machinery": True} if z.get("machinery") else {}),
                           **({"open": True} if z.get("open") else {}),
