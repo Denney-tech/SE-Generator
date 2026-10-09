@@ -140,6 +140,10 @@ SHELTER_SIDES = 4                    # the hull this many ways round makes open 
 OPEN_ABOVE = 0.5                     # a craft space this open along up is a landing pad
 HEADROOM = 10                        # cells of open sky over a landing pad
 MIN_SPACE = 4                        # a craft space has at least this many cells
+CLEAR_M = 4.5                        # headroom a craft needs over a hangar's floor (two large cells: 5 m)
+CLEAR_COLUMNS = 4                    # columns of that headroom a hangar has at the least
+CLEAR_SHARE = 0.25                   # and this share of its floor
+HANGAR_DOORS = 4                     # hangar door blocks round a roofed craft space that make it a hangar, not open
 MIN_BAY = 32                         # a roofed craft space this big is an open hangar; smaller, a docking bay
 APPROACH = 3                         # clear cells ahead of an exterior port
 BAY_APPROACH = 10                    # clear cells ahead of a side-facing connector that make it a docking bay of its own
@@ -478,8 +482,15 @@ def craft_spaces(model, fr, zone_of, craft):
             continue                                # open walkway beside a connector: the deck it is, not a bay
         else:
             # a pad is where a craft sets down on a connector under the sky (above); a sheltered space is a roofed bay
-            # (an open hangar) when big, else a docking bay
-            lab = "open hangar" if above < OPEN_ABOVE and len(cells) >= MIN_BAY else "docking bay"
+            # (an open hangar) when big, else a docking bay; one walled in by hangar doors is a hangar whose doors were
+            # saved open or whose walls aren't sealed (the owner, 2026-10-09: the Gallant Cruiser's hangar, with its
+            # landing bays and two exits, read as open space)
+            hd = {id(b): b for c in cells for d in NEIGH for b in [g.occ.get((c[0] + d[0], c[1] + d[1], c[2] + d[2]))]
+                  if b is not None and b.type == "AirtightHangarDoor"}
+            if above < OPEN_ABOVE and len(cells) >= MIN_BAY and len(hd) >= HANGAR_DOORS:
+                lab = "hangar"
+            else:
+                lab = "open hangar" if above < OPEN_ABOVE and len(cells) >= MIN_BAY else "docking bay"
         # landing positions: the up-facing connectors, neighbours (a craft's pair) counted once
         ups = [b for b in sp["seeds"] if b.vec("Forward") == tuple(up)]
         groups = []
@@ -572,7 +583,7 @@ def connectors(model, zone_of, spaces, rig_grids=frozenset()):
     return dict(counts.most_common()), odd, rows
 
 
-def craft_access(g, airres):
+def craft_access(g, airres, up=(0, 1, 0)):
     """{room index: {any, out, hangar_out, inner, hangar_door, to}} from the air stage's working doors: whether a
     room has a craft door at all, one to space or a leaky room (out), a hangar door proper out (hangar_out), one
     into a big room that has a hangar door out (inner: a hangar reached through another), whether any is a hangar
@@ -595,7 +606,27 @@ def craft_access(g, airres):
             o["hangar_door"] |= b.lib.get("family") == "hangar doors"
             o["out"] |= outward and any(x == "space" or (x != s and not sealed[x]) for x in sides)
             o["hangar_out"] |= o["out"] and b.lib.get("family") == "hangar doors" and outward
-            o["to"] |= {x for x in sides if x not in ("space", s)}
+            if b.lib.get("family") == "hangar doors":      # only a hangar door makes the room beyond part of a hangar
+                o["to"] |= {x for x in sides if x not in ("space", s)}
+    # clearance: a hangar has floor with headroom over it for craft, not only walkway (the owner, 2026-10-09: the
+    # Gallant Cruiser's big rooms are mostly walk space with little clearance); columns of empty cells two or more tall
+    up = np.array(up)
+    for i, r in enumerate(rooms):
+        cols = collections.defaultdict(list)
+        for c in r:
+            if c in g.occ:
+                continue
+            h = int(np.dot(c, up))
+            cols[tuple(int(v) for v in np.subtract(c, up * h))].append(h)
+        tall = 0
+        for hs in cols.values():
+            hs, run, best = sorted(hs), 1, 1
+            for a_, b_ in zip(hs, hs[1:]):
+                run = run + 1 if b_ == a_ + 1 else 1
+                best = max(best, run)
+            tall += best * g.size >= CLEAR_M
+        out[i]["clear"] = tall >= max(CLEAR_COLUMNS, CLEAR_SHARE * max(1, len(cols)))
+        out[i]["tall_columns"] = tall
     big = {i for i, r in enumerate(rooms) if len(r) * vol > SPLIT_M3}
     outer = {i for i in big if out[i]["hangar_out"]}
     for i in big:
@@ -818,7 +849,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
     transit = {a["room"] for a in net["automation"]["airlocks"]}       # a door out and a door in
     from .networks import targets
     onto = targets(model)[1]
-    access = craft_access(g, airres)
+    access = craft_access(g, airres, up)
     out, zone_of, bay_of = [], {}, {}      # bay_of: a docking bay cell's craft (one bay a craft)
     vol = g.size ** 3
     craft = _craft_cells(model)
@@ -828,7 +859,9 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         for _, z, w in voters:
             votes[z] += w
         top = votes.most_common(1)[0][1] if votes else 0
-        own = votes.most_common(1)[0][0] if votes else "passage"
+        # a hangar is the hangar rule's to call (its doors out, its clearance): hangar doors in a wall don't make a
+        # room a hangar by their vote (the Gallant Cruiser's corridors with a hangar door at the end)
+        own = next((z for z, _ in votes.most_common() if z != "hangar"), "passage")
         inside = collections.Counter()
         for _, z, w in voters:
             if w == 2:
@@ -837,8 +870,8 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         doors = _wall_blocks(g, r)
         held = sum(1 for c in r if c in craft)
         acc = access[i]
-        bay = ((big and (acc["hangar_out"] or acc["inner"])) or (held > 0 and acc["any"]) or
-               (i in transit and len(r) * vol > AIRLOCK_M3 and acc["hangar_out"]))
+        bay = ((big and (acc["hangar_out"] or acc["inner"]) and acc["clear"]) or (held > 0 and acc["any"]) or
+               (i in transit and len(r) * vol > AIRLOCK_M3 and acc["hangar_out"] and acc["clear"]))
         helm = any(z == "bridge" and w == 2 and b.type == "Cockpit" for b, z, w in voters)
         outside = _exterior(airres, i, r)
         docks = {}                         # a cell beside a docked craft in an exterior room: that craft's bay

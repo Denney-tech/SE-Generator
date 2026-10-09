@@ -3206,3 +3206,26 @@ The owner: filter rooms and zones by choosing a section, a level or a deck, not 
 - Checked on the IIIc 2: the crew deck lists the quarters, the bridge, the bathroom and the hall; the gallery the
   engineering room and the hall; the maintenance deck the hall. (The IIIc 2 is unsealed while in progress, so most
   of it is one room, the hall: the filter can't split what the air analysis doesn't.)
+
+### Calibration: the Gallant Cruiser's hangars (the owner's reading of 2026-10-08, acted on 2026-10-09)
+The owner's reading (recorded 2026-10-08): room 17 is part hangar and part a lift room; the two "open hangar" zones
+were greedy and took in a much larger hangar with two exits and several landing bays; none of the rooms behind the
+Gates is hangar space; room 18 is a sort of engineering room; there's no open hangar or exterior docking at all.
+The owner's reason: big volumes with little clearance, mostly walkway (small rovers might pass the doors, but only
+in gravity; this is a space ship).
+
+**Changed**
+- **A roofed craft space walled in by hangar doors** (4 or more hangar door blocks on its boundary) is a **hangar**,
+  not an open hangar: a hangar saved with its doors open, or not sealed. The Gallant's 1,362-cell space with its 4
+  landing positions now reads as a hangar.
+- **An interior hangar** is reached through a hangar door proper, not a Gate: room 5 (behind Gates) is no longer a
+  hangar; it reads as a hall.
+- **Clearance:** a room is a hangar by its doors only with headroom for craft: at least 4 columns, and a quarter of
+  its floor, with 4.5 m (two large cells) of empty space or more (`CLEAR_M`, `CLEAR_COLUMNS`, `CLEAR_SHARE`). Rooms
+  that fail say "little headroom for craft". A docked craft inside still makes a hangar whatever the headroom.
+- **Hangar doors don't vote** a room into a hangar any more: the hangar rule decides.
+- **Effect over 586 designs:** hangar rooms 36 → 23. The Hestia's hangar, the Stellar Horizon's (a craft inside)
+  and the frigate's open hangar are as before. The pass agrees with the old chain on every room but the two the
+  owner corrected on the frigate (rooms 1 and 3, to quarters, in the viewer on 2026-10-09).
+- **Still open on the Gallant:** room 17 holds the hangar and the lift room behind it in one air volume; the zone
+  split doesn't part them yet. Room 18 still reads as a hall (with a bridge zone), not engineering.

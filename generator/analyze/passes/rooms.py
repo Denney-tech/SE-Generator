@@ -24,7 +24,7 @@ A prior (the overview's) or a correction decides the close ones in the refinemen
 import collections
 
 from .. import layout as L
-from ..model import NEIGH
+from ..model import DIRS, NEIGH
 from . import analysis_pass, hyp
 
 
@@ -52,7 +52,7 @@ def _measures(ctx, i, r, degree, transit, craft, onto, access):
         for c in r:
             if any(craft.get((c[0] + dx, c[1] + dy, c[2] + dz)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)):
                 docks += 1
-    ranked = votes.most_common(2)
+    ranked = [kv for kv in votes.most_common() if kv[0] != "hangar"][:2]     # (layout.rooms: the hangar rule decides)
     vents, working, vent_why = L.room_vents(g, r, onto)
     return {"vents": len(vents), "vent_works": len(working), "vent_why": vent_why,
             "cells": len(r), "m3": len(r) * g.size ** 3, "sealed": bool(a["sealed"][i]), "votes": votes, "inside": inside,
@@ -60,7 +60,8 @@ def _measures(ctx, i, r, degree, transit, craft, onto, access):
             "own": ranked[0][0] if ranked else "passage", "next": ranked[1][0] if len(ranked) > 1 else None,
             "top_in": inside.most_common(1)[0] if inside else (None, 0),
             "hangar_door": access[i]["hangar_door"], "craft_door": access[i]["any"], "craft_out": access[i]["out"], "hangar_out": access[i]["hangar_out"],
-            "craft_inner": access[i]["inner"], "held": held, "docks": docks,
+            "craft_inner": access[i]["inner"], "clear": access[i]["clear"], "tall": access[i]["tall_columns"],
+            "held": held, "docks": docks,
             "helm": any(z == "bridge" and w == 2 and b.type == "Cockpit" for b, z, w in voters),
             "open_share": near / max(len(r), 1), "open_near": near, "walk_share": sum(1 for c in r if c in walk) / max(len(r), 1),
             "doors": degree[i], "transit": i in transit}
@@ -72,8 +73,8 @@ def judge(m, w=lambda name, default: default):
     big_s = _soft(m["m3"], L.SPLIT_M3, w("rooms.big.width", L.SPLIT_M3 / 2))
     big = m["m3"] > L.SPLIT_M3
     rules = []                                             # (rule, passes, score, its label)
-    small_bay = m["transit"] and m["m3"] > L.AIRLOCK_M3 and m["hangar_out"]     # past an airlock's size, a hangar door out
-    way_in = m["hangar_out"] or m["craft_inner"]
+    small_bay = m["transit"] and m["m3"] > L.AIRLOCK_M3 and m["hangar_out"] and m["clear"]  # past an airlock's size
+    way_in = (m["hangar_out"] or m["craft_inner"]) and m["clear"]                          # (and headroom for craft)
     rules.append(("hangar", (big and way_in) or (m["held"] > 0 and m["craft_door"]) or small_bay,
                   max(min(big_s, 1.0 if m["hangar_out"] else w("rooms.hangar.inner", 0.8)) if way_in else 0.0,
                       1.0 if (m["held"] and m["craft_door"]) else 0.0,
@@ -131,6 +132,8 @@ def judge(m, w=lambda name, default: default):
           "rule: " + rule]
     if m["held"]:
         ev.append("a docked craft stands in %d of its cells" % m["held"])
+    if m["craft_door"] and not m["clear"]:
+        ev.append("little headroom for craft: %d columns %.1f m clear or taller" % (m["tall"], L.CLEAR_M))
     if m["craft_door"]:
         ev.append("craft door%s: %s" % ("" if m["hangar_door"] else " (no hangar door proper)",
                                         "a hangar door to space or a leaky room" if m["hangar_out"] else
@@ -163,7 +166,8 @@ def room_kinds(ctx):
     craft = L._craft_cells(ctx.model)
     from ..networks import targets
     onto = targets(ctx.model)[1]
-    access = L.craft_access(ctx.model.main, a)
+    fr = ctx.fact("frame")
+    access = L.craft_access(ctx.model.main, a, DIRS[fr["up"]] if fr else (0, 1, 0))
     out = []
     for i, r in enumerate(a["rooms"]):
         label, conf, alts, ev, _ = judge(_measures(ctx, i, r, degree, transit, craft, onto, access), ctx.weight)
