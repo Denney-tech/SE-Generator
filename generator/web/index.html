@@ -39,6 +39,11 @@
   .chart .lab { font: 10px ui-sans-serif, system-ui, sans-serif; fill: var(--ink); }
   .legend { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11px; color: var(--muted); margin: 2px 0 4px; }
   .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .st { font-weight: 600; white-space: nowrap; }
+  .st.good { color: #0ca30c; } .st.warning { color: #fab219; } .st.critical { color: #d03b3b; }
+  #budget-notes table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+  #budget-notes td, #budget-notes th { padding: 2px 4px; border-top: 1px solid var(--line); text-align: right; }
+  #budget-notes td:first-child, #budget-notes th:first-child { text-align: left; }
   .viz-tip { position: fixed; pointer-events: none; background: var(--panel2); border: 1px solid var(--line); border-radius: 4px;
     padding: 4px 7px; font-size: 11px; color: var(--ink); z-index: 50; white-space: nowrap; }
   .viz-tip b { font-variant-numeric: tabular-nums; }
@@ -336,8 +341,12 @@
       <p class="note">In g, for the upward thrust over the ship's weight. Over 1 (the line) it can hover and climb away; under
         it, it can't take off there. Loads: inventories filled with iron ore (the densest common load), 10 % or full, at the
         game's 1x, 3x and 10x inventory sizes.</p>
-      <h3 class="sub">Power</h3>
+      <h3 class="sub">Power budget: will it brown out?</h3>
+      <div class="chart" id="chart-budget"></div>
+      <div id="budget-notes"></div>
+      <h3 class="sub">Power by source and system</h3>
       <div class="chart" id="chart-power"></div>
+      <div id="stats-jump"></div>
       <div id="stats-more"></div>
       <details><summary>All the numbers as a table</summary><div id="stats-table"></div></details>
     </div>

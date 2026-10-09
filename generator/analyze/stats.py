@@ -18,9 +18,21 @@ game's definitions:
   turning     the gyros' torque (their ForceMagnitude) over the moment of inertia about each axis through the centre
               of mass: angular acceleration, and the time for a 90 degree turn from rest (accelerating half way,
               braking the rest). An estimate: the game also caps a grid's turning speed, which isn't applied here
-  power       output in MW: sustained (reactors, hydrogen engines, solar, wind) and with batteries; batteries'
-              storage in MWh. Draw: idle (each block's idle or standby input), and the most: every system at once
-              with the thrusters of the hungriest direction at full burn (hydrogen thrusters burn fuel, not power)
+  power       output in MW: sustained (reactors, hydrogen engines, solar, wind: fuelled, and solar in full sun) and
+              with batteries; the batteries' storage (MWh), the most they give (output) and take (input: recharging,
+              at their recharge efficiency). Draw: idle (each block's idle or standby input), and the most by system
+              (hydrogen thrusters burn fuel, not power; jump drives' charging apart)
+  budget      the owner's question (2026-10-08): will it brown out? Scenarios, each a draw against the output:
+              idle; one direction at full burn; three directions at once (the diagonal drawing the most power);
+              everything at once (every system at its most, and the three directions); the jump drives charging.
+              Each: covered by the producers (the surplus can recharge the batteries, up to their input), or the
+              batteries make up the rest (how long they last, starting full, with the producers offsetting), or a
+              brown-out (short even with the batteries at full output). And how long the batteries alone last
+              at that draw
+  jump        jump drives: how many; one drive's charge time and all of them at once, on the power left after the idle
+              draw (the game shares input equally, so all finish together; switching all but one off charges one
+              sooner); the longest jump fully charged per load case (the game's rule: the sum of each drive's
+              range, scaled by its rated mass over the ship's, never over the sum of the ranges); the shortest jump
   combat      turrets, fixed weapons, launchers, interior turrets, decoys and flare launchers, counted by kind,
               with the turrets' longest range and the ammunition room
 """
@@ -47,6 +59,7 @@ def _tree(model):
 
 def analyse(model, fr):
     from ..stages.systems import inventory_volumes
+    jumps = []
     g = model.main
     f, u, r = ship_axes(fr)
     R0, p0 = np.asarray(g.R, float), np.asarray(g.pos, float)
@@ -117,7 +130,8 @@ def analyse(model, fr):
 
     # power
     out_kinds, draw_idle, draw_max = collections.Counter(), collections.Counter(), collections.Counter()
-    storage = battery_out = 0.0
+    storage = battery_out = battery_in = 0.0
+    recharge = []
     thrust_draw = collections.Counter()
     for b, _, d, st, _, _ in blocks:
         t = b.type
@@ -128,6 +142,12 @@ def analyse(model, fr):
         if t == "BatteryBlock":
             storage += float(st.get("MaxStoredPower", 0))
             battery_out += float(st.get("MaxPowerOutput", 0))
+            battery_in += float(st.get("RequiredPowerInput", 0))
+            recharge.append(float(st.get("RechargeMultiplier", 1)))
+            continue
+        if t == "JumpDrive":
+            jumps.append(st)
+            draw_idle["jump drives"] += 0.0
             continue
         fam = b.lib.get("family") or "other"
         group = ("thrusters" if t == "Thrust" else "gyros" if t == "Gyro" else "weapons" if fam in COMBAT
@@ -146,12 +166,62 @@ def analyse(model, fr):
         draw_idle[group] += idle
         draw_max[group] += max(mx, idle)
     worst = max(thrust_draw.items(), key=lambda kv: kv[1]) if thrust_draw else (None, 0.0)
+    systems = sum(draw_max.values())                       # every system but the thrusters at its most
     draw_max["thrusters (%s at full burn)" % worst[0] if worst[0] else "thrusters"] += worst[1]
     sustained = sum(out_kinds.values())
+    idle = sum(draw_idle.values())
+    # three directions at once: the diagonal that draws the most power
+    tri, tri_dirs = 0.0, []
+    for a in ("forward", "back"):
+        for b_ in ("up", "down"):
+            for c in ("left", "right"):
+                w_ = thrust_draw[a] + thrust_draw[b_] + thrust_draw[c]
+                if w_ > tri:
+                    tri, tri_dirs = w_, [a, b_, c]
+    jump_in = sum(float(j.get("RequiredPowerInput", 0)) for j in jumps)
+
+    def scenario(name, draw, what):
+        deficit = draw - sustained
+        if deficit <= 0:
+            state, last = "covered", None
+        elif deficit <= battery_out:
+            state, last = "batteries", storage / deficit * 3600 if deficit else None
+        else:
+            state, last = "brown-out", None
+        return {"name": name, "what": what, "draw": draw, "deficit": max(0.0, deficit), "state": state,
+                "batteries_last_s": last, "short_mw": max(0.0, deficit - battery_out),
+                "batteries_alone_s": storage / draw * 3600 if draw and draw <= battery_out else None,
+                "recharge_mw": min(-deficit, battery_in) if deficit < 0 else 0.0}
+    budget = [scenario("idle", idle, "every block idle"),
+              scenario("one direction", idle + worst[1], "%s at full burn" % (worst[0] or "no thrusters")),
+              scenario("three directions", idle + tri, " + ".join(tri_dirs) + " at full burn" if tri_dirs else "no thrusters"),
+              scenario("everything", systems + tri, "every system at its most, and " + (" + ".join(tri_dirs) or "no thrust"))]
+    if jumps:
+        budget.append(scenario("jump charging", idle + jump_in, "%d jump drive%s charging" % (len(jumps), "" if len(jumps) == 1 else "s")))
     power = {"sources": dict(out_kinds), "sustained": sustained, "with_batteries": sustained + battery_out,
-             "storage_mwh": storage, "idle": dict(draw_idle), "idle_total": sum(draw_idle.values()),
-             "max": dict(draw_max), "max_total": sum(draw_max.values()),
-             "thrust_draw": {d: thrust_draw[d] for d in DIRS6}}
+             "storage_mwh": storage, "battery_out": battery_out, "battery_in": battery_in,
+             "recharge_efficiency": (sum(recharge) / len(recharge)) if recharge else None,
+             "idle": dict(draw_idle), "idle_total": idle, "max": dict(draw_max), "max_total": sum(draw_max.values()),
+             "thrust_draw": {d: thrust_draw[d] for d in DIRS6}, "three_directions": {"directions": tri_dirs, "draw": tri},
+             "budget": budget}
+    # jump drives: charge times on the power left after the idle draw, the longest jump per load case
+    jump = None
+    if jumps:
+        spare = max(0.0, sustained + battery_out - idle)
+        need = [float(j.get("PowerNeededForJump", 0)) for j in jumps]
+        eff = [float(j.get("PowerEfficiency", 1)) for j in jumps]
+        rate = [float(j.get("RequiredPowerInput", 0)) for j in jumps]
+        one = need[0] / (min(rate[0], spare) * eff[0]) * 3600 if spare else None
+        share = min(sum(rate), spare)
+        every = max(n / ((share * r / sum(rate)) * e) for n, r, e in zip(need, rate, eff)) * 3600 if share else None
+        ranges = []
+        for ld in loads:
+            total = sum(float(j.get("MaxJumpDistance", 0)) for j in jumps)
+            scaled = sum(float(j.get("MaxJumpDistance", 0)) * float(j.get("MaxJumpMass", 0)) / ld["mass"] for j in jumps)
+            ranges.append({"case": ld["case"], "km": min(total, scaled) / 1000})
+        jump = {"drives": len(jumps), "one_charge_s": one, "all_charge_s": every, "charge_input_mw": sum(rate),
+                "spare_mw": spare, "min_km": min(float(j.get("MinJumpDistance", 0)) for j in jumps) / 1000,
+                "ranges": ranges, "rated_mass_t": sum(float(j.get("MaxJumpMass", 0)) for j in jumps) / 1000}
 
     # combat
     kinds, ranges, ammo = collections.Counter(), [], 0.0
@@ -172,7 +242,13 @@ def analyse(model, fr):
     return {"mass": mass, "inventory_m3": vol, "load_density": LOAD_DENSITY, "loads": loads, "unknown_blocks": unknown,
             "thrust": {d: dict(thrust[d]) for d in DIRS6}, "thrust_space": dict(space), "thrust_air": dict(air),
             "accel": accel, "gravity": gravity, "diagonal": diagonal,
-            "turning": {"gyros": gyros, "torque": torque, "axes": turning}, "power": power, "combat": combat}
+            "turning": {"gyros": gyros, "torque": torque, "axes": turning}, "power": power, "jump": jump, "combat": combat}
+
+
+def _dur(sec):
+    if sec is None:
+        return "-"
+    return "%.0f s" % sec if sec < 120 else "%.1f min" % (sec / 60) if sec < 7200 else "%.1f h" % (sec / 3600)
 
 
 def text(s):
@@ -193,8 +269,18 @@ def text(s):
         L.append("    turning (%d gyros): 90 degrees in %s" % (tu["gyros"], ", ".join(
             "%s %.1f s" % (k, v["turn90_s"]) for k, v in tu["axes"].items() if v["turn90_s"])))
     p = s["power"]
-    L.append("    power: %.1f MW sustained, %.1f with batteries (%.1f MWh); draw idle %.2f MW, at most %.1f MW" % (
-        p["sustained"], p["with_batteries"], p["storage_mwh"], p["idle_total"], p["max_total"]))
+    L.append("    power: %.1f MW sustained, %.1f with batteries (%.1f MWh; in %.1f, out %.1f MW); draw idle %.2f MW" % (
+        p["sustained"], p["with_batteries"], p["storage_mwh"], p["battery_in"], p["battery_out"], p["idle_total"]))
+    for b in p["budget"]:
+        L.append("      %-16s %7.1f MW: %s" % (b["name"], b["draw"], {
+            "covered": "covered by the producers",
+            "batteries": "batteries make up %.1f MW for %s" % (b["deficit"], _dur(b["batteries_last_s"])),
+            "brown-out": "BROWN-OUT, %.1f MW short even with the batteries" % b["short_mw"]}[b["state"]]))
+    j = s.get("jump")
+    if j:
+        L.append("    jump: %d drive%s; one charged in %s, all in %s; longest jump %.0f km empty, %.0f km full at 1x" % (
+            j["drives"], "" if j["drives"] == 1 else "s", _dur(j["one_charge_s"]), _dur(j["all_charge_s"]),
+            j["ranges"][0]["km"], j["ranges"][2]["km"]))
     c = s["combat"]
     if c["counts"]:
         L.append("    combat: " + ", ".join("%d %s" % (v, k) for k, v in c["counts"].items()) +

@@ -603,6 +603,34 @@ function applyZones() {                   // highlight the selection, fill the l
 // categorical hues. Every value is also in the table below the charts, and on hover.
 const LOAD_BLUES = ["#b7d3f6", "#86b6ef", "#5598e7", "#2a78d6", "#1c5cab"];   // contrast on the panel 10.5 to 2.4:1
 const PAIR = ["#3987e5", "#d95926"];
+// status: reserved for a scenario's state, always with an icon and a word (validated with the palette's status steps)
+const STATUS = { covered: ["good", "#0ca30c", "✓ covered"], batteries: ["warning", "#fab219", "⚠ on batteries"],
+  "brown-out": ["critical", "#d03b3b", "✕ brown-out"] };
+function dur(sec) {
+  if (sec === null || sec === undefined) return "-";
+  return sec < 120 ? `${sec.toFixed(0)} s` : sec < 7200 ? `${(sec / 60).toFixed(1)} min` : `${(sec / 3600).toFixed(1)} h`;
+}
+// the budget: a bar a scenario (its draw), coloured by its state, against two lines: the producers' output and the
+// output with the batteries
+function budgetChart(host, budget, out, withBat) {
+  host.textContent = "";
+  const W = 300, rowH = 20, L = 96, R = 8, top = 26, H = top + budget.length * rowH + 4;
+  const max = niceMax(Math.max(withBat, ...budget.map(b => b.draw)) * 1.05);
+  const x = v => L + (W - L - R) * v / max;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "power draw by scenario against the output" }, host);
+  [[out, "producers", 9], [withBat, "with batteries", 21]].forEach(([v, name, ly]) => {   // one label a line, a row each
+    svgEl("line", { x1: x(v), x2: x(v), y1: ly + 2, y2: H, class: "ref" }, svg);
+    svgEl("text", { x: x(v) - 3, y: ly, "text-anchor": "end", class: "axis" }, svg).textContent = `${name} ${v.toFixed(0)} MW`;
+  });
+  budget.forEach((b, i) => {
+    const yy = top + i * rowH, w = Math.max(0.5, x(b.draw) - L), r = Math.min(4, w / 2), st = STATUS[b.state];
+    svgEl("text", { x: L - 6, y: yy + 13, "text-anchor": "end", class: "axis" }, svg).textContent = b.name;
+    svgEl("path", { d: `M${L},${yy + 4} H${L + w - r} Q${L + w},${yy + 4} ${L + w},${yy + 4 + r} V${yy + 15 - r} Q${L + w},${yy + 15} ${L + w - r},${yy + 15} H${L} Z`, fill: st[1] }, svg);
+    const hit = svgEl("rect", { x: 0, y: yy, width: W, height: rowH, fill: "transparent" }, svg);
+    hit.addEventListener("pointermove", e => tipShow(e, [[b.draw.toFixed(1) + " MW", b.name + " · " + b.what], [st[2], ""]]));
+    hit.addEventListener("pointerleave", tipHide);
+  });
+}
 const SVGNS = "http://www.w3.org/2000/svg";
 let vizTip = null;
 function tipShow(e, rows) {
@@ -696,13 +724,56 @@ function fillStats() {
   const p = s.power, tu = s.turning;
   tiles.append(t((s.mass / 1000).toFixed(0) + " t", "dry mass"), t((s.loads[2].mass / 1000).toFixed(0) + " t", "full at 1x (" + s.inventory_m3.toFixed(0) + " m³)"),
     t(p.sustained.toFixed(1) + " MW", "sustained power (" + p.with_batteries.toFixed(1) + " with batteries)"),
-    t(p.max_total.toFixed(1) + " MW", "most draw (idle " + p.idle_total.toFixed(2) + ")"));
+    (() => { const ev = p.budget.find(b => b.name === "everything") || { draw: p.max_total, state: "covered" };
+      const tile = t(ev.draw.toFixed(1) + " MW", "everything at once (idle " + p.idle_total.toFixed(2) + ")");
+      tile.querySelector("span").prepend(Object.assign(document.createElement("span"), { className: "st " + STATUS[ev.state][0], textContent: STATUS[ev.state][2] + " · " }));
+      return tile; })());
   const env = document.getElementById("stats-env").value;
   const dirs = ["forward", "back", "up", "down", "left", "right"];
   barChart(document.getElementById("chart-accel"), dirs.map(d => d.replace("forward", "fwd")), s.accel.map(a => a.case), LOAD_BLUES,
     dirs.map(d => s.accel.map(a => a[env][d])), "m/s²", 0, v => v >= 10 ? v.toFixed(0) : v.toFixed(1));
   barChart(document.getElementById("chart-grav"), s.gravity.map(g => g.case.replace(" at ", " ")), ["with air", "airless"], PAIR,
     s.gravity.map(g => [g.air, g.airless]), "g", 1, v => v.toFixed(v >= 10 ? 0 : 2));
+  budgetChart(document.getElementById("chart-budget"), p.budget, p.sustained, p.with_batteries);
+  const bn = document.getElementById("budget-notes");
+  bn.textContent = "";
+  {
+    const tb = document.createElement("table"), hd = tb.insertRow();
+    for (const h of ["scenario", "draw", "", "batteries last", "alone"]) hd.appendChild(Object.assign(document.createElement("th"), { textContent: h }));
+    hd.cells[3].title = "Starting full, with the producers making up what they can";
+    hd.cells[4].title = "The batteries alone, no producers (if their output can carry the draw)";
+    for (const b of p.budget) {
+      const tr = tb.insertRow(), st = STATUS[b.state];
+      tr.title = b.what;
+      tr.insertCell().textContent = b.name;
+      tr.insertCell().textContent = b.draw.toFixed(1) + " MW";
+      const c = tr.insertCell();
+      c.appendChild(Object.assign(document.createElement("span"), { className: "st " + st[0], textContent: st[2] }));
+      if (b.state === "brown-out") c.appendChild(document.createTextNode(` ${b.short_mw.toFixed(1)} MW short`));
+      tr.insertCell().textContent = b.state === "batteries" ? dur(b.batteries_last_s) : b.state === "covered" ? (b.recharge_mw ? `recharging ${b.recharge_mw.toFixed(1)} MW` : "-") : "-";
+      tr.insertCell().textContent = dur(b.batteries_alone_s);
+    }
+    bn.appendChild(tb);
+    bn.appendChild(Object.assign(document.createElement("p"), { className: "note", textContent:
+      `Batteries: ${p.storage_mwh.toFixed(1)} MWh; give at most ${p.battery_out.toFixed(1)} MW, take at most ${p.battery_in.toFixed(1)} MW` +
+      (p.recharge_efficiency ? ` (${Math.round(100 * p.recharge_efficiency)} % of it stored)` : "") +
+      `. Producers ${p.sustained.toFixed(1)} MW, fuelled and in full sun. Three directions: ${p.three_directions.directions.join(" + ") || "-"} ` +
+      `(${p.three_directions.draw.toFixed(1)} MW of thrusters; hydrogen thrusters burn fuel, not power).` }));
+  }
+  const jd = document.getElementById("stats-jump");
+  jd.textContent = "";
+  const j = s.jump;
+  jd.appendChild(Object.assign(document.createElement("h3"), { className: "sub", textContent: j ? `Jump drives (${j.drives})` : "Jump drives" }));
+  if (j) {
+    const tb = document.createElement("table");
+    const add = (k, v, title) => { const tr = tb.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = v; if (title) tr.title = title; };
+    add("one drive charged", dur(j.one_charge_s), "On the power left after the idle draw (producers and batteries)");
+    add("all charged", dur(j.all_charge_s), "The game shares the input equally, so they finish together; switching all but one off charges that one sooner");
+    add("charging draw", j.charge_input_mw.toFixed(0) + " MW", `${j.spare_mw.toFixed(0)} MW to spare after the idle draw`);
+    add("shortest jump", j.min_km.toFixed(0) + " km");
+    for (const r of j.ranges) add("longest jump, " + r.case, r.km.toFixed(0) + " km", `Rated for ${j.rated_mass_t.toFixed(0)} t; past that the range shrinks with the mass`);
+    jd.appendChild(tb);
+  } else jd.appendChild(Object.assign(document.createElement("p"), { className: "note", textContent: "None." }));
   hbarChart(document.getElementById("chart-power"), [
     ...Object.entries(p.sources).map(([k, v]) => [k, v, "output"]), ["batteries (out)", p.with_batteries - p.sustained, `${p.storage_mwh.toFixed(1)} MWh stored`],
     ["idle draw", p.idle_total, Object.entries(p.idle).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(", ")],
@@ -719,9 +790,6 @@ function fillStats() {
   more.append(h(`Turning (${tu.gyros} gyro${tu.gyros === 1 ? "" : "s"}; an estimate, the game's speed cap not applied)`));
   if (Object.keys(tu.axes).length) more.append(tbl(["axis", "°/s²", "90° turn"], Object.entries(tu.axes).map(([k, v]) => [k, v.deg_s2.toFixed(1), v.turn90_s ? v.turn90_s.toFixed(1) + " s" : "-"])));
   else more.append(Object.assign(document.createElement("p"), { className: "note", textContent: "No gyros." }));
-  const dg = s.diagonal;
-  more.append(h("Three directions at once"), Object.assign(document.createElement("p"), { className: "note",
-    textContent: dg.directions.length ? `${dg.directions.join(" + ")}: ${(dg.thrust / 1e6).toFixed(1)} MN, ${dg.accel_empty.toFixed(1)} m/s² empty, ${dg.accel_full.toFixed(1)} full at 1x (in space)` : "No thrust." }));
   const c = s.combat;
   more.append(h("Armament and defences"));
   if (Object.keys(c.counts).length) {

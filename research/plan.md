@@ -3007,3 +3007,51 @@ air (ion only: it's a space ship); 90 degree turns in 1 to 1.7 s; 30.6 MW sustai
 
 **Not yet:** weapons' damage (the game's weapon definitions aren't read), the game's speed caps, fuel (hydrogen
 burn time), a jump drive's charge draw shown apart (it's in "other" now); using these numbers to classify.
+
+### Built: the power budget and jump drives in the statistics (the owner, 2026-10-08)
+**The owner:** three directions firing at once matters for the power it draws, not the acceleration: it counts
+against the power table. One metric wanted for a grid is whether it browns out (too much draw, not enough output),
+how long the batteries last at full draw and how much the other producers offset, and how much the batteries can
+take in and give out besides their capacity. Jump drives too: how many, time to charge, the longest jump at full
+charge.
+
+**Built** (`analyze/stats.py`: `power.budget`, `power.battery_in/out`, `jump`; the Stats tab)
+- **Scenarios**, each a draw against the producers' output (fuelled, solar in full sun) and the batteries:
+  - idle;
+  - one direction at full burn (the hungriest);
+  - three directions at once (the diagonal that draws the most power);
+  - everything (every system at its most, and the three directions);
+  - jump charging (every drive drawing its charge input).
+- **Each scenario's state:**
+  - **covered:** the producers cover it, and the surplus recharges the batteries, up to their input;
+  - **on batteries:** the batteries make up the rest, and how long they last starting full;
+  - **brown-out:** short even with the batteries at full output, by how much.
+  - Also how long the batteries alone would carry that draw.
+- **Batteries:** storage (MWh), most output, most input, the share of input stored (the game's recharge
+  multiplier, 80 %).
+- **Jump drives** (from the game's code, `MyGridJumpDriveSystem`, `MyJumpDrive`):
+  - a drive stores its input times its efficiency until it holds the power a jump needs, and jumps only when full;
+  - charge time for one drive and for all of them, on the power left after the idle draw (the game shares input
+    equally, so they finish together);
+  - the longest jump fully charged per load case: each drive's range scaled by its rated mass over the ship's,
+    summed, never over the sum of the ranges;
+  - the shortest jump.
+- **The Stats tab:** a budget chart (a bar a scenario, coloured by its state with an icon and a word: ✓ covered,
+  ⚠ on batteries, ✕ brown-out; dashed lines at the producers' output and with the batteries), a table with every
+  scenario's state and battery times, the battery facts, and a jump drive table. The fourth tile is now
+  "everything at once" with its state. The three-direction acceleration line is gone (the owner's point).
+
+**Readings**
+- **The III:** 30.6 MW from producers, 48 MW batteries in and out, 12 MWh. Three directions draw 47 MW: on
+  batteries, 43.9 min. Everything: 50.6 MW, 36.1 min.
+- **The Hestia:** 694 MW producers, 348 MW batteries (87 MWh). One direction 605 MW is covered. **Three
+  directions draw 1,072 MW: a brown-out, 30 MW short** even with the batteries; everything 75 MW short. 6 jump
+  drives: 7 min to charge; 2,022 km empty, 1,326 km full at 1x, 324 km at 10x.
+- **The Stellar Horizon:** everything covered (124 MW of 321 MW). One jump drive: 1,320 km empty, 300 km full.
+
+**Tooling:** Node 26.8.1 installed (winget) to run the charting palette validator: the load-case blues and the
+two-series pair pass against the viewer's dark panel. Node is a development tool here; the app is to stand alone
+later (no Python, Node or browser needed on the host; a server mode stays: the owner, 2026-10-08).
+
+**Not yet:** hydrogen fuel (burn time, tank capacity against the hydrogen thrusters), solar varying with the sun,
+reactors' uranium, the game's turning and speed caps, weapons' damage.
