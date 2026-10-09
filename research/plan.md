@@ -3123,3 +3123,24 @@ this engineering room").
 - Checked on the frigate: room 3 (quarters, deck 1, 13 cells) lists 11 blocks in it (bathroom, inset bed,
   captain's desk, shower ...), 5 in its walls (an O2/H2 generator pair, conveyors) and its structure; the airlocks
   group lists its 10 blocks.
+
+### Answers and the owner's III variant from the save (the owner, 2026-10-09)
+- **The frigate's open hangar is right:** all of its cells are open hangar, and the connector in its middle is the
+  single docking bay in it.
+- **The III as one deck is accurate enough;** describing it as having two levels would be accurate too. Variants
+  that expanded the lower level would safely be called two decks. (So: a deck can hold levels, and a level grown
+  enough becomes a deck of its own. The plan's decks already keep their levels; naming them is still to do.)
+- **The owner's in-progress variant**, found in the latest save (Solar System 1-25 Merged, saved 2026-10-06; read
+  from a copy, the save untouched): of the eleven OFSV grids there, "OFSV IIIc 2" is the one least like any
+  blueprint we hold (44 % alike at best, to the IIIc and the IIId; the others are copies of the III and IIIa to
+  IIIe, 72 to 100 % alike). 576 blocks on its main grid, 602 in all, 8 grids. Extracted to
+  `build/uploads/save 2026-10-06 Solar System 1-25 Merged/converted/OFSV IIIc 2 (owner's variant)/` (the viewer
+  lists it under Loaded files).
+  - **First reading:** 25 x 15 x 11 cells (the III is 17 x 9 x 11); 627 t dry; 58 MW sustained, three directions on
+    batteries for 37 min; 8 rooms, mostly one hall of 122 cells (with galley and office zones), quarters x2,
+    engineering, bridge, production. Little is sealed (7 % of the room cells; 8 doors to space or a leaky room, no
+    airlock): consistent with work in progress.
+  - **Walk levels along its length** (stations along forward; 0 near the bow, -23 at the stern): 2.5 m runs the
+    whole length; -2.5 m runs from station -4 to -17 (the middle and aft); 0 m is a patch forward (stations -3 to
+    -6). The owner describes it as a forward and an aft section with different levels or decks in each: the
+    analysis has no notion of sections yet.
