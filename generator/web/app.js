@@ -1077,7 +1077,7 @@ function roomTableMarks() {
   box.innerHTML = "";
   const head = document.createElement("div");
   head.innerHTML = "<b></b> <span class='note'></span>";
-  head.querySelector("b").textContent = `Compartment ${i}: ${r.label}`;
+  head.querySelector("b").textContent = `Room ${i}: ${r.label}`;
   head.querySelector(".note").textContent = r.h ? `sure ${r.h.confidence.toFixed(2)}` +
     (r.h.alternatives.length ? "; or " + r.h.alternatives.map(a => `${a.value} ${a.confidence.toFixed(2)}`).join(", ") : "") : "";
   box.appendChild(head);
@@ -1097,7 +1097,8 @@ function roomTableMarks() {
     if (pr.neighbours.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "opens into: " +
       pr.neighbours.map(n => `${n.to} (${n.by})`).join(", ") }));
   }
-  if (pr) showComposition(`Compartment ${i}: ${r.label}`, (pr.deck ? `deck ${pr.deck} · ` : "") + `${r.cells} cells`,
+  if (pr) showComposition(`Room ${i}: ${r.label}`, (pr.deck ? `deck ${pr.deck} · ` : "") + `${r.cells} cells` +
+    ((pr.shares_air || []).length ? ` · shares its air (compartment ${pr.compartment}) with room ${pr.shares_air.join(", ")}` : ""),
     [["In the room", pr.blocks], ["Working blocks in its walls", pr.walls || []]], pr.structure);
   const zs = rep.plan ? rep.plan.zones.filter(z => z.level === "zone" && z.rooms.includes("room " + i)).map(z => z.id) : [];
   if (zs.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "in the plan's uses and systems: " + zs.join(", ") }));
@@ -2531,7 +2532,7 @@ function thrustSummary() {
 // per-stage fidelity help (hover): what each stage covers, and what a fidelity value's tier lets it change
 const STAGE_HELP = {
   envelope: "The hull's volume and cross-section: the shape everything else sits in.",
-  zoning: "Rooms, the walkway, doors and airlocks, and which use each compartment is (galley, quarters, engineering ...). " +
+  zoning: "Rooms, the walkway, doors and airlocks, and which use each room is (galley, quarters, engineering ...). " +
     "Furnishings (kitchens, farm plots, beds ...) answer to it: from the swap tier they may take room floor and open " +
     "unused enclosed space into a room.",
   placement: "Functional blocks: machinery, power, cargo, tanks, thrusters, turrets. Adjustments (targets) answer to it: " +

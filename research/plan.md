@@ -3311,3 +3311,51 @@ now so saved views and settings keep working.
   - A suggested sub-class must fit the size (`ALT_SIZE_FIT` 0.25); before, "capital" was offered for 30-block pods
     on role fit alone.
   - Banks: 3,736 thrust banks (1,102 rows, 2,261 single thrusters) and 1,219 power banks (231 rows, 802 singles).
+
+### Built: rooms within compartments; block definitions read from the game (2026-10-09)
+**Rooms within compartments** (the owner: the Gallant's room 17 is two rooms; a Gate separates the hangar from
+the lift room). The two shared air because the air got round the small Gate. An irrigation block set in the wall
+beside it seals only its Down face, per the game's own data, and armour panels sit next to it. The air stage now
+splits an air volume (a compartment) into rooms where a character can't walk from one part to another (`_rooms_in`).
+- **What counts as a room:** a part with a door opening onto it, or `ROOM_MIN` 8 cells or more. Machinery and nooks
+  go to the nearest room through the air.
+- **Numbering:** the biggest part keeps the index and new rooms go at the end. `air.compartment` maps rooms to
+  compartments.
+- **Gallant:** 162 compartments, 173 rooms. Four compartments split:
+  - 17 → room 17, the hangar (320 cells, its 10 hangar doors), and room 170, the lift side (223);
+  - 5 → nine rooms;
+  - 18 and 19 → two each.
+- The III reproduces 2381/2381, check-bp clean.
+
+**Block definitions read from the installed game** (the owner, 2026-10-09: the generator expects Space
+Engineers on the host and reads its definitions directly; a dump is only a cache, refreshed at launch and whenever
+a blueprint's mods change):
+- `generator/blockdefs.py` reads every CubeBlock definition from the game's Content/Data (and a mod's Data). It
+  computes per-face airtightness with the game's rule (`MyCubeBlockDefinition.InitPressurization`: a mount point
+  covering a cell's face within 0.05, PressurizedWhenOpen/WhenClosed both default true, the default full mount when
+  there are none; `IsAirTight` decides a whole block).
+- `python -m generator blockdefs --check`: all 1,503 vanilla blocks agree with the stored dump
+  (`reference/blocks_ext.json`), on IsAirTight and every face.
+- **Caching:** one JSON per source in `build/generator/cache/blockdefs/`, kept only while every source file's size
+  and modified time (and the reader's `VERSION`) match. The game's files are checked at first use and at every
+  model build.
+- **Mods:**
+  - Blueprints don't name their mods. A `mods.json` beside a blueprint (a save's mod list; the save converter
+    should write it) names them; otherwise the downloaded Workshop mods that define the blocks the game doesn't are
+    used (`mod_index`: 130 downloaded mods, 1,993 blocks).
+  - A mod's redefinition of a vanilla block applies to that blueprint only.
+  - A mod-only block gets its size and air from its definition, marked partial (mass, ports and stats need the
+    library). The corpus's 52 modded block kinds aren't among the downloaded mods, so they stay unknown, as before.
+- `model.defs()` and the blueprint writer's `sebp.DEFS` both take the live reading over the dump.
+- **Not yet:**
+  - the save converter writing `mods.json`;
+  - finding the game through Steam's library folders, not the fixed `paths.GAME_DATA`;
+  - doors per the game's `IsDoorAirtight` (a closed door seals its doorway faces and pressurised ones; the air
+    stage treats a door as solid, which only matters for air through a door block's sides);
+  - mass and conveyor ports from definitions (still the dump's).
+- **Corpus (rooms within compartments, live definitions):**
+  - 586 designs, 0 errors; connectors agree on all 586; the owner's two frigate corrections still apply.
+  - Room readings 2,909 → 3,139 (+230 rooms from split compartments).
+  - The III reproduces 2381/2381, check-bp clean.
+  - On screen, the Analysis tab's list is "Rooms" again ("Room 17: hangar"); a room sharing its compartment
+    says so in its pop-up. The plan's rooms carry `compartment` and `shares_air`.

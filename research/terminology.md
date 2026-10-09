@@ -166,9 +166,12 @@ With this, the readings stack: the **envelope** holds **sections**; sections hol
 **systems** cross them.
 
 **Decided (the owner, 2026-10-09: "Lets retire zone and continue"):** "zone" is retired.
-- On screen and in the text report: the air rooms are **compartments** (the Analysis tab's "Compartments" list,
-  "Compartment 12: engineering"), what each is used as is its **use**, and the plan's list is **Uses, systems and
-  circulation**, each row typed (use, system, circulation; groups gather one kind).
+- On screen and in the text report: what each room is used as is its **use**, and the plan's list is **Uses,
+  systems, circulation and banks**, each row typed (use, system, circulation, bank; groups gather one kind).
+- **Rooms and compartments apart** (the owner, 2026-10-09, the Gallant's hangar and lift room behind a Gate): a
+  compartment is an air volume; a room is a compartment, or a part of one people can't walk out of to the rest (the
+  air leaks round a door through a block nobody passes). The Analysis tab lists rooms ("Room 17: hangar"); a room
+  sharing its compartment says so.
 - In the plan's data each area carries `type`: `use` (the old chain's labelled areas: a room's uses, machinery
   outside rooms, sub-grids, craft spaces), `system` (a scheme's areas such as an airlock with its works and
   controls, `<kind> controls`, automation) or `circulation`.

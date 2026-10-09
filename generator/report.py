@@ -90,11 +90,11 @@ def text(r):
         L.append("  connectors: %s%s" % (", ".join("%d %s" % (v, k) for k, v in n.most_common()),
                                          "; " + cap[0]["evidence"][0] if cap else ""))
     pl = r.get("plan")
-    if pl:                                     # the plan: compartments; uses, systems and circulation (they overlap and nest)
+    if pl:                                     # the plan: rooms; uses, systems, circulation, banks (they overlap and nest)
         zs = pl["zones"]
         groups = [z for z in zs if z["level"] == "group"]
         n = lambda t: sum(1 for z in zs if z["level"] == "zone" and z.get("type") == t)
-        L.append("  plan: %d compartment%s, %d use%s, %d system%s, %d circulation, %d group%s (%s)" % (
+        L.append("  plan: %d room%s, %d use%s, %d system%s, %d circulation, %d group%s (%s)" % (
             len(pl["rooms"]), "s"[:len(pl["rooms"]) != 1], n("use"), "s"[:n("use") != 1], n("system"),
             "s"[:n("system") != 1], n("circulation"), len(groups), "s"[:len(groups) != 1],
             "; ".join("%s: %s" % (z["id"], ", ".join(z["members"])) for z in groups[:6]) or "none"))
@@ -148,7 +148,7 @@ def text(r):
         def room(x):
             z = x.get("zones")
             return "%s (%d%s)" % (x["label"], x["cells"], ": " + ", ".join("%s %d" % kv for kv in list(z.items())[:5]) if z else "")
-        L.append("  compartments: " + ", ".join(room(x) for x in sorted(lay["rooms"], key=lambda x: -x["cells"])[:12]))
+        L.append("  rooms: " + ", ".join(room(x) for x in sorted(lay["rooms"], key=lambda x: -x["cells"])[:12]))
         if lay.get("subgrids"):
             import collections
             L.append("  sub-grids (what the joints carry): " + ", ".join(
@@ -166,7 +166,7 @@ def text(r):
                                                      for x in co["unexplained"][:6]) if co.get("unexplained") else ""))
         if lay.get("machinery"):
             import collections
-            L.append("  machinery (outside compartments): " + ", ".join(
+            L.append("  machinery (outside rooms): " + ", ".join(
                 "%s x%d" % kv for kv in collections.Counter(z["label"] for z in lay["machinery"]).most_common()))
     w = r.get("walk")
     if w:

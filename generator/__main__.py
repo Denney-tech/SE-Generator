@@ -59,6 +59,9 @@ def main():
     co.add_argument("index", nargs="?")
     co.add_argument("value", nargs="?")
     co.add_argument("--clear", action="store_true")
+    bd = sub.add_parser("blockdefs", help="read the installed game's block definitions (cached by their files); "
+                                          "--check compares the computed airtightness with the stored dump")
+    bd.add_argument("--check", action="store_true")
     sd = sub.add_parser("shared", help="the shared instance: what's loaded there; show SOURCE loads one in every page")
     sd.add_argument("action", nargs="?", choices=("show",))
     sd.add_argument("value", nargs="?", help="with show: the source")
@@ -226,6 +229,9 @@ def main():
     elif a.cmd == "shared":
         from . import shared
         sys.exit(shared.main(a))
+    elif a.cmd == "blockdefs":
+        from . import blockdefs
+        sys.exit(blockdefs.main(["--check"] if a.check else []))
     elif a.cmd == "info":
         m = blueprint.read(blueprint.find(a.source))
         print("%s by %s: %d grids" % (m["name"], m["author"], len(m["grids"])))

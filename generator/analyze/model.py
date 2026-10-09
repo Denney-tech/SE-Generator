@@ -2,12 +2,20 @@
 
   Grid:  size, static, name, blocks [Block], occ {cell: Block}, lo/hi (cell bounds), the pose (R, pos)
          relative to the first grid, and the joint that carries it (Block on its parent, or None)
-  Block: the reader's fields plus d (the block's definition from blocks_ext, or None for modded
-         blocks the library doesn't know), lib (its block-library entry), R (local axes in grid
-         axes), ext (cells it spans per grid axis), cells, centre (cell units)
+  Block: the reader's fields plus d (the block's definition, or None for a block neither the game nor a mod
+         defines), lib (its block-library entry), R (local axes in grid axes), ext (cells it spans per grid
+         axis), cells, centre (cell units)
 
-A block the library doesn't know takes one cell and is listed in Model.unknown, so an analysis
-names what it couldn't read instead of guessing.
+Definitions (blockdefs.py; the owner, 2026-10-09): read from the installed game, with its size, airtightness and
+per-face airtightness as the game computes them, over the stored dump (reference/blocks_ext.json, which keeps
+what only a running game gives: mass, conveyor ports, dummies, stats). The game's files are checked whenever a
+model is built, and read again when they changed. A blueprint's mods (blockdefs.blueprint_mods: a save's list
+beside it, else the downloaded mods defining blocks the game doesn't) overlay the game's for that blueprint only;
+Model.mods names them. A block known only from its definition (a mod nobody added to the library) gets its size
+and air from it, with defaults for the rest (d["partial"]).
+
+A block with no definition at all takes one cell and is listed in Model.unknown (with the partial ones), so an
+analysis names what it couldn't read instead of guessing.
 """
 import collections
 import json
@@ -21,14 +29,29 @@ DIRS = blueprint.DIRS
 VEC2DIR = {v: k for k, v in DIRS.items()}
 NEIGH = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 _DEFS = None
+_DEFS_GAME = None                 # the game definitions _DEFS was built over (rebuilt when the game's files change)
 _LIB = None
+_OVERLAY = {}                     # while a model builds its grids: its mods' definitions of blocks the game has
 
 
 def defs():
-    global _DEFS
+    """The block definitions: the dump and the added mods' (catalogue.add_mod), with the installed game's own
+    reading over them. Built at first use; refresh_defs() checks the game's files again (each model build)."""
     if _DEFS is None:
-        _DEFS = json.load(open(os.path.join(paths.REFERENCE, "blocks_ext.json"), encoding="utf-8"))
-        _DEFS.update(catalogue.mod_defs()[0])         # added mods' blocks (catalogue.add_mod)
+        refresh_defs()
+    return _DEFS
+
+
+def refresh_defs():
+    """Rebuild the definitions when the installed game's files changed since they were read (blockdefs.game())."""
+    global _DEFS, _DEFS_GAME
+    from .. import blockdefs
+    live = blockdefs.game()
+    if _DEFS is None or live is not _DEFS_GAME:
+        d = json.load(open(os.path.join(paths.REFERENCE, "blocks_ext.json"), encoding="utf-8"))
+        d.update(catalogue.mod_defs()[0])             # added mods' blocks (catalogue.add_mod)
+        blockdefs.apply(d, live)
+        _DEFS, _DEFS_GAME = d, live
     return _DEFS
 
 
@@ -43,7 +66,7 @@ class Block:
     def __init__(self, grid, raw):
         self.__dict__.update(raw)
         self.grid = grid
-        self.d = defs().get(self.key)
+        self.d = _OVERLAY.get(self.key) or defs().get(self.key)
         self.lib = lib().get(self.key, catalogue.DEFAULT)
         self.R = blueprint.block_basis(self.fwd, self.up)
         self.size = np.array(self.d["size"] if self.d else (1, 1, 1), int)
@@ -108,8 +131,13 @@ class Model:
         self.src = src
         raw = raw if raw is not None else blueprint.read(blueprint.find(src))
         self.name, self.author, self.path = raw["name"], raw["author"], raw["path"]
-        self.grids = [Grid(g, i) for i, g in enumerate(raw["grids"])]
-        self.unknown = collections.Counter(b.key for g in self.grids for b in g.blocks if b.d is None)
+        refresh_defs()                                 # the game updated since the last model: read it again
+        self.mods = self._mods(raw)
+        try:
+            self.grids = [Grid(g, i) for i, g in enumerate(raw["grids"])]
+        finally:
+            _OVERLAY.clear()
+        self.unknown = collections.Counter(b.key for g in self.grids for b in g.blocks if b.d is None or b.d.get("partial"))
         by_eid = {b.eid: b for g in self.grids for b in g.blocks if b.eid}
         # joints: a mechanical base's TopBlockId names the top block, whose grid it carries
         for g in self.grids:
@@ -126,6 +154,26 @@ class Model:
         def tree_blocks(g):
             return len(g.blocks) + sum(tree_blocks(c) for c in g.children)
         self.main = max(roots, key=tree_blocks) if roots else self.grids[0]
+
+    @staticmethod
+    def _mods(raw):
+        """The blueprint's mods, their definitions applied: a block the game doesn't have joins the definitions;
+        one a mod redefines is this model's only (_OVERLAY, while its grids are built)."""
+        from .. import blockdefs
+        keys = {b["key"] for g in raw["grids"] for b in g["blocks"]}
+        mods = blockdefs.blueprint_mods(raw.get("path"), keys)
+        if not mods:
+            return []
+        d, g = defs(), blockdefs.game()
+        for m in mods:
+            md = blockdefs.mod(m)
+            blockdefs.apply(d, {k: v for k, v in md.items() if k not in g and (k not in d or d[k].get("partial"))})
+            for k, v in md.items():
+                if k in g and k in keys:
+                    over = {k: dict(d[k])}
+                    blockdefs.apply(over, {k: v})
+                    _OVERLAY[k] = over[k]
+        return mods
 
     @staticmethod
     def _ancestor(a, g):

@@ -113,7 +113,10 @@ def build(ctx):
         label = (lay.get("rooms") or [{}] * (i + 1))[i].get("label") if lay.get("rooms") else None
         rooms.append({"id": "room %d" % i, "index": i, "kind": label or (kinds[i]["value"] if i in kinds else "room"),
                       "cells": len(r), "sealed": bool(a["sealed"][i]), "doors": degree[i],
-                      "blocks": [_ref(b) for b in mine.values()], "walls": room_extra[i][0], "structure": room_extra[i][1]})
+                      "blocks": [_ref(b) for b in mine.values()], "walls": room_extra[i][0], "structure": room_extra[i][1],
+                      "compartment": (a.get("compartment") or list(range(len(a["rooms"]))))[i],
+                      "shares_air": sorted(j for j, c in enumerate(a.get("compartment") or ())
+                                           if j != i and c == (a.get("compartment") or [None] * (i + 1))[i])})
     zones, count = [], collections.Counter()
 
     def add(kind, level="zone", rooms_=(), blocks=(), cells=0, why="", parent=None):
