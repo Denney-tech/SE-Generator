@@ -108,3 +108,60 @@ splits those further, and the owner's description uses the split:
   space covers most of the section's length.
 - **The panel's words:** "Add zone on the maintenance deck of the crew section", "stretch the machinery space by
   4", not stations and levels.
+
+## Circulation (the owner, 2026-10-09)
+The owner asked for the collective term for hallways, stairwells, stairs and elevators: the connecting areas
+between rooms. Architecture calls it **circulation** (circulation space, circulation areas):
+- **horizontal circulation:** corridors, hallways, lobbies, landings, galleries, catwalks;
+- **vertical circulation:** stairs, stairwells, ladders, ramps, elevators, lift shafts; a building stacks them in a
+  **core**.
+
+Ships name the same parts: **passageway** (a corridor), **ladder** or **companionway** (stairs; aboard, steep stairs
+are still ladders), **trunk** (a vertical shaft for a ladder or a lift), **flat** or **lobby** (where passageways and
+ladders meet), **access route** and **escape route** (circulation as a way in or out). Near terms that are narrower:
+**means of egress** (building codes: the routes out to an exit) and **common areas** (shared spaces generally, the
+lounge and galley included).
+
+**The owner's definition for the analysis:** circulation is the navigable part of a grid, inside and out. It covers
+every walkable area, each tagged precisely (vertical or horizontal; passageway, hallway, corridor; ladder,
+companionway, trunk; routes). It includes the routes to doors reached only through a room (an airlock's exit from
+the interior circulation). Circulation overlaps the other readings. The other readings then focus on what makes
+them their own, not claiming circulation unless it really is part of them; a reading that overlaps circulation can
+shape the walkable area. Circulation defines the layout's structure and helps the top-level classification of
+the grid.
+
+**Built tags** (`analyze/passes/circulation.py`), one a walked cell:
+
+| Tag | Axis | What it is |
+|---|---|---|
+| ladder | vertical | on a ladder or in its column |
+| trunk | vertical | a ladder in a shaft walled in on every side |
+| stairs | vertical | stairs or a ramp (a companionway between decks) |
+| gallery | horizontal | a gallery level: a catwalk over a tall space |
+| exterior walkway | horizontal | outside the hull's envelope: a weather deck, walkways round the top |
+| corridor | horizontal | in a circulation room (hall, passage) and no more than 2 cells across: a passageway |
+| hall | horizontal | in a circulation room and wider: a hub, a lobby |
+| route | horizontal | in a room of another use, on a way between its doors |
+| walkway | horizontal | inside the hull but in no room: open-frame decks, an unsealed hangar's floor |
+| doorway | (either) | a door's own cell |
+| room floor | (not circulation) | walkable in a room of another use, off its routes: where you go to use the room |
+
+## Names for what each reading covers (the owner asked whether "zone" still fits; proposal, 2026-10-09)
+"Zone" has covered three different things. Architecture and ship practice give each a name of its own:
+
+| What the analysis finds | Called so far | Proposed | From |
+|---|---|---|---|
+| a sealed air volume | room | **compartment** | naval: a volume closed by bulkheads and decks |
+| a bounded area of one purpose | room (its label) | **room** | architecture |
+| what an area is used for: quarters, engineering, galley | zone | **use** (a use area) | architecture's programme, codes' occupancy |
+| the parts serving one purpose wherever they stand: an airlock and its timers and tank | scheme zone | **system** | buildings' MEP and life-safety systems; ship systems |
+| the walkable network | hall, passage, walk | **circulation** | architecture |
+| the walk between doors | space | **space** | naval spaces |
+| a length of the hull with all its levels | section | **section** | the main vertical zone; a building's wing |
+| the levels | deck, gallery | **deck, gallery, platform** | naval and architectural |
+| all of one use or system | group | **group** | |
+
+With this, the readings stack: the **envelope** holds **sections**; sections hold **decks** and **galleries**;
+**circulation** runs through them; **compartments** close air; **rooms** and **uses** say what areas are for;
+**systems** cross them. Renaming would start on screen and in the docs, the code's names following gradually so the
+generator doesn't break. Awaiting the owner's yes.

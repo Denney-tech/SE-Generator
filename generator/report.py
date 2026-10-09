@@ -100,6 +100,12 @@ def text(r):
     if pl and pl.get("sections"):                 # the general arrangement: sections fore to aft, their levels
         L.append("  sections (bow to stern): " + "; ".join("%s [%s]" % (s["name"], ", ".join(
             "%s %g m" % (l["name"], l["metres"]) for l in reversed(s["levels"]))) for s in pl["sections"]))
+    ci = (pl or {}).get("circulation") or {}
+    if ci.get("summary"):                      # circulation: the navigable part, every walkable cell by kind
+        sm = ci["summary"]
+        L.append("  circulation: %d of %d walkable cells (%.0f %% vertical, %.0f %% outside, %.0f %% routes through rooms): %s" % (
+            sm["circulation"], sm["walkable"], 100 * sm["vertical_share"], 100 * sm["exterior_share"], 100 * sm["route_share"],
+            ", ".join("%s %d" % kv for kv in ci["cells"].items())))
     if pl and pl.get("decks"):
         L.append("  decks (bottom up): " + "; ".join("%d: %s" % (d["deck"], ", ".join(
             "%s%s" % (k, " x%d" % n if n > 1 else "") for k, n in d["kinds"].items())) for d in pl["decks"]))

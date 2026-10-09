@@ -1165,7 +1165,15 @@ function planOutline(z) {
   const zs = !z ? [] : Array.isArray(z) ? z : [z];
   const on = new Set(zs.map(x => x.id));
   compZone = zs.length ? zs : null;
-  if (zs.length) {
+  if (zs.length && zs.every(x => x.kind === "circulation")) {
+    const rep0 = shownAnalysis.report, ids0 = new Set(zs.flatMap(x => [x.id, ...(x.members || [])]));
+    const parts = rep0.plan.zones.filter(x => ids0.has(x.id) && x.level === "zone");
+    const by = {};
+    for (const p of parts) by[p.tag] = (by[p.tag] || 0) + p.cells;
+    showComposition(zs.length === 1 ? zs[0].id : `${zs.length} zones`, "circulation: where people walk", [], null);
+    document.getElementById("comp-body").textContent = Object.entries(by).map(([k, v]) => `${k}: ${v} cells`).join(" · ") +
+      (parts.length ? ` · rooms ${[...new Set(parts.flatMap(p => p.rooms.map(r => r.replace("room ", ""))))].join(", ") || "none (outside rooms)"}` : "");
+  } else if (zs.length) {
     const rep0 = shownAnalysis.report, ids0 = new Set(zs.flatMap(x => [x.id, ...(x.members || [])]));
     const bl = rep0.plan.zones.filter(x => ids0.has(x.id)).flatMap(x => x.blocks);
     showComposition(zs.length === 1 ? zs[0].id : `${zs.length} zones`, zs.length === 1 ? (zs[0].why || "") : zs.map(x => x.id).join(", "),
@@ -1175,6 +1183,8 @@ function planOutline(z) {
   if (!zs.length) return;
   const rep = shownAnalysis.report, S = overlay.userData.cell || 2.5;
   const ids = new Set(zs.flatMap(x => [x.id, ...(x.members || [])]));
+  const walked = rep.plan.zones.filter(x => ids.has(x.id) && x.at).flatMap(x => x.at);
+  outlineCells(walked.length ? walked : null);                   // circulation: where people walk
   const blocks = rep.plan.zones.filter(x => ids.has(x.id)).flatMap(x => x.blocks).filter(b => b[0] === 0);
   const geo = new THREE.BoxGeometry(S * 1.04, S * 1.04, S * 1.04), edges = new THREE.EdgesGeometry(geo);
   planHL = new THREE.Group();
@@ -1221,6 +1231,7 @@ function fillZoneTable() {
       const already = tr.classList.contains("on");
       selectRooms(already ? [] : z.rooms.map(r => +r.replace("room ", "")));
       planOutline(already ? null : z);
+      if (already) outlineCells(null);
     });
     body.appendChild(tr);
   };

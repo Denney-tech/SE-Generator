@@ -3229,3 +3229,20 @@ in gravity; this is a space ship).
   owner corrected on the frigate (rooms 1 and 3, to quarters, in the viewer on 2026-10-09).
 - **Still open on the Gallant:** room 17 holds the hangar and the lift room behind it in one air volume; the zone
   split doesn't part them yet. Room 18 still reads as a hall (with a bridge zone), not engineering.
+
+### Built: circulation (the owner, 2026-10-09)
+Every walkable cell is circulation, tagged (ladder, trunk, stairs; gallery, exterior walkway, corridor, hall,
+route, walkway; doorway; room floor for a room's own floor off its routes): `analyze/passes/circulation.py`, plan
+key `circulation` (counts and a summary: how much is vertical, outside, routes through rooms), and circulation
+zones (each tag's connected parts, under "horizontal circulation" and "vertical circulation" groups). A use zone
+now carries how much circulation it overlaps (`circulation_cells`). The terms, the tags and a proposal for naming
+each reading (compartment, room, use, system, circulation, space, section, deck) are in `research/terminology.md`.
+- In the analysis text: a circulation line. In the viewer: the zones list holds the circulation zones; one
+  chosen outlines its walkway and the pop-up gives its tags and rooms.
+- Readings: the IIIc 2: 142 of 152 walkable cells are circulation (corridor 43, gallery 34, hall 27, walkway 18,
+  exterior walkway 7, ladders 4). The III: corridor 16, exterior walkway 7, hall 4, stairs 2, one route (the airlock).
+  The Gallant: 1,381 of 1,716 (exterior walkway 344, hall 335, corridor 180, walkway 175, stairs 92, gallery 28).
+  The frigate: 352 of 462, 10 % vertical.
+- **Not yet:** lifts (a platform on pistons or hinges: the Gallant's) aren't recognised; uses don't yet give up
+  the walkway cells they claim (the zone split still decides who owns a walked cell); circulation doesn't yet feed
+  the classification; the renaming waits for the owner's yes.

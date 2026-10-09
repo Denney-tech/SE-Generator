@@ -245,15 +245,38 @@ def build(ctx):
     secs = sections_mod.analyse(ctx.model, ctx.fact("frame"), (ctx.fact("walk") or {}).get("_cells") or (), a)
     deck_of_room = {r["index"]: r.get("deck") for r in rooms}
     for z in zones:
-        z.pop("_cells", None)
+        z["_cells_kept"] = z.pop("_cells", None)
         src = z.pop("_src", None)
         if src is not None:
             src["deck"] = z.get("deck")
     for z in lay.get("_zones") or []:                      # a zone the plan made over (an airlock): its room's deck
         if "deck" not in z and z.get("room") is not None:
             z["deck"] = deck_of_room.get(z["room"])
+    from . import circulation as circ_mod
+    circ = circ_mod.analyse(ctx, rooms, secs["sections"])
+    if circ:
+        # each use's own area and the circulation it overlaps, told apart (a use claims a walkway only where it's its own)
+        tags = circ.pop("_tags")
+        for z in zones:
+            cells = z.get("_cells_kept") or ()
+            on = [tags[c] for c in cells if c in tags and tags[c] != "room floor"]
+            if on:
+                z["circulation_cells"] = len(on)
+        for z in circ["zones"]:
+            zones.append({"id": z["id"], "kind": "circulation", "tag": z["tag"], "axis": z["axis"], "level": "zone",
+                          "parent": "%s circulation" % z["axis"], "rooms": z["rooms"], "blocks": [], "cells": z["cells"],
+                          "at": z["at"], "why": "%s circulation: %s" % (z["axis"], z["tag"]), "overlaps": [], "block_count": 0})
+        for axis in ("horizontal", "vertical"):
+            members = [z["id"] for z in circ["zones"] if z["axis"] == axis]
+            if members:
+                zones.append({"id": "%s circulation" % axis, "kind": "circulation", "level": "group", "parent": "circulation",
+                              "rooms": sorted({r for z in circ["zones"] if z["axis"] == axis for r in z["rooms"]}),
+                              "blocks": [], "cells": sum(z["cells"] for z in circ["zones"] if z["axis"] == axis),
+                              "why": "every %s circulation zone" % axis, "members": members, "overlaps": [], "block_count": 0})
+    for z in zones:
+        z.pop("_cells_kept", None)
     return {"rooms": rooms, "zones": zones, "decks": decks, "rules": rules, "spaces": secs["spaces"],
-            "sections": secs["sections"]}, hyps
+            "sections": secs["sections"], "circulation": {k: v for k, v in (circ or {}).items() if k != "zones"}}, hyps
 
 
 DECK_STEP = 2.0                    # metres: walk levels closer than this are one deck
