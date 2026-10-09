@@ -3359,3 +3359,32 @@ a blueprint's mods change):
   - The III reproduces 2381/2381, check-bp clean.
   - On screen, the Analysis tab's list is "Rooms" again ("Room 17: hangar"); a room sharing its compartment
     says so in its pop-up. The plan's rooms carry `compartment` and `shares_air`.
+
+### Room votes: quarters, bathrooms, desks, wall machines, names (the owner, 2026-10-09)
+The owner's rules, from the frigate's cabins (the two they corrected to quarters: one beside the open hangar with a
+captain's desk, a bathroom block and two gas generators in its walls, read as engineering; one read as a
+bathroom) and the Gallant's cabins (bed, captain's desk, inset lockers, read as cargo hold or office):
+- **Beds give quarters priority** (`layout.own_vote`). A bed in a room makes it quarters unless another use clearly
+  outweighs it: `BED_OUTWEIGH` 2 times the quarters votes and `STRONG` 6 at least. The Gallant's 48-cell lab with
+  bunks stays a lab (8 votes to 4).
+- **Bathrooms are toilets and showers in a room of their own.** In a room with beds they're its en-suite (the
+  quarters' priority covers it). A private bathroom behind a door is a room of its own, a bathroom. Showers and
+  toilets vote bathroom whatever family the library gives them (`BATH_WORDS`): the frigate's `Shower` was
+  "furniture".
+- **A desk where people live is the occupant's office furniture** (the beds' priority covers it); a desk alone still
+  makes an office.
+- **Machines in the walls serve the space on their other side** where people live (a bed, desk, galley or bathroom
+  fitting in the room, `LIVING`): their engineering and production votes don't count for the room.
+- **Custom names are a hint** (`NAME_W` 1; `NAME_WORDS`), only where the builder named the block:
+  - a name that is the block's display name (read from the game: the definition's DisplayName in
+    Localization/MyTexts.resx), with or without a number, says nothing;
+  - nor does a word the display name has itself, or spells out ("Laboratory O2/H2-Generator 2" is the "Lab O2/H2
+    Generator"'s old default);
+  - left in the samples: the frigate's "Troffer Light Bedroom" and "... Light Engine Room", the III's "Bathroom
+    Door" and "Bedroom Door", the Gallant's "Piston med bay elevator", the Hestia's "Flight Seat: Engineering".
+- **Both chains use the same function:** the old chain and the rooms pass. Their agreement is unchanged (the
+  differences left are the labels later passes refine: auxiliary controls, open hangar).
+- **Readings:**
+  - frigate: rooms 1, 3 and 8 are quarters on their own (the owner's corrections now agree with the pass);
+  - Gallant: rooms 26, 27, 34, 36 and 43 are quarters, its bathrooms (33, 35, 48) bathrooms, room 47 an office;
+  - Stellar Horizon: its cryo room 23 stays quarters.

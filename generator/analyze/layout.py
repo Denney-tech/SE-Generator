@@ -99,6 +99,7 @@ Summaries per family (count, zones, mean station, height and lateral, facings, s
 door distance) are what the corpus pass turns into placement knobs with ranges.
 """
 import collections
+import re
 
 import numpy as np
 
@@ -157,6 +158,17 @@ SUBTYPES = {"auxiliary controls": "bridge", "open hangar": "hangar", "manual air
             **{v: "tool rig" for v in RIGS.values()}}
 ROOM_ONLY = {"hangar", "armory"}      # zones only a room can be (machinery and sub-grid zones never are)
 MACHINE_MIN = 2                      # a machinery zone has at least this many voting blocks
+BATH_WORDS = ("Shower", "Toilet")      # subtypes that vote bathroom whatever their family
+LIVING = {"quarters", "bathroom", "galley", "office"}      # uses whose rooms' wall machines don't vote for them
+MACHINES = {"engineering", "production"}
+BED_OUTWEIGH = 2                     # another use outweighs a room's beds with this many times their votes (and STRONG)
+NAME_W = 1                           # a custom name naming a use: a hint
+NAME_WORDS = {"quarters": ("quarters", "cabin", "bunk", "berth", "bedroom", "dormitory"),
+              "bathroom": ("bathroom", "toilet", "shower", "washroom", "lavatory"),
+              "office": ("office", "study"), "galley": ("galley", "kitchen", "mess hall", "canteen"),
+              "medbay": ("medbay", "med bay", "infirmary", "sickbay", "sick bay"),
+              "engineering": ("engineering", "engine room", "reactor room"), "armory": ("armory", "armoury"),
+              "farm": ("hydroponics", "greenhouse"), "lab": ("laboratory",)}
 HEADS = {"MotorRotor", "MotorAdvancedRotor", "PistonTop", "Wheel"}      # the moving half of a joint
 APPARATUS = {"ExtendedPistonBase", "PistonBase", "MotorStator", "MotorAdvancedStator", "MotorSuspension",
              "ShipConnector", "MergeBlock", "Projector"}           # mechanisms that join a rig beside them
@@ -247,6 +259,8 @@ def _family_zone(b):
     fam = b.lib.get("family")
     if b.type == "Cockpit" and b.d and b.d.get("stats", {}).get("EnableShipControl", True):
         return "bridge"
+    if any(w in b.subtype for w in BATH_WORDS):      # a shower or a toilet, whatever family the library gives it
+        return "bathroom"
     for z, fams in VOTES.items():
         if fam in fams:
             return z
@@ -686,15 +700,62 @@ def _wall_blocks(g, r):
 
 
 def _voters(g, r):
-    """The blocks voting for a room's zones: in it (2 votes), on its walls (1)."""
+    """The blocks voting for a room's zones: in it (2 votes), on its walls (1). Where people live (a bed, a desk, a
+    galley, a shower or toilet in the room), the machines in its walls don't vote: they serve the space on their
+    other side (the owner, 2026-10-09: the frigate's cabin by the hangar, with two gas generators in its walls, is
+    quarters, not engineering). A block's custom name naming a use (a door named "Captain's Quarters") adds NAME_W:
+    a hint, not a qualifier."""
     inside, walls = _blocks_of(g, r)
+    lives = any(_family_zone(b) in LIVING for b in inside.values())
     out = []
     for bs, w in ((inside, 2), (walls, 1)):
         for b in bs.values():
             z = _family_zone(b)
-            if z:
+            if z and not (w == 1 and lives and z in MACHINES):
                 out.append((b, z, w))
+            hint = _named(b)
+            if hint and hint != z:
+                out.append((b, hint, NAME_W))
     return out
+
+
+def _named(b):
+    """The use a block's custom name names, if the builder named it: a name that is the block's own display name
+    (with a number after it, as the game numbers copies) says nothing, nor does a word the display name has itself
+    ("Laboratory O2/H2-Generator 2" is the generator's own name, not its room's: older defaults spell out what
+    today's display name shortens, "Lab O2/H2 Generator")."""
+    name = (getattr(b, "name", None) or "").strip().lower()
+    if not name:
+        return None
+    own = ((b.d or {}).get("display_name") or "").strip().lower()
+    if own and re.sub(r"\s*\d+$", "", name) == own:
+        return None
+    own_words = re.findall(r"[a-z]{3,}", own)
+
+    def owns(w):                                   # the display name has the word, or a short form of it (lab)
+        return w in own or any(w.startswith(o) for o in own_words)
+    for z, words in NAME_WORDS.items():
+        if any(re.search(r"\b%s\b" % re.escape(w), name) and not owns(w) for w in words):
+            return z
+    return None
+
+
+def own_vote(voters, votes):
+    """(the room's own use, the runner-up) from its votes: the top one but the hangar's (the hangar rule decides
+    that); a bed in the room makes it quarters unless another use clearly outweighs the beds: BED_OUTWEIGH times
+    their votes and STRONG at least (the owner, 2026-10-09: beds give quarters priority; a desk there is the
+    occupant's office furniture, a shower or toilet in the same room its en-suite)."""
+    ranked = [kv for kv in votes.most_common() if kv[0] != "hangar"]
+    beds = any(w == 2 and _bed(b) for b, _, w in voters)
+    if beds and ranked and ranked[0][0] != "quarters":
+        top, n = ranked[0]
+        if not (n >= STRONG and n >= BED_OUTWEIGH * votes.get("quarters", 0)):
+            ranked = [("quarters", votes.get("quarters", 0))] + [kv for kv in ranked if kv[0] != "quarters"]
+    return (ranked[0][0] if ranked else "passage"), (ranked[1][0] if len(ranked) > 1 else None)
+
+
+def _bed(b):
+    return b.lib.get("family") == "beds and cryo" and ("Bed" in b.subtype or "Bunk" in b.subtype)
 
 
 def _split(g, r, voters, rest, walk=frozenset()):
@@ -861,7 +922,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         top = votes.most_common(1)[0][1] if votes else 0
         # a hangar is the hangar rule's to call (its doors out, its clearance): hangar doors in a wall don't make a
         # room a hangar by their vote (the Gallant Cruiser's corridors with a hangar door at the end)
-        own = next((z for z, _ in votes.most_common() if z != "hangar"), "passage")
+        own = own_vote(voters, votes)[0]
         inside = collections.Counter()
         for _, z, w in voters:
             if w == 2:

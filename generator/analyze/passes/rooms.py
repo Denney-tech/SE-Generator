@@ -53,11 +53,12 @@ def _measures(ctx, i, r, degree, transit, craft, onto, access):
             if any(craft.get((c[0] + dx, c[1] + dy, c[2] + dz)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)):
                 docks += 1
     ranked = [kv for kv in votes.most_common() if kv[0] != "hangar"][:2]     # (layout.rooms: the hangar rule decides)
+    own, nxt = L.own_vote(voters, votes)                  # the label: layout.rooms' own (beds' priority)
     vents, working, vent_why = L.room_vents(g, r, onto)
     return {"vents": len(vents), "vent_works": len(working), "vent_why": vent_why,
             "cells": len(r), "m3": len(r) * g.size ** 3, "sealed": bool(a["sealed"][i]), "votes": votes, "inside": inside,
             "top": ranked[0][1] if ranked else 0, "second": ranked[1][1] if len(ranked) > 1 else 0,
-            "own": ranked[0][0] if ranked else "passage", "next": ranked[1][0] if len(ranked) > 1 else None,
+            "own": own, "next": nxt,
             "top_in": inside.most_common(1)[0] if inside else (None, 0),
             "hangar_door": access[i]["hangar_door"], "craft_door": access[i]["any"], "craft_out": access[i]["out"], "hangar_out": access[i]["hangar_out"],
             "craft_inner": access[i]["inner"], "clear": access[i]["clear"], "tall": access[i]["tall_columns"],
