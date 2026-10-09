@@ -4304,7 +4304,7 @@ async function shareStart() {                  // true when a shared instance ha
   shareFollow();                               // at once: what changes while this page loads isn't missed or late
   return has;
 }
-window.__share = share; window.__shareGet = shareGet;   // for scripted tests
+window.__share = share; window.__shareGet = shareGet; window.__request = buildRequest;   // for scripted tests
 
 // ---- drawn on demand: the view is redrawn while something may be changing it, and left as it is otherwise (a
 // still view costs the graphics card nothing). What wakes it: the camera moving, anything the user does, any request
