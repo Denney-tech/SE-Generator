@@ -1002,7 +1002,7 @@ function roomTableMarks() {
   const box = document.getElementById("room-detail"), rooms = [...on];
   const rep = shownAnalysis && shownAnalysis.report;
   box.hidden = rooms.length !== 1 || !rep;
-  if (box.hidden) return;
+  if (box.hidden) { if (!compZone) document.getElementById("comp-pop").hidden = true; return; }
   const i = rooms[0], r = analysisRooms().find(x => x.i === i);
   if (!r) { box.hidden = true; return; }
   box.innerHTML = "";
@@ -1028,10 +1028,66 @@ function roomTableMarks() {
     if (pr.neighbours.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "opens into: " +
       pr.neighbours.map(n => `${n.to} (${n.by})`).join(", ") }));
   }
+  if (pr) showComposition(`Room ${i}: ${r.label}`, (pr.deck ? `deck ${pr.deck} · ` : "") + `${r.cells} cells`,
+    [["In the room", pr.blocks], ["Working blocks in its walls", pr.walls || []]], pr.structure);
   const zs = rep.plan ? rep.plan.zones.filter(z => z.level === "zone" && z.rooms.includes("room " + i)).map(z => z.id) : [];
   if (zs.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "in the plan's zones: " + zs.join(", ") }));
   box.appendChild(ul);
 }
+
+// ---- the block composition pop-up over the view: what a selected room (or a zone from the plan's list) is made
+// of, block type by block type, with the game's names for them (the build menu's catalogue)
+let compZone = null, blockNames = null;
+async function blockLabels() {
+  if (blockNames) return blockNames;
+  blockNames = {};
+  for (const size of ["Large", "Small"]) {
+    try { for (const b of await (await fetch("/api/catalogue?size=" + size)).json()) if (b.label) blockNames[b.key] = b.label; } catch (e) { /* subtype names */ }
+  }
+  return blockNames;
+}
+function showComposition(title, note, sections, structure) {
+  const pop = document.getElementById("comp-pop");
+  document.getElementById("comp-title").textContent = title;
+  document.getElementById("comp-note").textContent = note;
+  const body = document.getElementById("comp-body");
+  const draw = names => {
+    body.textContent = "";
+    for (const [head, blocks] of sections) {
+      if (!blocks || !blocks.length) continue;
+      const n = new Map();
+      for (const b of blocks) {
+        const k = b[2], e = n.get(k) || { key: k, family: b[3] || "", count: 0 };
+        e.count++;
+        n.set(k, e);
+      }
+      body.appendChild(Object.assign(document.createElement("h4"), { textContent: `${head} (${blocks.length})` }));
+      const tb = document.createElement("table");
+      tb.className = "sortable";
+      const hr = tb.insertRow();
+      for (const [h, cls] of [["Block", ""], ["Family", ""], ["Count", "num"]]) hr.appendChild(Object.assign(document.createElement("th"), { textContent: h, className: cls }));
+      for (const e of [...n.values()].sort((a, b) => b.count - a.count || a.family.localeCompare(b.family))) {
+        const tr = tb.insertRow();
+        tr.insertCell().textContent = names[e.key] || e.key.split("/")[1] || e.key;
+        tr.cells[0].title = e.key;
+        tr.insertCell().textContent = e.family;
+        const c = tr.insertCell();
+        c.className = "num";
+        c.textContent = e.count;
+      }
+      body.appendChild(tb);
+    }
+    if (structure && Object.keys(structure).length) {
+      body.appendChild(Object.assign(document.createElement("h4"), { textContent: "Its structure (in it and its walls)" }));
+      body.appendChild(Object.assign(document.createElement("div"), { textContent: Object.entries(structure).map(([k, v]) => `${k} ${v}`).join(", ") }));
+    }
+    if (!body.childNodes.length) body.appendChild(Object.assign(document.createElement("p"), { className: "note", textContent: "No blocks but its structure." }));
+  };
+  draw(blockNames || {});
+  pop.hidden = false;
+  if (!blockNames) blockLabels().then(names => { if (!pop.hidden && document.getElementById("comp-title").textContent === title) draw(names); });
+}
+document.getElementById("comp-close").addEventListener("click", () => { document.getElementById("comp-pop").hidden = true; compZone = null; });
 
 // the plan's zones and groups: one selected outlines its blocks (wherever they stand) and selects its rooms
 let planHL = null;
@@ -1039,6 +1095,13 @@ function planOutline(z) {
   if (planHL) { scene.remove(planHL); planHL.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); planHL = null; }
   const zs = !z ? [] : Array.isArray(z) ? z : [z];
   const on = new Set(zs.map(x => x.id));
+  compZone = zs.length ? zs : null;
+  if (zs.length) {
+    const rep0 = shownAnalysis.report, ids0 = new Set(zs.flatMap(x => [x.id, ...(x.members || [])]));
+    const bl = rep0.plan.zones.filter(x => ids0.has(x.id)).flatMap(x => x.blocks);
+    showComposition(zs.length === 1 ? zs[0].id : `${zs.length} zones`, zs.length === 1 ? (zs[0].why || "") : zs.map(x => x.id).join(", "),
+      [["Its blocks, wherever they stand", bl]], null);
+  } else if (document.getElementById("room-detail").hidden) document.getElementById("comp-pop").hidden = true;
   for (const tr of document.querySelectorAll("#zone-table tbody tr")) tr.classList.toggle("on", on.has(tr.dataset.zone));
   if (!zs.length) return;
   const rep = shownAnalysis.report, S = overlay.userData.cell || 2.5;
@@ -3123,7 +3186,7 @@ function movable(el) {
   new MutationObserver(() => requestAnimationFrame(() => clampPop(el))).observe(el, { attributes: true, attributeFilter: ["hidden"] });
   new ResizeObserver(() => clampPop(el)).observe(el);          // its content grew (a long settings list): still inside
 }
-const MOVABLE = ["block-pop", "build-settings", "build-report", "build-view", "build-menu", "build-help"];
+const MOVABLE = ["comp-pop", "block-pop", "build-settings", "build-report", "build-view", "build-menu", "build-help"];
 for (const id of MOVABLE) movable(document.getElementById(id));
 window.addEventListener("resize", () => { for (const id of MOVABLE) clampPop(document.getElementById(id)); });
 document.getElementById("build-view-btn").addEventListener("click", () => {

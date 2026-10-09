@@ -3108,3 +3108,18 @@ columns. Reviewing the frigate's decks was hard without them.
   - **Still to check:** the frigate keeps a 61-cell open hangar mid-ship (cells x -4..4, 11..12 up), seeded from an
     up-facing connector there (one of a pair, one up and one down).
 - Every pass over 586 designs: no errors. The III reproduces 2381/2381.
+
+### Built: the block composition pop-up (the owner, 2026-10-09)
+The owner: selecting a room in the analysis should show, over the view, what blocks the room is made of ("what's in
+this engineering room").
+- **One room selected** (in the rooms list, the room search, or the view): a pop-up over the view, movable, with
+  the blocks in the room, the working blocks in its walls (a refinery's face on the room, a vent, a conveyor
+  junction), each by the game's name, family and count (sortable), and its structure counted by family (armour,
+  floors, walls, catwalks, stairs).
+- **A zone or group chosen in the plan's zones list:** the same pop-up for its blocks wherever they stand.
+- It closes when the selection clears, or with its ×. Hidden in build mode.
+- The plan's block references now carry the block's family; each plan room gains `walls` (its working wall blocks)
+  and `structure` (counts by family).
+- Checked on the frigate: room 3 (quarters, deck 1, 13 cells) lists 11 blocks in it (bathroom, inset bed,
+  captain's desk, shower ...), 5 in its walls (an O2/H2 generator pair, conveyors) and its structure; the airlocks
+  group lists its 10 blocks.

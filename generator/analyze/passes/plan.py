@@ -75,14 +75,14 @@ def schemes():
 
 
 def _ref(b):
-    return [b.grid.index, [int(v) for v in b.min], b.key]
+    return [b.grid.index, [int(v) for v in b.min], b.key, b.lib.get("family") or "other"]
 
 
 def build(ctx):
     m, g, a = ctx.model, ctx.model.main, ctx.fact("air")
     lay, net = ctx.fact("layout") or {}, ctx.fact("networks") or {}
     kinds = {h["subject"]: h for h in ctx.of("room kind")}
-    rooms, room_blocks, room_walls = [], {}, {}
+    rooms, room_blocks, room_walls, room_extra = [], {}, {}, {}
     degree = collections.Counter()
     for d in a["doors"]:
         for s in d["sides"]:
@@ -102,10 +102,16 @@ def build(ctx):
             if b.lib.get("family") in FITTINGS:
                 mine[id(b)] = b
         room_blocks[i], room_walls[i] = mine, walls
+        # for its composition: the working blocks in its walls (a refinery's face on the room, a vent) and the
+        # structure that makes it (armour, walls, floors, catwalks), counted
+        wall_parts = [b for b in walls.values() if id(b) not in mine and b.lib.get("family") not in L.STRUCTURE]
+        structure = collections.Counter(b.lib.get("family") or "other" for b in list(inside.values()) + list(walls.values())
+                                        if b.lib.get("family") in L.STRUCTURE)
+        room_extra[i] = ([_ref(b) for b in wall_parts], dict(structure.most_common()))
         label = (lay.get("rooms") or [{}] * (i + 1))[i].get("label") if lay.get("rooms") else None
         rooms.append({"id": "room %d" % i, "index": i, "kind": label or (kinds[i]["value"] if i in kinds else "room"),
                       "cells": len(r), "sealed": bool(a["sealed"][i]), "doors": degree[i],
-                      "blocks": [_ref(b) for b in mine.values()]})
+                      "blocks": [_ref(b) for b in mine.values()], "walls": room_extra[i][0], "structure": room_extra[i][1]})
     zones, count = [], collections.Counter()
 
     def add(kind, level="zone", rooms_=(), blocks=(), cells=0, why="", parent=None):
