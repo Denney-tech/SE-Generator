@@ -144,7 +144,7 @@ the grid.
 | route | horizontal | in a room of another use, on a way between its doors |
 | walkway | horizontal | inside the hull but in no room: open-frame decks, an unsealed hangar's floor |
 | doorway | (either) | a door's own cell |
-| room floor | (not circulation) | walkable in a room of another use, off its routes: where you go to use the room |
+| room floor | (not circulation) | walkable in a room of another use, off its routes: where you go to use the room; also a use's part of a hall (an open galley), off the hall's ways between its doors |
 
 ## Names for what each reading covers (the owner asked whether "zone" still fits; proposal, 2026-10-09)
 "Zone" has covered three different things. Architecture and ship practice give each a name of its own:
@@ -163,5 +163,15 @@ the grid.
 
 With this, the readings stack: the **envelope** holds **sections**; sections hold **decks** and **galleries**;
 **circulation** runs through them; **compartments** close air; **rooms** and **uses** say what areas are for;
-**systems** cross them. Renaming would start on screen and in the docs, the code's names following gradually so the
-generator doesn't break. Awaiting the owner's yes.
+**systems** cross them.
+
+**Decided (the owner, 2026-10-09: "Lets retire zone and continue"):** "zone" is retired.
+- On screen and in the text report: the air rooms are **compartments** (the Analysis tab's "Compartments" list,
+  "Compartment 12: engineering"), what each is used as is its **use**, and the plan's list is **Uses, systems and
+  circulation**, each row typed (use, system, circulation; groups gather one kind).
+- In the plan's data each area carries `type`: `use` (the old chain's labelled areas: a room's uses, machinery
+  outside rooms, sub-grids, craft spaces), `system` (a scheme's areas such as an airlock with its works and
+  controls, `<kind> controls`, automation) or `circulation`.
+- Kept for now: the code's names (`zones`, `level: "zone"`, `#zone-table`, `data/zone_schemes.json`, the URL's
+  `zones=`), so saved views, links and settings keep working; they follow gradually. The generator's own "Add
+  room" (a compartment of a use, bolted on or cut into the hull) is the same request as before.

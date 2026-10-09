@@ -35,6 +35,7 @@ FLOORS = {"light armour", "heavy armour", "armour panels", "floors and structura
           "stairs and ramps", "windows"}
 FLOORED = 0.4                      # a level standing on a floor less than this is no deck (a catwalk, machine tops)
 SUSPENDED = 0.4                    # a level this much held up by catwalks over open air is a gallery
+SKY = 0.5                          # a deck this much open to the sky (nothing over it) is a weather deck
 MIXED = 0.7                        # a second role this strong names a level or section with the first
 SMALL = 6
 GALLERY_WIDTH = 2
@@ -247,7 +248,8 @@ def analyse(model, fr, walk_cells, airres=None):
             srole = "exterior"
         for r in rows:
             r["name"] = "gallery" if r["kind"] == "gallery" else _name(r["roles"], DECK_NAME) if r["roles"] else DECK_NAME.get(srole, "deck")
-            if r["kind"] == "deck" and _exterior({"cells": r["_cells"]}, airres):
+            if r["kind"] == "deck" and (_exterior({"cells": r["_cells"]}, airres) or
+                                        len(sky_cells(g, r["_cells"], up)) >= SKY * max(1, len(r["_cells"]))):
                 r["name"], r["role"] = "weather deck", "exterior"            # open to space: walkways round the top
             if r["kind"] == "deck" and srole == "exterior":
                 r["name"] = "weather deck"
@@ -276,6 +278,21 @@ def analyse(model, fr, walk_cells, airres=None):
     return {"spaces": [{"id": "space %d" % i, "cells": len(s["cells"]), "stations": list(s["stations"]),
                         "levels": s["levels"], "doors_to": sorted("space %d" % j for j in joins.get(i, ()))}
                        for i, s in enumerate(sp)], "sections": out_sections}
+
+
+def sky_cells(g, cells, up):
+    """The cells with nothing of the grid over them (open to the sky: a weather deck's, a rooftop walkway's). The
+    outside flood counts a walkway between rails and a superstructure as inside the envelope; the sky doesn't."""
+    up = np.asarray(up)
+    ax = int(np.argmax(np.abs(up)))
+    sign = int(up[ax])
+    top = {}
+    for c in g.occ:                                        # each column's highest occupied height along up
+        key = c[:ax] + c[ax + 1:]
+        h = c[ax] * sign
+        if h > top.get(key, -10 ** 9):
+            top[key] = h
+    return {tuple(c) for c in cells if top.get(tuple(c)[:ax] + tuple(c)[ax + 1:], -10 ** 9) <= tuple(c)[ax] * sign}
 
 
 def _exterior(space, airres):

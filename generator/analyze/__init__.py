@@ -125,6 +125,7 @@ def analyse(src, keep_overlay=False):
     out["review"] = [{"about": h["subject"], "why": h["value"], "text": h["evidence"][0]} for h in ctx.of("review")]
     out["corrections"] = corr
     out["overview"] = {"class": ctx.best("class", "design"), "sub-class": ctx.best("sub-class", "design"),
+                       "interior": ctx.best("interior", "design"),
                        "counts": {h["subject"]: h["value"] for h in ctx.of("count")},
                        "priors": {h["subject"]: h["value"] for h in ctx.of("prior")}}
     walk_cells = (res.get("walk") or {}).pop("_cells", None)

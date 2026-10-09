@@ -581,8 +581,8 @@ function applyZones() {                   // highlight the selection, fill the l
     const sp = document.createElement("button");
     sp.className = "zone" + (e.on ? " on" : "");
     sp.style.setProperty("--c", "#" + (ROOM_COLOURS[label] ?? 0xbbbbbb).toString(16).padStart(6, "0"));
-    sp.textContent = `${label} (${e.cells}${e.n > 1 ? ` · ${e.n} zones` : ""})`;
-    sp.title = e.on ? `${e.on} of its zones selected: click to clear them` : "Select every zone with this label";
+    sp.textContent = `${label} (${e.cells}${e.n > 1 ? ` · ${e.n} areas` : ""})`;
+    sp.title = e.on ? `${e.on} of its areas selected: click to clear them` : "Select every area with this label";
     sp.addEventListener("click", () => toggleLabel(label));
     legend.appendChild(sp);
   }
@@ -890,7 +890,7 @@ function fillRoomTable() {
     tr.cells[0].textContent = r.i;
     tr.cells[1].textContent = r.label + (zones.length ? ` (+${zones.length})` : "");
     tr.cells[1].style.setProperty("--c", roomColour(r.label));
-    tr.cells[1].title = r.zones ? "Zones in it: " + Object.entries(r.zones).map(([z, n]) => `${z} ${n}`).join(", ") : "One zone";
+    tr.cells[1].title = r.zones ? "Uses in it: " + Object.entries(r.zones).map(([z, n]) => `${z} ${n}`).join(", ") : "One use";
     tr.cells[2].textContent = r.deck ?? "";
     tr.cells[2].title = r.decks && r.decks.length > 1 ? "spans decks " + r.decks.join(", ") : "";
     tr.cells[3].textContent = r.cells;
@@ -991,7 +991,7 @@ function fillDeckBar() {
   };
   btn("all", null, "Every deck");
   for (const d of decks) btn(String(d.deck), d.deck, `Deck ${d.deck} at ${d.metres} m: ` +
-    (Object.entries(d.kinds).map(([k, n]) => n > 1 ? `${k} ×${n}` : k).join(", ") || "no zones") + ` (${d.rooms.length} room${d.rooms.length === 1 ? "" : "s"})`);
+    (Object.entries(d.kinds).map(([k, n]) => n > 1 ? `${k} ×${n}` : k).join(", ") || "no uses") + ` (${d.rooms.length} room${d.rooms.length === 1 ? "" : "s"})`);
 }
 function chooseDeck(n) {
   if (n === null) { setPlace(null); outlineCells(null); return; }
@@ -1077,13 +1077,13 @@ function roomTableMarks() {
   box.innerHTML = "";
   const head = document.createElement("div");
   head.innerHTML = "<b></b> <span class='note'></span>";
-  head.querySelector("b").textContent = `Room ${i}: ${r.label}`;
+  head.querySelector("b").textContent = `Compartment ${i}: ${r.label}`;
   head.querySelector(".note").textContent = r.h ? `sure ${r.h.confidence.toFixed(2)}` +
     (r.h.alternatives.length ? "; or " + r.h.alternatives.map(a => `${a.value} ${a.confidence.toFixed(2)}`).join(", ") : "") : "";
   box.appendChild(head);
   const ul = document.createElement("ul");
   for (const e of (r.h ? r.h.evidence : [])) ul.appendChild(Object.assign(document.createElement("li"), { textContent: e }));
-  if (r.zones) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "zones in it: " + Object.entries(r.zones).map(([z, n]) => `${z} ${n} cells`).join(", ") }));
+  if (r.zones) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "uses in it: " + Object.entries(r.zones).map(([z, n]) => `${z} ${n} cells`).join(", ") }));
   const pr = rep.plan && rep.plan.rooms.find(x => x.index === i);
   if (pr) {
     const n = {};
@@ -1097,10 +1097,10 @@ function roomTableMarks() {
     if (pr.neighbours.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "opens into: " +
       pr.neighbours.map(n => `${n.to} (${n.by})`).join(", ") }));
   }
-  if (pr) showComposition(`Room ${i}: ${r.label}`, (pr.deck ? `deck ${pr.deck} · ` : "") + `${r.cells} cells`,
+  if (pr) showComposition(`Compartment ${i}: ${r.label}`, (pr.deck ? `deck ${pr.deck} · ` : "") + `${r.cells} cells`,
     [["In the room", pr.blocks], ["Working blocks in its walls", pr.walls || []]], pr.structure);
   const zs = rep.plan ? rep.plan.zones.filter(z => z.level === "zone" && z.rooms.includes("room " + i)).map(z => z.id) : [];
-  if (zs.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "in the plan's zones: " + zs.join(", ") }));
+  if (zs.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "in the plan's uses and systems: " + zs.join(", ") }));
   box.appendChild(ul);
 }
 
@@ -1170,13 +1170,13 @@ function planOutline(z) {
     const parts = rep0.plan.zones.filter(x => ids0.has(x.id) && x.level === "zone");
     const by = {};
     for (const p of parts) by[p.tag] = (by[p.tag] || 0) + p.cells;
-    showComposition(zs.length === 1 ? zs[0].id : `${zs.length} zones`, "circulation: where people walk", [], null);
+    showComposition(zs.length === 1 ? zs[0].id : `${zs.length} areas`, "circulation: where people walk", [], null);
     document.getElementById("comp-body").textContent = Object.entries(by).map(([k, v]) => `${k}: ${v} cells`).join(" · ") +
       (parts.length ? ` · rooms ${[...new Set(parts.flatMap(p => p.rooms.map(r => r.replace("room ", ""))))].join(", ") || "none (outside rooms)"}` : "");
   } else if (zs.length) {
     const rep0 = shownAnalysis.report, ids0 = new Set(zs.flatMap(x => [x.id, ...(x.members || [])]));
     const bl = rep0.plan.zones.filter(x => ids0.has(x.id)).flatMap(x => x.blocks);
-    showComposition(zs.length === 1 ? zs[0].id : `${zs.length} zones`, zs.length === 1 ? (zs[0].why || "") : zs.map(x => x.id).join(", "),
+    showComposition(zs.length === 1 ? zs[0].id : `${zs.length} areas`, zs.length === 1 ? (zs[0].why || "") : zs.map(x => x.id).join(", "),
       [["Its blocks, wherever they stand", bl]], null);
   } else if (document.getElementById("room-detail").hidden) document.getElementById("comp-pop").hidden = true;
   for (const tr of document.querySelectorAll("#zone-table tbody tr")) tr.classList.toggle("on", on.has(tr.dataset.zone));
@@ -1208,7 +1208,7 @@ function fillZoneTable() {
   const zones = (rep && rep.plan && rep.plan.zones) || [];
   const groups = zones.filter(z => z.level === "group"), loose = zones.filter(z => z.level === "zone" && !z.parent);
   const query = document.getElementById("zone-pick").value;
-  const hit = z => searchMatch(query, null, [z.id, z.kind, z.why || "", ...z.rooms.map(r => r.replace("room ", "#"))]) ||
+  const hit = z => searchMatch(query, null, [z.id, z.kind, z.type || "", z.why || "", ...z.rooms.map(r => r.replace("room ", "#"))]) ||
     z.rooms.some(r => searchMatch(query, +r.replace("room ", ""), [z.id, z.kind, z.why || ""]));
   let shown = 0;
   const row = (z, indent) => {
@@ -1218,15 +1218,17 @@ function fillZoneTable() {
     shown++;
     const tr = document.createElement("tr");
     tr.dataset.zone = z.id;
-    tr.innerHTML = `<td class="label"></td><td class="num"></td><td class="num"></td><td class="num"></td><td></td>`;
+    tr.innerHTML = `<td class="label"></td><td></td><td class="num"></td><td class="num"></td><td class="num"></td><td></td>`;
     tr.cells[0].textContent = (indent ? "  " : "") + z.id;
     tr.cells[0].style.paddingLeft = indent ? "16px" : "";
     tr.cells[0].style.setProperty("--c", roomColour(z.kind));
     tr.cells[0].title = z.why || "";
-    tr.cells[1].textContent = z.deck ?? "";
-    tr.cells[2].textContent = z.block_count;
-    tr.cells[3].textContent = z.cells || "";
-    tr.cells[4].textContent = z.rooms.map(r => r.replace("room ", "")).join(", ");
+    tr.cells[1].textContent = z.type || (z.level === "group" ? "group" : "");
+    tr.cells[2].textContent = z.deck ?? "";
+    tr.cells[3].textContent = z.block_count;
+    tr.cells[4].textContent = z.cells || "";
+    if (z.circulation_cells && z.type !== "circulation") tr.cells[4].title = `${z.circulation_cells} walked cells of it are circulation (a way through it), not its own floor`;
+    tr.cells[5].textContent = z.rooms.map(r => r.replace("room ", "")).join(", ");
     tr.addEventListener("click", () => {
       const already = tr.classList.contains("on");
       selectRooms(already ? [] : z.rooms.map(r => +r.replace("room ", "")));
@@ -1237,7 +1239,8 @@ function fillZoneTable() {
   };
   for (const g of groups) { row(g, false); for (const id of g.members || []) { const z = zones.find(x => x.id === id); if (z) row(z, true); } }
   for (const z of loose) row(z, false);
-  document.getElementById("ana-zones-sum").textContent = zones.length ? `${zones.length - groups.length} zones, ${groups.length} groups` +
+  const nType = t => zones.filter(z => z.level === "zone" && z.type === t).length;
+  document.getElementById("ana-zones-sum").textContent = zones.length ? [[nType("use"), "use"], [nType("system"), "system"], [nType("circulation"), "circulation"], [nType("bank"), "bank"], [groups.length, "group"]].map(([n, w]) => `${n} ${w}${n === 1 || w === "circulation" ? "" : "s"}`).join(", ") +
     (query.trim() || placeFilter ? `; ${shown} listed` : "") : "";
   resort(document.getElementById("zone-table"));
 }
@@ -2528,12 +2531,12 @@ function thrustSummary() {
 // per-stage fidelity help (hover): what each stage covers, and what a fidelity value's tier lets it change
 const STAGE_HELP = {
   envelope: "The hull's volume and cross-section: the shape everything else sits in.",
-  zoning: "Rooms, the walkway, doors and airlocks, and which zone each room is (galley, quarters, engineering ...). " +
+  zoning: "Rooms, the walkway, doors and airlocks, and which use each compartment is (galley, quarters, engineering ...). " +
     "Furnishings (kitchens, farm plots, beds ...) answer to it: from the swap tier they may take room floor and open " +
     "unused enclosed space into a room.",
   placement: "Functional blocks: machinery, power, cargo, tanks, thrusters, turrets. Adjustments (targets) answer to it: " +
     "from the swap tier a thruster may take hull plating's place in the wall; from shift, blocks move within their " +
-    "zone; from re-place they're placed anew by the placement rules learned from the corpus.",
+    "use; from re-place they're placed anew by the placement rules learned from the corpus.",
   networks: "Conveyors and sorters. Kept pieces stay; from the swap tier a route may swap hull plating for an " +
     "armoured duct, and blocks that moved are rerouted.",
   skin: "The armour shell: cubes, slopes, corners and plating. Below 1.00 it's fitted again over the hull in the " +
@@ -2545,7 +2548,7 @@ const STAGE_HELP = {
 const TIER_HELP = {
   "keep": "blocks stay as they are; adjustments only add or remove",
   "swap": "a block may be replaced where it stands (another style, hull plating for a duct or a thruster)",
-  "shift": "blocks may move within their zone",
+  "shift": "blocks may move within their use",
   "re-place": "blocks are placed anew by the learned rules",
   "style only": "only the style is kept (the systems stage would choose what goes where: not built yet)",
 };
@@ -3822,7 +3825,7 @@ document.getElementById("gen-mode").addEventListener("change", e => {
   if (live.on) liveStart();
   liveUI();
   document.getElementById("build-status").textContent = live.on
-    ? "live: changes to targets, thruster pins and added zones apply to the ship shown; Validate checks it"
+    ? "live: changes to targets, thruster pins and added rooms apply to the ship shown; Validate checks it"
     : "all at once: set the knobs, then Generate";
 });
 function liveStep(delta) {                   // one change applied to the ship on screen
@@ -3939,8 +3942,8 @@ document.getElementById("add-zone").addEventListener("click", () => {
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
   zdKit(); zdHow();
   document.getElementById("zd-mode").textContent = live.on
-    ? "Live: the zone is added to the ship on screen now."
-    : "All at once: the zone joins the panel's settings and the ship is generated.";
+    ? "Live: the room is added to the ship on screen now."
+    : "All at once: the room joins the panel's settings and the ship is generated.";
   zd.showModal();
 });
 zd.addEventListener("close", () => {

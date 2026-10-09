@@ -265,9 +265,9 @@
     <div class="info" id="info">Pick a blueprint to load it.</div>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="view" title="How the ship is drawn: render quality, the cutaway">View</button>
-      <button type="button" role="tab" data-tab="analysis" title="What the analysis found: rooms, zones, its text; your corrections">Analysis</button>
+      <button type="button" role="tab" data-tab="analysis" title="What the analysis found: sections and decks, compartments, uses, systems and circulation; its text; your corrections">Analysis</button>
       <button type="button" role="tab" data-tab="stats" title="What the design can do: mass, acceleration under load, the gravity it holds against, turning, power, armament">Stats</button>
-      <button type="button" role="tab" data-tab="generate" title="Generating from this design: targets, stretch, zones, how the engine may behave">Generate</button>
+      <button type="button" role="tab" data-tab="generate" title="Generating from this design: targets, stretch, rooms to add, how the engine may behave">Generate</button>
     </div>
     <div class="tab" id="tab-view" role="tabpanel">
     <h2>Render</h2>
@@ -311,40 +311,40 @@
         <input type="checkbox" id="show-rooms" checked></div>
       <div class="knob"><label for="show-frame">Show forward, up and the mirror plane</label>
         <input type="checkbox" id="show-frame" checked></div>
-      <div class="knob"><label for="zone-cut">Cut away everything outside the zones (the selected ones, else all)</label>
+      <div class="knob"><label for="zone-cut">Cut away everything outside the selected areas (else outside every area)</label>
         <input type="checkbox" id="zone-cut"></div>
       <p class="note">The source and the generated ship are analysed when they load; switching between them keeps
-        each one's analysis and these settings. Click a zone in the view, or a label here, to select it (several
+        each one's analysis and these settings. Click an area in the view, or a label here, to select it (several
         at once); only the selection is highlighted. Analyse re-runs the shown view's.</p>
       <div id="room-legend"></div>
       <div class="row" id="deck-bar" hidden><span class="note" style="margin:0">Deck:</span><span id="deck-buttons"></span></div>
       <details id="ana-sections" open><summary>Sections and decks <span class="note" id="ana-sections-sum"></span></summary>
         <div class="ana-list"><table id="section-table" class="sortable"><thead><tr><th>Section / level</th><th title="Height of its floor">m</th><th>Cells</th><th title="Along the length: from the bow (0) aft">Stations</th></tr></thead><tbody></tbody></table></div>
         <p class="note">Sections run fore to aft, each with its own decks and galleries (catwalks over a tall space),
-          named by what stands on them. Click a section or a level to show only its rooms and zones (in the lists and
+          named by what stands on them. Click a section or a level to show only its compartments and areas (in the lists and
           the view) and outline where people stand on it; click it again for everything. <b id="place-note"></b></p>
       </details>
-      <details id="ana-rooms" open><summary>Rooms <span class="note" id="ana-rooms-sum"></span></summary>
+      <details id="ana-rooms" open><summary>Compartments <span class="note" id="ana-rooms-sum"></span></summary>
         <div class="row"><input id="room-pick" type="search" placeholder="search: hangar open 2, 5-7" style="width:170px"
-            title="Search the rooms as you type. Every word must match: a word matches a room whose number contains it (2: rooms 2, 12, 23 ...), whose label or zones contain it (open, hangar), a range of numbers (5-7), or a deck (deck2: the rooms on deck 2). Commas separate searches whose results add up (quarters, 5-7). Enter selects every room listed; Shift+Enter adds them to what's selected">
+            title="Search the rooms as you type. Every word must match: a word matches a room whose number contains it (2: rooms 2, 12, 23 ...), whose label or uses contain it (open, hangar), a range of numbers (5-7), or a deck (deck2: the rooms on deck 2). Commas separate searches whose results add up (quarters, 5-7). Enter selects every room listed; Shift+Enter adds them to what's selected">
           <button id="room-pick-go" title="Select every room the search lists">Select</button><button id="room-pick-clear" title="Clear the search and the selection">Clear</button>
           <label style="font-weight:400;font-size:12px" title="Only the rooms the analysis is least sure of (under 0.6)"><input type="checkbox" id="room-close"> close calls</label></div>
-        <div class="ana-list"><table id="room-table" class="sortable"><thead><tr><th>#</th><th>Room</th><th title="The deck it stands on, from the bottom">Deck</th><th>Cells</th><th title="How sure the analysis is of the label (0.5: a coin toss)">Sure</th><th title="What else it could be">Or</th></tr></thead><tbody></tbody></table></div>
+        <div class="ana-list"><table id="room-table" class="sortable"><thead><tr><th>#</th><th title="What the compartment is used as">Used as</th><th title="The deck it stands on, from the bottom">Deck</th><th>Cells</th><th title="How sure the analysis is of the label (0.5: a coin toss)">Sure</th><th title="What else it could be">Or</th></tr></thead><tbody></tbody></table></div>
         <p class="note">Click a room to select it, Ctrl+click to add or remove one. ✎: your correction.</p>
       </details>
       <div id="room-detail" hidden></div>
       <div class="row" id="room-correct" hidden>
-        <label for="rc-label" title="Your correction to the analysis: the room takes this label everywhere (the overlay, the zones, what's generated from the design), and is kept with what the analysis had said, for tuning it">Room <span id="rc-room"></span> is a</label>
+        <label for="rc-label" title="Your correction to the analysis: the compartment takes this label everywhere (the overlay, its uses, what's generated from the design), and is kept with what the analysis had said, for tuning it">Room <span id="rc-room"></span> is a</label>
         <select id="rc-label"></select>
         <button id="rc-apply" title="Correct the analysis: this room is what you say">Correct</button>
         <button id="rc-clear" title="Take your correction of this room back: the analysis decides again">Take back</button>
         <span class="note" id="rc-note"></span></div>
-      <details id="ana-zones"><summary>Zones and groups (the plan) <span class="note" id="ana-zones-sum"></span></summary>
+      <details id="ana-zones"><summary>Uses, systems, circulation and banks <span class="note" id="ana-zones-sum"></span></summary>
         <div class="row"><input id="zone-pick" type="search" placeholder="search: airlock controls, 3" style="width:170px"
-            title="Search the zones and groups as you type, as the rooms' search does: every word must match the zone's name, kind, why, or a room number it covers; commas add searches up. Enter selects every zone listed (their rooms, and their blocks outlined)">
+            title="Search the uses, systems and circulation as you type, as the compartments' search does: every word must match its name, kind, type, why, or a compartment number it covers; commas add searches up. Enter selects every one listed (their compartments, and their blocks outlined)">
           <button id="zone-pick-go">Select</button><button id="zone-pick-clear">Clear</button></div>
-        <div class="ana-list"><table id="zone-table" class="sortable"><thead><tr><th>Zone</th><th>Deck</th><th>Blocks</th><th>Cells</th><th>Rooms</th></tr></thead><tbody></tbody></table></div>
-        <p class="note">A zone serves one purpose wherever its blocks stand (an airlock and the timers that work it); zones
+        <div class="ana-list"><table id="zone-table" class="sortable"><thead><tr><th>Name</th><th title="use, system, circulation or bank">Type</th><th>Deck</th><th>Blocks</th><th>Cells</th><th title="The compartments it covers">Comp.</th></tr></thead><tbody></tbody></table></div>
+        <p class="note">A use is what an area is for (quarters, engineering); a system is the parts serving one purpose wherever they stand (an airlock and the timers that work it); circulation is where people walk. They
           overlap and groups hold them. Click one to select its rooms and outline its blocks.</p>
       </details>
       <pre id="analysis" hidden></pre>
@@ -404,9 +404,9 @@
             <select id="stretch-floor"><option value="">fill (default)</option><option value="copy">copy the cut's conveyors</option></select></div>
           <div class="knob"><label for="stretch-runs" title="Moulded only. Where a run of the hull (a flange, a row of walls) ends at the cut from ahead of it, as at an aft cut. auto: the run continues through the new section when the build adds sun blocks (solar panels, farms: their rows lie on it), else the cut face's armour is repeated. continue the runs: always. repeat the cut's armour: never (the hull's own section in the new cells).">New section's sides</label>
             <select id="stretch-runs"><option value="">auto (runs continue with sun blocks)</option><option value="carry">continue the runs (flanges)</option><option value="profile">repeat the cut's armour</option></select></div>
-          <div class="knob"><label for="stretch-rooms" title="Moulded, with zones: open (the zones are part of the hall, no walls) or enclosed (walled where they meet the rest of the ship's air, a door where the walk crosses)">New section's rooms are</label>
+          <div class="knob"><label for="stretch-rooms" title="Moulded, with uses: open (the uses are part of the hall, no walls) or enclosed (walled where they meet the rest of the ship's air, a door where the walk crosses)">New section's rooms are</label>
             <select id="stretch-rooms"><option value="">open (default)</option><option value="enclosed">enclosed</option></select></div>
-          <div style="margin:6px 0"><span class="note" title="Moulded only: the new section's room space becomes these zones (bow to stern), so their pieces (kitchens, farm plots ...) go there first, as in the IIIc">New section's rooms</span>
+          <div style="margin:6px 0"><span class="note" title="Moulded only: the new section's room space takes these uses (bow to stern), so their pieces (kitchens, farm plots ...) go there first, as in the IIIc">New section's rooms</span>
             <div id="stretch-zones" style="display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px"></div></div>
           <p class="note" id="stretch-note"></p>
         </div>
@@ -418,8 +418,8 @@
         <details id="sun-decks"><summary>Sun decks <span class="note" id="sun-sum"></span></summary>
           <div class="knob"><label for="sun-ends" title="A wing's ends: square (straight), angled (cut on the diagonal by corner panels, as the IIIc's), or stepped (each column farther out a panel shorter at each end: a curved taper)">Wing ends</label>
             <select id="sun-ends"><option value="">square (default)</option><option value="angled">angled</option><option value="stepped">stepped</option></select></div>
-          <p class="note">This design's sun zones: additions are shared evenly between them, as many as each holds;
-            a weight raises a zone's share (2: twice), lowers it, or stops it (0).</p>
+          <p class="note">This design's sun areas: additions are shared evenly between them, as many as each holds;
+            a weight raises an area's share (2: twice), lowers it, or stops it (0).</p>
           <div id="sun-zone-list"></div>
           <p class="note">Where each kind may be added (none ticked: anywhere).</p>
           <table id="sun-surf"><thead><tr><th></th><th>top</th><th>bottom</th><th>sides</th><th>ends</th></tr></thead><tbody></tbody></table>
@@ -439,7 +439,7 @@
         <div class="knob"><label for="chk">Run the game's check (slower)</label><input type="checkbox" id="chk"></div>
         <div class="knob"><label for="trace-level" title="Every build writes its steps to build/generator/viewer/trace.log as it runs (for finding a stall or a loop); detail adds the places tried and why they were refused">Build log detail</label>
           <select id="trace-level"><option value="1">steps</option><option value="2">detail</option></select></div>
-        <div class="knob"><label for="gen-mode" title="All at once: set the knobs, then Generate builds and checks the whole ship. Live: each change to a target, a thruster pin or an added zone is applied to the ship on screen as you make it (structural knobs such as stretch and fidelity still rebuild from the source); the end-of-build checks wait for Validate.">Generation</label>
+        <div class="knob"><label for="gen-mode" title="All at once: set the knobs, then Generate builds and checks the whole ship. Live: each change to a target, a thruster pin or an added room is applied to the ship on screen as you make it (structural knobs such as stretch and fidelity still rebuild from the source); the end-of-build checks wait for Validate.">Generation</label>
           <select id="gen-mode"><option value="all">all at once (Generate)</option><option value="live">live: apply as I adjust</option></select></div>
         <div class="knob"><label for="conv-out" title="never: inside only; avoid: inside first, outside with a warning where no inside route is found; allow: outside runs are normal (bases joining structures, side modules)">Conveyors over the hull's outside</label>
           <select id="conv-out"><option value="">auto (by class)</option><option value="never">never</option>
@@ -513,7 +513,7 @@
     <div id="gen-bar" hidden>
       <button id="build" class="primary" title="Build from the source with the targets and knobs set in the panel: a fresh chain, its generation 1">Generate from source</button>
       <button id="build-this" class="primary" disabled title="Build from the generation shown, with the targets and knobs set in the panel (relative to it): it becomes the next generation, and any generations after the one shown are dropped">Generate from this generation</button>
-      <button id="add-zone" title="Add a room to the ship: its kind, how it joins the hull (moulded in or bolted on), open or enclosed, and what to furnish it with">Add zone ...</button>
+      <button id="add-zone" title="Add a room to the ship: its kind, how it joins the hull (moulded in or bolted on), open or enclosed, and what to furnish it with">Add room ...</button>
       <button id="live-undo" hidden disabled title="Live mode: take back the last step (Ctrl+Z): the ship and the panel's settings as they were before it">Undo step</button>
       <button id="live-validate" class="primary" hidden title="Live mode: check the ship as it stands (air, conveyors, pathing, and against the source) and repair what the steps broke">Validate</button>
       <button id="reset-targets" title="Put every target and build knob back to the source's">Reset settings</button>
@@ -528,7 +528,7 @@
         <button id="build-exit" title="Leave build mode (the view keeps your edits)">Exit build mode</button>
         <button id="build-undo" title="Undo the last edit (Ctrl+Z)" disabled>Undo</button>
         <button id="build-validate" class="primary" title="Check and repair the build after hand edits: air (holes plugged), conveyors (blocks rejoined), pathing (reported); the repairs are edits, so Undo takes them back" hidden>Validate build</button>
-        <button id="build-view-btn" title="The cutaway and the analysis (rooms, zones, overlay) for the ship as edited, without leaving build mode">View</button>
+        <button id="build-view-btn" title="The cutaway and the analysis (compartments, uses, overlay) for the ship as edited, without leaving build mode">View</button>
         <button id="build-settings-btn" title="Movement keys, movement relative to the camera or the grid, ghost colours">Settings</button>
         <span class="note" id="build-status"></span>
       </div>
@@ -551,7 +551,7 @@
       <div id="build-view" hidden>
         <div class="pop-head"><b>View</b><button id="bv-close" type="button" aria-label="Close">×</button></div>
         <p class="note">The cutaway and the analysis of the ship as edited. After an edit, Analyse runs it again on
-          the edited ship. A click in the view selects a block here: pick zones by their labels below. Drag any
+          the edited ship. A click in the view selects a block here: pick areas by their labels below. Drag any
           panel by its background to move it.</p>
         <h3>Cutaway</h3><div id="bv-cut"></div>
         <h3>Analysis</h3><div id="bv-ana"></div>
@@ -584,7 +584,7 @@
       <div class="note" id="axis-legend-src"></div></div>
     <dialog id="zone-dialog" aria-labelledby="zd-title">
       <form method="dialog">
-        <h3 id="zd-title">Add a zone</h3>
+        <h3 id="zd-title">Add a room</h3>
         <div class="knob"><label for="zd-kind">Kind of room</label>
           <select id="zd-kind"></select></div>
         <div class="knob"><label for="zd-how" title="Moulded in: the hull is lengthened and the new section is the room (the IIIc's way). Bolted on: a compartment is built onto the hull with a door.">How it joins the ship</label>
@@ -602,7 +602,7 @@
               <option value="fore">fore</option><option value="aft">aft</option></select></div>
           <div class="knob"><label for="zd-sym" title="One-sided: a single room. Mirrored: a twin on the other side.">Mirroring</label>
             <select id="zd-sym"><option value="none">one-sided (default)</option><option value="mirror">mirrored (a twin)</option></select></div>
-          <div class="knob"><label for="zd-twin" title="Mirrored only: the twin is a spare room (a suggested zone, easy to change) or the same kind again">The twin is</label>
+          <div class="knob"><label for="zd-twin" title="Mirrored only: the twin is a spare room (a suggested use, easy to change) or the same kind again">The twin is</label>
             <select id="zd-twin"><option value="spare">a spare room</option><option value="match">the same kind</option></select></div>
         </div>
         <div class="knob" id="zd-airlock" hidden><label for="zd-tank" title="The airlock's vent gets an oxygen tank of its own in the room, on a conveyor network apart from the ship's: cycling the airlock moves air between the room and that tank alone. Unticked: the vent joins the ship's conveyors.">Its own oxygen tank (isolated)</label>
@@ -613,7 +613,7 @@
         <p class="note">Furnish it with:</p>
         <div id="zd-kit"></div>
         <p class="note" id="zd-mode"></p>
-        <div class="row"><button id="zd-add" value="add" class="primary">Add zone</button><button value="cancel">Cancel</button></div>
+        <div class="row"><button id="zd-add" value="add" class="primary">Add room</button><button value="cancel">Cancel</button></div>
       </form>
     </dialog>
     <div id="gen-msg" hidden role="alertdialog" aria-labelledby="gen-msg-title">

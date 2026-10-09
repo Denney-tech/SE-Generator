@@ -79,7 +79,10 @@ def text(r):
             c.get("docked craft", 0), c.get("craft doors", 0), "" if c.get("craft doors") == 1 else "s",
             c.get("connectors", 0), "" if c.get("connectors") == 1 else "s", c.get("connectors on joints", 0),
             c.get("landing connectors", 0), ", ".join("%s %.2f" % kv for kv in pr.items())))
-    cap = [h for h in hy if h["kind"] == "capacity"]
+    inn = next((h for h in hy if h["kind"] == "interior"), None)
+    if inn:                                    # what the circulation says of the design (passes/interior.py)
+        L.append("  interior: %s (%s)" % (inn["value"], inn["evidence"][0]))
+    cap =[h for h in hy if h["kind"] == "capacity"]
     conn = [h for h in hy if h["kind"] == "connector"]
     if conn:                                   # the connectors pass: each one's purpose, and what the design could hold
         import collections
@@ -87,16 +90,27 @@ def text(r):
         L.append("  connectors: %s%s" % (", ".join("%d %s" % (v, k) for k, v in n.most_common()),
                                          "; " + cap[0]["evidence"][0] if cap else ""))
     pl = r.get("plan")
-    if pl:                                     # the plan: rooms and zones apart; zones overlap and nest
+    if pl:                                     # the plan: compartments; uses, systems and circulation (they overlap and nest)
         zs = pl["zones"]
         groups = [z for z in zs if z["level"] == "group"]
-        L.append("  plan: %d rooms, %d zones, %d groups (%s)" % (
-            len(pl["rooms"]), len(zs) - len(groups), len(groups),
+        n = lambda t: sum(1 for z in zs if z["level"] == "zone" and z.get("type") == t)
+        L.append("  plan: %d compartment%s, %d use%s, %d system%s, %d circulation, %d group%s (%s)" % (
+            len(pl["rooms"]), "s"[:len(pl["rooms"]) != 1], n("use"), "s"[:n("use") != 1], n("system"),
+            "s"[:n("system") != 1], n("circulation"), len(groups), "s"[:len(groups) != 1],
             "; ".join("%s: %s" % (z["id"], ", ".join(z["members"])) for z in groups[:6]) or "none"))
         for z in zs:
             if z["level"] == "zone" and (z["why"].startswith("room ") or z["kind"].endswith(" controls") or z["kind"] == "automation"):
                 L.append("    %s: %d blocks%s%s" % (z["id"], z["block_count"], "; " + z["why"] if z["why"] else "",
                                                    "; overlaps " + ", ".join(z["overlaps"][:5]) if z["overlaps"] else ""))
+    if pl and pl.get("banks"):                    # banks: blocks of one kind standing together (passes/banks.py)
+        import collections
+        bk = pl["banks"]
+        alike = collections.Counter("%s %s, %s" % (
+            b["kind"].replace(" bank", ""), b["arrangement"], " + ".join("%d %s" % (n, t) for t, n in b["members"].items()))
+            for b in bk if sum(b["members"].values()) > 1)
+        singles = sum(1 for b in bk if sum(b["members"].values()) == 1)
+        L.append("  banks (%d): " % len(bk) + "; ".join(k + (" (x%d)" % n if n > 1 else "") for k, n in alike.items())
+                 + ("; %d single block%s" % (singles, "" if singles == 1 else "s") if singles else ""))
     if pl and pl.get("sections"):                 # the general arrangement: sections fore to aft, their levels
         L.append("  sections (bow to stern): " + "; ".join("%s [%s]" % (s["name"], ", ".join(
             "%s %g m" % (l["name"], l["metres"]) for l in reversed(s["levels"]))) for s in pl["sections"]))
@@ -134,10 +148,10 @@ def text(r):
         def room(x):
             z = x.get("zones")
             return "%s (%d%s)" % (x["label"], x["cells"], ": " + ", ".join("%s %d" % kv for kv in list(z.items())[:5]) if z else "")
-        L.append("  rooms: " + ", ".join(room(x) for x in sorted(lay["rooms"], key=lambda x: -x["cells"])[:12]))
+        L.append("  compartments: " + ", ".join(room(x) for x in sorted(lay["rooms"], key=lambda x: -x["cells"])[:12]))
         if lay.get("subgrids"):
             import collections
-            L.append("  sub-grid zones (what the joints carry): " + ", ".join(
+            L.append("  sub-grids (what the joints carry): " + ", ".join(
                 "%s x%d" % kv for kv in collections.Counter(z["label"] for z in lay["subgrids"]).most_common()))
         if lay.get("craft_spaces"):
             L.append("  craft spaces (open to space): " + ", ".join(
@@ -152,7 +166,7 @@ def text(r):
                                                      for x in co["unexplained"][:6]) if co.get("unexplained") else ""))
         if lay.get("machinery"):
             import collections
-            L.append("  machinery zones (outside rooms): " + ", ".join(
+            L.append("  machinery (outside compartments): " + ", ".join(
                 "%s x%d" % kv for kv in collections.Counter(z["label"] for z in lay["machinery"]).most_common()))
     w = r.get("walk")
     if w:

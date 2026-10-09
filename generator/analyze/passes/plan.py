@@ -1,4 +1,6 @@
-"""The plan pass: the design as rooms and zones (the layout's first part; the owner, 2026-10-08).
+"""The plan pass: the design as compartments and areas (the layout's first part; the owner, 2026-10-08). Each area
+has a type (research/terminology.md, 2026-10-09: "zone" retired on screen): use, system or circulation; the code still
+calls them zones.
 
 A room and a zone are different things, and the plan labels both:
   room    one air volume, with what stands in it and the doors in its walls. The OFSV III's airlock room is its
@@ -217,6 +219,7 @@ def build(ctx):
 
     # groups: a kind with two zones or more, or one with controls of its own; the group takes the controls too
     plural = {sc["kind"]: sc.get("plural") for sc in schemes()}
+    scheme_kinds = set(plural)
     by_kind = collections.defaultdict(list)
     for z in zones:
         by_kind[z["kind"]].append(z)
@@ -227,7 +230,7 @@ def build(ctx):
         name = plural.get(kind) or kind + " (all)"
         grp = {"id": name, "kind": kind, "level": "group", "parent": None,
                "rooms": sorted({r for z in zs + extra for r in z["rooms"]}),
-               "blocks": [], "cells": sum(z["cells"] for z in zs), "why": "every %s zone%s" % (
+               "blocks": [], "cells": sum(z["cells"] for z in zs), "why": "every %s%s" % (
                    kind, " and the %s controls" % kind if extra else ""),
                "_blocks": set().union(*(z["_blocks"] for z in zs + extra)), "members": [z["id"] for z in zs + extra]}
         for z in zs + extra:
@@ -262,7 +265,10 @@ def build(ctx):
             on = [tags[c] for c in cells if c in tags and tags[c] != "room floor"]
             if on:
                 z["circulation_cells"] = len(on)
+        taken = {z["kind"] for z in zones}
         for z in circ["zones"]:
+            if z["tag"] in taken:                         # a use of the same name (the hall a room is used as): kept apart
+                z["id"] += " (circulation)"
             zones.append({"id": z["id"], "kind": "circulation", "tag": z["tag"], "axis": z["axis"], "level": "zone",
                           "parent": "%s circulation" % z["axis"], "rooms": z["rooms"], "blocks": [], "cells": z["cells"],
                           "at": z["at"], "why": "%s circulation: %s" % (z["axis"], z["tag"]), "overlaps": [], "block_count": 0})
@@ -272,9 +278,18 @@ def build(ctx):
                 zones.append({"id": "%s circulation" % axis, "kind": "circulation", "level": "group", "parent": "circulation",
                               "rooms": sorted({r for z in circ["zones"] if z["axis"] == axis for r in z["rooms"]}),
                               "blocks": [], "cells": sum(z["cells"] for z in circ["zones"] if z["axis"] == axis),
-                              "why": "every %s circulation zone" % axis, "members": members, "overlaps": [], "block_count": 0})
+                              "why": "all the %s circulation" % axis, "members": members, "overlaps": [], "block_count": 0})
     for z in zones:
         z.pop("_cells_kept", None)
+        # what it is, in the terms of research/terminology.md: circulation (the walkable network), a system (parts
+        # serving one purpose wherever they stand: a scheme's airlock with its controls, the controls, automation) or
+        # a use (what an area is for); a group takes its members'
+        if z.get("kind") == "circulation" or L.parent(z["kind"]) in ("hall", "passage"):
+            z["type"] = "circulation"                      # a hall or passage use: a compartment's circulation space
+        elif z["kind"] in scheme_kinds or z["kind"] in control_kinds or z["kind"] == "automation":
+            z["type"] = "system"
+        else:
+            z["type"] = "use"
     return {"rooms": rooms, "zones": zones, "decks": decks, "rules": rules, "spaces": secs["spaces"],
             "sections": secs["sections"], "circulation": {k: v for k, v in (circ or {}).items() if k != "zones"}}, hyps
 

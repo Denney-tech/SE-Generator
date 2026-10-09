@@ -12,7 +12,7 @@ Each walked cell gets one tag, the first that fits:
     stairs         on stairs or a ramp (a companionway between decks)
   horizontal circulation
     gallery        on a gallery level (sections.py: a catwalk over a tall space)
-    exterior walkway   outside the hull's envelope (a weather deck, the walkways round the top)
+    exterior walkway   outside the hull's envelope, or open to the sky (a weather deck, the walkways round the top)
     corridor       in a circulation room (a hall or passage) and narrow: no more than CORRIDOR cells across
     hall           in a circulation room and wider: a hub, a lobby
     route          in a room of another use, on a way between its doors (the way through the engineering bay to the
@@ -23,11 +23,18 @@ Each walked cell gets one tag, the first that fits:
 Routes are the circulation reached only through a room: they're why an airlock exit counts as circulation though it
 stands in no hall.
 
+A use inside a circulation room keeps its own floor (the owner, 2026-10-09: the other readings focus on what makes
+them their own, not claiming circulation unless it's part of them; and circulation doesn't swallow them either): in
+a hall the zone split gave part of to a galley or an office (layout.py), that part's walked cells are the galley's
+room floor, unless a way between the hall's doors crosses them (then they're the hall's corridor or hall). The ways
+are found preferring the hall's own cells (a use's cell costs USE_COST steps), so a way skirts a galley when it can.
+
   out = {cells {tag: count}, horizontal, vertical, zones: [{id, kind "circulation", tag, at [cells], rooms, axis}],
          summary: what the grid's circulation says of it (how much is vertical, how much outside, how much is routes
          through rooms)}
 """
 import collections
+import heapq
 
 import numpy as np
 
@@ -38,6 +45,7 @@ from ..networks import DOOR_TYPES
 CORRIDOR = 2                       # cells across: a circulation room's cell this narrow is a corridor
 VERTICAL = ("ladder", "trunk", "stairs")
 CIRCULATION_ROOMS = ("hall", "passage")
+USE_COST = 3                       # steps a way through a use's floor in a hall costs (it skirts the use when it can)
 
 
 def _across(cells, up):
@@ -69,7 +77,10 @@ def analyse(ctx, rooms, sections):
     room_of = a.get("room_of") or {}
     label = {r["index"]: r["kind"] for r in rooms}
     gallery = {tuple(c) for s in sections for l in s["levels"] if l["kind"] == "gallery" for c in l.get("at", [])}
-    outside = a["env"]["open"]
+    from .sections import sky_cells
+    outside = set(a["env"]["open"]) | sky_cells(g, walk, up)          # outside the envelope, or nothing overhead
+    use_of = {tuple(c): z["label"] for z in (ctx.fact("layout") or {}).get("_zones") or [] if z.get("room") is not None
+              for c in z["cells"]}
     tags = {}
 
     def fam(c):
@@ -89,12 +100,6 @@ def analyse(ctx, rooms, sections):
             tags[c] = "gallery"
         elif c in outside:
             tags[c] = "exterior walkway"
-    # circulation rooms: corridor or hall by width
-    in_circ = {c for c in walk if c not in tags and label.get(room_of.get(c)) in CIRCULATION_ROOMS}
-    width = _across(in_circ, up)
-    for c in in_circ:
-        tags[c] = "corridor" if width[c] <= CORRIDOR else "hall"
-    # rooms of other uses: the routes between their doors, and their floor
     flat = [n for n in NEIGH if np.dot(n, up) == 0]
     steps = list(NEIGH) + [tuple(np.add(n, up)) for n in flat] + [tuple(np.subtract(n, up)) for n in flat]
     doors_of = collections.defaultdict(list)
@@ -102,13 +107,10 @@ def analyse(ctx, rooms, sections):
         for s_ in d["sides"]:
             if s_ != "space":
                 doors_of[s_].append(d["block"])
-    by_room = collections.defaultdict(set)
-    for c in walk:
-        if c not in tags and room_of.get(c) is not None:
-            by_room[room_of[c]].add(c)
-    route = set()
-    for i, cells in by_room.items():
-        ends = []
+
+    def ways(i, cells, cost=None):
+        """The cells on a way between each two of room i's doors, within cells."""
+        ends, out = [], set()
         for b in doors_of.get(i, ()):                       # the room's walked cells beside each of its doors
             near = {c for bc in b.cells() for d in steps for c in [(bc[0] + d[0], bc[1] + d[1], bc[2] + d[2])] if c in cells}
             near |= {tuple(bc) for bc in b.cells() if tuple(bc) in cells}
@@ -116,7 +118,34 @@ def analyse(ctx, rooms, sections):
                 ends.append(near)
         for x in range(len(ends)):
             for y in range(x + 1, len(ends)):
-                route |= _path(ends[x], ends[y], cells, steps)
+                out |= _path(ends[x], ends[y], cells, steps, cost)
+        return out
+    # circulation rooms: corridor or hall by width; a use's part of the hall is its floor, off the hall's ways
+    in_circ = {c for c in walk if c not in tags and label.get(room_of.get(c)) in CIRCULATION_ROOMS}
+    width = _across(in_circ, up)
+    own = {c for c in in_circ if use_of.get(c) is not None and L.parent(use_of[c]) not in CIRCULATION_ROOMS}
+    crossed = set()
+    if own:
+        by_hall = collections.defaultdict(set)
+        for c in walk:
+            if room_of.get(c) is not None and label.get(room_of[c]) in CIRCULATION_ROOMS:
+                by_hall[room_of[c]].add(c)
+        for i, cells in by_hall.items():
+            if cells & own:
+                crossed |= ways(i, cells, lambda c: USE_COST if c in own else 1) & own
+    for c in in_circ:
+        if c in own and c not in crossed:
+            tags[c] = "room floor"
+        else:
+            tags[c] = "corridor" if width[c] <= CORRIDOR else "hall"
+    # rooms of other uses: the routes between their doors, and their floor
+    by_room = collections.defaultdict(set)
+    for c in walk:
+        if c not in tags and room_of.get(c) is not None:
+            by_room[room_of[c]].add(c)
+    route = set()
+    for i, cells in by_room.items():
+        route |= ways(i, cells)
     for c in walk:
         if c in tags:
             continue
@@ -157,12 +186,18 @@ def analyse(ctx, rooms, sections):
     return {"cells": dict(counts.most_common()), "zones": zones, "summary": summary, "_tags": tags}
 
 
-def _path(src, dst, cells, steps):
-    """The cells of one shortest walk from any cell of src to any of dst, within cells (empty when none)."""
-    prev = {c: None for c in src}
-    todo = collections.deque(src)
+def _path(src, dst, cells, steps, cost=None):
+    """The cells of one cheapest walk from any cell of src to any of dst, within cells (empty when none); cost(cell):
+    what stepping onto a cell costs (1 when None)."""
+    prev, best = {c: None for c in src}, {c: 0 for c in src}
+    todo = [(0, c) for c in sorted(src)]
+    heapq.heapify(todo)
+    done = set()
     while todo:
-        x = todo.popleft()
+        k, x = heapq.heappop(todo)
+        if x in done:
+            continue
+        done.add(x)
         if x in dst:
             out = set()
             while x is not None:
@@ -171,7 +206,9 @@ def _path(src, dst, cells, steps):
             return out
         for d in steps:
             n = (x[0] + d[0], x[1] + d[1], x[2] + d[2])
-            if n in cells and n not in prev:
-                prev[n] = x
-                todo.append(n)
+            if n in cells and n not in done:
+                k2 = k + (cost(n) if cost else 1)
+                if k2 < best.get(n, float("inf")):
+                    best[n], prev[n] = k2, x
+                    heapq.heappush(todo, (k2, n))
     return set()

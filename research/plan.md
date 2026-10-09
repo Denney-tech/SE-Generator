@@ -2489,8 +2489,8 @@ the right angle. Cause: a pick took the cell just behind the hit point, and a th
 so that point often lay in the next cell. Now the hit instance's own centre names the block; the old rule is the
 fallback.
 
-### Queued: banks (the owner, 2026-10-08; after Phase 1b)
-Not built. Recorded only.
+### Queued: banks (the owner, 2026-10-08; after Phase 1b). The recognising pass is built (below, 2026-10-09)
+Recorded 2026-10-08; the Phase 1b pass that recognises banks was built 2026-10-09 (see "Built: the banks pass").
 
 **What a bank is.** A niche control beside zones, rooms and layouts: a definition for a group of blocks of the
 same or a similar type, for specific cases. Examples: power banks (batteries, reactors, other generators),
@@ -3245,4 +3245,69 @@ each reading (compartment, room, use, system, circulation, space, section, deck)
   The frigate: 352 of 462, 10 % vertical.
 - **Not yet:** lifts (a platform on pistons or hinges: the Gallant's) aren't recognised; uses don't yet give up
   the walkway cells they claim (the zone split still decides who owns a walked cell); circulation doesn't yet feed
-  the classification; the renaming waits for the owner's yes.
+  the classification; the renaming waits for the owner's yes. (All three since done, below.)
+
+### Decided: "zone" retired (the owner, 2026-10-09)
+On screen and in the analysis text the vocabulary of `research/terminology.md` replaces "zone": compartments (air
+rooms), uses (what an area is for), systems (an airlock with its works and controls, `<kind> controls`,
+automation) and circulation. The plan's areas carry `type` (use / system / circulation); the Analysis tab's list
+is "Uses, systems and circulation" with a Type column, and its search matches the type. The generator's "Add
+zone" is "Add room". Code names (`zones`, `level: "zone"`, element ids, `zone_schemes.json`, URL keys) stay for
+now so saved views and settings keep working.
+- **Uses keep their own floor in a hall** (Phase 1b, 2026-10-09): in a compartment used as a hall or passage,
+  the walked cells the zone split gave to another use (an open galley, an office corner) are that use's room floor,
+  unless a way between the hall's doors crosses them. The ways prefer the hall's own cells (a use's cell costs
+  `USE_COST` 3 steps), so they skirt a use when they can. Ways through other rooms (routes) use the same search.
+  Hall and passage uses are typed circulation (a compartment's circulation space); "auxiliary controls" stays a
+  use (only `<kind> controls` areas are systems). Effects: the IIIc 2's galley keeps 3 of its 5 cells (2 are on
+  the way through), the III's engineering has 4 cells of route instead of 6.
+- **Circulation feeds the classification** (Phase 1b, 2026-10-09): `analyze/passes/interior.py` reads the
+  circulation into an interior: walk-in (12 m² or more walkable inside, `interior.walk_in_m2`), cockpit (less,
+  with a seat that flies it), exterior (walkable only outside) or none. It gives the floor inside and out, the
+  decks, sections and vertical share. A sub-class's expectation comes from its crew range in classes.json (no new
+  data): crew 0 → none, up to 2 (`interior.cockpit_crew`) → a cockpit will do, more → walk-in. A sub-class the
+  interior doesn't fit goes on the review list ("against the interior"), with the class's best-scoring sub-class
+  that fits as the alternative (`roles.sub_class_scores`). It changes no label. In the text: an "interior" line;
+  the overview output carries `interior`. III: walk-in, 269 m², 1 deck, 2 sections. Frigate: walk-in, 2,231 m²
+  inside, 3 decks. IIIc 2: walk-in, 906 m², 2 decks, 3 sections.
+- **Weather decks by the sky** (Phase 1b, 2026-10-09): a deck level with half its cells or more open to the sky
+  (nothing of the grid over them, `sections.sky_cells`, `SKY` 0.5) is a weather deck, as is one mostly outside the
+  envelope. The outside flood counts walkways between rails and a superstructure as inside; the sky doesn't.
+  Circulation uses the same test: a walked cell open to the sky is an exterior walkway. The frigate's top level
+  (40 m: 89 cells, 36 in the flood, 66 under open sky) is now a weather deck (the owner's deck 5, walkways round
+  the top); its crew deck (70 % roofed) and machinery floors (all roofed) are as before. The III's and IIIc 2's
+  stern platforms count 12 exterior walkway cells instead of 7 (their unroofed floor was room floor).
+
+### Built: the banks pass (Phase 1b, 2026-10-09)
+`analyze/passes/banks.py` recognises banks on the main grid (thrusters on joints are a module's):
+- **Thrust banks:** thrusters pushing one way that stand within `GAP` 1 empty cell of each other, types mixed (the
+  III's stern: 6 ion and 2 hydrogen).
+- **Power banks:** one type a bank (batteries, reactors, hydrogen engines). Banks of other types touching it are
+  listed as `beside`, so batteries with reactors read as two banks side by side. The owner's IIIc 2 keel: a row of
+  3 small reactors beside a row of 2 hydrogen engines. Solar and wind are left out (the open question).
+- **Each bank's description:** members by size and type; arrangement (single, a row along the length, across or
+  up, with its gaps; a square, rectangular or irregular flat cluster, `FILLED` 0.7; a 3D cluster); side (port,
+  starboard, centre); stations; section; deck (or below the decks); mirror twin (`TWIN` 0.8 of its cells, or its
+  own mirror image).
+- **Twin counting** is left to the owner: each twin is listed as its own bank, naming the other.
+- **Where it shows:**
+  - the plan's areas, type "bank", under "thrust banks" and "power banks" (the Analysis tab's list outlines their
+    blocks);
+  - `plan.banks`;
+  - hypotheses of kind "bank" (correctable);
+  - a "banks" line in the text.
+- **Readings:**
+  - III: side banks are rows of 4 along the length with gaps 0/1/0, twins. The stern bank is an irregular 3x4 cluster
+    of 8. The batteries are two rows of 2, twins. The reactors are a row of 2 across, beside the batteries.
+  - IIIc 2: two side rows of 4 a side (crew and machinery sections, twins). The stern bank is a 3D cluster of 14.
+  - Frigate: three single large hydrogen thrusters aft. Its side banks are rows of 3 small hydrogen thrusters.
+- **Corpus, 2026-10-09 (rename, uses' own floor, interior, sky, banks):**
+  - every pass over 586 designs, 0 errors; connectors agree with the old chain on all 586; the III reproduces
+    2381/2381, check-bp clean.
+  - Interior: 294 designs walked.
+  - 28 designs are flagged "against the interior". All are read as drones (crew 0) but have walk-in space; they
+    are game derelicts, salvage ships, escape pods and cargo containers. The sub-class reading ignores their
+    walkable interior: worth a look when the sub-class scoring takes the interior in.
+  - A suggested sub-class must fit the size (`ALT_SIZE_FIT` 0.25); before, "capital" was offered for 30-block pods
+    on role fit alone.
+  - Banks: 3,736 thrust banks (1,102 rows, 2,261 single thrusters) and 1,219 power banks (231 rows, 802 singles).

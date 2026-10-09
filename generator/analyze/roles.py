@@ -232,8 +232,13 @@ def crew_range(model):
 
 def sub_class(cls, n_blocks, m, classes, size_weight=None):
     """score = w * size fit + (1 - w) * role fit; w from classes.json _scoring (fitted by calibrate.py)."""
+    return sub_class_scores(cls, n_blocks, m, classes, size_weight)[0]
+
+
+def sub_class_scores(cls, n_blocks, m, classes, size_weight=None):
+    """Every sub-class of the class scored as sub_class() scores them, the best first."""
     w = size_weight if size_weight is not None else classes.get("_scoring", {}).get("sub_class_size_weight", 0.4)
-    best = None
+    rows = []
     for name, sc in classes[cls]["sub_classes"].items():
         lo, hi = sc["blocks"]
         # 1 at the range's (log) centre, 0.5 at its ends, falling off outside: overlapping ranges prefer the
@@ -248,9 +253,10 @@ def sub_class(cls, n_blocks, m, classes, size_weight=None):
         nb = math.sqrt(sum(v * v for v in m.values())) or 1
         role_fit = dot / (na * nb) if emph else 0.3
         score = w * size_fit + (1 - w) * role_fit
-        if best is None or score > best[1]:
-            best = (name, score, size_fit, role_fit)
-    return {"name": best[0], "score": round(best[1], 3), "size_fit": round(best[2], 3), "role_fit": round(best[3], 3)}
+        rows.append((score, {"name": name, "score": round(score, 3), "size_fit": round(size_fit, 3),
+                             "role_fit": round(role_fit, 3)}))
+    rows.sort(key=lambda r: -r[0])                         # stable: a tie keeps the data's order, as before
+    return [r for _, r in rows]
 
 
 def analyse(model):
