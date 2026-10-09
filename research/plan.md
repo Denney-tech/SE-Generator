@@ -3090,3 +3090,21 @@ columns. Reviewing the frigate's decks was hard without them.
   zones lists (the zones list gained a Deck column) and every table in the Stats tab.
 - Checked on the frigate in a headless page: deck 2 lists rooms 0, 3, 7 and 14 and its zones, and selects 4 zones;
   sorting by cells goes up, down, and holds when the filter changes.
+
+### Calibration: the Red Team frigate's decks and landing gear (the owner, 2026-10-09)
+- **Decks:** its levels at 27.5 and 30 m are one deck, 32.5 and 35 m another; 40 m is the top of the ship, with
+  walkways round the edge. **Rule now:** a deck takes its floor level and the one above it (stacked decks need a
+  floor between them, so a walk level one cell up is a split level), and the next deck starts two cells up. On a
+  small grid a deck takes the levels within 2 m of its floor. The frigate reads as three decks (27.5, 32.5, 40 m);
+  the Hestia four (0, 5, 12.5, 20 m); the Stellar Horizon three.
+  - **The III now reads as one deck** (its walk levels are 0 and 2.5 m, one cell apart). The owner described it
+    earlier with engineering, production, cargo and farms on the lower deck and keel, the bridge and crew areas on
+    the upper deck: **to check** whether that's two decks the walk doesn't show (the keel isn't walked) or one deck.
+- **Landing gear:** the frigate lands on planets and climbs away; its landing gear is retractable (on hinges), and
+  its gear wells read as part of an open hangar. **Fixed:** the cells of the design's own moving parts (whatever its
+  joints carry: gear on hinges, rotor heads, arms) are solid to the craft-space flood; the hull alone still decides
+  shelter and open sky. The frigate's open hangar no longer touches a gear; the Stellar Horizon's and the Hestia's
+  craft spaces are as before.
+  - **Still to check:** the frigate keeps a 61-cell open hangar mid-ship (cells x -4..4, 11..12 up), seeded from an
+    up-facing connector there (one of a pair, one up and one down).
+- Every pass over 586 designs: no errors. The III reproduces 2381/2381.

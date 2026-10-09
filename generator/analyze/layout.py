@@ -309,17 +309,40 @@ def _front_cells(b):
             if (c[0] + f[0], c[1] + f[1], c[2] + f[2]) not in cells]
 
 
+def _joint_cells(model):
+    """{main-grid cell: block} for every cell of every block the main grid's joints carry (sub-grids' blocks in the
+    main grid's frame; a small-grid part fills the large cells it touches)."""
+    from .modules import subtree
+    g = model.main
+    R0, p0 = np.asarray(g.R, float), np.asarray(g.pos, float)
+    out = {}
+    for sg in subtree(g):
+        if sg is g:
+            continue
+        Rs, ps = np.asarray(sg.R, float), np.asarray(sg.pos, float)
+        for b in sg.blocks:
+            for c in b.cells():
+                w = Rs @ (np.asarray(c, float) * sg.size) + ps
+                out.setdefault(tuple(int(v) for v in np.rint(R0.T @ (w - p0) / g.size)), b)
+    return out
+
+
 def craft_spaces(model, fr, zone_of, craft):
     """The craft spaces in the open (the docstring): ([{label, kind, cells, open, seeds}], {main cell: zone label}
     for the exterior-deck cells they take in)."""
     g = model.main
-    occ = g.occ
+    # the design's own moving parts (landing gear on hinges, rotor heads, arms) fill the cells they stand in: a
+    # retracted gear's well is the ship's, not open space a craft could use (the owner, 2026-10-09: the Red Team
+    # frigate's gear wells read as an open hangar)
+    hull = g.occ                                           # what shelters a space, and the sky over a pad: the hull
+    occ = dict(g.occ)
+    occ.update(_joint_cells(model))
     up = DIRS[fr["up"]] if fr else (0, 1, 0)
     lo, hi = g.lo - 1, g.hi + 1
 
     def hits(c, d):
         for k in range(1, SHELTER_REACH + 1):
-            if (c[0] + d[0] * k, c[1] + d[1] * k, c[2] + d[2] * k) in occ:
+            if (c[0] + d[0] * k, c[1] + d[1] * k, c[2] + d[2] * k) in hull:
                 return True
         return False
 
@@ -334,7 +357,7 @@ def craft_spaces(model, fr, zone_of, craft):
         return all(lo[i] <= c[i] <= hi[i] for i in range(3))
 
     def sky(c):
-        return not any((c[0] + up[0] * k, c[1] + up[1] * k, c[2] + up[2] * k) in occ for k in range(1, HEADROOM + 1))
+        return not any((c[0] + up[0] * k, c[1] + up[1] * k, c[2] + up[2] * k) in hull for k in range(1, HEADROOM + 1))
 
     # open pads: an up-facing connector under open sky, and the deck around it
     pads, pad_of = [], {}

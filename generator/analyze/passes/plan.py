@@ -30,8 +30,11 @@ Zones made here:
 Decks and neighbours (the layout's relationships):
   decks     the levels people stand on (the walk's cells), measured along the design's up, each a deck numbered from
             the bottom. A level with only a few walked cells (under DECK_SHARE of them) is a stair or a ramp, part of
-            the deck below. Levels closer than DECK_STEP metres are one deck (a step, a raised floor: on a small grid;
-            a large grid's levels are a whole 2.5 m storey apart). A room's deck is its lowest walked level (else its
+            the deck below. A deck takes its lowest level and the one above it: stacked decks need a floor between
+            them, so a walk level one cell above a deck's floor is a split level of that deck, and the next deck
+            starts two cells up (the owner, 2026-10-09, on the Red Team frigate: its levels at 27.5 and 30 m are one
+            deck, 32.5 and 35 m another). On a small grid a deck takes the levels within DECK_STEP metres of its
+            floor (a step, a raised floor). A room's deck is its lowest walked level (else its
             lowest cell); it spans every deck it has walked cells on (a stairwell, a hall over two decks)
   zones     each zone's deck: the deck most of its walked cells stand on, else its lowest cell's (so the zones of
             one hall over two decks sit on their own decks)
@@ -44,6 +47,7 @@ Hypotheses: kind "zone", subject the zone's id, for the scheme zones and their c
 passes' confidence.
 """
 import collections
+import math
 
 import numpy as np
 
@@ -267,7 +271,7 @@ def _decks(ctx, rooms, zones):
     floors = sorted(lv for lv, n in count.items() if n >= max(DECK_MIN, DECK_SHARE * len(walk))) or sorted(set(floor.values()))
     merged = []                                            # levels closer than DECK_STEP: one deck, at its lowest
     for lv in floors:
-        if merged and (lv - merged[-1][-1]) * g.size < DECK_STEP:
+        if merged and (lv - merged[-1][0]) < max(2, math.ceil(DECK_STEP / g.size)):
             merged[-1].append(lv)
         else:
             merged.append([lv])
