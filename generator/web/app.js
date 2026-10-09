@@ -879,7 +879,7 @@ function fillRoomTable() {
     if (sure !== null && sure < 0.6) close++;
     if (onlyClose && !(sure !== null && sure < 0.6)) continue;
     if (!searchMatch(query, r.i, [r.label, ...Object.keys(r.zones || {}), ...(r.decks || []).map(d => "deck" + d)])) continue;
-    if (deckFilter !== null && !(r.decks || []).includes(deckFilter) && r.deck !== deckFilter) continue;
+    if (placeFilter && !placeFilter.rooms.has(r.i)) continue;
     shown++;
     const tr = document.createElement("tr");
     tr.dataset.room = r.i;
@@ -932,7 +932,7 @@ function fillSectionTable() {
   body.textContent = "";
   const secs = (rep && rep.plan && rep.plan.sections) || [];
   document.getElementById("ana-sections-sum").textContent = secs.length ? `${secs.length} section${secs.length === 1 ? "" : "s"}` : "";
-  const row = (label, metres, cells, stations, at, indent, title) => {
+  const row = (label, metres, cells, stations, at, indent, title, key) => {
     const tr = document.createElement("tr");
     tr.innerHTML = `<td></td><td class="num"></td><td class="num"></td><td></td>`;
     tr.cells[0].textContent = label;
@@ -942,33 +942,44 @@ function fillSectionTable() {
     tr.cells[1].textContent = metres;
     tr.cells[2].textContent = cells;
     tr.cells[3].textContent = stations;
-    tr.addEventListener("click", () => {
-      const on = tr.classList.contains("on");
-      for (const x of body.querySelectorAll("tr.on")) x.classList.remove("on");
-      if (!on) tr.classList.add("on");
-      outlineCells(on ? null : at);
-    });
+    tr.dataset.key = key;
+    tr.addEventListener("click", () => choosePlace(key, label, at));
     body.appendChild(tr);
   };
   for (const s of secs) {
     const all = s.levels.flatMap(l => l.at || []);
-    row(s.name, "", all.length, `${s.stations[1]} to ${s.stations[0]}`, all, false, `${s.id}: ${s.levels.length} level${s.levels.length === 1 ? "" : "s"}`);
+    row(s.name, "", all.length, `${s.stations[1]} to ${s.stations[0]}`, all, false, `${s.id}: ${s.levels.length} level${s.levels.length === 1 ? "" : "s"}`, s.id);
     for (const l of [...s.levels].reverse()) row(l.name, l.metres, l.cells, "", l.at || [], true,
       (l.kind === "gallery" ? "A gallery: over a lower space of the section, not joined to it. " : "") +
-      "What stands here: " + (Object.entries(l.roles || {}).map(([k, v]) => `${k} ${v}`).join(", ") || "nothing telling"));
+      "What stands here: " + (Object.entries(l.roles || {}).map(([k, v]) => `${k} ${v}`).join(", ") || "nothing telling"),
+      `${s.id}/${l.level}`);
   }
   resort(document.getElementById("section-table"));
 }
 
 // ---- decks: one chosen filters the rooms and zones lists to it and selects its zones in the view (with "Cut away
 // everything outside the zones" on, only that deck shows)
-let deckFilter = null;
+// placeFilter: null, or {kind: "deck" | "place", key, name, rooms: Set of room indices, zone(planZone) -> bool,
+// view(overlayZone) -> bool}: what the lists and the view's selection are narrowed to
+let placeFilter = null, deckFilter = null;
+function setPlace(f) {
+  placeFilter = f;
+  deckFilter = f && f.kind === "deck" ? f.key : null;
+  fillDeckBar();
+  for (const tr of document.querySelectorAll("#section-table tbody tr")) tr.classList.toggle("on", !!f && f.kind === "place" && tr.dataset.key === f.key);
+  document.getElementById("place-note").textContent = f ? "showing " + f.name : "";
+  fillRoomTable();
+  fillZoneTable();
+  zoneSel = f ? zoneMeshes.map(m => m.userData.zone).filter(z => f.view(z)).map(describe) : [];
+  planOutline(null);
+  applyZones();
+}
 function fillDeckBar() {
   const rep = shownAnalysis && shownAnalysis.report, decks = (rep && rep.plan && rep.plan.decks) || [];
   const bar = document.getElementById("deck-bar"), host = document.getElementById("deck-buttons");
   bar.hidden = !decks.length;
   host.textContent = "";
-  if (deckFilter !== null && !decks.some(d => d.deck === deckFilter)) deckFilter = null;
+  if (deckFilter !== null && !decks.some(d => d.deck === deckFilter)) { deckFilter = null; placeFilter = null; }
   const btn = (label, value, title) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -983,13 +994,21 @@ function fillDeckBar() {
     (Object.entries(d.kinds).map(([k, n]) => n > 1 ? `${k} ×${n}` : k).join(", ") || "no zones") + ` (${d.rooms.length} room${d.rooms.length === 1 ? "" : "s"})`);
 }
 function chooseDeck(n) {
-  deckFilter = n;
-  fillDeckBar();
-  fillRoomTable();
-  fillZoneTable();
-  zoneSel = n === null ? [] : zoneMeshes.map(m => m.userData.zone).filter(z => z.deck === n).map(describe);
-  planOutline(null);
-  applyZones();
+  if (n === null) { setPlace(null); outlineCells(null); return; }
+  const rep = shownAnalysis.report, rooms = new Set(((rep.plan && rep.plan.rooms) || []).filter(r => (r.decks || []).includes(n) || r.deck === n).map(r => r.index));
+  outlineCells(null);
+  setPlace({ kind: "deck", key: n, name: "deck " + n, rooms, zone: z => z.deck === n, view: z => z.deck === n });
+}
+// a section or a level: the rooms and zones whose cells meet the cells people stand on there
+function choosePlace(key, name, at) {
+  if (placeFilter && placeFilter.kind === "place" && placeFilter.key === key) { setPlace(null); outlineCells(null); return; }
+  const S = overlay.userData.cell || 2.5;
+  const keys = new Set(at.map(c => cellKey([c[0] * S, c[1] * S, c[2] * S])));
+  const views = zoneMeshes.map(m => m.userData.zone).filter(z => { for (const k of z.keys) if (keys.has(k)) return true; return false; });
+  const rooms = new Set(views.map(z => z.room).filter(r => r !== null && r !== undefined));
+  const vset = new Set(views);
+  outlineCells(at);
+  setPlace({ kind: "place", key, name, rooms, zone: z => z.rooms.some(r => rooms.has(+r.replace("room ", ""))), view: z => vset.has(z) });
 }
 function selectedRooms() {
   return zoneSel.length ? [...new Set(selectedHere().map(z => z.room).filter(r => r !== null && r !== undefined))] : [];
@@ -1184,8 +1203,8 @@ function fillZoneTable() {
   let shown = 0;
   const row = (z, indent) => {
     if (!hit(z)) return;
-    if (deckFilter !== null && z.level === "zone" && z.deck !== deckFilter) return;
-    if (deckFilter !== null && z.level === "group" && !(z.members || []).some(id => (zones.find(x => x.id === id) || {}).deck === deckFilter)) return;
+    if (placeFilter && z.level === "zone" && !placeFilter.zone(z)) return;
+    if (placeFilter && z.level === "group" && !(z.members || []).some(id => { const m = zones.find(x => x.id === id); return m && placeFilter.zone(m); })) return;
     shown++;
     const tr = document.createElement("tr");
     tr.dataset.zone = z.id;
@@ -1208,7 +1227,7 @@ function fillZoneTable() {
   for (const g of groups) { row(g, false); for (const id of g.members || []) { const z = zones.find(x => x.id === id); if (z) row(z, true); } }
   for (const z of loose) row(z, false);
   document.getElementById("ana-zones-sum").textContent = zones.length ? `${zones.length - groups.length} zones, ${groups.length} groups` +
-    (query.trim() || deckFilter !== null ? `; ${shown} listed` : "") : "";
+    (query.trim() || placeFilter ? `; ${shown} listed` : "") : "";
   resort(document.getElementById("zone-table"));
 }
 
@@ -1350,6 +1369,8 @@ function showAnalysis(a) {
   out.textContent = a.text;
   out.hidden = false;
   if (a.overlay) drawOverlay(a.overlay); else clearOverlay();
+  placeFilter = null; deckFilter = null;
+  if (document.getElementById("place-note")) document.getElementById("place-note").textContent = "";
   fillDeckBar();
   fillSectionTable();
   fillRoomTable();

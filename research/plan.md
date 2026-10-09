@@ -3196,3 +3196,13 @@ in them; what the analysis should say; what it means for generation. From my own
 **For generation (recorded, not built):** stretch by section (cut at a section's bulkheads), layout rules by deck
 role ("accommodation on the crew deck"), a level grown past most of its section's length becomes a deck, and the
 panel's words in these terms ("add a zone on the maintenance deck", "stretch the machinery space").
+
+### Built: filtering by section or level (the owner, 2026-10-09)
+The owner: filter rooms and zones by choosing a section, a level or a deck, not only the old deck buttons.
+- A click on a section or a level in "Sections and decks" narrows the rooms list and the zones list to the rooms and
+  zones whose cells meet the cells people stand on there, selects those zones in the view, and outlines where
+  people stand; a second click shows everything again. A note under the list says what's shown. The deck buttons
+  work the same way (one filter, either kind).
+- Checked on the IIIc 2: the crew deck lists the quarters, the bridge, the bathroom and the hall; the gallery the
+  engineering room and the hall; the maintenance deck the hall. (The IIIc 2 is unsealed while in progress, so most
+  of it is one room, the hall: the filter can't split what the air analysis doesn't.)
