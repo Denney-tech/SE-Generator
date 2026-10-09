@@ -951,7 +951,7 @@ function roomTableMarks() {
     ul.appendChild(Object.assign(document.createElement("li"), { textContent: `its blocks (${pr.blocks.length}): ` +
       Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, c]) => c > 1 ? `${k} ×${c}` : k).join(", ") }));
   }
-  if (pr && pr.deck !== undefined) {
+  if (pr && pr.deck !== undefined && pr.deck !== null) {
     ul.appendChild(Object.assign(document.createElement("li"), { textContent: `deck ${pr.deck}` +
       (pr.decks.length > 1 ? ` (spans ${pr.decks.join(", ")})` : "") + `; ${pr.height} cell${pr.height === 1 ? "" : "s"} tall` }));
     if (pr.neighbours.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "opens into: " +

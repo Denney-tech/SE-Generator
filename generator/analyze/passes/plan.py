@@ -265,6 +265,10 @@ def _decks(ctx, rooms, zones):
             merged.append([lv])
     deck_of_level = {lv: n + 1 for n, grp in enumerate(merged) for lv in grp}
     deck_level = {n + 1: grp[0] for n, grp in enumerate(merged)}
+    if not deck_level:                                     # no room and no walk (a rover's frame, a satellite): no decks
+        for row in rooms:
+            row.update(deck=None, decks=[], floor=None, height=None, neighbours=[])
+        return [], {}
     for lv in set(floor.values()) | set(count) | {lv for v in stood_on.values() for lv in v}:
         if lv not in deck_of_level:                        # a stair's level: the deck below it (else the lowest)
             below = [n for n, at in deck_level.items() if at <= lv]
