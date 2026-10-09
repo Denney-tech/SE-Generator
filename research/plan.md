@@ -3388,3 +3388,45 @@ bathroom) and the Gallant's cabins (bed, captain's desk, inset lockers, read as 
   - frigate: rooms 1, 3 and 8 are quarters on their own (the owner's corrections now agree with the pass);
   - Gallant: rooms 26, 27, 34, 36 and 43 are quarters, its bathrooms (33, 35, 48) bathrooms, room 47 an office;
   - Stellar Horizon: its cryo room 23 stays quarters.
+
+### Air vents as life support; vent controls in generation; locker rooms (the owner, 2026-10-09)
+- **Vents serve life support, they don't say what a room is.** The "air" family no longer votes engineering.
+- **The life-support system** (plan area, type system): every air vent, O2/H2 generator, oxygen tank and oxygen
+  farm.
+- **The design's vent pattern** (`plan.life_support`; a "life support" line in the text), read over the rooms a
+  vent can pressurise (not exterior decks, docking bays, landing pads or open hangars), the airlocks apart:
+  - patterns: none, every room, the main room only, every room of N cells or more, or some rooms;
+  - III: 2 vents, the main room only plus 1 of 1 airlock (the owner's description: one vent in the airlock to
+    cycle it, one in the main room to keep the ship pressurised; isolated rooms lose pressure slowly to occupants
+    breathing with helmets off);
+  - Hestia: 17 vents, every room of 142 cells or more, 3 of 3 airlocks;
+  - frigate: 5 of 16 rooms; Stellar Horizon: 12 of 42 rooms, 1 of 10 airlocks; Gallant: 7 of 173 rooms.
+- **Generation controls** (`--vents every|min=N|main|none`, `--airlock-vents each|none`; in the Generate tab "Air
+  vents in rooms" and "Airlock vents"; auto entries `vents:` and `airlock-vents:`; `adjust.vents` after the
+  furnishings):
+  - Unset is as the design: nothing added or taken, so reproductions don't change.
+  - **Adding:** a room wanted and without a vent takes one on spare floor (`furnish.add(..., rooms=)`, that room
+    only). Failing that, one is set into its ceiling or a wall (`furnish.vent_in_wall`): a single-cell interior
+    wall block beside the room's air becomes the design's sealed vent (or `AirVentFull`, which seals every face but
+    its grate), joined to the main conveyors for its oxygen. Air and walk are checked unchanged, and a wall with
+    open space behind it is left alone.
+  - **Taking out:** a vent set into a wall is plugged with an armour cube copied from the wall beside it. A vent a
+    conveyor line passes through (two or more ports met) stays, with a warning.
+  - Rooms that can't take one warn, naming the knobs. Added and removed vents count as furnishing in the variant
+    check.
+  - **On the III:**
+    - `--vents every`: vents set into the ceilings or walls of its bathroom, bridge and quarters (8 duct pieces join
+      them);
+    - `min=4`: the quarters;
+    - `main` with `--airlock-vents each`: nothing (it already is so);
+    - `none`: its two vents carry conveyor lines, so both stay, with the warning;
+    - every case passes the variant check and check-bp.
+- **Locker (changing) rooms:** lockers, storage, benches and chairs, no beds.
+  - Lockers vote "locker room" (they voted cargo hold).
+  - A toilet makes a bathroom; showers alone don't: with no toilet they're a locker room's washroom.
+  - Toilets and showers among lockers are the locker room's own bathroom area: the "locker bathroom", a sub-kind
+    of locker room (the owner: counted as part of the locker).
+  - A room with beds is never a locker room: in a bedroom the en-suite, desk and lockers all count for the quarters
+    (`BED_ROOM`).
+- **Not yet:** a "locker room" kit for generation (the lockers target belongs to the armory's kit today); vents on
+  new rooms a stretch or growth makes, when "as the design" names a rule (today "as the design" adds nothing).

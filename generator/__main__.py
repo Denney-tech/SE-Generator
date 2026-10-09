@@ -138,6 +138,11 @@ def main():
                     help="machinery (batteries, tanks, reactors, cargo) with no dead space left: dead (none in rooms), "
                          "walls (against an engineering/production/cargo room's walls, off the walk), hidden (behind a "
                          "false wall there) or both (walls, then hidden: the default); each piece in a room warns")
+    rp.add_argument("--vents", metavar="MODE",
+                    help="air vents in rooms (adjust.vents): every, min=N (every room of N cells or more), main (the "
+                         "largest room only) or none (none outside the airlocks); unset: as the design")
+    rp.add_argument("--airlock-vents", choices=("each", "none"),
+                    help="every airlock its own vent (it cycles the airlock), or none; unset: as the design")
     rp.add_argument("-v", "--verbose", action="count", default=0,
                     help="trace the build step by step to build/generator/trace.log (and the console): -v steps, -vv detail")
     rp.add_argument("--trace-file", help="the trace's file (default build/generator/trace.log)")
@@ -296,6 +301,7 @@ def main():
                                auto=tuple(a.auto) + reproduce.thrust_fill_arg(a.thrust_fill)
                                + reproduce.conveyor_outside_arg(a.conveyor_outside)
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
+                               + reproduce.vents_arg(a.vents, a.airlock_vents)
                                + reproduce.machinery_hosts_arg(a.machinery_hosts)
                                + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces)
                                + reproduce.sun_zone_arg(a.sun_zone),

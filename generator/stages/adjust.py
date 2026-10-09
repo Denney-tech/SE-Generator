@@ -77,6 +77,149 @@ class TargetsUnmet(Exception):
         self.report = report
 
 
+VENT_MODES = ("every", "main", "none")
+OUTSIDE = {"exterior deck", "docking bay", "landing pad", "open hangar"}     # rooms no vent pressurises
+
+
+def vent_policy(auto):
+    """(rooms, min cells, airlocks) from the auto options (the owner, 2026-10-09: controls for air vents in every room,
+    or rooms of a minimum size, airlocks apart):
+      vents:every | vents:min=N | vents:main | vents:none    a vent in every room, every room of N cells or more, the
+                                                             main (largest) room only, or none outside the airlocks
+      airlock-vents:each | airlock-vents:none                every airlock its own vent (it cycles the airlock), or none
+    None for either: as the design (its own vents, nothing added or taken)."""
+    rooms, n, locks = None, 0, None
+    for x in auto or ():
+        if x.startswith("vents:"):
+            v = x.split(":", 1)[1]
+            if v.startswith("min="):
+                rooms, n = "min", int(v[4:])
+            elif v in VENT_MODES:
+                rooms = v
+        elif x.startswith("airlock-vents:") and x.split(":", 1)[1] in ("each", "none"):
+            locks = x.split(":", 1)[1]
+    return rooms, n, locks
+
+
+def air_rooms(site):
+    """[(room index, its label, its cells)]: the design's air rooms (the plan's areas regrouped by room)."""
+    labels = site.design["plan"].get("labels") or []
+    cells = collections.defaultdict(set)
+    for area, s in zip(site.design["plan"].get("rooms") or [], site.room_sets):
+        if area.get("room") is not None:
+            cells[area["room"]] |= s
+    return [(i, labels[i] if i < len(labels) else "room", cells[i]) for i in sorted(cells)]
+
+
+def vents(site, auto, t, changes):
+    """Air vents by room, as vent_policy asks: a room the policy wants a vent in and that has none takes one
+    (furnish.add, that room only); with none, the vents outside (or in) the airlocks go. A room that can't take one
+    warns, naming the knobs. A vent counts for a room when it stands in it or beside it."""
+    rooms, n, locks = vent_policy(auto)
+    if rooms is None and locks is None:
+        return
+    from ..analyze.layout import parent
+    ar = air_rooms(site)
+    locked = {i for i, lab, _ in ar if parent(lab) == "airlock"}
+    inner = [(i, lab, cs) for i, lab, cs in ar if i not in locked and lab not in OUTSIDE]
+    vent_blocks = [a for a in site.anchors if a["grid"] == site.gi and a["key"].startswith("AirVent/")]
+
+    def serves(a):
+        near = {(c[0] + d[0], c[1] + d[1], c[2] + d[2]) for c in cells_of(a) for d in ((0, 0, 0),) + NEIGH}
+        return {i for i, _, cs in ar if near & cs}
+    have = collections.defaultdict(list)
+    for a in vent_blocks:
+        for i in serves(a):
+            have[i].append(a)
+    want = set()
+    if rooms == "every":
+        want |= {i for i, _, _ in inner}
+    elif rooms == "min":
+        want |= {i for i, _, cs in inner if len(cs) >= n}
+    elif rooms == "main" and inner:
+        want.add(max(inner, key=lambda x: len(x[2]))[0])
+    if locks == "each":
+        want |= locked
+    drop = set()
+    if rooms == "none":
+        drop |= {i for i, _, _ in inner}
+    if locks == "none":
+        drop |= locked
+    gone, carried = 0, []
+    for i in sorted(drop):
+        cells = next(cs for j, _, cs in ar if j == i)
+        for a in have.get(i, ()):
+            if any(x is a for x in site.anchors) and not (serves(a) - drop):   # a vent serving a kept room stays
+                if _junction(site, a):                   # a conveyor line passes through it: taking it parts the line
+                    what = "%s at %s" % (a["key"].split("/", 1)[1] or "AirVent", tuple(a["min"]))
+                    if what not in carried:
+                        carried.append(what)
+                    continue
+                site.remove(a, changes)
+                _plug_vent(site, a, cells, changes)
+                gone += 1
+    if carried:
+        site.warnings.append({"what": "air vents", "note": None, "fixes": [], "text": (
+            "air vents: %d vent%s the knobs would take out stay, as a conveyor line passes through %s (%s). To allow "
+            "it: replace %s with a conveyor junction by hand, or keep the vents (--vents unset)" % (
+                len(carried), "" if len(carried) == 1 else "s", "it" if len(carried) == 1 else "them",
+                "; ".join(carried[:4]), "it" if len(carried) == 1 else "them"))})
+    added, missed = 0, []
+    for i in sorted(want):
+        if have.get(i):
+            continue
+        idx = {k for k, area in enumerate(site.design["plan"].get("rooms") or []) if area.get("room") == i}
+        why = furnish.add(site, "air vents", 1, 0, False, t, changes, rooms=idx)
+        if why:                                           # no spare floor: in its ceiling or a wall, as vents sit
+            cells = next(cs for j, _, cs in ar if j == i)
+            v = furnish.vent_in_wall(site, cells, t, changes)
+            why = None if isinstance(v, dict) else "%s; in a wall: %s" % (why.split(" (")[0], v)
+        if why:
+            missed.append("room %d (%s): %s" % (i, dict((j, lab) for j, lab, _ in ar)[i], why))
+        else:
+            added += 1
+    site.notes.append("air vents (%s%s): %d added, %d removed%s" % (
+        "rooms: " + (rooms if rooms != "min" else "%d cells or more" % n) if rooms else "rooms as the design",
+        ", airlocks: " + locks if locks else "", added, gone, "; %d rooms couldn't take one" % len(missed) if missed else ""))
+    if missed:
+        site.warnings.append({"what": "air vents", "note": None, "fixes": [], "text": (
+            "air vents: %d room%s the vent knobs want pressurised couldn't take a vent (%s). To allow it: lower the zoning "
+            "stage's fidelity (--stage zoning=0.9) so furnishing may change a room, or ask for fewer rooms (--auto "
+            "vents:min=N, vents:main)" % (len(missed), "" if len(missed) == 1 else "s", "; ".join(missed[:4])))})
+
+
+def _junction(site, a):
+    """Whether a conveyor line passes through a block: two or more of its ports meet another block's port."""
+    from ..analyze.model import Block
+    t, sub = a["key"].split("/", 1)
+    b = Block(None, {"key": a["key"], "type": t, "subtype": sub, "min": tuple(a["min"]), "fwd": a["fwd"], "up": a["up"]})
+    met = 0
+    for cell, out, _ in b.ports():
+        nb = site.occ.get((cell[0] + out[0], cell[1] + out[1], cell[2] + out[2]))
+        if nb is not None and nb is not a and (defs().get(nb["key"]) or {}).get("conveyor_ports"):
+            met += 1
+    return met >= 2
+
+
+def _plug_vent(site, a, room, changes):
+    """A vent taken out of a wall leaves a hole: an armour cube fills it, copying the wall beside it (its colour and
+    skin), so the room keeps its air. A vent standing in the room (its back on the room) leaves nothing to fill."""
+    back = tuple(int(x) for x in np.rint(blueprint.block_basis(a["fwd"], a["up"]) @ np.array((0, 0, 1), float)))
+    cell = tuple(a["min"])
+    if (cell[0] + back[0], cell[1] + back[1], cell[2] + back[2]) in room:
+        return None
+    walls = [site.occ.get((cell[0] + d[0], cell[1] + d[1], cell[2] + d[2])) for d in NEIGH]
+    walls = [w for w in walls if w is not None and furnish.family(w) in furnish.WALLS and len(cells_of(w)) == 1]
+    key = next((w["key"] for w in walls if w["key"].endswith("ArmorBlock")),
+               "CubeBlock/LargeBlockArmorBlock" if site.size == "Large" else "CubeBlock/SmallBlockArmorBlock")
+    tmpl = walls[0] if walls else furnish._template(site, key, None)
+    plug = furnish._place(tmpl, key, cell, "Forward", "Up", site, fresh_id=True)
+    plug["stage"] = "skin"
+    plug["order"] = 2_600_000 + len(changes)
+    site.add(plug, changes)
+    return plug
+
+
 def tier(f):
     return next(name for lim, name in TIERS if f >= lim)
 
@@ -1594,7 +1737,8 @@ def _rejoin(site, changes, t):
 
 def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambda stage: 1.0):
     from . import airlock
-    if not spec and not stretch_side(design).get("rejoin") and not airlock.pending(design):
+    if (not spec and not stretch_side(design).get("rejoin") and not airlock.pending(design)
+            and vent_policy(auto) == (None, 0, None)):
         return []
     spec = spec or {}
     now = systems.measure(design, [a for blocks in placed.values() for a in blocks])
@@ -1754,6 +1898,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                                               "machinery in host rooms (--machinery-rooms walls, hidden or both)"
                                               if mmode == "dead" else "the host rooms are full (machinery rooms: %s): "
                                               "more host rooms (--machinery-hosts ...,hall)" % mmode))})
+    vents(site, auto, tier(fidelity_of("zoning")), changes)  # air vents by room, as the knobs ask (none: as the design)
     if airlock.pending(design):                            # once its vent stands: the airlock's automation
         airlock.automate(site, changes)
     removed = {id(a) for kind, a in changes if kind == "remove"}
@@ -1779,19 +1924,23 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                                  "--conveyor-outside allow")])
     ctx.setdefault("warnings", []).extend(site.warnings)          # dicts: Site.warn_off
     room0 = set().union(*site.room_sets) if site.room_sets else set()
+    vented = sum(1 for k_, a in changes if a["key"].startswith("AirVent/") and (k_ == "remove" or id(a) not in removed))
     ctx["room_taken"] = sum(1 for k_, a in changes if k_ == "add" and id(a) not in removed and a["stage"] != "networks"
-                            for c in cells_of(a) if c in room0)
+                            for c in cells_of(a) if c in room0) + vented     # a vent's grate opens its cell to the room
     after = systems.measure(design, [a for blocks in placed.values() for a in blocks])
     n_add = sum(1 for k, a in changes if k == "add" and id(a) not in removed)
-    doors = sum(1 for k, a in changes if k == "add" and a.get("stage") == "zoning" and id(a) not in removed)
+    doors = sum(1 for k, a in changes if k == "add" and a.get("stage") == "zoning" and id(a) not in removed
+                and not a["key"].startswith("AirVent/"))
+    walled = sum(1 for k, a in changes if k == "add" and a.get("stage") == "zoning" and id(a) not in removed
+                 and a["key"].startswith("AirVent/") and a.get("order", 0) >= 2_500_000)
     plugs = sum(1 for k, a in changes if k == "add" and a.get("stage") == "skin" and id(a) not in removed)
     ctx.setdefault("notes", []).append("changes: %d blocks added (%d conveyor pieces%s%s), %d removed (%d of them hull "
                                        "blocks a duct or a thruster took the place of%s)" % (
         n_add, sum(1 for k, a in changes if k == "add" and a["stage"] == "networks" and id(a) not in removed),
-        ", %d doors opening voids" % doors if doors else "",
+        (", %d doors opening voids" % doors if doors else "") + (", %d vents set into walls" % walled if walled else ""),
         ", %d armour plugs where a thruster left the wall" % plugs if plugs else "",
-        len(removed), sum(1 for k, a in changes if k == "remove" and a.get("stage") == "skin") - doors,
-        ", %d walls made doors" % doors if doors else ""))
+        len(removed), sum(1 for k, a in changes if k == "remove" and a.get("stage") == "skin") - doors - walled,
+        (", %d walls made doors" % doors if doors else "") + (", %d walls made vents" % walled if walled else "")))
     for target, (src, wanted) in want.items():
         ctx.setdefault("notes", []).append("target %s: source %.2f, wanted %.2f, built %.2f" % (
             target, src, wanted, after.get(target, 0)))

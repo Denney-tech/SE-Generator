@@ -1817,13 +1817,15 @@ function applySettings(req) {
     tr.querySelector("select").value = fill ? fill.split("=")[1] : "";
   }
   thrustSummary();
-  set("conv-out", ""); set("mach-rooms", ""); set("sun-wings", 0); set("sun-ends", "");
+  set("conv-out", ""); set("mach-rooms", ""); set("vents-rooms", ""); set("vents-airlocks", ""); set("sun-wings", 0); set("sun-ends", "");
   for (const i of document.querySelectorAll("#sun-surf input")) i.checked = false;
   for (const i of document.querySelectorAll("#sun-zone-list input")) i.value = "";
   for (const g of SYM_KINDS) set("sym-" + g[0], "");
   let hosts = null;
   for (const x of req.auto || []) {
     if (x.startsWith("conveyors:")) set("conv-out", x.slice(10));
+    if (x.startsWith("vents:")) { const v = x.slice(6); if (v.startsWith("min=")) { set("vents-rooms", "min"); set("vents-min", v.slice(4)); } else set("vents-rooms", v); }
+    if (x.startsWith("airlock-vents:")) set("vents-airlocks", x.slice(14));
     if (x.startsWith("machinery:")) set("mach-rooms", x.slice(10) === "both" ? "" : x.slice(10));
     if (x.startsWith("machinery-hosts:")) hosts = x.slice(16).split("+");
     if (x.startsWith("sunwings:")) set("sun-wings", x.slice(9));
@@ -2305,7 +2307,7 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
     fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
     auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : []),
-      ...(mach ? ["machinery:" + mach] : []), ...hostsRequest(), ...symRequest(), ...sunRequest(),
+      ...(mach ? ["machinery:" + mach] : []), ...ventsRequest(), ...hostsRequest(), ...symRequest(), ...sunRequest(),
       ...(parseInt(document.getElementById("sun-wings").value) > 0 ? ["sunwings:" + parseInt(document.getElementById("sun-wings").value)] : [])])],
     blocks: blocksRequest(),
     placement: rulesRequest(),
@@ -2402,6 +2404,11 @@ function sunSummary() {
   document.getElementById("sun-sum").textContent = sunRequest().map(x => x.replace(/^sun(surf|ends):/, "")).join(", ");
 }
 
+function ventsRequest() {                  // ["vents:every" | "vents:min=N" | ..., "airlock-vents:each" | ...]: adjust.vent_policy
+  const r = document.getElementById("vents-rooms").value, l = document.getElementById("vents-airlocks").value;
+  const n = Math.max(1, parseInt(document.getElementById("vents-min").value) || 8);
+  return [...(r ? ["vents:" + (r === "min" ? "min=" + n : r)] : []), ...(l ? ["airlock-vents:" + l] : [])];
+}
 function stretchZones() { return [...document.querySelectorAll("#stretch-zones input:checked")].map(i => i.value); }
 function setStretchZone(z, on = true) {
   const i = document.querySelector(`#stretch-zones input[value="${z}"]`);

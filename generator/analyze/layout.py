@@ -114,7 +114,7 @@ VOTES = {
     "bathroom": {"bathrooms"},
     "farm": {"farms", "planters", "irrigation"},
     "lab": {"laboratory decor", "lab screens and billboards"},
-    "engineering": {"power generation", "power storage", "gas", "gravity", "jump drives", "attitude", "air"},
+    "engineering": {"power generation", "power storage", "gas", "gravity", "jump drives", "attitude"},
     "production": {"production"},
     "cargo hold": {"cargo", "freight", "inset storage"},
     "hangar": {"hangar doors"},
@@ -155,11 +155,14 @@ AUTOMATION_NAMES = {"SensorBlock": "a sensor", "TimerBlock": "a timer", "EventCo
 RIGS = {"Drill": "drilling rig", "ShipWelder": "welding rig", "ShipGrinder": "grinding rig"}
 # subtype: its kind (the analysis and the generator share it)
 SUBTYPES = {"auxiliary controls": "bridge", "open hangar": "hangar", "manual airlock": "airlock",
+            "locker bathroom": "locker room",
             **{v: "tool rig" for v in RIGS.values()}}
 ROOM_ONLY = {"hangar", "armory"}      # zones only a room can be (machinery and sub-grid zones never are)
 MACHINE_MIN = 2                      # a machinery zone has at least this many voting blocks
 BATH_WORDS = ("Shower", "Toilet")      # subtypes that vote bathroom whatever their family
-LIVING = {"quarters", "bathroom", "galley", "office"}      # uses whose rooms' wall machines don't vote for them
+LIVING = {"quarters", "bathroom", "galley", "office", "locker room"}   # uses whose rooms' wall machines don't vote
+BED_ROOM = ("quarters", "bathroom", "office", "locker room", "cargo hold")   # what a bedroom's occupants use in it
+TOILETS = ("Toilet", "Bathroom")     # a toilet (the bathroom block has one): what makes a bathroom; a shower alone doesn't
 MACHINES = {"engineering", "production"}
 BED_OUTWEIGH = 2                     # another use outweighs a room's beds with this many times their votes (and STRONG)
 NAME_W = 1                           # a custom name naming a use: a hint
@@ -261,6 +264,8 @@ def _family_zone(b):
         return "bridge"
     if any(w in b.subtype for w in BATH_WORDS):      # a shower or a toilet, whatever family the library gives it
         return "bathroom"
+    if "Locker" in b.subtype:                        # lockers make a locker (changing) room, not a cargo hold
+        return "locker room"
     for z, fams in VOTES.items():
         if fam in fams:
             return z
@@ -744,13 +749,23 @@ def own_vote(voters, votes):
     """(the room's own use, the runner-up) from its votes: the top one but the hangar's (the hangar rule decides
     that); a bed in the room makes it quarters unless another use clearly outweighs the beds: BED_OUTWEIGH times
     their votes and STRONG at least (the owner, 2026-10-09: beds give quarters priority; a desk there is the
-    occupant's office furniture, a shower or toilet in the same room its en-suite)."""
+    occupant's office furniture, a shower or toilet in the same room its en-suite, its lockers the occupant's; a room
+    with beds is never a locker room). Without beds: showers with no toilet are a locker (changing) room's washroom,
+    not a bathroom; toilets and showers among lockers are the locker room's own bathroom."""
     ranked = [kv for kv in votes.most_common() if kv[0] != "hangar"]
-    beds = any(w == 2 and _bed(b) for b, _, w in voters)
-    if beds and ranked and ranked[0][0] != "quarters":
-        top, n = ranked[0]
-        if not (n >= STRONG and n >= BED_OUTWEIGH * votes.get("quarters", 0)):
-            ranked = [("quarters", votes.get("quarters", 0))] + [kv for kv in ranked if kv[0] != "quarters"]
+    if any(w == 2 and _bed(b) for b, _, w in voters):
+        living = sum(votes.get(z, 0) for z in BED_ROOM)  # the quarters with what its occupants use in them
+        rest = [kv for kv in ranked if kv[0] not in BED_ROOM]
+        if rest and rest[0][1] >= STRONG and rest[0][1] >= BED_OUTWEIGH * votes.get("quarters", 0):
+            ranked = rest + [("quarters", living)]
+        else:
+            ranked = [("quarters", living)] + rest
+        return ranked[0][0], (ranked[1][0] if len(ranked) > 1 else None)
+    lockers = any(w == 2 and z == "locker room" for _, z, w in voters)
+    if ranked and ranked[0][0] == "bathroom" and (lockers or not any(w == 2 and any(t in b.subtype for t in TOILETS)
+                                                                     for b, _, w in voters)):
+        ranked = [("locker room", votes.get("locker room", 0) + ranked[0][1])] + [
+            kv for kv in ranked[1:] if kv[0] != "locker room"]
     return (ranked[0][0] if ranked else "passage"), (ranked[1][0] if len(ranked) > 1 else None)
 
 
@@ -965,9 +980,12 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
             bay = label == "hangar"
         zones = None
         solo_in = any(z in SOLO and w == 2 and z != label for _, z, w in voters)
-        if (big or (solo_in and label in ("hall", "passage", "engineering", "cargo hold", "quarters", "office")))                and parent(label) != "airlock" and len(votes) > 0:
+        if (big or (solo_in and label in ("hall", "passage", "engineering", "cargo hold", "quarters", "office",
+                                          "locker room")))                and parent(label) != "airlock" and len(votes) > 0:
             rest = "hangar" if bay else label if outside else "hall" if degree[i] >= 2 or label == "hall" else label
             z = _split(g, r, voters, rest, walk)
+            if label == "locker room":                    # its toilets and showers: the locker room's own bathroom
+                z.update({c: "locker bathroom" for c, v in z.items() if v == "bathroom"})
             z.update({c: "docking bay" for c in docks})
             counts = collections.Counter(z.values())
             if len(counts) > 1:

@@ -76,6 +76,47 @@ def schemes():
     return _SCHEMES
 
 
+LIFE = ("AirVent", "OxygenGenerator", "OxygenFarm")
+OUTSIDE = {"exterior deck", "docking bay", "landing pad", "open hangar"}     # rooms no vent pressurises
+
+
+def life_support(m, g, a, labels, onto):
+    """(the life-support blocks: vents, O2/H2 generators, oxygen tanks, oxygen farms; the design's vents by room).
+    Vents serve life support, they don't say what a room is (the owner, 2026-10-09); where they stand is the design's
+    vent policy, the generator's default (adjust.vent_policy: as the design):
+      policy   none (no vent outside the airlocks), every room, main room (the largest only: the OFSV III), rooms of N
+               cells or more (every room that size, none smaller), some rooms (none of those)
+    Counted over the rooms a vent can pressurise (not exterior decks, docking bays, landing pads, open hangars), the
+    airlocks apart."""
+    blocks = [b for b in g.blocks if b.type in LIFE or (b.type == "OxygenTank" and "Hydrogen" not in b.subtype)]
+    by_room = {}
+    for i, r in enumerate(a["rooms"]):
+        by_room[i] = len(L.room_vents(g, r, onto)[0])
+    locks = [i for i in by_room if L.parent(labels.get(i, "")) == "airlock"]
+    inner = [i for i in by_room if i not in locks and labels.get(i) not in OUTSIDE]
+    vented = sorted(i for i in inner if by_room[i])
+    size = {i: len(a["rooms"][i]) for i in inner}
+    n_min = None
+    if not vented:
+        policy, text = "none", "none outside the airlocks"
+    elif len(vented) == len(inner):
+        policy, text = "every", "every room"
+    elif vented == [max(inner, key=lambda i: size[i])]:
+        policy, text = "main", "the main room only (room %d, %d cells)" % (vented[0], size[vented[0]])
+    else:
+        n_min = min(size[i] for i in vented)
+        if all(by_room[i] for i in inner if size[i] >= n_min):
+            policy, text = "min", "every room of %d cells or more" % n_min
+        else:
+            policy, text = "some", "%d of %d rooms" % (len(vented), len(inner))
+    lv = sum(1 for i in locks if by_room[i])
+    text += "; %d of %d airlock%s" % (lv, len(locks), "" if len(locks) == 1 else "s") if locks else ""
+    return blocks, {"vents": sum(1 for b in g.blocks if b.type == "AirVent"), "policy": policy, "min_cells": n_min,
+                    "policy_text": text, "rooms": len(inner), "vented": vented,
+                    "airlocks": len(locks), "airlocks_vented": lv,
+                    "by_room": {i: n for i, n in by_room.items() if n}}
+
+
 def _ref(b):
     return [b.grid.index, [int(v) for v in b.min], b.key, b.lib.get("family") or "other"]
 
@@ -219,6 +260,11 @@ def build(ctx):
     if auto:
         add("automation", blocks=auto, why="every timer, event controller, sensor, button panel and programmable "
                                            "block of the design: its control systems")
+    life, venting = life_support(m, g, a, labels, onto)
+    if life:
+        add("life support", rooms_=[i for i, n in venting["by_room"].items() if n], blocks=life,
+            why="the air: %d vent%s, and the gas generators, oxygen tanks and oxygen farms; vents: %s" % (
+                venting["vents"], "" if venting["vents"] == 1 else "s", venting["policy_text"]))
 
     # groups: a kind with two zones or more, or one with controls of its own; the group takes the controls too
     plural = {sc["kind"]: sc.get("plural") for sc in schemes()}
@@ -289,11 +335,12 @@ def build(ctx):
         # a use (what an area is for); a group takes its members'
         if z.get("kind") == "circulation" or L.parent(z["kind"]) in ("hall", "passage"):
             z["type"] = "circulation"                      # a hall or passage use: a compartment's circulation space
-        elif z["kind"] in scheme_kinds or z["kind"] in control_kinds or z["kind"] == "automation":
+        elif z["kind"] in scheme_kinds or z["kind"] in control_kinds or z["kind"] in ("automation", "life support"):
             z["type"] = "system"
         else:
             z["type"] = "use"
     return {"rooms": rooms, "zones": zones, "decks": decks, "rules": rules, "spaces": secs["spaces"],
+            "life_support": venting,
             "sections": secs["sections"], "circulation": {k: v for k, v in (circ or {}).items() if k != "zones"}}, hyps
 
 

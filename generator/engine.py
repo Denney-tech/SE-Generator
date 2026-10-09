@@ -126,7 +126,8 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     try:
         trace.t(1, "style", "block styles")
         blockstyle.apply(design, placed, ctx, prefs, fid, generated, auto)
-        if targets or adjust.stretch_side(design).get("rejoin"):
+        vent_knobs = adjust.vent_policy(auto) != (None, 0, None)      # air vents by room asked (adjust.vents)
+        if targets or vent_knobs or adjust.stretch_side(design).get("rejoin"):
             trace.t(1, "adjust", "targets: %s", ", ".join("%s %s" % kv for kv in (targets or {}).items()) or "none")
             adjust.adjust(design, placed, ctx, targets or {}, symmetric, auto, fid)
     except adjust.TargetsUnmet as e:

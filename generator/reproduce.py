@@ -149,6 +149,18 @@ def machinery_hosts_arg(value):
     return ("machinery-hosts:" + "+".join(hosts),) if hosts else ()
 
 
+def vents_arg(rooms, airlocks):
+    """--vents every|min=N|main|none, --airlock-vents each|none -> auto entries (adjust.vent_policy)."""
+    out = ()
+    if rooms:
+        if not (rooms in ("every", "main", "none") or (rooms.startswith("min=") and rooms[4:].isdigit())):
+            raise SystemExit("--vents takes every, min=N, main or none (got %r)" % rooms)
+        out += ("vents:" + rooms,)
+    if airlocks:
+        out += ("airlock-vents:" + airlocks,)
+    return out
+
+
 def machinery_rooms_arg(value):
     """--machinery-rooms dead|walls|hidden|both -> an auto entry (adjust.machinery_mode); () for the default (both)."""
     if not value:

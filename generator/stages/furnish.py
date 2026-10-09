@@ -300,6 +300,75 @@ def open_void(site, changes, base_walk, base_blocked):
     return None
 
 
+WALL_VENT = "AirVent/AirVentFull"     # a vent set into a wall: it seals every face but its grate (the plain one leaks
+                                     # through its sides)
+
+
+def vent_in_wall(site, room, t, changes):
+    """A vent set into a room's ceiling or wall, its grate on the room, where no floor is spare (vents usually sit
+    so: the OFSV III's airlock vent): a single-cell wall block beside the room's air becomes the design's own sealed
+    vent (one sealing every face but its grate), else AirVentFull, joined to the main conveyor network for its
+    oxygen. The air and the walk must stay as they were (checked with the air and walk models); a wall whose other
+    side is open space is left alone. room: the room's cells. The vent anchor, or why not."""
+    if t == "keep":
+        return "a vent in a wall changes the wall: the zoning stage's swap tier allows it (--stage zoning=0.9)"
+    from ..analyze import air
+    own = [a for a in site.anchors if a["grid"] == site.gi and a["key"].startswith("AirVent/")
+           and "Full" in a["key"]]
+    key = own[0]["key"] if own else WALL_VENT
+    if key not in defs():
+        return "no sealed air vent is known to the catalogue (%s)" % key
+    tmpl = own[0] if own else _template(site, key, None)
+    up = tuple(int(x) for x in site.u)
+    env_open = air.envelope(_model(site).main)["open"]
+    cands = []
+    for c in room:                                        # (a room's air may be all in passages and furniture: the III's)
+        for d in NEIGH:
+            w = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+            beyond = (w[0] + d[0], w[1] + d[1], w[2] + d[2])
+            b = site.occ.get(w)
+            if (w in room or b is None or len(cells_of(b)) != 1 or family(b) not in WALLS or beyond in env_open
+                    or (defs().get(b["key"]) or {}).get("conveyor_ports")):
+                continue
+            cands.append((0 if d == up else 1, c, d, b))     # a ceiling first, then a wall
+    if not cands:
+        return "no single-cell interior wall or ceiling block beside the room to set a vent into"
+    cands.sort(key=lambda x: x[0])
+    base_air = air.analyse(_model(site))
+    base_n = (len(base_air["rooms"]), sum(base_air["sealed"]))
+    base_walk, base_blocked = _walk_state(site)
+    seen = set()
+    for _, c, d, b in cands[:TRIES]:
+        if id(b) in seen:
+            continue
+        seen.add(id(b))
+        state, mark = site.snapshot(), len(changes)
+        into = VEC2DIR[tuple(-x for x in d)]              # the grate (Forward) faces the room
+        side = next(v for v in NEIGH if np.dot(v, d) == 0)
+        vent = _place(tmpl, key, tuple(b["min"]), into, VEC2DIR[side], site, fresh_id=True)
+        vent["stage"] = "zoning"
+        vent["order"] = 2_500_000 + len(changes)
+        site.remove(b, changes)
+        site.add(vent, changes)
+        _AIR.pop(id(site), None)
+        a2 = air.analyse(_model(site))
+        cells_now, blocked_now = _walk_state(site)
+        if (len(a2["rooms"]), sum(a2["sealed"])) == base_n and base_walk <= cells_now and blocked_now <= base_blocked:
+            from .adjust import _joins
+            joins = _joins(site, "main", key)
+            r = site.connect(vent, joins, t, max_len=SUN_ROUTE) if joins else None
+            if r:
+                site.apply_route(r, changes)
+            elif r is None:
+                site.notes.append("%s at %s: no conveyor route to the main network (it can't draw oxygen)" % (
+                    key.split("/", 1)[1], tuple(vent["min"])))
+            return vent
+        site.restore(state)
+        del changes[mark:]
+        _AIR.pop(id(site), None)
+    return "every wall or ceiling place tried changed the air or the walk"
+
+
 def _components(cells):
     seen, n = set(), 0
     for c in cells:
@@ -1090,7 +1159,8 @@ def _corpus_facings():
     return _PRIOR
 
 
-def add(site, target, want, have, symmetric, t, changes):
+def add(site, target, want, have, symmetric, t, changes, rooms=None):
+    """rooms: only these rooms (indices into site.room_sets) take the pieces (adjust.vents: one vent a room)."""
     if target in SUN:                                    # adding on the outside moves nothing: any tier
         return add_sun(site, target, want, have, symmetric, t, changes)
     if t == "keep":
@@ -1129,6 +1199,8 @@ def add(site, target, want, have, symmetric, t, changes):
     grown = grown_compartments(site.design)
 
     def rank(c):
+        if rooms is not None:                             # asked for given rooms: those, nowhere else
+            return 0 if room_of.get(c) in rooms else None
         g = grown.get(c)
         if g is not None:                                 # a compartment grown onto the hull (grow.py)
             if g["use"] != "spare" and g["zone"] in (None, zone):

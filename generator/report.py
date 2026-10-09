@@ -111,6 +111,12 @@ def text(r):
         singles = sum(1 for b in bk if sum(b["members"].values()) == 1)
         L.append("  banks (%d): " % len(bk) + "; ".join(k + (" (x%d)" % n if n > 1 else "") for k, n in alike.items())
                  + ("; %d single block%s" % (singles, "" if singles == 1 else "s") if singles else ""))
+    ls = (pl or {}).get("life_support")
+    if ls:                                        # the air: where the vents stand (the vent knobs' "as the design")
+        L.append("  life support: %d vent%s; vents in %s (%s)" % (
+            ls["vents"], "" if ls["vents"] == 1 else "s", ls["policy_text"],
+            "no single --vents setting says it: leave --vents unset to keep it" if ls["policy"] == "some" else
+            "as --vents %s" % ("min=%s" % ls["min_cells"] if ls["policy"] == "min" else ls["policy"])))
     if pl and pl.get("sections"):                 # the general arrangement: sections fore to aft, their levels
         L.append("  sections (bow to stern): " + "; ".join("%s [%s]" % (s["name"], ", ".join(
             "%s %g m" % (l["name"], l["metres"]) for l in reversed(s["levels"]))) for s in pl["sections"]))

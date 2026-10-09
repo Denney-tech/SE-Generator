@@ -447,6 +447,14 @@
         <div class="knob"><label for="mach-rooms" title="Machinery (batteries, tanks, reactors, cargo) with no dead space left in the hull: dead keeps it out of rooms; walls stands it against an engineering, production or cargo room's walls, off the walk; hidden walls it into a closet there; both tries walls, then hidden. Each piece in a room warns.">Machinery in rooms</label>
           <select id="mach-rooms"><option value="">both (default)</option><option value="walls">against the walls</option>
             <option value="hidden">behind a false wall</option><option value="dead">never (dead space only)</option></select></div>
+        <div class="knob"><label for="vents-rooms" title="Air vents keep rooms pressurised (life support). As the design: its own vents, nothing added or taken (the OFSV III: one in its main room, one in its airlock). Every room: each room takes a vent if it has none; rooms of N cells or more: only those; main room: the largest only; none: no vents outside the airlocks. Rooms without one lose pressure slowly while occupants breathe with helmets off.">Air vents in rooms</label>
+          <select id="vents-rooms"><option value="">as the design</option><option value="every">every room</option>
+            <option value="min">rooms of a minimum size</option><option value="main">the main room only</option>
+            <option value="none">none outside the airlocks</option></select>
+          <input type="number" id="vents-min" min="1" value="8" style="width:52px" title="Cells: the smallest room that takes a vent (rooms of a minimum size)"></div>
+        <div class="knob"><label for="vents-airlocks" title="An airlock's vent cycles it (empties it before the outer door opens). As the design; each airlock its own vent; or none (manual airlocks).">Airlock vents</label>
+          <select id="vents-airlocks"><option value="">as the design</option><option value="each">each airlock</option>
+            <option value="none">none</option></select></div>
         <details id="thrust-mix"><summary>Thrusters <span class="note" id="thrust-sum"></span></summary>
           <p class="note">Counts by type pushing each way. Type a number to pin it (exactly that many); the
             acceleration targets below then fill the rest with the "fill" types (auto: the direction's own dominant
