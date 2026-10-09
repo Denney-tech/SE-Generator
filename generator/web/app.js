@@ -826,7 +826,9 @@ function analysisRooms() {
   const said = new Map(), mine = new Set();
   for (const h of rep.hypotheses || []) if (h.kind === "room kind" && h.by !== "owner") said.set(h.subject, h);
   for (const c of rep.corrections || []) if (c.kind === "room kind") mine.add(c.subject);
-  return rep.layout.rooms.map(r => ({ i: r.room, label: r.label, cells: r.cells, zones: r.zones, h: said.get(r.room), mine: mine.has(r.room) }));
+  const plan = new Map(((rep.plan && rep.plan.rooms) || []).map(p => [p.index, p]));
+  return rep.layout.rooms.map(r => ({ i: r.room, label: r.label, cells: r.cells, zones: r.zones, h: said.get(r.room), mine: mine.has(r.room),
+    deck: plan.get(r.room)?.deck, decks: plan.get(r.room)?.decks }));
 }
 function roomColour(label) { return "#" + (ROOM_COLOURS[label] ?? 0xbbbbbb).toString(16).padStart(6, "0"); }
 function fillRoomTable() {
@@ -838,21 +840,23 @@ function fillRoomTable() {
     const sure = r.h ? r.h.confidence : null;
     if (sure !== null && sure < 0.6) close++;
     if (onlyClose && !(sure !== null && sure < 0.6)) continue;
-    if (!searchMatch(query, r.i, [r.label, ...Object.keys(r.zones || {})])) continue;
+    if (!searchMatch(query, r.i, [r.label, ...Object.keys(r.zones || {}), ...(r.decks || []).map(d => "deck" + d)])) continue;
     shown++;
     const tr = document.createElement("tr");
     tr.dataset.room = r.i;
     tr.className = (sure !== null && sure < 0.6 ? "close" : "") + (r.mine ? " mine" : "");
     const zones = r.zones ? Object.keys(r.zones).filter(z => z !== r.label) : [];
     const alt = r.h && r.h.alternatives.length ? r.h.alternatives[0].value : "";
-    tr.innerHTML = `<td class="num"></td><td class="label"></td><td class="num"></td><td class="num sure"></td><td></td>`;
+    tr.innerHTML = `<td class="num"></td><td class="label"></td><td class="num"></td><td class="num"></td><td class="num sure"></td><td></td>`;
     tr.cells[0].textContent = r.i;
     tr.cells[1].textContent = r.label + (zones.length ? ` (+${zones.length})` : "");
     tr.cells[1].style.setProperty("--c", roomColour(r.label));
     tr.cells[1].title = r.zones ? "Zones in it: " + Object.entries(r.zones).map(([z, n]) => `${z} ${n}`).join(", ") : "One zone";
-    tr.cells[2].textContent = r.cells;
-    tr.cells[3].textContent = sure === null ? "" : sure.toFixed(2);
-    tr.cells[4].textContent = alt;
+    tr.cells[2].textContent = r.deck ?? "";
+    tr.cells[2].title = r.decks && r.decks.length > 1 ? "spans decks " + r.decks.join(", ") : "";
+    tr.cells[3].textContent = r.cells;
+    tr.cells[4].textContent = sure === null ? "" : sure.toFixed(2);
+    tr.cells[5].textContent = alt;
     tr.addEventListener("click", e => {
       const add = e.ctrlKey || e.metaKey || e.shiftKey;
       const now = selectedRooms();
@@ -946,6 +950,12 @@ function roomTableMarks() {
     for (const b of pr.blocks) { const k = b[2].split("/")[1] || b[2].split("/")[0]; n[k] = (n[k] || 0) + 1; }
     ul.appendChild(Object.assign(document.createElement("li"), { textContent: `its blocks (${pr.blocks.length}): ` +
       Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, c]) => c > 1 ? `${k} ×${c}` : k).join(", ") }));
+  }
+  if (pr && pr.deck !== undefined) {
+    ul.appendChild(Object.assign(document.createElement("li"), { textContent: `deck ${pr.deck}` +
+      (pr.decks.length > 1 ? ` (spans ${pr.decks.join(", ")})` : "") + `; ${pr.height} cell${pr.height === 1 ? "" : "s"} tall` }));
+    if (pr.neighbours.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "opens into: " +
+      pr.neighbours.map(n => `${n.to} (${n.by})`).join(", ") }));
   }
   const zs = rep.plan ? rep.plan.zones.filter(z => z.level === "zone" && z.rooms.includes("room " + i)).map(z => z.id) : [];
   if (zs.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "in the plan's zones: " + zs.join(", ") }));

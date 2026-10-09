@@ -97,6 +97,9 @@ def text(r):
             if z["level"] == "zone" and (z["why"].startswith("room ") or z["kind"].endswith(" controls") or z["kind"] == "automation"):
                 L.append("    %s: %d blocks%s%s" % (z["id"], z["block_count"], "; " + z["why"] if z["why"] else "",
                                                    "; overlaps " + ", ".join(z["overlaps"][:5]) if z["overlaps"] else ""))
+    if pl and pl.get("decks"):
+        L.append("  decks (bottom up): " + "; ".join("%d: %s" % (d["deck"], ", ".join(
+            "%s%s" % (k, " x%d" % n if n > 1 else "") for k, n in d["kinds"].items())) for d in pl["decks"]))
     rv = r.get("review") or []
     if rv:                                     # the refinement: what a prior or a correction should decide
         L.append("  to review (%d):" % len(rv))

@@ -3055,3 +3055,24 @@ later (no Python, Node or browser needed on the host; a server mode stays: the o
 
 **Not yet:** hydrogen fuel (burn time, tank capacity against the hydrogen thrusters), solar varying with the sun,
 reactors' uranium, the game's turning and speed caps, weapons' damage.
+
+### Built: decks, neighbours and deck rules in the plan (Phase 1b, the layout; 2026-10-08)
+- **Decks** are read from the walk: the levels people stand on, along the design's up, numbered from the bottom.
+  - A level with only a few walked cells (under 3 %, or under 4 cells) is a stair, a ramp or a raised step, and
+    belongs to the deck below.
+  - Levels closer than 2 m are one deck (that only merges on a small grid: a large grid's levels are 2.5 m apart).
+- **Each room:** its deck (its lowest walked level), the decks it has walked cells on (a stairwell, a hall over
+  two decks), its height in cells, and its neighbours: the rooms (or space) its doors open into, by door (craft
+  door, airtight door, door).
+- **Each zone:** the deck most of its walked cells stand on, else its lowest cell's. So the zones of one hall over
+  two decks sit on their own decks.
+- **Rules read off the design:** each zone kind and the decks it stands on, as the layout rules' future defaults
+  (`plan.rules`; not knobs yet). The analysis text lists the kinds by deck.
+- **In the viewer:** a Deck column in the rooms list (its hover lists the decks a room spans), "deck2" in the
+  search finds the rooms on deck 2, and a room's details give its deck, height and what it opens into.
+- **Readings:**
+  - **The III:** two decks. Deck 1 (0 m) holds the cargo hold and the tool rigs; deck 2 (2.5 m) everything else.
+    Its engineering zone stands on deck 2 because its walked cells are in the main hall; its machinery is below.
+  - **The Hestia:** six decks (0, 2.5, 5, 12.5, 15 and 20 m): the hangar on 1, the bridge on 5, the farms on 6.
+  - **The frigate:** five decks at consecutive levels (27.5 to 35 m, then 40 m). Consecutive 2.5 m levels with many
+    walked cells each may be split levels or half-height floors, not separate decks: **to check with the owner**.

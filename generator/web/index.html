@@ -304,10 +304,10 @@
       <div id="room-legend"></div>
       <details id="ana-rooms" open><summary>Rooms <span class="note" id="ana-rooms-sum"></span></summary>
         <div class="row"><input id="room-pick" type="search" placeholder="search: hangar open 2, 5-7" style="width:170px"
-            title="Search the rooms as you type. Every word must match: a word matches a room whose number contains it (2: rooms 2, 12, 23 ...), whose label or zones contain it (open, hangar), or a range of numbers (5-7). Commas separate searches whose results add up (quarters, 5-7). Enter selects every room listed; Shift+Enter adds them to what's selected">
+            title="Search the rooms as you type. Every word must match: a word matches a room whose number contains it (2: rooms 2, 12, 23 ...), whose label or zones contain it (open, hangar), a range of numbers (5-7), or a deck (deck2: the rooms on deck 2). Commas separate searches whose results add up (quarters, 5-7). Enter selects every room listed; Shift+Enter adds them to what's selected">
           <button id="room-pick-go" title="Select every room the search lists">Select</button><button id="room-pick-clear" title="Clear the search and the selection">Clear</button>
           <label style="font-weight:400;font-size:12px" title="Only the rooms the analysis is least sure of (under 0.6)"><input type="checkbox" id="room-close"> close calls</label></div>
-        <div class="ana-list"><table id="room-table"><thead><tr><th>#</th><th>Room</th><th>Cells</th><th title="How sure the analysis is of the label (0.5: a coin toss)">Sure</th><th title="What else it could be">Or</th></tr></thead><tbody></tbody></table></div>
+        <div class="ana-list"><table id="room-table"><thead><tr><th>#</th><th>Room</th><th title="The deck it stands on, from the bottom">Deck</th><th>Cells</th><th title="How sure the analysis is of the label (0.5: a coin toss)">Sure</th><th title="What else it could be">Or</th></tr></thead><tbody></tbody></table></div>
         <p class="note">Click a room to select it, Ctrl+click to add or remove one. ✎: your correction.</p>
       </details>
       <div id="room-detail" hidden></div>

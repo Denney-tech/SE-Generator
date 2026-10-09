@@ -27,10 +27,25 @@ Zones made here:
   automation         every automation block of the design (timers, event controllers, sensors, button panels,
                      programmable blocks): a control-systems zone that other zones' controls are part of
   groups             a kind with two zones or more gets a group over them, and takes that kind's controls
+Decks and neighbours (the layout's relationships):
+  decks     the levels people stand on (the walk's cells), measured along the design's up, each a deck numbered from
+            the bottom. A level with only a few walked cells (under DECK_SHARE of them) is a stair or a ramp, part of
+            the deck below. Levels closer than DECK_STEP metres are one deck (a step, a raised floor: on a small grid;
+            a large grid's levels are a whole 2.5 m storey apart). A room's deck is its lowest walked level (else its
+            lowest cell); it spans every deck it has walked cells on (a stairwell, a hall over two decks)
+  zones     each zone's deck: the deck most of its walked cells stand on, else its lowest cell's (so the zones of
+            one hall over two decks sit on their own decks)
+  rooms     each room: its deck, the decks it spans, and its neighbours: the rooms its doors open into, by door
+            (a craft door, an airtight door, a door), and space when a door opens out
+  rules     read off the design, as the layout rules' defaults: each room kind and the decks it stands on (the
+            OFSV III: engineering, production, cargo low; the bridge and quarters high). Knobs later, with these as
+            the design's values
 Hypotheses: kind "zone", subject the zone's id, for the scheme zones and their controls; the rest carry their own
 passes' confidence.
 """
 import collections
+
+import numpy as np
 
 from .. import layout as L
 from ..networks import AUTOMATION, DOOR_TYPES
@@ -114,9 +129,10 @@ def build(ctx):
             continue
         cells = {tuple(c) for c in z["cells"]}
         bs = [g.occ[c] for c in cells if c in g.occ and g.occ[c].lib.get("family") not in L.STRUCTURE]
-        add(z["label"], rooms_=[z["room"]] if z.get("room") is not None else [], blocks=bs, cells=len(cells),
-            why="a sub-grid's" if z.get("grid") is not None else "machinery outside the rooms" if z.get("machinery")
-            else "open to space" if z.get("open") else "the blocks in the room vote for it")
+        zz = add(z["label"], rooms_=[z["room"]] if z.get("room") is not None else [], blocks=bs, cells=len(cells),
+                 why="a sub-grid's" if z.get("grid") is not None else "machinery outside the rooms" if z.get("machinery")
+                 else "open to space" if z.get("open") else "the blocks in the room vote for it")
+        zz["_cells"] = cells
 
     # scheme zones: the room, what works it from wherever it stands, and its own supply
     from ..networks import targets
@@ -213,7 +229,96 @@ def build(ctx):
     for z in zones:
         z.setdefault("overlaps", [])
         z["block_count"] = len(z.pop("_blocks"))
-    return {"rooms": rooms, "zones": zones}, hyps
+    decks, rules = _decks(ctx, rooms, zones)
+    for z in zones:
+        z.pop("_cells", None)
+    return {"rooms": rooms, "zones": zones, "decks": decks, "rules": rules}, hyps
+
+
+DECK_STEP = 2.0                    # metres: walk levels closer than this are one deck
+DECK_SHARE = 0.03                  # a level with this share of the walked cells (and DECK_MIN or more) is a deck
+DECK_MIN = 4
+
+
+def _decks(ctx, rooms, zones):
+    """The decks, each room's deck and span and neighbours, and the kinds by deck (see the module's docstring)."""
+    from ..model import DIRS
+    a, fr, g = ctx.fact("air"), ctx.fact("frame"), ctx.model.main
+    up = np.array(DIRS[fr["up"]] if fr else (0, 1, 0))
+    walk = set((ctx.fact("walk") or {}).get("_cells") or ())
+    floor, top, stood_on = {}, {}, {}
+    for i, r in enumerate(a["rooms"]):
+        lv = [int(np.dot(c, up)) for c in r]
+        stood = [int(np.dot(c, up)) for c in r if c in walk]
+        floor[i] = min(stood) if stood else min(lv)
+        top[i] = max(lv)
+        stood_on[i] = set(stood) or {floor[i]}
+    # a deck is a level many people stand on: a few walked cells at a level are a stair, a ramp, a raised step,
+    # and belong to the deck below them (DECK_SHARE)
+    count = collections.Counter(int(np.dot(c, up)) for c in walk)
+    floors = sorted(lv for lv, n in count.items() if n >= max(DECK_MIN, DECK_SHARE * len(walk))) or sorted(set(floor.values()))
+    merged = []                                            # levels closer than DECK_STEP: one deck, at its lowest
+    for lv in floors:
+        if merged and (lv - merged[-1][-1]) * g.size < DECK_STEP:
+            merged[-1].append(lv)
+        else:
+            merged.append([lv])
+    deck_of_level = {lv: n + 1 for n, grp in enumerate(merged) for lv in grp}
+    deck_level = {n + 1: grp[0] for n, grp in enumerate(merged)}
+    for lv in set(floor.values()) | set(count) | {lv for v in stood_on.values() for lv in v}:
+        if lv not in deck_of_level:                        # a stair's level: the deck below it (else the lowest)
+            below = [n for n, at in deck_level.items() if at <= lv]
+            deck_of_level[lv] = max(below) if below else 1
+    sides = collections.defaultdict(list)
+    for d in a["doors"]:
+        b = d["block"]
+        what = "craft door" if L._craft_door(b) else "airtight door" if b.type in ("AirtightSlideDoor", "AirtightHangarDoor") \
+            else "door"
+        ss = list(d["sides"])
+        for s in ss:
+            if s == "space":
+                continue
+            for o in ss:
+                if o != s:
+                    sides[s].append(("space" if o == "space" else "room %d" % o, what))
+    for row in rooms:
+        i = row["index"]
+        dk = deck_of_level[floor[i]]
+        row["deck"], row["decks"] = dk, sorted({deck_of_level[lv] for lv in stood_on[i]} | {dk})
+        row["floor"], row["height"] = floor[i], top[i] - floor[i] + 1
+        seen, nb = set(), []
+        for o, what in sides[i]:
+            if (o, what) not in seen:
+                seen.add((o, what))
+                nb.append({"to": o, "by": what})
+        row["neighbours"] = nb
+    # each zone's deck: where most of its walked cells stand, else its lowest cell
+    by_room = {r["id"]: r for r in rooms}
+    for z in zones:
+        if z["level"] != "zone":
+            continue
+        cells = z.get("_cells") or ()
+        stood = collections.Counter(deck_of_level.get(int(np.dot(c, up))) for c in cells if c in walk)
+        stood.pop(None, None)
+        if stood:
+            z["deck"] = stood.most_common(1)[0][0]
+        elif cells:
+            low = min(int(np.dot(c, up)) for c in cells)
+            z["deck"] = deck_of_level.get(low) or min(deck_level, key=lambda n: abs(deck_level[n] - low))
+        elif z["rooms"] and z["rooms"][0] in by_room:
+            z["deck"] = by_room[z["rooms"][0]]["deck"]
+    decks = [{"deck": n, "level": lv, "metres": round(float(lv * g.size), 2),
+              "rooms": [r["id"] for r in rooms if r["deck"] == n],
+              "kinds": dict(collections.Counter(z["kind"] for z in zones if z.get("deck") == n and z["level"] == "zone"
+                                                and z["kind"] not in ("automation",) and not z["kind"].endswith(" controls")).most_common())}
+             for n, lv in deck_level.items()]
+    rules = {}
+    for z in zones:
+        if z.get("deck") is None or z["kind"] in ("passage", "room", "automation") or z["kind"].endswith(" controls"):
+            continue
+        rules.setdefault(z["kind"], set()).add(z["deck"])
+    rules = {k: sorted(v) for k, v in sorted(rules.items())}
+    return decks, rules
 
 
 def _own_tree(model):
