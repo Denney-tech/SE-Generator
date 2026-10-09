@@ -2938,3 +2938,36 @@ shouldn't count as a hangar.
 
 **Still open from the panel proposals:** order Generate by the pipeline, basic and advanced controls, changed
 markers per group, hiding what doesn't apply, explanations out of the flow, a knob search, presets, one toolbar.
+
+### Queued and recorded (the owner, 2026-10-08)
+**Build mode uses the tabs too** (part of the main UI improvement phase): today build mode hides the side panel and
+moves the cutaway and analysis into its View pop-up; it should take the same tabs.
+
+**Search in the Analysis tab** (built the same day, below): rooms by number or by name, many words at once, each
+word matching anywhere in the number or the label ("hangar open 2" finds open hangars in rooms 2, 12, 22, 123, 234
+...); the same over the plan's zones and groups.
+
+**The [AXT] Gallant Cruiser** (sample 3638703699), the owner's reading; recorded, not acted on yet (UI first):
+- **Room 17 is more than one room.** The half that's hangar is rightly a hangar. On the other side of the Gate is an
+  interior room with a lift (a platform on a hinge and piston apparatus) that takes people up into another part of
+  the ship; from the lift you enter the main hall and the stairwells up to the superstructure (the command bridge).
+- **The two "open hangar" zones are greedy:** they take in a much larger hangar with two exits and several landing
+  bay areas.
+- **None of the interior rooms behind the LargeBlockGates is hangar space**, and the owner doesn't think there's any
+  open hangar or exterior docking space at all.
+- **Room 18** is a sort of engineering room, not a hangar (recorded earlier).
+- **Why, the owner thinks:** the interior space is big enough in volume to look like a hangar but has very little
+  clearance and is mostly walkway. Very small rovers could pass those doors, but only in a planet's gravity; this is
+  a space-faring vessel and unlikely to carry rovers. So: a hangar needs clearance for craft (headroom over its
+  floor, a door's opening matching a craft's size), not volume alone, and the walked share counts against it.
+
+**Ship statistics (a new pass, and a Stats tab with graphs):**
+- power output, mass and thrust;
+- acceleration along each direction with the inventories at about 10 % fill (1x inventory size), and full at 1x,
+  3x and 10x;
+- the strongest natural gravity the ship can escape, or at least hold position in;
+- turning speed;
+- the most thrust when three directions fire at once (a diagonal);
+- idle power draw, and the most the ship's systems can draw;
+- combat: armaments and defences (turrets, fixed weapons, decoys, flares ...);
+- all of it to help classify the grid's class and sub-class.
