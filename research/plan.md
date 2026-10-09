@@ -2971,3 +2971,39 @@ word matching anywhere in the number or the label ("hangar open 2" finds open ha
 - idle power draw, and the most the ship's systems can draw;
 - combat: armaments and defences (turrets, fixed weapons, decoys, flares ...);
 - all of it to help classify the grid's class and sub-class.
+
+### Built: search in the Analysis tab, and ship statistics with a Stats tab (2026-10-08)
+**Search** (rooms, and the plan's zones and groups): filters as you type. Every word must match: a word matches a
+room whose number contains it ("2": rooms 2, 12, 23 ...), a range ("5-7"), or the label and zone names ("hangar
+open 2"). Commas add searches together ("quarters, airlock"). Enter selects every room listed (Shift+Enter adds);
+in the zones list Enter selects every zone listed, their rooms, and outlines their blocks. Checked on the Hestia.
+
+**Ship statistics** (`analyze/stats.py`, report key `stats`, a line block in the analysis text): the design's own
+grid tree, from the game's block definitions.
+- **Mass and load:** dry mass; inventory volume; load cases empty, 10 % full at 1x, full at 1x, 3x and 10x, filled
+  with iron ore (the densest common load, 2.7 t a m3; `LOAD_DENSITY`).
+- **Thrust and acceleration:** by direction and type; in space (each thruster's effectiveness with no planet: ion
+  1, hydrogen 1, atmospheric 0) and on a planet with air (ion 0.2, hydrogen 1, atmospheric 1); per load case.
+- **Gravity held:** upward thrust over weight, in g, with air and airless, per load case. Over 1 it hovers.
+- **Three directions at once:** the best diagonal's thrust and acceleration.
+- **Turning:** gyro torque over the moment of inertia about each axis: degrees a second squared and a 90 degree
+  turn's time. An estimate: the game's cap on turning speed isn't applied.
+- **Power:** output by source (sustained; with batteries), batteries' storage; draw idle and at most (every system
+  at once, the thrusters of the hungriest direction at full burn; hydrogen thrusters burn fuel, not power).
+- **Combat:** turrets, fixed weapons, launchers, interior turrets, decoys, flare launchers; longest turret range;
+  ammunition room.
+
+**The Stats tab:** four tiles (dry mass, mass full at 1x, sustained power, most draw); acceleration by direction
+for the five load cases (in space or with air); gravity held per load case (with air, airless; a 1 g line); power
+as bars (sources, idle draw, draw by system); turning, the diagonal and the armament as small tables; every number
+in a table view. Hover gives each bar's value. Colours: the load cases are ordered, so one blue light to dark
+(contrast against the panel 10.5:1 down to 2.4:1); the two gravity series take the first two categorical hues. The
+palette validator couldn't be run (no Node on this machine); contrast was checked by hand, not colour-blind
+separation.
+
+**Readings:** the III: 395 t dry, 743 t full at 1x; 10.7 m/s2 forward empty; holds 0.36 g airless and 0.07 g with
+air (ion only: it's a space ship); 90 degree turns in 1 to 1.7 s; 30.6 MW sustained. The Hestia: 7,417 t; holds
+2.27 g with air empty, 0.87 airless; 60 gyros, 3 to 6 s turns; 694 MW. The frigate: 1.44 g either way empty.
+
+**Not yet:** weapons' damage (the game's weapon definitions aren't read), the game's speed caps, fuel (hydrogen
+burn time), a jump drive's charge draw shown apart (it's in "other" now); using these numbers to classify.

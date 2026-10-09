@@ -598,6 +598,148 @@ function applyZones() {                   // highlight the selection, fill the l
   sharePublish("view");
 }
 
+// ---- the Stats tab (analyze/stats.py): what the design can do, drawn as small SVG charts. Colours: the load cases
+// are ordered (empty to heaviest), so one blue light to dark; two series (with air, airless) take the first two
+// categorical hues. Every value is also in the table below the charts, and on hover.
+const LOAD_BLUES = ["#b7d3f6", "#86b6ef", "#5598e7", "#2a78d6", "#1c5cab"];   // contrast on the panel 10.5 to 2.4:1
+const PAIR = ["#3987e5", "#d95926"];
+const SVGNS = "http://www.w3.org/2000/svg";
+let vizTip = null;
+function tipShow(e, rows) {
+  if (!vizTip) { vizTip = document.createElement("div"); vizTip.className = "viz-tip"; document.body.appendChild(vizTip); }
+  vizTip.textContent = "";
+  rows.forEach(([v, label], i) => {
+    if (i) vizTip.appendChild(document.createElement("br"));
+    vizTip.appendChild(Object.assign(document.createElement("b"), { textContent: v }));
+    vizTip.appendChild(document.createTextNode(" " + label));
+  });
+  vizTip.hidden = false;
+  vizTip.style.left = (e.clientX + 12) + "px";
+  vizTip.style.top = (e.clientY + 12) + "px";
+}
+function tipHide() { if (vizTip) vizTip.hidden = true; }
+function svgEl(tag, attrs, parent) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+function niceMax(v) {
+  if (!(v > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+}
+// grouped vertical bars: groups (x categories) x series; values[g][s]; ref: a dashed reference line (a value)
+function barChart(host, groups, series, colours, values, unit, ref, fmtV) {
+  host.textContent = "";
+  const W = 300, H = 150, L = 30, B = 18, T = 6;
+  const max = niceMax(Math.max(ref || 0, ...values.flat().filter(Number.isFinite)) * 1.05);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": series.join(", ") + " by " + groups.join(", ") }, host);
+  const y = v => H - B - (H - B - T) * Math.max(0, v) / max;
+  for (let k = 0; k <= 4; k++) {
+    const v = max * k / 4;
+    svgEl("line", { x1: L, x2: W, y1: y(v), y2: y(v), class: "grid" }, svg);
+    svgEl("text", { x: L - 4, y: y(v) + 3, "text-anchor": "end", class: "axis" }, svg).textContent = fmtV(v);
+  }
+  const gw = (W - L) / groups.length, inner = gw * 0.8, bw = Math.max(2, (inner - 2 * (series.length - 1)) / series.length);
+  groups.forEach((gname, gi) => {
+    const x0 = L + gi * gw + (gw - inner) / 2;
+    series.forEach((sname, si) => {
+      const v = values[gi][si];
+      if (!Number.isFinite(v)) return;
+      const x = x0 + si * (bw + 2), top = y(v), h = Math.max(0.5, H - B - top);
+      const r = Math.min(4, bw / 2, h);
+      const path = `M${x},${H - B} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${H - B} Z`;
+      svgEl("path", { d: path, fill: colours[si] }, svg);
+      const hit = svgEl("rect", { x: x - 1, y: T, width: bw + 2, height: H - B - T, fill: "transparent" }, svg);
+      hit.addEventListener("pointermove", e => tipShow(e, [[fmtV(v) + " " + unit, `${gname}, ${sname}`]]));
+      hit.addEventListener("pointerleave", tipHide);
+    });
+    svgEl("text", { x: L + gi * gw + gw / 2, y: H - 5, "text-anchor": "middle", class: "axis" }, svg).textContent = gname;
+  });
+  if (ref) {
+    svgEl("line", { x1: L, x2: W, y1: y(ref), y2: y(ref), class: "ref" }, svg);
+    svgEl("text", { x: W, y: y(ref) - 3, "text-anchor": "end", class: "lab" }, svg).textContent = fmtV(ref) + " " + unit;
+  }
+  if (series.length > 1) {
+    const lg = document.createElement("div");
+    lg.className = "legend";
+    series.forEach((s, i) => { const sp = document.createElement("span"); const sw = document.createElement("i"); sw.style.background = colours[i]; sp.append(sw, s); lg.appendChild(sp); });
+    host.prepend(lg);
+  }
+}
+// horizontal bars, one series: rows [label, value, note]
+function hbarChart(host, rows, unit, colour) {
+  host.textContent = "";
+  const W = 300, rowH = 18, L = 104, H = rows.length * rowH + 4;
+  const max = niceMax(Math.max(...rows.map(r => r[1])) * 1.05);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": rows.map(r => r[0]).join(", ") }, host);
+  rows.forEach(([label, v, note], i) => {
+    const yy = 2 + i * rowH, w = Math.max(0.5, (W - L - 44) * v / max);
+    svgEl("text", { x: L - 6, y: yy + 12, "text-anchor": "end", class: "axis" }, svg).textContent = label;
+    const r = Math.min(4, w / 2);
+    svgEl("path", { d: `M${L},${yy + 3} H${L + w - r} Q${L + w},${yy + 3} ${L + w},${yy + 3 + r} V${yy + 13 - r} Q${L + w},${yy + 13} ${L + w - r},${yy + 13} H${L} Z`, fill: colour }, svg);
+    svgEl("text", { x: L + w + 4, y: yy + 12, class: "lab" }, svg).textContent = (v >= 100 ? v.toFixed(0) : v.toFixed(1)) + " " + unit;
+    const hit = svgEl("rect", { x: 0, y: yy, width: W, height: rowH, fill: "transparent" }, svg);
+    hit.addEventListener("pointermove", e => tipShow(e, [[v.toFixed(2) + " " + unit, label + (note ? " · " + note : "")]]));
+    hit.addEventListener("pointerleave", tipHide);
+  });
+}
+function fillStats() {
+  const s = shownAnalysis && shownAnalysis.report && shownAnalysis.report.stats;
+  document.getElementById("stats-body").hidden = !s;
+  document.getElementById("stats-status").textContent = s ? (s.unknown_blocks ? `${s.unknown_blocks} block(s) the game's definitions don't know aren't counted.` : "") : "Analyse a design to see its statistics.";
+  if (!s) return;
+  const t = (v, label) => { const d = document.createElement("div"); d.className = "tile"; d.append(Object.assign(document.createElement("b"), { textContent: v }), Object.assign(document.createElement("span"), { textContent: label })); return d; };
+  const tiles = document.getElementById("stats-tiles");
+  tiles.textContent = "";
+  const p = s.power, tu = s.turning;
+  tiles.append(t((s.mass / 1000).toFixed(0) + " t", "dry mass"), t((s.loads[2].mass / 1000).toFixed(0) + " t", "full at 1x (" + s.inventory_m3.toFixed(0) + " m³)"),
+    t(p.sustained.toFixed(1) + " MW", "sustained power (" + p.with_batteries.toFixed(1) + " with batteries)"),
+    t(p.max_total.toFixed(1) + " MW", "most draw (idle " + p.idle_total.toFixed(2) + ")"));
+  const env = document.getElementById("stats-env").value;
+  const dirs = ["forward", "back", "up", "down", "left", "right"];
+  barChart(document.getElementById("chart-accel"), dirs.map(d => d.replace("forward", "fwd")), s.accel.map(a => a.case), LOAD_BLUES,
+    dirs.map(d => s.accel.map(a => a[env][d])), "m/s²", 0, v => v >= 10 ? v.toFixed(0) : v.toFixed(1));
+  barChart(document.getElementById("chart-grav"), s.gravity.map(g => g.case.replace(" at ", " ")), ["with air", "airless"], PAIR,
+    s.gravity.map(g => [g.air, g.airless]), "g", 1, v => v.toFixed(v >= 10 ? 0 : 2));
+  hbarChart(document.getElementById("chart-power"), [
+    ...Object.entries(p.sources).map(([k, v]) => [k, v, "output"]), ["batteries (out)", p.with_batteries - p.sustained, `${p.storage_mwh.toFixed(1)} MWh stored`],
+    ["idle draw", p.idle_total, Object.entries(p.idle).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(", ")],
+    ...Object.entries(p.max).sort((a, b) => b[1] - a[1]).map(([k, v]) => ["draw: " + k.replace(/ \(.*\)/, "").slice(0, 16), v, k])], "MW", "#5598e7");
+  const more = document.getElementById("stats-more");
+  more.textContent = "";
+  const tbl = (head, rows) => {
+    const tb = document.createElement("table");
+    const tr0 = tb.insertRow(); for (const h of head) tr0.appendChild(Object.assign(document.createElement("th"), { textContent: h }));
+    for (const r of rows) { const tr = tb.insertRow(); for (const c of r) tr.insertCell().textContent = c; }
+    return tb;
+  };
+  const h = txt => Object.assign(document.createElement("h3"), { className: "sub", textContent: txt });
+  more.append(h(`Turning (${tu.gyros} gyro${tu.gyros === 1 ? "" : "s"}; an estimate, the game's speed cap not applied)`));
+  if (Object.keys(tu.axes).length) more.append(tbl(["axis", "°/s²", "90° turn"], Object.entries(tu.axes).map(([k, v]) => [k, v.deg_s2.toFixed(1), v.turn90_s ? v.turn90_s.toFixed(1) + " s" : "-"])));
+  else more.append(Object.assign(document.createElement("p"), { className: "note", textContent: "No gyros." }));
+  const dg = s.diagonal;
+  more.append(h("Three directions at once"), Object.assign(document.createElement("p"), { className: "note",
+    textContent: dg.directions.length ? `${dg.directions.join(" + ")}: ${(dg.thrust / 1e6).toFixed(1)} MN, ${dg.accel_empty.toFixed(1)} m/s² empty, ${dg.accel_full.toFixed(1)} full at 1x (in space)` : "No thrust." }));
+  const c = s.combat;
+  more.append(h("Armament and defences"));
+  if (Object.keys(c.counts).length) {
+    more.append(tbl(["kind", "count"], Object.entries(c.counts).map(([k, v]) => [k, v])));
+    more.append(Object.assign(document.createElement("p"), { className: "note", textContent:
+      (c.longest_range_m ? `Longest turret range ${c.longest_range_m.toFixed(0)} m. ` : "") + `Ammunition room ${(c.ammo_m3 * 1000).toFixed(0)} L. ` +
+      "Blocks: " + Object.entries(c.by_type).map(([k, v]) => `${k.split("/")[1] || k} ×${v}`).join(", ") }));
+  } else more.append(Object.assign(document.createElement("p"), { className: "note", textContent: "None." }));
+  const all = document.getElementById("stats-table");
+  all.textContent = "";
+  all.append(tbl(["acceleration (m/s²)", ...s.accel.map(a => a.case)], dirs.flatMap(d => [["space " + d, ...s.accel.map(a => a.space[d].toFixed(2))], ["air " + d, ...s.accel.map(a => a.air[d].toFixed(2))]])),
+    tbl(["gravity held (g)", ...s.gravity.map(g => g.case)], [["with air", ...s.gravity.map(g => g.air.toFixed(2))], ["airless", ...s.gravity.map(g => g.airless.toFixed(2))]]),
+    tbl(["thrust (MN)", "space", "air", "by type"], dirs.map(d => [d, ((s.thrust_space[d] || 0) / 1e6).toFixed(2), ((s.thrust_air[d] || 0) / 1e6).toFixed(2),
+      Object.entries(s.thrust[d]).map(([k, v]) => `${k} ${(v / 1e6).toFixed(1)}`).join(", ")])),
+    tbl(["mass (t)", ...s.loads.map(l => l.case)], [["", ...s.loads.map(l => (l.mass / 1000).toFixed(0))]]));
+}
+document.getElementById("stats-env").addEventListener("change", fillStats);
+
 // ---- the side panel's tabs: View (render, cutaway), Analysis, Generate. Which one is open is this viewer's own
 // (kept in the browser, not shared)
 const TAB_KEY = "se-generator.tab";
@@ -607,7 +749,7 @@ function showTab(name) {
   store(TAB_KEY, name);
 }
 for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => showTab(b.dataset.tab));
-showTab(["view", "analysis", "generate"].includes(stored(TAB_KEY, "generate")) ? stored(TAB_KEY, "generate") : "generate");
+showTab(["view", "analysis", "stats", "generate"].includes(stored(TAB_KEY, "generate")) ? stored(TAB_KEY, "generate") : "generate");
 
 // ---- the analysis's rooms and the plan's zones as lists: a room found by its number, the close calls at a glance
 function analysisRooms() {
@@ -621,13 +763,15 @@ function analysisRooms() {
 function roomColour(label) { return "#" + (ROOM_COLOURS[label] ?? 0xbbbbbb).toString(16).padStart(6, "0"); }
 function fillRoomTable() {
   const body = document.querySelector("#room-table tbody"), rows = analysisRooms();
-  const onlyClose = document.getElementById("room-close").checked;
+  const onlyClose = document.getElementById("room-close").checked, query = document.getElementById("room-pick").value;
   body.innerHTML = "";
-  let close = 0;
+  let close = 0, shown = 0;
   for (const r of rows) {
     const sure = r.h ? r.h.confidence : null;
     if (sure !== null && sure < 0.6) close++;
     if (onlyClose && !(sure !== null && sure < 0.6)) continue;
+    if (!searchMatch(query, r.i, [r.label, ...Object.keys(r.zones || {})])) continue;
+    shown++;
     const tr = document.createElement("tr");
     tr.dataset.room = r.i;
     tr.className = (sure !== null && sure < 0.6 ? "close" : "") + (r.mine ? " mine" : "");
@@ -649,7 +793,8 @@ function fillRoomTable() {
     });
     body.appendChild(tr);
   }
-  document.getElementById("ana-rooms-sum").textContent = rows.length ? `${rows.length}, ${close} close call${close === 1 ? "" : "s"}` : "";
+  document.getElementById("ana-rooms-sum").textContent = rows.length ? `${rows.length}, ${close} close call${close === 1 ? "" : "s"}` +
+    (shown < rows.length ? `; ${shown} listed` : "") : "";
   roomTableMarks();
 }
 document.getElementById("room-close").addEventListener("change", fillRoomTable);
@@ -664,6 +809,19 @@ function selectRooms(list) {                   // the zones of these rooms selec
   const missing = [...want].filter(i => !zoneMeshes.some(m => m.userData.zone.room === i));
   document.getElementById("rc-note").textContent = missing.length ? `no room ${missing.join(", ")} in this analysis` : document.getElementById("rc-note").textContent;
 }
+// A search: comma-separated groups, each of words that must all match. A word matches a number containing it, a
+// range "5-7" covering the number, or any text given (a label, zone names) containing it, case aside.
+function searchMatch(query, number, texts) {
+  const hay = texts.join(" ").toLowerCase(), n = number === null || number === undefined ? null : String(number);
+  const groups = query.toLowerCase().split(",").map(g => g.split(/\s+/).filter(Boolean)).filter(g => g.length);
+  if (!groups.length) return true;
+  return groups.some(words => words.every(w => {
+    const m = /^(\d+)-(\d+)$/.exec(w);
+    if (m && n !== null) return +n >= Math.min(+m[1], +m[2]) && +n <= Math.max(+m[1], +m[2]);
+    if (/^\d+$/.test(w) && n !== null && n.includes(w)) return true;
+    return hay.includes(w);
+  }));
+}
 function parseRooms(text) {                    // "3, 5-7" -> [3, 5, 6, 7]
   const out = [];
   for (const part of text.split(/[,\s]+/).filter(Boolean)) {
@@ -676,10 +834,23 @@ function parseRooms(text) {                    // "3, 5-7" -> [3, 5, 6, 7]
 }
 {
   const pick = document.getElementById("room-pick");
-  const go = add => { const list = parseRooms(pick.value); selectRooms(add ? [...new Set([...selectedRooms(), ...list])] : list); };
+  const listed = () => [...document.querySelectorAll("#room-table tbody tr")].map(tr => +tr.dataset.room);
+  const go = add => selectRooms(add ? [...new Set([...selectedRooms(), ...listed()])] : listed());
+  pick.addEventListener("input", fillRoomTable);
   pick.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(e.shiftKey); } });
   document.getElementById("room-pick-go").addEventListener("click", () => go(false));
-  document.getElementById("room-pick-clear").addEventListener("click", () => { pick.value = ""; selectRooms([]); });
+  document.getElementById("room-pick-clear").addEventListener("click", () => { pick.value = ""; fillRoomTable(); selectRooms([]); });
+  const zpick = document.getElementById("zone-pick");
+  const zgo = () => {
+    const rep = shownAnalysis && shownAnalysis.report, ids = new Set([...document.querySelectorAll("#zone-table tbody tr")].map(tr => tr.dataset.zone));
+    const zs = ((rep && rep.plan && rep.plan.zones) || []).filter(z => ids.has(z.id));
+    selectRooms([...new Set(zs.flatMap(z => z.rooms.map(r => +r.replace("room ", ""))))]);
+    planOutline(zs.length ? zs : null);
+  };
+  zpick.addEventListener("input", fillZoneTable);
+  zpick.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); zgo(); } });
+  document.getElementById("zone-pick-go").addEventListener("click", zgo);
+  document.getElementById("zone-pick-clear").addEventListener("click", () => { zpick.value = ""; fillZoneTable(); planOutline(null); selectRooms([]); });
 }
 function roomTableMarks() {
   const on = new Set(selectedRooms());
@@ -717,10 +888,12 @@ function roomTableMarks() {
 let planHL = null;
 function planOutline(z) {
   if (planHL) { scene.remove(planHL); planHL.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); planHL = null; }
-  for (const tr of document.querySelectorAll("#zone-table tbody tr")) tr.classList.toggle("on", !!z && tr.dataset.zone === z.id);
-  if (!z) return;
+  const zs = !z ? [] : Array.isArray(z) ? z : [z];
+  const on = new Set(zs.map(x => x.id));
+  for (const tr of document.querySelectorAll("#zone-table tbody tr")) tr.classList.toggle("on", on.has(tr.dataset.zone));
+  if (!zs.length) return;
   const rep = shownAnalysis.report, S = overlay.userData.cell || 2.5;
-  const ids = new Set([z.id, ...(z.members || [])]);
+  const ids = new Set(zs.flatMap(x => [x.id, ...(x.members || [])]));
   const blocks = rep.plan.zones.filter(x => ids.has(x.id)).flatMap(x => x.blocks).filter(b => b[0] === 0);
   const geo = new THREE.BoxGeometry(S * 1.04, S * 1.04, S * 1.04), edges = new THREE.EdgesGeometry(geo);
   planHL = new THREE.Group();
@@ -743,7 +916,13 @@ function fillZoneTable() {
   body.innerHTML = "";
   const zones = (rep && rep.plan && rep.plan.zones) || [];
   const groups = zones.filter(z => z.level === "group"), loose = zones.filter(z => z.level === "zone" && !z.parent);
+  const query = document.getElementById("zone-pick").value;
+  const hit = z => searchMatch(query, null, [z.id, z.kind, z.why || "", ...z.rooms.map(r => r.replace("room ", "#"))]) ||
+    z.rooms.some(r => searchMatch(query, +r.replace("room ", ""), [z.id, z.kind, z.why || ""]));
+  let shown = 0;
   const row = (z, indent) => {
+    if (!hit(z)) return;
+    shown++;
     const tr = document.createElement("tr");
     tr.dataset.zone = z.id;
     tr.innerHTML = `<td class="label"></td><td class="num"></td><td class="num"></td><td></td>`;
@@ -763,7 +942,8 @@ function fillZoneTable() {
   };
   for (const g of groups) { row(g, false); for (const id of g.members || []) { const z = zones.find(x => x.id === id); if (z) row(z, true); } }
   for (const z of loose) row(z, false);
-  document.getElementById("ana-zones-sum").textContent = zones.length ? `${zones.length - groups.length} zones, ${groups.length} groups` : "";
+  document.getElementById("ana-zones-sum").textContent = zones.length ? `${zones.length - groups.length} zones, ${groups.length} groups` +
+    (query.trim() ? `; ${shown} listed` : "") : "";
 }
 
 // ---- corrections (corrections.py): with the zones of one air room selected, the owner can say what the room is.
@@ -906,6 +1086,7 @@ function showAnalysis(a) {
   if (a.overlay) drawOverlay(a.overlay); else clearOverlay();
   fillRoomTable();
   fillZoneTable();
+  fillStats();
 }
 
 async function analyse(force = false) {

@@ -25,6 +25,26 @@
     padding: 5px 4px; font-weight: 600; color: var(--muted); cursor: pointer; }
   .tabs button[aria-selected="true"] { border-color: var(--line); background: var(--panel2); color: var(--ink); margin-bottom: -1px; }
   .tab[hidden] { display: none; }
+  .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 6px 0 4px; }
+  .tile { border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; }
+  .tile b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .tile span { font-size: 11px; color: var(--muted); }
+  h3.sub { font-size: 12px; margin: 14px 0 4px; display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+  h3.sub select { font-size: 11px; padding: 1px 3px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart .axis { font: 10px ui-sans-serif, system-ui, sans-serif; fill: var(--muted); }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .ref { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
+  .chart .lab { font: 10px ui-sans-serif, system-ui, sans-serif; fill: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11px; color: var(--muted); margin: 2px 0 4px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .viz-tip { position: fixed; pointer-events: none; background: var(--panel2); border: 1px solid var(--line); border-radius: 4px;
+    padding: 4px 7px; font-size: 11px; color: var(--ink); z-index: 50; white-space: nowrap; }
+  .viz-tip b { font-variant-numeric: tabular-nums; }
+  #stats-table table, #stats-more table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+  #stats-table td, #stats-table th, #stats-more td, #stats-more th { padding: 2px 4px; border-top: 1px solid var(--line); text-align: right; }
+  #stats-table td:first-child, #stats-table th:first-child, #stats-more td:first-child, #stats-more th:first-child { text-align: left; }
   .tab > h2:first-child { margin-top: 10px; }
   h2 { font-size: 11px; margin: 16px 0 6px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   select, input, button { font: inherit; color: var(--ink); background: var(--panel2); border: 1px solid var(--line);
@@ -226,6 +246,7 @@
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-tab="view" title="How the ship is drawn: render quality, the cutaway">View</button>
       <button type="button" role="tab" data-tab="analysis" title="What the analysis found: rooms, zones, its text; your corrections">Analysis</button>
+      <button type="button" role="tab" data-tab="stats" title="What the design can do: mass, acceleration under load, the gravity it holds against, turning, power, armament">Stats</button>
       <button type="button" role="tab" data-tab="generate" title="Generating from this design: targets, stretch, zones, how the engine may behave">Generate</button>
     </div>
     <div class="tab" id="tab-view" role="tabpanel">
@@ -277,9 +298,9 @@
         at once); only the selection is highlighted. Analyse re-runs the shown view's.</p>
       <div id="room-legend"></div>
       <details id="ana-rooms" open><summary>Rooms <span class="note" id="ana-rooms-sum"></span></summary>
-        <div class="row"><input id="room-pick" placeholder="room numbers: 3, 5-7" style="width:150px"
-            title="Select rooms by their numbers (as the analysis numbers them): single numbers and ranges, comma-separated. Enter selects them; Shift+Enter adds them to what's selected">
-          <button id="room-pick-go">Select</button><button id="room-pick-clear" title="Clear the selection">Clear</button>
+        <div class="row"><input id="room-pick" type="search" placeholder="search: hangar open 2, 5-7" style="width:170px"
+            title="Search the rooms as you type. Every word must match: a word matches a room whose number contains it (2: rooms 2, 12, 23 ...), whose label or zones contain it (open, hangar), or a range of numbers (5-7). Commas separate searches whose results add up (quarters, 5-7). Enter selects every room listed; Shift+Enter adds them to what's selected">
+          <button id="room-pick-go" title="Select every room the search lists">Select</button><button id="room-pick-clear" title="Clear the search and the selection">Clear</button>
           <label style="font-weight:400;font-size:12px" title="Only the rooms the analysis is least sure of (under 0.6)"><input type="checkbox" id="room-close"> close calls</label></div>
         <div class="ana-list"><table id="room-table"><thead><tr><th>#</th><th>Room</th><th>Cells</th><th title="How sure the analysis is of the label (0.5: a coin toss)">Sure</th><th title="What else it could be">Or</th></tr></thead><tbody></tbody></table></div>
         <p class="note">Click a room to select it, Ctrl+click to add or remove one. ✎: your correction.</p>
@@ -292,11 +313,33 @@
         <button id="rc-clear" title="Take your correction of this room back: the analysis decides again">Take back</button>
         <span class="note" id="rc-note"></span></div>
       <details id="ana-zones"><summary>Zones and groups (the plan) <span class="note" id="ana-zones-sum"></span></summary>
+        <div class="row"><input id="zone-pick" type="search" placeholder="search: airlock controls, 3" style="width:170px"
+            title="Search the zones and groups as you type, as the rooms' search does: every word must match the zone's name, kind, why, or a room number it covers; commas add searches up. Enter selects every zone listed (their rooms, and their blocks outlined)">
+          <button id="zone-pick-go">Select</button><button id="zone-pick-clear">Clear</button></div>
         <div class="ana-list"><table id="zone-table"><thead><tr><th>Zone</th><th>Blocks</th><th>Cells</th><th>Rooms</th></tr></thead><tbody></tbody></table></div>
         <p class="note">A zone serves one purpose wherever its blocks stand (an airlock and the timers that work it); zones
           overlap and groups hold them. Click one to select its rooms and outline its blocks.</p>
       </details>
       <pre id="analysis" hidden></pre>
+    </div>
+    </div>
+    <div class="tab" id="tab-stats" role="tabpanel" hidden>
+    <h2>Ship statistics</h2>
+    <p class="note" id="stats-status">Analyse a design to see its statistics.</p>
+    <div id="stats-body" hidden>
+      <div class="tiles" id="stats-tiles"></div>
+      <h3 class="sub">Acceleration by direction <select id="stats-env" title="In space the atmospheric thrusters don't push; on a planet with air the ion thrusters push at a fifth">
+        <option value="space">in space</option><option value="air">on a planet with air</option></select></h3>
+      <div class="chart" id="chart-accel"></div>
+      <h3 class="sub">Gravity it holds against</h3>
+      <div class="chart" id="chart-grav"></div>
+      <p class="note">In g, for the upward thrust over the ship's weight. Over 1 (the line) it can hover and climb away; under
+        it, it can't take off there. Loads: inventories filled with iron ore (the densest common load), 10 % or full, at the
+        game's 1x, 3x and 10x inventory sizes.</p>
+      <h3 class="sub">Power</h3>
+      <div class="chart" id="chart-power"></div>
+      <div id="stats-more"></div>
+      <details><summary>All the numbers as a table</summary><div id="stats-table"></div></details>
     </div>
     </div>
     <div class="tab" id="tab-generate" role="tabpanel" hidden>

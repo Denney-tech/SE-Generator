@@ -21,7 +21,7 @@ import time
 import traceback
 
 from . import air, frame, layout, model as model_mod, modules, networks, roles, shell, stock, style, walk
-from . import passes
+from . import passes, stats
 
 
 def _rooms_summary(model, a, fr=None):
@@ -107,6 +107,7 @@ def analyse(src, keep_overlay=False):
     run("roles", lambda: roles.analyse(m))
     if fr:
         run("modules", lambda: modules.analyse(m, fr))
+        run("stats", lambda: stats.analyse(m, fr))
     if fr and a:
         run("walk", lambda: walk.analyse(m, fr, a))
     if a:

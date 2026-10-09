@@ -63,6 +63,8 @@ def text(r):
         L.append("  frame: forward %s, up %s (%s); mirror across %s %.2f (score %.2f)" % (
             fr["forward"], fr["up"], fr["signal"], fr["left_right_axis"], fr["left_right_symmetry"]["plane"],
             fr["left_right_symmetry"]["score"]))
+    from .analyze import stats as stats_mod
+    L += stats_mod.text(r.get("stats"))
     hy = r.get("hypotheses") or []
     mir = [h for h in hy if h["kind"] == "mirror"]
     if mir:                                    # the mirroring pass: each axis, the skin apart from the inside
