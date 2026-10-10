@@ -753,6 +753,8 @@ def _voters(g, r):
     out = []
     for bs, w in ((inside, 2), (walls, 1)):
         for b in bs.values():
+            if w == 1 and not _faces_room(b, r):         # a wall block whose working face opens elsewhere
+                continue
             z = zs[id(b)]
             if z == "lockers":
                 z, w_ = ("locker room", w) if changing else ("cargo hold", min(w, LOCKER_W))
@@ -766,6 +768,17 @@ def _voters(g, r):
             if hint and hint != z:
                 out.append((b, hint, NAME_W))
     return out
+
+
+def _faces_room(b, r):
+    """Whether a wall block serves this room: its known working faces (the owner's use faces, else its model's
+    interaction detectors) open onto it, or it has none known. The pirate towship's cryo pod faces up into its crew
+    module, not down into the maintenance space under it (the owner, 2026-10-10)."""
+    from ..lib import interior
+    if b.key not in interior.USE_FACES and b.key not in interior.DETECTOR_FACES:
+        return True
+    rset = r if isinstance(r, (set, frozenset)) else set(r)
+    return any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in rset for c in b.cells() for d in interior.access_dirs(b))
 
 
 def bs_all(inside, walls):
@@ -819,11 +832,22 @@ def _named(b):
 SHAFTS = {"air ducts": "maintenance access", "ladders": "ladder shaft"}
 
 
-def shaft_kind(g, r):
+SERVICE = {"air", "conveyors", "trusses, pipes and beams", "ladders", "air ducts"}   # service parts in a room
+MAINTENANCE_M3 = 8 * 2.5 ** 3          # a maintenance space is small (a bigger room of the kind is a passage or hall)
+
+
+def shaft_kind(g, r, voters=None):
     """A room that is a shaft only (air.py: ducts and ladders bound rooms): maintenance access (air ducts) or ladder
-    shaft (ladders); None for any other room."""
+    shaft (ladders). With its voters: a small room with service parts in it (a vent, conveyors, pipes, a ladder) and
+    nothing in it that makes a use is a maintenance space (the owner, 2026-10-10: the space under the pirate towship's
+    crew module, with only a vent in it). None for any other room."""
     fams = {g.occ[c].lib.get("family") if g.occ.get(c) is not None else None for c in r}
-    return SHAFTS.get(next(iter(fams))) if len(fams) == 1 else None
+    if len(fams) == 1 and next(iter(fams)) in SHAFTS:
+        return SHAFTS[next(iter(fams))]
+    if (voters is not None and len(r) * g.size ** 3 <= MAINTENANCE_M3 and not any(w == 2 for _, _, w in voters)
+            and fams & SERVICE):
+        return "maintenance"
+    return None
 
 
 def own_vote(voters, votes, m3=None, shaft=None):
@@ -1035,7 +1059,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         top = votes.most_common(1)[0][1] if votes else 0
         # a hangar is the hangar rule's to call (its doors out, its clearance): hangar doors in a wall don't make a
         # room a hangar by their vote (the Gallant Cruiser's corridors with a hangar door at the end)
-        own = own_vote(voters, votes, len(r) * vol, shaft_kind(g, r))[0]
+        own = own_vote(voters, votes, len(r) * vol, shaft_kind(g, r, voters))[0]
         inside = collections.Counter()
         for _, z, w in voters:
             if w == 2:

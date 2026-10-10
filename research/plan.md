@@ -3511,3 +3511,21 @@ bathroom) and the Gallant's cabins (bed, captain's desk, inset lockers, read as 
     the owner to confirm the ladder parts it.
   - Corpus: 586 designs, 0 errors; both chains agree on all 3,814 rooms (+435: ladder shafts, the floors they part,
     split-off bathroom blocks); manual airlocks 118 → 122. The III reproduces 2381/2381.
+- **Ladders and maintenance spaces, revised** (the owner, 2026-10-10: ladders part rooms vertically only, not
+  horizontally; a ladder lets a character through five of its six faces and walls only its back):
+  - A step along a ladder's climb parts rooms (it joins floors as a door joins rooms), as does a step through its
+    back; its front and sides are open.
+  - The pirate towship is one crew module again (11 cells: helm 6, its floor 3, the bathroom 2), the bathroom beside
+    its ladder included.
+  - **Wall blocks vote for the room their working face opens onto** (`layout._faces_room`: the owner's use faces,
+    else the model's interaction detectors; blocks with neither still vote): the towship's cryo pod faces up into
+    its crew module, not down.
+  - **Maintenance space** (`layout.shaft_kind` with the voters): a small room (`MAINTENANCE_M3`, 8 large cells)
+    with service parts in it (a vent, conveyors, pipes, a ladder, ducts) and nothing in it that makes a use.
+    Readings:
+    - the towship's space under its crew module (a vent, a conveyor, a ladder);
+    - the mobile shipyard's room 2 (8 cells);
+    - four on the frigate: a 5-cell room with conveyors, gas generators in its walls, and three one-cell vent
+      closets.
+  - Corpus: 586 designs, 0 errors; both chains agree on all 3,677 rooms (137 fewer: ladders no longer part rooms
+    sideways). The III reproduces 2381/2381.
