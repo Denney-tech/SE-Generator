@@ -3601,20 +3601,27 @@ from your corrections"):
     save's Sandbox.sbc `<Mods>` ids), which `blockdefs.blueprint_mods` reads.
   - **Finding the game:** `paths` finds it through Steam: the registry's SteamPath, then libraryfolders.vdf, the
     library holding app 244850's manifest. `SE_GAME_DIR` and `SE_WORKSHOP_DIR` override.
-- **Doors' airtightness, checked and left as it was** (2026-10-10):
-  - **The finding:** the game's door rule (`MyGridGasSystem.IsDoorAirtight`) as transcribed says a closed plain or
-    advanced door seals its pressurised faces and its faces with no mount point; any other face lets air by where
-    the neighbouring block doesn't seal. 14 of the game's 29 door blocks have such faces. For the centred and
-    half-centred doors (glass too) that includes their doorway face, through a partial frame mount point.
-  - **What the rule would do:** on the frigate, its manual airlock merges into the next room; on the Stellar
-    Horizon, 5 rooms merge, its medbays go and 4 more pass-throughs read as airlocks. The III, the Hestia and the
-    towship don't change.
-  - **Why it isn't applied:** a closed centred door that doesn't seal its own doorway goes against how builders use
-    them, so either the game really behaves so or the transcription misses a step (how the gas system calls the
-    rule). The analysis keeps sealing every face of a closed door until an in-game check decides.
-  - **The check:** a sealed room with one closed LargeBlockCentredDoor to an unpressurised room: does it hold
-    pressure? If not, the rule goes in (the patch is kept in the session's scratchpad: door cells floodable, a
-    door-only region a pocket, never a room).
+- **Doors' airtightness: the game's rule, applied** (2026-10-10). A first reading seemed to say closed centred doors
+  leak through their own doorway, so the change was held back. The owner: closed doors hold pressure; open ones
+  share air between the rooms they join; whether a door's other sides seal is another matter (a full armour block on
+  its top, bottom and sides guarantees it; half blocks, panels or angled pieces may not); honour the game's behaviour.
+  - **The missing step was in the definitions.** The centred doors carry a disabled full-face mount point on their
+    Back, `Enabled="false" PressurizedWhenOpen="false"`; its PressurizedWhenClosed defaults to true, so a closed
+    door seals its back. Air from the front fills the door's own cell and stops there. "Leaks through Forward" had
+    only meant air entering the door's cell.
+  - **The rule** (`air.seals`, as `MyGridGasSystem.IsAirtightBlock` / `IsDoorAirtight` with doors closed):
+    - a face marked pressurised always, or when closed, seals;
+    - a plain or advanced door also seals its faces with no mount point;
+    - a sliding door seals its Front, a hangar door its Front and Back;
+    - its other faces let air by, unless the neighbouring block seals there.
+    Door cells take air (they're no longer solid). A region of door cells only is a pocket, never a room. A door
+    the library knows only from the dump (no mount data) seals every face, as before.
+  - **Where air passes a door** (two of its unsealed faces open onto different spaces): half doors beside blocks
+    that don't seal that face. On the frigate: half-centred glass doors between angled interior walls, half-centred
+    doors beside viewports, narrow half doors beside round edges and pipes. The frigate's airlock (room 17) shares
+    air with the space next to it through its half-centred glass doors at (0, 14, -10) and (0, 14, -8), between
+    angled interior walls: by the game's rule a leaky airlock, now 24 cells and read as a hall. To check in game:
+    does that airlock hold pressure?
 - **Layout rules by deck role** (`plan.role_rules`; "rooms by deck role" in the text): each room kind and the
   levels it stands on, keyed by the section's role and the level's name (or role), counted over its rooms' walked
   cells. These are the rules the generator places by, where a deck number doesn't say it. The IIIc 2: quarters,
@@ -3635,3 +3642,6 @@ from your corrections"):
   - vents for rooms a stretch or growth adds, under "as the design";
   - the doors' in-game check;
   - Economy_SpaceStation_12's room 0's other area (the owner can't yet describe it).
+  - **Corpus with the door rule:** 586 designs, 0 errors; both chains agree on all 3,684 rooms; airlocks 71 → 67
+    and manual airlocks 121 → 112, as airlocks whose doors let air past their sides merge into what's beside them.
+    The III reproduces 2381/2381.
