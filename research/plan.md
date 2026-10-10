@@ -3461,3 +3461,28 @@ bathroom) and the Gallant's cabins (bed, captain's desk, inset lockers, read as 
   - Corpus: 586 designs, 0 errors; both chains agree on all 3,139 rooms. Two locker rooms left: the Ogun's room 21
     (9 cells: lockers and a toilet), and Economy_SpaceStation_12's room 0 (66 cells, mostly hall; its lockers stand
     in the walls, so it has no locker area of its own: an edge case).
+- **Air ducts bound rooms; the crew module** (the owner, 2026-10-09, on the pirate towship's room 0: "essentially a
+  studio apartment for a small ship", with its air ducts the boundary between the main room and the cargo containers
+  either side):
+  - **Ducts:** a room never reaches through an air duct (`air._rooms_in`). The ducts, and the air only behind them,
+    are ducted air (the air stage's pockets), no room's. A vent at the end of a duct line still serves the rooms the
+    ducts open on (`layout.room_vents` follows the line, `DUCT_REACH` 60 cells). The towship's room 0 is 16 cells
+    (it was 20, with the ducts touching the containers).
+  - **Crew module:**
+    - **Terms researched:**
+      - Spacecraft: a "habitation module" or "crew cabin" is crew living space without the controls (ISS habitation
+        modules, Kerbal's crew cabins); the crew's whole space with the controls is the crew module (Apollo's
+        command module, Orion's crew module; NASA's single-habitat studies: living, sleeping, hygiene and piloting in
+        one module).
+      - Boats: a small craft's shelter with a berth and a small head is a cuddy; a bigger boat's main living space is
+        its saloon.
+      - Architecture: a studio or bedsit.
+    - **The rule:** a helm, a berth (a bed or a cryo pod) and a domestic use (toilet, washroom, galley, lockers,
+      storage, desk) in one room of `CREW_MODULE_M3` (32 large cells) or less is a crew module. Its helm, berth and
+      toilet are areas inside it.
+    - **Readings:** the towship's room 0 is a crew module (helm 6 cells, toilet 2, berth 2). The mobile shipyard's
+      main room has no berth, so it stays a bridge (shown to the owner next).
+  - **The source list** gets a search box: every word must match; names split at underscores and capitals, so
+    "mobile shipyard" finds C02_Builder_MobileShipyard. Enter loads the first match.
+  - **Owner verdicts:** the Ogun's room 21 and Economy_SpaceStation_12's room 0 are real locker rooms (the latter may
+    share another area the owner can't yet describe).

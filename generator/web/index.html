@@ -253,6 +253,9 @@
     <h1>SE Generator <span class="note" id="shared-badge" hidden
       title="This server runs as a shared instance: every page open on it shows the same source, settings, view and edits, and the command line sees them (python -m generator shared)">shared instance</span></h1>
     <label for="source">Source</label>
+    <input type="search" id="source-find" placeholder="Search blueprints (mobile shipyard, frigate ...)" autocomplete="off"
+      title="Every word must match the name, its group or its details (any case; names split at underscores and capitals: MobileShipyard matches mobile shipyard). The list below shows only the matches; Enter loads the first."
+      style="width:100%;box-sizing:border-box;margin-bottom:4px">
     <select id="source"></select>
     <div class="row" style="margin-top:6px"><button id="load-file" title="Any blueprint, prefab, world save, .sbcB5 or .bin: converted automatically">Load file ...</button>
       <input type="file" id="file-input" hidden accept=".sbc,.sbcB5,.sbs,.sbsB5,.bin,.zip">

@@ -1539,6 +1539,26 @@ async function load(src, opts = {}) {
   sharePublish("design"); sharePublish("view");
 }
 
+let sourceList = [];
+function sourceWords(s) {                  // a source's searchable words: its name split at _ - and capitals, its group, details
+  const name = s.name.replace(/[_\-.]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+  return (name + " " + s.name + " " + s.group + " " + (s.detail || "") + " " + s.src).toLowerCase();
+}
+function filterSources(query) {            // hide the options (and empty groups) that don't match every word
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const sel = document.getElementById("source");
+  const by = new Map(sourceList.map(s => [s.src, sourceWords(s)]));
+  for (const g of sel.querySelectorAll("optgroup")) {
+    let any = false;
+    for (const o of g.querySelectorAll("option")) {
+      const ok = !words.length || words.every(w => (by.get(o.value) || "").includes(w));
+      o.hidden = !ok;
+      any = any || ok;
+    }
+    g.hidden = !any;
+  }
+}
+
 async function sources(keep) {
   const list = await (await fetch("/api/sources")).json();
   const sel = document.getElementById("source");
@@ -1552,8 +1572,16 @@ async function sources(keep) {
     o.textContent = s.name + (s.detail ? " (" + s.detail + ")" : "");
     g.appendChild(o);
   }
+  sourceList = list;
   if (keep) { sel.value = keep; return; }
   sel.addEventListener("change", () => { if (sel.value) load(sel.value); });
+  const find = document.getElementById("source-find");
+  find.addEventListener("input", () => filterSources(find.value));
+  find.addEventListener("keydown", ev => {
+    if (ev.key !== "Enter") return;
+    const first = [...sel.querySelectorAll("option")].find(o => o.value && !o.hidden);
+    if (first) { sel.value = first.value; load(first.value); }
+  });
   const pre = new URLSearchParams(location.search).get("src");
   if (pre) sel.value = pre;
 }

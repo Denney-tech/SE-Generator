@@ -160,6 +160,9 @@ ROOM_ONLY = {"hangar", "armory"}      # zones only a room can be (machinery and 
 MACHINE_MIN = 2                      # a machinery zone has at least this many voting blocks
 LIVING = {"quarters", "bathroom", "washroom", "galley", "office", "locker room"}   # uses whose wall machines don't vote
 BED_ROOM = ("quarters", "bathroom", "washroom", "office", "locker room", "cargo hold")   # a bedroom's occupants' things
+DUCT_REACH = 60                      # duct cells followed from a room to the vents at the line's end
+CREW_MODULE_M3 = 32 * 2.5 ** 3         # a crew module is a small craft's one room: bigger, the bridge and cabins part
+CREW_USES = {"bathroom", "washroom", "galley", "locker room", "cargo hold", "office"}   # its domestic uses beside the berth
 FACILITY = {"locker room", "bathroom", "washroom"}        # uses that claim only the floor beside their blocks
 SIGNED = {"locker room", "bathroom", "washroom"}          # rooms a sign may gender (men's, women's, mixed)
 LOCKER_ROOM_M3 = 6 * 2.5 ** 3          # a locker room is a public changing area: room to change in (a closet with a
@@ -667,14 +670,33 @@ def room_vents(g, r, onto):
     on by automation (onto: networks.targets), or acts on things itself."""
     rset = r if isinstance(r, (set, frozenset)) else set(r)
     vents = {}
+    ducts = set()
     for c in rset:
         b = g.occ.get(c)
         if b is not None and b.type == "AirVent":
             vents[id(b)] = b
         for d in NEIGH:
-            b = g.occ.get((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
+            n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+            b = g.occ.get(n)
             if b is not None and b.type == "AirVent" and id(b) not in vents and any(f in rset for f in _front_cells(b)):
                 vents[id(b)] = b
+            elif b is not None and b.lib.get("family") == "air ducts" and n not in rset:
+                ducts.add(n)
+    # a vent at the end of a duct line serves the room the ducts open on (ducts carry a vent's air: they bound rooms,
+    # air.py, but don't cut their vents off)
+    todo, seen = list(ducts), set(ducts)
+    while todo and len(seen) < DUCT_REACH:
+        x = todo.pop()
+        for d in NEIGH:
+            n = (x[0] + d[0], x[1] + d[1], x[2] + d[2])
+            b = g.occ.get(n)
+            if b is None or n in seen or n in rset:
+                continue
+            if b.type == "AirVent":
+                vents[id(b)] = b
+            elif b.lib.get("family") == "air ducts":
+                seen.add(n)
+                todo.append(n)
     working, why = [], []
     for b in vents.values():
         how = (["set to depressurise"] if getattr(b, "depressurize", False) else []) + \
@@ -794,7 +816,7 @@ def _named(b):
     return None
 
 
-def own_vote(voters, votes):
+def own_vote(voters, votes, m3=None):
     """(the room's own use, the runner-up) from its votes: the top one but the hangar's (the hangar rule decides
     that); a bed in the room makes it quarters unless another use clearly outweighs the beds: BED_OUTWEIGH times
     their votes and STRONG at least (the owner, 2026-10-09: beds give quarters priority; a desk there is the
@@ -802,7 +824,16 @@ def own_vote(voters, votes):
     with beds is never a locker room). Without beds: showers with no toilet are a locker (changing) room's washroom,
     not a bathroom; toilets and showers among lockers are the locker room's own bathroom."""
     ranked = [kv for kv in votes.most_common() if kv[0] != "hangar"]
-    if any(w == 2 and _bed(b) for b, _, w in voters):
+    helm = any(w == 2 and z == "bridge" and b.type == "Cockpit" for b, z, w in voters)
+    beds = any(w == 2 and _bed(b) for b, _, w in voters)
+    berth = any(w == 2 and b.lib.get("family") == "beds and cryo" for b, _, w in voters)   # a bed or a cryo pod
+    if (helm and berth and m3 is not None and m3 <= CREW_MODULE_M3
+            and any(w == 2 and z in CREW_USES for _, z, w in voters)):
+        # a small craft's one room where its crew flies, sleeps and washes (the owner, 2026-10-09: the pirate towship's
+        # "studio apartment"): a crew module, as a spacecraft's crew module is its crew's whole space, controls with it
+        rest = [kv for kv in ranked if kv[0] not in BED_ROOM + ("bridge",)]
+        return "crew module", (rest[0][0] if rest else "quarters")
+    if beds:
         living = sum(votes.get(z, 0) for z in BED_ROOM)  # the quarters with what its occupants use in them
         rest = [kv for kv in ranked if kv[0] not in BED_ROOM]
         if rest and rest[0][1] >= STRONG and rest[0][1] >= BED_OUTWEIGH * votes.get("quarters", 0):
@@ -992,7 +1023,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         top = votes.most_common(1)[0][1] if votes else 0
         # a hangar is the hangar rule's to call (its doors out, its clearance): hangar doors in a wall don't make a
         # room a hangar by their vote (the Gallant Cruiser's corridors with a hangar door at the end)
-        own = own_vote(voters, votes)[0]
+        own = own_vote(voters, votes, len(r) * vol)[0]
         inside = collections.Counter()
         for _, z, w in voters:
             if w == 2:
@@ -1036,7 +1067,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         zones = None
         solo_in = any(z in SOLO and w == 2 and z != label for _, z, w in voters)
         if (big or (solo_in and label in ("hall", "passage", "engineering", "cargo hold", "quarters", "office",
-                                          "locker room", "bridge")))                and parent(label) != "airlock" and len(votes) > 0:
+                                          "locker room", "bridge", "crew module")))                and parent(label) != "airlock" and len(votes) > 0:
             # a facility claims the floor beside its own blocks; the rest of its air is walkway (the owner, 2026-10-09:
             # the Ogun refinery's hallway past the reactors isn't its locker room)
             rest = "hangar" if bay else label if outside else "hall" if (degree[i] >= 2 or label == "hall"
