@@ -3661,3 +3661,23 @@ the SE Generator lists it as a dependency beside the game itself.
   and the Workshop folder (optional). `research/README.md` lists them.
 - **Next, the bridge:** `SEOffline rooms bp.sbc` would run the game's own gas system on a blueprint's grid and
   return its rooms as JSON, to check the air stage against.
+
+### Arc lifts and ramps (Phase 1b, 2026-10-10)
+- **Rotors and hinges whose head carries a platform swing it** (`lifts._arc`): about the joint's axis, through its
+  top face, between its angle limits (the reader now keeps rotors' and hinges' angles). A locked joint moves nothing:
+  the Gallant's hinge only tilts its piston lift. A free rotor counts only when its name says lift or ramp (then
+  eight positions round its turn).
+- **Platforms that carry equipment are machines** unless named lift, elevator or ramp: `UTILITY` (tanks, cargo,
+  solar, wind, power, production, docking, projectors, warheads). The corpus had them as false lifts:
+  - the Stellar Horizon's swung tank and cargo modules ("Hinge Cargo");
+  - solar arrays on rotors and hinges;
+  - a docking arm;
+  - a torpedo rack.
+- **Ramp names:** ramp, gangway and boarding join lift and elevator.
+- **When an arc is circulation:** two of its positions reach different rooms or levels. Reaching a walkway and the
+  outside counts only for a named one (the frigate's armour flaps don't).
+- **Ends generalised:** every lift records its platform's cells at each position (`positions`); joins() compares
+  them.
+- **Corpus:** 17 platform carriers, 11 joining places: the Gallant's elevator, the Icarus III's three, the Vesta's
+  entrance lift, the Sagitta's three, an unnamed vertical lift on the Auger, and the Raza's and MBV Elmo's ramps
+  (arcs). 0 errors.

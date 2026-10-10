@@ -127,8 +127,9 @@ def text(r):
             sm["circulation"], sm["walkable"], 100 * sm["vertical_share"], 100 * sm["exterior_share"], 100 * sm["route_share"],
             ", ".join("%s %d" % kv for kv in ci["cells"].items())))
     for lf in ci.get("lifts") or []:            # lifts (lifts.py): what they join
-        L.append("  lift: %s, %s (%.0f deg from up), travel %g-%g m%s; ends: rooms %s / %s%s" % (
+        L.append("  lift: %s, %s (%.0f deg from up), travel %g-%g %s%s; ends: rooms %s / %s%s" % (
             lf["name"] or "unnamed", lf["kind"], lf["angle"], lf["travel"][0], lf["travel"][1],
+            "deg" if lf["kind"] == "arc" else "m",
             " (automated: its whole range)" if lf["automated"] else "", lf["ends"][0], lf["ends"][1],
             "" if lf["circulation"] else " (joins nothing: a mechanism only)"))
     rr = (pl or {}).get("role_rules") or {}
