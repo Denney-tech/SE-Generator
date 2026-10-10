@@ -3681,3 +3681,15 @@ the SE Generator lists it as a dependency beside the game itself.
 - **Corpus:** 17 platform carriers, 11 joining places: the Gallant's elevator, the Icarus III's three, the Vesta's
   entrance lift, the Sagitta's three, an unnamed vertical lift on the Auger, and the Raza's and MBV Elmo's ramps
   (arcs). 0 errors.
+- **Vents for the rooms a ship gains** (`adjust.new_rooms`, `adjust.vents`):
+  - **What's new:** the rooms a growth or a walled stretch adds (grow.json's compartments, bolted on or enclosed; a
+    moulded stretch's open section is part of the room it opens into).
+  - **How they're vented:** by the vent knob's rule ("every", "min=N"), else, unset, by the design's own pattern
+    (`design.plan.vents`, from `plan.life_support`: every room, or rooms of N cells or more; "main" or "none" give
+    the new rooms nothing).
+  - A new room without a vent gets one set into a wall it shares with the ship (`furnish.vent_in_wall`); a room
+    that can't take one warns.
+  - **On the III:** a 4-station stretch with a walled locker room and `--vents every` vents the new room and the
+    old ones (5 vents set into walls, 22 duct pieces). The variant check and check-bp pass, and the analysis reads
+    "vents in every room". The walled section is a hall (doors at both ends) with its locker and toilet areas
+    inside.

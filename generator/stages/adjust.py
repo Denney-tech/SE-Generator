@@ -111,12 +111,27 @@ def air_rooms(site):
     return [(i, labels[i] if i < len(labels) else "room", cells[i]) for i in sorted(cells)]
 
 
+def new_rooms(site):
+    """The rooms a growth or a walled stretch added to the design ([cells] each: grow.json's compartments, bolted on or
+    walled in; a moulded stretch's open section is part of the room it opens into)."""
+    import json
+    from .. import blueprint
+    try:
+        path = blueprint.find(site.design["source"]).split("#")[0]
+        info = json.load(open(os.path.join(os.path.dirname(path), "grow.json"), encoding="utf-8"))
+    except (OSError, ValueError, KeyError, StopIteration):
+        return []
+    return [[tuple(c) for c in comp.get("cells") or []] for comp in info.get("compartments") or []
+            if comp.get("cells") and (comp.get("side") != "moulded" or comp.get("enclosed"))]
+
+
 def vents(site, auto, t, changes):
     """Air vents by room, as vent_policy asks: a room the policy wants a vent in and that has none takes one
     (furnish.add, that room only); with none, the vents outside (or in) the airlocks go. A room that can't take one
     warns, naming the knobs. A vent counts for a room when it stands in it or beside it."""
     rooms, n, locks = vent_policy(auto)
-    if rooms is None and locks is None:
+    new = new_rooms(site)
+    if rooms is None and locks is None and not new:
         return
     from ..analyze.layout import parent
     ar = air_rooms(site)
@@ -140,6 +155,35 @@ def vents(site, auto, t, changes):
         want.add(max(inner, key=lambda x: len(x[2]))[0])
     if locks == "each":
         want |= locked
+    # the rooms a growth or a walled stretch added (grow.json): the knob's rule, else the design's own (as the design)
+    rule, at_least = (rooms, n) if rooms in ("every", "min") else (None, 0)
+    if rooms is None:
+        own = site.design["plan"].get("vents") or {}
+        if own.get("policy") in ("every", "min"):
+            rule, at_least = own["policy"], own.get("min_cells") or 0
+    new_added, new_missed = 0, []
+    for k, cells in enumerate(new):
+        if rule is None or (rule == "min" and len(cells) < at_least):
+            continue
+        near = {(c[0] + d[0], c[1] + d[1], c[2] + d[2]) for c in cells for d in ((0, 0, 0),) + NEIGH}
+        if any(set(cells_of(a)) & near for a in vent_blocks):
+            continue
+        v = furnish.vent_in_wall(site, set(cells), t, changes)
+        if isinstance(v, dict):
+            new_added += 1
+            vent_blocks.append(v)
+        else:
+            new_missed.append("a new room of %d cells: %s" % (len(cells), v))
+    if new_added or new_missed:
+        site.notes.append("air vents in the new rooms (%s): %d added%s" % (
+            {"every": "every room", "min": "rooms of %d cells or more" % at_least}[rule], new_added,
+            "; %d couldn't take one" % len(new_missed) if new_missed else ""))
+    if new_missed:
+        site.warnings.append({"what": "air vents", "note": None, "fixes": [], "text": (
+            "air vents: %s. To allow it: lower the zoning stage's fidelity (--stage zoning=0.9), or ask for fewer rooms "
+            "(--vents main)" % "; ".join(new_missed[:3]))})
+    if rooms is None and locks is None:
+        return
     drop = set()
     if rooms == "none":
         drop |= {i for i, _, _ in inner}

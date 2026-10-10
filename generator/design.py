@@ -121,7 +121,10 @@ def extract(src, out_dir=None):
                                  if r.get("grid") is None and not r.get("machinery") and not r.get("open")]
                                 if overlay else None,
                        "walk": (overlay or {}).get("walk"),
-                       "labels": [x["label"] for x in (report.get("layout") or {}).get("rooms", [])]},
+                       "labels": [x["label"] for x in (report.get("layout") or {}).get("rooms", [])],
+                       # where its vents stand (plan.life_support): the vent knobs' "as the design" for rooms it gains
+                       "vents": {k: ((report.get("plan") or {}).get("life_support") or {}).get(k)
+                                 for k in ("policy", "min_cells")}},
               "blueprint": {"root": dict(root.attrib), "grids_at": grids_at, "xml": ET.tostring(bp_head, encoding="unicode")},
               "grids": grids, "anchors": anchors, "envelope": envelope,
               "stages": {s: sum(1 for a in anchors if a["stage"] == s) for s in
