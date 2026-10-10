@@ -1097,7 +1097,7 @@ function roomTableMarks() {
     if (pr.neighbours.length) ul.appendChild(Object.assign(document.createElement("li"), { textContent: "opens into: " +
       pr.neighbours.map(n => `${n.to} (${n.by})`).join(", ") }));
   }
-  if (pr) showComposition(`Room ${i}: ${r.label}`, (pr.deck ? `deck ${pr.deck} · ` : "") + `${r.cells} cells` +
+  if (pr) showComposition(`Room ${i}: ${r.label}${pr.signage ? ` (${pr.signage})` : ""}`, (pr.deck ? `deck ${pr.deck} · ` : "") + `${r.cells} cells` +
     ((pr.shares_air || []).length ? ` · shares its air (compartment ${pr.compartment}) with room ${pr.shares_air.join(", ")}` : ""),
     [["In the room", pr.blocks], ["Working blocks in its walls", pr.walls || []]], pr.structure);
   const zs = rep.plan ? rep.plan.zones.filter(z => z.level === "zone" && z.rooms.includes("room " + i)).map(z => z.id) : [];

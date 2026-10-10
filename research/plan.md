@@ -3421,12 +3421,29 @@ bathroom) and the Gallant's cabins (bed, captain's desk, inset lockers, read as 
     - `main` with `--airlock-vents each`: nothing (it already is so);
     - `none`: its two vents carry conveyor lines, so both stay, with the warning;
     - every case passes the variant check and check-bp.
-- **Locker (changing) rooms:** lockers, storage, benches and chairs, no beds.
-  - Lockers vote "locker room" (they voted cargo hold).
-  - A toilet makes a bathroom; showers alone don't: with no toilet they're a locker room's washroom.
-  - Toilets and showers among lockers are the locker room's own bathroom area: the "locker bathroom", a sub-kind
-    of locker room (the owner: counted as part of the locker).
-  - A room with beds is never a locker room: in a bedroom the en-suite, desk and lockers all count for the quarters
-    (`BED_ROOM`).
+- **Locker (changing) rooms**, revised the same day (the owner: lockers in general are part of other rooms, the
+  room's equipment storage; a locker room is a public changing area, with showers and toilets commonly, and its
+  toilets are a restroom in their own right; the Gallant's "locker rooms" were lockers misread):
+  - **Lockers** are the room's storage: outside a locker room they vote cargo hold at `LOCKER_W` 0.5, so one block
+    that makes a use outweighs four. A room of lockers alone is storage. The Gallant's 10 "locker rooms" are gone:
+    medbays with their lockers (74, 156), storage (1, 52, 78, 154).
+  - **A locker room** is lockers with showers or toilets, no beds, and room to change in (`LOCKER_ROOM_M3`, six
+    large cells). Its lockers and showers vote locker room. Its toilets keep voting bathroom, so the split keeps them
+    a restroom area of their own inside it.
+  - **A toilet makes a bathroom**, its showers with it (the Gallant's room 48: toilet, shower and a locker, a
+    bathroom). Showers with no toilet, lockers or beds are a **washroom** (the Stellar Horizon's shower stall).
+  - **Beds still make quarters,** with what the occupants use in the room (`BED_ROOM`: en-suite, washroom, desk,
+    lockers).
+  - **Signage:** locker rooms, bathrooms and washrooms take men's, women's or mixed when a name the builder gave a
+    door of the room, or a block in it, says so (characters' gender is cosmetic in the game, and no block is
+    gendered). None in the samples are signed. It's shown in the room's pop-up and the text.
 - **Not yet:** a "locker room" kit for generation (the lockers target belongs to the armory's kit today); vents on
   new rooms a stretch or growth makes, when "as the design" names a rule (today "as the design" adds nothing).
+- **Corpus with the revised locker rules:**
+  - 586 designs, 0 errors; both chains agree on all 3,139 rooms.
+  - 34 bathrooms, 10 washrooms, 11 locker rooms, and no signed rooms.
+  - The locker rooms keep their toilets as a bathroom area inside. Examples: the Ogun mobile refinery's room 60,
+    32 cells of locker room and a 6-cell restroom; Economy_SpaceStation_12's room 0. Shown to the owner: Ogun
+    room 60.
+  - Questionable: game prefabs whose main room (a towship's, a mobile shipyard's) has lockers and a toilet beside
+    a bridge corner read as a locker room.

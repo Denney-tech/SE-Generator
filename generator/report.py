@@ -153,7 +153,8 @@ def text(r):
     if lay:
         def room(x):
             z = x.get("zones")
-            return "%s (%d%s)" % (x["label"], x["cells"], ": " + ", ".join("%s %d" % kv for kv in list(z.items())[:5]) if z else "")
+            return "%s%s (%d%s)" % (x["label"], " (%s)" % x["signage"] if x.get("signage") else "", x["cells"],
+                                    ": " + ", ".join("%s %d" % kv for kv in list(z.items())[:5]) if z else "")
         L.append("  rooms: " + ", ".join(room(x) for x in sorted(lay["rooms"], key=lambda x: -x["cells"])[:12]))
         if lay.get("subgrids"):
             import collections

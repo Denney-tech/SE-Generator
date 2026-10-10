@@ -155,13 +155,18 @@ AUTOMATION_NAMES = {"SensorBlock": "a sensor", "TimerBlock": "a timer", "EventCo
 RIGS = {"Drill": "drilling rig", "ShipWelder": "welding rig", "ShipGrinder": "grinding rig"}
 # subtype: its kind (the analysis and the generator share it)
 SUBTYPES = {"auxiliary controls": "bridge", "open hangar": "hangar", "manual airlock": "airlock",
-            "locker bathroom": "locker room",
             **{v: "tool rig" for v in RIGS.values()}}
 ROOM_ONLY = {"hangar", "armory"}      # zones only a room can be (machinery and sub-grid zones never are)
 MACHINE_MIN = 2                      # a machinery zone has at least this many voting blocks
-BATH_WORDS = ("Shower", "Toilet")      # subtypes that vote bathroom whatever their family
-LIVING = {"quarters", "bathroom", "galley", "office", "locker room"}   # uses whose rooms' wall machines don't vote
-BED_ROOM = ("quarters", "bathroom", "office", "locker room", "cargo hold")   # what a bedroom's occupants use in it
+LIVING = {"quarters", "bathroom", "washroom", "galley", "office", "locker room"}   # uses whose wall machines don't vote
+BED_ROOM = ("quarters", "bathroom", "washroom", "office", "locker room", "cargo hold")   # a bedroom's occupants' things
+SIGNED = {"locker room", "bathroom", "washroom"}          # rooms a sign may gender (men's, women's, mixed)
+LOCKER_ROOM_M3 = 6 * 2.5 ** 3          # a locker room is a public changing area: room to change in (a closet with a
+                                     # locker beside its toilet is a bathroom with storage)
+LOCKER_W = 0.5                         # lockers outside a locker room: the room's equipment storage, a weak storage vote (a block that
+                                     # makes a use outweighs four)
+SIGNS = (("women's", ("women", "womens", "female", "ladies", "girls")), ("men's", ("men", "mens", "male", "gents", "boys")),
+         ("mixed", ("unisex", "mixed", "all gender", "all-gender")))
 TOILETS = ("Toilet", "Bathroom")     # a toilet (the bathroom block has one): what makes a bathroom; a shower alone doesn't
 MACHINES = {"engineering", "production"}
 BED_OUTWEIGH = 2                     # another use outweighs a room's beds with this many times their votes (and STRONG)
@@ -262,10 +267,12 @@ def _family_zone(b):
     fam = b.lib.get("family")
     if b.type == "Cockpit" and b.d and b.d.get("stats", {}).get("EnableShipControl", True):
         return "bridge"
-    if any(w in b.subtype for w in BATH_WORDS):      # a shower or a toilet, whatever family the library gives it
+    if any(w in b.subtype for w in TOILETS):         # a toilet (a restroom wherever it stands), whatever its family
         return "bathroom"
-    if "Locker" in b.subtype:                        # lockers make a locker (changing) room, not a cargo hold
-        return "locker room"
+    if "Shower" in b.subtype:                        # a shower: a washroom, or a locker room's (_voters)
+        return "washroom"
+    if "Locker" in b.subtype:                        # lockers: what the room they're in is (_voters)
+        return "lockers"
     for z, fams in VOTES.items():
         if fam in fams:
             return z
@@ -711,17 +718,56 @@ def _voters(g, r):
     quarters, not engineering). A block's custom name naming a use (a door named "Captain's Quarters") adds NAME_W:
     a hint, not a qualifier."""
     inside, walls = _blocks_of(g, r)
-    lives = any(_family_zone(b) in LIVING for b in inside.values())
+    zs = {id(b): _family_zone(b) for b in list(inside.values()) + list(walls.values())}
+    lives = any(zs[id(b)] in LIVING for b in inside.values())
+    # a locker (changing) room: lockers with showers or toilets, and no beds (the owner, 2026-10-09: lockers alone are
+    # the room's equipment storage; a locker room is a changing area, its showers its own, its toilets a restroom)
+    changing = (len(r) * g.size ** 3 >= LOCKER_ROOM_M3 and not any(_bed(b) for b in inside.values())
+                and any(zs[id(b)] == "lockers" for b in bs_all(inside, walls))
+                and any(zs[id(b)] in ("bathroom", "washroom") for b in inside.values()))
     out = []
     for bs, w in ((inside, 2), (walls, 1)):
         for b in bs.values():
-            z = _family_zone(b)
+            z = zs[id(b)]
+            if z == "lockers":
+                z, w_ = ("locker room", w) if changing else ("cargo hold", min(w, LOCKER_W))
+            elif z == "washroom" and changing:
+                z, w_ = "locker room", w
+            else:
+                w_ = w
             if z and not (w == 1 and lives and z in MACHINES):
-                out.append((b, z, w))
+                out.append((b, z, w_))
             hint = _named(b)
             if hint and hint != z:
                 out.append((b, hint, NAME_W))
     return out
+
+
+def bs_all(inside, walls):
+    return list(inside.values()) + list(walls.values())
+
+
+def signage(g, r):
+    """A room's signage: men's, women's or mixed, when a name its builder gave a door of it or a block in it says so
+    (characters' gender is cosmetic in the game; a locker room is gendered only by its signs). None when none does."""
+    inside, walls = _blocks_of(g, r)
+    for b in bs_all(inside, walls):
+        name = _own_name(b)
+        if not name:
+            continue
+        for sign, words in SIGNS:
+            if any(re.search(r"\b%s\b" % re.escape(w), name) for w in words):
+                return sign
+    return None
+
+
+def _own_name(b):
+    """A block's name, lower case, when its builder gave it one (not its display name, or that with a number)."""
+    name = (getattr(b, "name", None) or "").strip().lower()
+    own = ((b.d or {}).get("display_name") or "").strip().lower()
+    if not name or (own and re.sub(r"\s*\d+$", "", name) == own):
+        return None
+    return name
 
 
 def _named(b):
@@ -761,11 +807,16 @@ def own_vote(voters, votes):
         else:
             ranked = [("quarters", living)] + rest
         return ranked[0][0], (ranked[1][0] if len(ranked) > 1 else None)
-    lockers = any(w == 2 and z == "locker room" for _, z, w in voters)
-    if ranked and ranked[0][0] == "bathroom" and (lockers or not any(w == 2 and any(t in b.subtype for t in TOILETS)
-                                                                     for b, _, w in voters)):
-        ranked = [("locker room", votes.get("locker room", 0) + ranked[0][1])] + [
-            kv for kv in ranked[1:] if kv[0] != "locker room"]
+    if votes.get("bathroom") and votes.get("washroom") and not votes.get("locker room"):
+        # a toilet makes a bathroom, its showers with it; a washroom is showers with no toilet (the owner, 2026-10-09)
+        ranked = [("bathroom" if z == "washroom" else z, n) for z, n in ranked]
+        merged = collections.Counter()
+        for z, n in ranked:
+            merged[z] += n
+        ranked = merged.most_common()
+    if votes.get("locker room"):                      # a changing area: the room is the locker room, its toilets
+        lr = votes["locker room"] + votes.get("bathroom", 0)     # a restroom area in it (_split keeps them apart)
+        ranked = [("locker room", lr)] + [kv for kv in ranked if kv[0] not in ("locker room", "bathroom")]
     return (ranked[0][0] if ranked else "passage"), (ranked[1][0] if len(ranked) > 1 else None)
 
 
@@ -984,8 +1035,6 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
                                           "locker room")))                and parent(label) != "airlock" and len(votes) > 0:
             rest = "hangar" if bay else label if outside else "hall" if degree[i] >= 2 or label == "hall" else label
             z = _split(g, r, voters, rest, walk)
-            if label == "locker room":                    # its toilets and showers: the locker room's own bathroom
-                z.update({c: "locker bathroom" for c, v in z.items() if v == "bathroom"})
             z.update({c: "docking bay" for c in docks})
             counts = collections.Counter(z.values())
             if len(counts) > 1:
@@ -999,6 +1048,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         # zones sharing this air are open to each other (no wall between them): a room of one zone is enclosed
         open_zones = sorted(zones) if zones and len(zones) > 1 else []
         out.append({"room": i, "cells": len(r), "label": label, "votes": dict(votes.most_common(4)),
+                    "signage": signage(g, r) if parent(label) in SIGNED else None,
                     "open_zones": open_zones,
                     "doors": degree[i], "hub": degree[i] >= 3, "transit": i in transit,
                     "decks": len({int(np.dot(c, up)) for c in r}), "zones": zones,
