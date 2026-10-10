@@ -3693,3 +3693,38 @@ the SE Generator lists it as a dependency beside the game itself.
     old ones (5 vents set into walls, 22 duct pieces). The variant check and check-bp pass, and the analysis reads
     "vents in every room". The walled section is a hall (doors at both ends) with its locker and toilet areas
     inside.
+
+### Fuel endurance in the statistics, through Space Engineers Offline (Phase 1b, 2026-10-10)
+The first stats gap moved onto the game bridge (the owner: code that needs the game's definitions moves to SEOffline
+as it's touched; SEOffline is enhanced as needed, keeping its purpose).
+- **SEOffline `dump-fuel OUT.json [--mod M]...`** (SE-Offline `FuelDump.cs`): the game's loaded definitions'
+  fuel facts. Gases' energy density; thrusters' fuel converters (gas, efficiency); gas-fuelled power producers
+  (fuel, output, multiplier, buffer); ice-to-gas generators (ice a second, gas ratios); tanks (gas, litres).
+- **The game's formulas** (read in its code):
+  - a thruster burns `MaxPowerConsumption / (energy density * efficiency)` L/s at full thrust
+    (`MyEntityThrustComponent.PowerAmountToFuel`): the large hydrogen thruster 4,820 L/s;
+  - a hydrogen engine burns its output over `FuelProductionToCapacityMultiplier` L/s (`MyGasFueledPowerProducer`):
+    the large one 500 L/s at 5 MW;
+  - a generator makes `IceConsumptionPerSecond * IceToGasRatio` L/s (`MyGasGenerator`): 500 L/s of hydrogen.
+- **`generator/seoffline.py`** runs SEOffline commands and caches their JSON (`build/generator/cache/seoffline/`),
+  keyed by SEOffline itself, the game's binaries and definitions, and the mods' files: refreshed at launch and when
+  any of them changes. The foundation for the next moves.
+- **The stats' `fuel`** (`analyze/stats.py`), per fuel gas the design burns, the blueprint's mods loaded:
+  - storage (tanks); the thrusters' burn at full thrust by direction; the engines' at full output; the
+    generators' making (fed ice);
+  - scenarios: one direction at full burn, three directions (when more thrusters burn than one direction's),
+    hovering at 1 g with air and airless, empty and full at 1x (the game gives a direction's thrusters the same
+    share, so the burn is that share of the hydrogen thrusters'), and the engines at full output;
+  - each: L/s, how long the tanks last starting full, and with the generators offsetting (or sustained).
+  - The Stats tab has a fuel table a gas; the analysis text has the same lines.
+- **Fixed on the way:** the power budget's thruster directions ignored a sub-grid's rotation.
+- **Readings:**
+  - the III: 1 tank (1,000 kL), forward hydrogen thrusters 1,607 L/s, 10.4 min at full burn (15.1 with the
+    generators);
+  - the Gallant: 79 tanks (359,000 kL), 151,832 L/s at full burn, 39 min; hovering empty, 45 min;
+  - the Hestia: 3 tanks (45,000 kL), 38,560 L/s, 19 min; hovering with air empty, 88 min;
+  - the Vesta mobile base: its generators keep up with its engines (sustained).
+  - Corpus: 586 designs, 0 errors; 218 burn hydrogen, 119 hover on it, 89 have engines. The III reproduces
+    2381/2381, check-bp clean.
+
+**Not yet:** solar varying with the sun, reactors' uranium, the game's turning and speed caps, weapons' damage.

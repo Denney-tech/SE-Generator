@@ -813,6 +813,35 @@ function fillStats() {
     for (const r of j.ranges) add("longest jump, " + r.case, r.km.toFixed(0) + " km", `Rated for ${j.rated_mass_t.toFixed(0)} t; past that the range shrinks with the mass`);
     jd.appendChild(tb);
   } else jd.appendChild(Object.assign(document.createElement("p"), { className: "note", textContent: "None." }));
+  // fuel (hydrogen): a table a gas, its scenarios' rates and how long the tanks last
+  const fd = document.getElementById("stats-fuel"), fu = s.fuel || { gases: {} };
+  fd.textContent = "";
+  const litres = v => v < 10000 ? `${v.toFixed(0)} L` : `${Math.round(v / 1000).toLocaleString()} kL`;
+  if (fu.error) fd.append(Object.assign(document.createElement("h3"), { className: "sub", textContent: "Fuel" }),
+    Object.assign(document.createElement("p"), { className: "note", textContent: "Not computed: " + fu.error }));
+  for (const [gas, x] of Object.entries(fu.gases)) {
+    fd.appendChild(Object.assign(document.createElement("h3"), { className: "sub",
+      textContent: `${gas} (${x.tanks} tank${x.tanks === 1 ? "" : "s"}, ${litres(x.stored_l)})` }));
+    const tb = document.createElement("table"), hd = tb.insertRow();
+    for (const t of ["scenario", "burns", "tanks last", "with generators"]) hd.appendChild(Object.assign(document.createElement("th"), { textContent: t }));
+    hd.cells[2].title = "Starting full";
+    hd.cells[3].title = "Starting full, with the ice-to-gas generators making what they can (fed ice)";
+    for (const r of x.scenarios) {
+      const tr = tb.insertRow();
+      tr.title = r.what;
+      tr.insertCell().textContent = r.name;
+      if (r.rate_ls === null) { const c = tr.insertCell(); c.colSpan = 3; c.textContent = r.what; continue; }
+      tr.insertCell().textContent = litres(r.rate_ls) + "/s";
+      tr.insertCell().textContent = dur(r.tanks_last_s);
+      tr.insertCell().textContent = r.sustained ? "sustained" : x.generators_ls ? dur(r.with_generators_s) : "-";
+    }
+    fd.appendChild(tb);
+    fd.appendChild(Object.assign(document.createElement("p"), { className: "note", textContent:
+      `At full thrust: ${Object.entries(x.thrust_ls).filter(([, v]) => v).map(([d, v]) => `${d} ${litres(v)}/s`).join(", ") || "no fuelled thrusters"}. ` +
+      (x.engines_ls ? `Engines at full output ${litres(x.engines_ls)}/s (${litres(x.engine_buffer_l)} in their own buffers). ` : "") +
+      (x.generators_ls ? `Generators make ${litres(x.generators_ls)}/s from ice. ` : "") +
+      "Rates are the game's (Space Engineers Offline's fuel facts)." }));
+  }
   hbarChart(document.getElementById("chart-power"), [
     ...Object.entries(p.sources).map(([k, v]) => [k, v, "output"]), ["batteries (out)", p.with_batteries - p.sustained, `${p.storage_mwh.toFixed(1)} MWh stored`],
     ["idle draw", p.idle_total, Object.entries(p.idle).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(", ")],

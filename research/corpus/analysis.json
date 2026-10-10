@@ -17,7 +17,7 @@
    "rooms": [
     "passage",
     "engineering",
-    "hall",
+    "quarters",
     "auxiliary controls",
     "hall",
     "engineering",
@@ -25,7 +25,10 @@
     "engineering",
     "engineering",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "passage",
+    "passage",
+    "engineering"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -47,42 +50,56 @@
    "rooms": [
     "hall",
     "passage",
-    "passage",
-    "passage",
-    "hall",
+    "bathroom",
+    "bathroom",
+    "quarters",
+    "cargo hold",
     "engineering",
+    "quarters",
     "engineering",
+    "airlock",
     "hall",
-    "engineering",
-    "hall",
+    "airlock",
     "medbay",
-    "engineering",
-    "airlock",
-    "airlock",
-    "engineering",
+    "maintenance",
     "passage",
-    "engineering",
-    "engineering",
+    "passage",
+    "passage",
+    "passage",
     "hangar",
     "engineering",
     "passage",
     "passage",
-    "hall",
+    "passage",
     "passage",
     "passage",
     "medbay",
     "engineering",
+    "maintenance",
+    "airlock",
     "passage",
-    "engineering",
     "airlock",
-    "airlock",
+    "quarters",
+    "quarters",
+    "cargo hold",
+    "bathroom",
+    "bathroom",
+    "passage",
+    "exterior deck",
     "hall",
     "hall",
+    "passage",
+    "passage",
+    "passage",
+    "hall",
+    "bathroom",
+    "hall",
+    "hall",
+    "passage",
     "engineering",
     "passage",
-    "passage",
-    "passage",
-    "exterior deck"
+    "bathroom",
+    "hall"
    ],
    "errors": [],
    "unknown_blocks": 178
@@ -102,17 +119,17 @@
     "exploration": 0.116
    },
    "rooms": [
-    "hall",
     "passage",
-    "airlock",
+    "passage",
+    "manual airlock",
     "production",
-    "airlock",
+    "manual airlock",
     "passage",
     "passage",
     "passage",
-    "airlock",
+    "manual airlock",
     "passage",
-    "airlock",
+    "manual airlock",
     "passage",
     "cargo hold",
     "passage",
@@ -124,7 +141,19 @@
     "passage",
     "exterior deck",
     "passage",
-    "cargo hold"
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "cargo hold",
+    "passage",
+    "cargo hold",
+    "passage",
+    "passage",
+    "passage",
+    "ladder shaft",
+    "ladder shaft",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -144,7 +173,7 @@
     "production": 0.109
    },
    "rooms": [
-    "engineering"
+    "crew module"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -164,17 +193,17 @@
     "exploration": 0.116
    },
    "rooms": [
-    "hall",
     "passage",
-    "airlock",
+    "passage",
+    "manual airlock",
     "production",
-    "airlock",
+    "manual airlock",
     "passage",
     "passage",
     "passage",
-    "airlock",
+    "manual airlock",
     "passage",
-    "airlock",
+    "manual airlock",
     "passage",
     "cargo hold",
     "passage",
@@ -186,7 +215,19 @@
     "passage",
     "exterior deck",
     "passage",
-    "cargo hold"
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "cargo hold",
+    "passage",
+    "cargo hold",
+    "passage",
+    "passage",
+    "passage",
+    "ladder shaft",
+    "ladder shaft",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -234,11 +275,11 @@
     "passage",
     "passage",
     "passage",
+    "airlock",
     "hall",
+    "airlock",
     "passage",
     "passage",
-    "airlock",
-    "airlock",
     "engineering",
     "quarters",
     "airlock",
@@ -247,8 +288,8 @@
     "airlock",
     "passage",
     "passage",
-    "engineering",
-    "engineering",
+    "maintenance",
+    "maintenance",
     "passage",
     "passage",
     "airlock",
@@ -263,7 +304,7 @@
     "passage",
     "passage",
     "passage",
-    "production",
+    "passage",
     "exterior deck",
     "cargo hold",
     "cargo hold",
@@ -276,33 +317,36 @@
     "passage",
     "passage",
     "passage",
-    "engineering",
-    "engineering",
-    "exterior deck",
-    "exterior deck",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
     "passage",
     "passage",
     "exterior deck",
-    "passage",
-    "passage",
-    "cargo hold",
-    "cargo hold",
-    "cargo hold",
-    "cargo hold",
+    "exterior deck",
     "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "passage",
+    "passage",
+    "exterior deck",
+    "passage",
+    "passage",
     "cargo hold",
     "cargo hold",
     "cargo hold",
     "cargo hold",
-    "production"
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "production",
+    "passage",
+    "passage",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -339,7 +383,9 @@
    "rooms": [
     "exterior deck",
     "engineering",
-    "engineering"
+    "engineering",
+    "engineering",
+    "exterior deck"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -460,7 +506,7 @@
     "logistics": 1.0
    },
    "rooms": [
-    "engineering",
+    "maintenance",
     "engineering",
     "passage"
    ],
@@ -521,7 +567,7 @@
    },
    "rooms": [
     "engineering",
-    "airlock",
+    "engineering",
     "passage",
     "engineering",
     "hangar",
@@ -534,8 +580,8 @@
     "quarters",
     "engineering",
     "bridge",
-    "engineering",
-    "engineering",
+    "passage",
+    "maintenance",
     "passage",
     "engineering",
     "quarters",
@@ -543,7 +589,15 @@
     "engineering",
     "passage",
     "engineering",
-    "airlock"
+    "engineering",
+    "passage",
+    "engineering",
+    "passage",
+    "hall",
+    "engineering",
+    "passage",
+    "passage",
+    "engineering"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -616,13 +670,11 @@
     "hall",
     "passage",
     "hall",
-    "passage",
-    "office",
+    "bridge",
     "passage",
     "office",
     "passage",
     "quarters",
-    "passage",
     "passage",
     "passage",
     "passage",
@@ -658,13 +710,21 @@
     "passage",
     "passage",
     "passage",
-    "hangar",
+    "engineering",
     "passage",
     "passage",
     "passage",
     "passage",
     "passage",
-    "passage"
+    "passage",
+    "engineering",
+    "cargo hold",
+    "passage",
+    "office",
+    "farm",
+    "office",
+    "office",
+    "engineering"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -794,18 +854,19 @@
    },
    "rooms": [
     "quarters",
-    "cargo hold",
+    "hall",
     "bridge",
     "hall",
     "hall",
     "engineering",
-    "airlock",
+    "manual airlock",
     "exterior deck",
     "exterior deck",
     "engineering",
     "passage",
     "passage",
-    "exterior deck"
+    "exterior deck",
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -825,13 +886,13 @@
     "trade": 0.125
    },
    "rooms": [
-    "exterior deck",
+    "open hangar",
     "quarters",
     "passage",
     "production",
     "production",
-    "engineering",
-    "engineering"
+    "production",
+    "production"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -875,7 +936,7 @@
     "production": 0.243
    },
    "rooms": [
-    "engineering"
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -989,22 +1050,28 @@
     "cargo hold",
     "hangar",
     "bridge",
-    "passage",
-    "office",
-    "passage",
-    "passage",
+    "maintenance",
+    "quarters",
+    "maintenance",
+    "maintenance",
     "lab",
     "cargo hold",
-    "hall",
+    "cargo hold",
     "office",
     "auxiliary controls",
     "office",
-    "engineering",
-    "engineering",
-    "engineering",
+    "maintenance",
+    "maintenance",
+    "maintenance",
     "engineering",
     "office",
-    "engineering"
+    "passage",
+    "maintenance",
+    "passage",
+    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -1022,7 +1089,7 @@
     "military": 0.437
    },
    "rooms": [
-    "engineering",
+    "bridge",
     "exterior deck"
    ],
    "errors": [],
@@ -1044,7 +1111,7 @@
    },
    "rooms": [
     "hangar",
-    "engineering",
+    "maintenance",
     "engineering",
     "exterior deck",
     "exterior deck"
@@ -1068,47 +1135,45 @@
    },
    "rooms": [
     "passage",
-    "hall",
+    "production",
     "office",
     "passage",
     "airlock",
-    "engineering",
+    "armory",
     "hall",
     "office",
     "hall",
-    "bathroom",
-    "office",
-    "office",
+    "quarters",
+    "quarters",
+    "quarters",
     "quarters",
     "engineering",
-    "engineering",
-    "engineering",
-    "passage",
-    "passage",
-    "office",
-    "airlock",
-    "engineering",
-    "passage",
-    "engineering",
-    "engineering",
-    "passage",
-    "passage",
-    "armory",
-    "armory",
-    "armory",
-    "armory",
-    "bathroom",
-    "office",
     "hall",
+    "hall",
+    "washroom",
+    "washroom",
+    "office",
+    "manual airlock",
+    "engineering",
+    "passage",
+    "engineering",
+    "engineering",
+    "passage",
+    "auxiliary controls",
+    "armory",
+    "armory",
+    "armory",
+    "armory",
+    "quarters",
+    "quarters",
+    "quarters",
     "office",
     "quarters",
-    "bathroom",
     "quarters",
     "passage",
-    "airlock",
+    "office",
     "passage",
     "airlock",
-    "airlock",
     "passage",
     "passage",
     "passage",
@@ -1136,7 +1201,16 @@
     "passage",
     "passage",
     "passage",
-    "passage"
+    "passage",
+    "hall",
+    "farm",
+    "passage",
+    "passage",
+    "lab",
+    "office",
+    "bathroom",
+    "cargo hold",
+    "hall"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -1174,10 +1248,10 @@
     "logistics": 0.124
    },
    "rooms": [
-    "engineering",
+    "cargo hold",
     "hall",
+    "manual airlock",
     "hangar",
-    "airlock",
     "exterior deck",
     "exterior deck",
     "exterior deck",
@@ -1288,7 +1362,7 @@
     "logistics": 0.216
    },
    "rooms": [
-    "bridge",
+    "engineering",
     "bridge",
     "engineering",
     "engineering",
@@ -1298,7 +1372,7 @@
     "cargo hold",
     "cargo hold",
     "engineering",
-    "bridge",
+    "engineering",
     "engineering",
     "engineering",
     "engineering",
@@ -1324,21 +1398,21 @@
     "logistics": 0.086
    },
    "rooms": [
-    "airlock",
+    "manual airlock",
     "cargo hold",
     "hall",
     "hall",
     "farm",
     "cargo hold",
-    "engineering",
+    "maintenance",
+    "passage",
     "quarters",
     "quarters",
-    "quarters",
-    "engineering",
+    "maintenance",
     "passage",
     "passage",
+    "manual airlock",
     "hall",
-    "airlock",
     "quarters",
     "passage",
     "quarters",
@@ -1352,39 +1426,50 @@
     "exterior deck",
     "cargo hold",
     "passage",
-    "engineering",
-    "engineering",
+    "passage",
+    "passage",
     "exterior deck",
     "exterior deck",
     "engineering",
     "engineering",
     "engineering",
     "engineering",
+    "production",
+    "passage",
+    "passage",
     "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
+    "passage",
     "passage",
     "passage",
     "production",
     "engineering",
     "cargo hold",
     "cargo hold",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
     "exterior deck",
     "exterior deck",
     "engineering",
     "engineering",
+    "passage",
+    "passage",
+    "engineering",
+    "engineering",
+    "passage",
+    "exterior deck",
+    "quarters",
+    "maintenance",
+    "farm",
+    "cargo hold",
     "engineering",
     "engineering",
     "engineering",
-    "engineering",
-    "engineering",
-    "exterior deck"
+    "ladder shaft",
+    "ladder shaft",
+    "auxiliary controls",
+    "quarters"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -1423,25 +1508,25 @@
    },
    "rooms": [
     "passage",
+    "maintenance",
+    "maintenance",
     "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "cargo hold",
-    "cargo hold",
-    "cargo hold",
-    "engineering",
-    "cargo hold",
-    "engineering",
-    "cargo hold",
-    "cargo hold",
+    "maintenance",
     "passage",
     "passage",
+    "maintenance",
+    "maintenance",
     "cargo hold",
+    "engineering",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
     "cargo hold",
     "cargo hold",
     "exterior deck",
-    "cargo hold"
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -1480,8 +1565,8 @@
     "construction": 0.276
    },
    "rooms": [
-    "cargo hold",
-    "cargo hold",
+    "bridge",
+    "auxiliary controls",
     "engineering",
     "engineering"
    ],
@@ -1502,7 +1587,7 @@
     "logistics": 0.266
    },
    "rooms": [
-    "bridge",
+    "crew module",
     "engineering",
     "engineering",
     "engineering",
@@ -1527,13 +1612,14 @@
     "construction": 0.1
    },
    "rooms": [
-    "cargo hold",
+    "manual airlock",
+    "engineering",
+    "hall",
+    "quarters",
     "engineering",
     "quarters",
-    "medbay",
-    "hall",
-    "engineering",
-    "cargo hold"
+    "manual airlock",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -1554,10 +1640,10 @@
    },
    "rooms": [
     "bridge",
-    "engineering",
+    "passage",
     "passage",
     "engineering",
-    "cargo hold",
+    "passage",
     "exterior deck",
     "cargo hold",
     "cargo hold",
@@ -1582,21 +1668,25 @@
     "military": 0.113
    },
    "rooms": [
-    "engineering",
+    "farm",
     "quarters",
     "passage",
     "hall",
     "hangar",
     "quarters",
     "quarters",
-    "airlock",
-    "airlock",
-    "passage",
-    "passage",
+    "manual airlock",
+    "manual airlock",
+    "maintenance",
+    "maintenance",
     "hangar",
     "office",
-    "cargo hold",
-    "exterior deck"
+    "bridge",
+    "exterior deck",
+    "engineering",
+    "office",
+    "maintenance",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -1661,7 +1751,7 @@
    },
    "rooms": [
     "bridge",
-    "airlock",
+    "manual airlock",
     "cargo hold",
     "cargo hold"
    ],
@@ -1721,48 +1811,75 @@
    },
    "rooms": [
     "hall",
-    "airlock",
-    "airlock",
+    "manual airlock",
+    "manual airlock",
     "passage",
     "hangar",
     "cargo hold",
-    "airlock",
-    "airlock",
+    "manual airlock",
+    "manual airlock",
     "bridge",
     "hall",
-    "hangar",
-    "hangar",
     "hall",
+    "hall",
+    "maintenance",
     "bathroom",
-    "engineering",
-    "engineering",
     "passage",
-    "quarters",
+    "passage",
+    "bathroom",
+    "maintenance",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "cargo hold",
+    "cargo hold",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "ladder shaft",
+    "galley",
     "engineering",
-    "airlock",
-    "airlock",
     "auxiliary controls",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "engineering",
-    "engineering",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
+    "auxiliary controls",
+    "bridge",
+    "office",
+    "hall",
+    "quarters",
+    "quarters",
+    "quarters",
+    "maintenance",
+    "quarters",
+    "farm",
+    "maintenance",
+    "maintenance",
+    "maintenance",
+    "quarters",
+    "maintenance",
+    "maintenance",
     "passage",
-    "passage",
-    "passage",
-    "passage",
+    "office",
+    "office",
+    "ladder shaft",
+    "ladder shaft",
+    "ladder shaft",
+    "ladder shaft",
+    "ladder shaft",
     "engineering",
+    "ladder shaft",
     "engineering",
-    "engineering",
-    "engineering",
-    "engineering"
+    "ladder shaft",
+    "maintenance",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -1782,12 +1899,12 @@
     "command": 0.133
    },
    "rooms": [
-    "engineering",
+    "hall",
     "engineering",
     "bathroom",
     "medbay",
-    "engineering",
-    "engineering"
+    "passage",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -1809,64 +1926,66 @@
    "rooms": [
     "auxiliary controls",
     "bridge",
-    "airlock",
+    "maintenance",
+    "manual airlock",
+    "manual airlock",
     "hall",
     "quarters",
-    "airlock",
-    "airlock",
+    "manual airlock",
     "hall",
     "bathroom",
     "hangar",
-    "airlock",
     "hall",
-    "engineering",
-    "production",
+    "hall",
+    "quarters",
+    "hall",
     "quarters",
     "bathroom",
-    "hall",
-    "passage",
+    "washroom",
     "farm",
     "office",
-    "quarters",
-    "airlock",
-    "passage",
-    "quarters",
-    "engineering",
-    "airlock",
-    "airlock",
-    "engineering",
+    "manual airlock",
+    "manual airlock",
+    "manual airlock",
+    "manual airlock",
+    "maintenance",
+    "hall",
     "passage",
     "passage",
     "passage",
     "hall",
+    "maintenance",
+    "manual airlock",
     "production",
-    "production",
+    "manual airlock",
+    "manual airlock",
     "office",
-    "airlock",
-    "medbay",
+    "manual airlock",
+    "manual airlock",
+    "exterior deck",
     "passage",
-    "hall",
-    "airlock",
-    "quarters",
-    "quarters",
-    "airlock",
+    "passage",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "passage",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "manual airlock",
+    "manual airlock",
+    "production",
+    "production",
     "engineering",
+    "production",
     "exterior deck",
-    "passage",
-    "passage",
-    "engineering",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "passage",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck"
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -1936,21 +2055,28 @@
    },
    "rooms": [
     "hall",
-    "auxiliary controls",
+    "quarters",
     "bridge",
-    "engineering",
+    "quarters",
     "passage",
-    "engineering",
-    "airlock",
-    "engineering",
+    "maintenance",
+    "cargo hold",
+    "passage",
     "quarters",
     "cargo hold",
     "passage",
     "passage",
     "passage",
     "exterior deck",
-    "exterior deck",
-    "passage"
+    "open hangar",
+    "passage",
+    "hall",
+    "hall",
+    "maintenance",
+    "maintenance access",
+    "maintenance",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -1971,70 +2097,74 @@
    },
    "rooms": [
     "hangar",
-    "office",
+    "quarters",
     "office",
     "hangar",
-    "quarters",
+    "hall",
     "office",
-    "auxiliary controls",
     "production",
     "passage",
-    "engineering",
+    "passage",
     "office",
     "farm",
-    "hall",
+    "cargo hold",
     "passage",
     "hall",
-    "hall",
+    "cargo hold",
     "lab",
-    "lab",
-    "cargo hold",
-    "cargo hold",
-    "engineering",
-    "passage",
-    "passage",
-    "office",
-    "quarters",
-    "hall",
-    "cargo hold",
-    "engineering",
-    "office",
-    "quarters",
-    "quarters",
-    "quarters",
     "auxiliary controls",
     "cargo hold",
+    "passage",
+    "passage",
+    "passage",
+    "quarters",
+    "hall",
+    "auxiliary controls",
+    "cargo hold",
+    "office",
+    "quarters",
+    "quarters",
+    "quarters",
+    "passage",
+    "passage",
+    "passage",
+    "cargo hold",
+    "production",
+    "passage",
+    "passage",
+    "exterior deck",
+    "production",
+    "production",
+    "passage",
+    "production",
+    "engineering",
+    "production",
+    "engineering",
+    "production",
+    "passage",
+    "exterior deck",
+    "engineering",
+    "production",
+    "production",
+    "production",
+    "production",
+    "production",
+    "passage",
+    "passage",
+    "production",
+    "production",
+    "passage",
+    "exterior deck",
+    "passage",
+    "passage",
+    "auxiliary controls",
+    "office",
+    "quarters",
+    "bathroom",
+    "cargo hold",
     "cargo hold",
     "passage",
-    "cargo hold",
-    "production",
-    "engineering",
-    "passage",
-    "exterior deck",
-    "production",
-    "engineering",
-    "passage",
-    "production",
-    "engineering",
-    "production",
-    "engineering",
-    "production",
-    "passage",
-    "exterior deck",
-    "engineering",
-    "production",
-    "production",
-    "production",
-    "production",
-    "production",
-    "passage",
-    "passage",
-    "production",
-    "production",
-    "passage",
-    "exterior deck",
-    "passage",
-    "passage"
+    "quarters"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2056,7 +2186,8 @@
    "rooms": [
     "bridge",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "engineering"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2076,33 +2207,33 @@
     "refinement": 0.088
    },
    "rooms": [
-    "hangar",
-    "cargo hold",
+    "hall",
+    "office",
     "quarters",
+    "cargo hold",
     "hall",
-    "hangar",
-    "passage",
+    "washroom",
+    "washroom",
     "cargo hold",
-    "airlock",
-    "hall",
-    "cargo hold",
-    "cargo hold",
-    "cargo hold",
-    "passage",
-    "airlock",
-    "passage",
-    "hall",
-    "passage",
-    "airlock",
+    "manual airlock",
     "passage",
     "quarters",
+    "cargo hold",
+    "manual airlock",
     "passage",
-    "cargo hold",
+    "maintenance",
+    "manual airlock",
+    "passage",
+    "manual airlock",
+    "passage",
+    "quarters",
+    "washroom",
+    "washroom",
     "exterior deck",
     "cargo hold",
     "exterior deck",
     "exterior deck",
-    "cargo hold",
+    "quarters",
     "galley",
     "office",
     "exterior deck",
@@ -2114,7 +2245,30 @@
     "farm",
     "exterior deck",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "hall",
+    "hall",
+    "ladder shaft",
+    "ladder shaft",
+    "ladder shaft",
+    "ladder shaft",
+    "quarters",
+    "maintenance",
+    "maintenance",
+    "maintenance",
+    "cargo hold",
+    "maintenance",
+    "ladder shaft",
+    "engineering",
+    "hall",
+    "cargo hold",
+    "ladder shaft",
+    "ladder shaft",
+    "hall",
+    "maintenance",
+    "manual airlock",
+    "cargo hold",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2136,7 +2290,9 @@
    "rooms": [
     "bridge",
     "hall",
-    "exterior deck"
+    "exterior deck",
+    "engineering",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2172,10 +2328,10 @@
    },
    "rooms": [
     "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck",
-    "exterior deck"
+    "hangar",
+    "hangar",
+    "hangar",
+    "hangar"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2195,20 +2351,32 @@
     "military": 0.097
    },
    "rooms": [
-    "hall",
-    "hall",
-    "bathroom",
-    "office",
     "airlock",
-    "quarters",
-    "quarters",
-    "quarters",
     "office",
+    "bathroom",
+    "quarters",
+    "quarters",
+    "quarters",
+    "quarters",
+    "quarters",
     "quarters",
     "exterior deck",
     "engineering",
     "cargo hold",
-    "office"
+    "office",
+    "engineering",
+    "hall",
+    "manual airlock",
+    "quarters",
+    "farm",
+    "engineering",
+    "production",
+    "production",
+    "manual airlock",
+    "production",
+    "manual airlock",
+    "passage",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2248,15 +2416,18 @@
    "rooms": [
     "quarters",
     "quarters",
-    "quarters",
-    "engineering",
-    "airlock",
-    "galley",
-    "hall",
-    "airlock",
-    "airlock",
+    "cargo hold",
+    "manual airlock",
+    "manual airlock",
+    "manual airlock",
     "exterior deck",
-    "exterior deck"
+    "open hangar",
+    "quarters",
+    "production",
+    "hall",
+    "maintenance",
+    "maintenance",
+    "galley"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2277,24 +2448,24 @@
    },
    "rooms": [
     "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
+    "passage",
     "engineering",
     "engineering",
     "passage",
     "engineering",
     "engineering",
     "engineering",
+    "passage",
+    "passage",
     "engineering",
+    "engineering",
+    "engineering",
+    "passage",
     "passage",
     "passage",
     "bridge",
     "cargo hold",
-    "engineering",
+    "passage",
     "engineering",
     "engineering",
     "engineering",
@@ -2313,20 +2484,20 @@
     "exterior deck",
     "exterior deck",
     "passage",
-    "engineering",
-    "passage",
-    "engineering",
-    "engineering",
-    "engineering",
-    "passage",
-    "engineering",
     "passage",
     "passage",
     "engineering",
+    "engineering",
+    "engineering",
+    "passage",
+    "engineering",
+    "passage",
+    "passage",
+    "passage",
     "cargo hold",
     "cargo hold",
     "engineering",
-    "engineering",
+    "passage",
     "passage",
     "engineering",
     "engineering",
@@ -2359,8 +2530,8 @@
     "passage",
     "passage",
     "passage",
-    "hall",
-    "hangar",
+    "engineering",
+    "passage",
     "passage",
     "lab",
     "passage",
@@ -2372,32 +2543,33 @@
     "auxiliary controls",
     "passage",
     "hangar",
-    "hangar",
+    "hall",
     "hall",
     "passage",
+    "hall",
     "engineering",
     "passage",
     "passage",
     "passage",
     "quarters",
-    "cargo hold",
-    "cargo hold",
+    "quarters",
+    "quarters",
     "quarters",
     "passage",
     "passage",
     "passage",
     "passage",
+    "quarters",
     "bathroom",
-    "cargo hold",
+    "quarters",
     "bathroom",
-    "office",
+    "quarters",
     "passage",
     "passage",
     "passage",
     "office",
     "hall",
     "passage",
-    "cargo hold",
     "engineering",
     "passage",
     "engineering",
@@ -2405,8 +2577,8 @@
     "bathroom",
     "passage",
     "bridge",
-    "passage",
     "cargo hold",
+    "passage",
     "passage",
     "passage",
     "passage",
@@ -2414,6 +2586,28 @@
     "passage",
     "passage",
     "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "engineering",
+    "passage",
+    "passage",
+    "medbay",
+    "passage",
+    "passage",
+    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "engineering",
     "passage",
     "passage",
     "passage",
@@ -2421,31 +2615,9 @@
     "hangar",
     "passage",
     "passage",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
     "passage",
-    "passage",
-    "cargo hold",
-    "passage",
-    "passage",
-    "engineering",
-    "cargo hold",
-    "cargo hold",
-    "cargo hold",
-    "engineering",
-    "passage",
-    "passage",
-    "passage",
-    "auxiliary controls",
     "hangar",
     "passage",
-    "farm",
-    "passage",
-    "exterior deck",
-    "passage",
     "engineering",
     "engineering",
     "passage",
@@ -2460,31 +2632,25 @@
     "engineering",
     "passage",
     "passage",
-    "auxiliary controls",
     "engineering",
     "passage",
     "passage",
-    "engineering",
-    "engineering",
-    "passage",
-    "cargo hold",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "passage",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
     "passage",
     "engineering",
     "passage",
     "passage",
+    "passage",
+    "engineering",
+    "engineering",
+    "passage",
+    "passage",
+    "engineering",
+    "bathroom",
+    "passage",
+    "passage",
+    "engineering",
+    "engineering",
+    "engineering",
     "passage",
     "engineering",
     "passage",
@@ -2492,8 +2658,14 @@
     "passage",
     "passage",
     "passage",
+    "passage",
+    "passage",
+    "maintenance",
+    "passage",
+    "passage",
+    "passage",
     "engineering",
-    "farm",
+    "passage",
     "passage",
     "passage",
     "passage",
@@ -2503,19 +2675,30 @@
     "engineering",
     "passage",
     "passage",
-    "auxiliary controls",
+    "passage",
     "passage",
     "passage",
     "passage",
     "hangar",
     "cargo hold",
     "cargo hold",
-    "cargo hold",
+    "medbay",
     "passage",
     "passage",
     "passage",
     "passage",
-    "engineering"
+    "engineering",
+    "bridge",
+    "hall",
+    "engineering",
+    "armory",
+    "bridge",
+    "bridge",
+    "passage",
+    "auxiliary controls",
+    "hall",
+    "armory",
+    "hall"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2535,40 +2718,37 @@
     "construction": 0.084
    },
    "rooms": [
+    "hall",
     "airlock",
-    "engineering",
     "passage",
-    "hall",
-    "passage",
+    "medbay",
     "hall",
     "cargo hold",
-    "engineering",
+    "hall",
     "passage",
-    "engineering",
+    "hall",
     "hangar",
-    "office",
-    "farm",
-    "engineering",
+    "hall",
+    "airlock",
     "cargo hold",
+    "hall",
     "quarters",
     "bridge",
-    "airlock",
-    "airlock",
     "passage",
     "hall",
     "quarters",
     "passage",
+    "airlock",
+    "docking bay",
+    "passage",
     "engineering",
-    "exterior deck",
+    "medbay",
+    "engineering",
+    "engineering",
     "passage",
     "engineering",
     "passage",
-    "engineering",
-    "engineering",
-    "passage",
-    "engineering",
-    "passage",
-    "cargo hold",
+    "maintenance",
     "engineering",
     "passage",
     "passage",
@@ -2576,13 +2756,38 @@
     "exterior deck",
     "passage",
     "passage",
-    "engineering",
+    "maintenance",
     "engineering",
     "engineering",
     "engineering",
     "engineering",
     "passage",
-    "medbay"
+    "medbay",
+    "hall",
+    "quarters",
+    "manual airlock",
+    "cargo hold",
+    "cargo hold",
+    "manual airlock",
+    "passage",
+    "passage",
+    "maintenance access",
+    "cargo hold",
+    "ladder shaft",
+    "ladder shaft",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "engineering",
+    "office",
+    "engineering",
+    "maintenance",
+    "ladder shaft",
+    "airlock",
+    "manual airlock",
+    "farm",
+    "maintenance",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2620,29 +2825,27 @@
     "habitat": 0.111
    },
    "rooms": [
-    "hall",
+    "engineering",
     "hall",
     "bridge",
     "hall",
     "farm",
     "passage",
-    "engineering",
-    "quarters",
-    "quarters",
+    "maintenance",
+    "passage",
+    "hall",
     "passage",
     "lab",
     "passage",
     "quarters",
     "quarters",
     "quarters",
-    "quarters",
-    "quarters",
-    "engineering",
-    "engineering",
     "hall",
+    "passage",
+    "engineering",
+    "passage",
     "quarters",
-    "quarters",
-    "quarters",
+    "passage",
     "passage",
     "passage",
     "passage",
@@ -2685,7 +2888,25 @@
     "passage",
     "passage",
     "passage",
-    "passage"
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "production",
+    "quarters",
+    "cargo hold",
+    "hall",
+    "passage",
+    "passage",
+    "manual airlock",
+    "quarters",
+    "quarters",
+    "ladder shaft",
+    "ladder shaft",
+    "quarters",
+    "hall"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2708,7 +2929,7 @@
     "engineering",
     "hall",
     "quarters",
-    "cargo hold",
+    "passage",
     "hall",
     "exterior deck",
     "exterior deck"
@@ -2731,24 +2952,28 @@
     "production": 0.151
    },
    "rooms": [
-    "engineering",
-    "hall",
-    "hall",
     "quarters",
-    "airlock",
-    "airlock",
-    "airlock",
+    "manual airlock",
+    "bathroom",
+    "quarters",
+    "manual airlock",
     "office",
     "cargo hold",
     "office",
     "lab",
     "quarters",
-    "airlock",
-    "airlock",
-    "engineering",
     "quarters",
-    "hall",
-    "engineering"
+    "quarters",
+    "manual airlock",
+    "engineering",
+    "manual airlock",
+    "manual airlock",
+    "manual airlock",
+    "manual airlock",
+    "manual airlock",
+    "manual airlock",
+    "manual airlock",
+    "quarters"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2772,7 +2997,8 @@
     "passage",
     "cargo hold",
     "medbay",
-    "passage"
+    "passage",
+    "engineering"
    ],
    "errors": [],
    "unknown_blocks": 419
@@ -2792,22 +3018,26 @@
     "military": 0.099
    },
    "rooms": [
+    "hall",
+    "engineering",
     "quarters",
     "office",
-    "hall",
-    "airlock",
-    "engineering",
-    "airlock",
+    "manual airlock",
+    "manual airlock",
     "hall",
     "quarters",
-    "airlock",
+    "manual airlock",
     "bridge",
     "production",
-    "engineering",
+    "exterior deck",
     "quarters",
     "production",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "bathroom",
+    "manual airlock",
+    "exterior deck",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -2827,76 +3057,63 @@
     "survey": 0.102
    },
    "rooms": [
-    "hall",
+    "bridge",
     "auxiliary controls",
     "passage",
     "auxiliary controls",
     "office",
     "hall",
-    "airlock",
+    "manual airlock",
     "passage",
     "passage",
     "quarters",
     "quarters",
     "auxiliary controls",
     "quarters",
+    "manual airlock",
+    "manual airlock",
     "cargo hold",
     "quarters",
-    "airlock",
-    "airlock",
     "cargo hold",
     "quarters",
     "quarters",
     "quarters",
     "quarters",
     "cargo hold",
-    "hall",
-    "cargo hold",
-    "cargo hold",
+    "office",
+    "bathroom",
+    "bathroom",
     "passage",
     "passage",
     "bathroom",
-    "cargo hold",
-    "cargo hold",
-    "lab",
     "passage",
     "farm",
     "lab",
     "farm",
     "cargo hold",
     "cargo hold",
-    "cargo hold",
-    "cargo hold",
-    "cargo hold",
-    "cargo hold",
-    "cargo hold",
+    "passage",
     "office",
     "hall",
-    "cargo hold",
-    "cargo hold",
     "medbay",
     "passage",
     "passage",
-    "bathroom",
-    "bathroom",
-    "office",
-    "medbay",
-    "cargo hold",
     "quarters",
-    "auxiliary controls",
-    "passage",
-    "passage",
+    "quarters",
+    "washroom",
+    "washroom",
+    "washroom",
     "engineering",
-    "cargo hold",
-    "hall",
-    "hall",
-    "cargo hold",
+    "quarters",
+    "quarters",
+    "quarters",
+    "quarters",
     "engineering",
     "engineering",
     "hall",
+    "manual airlock",
     "passage",
     "passage",
-    "airlock",
     "passage",
     "passage",
     "passage",
@@ -2913,8 +3130,8 @@
     "passage",
     "passage",
     "passage",
-    "airlock",
-    "airlock",
+    "manual airlock",
+    "manual airlock",
     "passage",
     "passage",
     "engineering",
@@ -2923,11 +3140,11 @@
     "exterior deck",
     "exterior deck",
     "passage",
-    "medbay",
+    "passage",
     "hangar",
     "passage",
     "hall",
-    "medbay",
+    "passage",
     "passage",
     "passage",
     "passage",
@@ -2955,7 +3172,7 @@
     "passage",
     "passage",
     "engineering",
-    "engineering",
+    "auxiliary controls",
     "passage",
     "passage",
     "passage",
@@ -2986,14 +3203,14 @@
     "production",
     "production",
     "passage",
-    "medbay",
-    "medbay",
+    "passage",
+    "passage",
     "production",
     "production",
     "passage",
     "passage",
-    "engineering",
-    "engineering",
+    "passage",
+    "passage",
     "passage",
     "passage",
     "passage",
@@ -3005,7 +3222,64 @@
     "passage",
     "passage",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "office",
+    "passage",
+    "office",
+    "office",
+    "passage",
+    "hall",
+    "office",
+    "auxiliary controls",
+    "passage",
+    "passage",
+    "maintenance access",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "lab",
+    "hall",
+    "hall",
+    "passage",
+    "office",
+    "hall",
+    "cargo hold",
+    "hall",
+    "cargo hold",
+    "quarters",
+    "cargo hold",
+    "cargo hold",
+    "hall",
+    "cargo hold",
+    "quarters",
+    "cargo hold",
+    "bathroom",
+    "cargo hold",
+    "maintenance",
+    "quarters",
+    "cargo hold",
+    "maintenance",
+    "ladder shaft",
+    "passage",
+    "passage",
+    "maintenance access",
+    "maintenance",
+    "auxiliary controls",
+    "passage",
+    "passage",
+    "auxiliary controls",
+    "passage",
+    "passage",
+    "maintenance",
+    "passage",
+    "passage",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "exterior deck",
+    "ladder shaft",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3067,21 +3341,21 @@
    },
    "rooms": [
     "production",
-    "hall",
     "airlock",
+    "hall",
     "passage",
+    "medbay",
     "hall",
     "hall",
-    "production",
     "cargo hold",
     "bridge",
-    "hall",
+    "maintenance",
     "production",
+    "hall",
     "office",
-    "production",
-    "hall",
+    "maintenance",
     "passage",
-    "bathroom",
+    "locker room",
     "passage",
     "production",
     "airlock",
@@ -3091,7 +3365,7 @@
     "passage",
     "passage",
     "passage",
-    "passage",
+    "maintenance",
     "passage",
     "exterior deck",
     "exterior deck",
@@ -3102,6 +3376,70 @@
     "cargo hold",
     "cargo hold",
     "passage",
+    "passage",
+    "passage",
+    "office",
+    "engineering",
+    "engineering",
+    "office",
+    "ladder shaft",
+    "maintenance access",
+    "passage",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "ladder shaft",
+    "maintenance access",
+    "passage",
+    "production",
+    "passage",
+    "production",
+    "passage",
+    "cargo hold",
+    "galley",
+    "maintenance",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "production",
+    "maintenance",
+    "maintenance access",
+    "maintenance access",
+    "cargo hold",
+    "passage",
+    "auxiliary controls",
+    "passage",
+    "office",
+    "maintenance",
+    "passage",
+    "passage",
+    "maintenance access",
+    "production",
+    "quarters",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
+    "ladder shaft",
+    "maintenance access",
+    "maintenance",
+    "maintenance",
+    "quarters",
+    "lab",
     "passage",
     "passage"
    ],
@@ -3123,15 +3461,15 @@
     "exploration": 0.11
    },
    "rooms": [
-    "engineering",
-    "engineering",
-    "airlock",
-    "engineering",
+    "crew module",
+    "auxiliary controls",
+    "manual airlock",
+    "maintenance",
     "passage",
     "passage",
     "engineering",
-    "engineering",
-    "engineering",
+    "passage",
+    "passage",
     "exterior deck",
     "exterior deck",
     "engineering",
@@ -3139,7 +3477,9 @@
     "engineering",
     "engineering",
     "engineering",
-    "engineering"
+    "engineering",
+    "engineering",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3159,9 +3499,10 @@
     "logistics": 0.127
    },
    "rooms": [
-    "engineering",
+    "hall",
     "farm",
-    "exterior deck"
+    "exterior deck",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3181,9 +3522,10 @@
     "logistics": 0.116
    },
    "rooms": [
-    "hall",
-    "airlock",
-    "exterior deck"
+    "farm",
+    "manual airlock",
+    "exterior deck",
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3206,26 +3548,26 @@
     "passage",
     "passage",
     "auxiliary controls",
-    "engineering",
+    "passage",
     "hall",
     "passage",
     "airlock",
     "hall",
     "passage",
     "bridge",
+    "airlock",
     "engineering",
     "airlock",
     "quarters",
     "hall",
-    "airlock",
     "quarters",
     "cargo hold",
-    "office",
+    "quarters",
     "quarters",
     "lab",
-    "engineering",
-    "cargo hold",
-    "galley",
+    "quarters",
+    "locker room",
+    "passage",
     "passage",
     "production",
     "passage",
@@ -3234,18 +3576,18 @@
     "exterior deck",
     "exterior deck",
     "production",
-    "production",
+    "passage",
     "production",
     "engineering",
     "engineering",
     "production",
     "production",
     "passage",
-    "production",
-    "production",
+    "passage",
+    "passage",
     "engineering",
-    "production",
-    "production",
+    "passage",
+    "passage",
     "exterior deck",
     "cargo hold",
     "cargo hold",
@@ -3258,22 +3600,30 @@
     "passage",
     "hall",
     "passage",
-    "cargo hold",
-    "cargo hold",
-    "cargo hold",
-    "cargo hold",
+    "passage",
+    "passage",
+    "passage",
+    "passage",
     "exterior deck",
     "engineering",
     "passage",
-    "engineering",
+    "passage",
     "engineering",
     "exterior deck",
     "engineering",
+    "passage",
+    "passage",
     "engineering",
     "engineering",
     "engineering",
+    "cargo hold",
+    "bathroom",
+    "cargo hold",
+    "manual airlock",
+    "bathroom",
+    "maintenance",
     "engineering",
-    "engineering"
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3311,7 +3661,7 @@
    "rooms": [
     "cargo hold",
     "cargo hold",
-    "engineering",
+    "office",
     "bridge",
     "cargo hold",
     "cargo hold",
@@ -3353,25 +3703,41 @@
     "logistics": 0.087
    },
    "rooms": [
-    "hall",
+    "office",
     "quarters",
-    "airlock",
-    "engineering",
+    "manual airlock",
     "engineering",
     "office",
     "passage",
-    "passage",
     "exterior deck",
     "cargo hold",
     "passage",
     "production",
+    "cargo hold",
+    "exterior deck",
+    "cargo hold",
+    "exterior deck",
+    "passage",
+    "production",
+    "passage",
+    "hall",
+    "quarters",
+    "maintenance",
+    "office",
+    "lift shaft",
+    "ladder shaft",
+    "lift shaft",
+    "passage",
+    "maintenance",
+    "passage",
+    "ladder shaft",
     "engineering",
+    "maintenance",
     "exterior deck",
-    "cargo hold",
+    "passage",
+    "ladder shaft",
     "exterior deck",
-    "cargo hold",
-    "production",
-    "passage"
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 3
@@ -3416,16 +3782,16 @@
     "military": 0.121
    },
    "rooms": [
+    "airlock",
     "hall",
-    "engineering",
     "passage",
     "hangar",
-    "hangar",
-    "engineering",
+    "bridge",
+    "airlock",
     "passage",
     "passage",
+    "airlock",
     "passage",
-    "engineering",
     "exterior deck",
     "exterior deck",
     "passage",
@@ -3477,9 +3843,9 @@
     "mining": 0.1
    },
    "rooms": [
-    "engineering",
-    "engineering",
-    "engineering",
+    "bridge",
+    "passage",
+    "passage",
     "passage"
    ],
    "errors": [],
@@ -3531,10 +3897,10 @@
    },
    "rooms": [
     "hall",
-    "engineering",
     "quarters",
-    "airlock",
-    "airlock",
+    "quarters",
+    "manual airlock",
+    "manual airlock",
     "exterior deck",
     "exterior deck"
    ],
@@ -3641,7 +4007,7 @@
     "exploration": 0.272
    },
    "rooms": [
-    "engineering"
+    "crew module"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3661,7 +4027,9 @@
    },
    "rooms": [
     "bridge",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3680,7 +4048,10 @@
    },
    "rooms": [
     "bridge",
-    "exterior deck"
+    "exterior deck",
+    "auxiliary controls",
+    "bridge",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3718,7 +4089,7 @@
     "habitat": 0.195
    },
    "rooms": [
-    "bathroom"
+    "crew module"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3736,8 +4107,13 @@
     "escort": 0.392
    },
    "rooms": [
+    "crew module",
+    "exterior deck",
+    "maintenance",
+    "maintenance access",
+    "maintenance access",
     "cargo hold",
-    "exterior deck"
+    "cargo hold"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3789,10 +4165,12 @@
     "habitat": 0.129
    },
    "rooms": [
+    "manual airlock",
     "airlock",
-    "airlock",
+    "exterior deck",
     "bridge",
-    "exterior deck"
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3824,6 +4202,7 @@
     "military": 1.0
    },
    "rooms": [
+    "crew module",
     "cargo hold"
    ],
    "errors": [],
@@ -3844,9 +4223,10 @@
     "escort": 0.131
    },
    "rooms": [
-    "bridge",
-    "airlock",
-    "exterior deck"
+    "crew module",
+    "exterior deck",
+    "manual airlock",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3867,12 +4247,17 @@
    "rooms": [
     "cargo hold",
     "passage",
-    "passage",
+    "maintenance",
     "passage",
     "passage",
     "cargo hold",
     "cargo hold",
-    "cargo hold"
+    "cargo hold",
+    "bridge",
+    "ladder shaft",
+    "bathroom",
+    "exterior deck",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3924,7 +4309,7 @@
     "escort": 0.268
    },
    "rooms": [
-    "bridge"
+    "crew module"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3944,9 +4329,12 @@
     "transport": 0.173
    },
    "rooms": [
-    "engineering",
-    "airlock",
-    "exterior deck"
+    "quarters",
+    "manual airlock",
+    "exterior deck",
+    "maintenance",
+    "maintenance",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -3980,7 +4368,7 @@
     "relay": 0.243
    },
    "rooms": [
-    "cargo hold",
+    "bridge",
     "exterior deck"
    ],
    "errors": [],
@@ -4043,8 +4431,10 @@
     "escort": 0.279
    },
    "rooms": [
-    "engineering",
-    "engineering"
+    "bridge",
+    "passage",
+    "quarters",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -4063,8 +4453,11 @@
    },
    "rooms": [
     "auxiliary controls",
-    "bridge",
-    "exterior deck"
+    "cargo hold",
+    "exterior deck",
+    "maintenance",
+    "ladder shaft",
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -4084,7 +4477,9 @@
    },
    "rooms": [
     "bridge",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -4119,7 +4514,7 @@
     "military": 1.0
    },
    "rooms": [
-    "cargo hold",
+    "crew module",
     "exterior deck"
    ],
    "errors": [],
@@ -4158,10 +4553,12 @@
     "production": 0.146
    },
    "rooms": [
-    "cargo hold",
-    "airlock",
-    "production",
-    "exterior deck"
+    "quarters",
+    "manual airlock",
+    "passage",
+    "exterior deck",
+    "maintenance",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -4179,7 +4576,7 @@
     "relay": 0.323
    },
    "rooms": [
-    "cargo hold"
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -4197,7 +4594,7 @@
     "survey": 0.462
    },
    "rooms": [
-    "cargo hold"
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -4941,7 +5338,12 @@
     "escort": 0.32
    },
    "rooms": [
-    "bridge"
+    "quarters",
+    "maintenance",
+    "passage",
+    "maintenance access",
+    "ladder shaft",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -5159,7 +5561,8 @@
     "command": 0.398
    },
    "rooms": [
-    "cargo hold"
+    "bridge",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -5800,7 +6203,16 @@
     "hangar",
     "hall",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "maintenance",
+    "maintenance access",
+    "maintenance",
+    "maintenance access",
+    "maintenance",
+    "maintenance",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -5821,14 +6233,20 @@
    },
    "rooms": [
     "hall",
-    "engineering",
+    "quarters",
     "bridge",
-    "engineering",
+    "airlock",
     "passage",
     "exterior deck",
     "exterior deck",
     "exterior deck",
-    "passage"
+    "passage",
+    "engineering",
+    "passage",
+    "maintenance access",
+    "maintenance",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -5847,8 +6265,10 @@
     "transport": 0.224
    },
    "rooms": [
-    "bridge",
-    "airlock"
+    "crew module",
+    "manual airlock",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -5909,8 +6329,11 @@
     "logistics": 0.132
    },
    "rooms": [
-    "engineering",
-    "exterior deck"
+    "maintenance",
+    "exterior deck",
+    "quarters",
+    "maintenance",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -5965,8 +6388,9 @@
    "rooms": [
     "hall",
     "bridge",
+    "manual airlock",
     "airlock",
-    "airlock"
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6001,10 +6425,15 @@
     "transport": 0.23
    },
    "rooms": [
-    "quarters",
     "hall",
-    "engineering",
-    "passage"
+    "quarters",
+    "maintenance",
+    "bridge",
+    "maintenance access",
+    "maintenance",
+    "quarters",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6022,7 +6451,9 @@
     "habitat": 0.431
    },
    "rooms": [
-    "engineering"
+    "quarters",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6042,7 +6473,9 @@
     "trade": 0.173
    },
    "rooms": [
-    "engineering"
+    "quarters",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6062,9 +6495,13 @@
     "escort": 0.197
    },
    "rooms": [
-    "engineering",
+    "crew module",
     "airlock",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "maintenance",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6085,9 +6522,10 @@
    },
    "rooms": [
     "bridge",
-    "airlock",
+    "manual airlock",
     "production",
-    "engineering"
+    "medbay",
+    "cargo hold"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6124,8 +6562,13 @@
    },
    "rooms": [
     "airlock",
-    "engineering",
-    "exterior deck"
+    "bridge",
+    "exterior deck",
+    "maintenance access",
+    "maintenance",
+    "quarters",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6190,11 +6633,17 @@
     "exploration": 0.123
    },
    "rooms": [
+    "manual airlock",
+    "bridge",
     "airlock",
     "engineering",
-    "hall",
-    "engineering",
-    "quarters"
+    "airlock",
+    "maintenance access",
+    "maintenance",
+    "manual airlock",
+    "maintenance access",
+    "maintenance",
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6244,7 +6693,9 @@
     "habitat": 0.139
    },
    "rooms": [
-    "engineering"
+    "quarters",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6281,8 +6732,12 @@
    },
    "rooms": [
     "airlock",
-    "cargo hold",
-    "exterior deck"
+    "crew module",
+    "exterior deck",
+    "maintenance access",
+    "maintenance",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6320,10 +6775,10 @@
     "habitat": 0.138
    },
    "rooms": [
+    "manual airlock",
     "airlock",
-    "airlock",
-    "bridge",
-    "exterior deck"
+    "exterior deck",
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6342,7 +6797,7 @@
     "logistics": 0.325
    },
    "rooms": [
-    "cargo hold"
+    "crew module"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6364,17 +6819,24 @@
    "rooms": [
     "bridge",
     "hall",
-    "office",
+    "bathroom",
     "hall",
-    "quarters",
-    "office",
-    "cargo hold",
+    "maintenance access",
+    "maintenance access",
+    "engineering",
+    "exterior deck",
+    "exterior deck",
     "passage",
-    "engineering",
-    "exterior deck",
-    "exterior deck",
-    "engineering",
-    "engineering"
+    "passage",
+    "quarters",
+    "quarters",
+    "production",
+    "maintenance",
+    "maintenance access",
+    "ladder shaft",
+    "maintenance access",
+    "maintenance",
+    "production"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6411,10 +6873,10 @@
     "habitat": 0.139
    },
    "rooms": [
+    "manual airlock",
     "airlock",
-    "airlock",
-    "bridge",
-    "exterior deck"
+    "exterior deck",
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6514,14 +6976,18 @@
     "transport": 0.191
    },
    "rooms": [
-    "hall",
+    "bridge",
     "hall",
     "engineering",
     "auxiliary controls",
     "cargo hold",
     "quarters",
     "passage",
-    "passage"
+    "passage",
+    "quarters",
+    "passage",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6540,10 +7006,10 @@
     "survey": 0.146
    },
    "rooms": [
+    "airlock",
     "passage",
     "hall",
-    "hall",
-    "airlock",
+    "manual airlock",
     "quarters",
     "passage",
     "exterior deck",
@@ -6568,13 +7034,24 @@
     "survey": 0.124
    },
    "rooms": [
-    "engineering",
-    "cargo hold",
+    "airlock",
+    "quarters",
+    "manual airlock",
     "hall",
-    "hall",
-    "engineering",
+    "airlock",
     "exterior deck",
-    "exterior deck"
+    "passage",
+    "maintenance access",
+    "maintenance",
+    "manual airlock",
+    "manual airlock",
+    "manual airlock",
+    "maintenance",
+    "maintenance access",
+    "maintenance",
+    "exterior deck",
+    "exterior deck",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6594,14 +7071,20 @@
     "survey": 0.145
    },
    "rooms": [
+    "airlock",
+    "cargo hold",
+    "maintenance",
+    "exterior deck",
+    "cargo hold",
+    "exterior deck",
     "engineering",
     "cargo hold",
-    "engineering",
+    "maintenance access",
+    "maintenance",
     "exterior deck",
     "exterior deck",
     "exterior deck",
-    "engineering",
-    "exterior deck"
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6620,13 +7103,21 @@
     "survey": 0.239
    },
    "rooms": [
-    "hall",
-    "engineering",
-    "engineering",
+    "quarters",
+    "airlock",
+    "airlock",
     "engineering",
     "exterior deck",
     "passage",
-    "exterior deck"
+    "exterior deck",
+    "bathroom",
+    "bathroom",
+    "maintenance access",
+    "maintenance",
+    "maintenance access",
+    "maintenance",
+    "bathroom",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6645,13 +7136,21 @@
     "survey": 0.287
    },
    "rooms": [
-    "hall",
-    "engineering",
-    "engineering",
+    "quarters",
+    "airlock",
+    "airlock",
     "engineering",
     "exterior deck",
     "passage",
-    "exterior deck"
+    "exterior deck",
+    "bathroom",
+    "bathroom",
+    "maintenance access",
+    "maintenance",
+    "maintenance access",
+    "maintenance",
+    "bathroom",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6673,11 +7172,16 @@
     "lab",
     "hall",
     "office",
-    "bridge",
-    "engineering",
+    "armory",
+    "passage",
     "exterior deck",
     "engineering",
-    "engineering",
+    "passage",
+    "exterior deck",
+    "bathroom",
+    "bridge",
+    "maintenance access",
+    "maintenance",
     "exterior deck"
    ],
    "errors": [],
@@ -6698,14 +7202,19 @@
     "military": 0.145
    },
    "rooms": [
-    "airlock",
     "hall",
-    "cargo hold",
-    "bridge",
-    "engineering",
+    "hall",
+    "armory",
+    "passage",
     "exterior deck",
-    "engineering",
-    "engineering",
+    "cargo hold",
+    "cargo hold",
+    "passage",
+    "exterior deck",
+    "bathroom",
+    "bridge",
+    "maintenance access",
+    "maintenance",
     "exterior deck"
    ],
    "errors": [],
@@ -6726,12 +7235,18 @@
     "medical": 0.113
    },
    "rooms": [
-    "hall",
     "cargo hold",
-    "bridge",
+    "cargo hold",
+    "auxiliary controls",
     "passage",
     "exterior deck",
-    "passage"
+    "passage",
+    "bridge",
+    "maintenance access",
+    "maintenance",
+    "bathroom",
+    "maintenance",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6753,21 +7268,24 @@
    "rooms": [
     "hall",
     "quarters",
-    "engineering",
     "passage",
+    "galley",
     "cargo hold",
     "passage",
     "passage",
-    "engineering",
+    "maintenance",
     "passage",
     "auxiliary controls",
-    "passage",
+    "maintenance",
     "passage",
     "cargo hold",
-    "galley",
+    "passage",
     "exterior deck",
     "exterior deck",
-    "passage"
+    "passage",
+    "maintenance access",
+    "maintenance",
+    "engineering"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6788,8 +7306,15 @@
    },
    "rooms": [
     "quarters",
+    "airlock",
+    "exterior deck",
     "engineering",
-    "exterior deck"
+    "office",
+    "bridge",
+    "maintenance",
+    "ladder shaft",
+    "ladder shaft",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6810,9 +7335,17 @@
    },
    "rooms": [
     "cargo hold",
-    "bridge",
+    "maintenance",
+    "airlock",
+    "exterior deck",
+    "quarters",
     "engineering",
-    "exterior deck"
+    "ladder shaft",
+    "maintenance access",
+    "bridge",
+    "maintenance",
+    "ladder shaft",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6832,12 +7365,19 @@
     "survey": 0.18
    },
    "rooms": [
-    "hall",
-    "engineering",
+    "locker room",
+    "airlock",
     "engineering",
     "bridge",
     "passage",
-    "exterior deck"
+    "exterior deck",
+    "bridge",
+    "passage",
+    "maintenance access",
+    "maintenance access",
+    "maintenance",
+    "passage",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6856,13 +7396,17 @@
     "survey": 0.226
    },
    "rooms": [
-    "hall",
-    "airlock",
+    "quarters",
     "lab",
-    "engineering",
+    "airlock",
     "quarters",
     "passage",
-    "exterior deck"
+    "exterior deck",
+    "office",
+    "manual airlock",
+    "maintenance access",
+    "bathroom",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6882,14 +7426,19 @@
     "refinement": 0.129
    },
    "rooms": [
-    "bridge",
     "airlock",
-    "hall",
+    "bridge",
+    "office",
     "passage",
     "engineering",
     "passage",
-    "production",
-    "exterior deck"
+    "passage",
+    "exterior deck",
+    "maintenance access",
+    "maintenance",
+    "quarters",
+    "passage",
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6910,12 +7459,21 @@
    },
    "rooms": [
     "airlock",
-    "bridge",
-    "hall",
+    "quarters",
+    "cargo hold",
     "passage",
-    "production",
+    "passage",
     "exterior deck",
-    "engineering"
+    "engineering",
+    "maintenance access",
+    "maintenance",
+    "bridge",
+    "maintenance",
+    "passage",
+    "ladder shaft",
+    "maintenance access",
+    "maintenance access",
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6935,10 +7493,14 @@
     "transport": 0.129
    },
    "rooms": [
-    "engineering",
+    "airlock",
     "quarters",
     "hall",
-    "exterior deck"
+    "exterior deck",
+    "auxiliary controls",
+    "passage",
+    "maintenance access",
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -6958,11 +7520,15 @@
     "military": 0.153
    },
    "rooms": [
-    "engineering",
+    "airlock",
     "quarters",
-    "hall",
+    "quarters",
     "exterior deck",
-    "passage"
+    "passage",
+    "passage",
+    "ladder shaft",
+    "cargo hold",
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7006,9 +7572,9 @@
    },
    "rooms": [
     "exterior deck",
+    "docking bay",
     "exterior deck",
-    "exterior deck",
-    "exterior deck"
+    "docking bay"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7074,7 +7640,7 @@
    },
    "rooms": [
     "office",
-    "hangar",
+    "hall",
     "passage",
     "exterior deck",
     "engineering",
@@ -7140,7 +7706,8 @@
     "escort": 0.108
    },
    "rooms": [
-    "engineering"
+    "quarters",
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7159,7 +7726,7 @@
     "escort": 0.194
    },
    "rooms": [
-    "engineering"
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7178,7 +7745,7 @@
     "escort": 0.194
    },
    "rooms": [
-    "engineering"
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7197,7 +7764,7 @@
     "escort": 0.194
    },
    "rooms": [
-    "engineering"
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7281,7 +7848,7 @@
     "escort": 0.151
    },
    "rooms": [
-    "farm",
+    "locker room",
     "passage",
     "passage",
     "hall",
@@ -7307,7 +7874,7 @@
     "trade": 0.146
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "cargo hold",
     "exterior deck",
     "exterior deck"
@@ -7364,7 +7931,7 @@
     "trade": 0.136
    },
    "rooms": [
-    "bridge"
+    "medbay"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7384,7 +7951,7 @@
     "trade": 0.135
    },
    "rooms": [
-    "bridge"
+    "medbay"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7404,18 +7971,18 @@
     "refinement": 0.131
    },
    "rooms": [
-    "cargo hold",
-    "cargo hold",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "engineering",
-    "office",
     "quarters",
+    "cargo hold",
     "engineering",
     "engineering",
     "engineering",
+    "engineering",
+    "engineering",
+    "passage",
+    "office",
+    "engineering",
+    "engineering",
+    "maintenance",
     "passage",
     "docking bay",
     "passage",
@@ -7442,9 +8009,11 @@
    },
    "rooms": [
     "exterior deck",
+    "locker room",
     "cargo hold",
-    "cargo hold",
-    "exterior deck"
+    "exterior deck",
+    "quarters",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7470,7 +8039,7 @@
     "airlock",
     "exterior deck",
     "exterior deck",
-    "engineering"
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7490,7 +8059,7 @@
     "military": 0.123
    },
    "rooms": [
-    "engineering",
+    "airlock",
     "bridge"
    ],
    "errors": [],
@@ -7511,7 +8080,7 @@
     "escort": 0.161
    },
    "rooms": [
-    "engineering"
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7531,7 +8100,7 @@
     "escort": 0.167
    },
    "rooms": [
-    "engineering"
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7552,7 +8121,7 @@
    },
    "rooms": [
     "hall",
-    "cargo hold",
+    "quarters",
     "exterior deck",
     "exterior deck",
     "engineering",
@@ -7578,12 +8147,12 @@
     "refinement": 0.162
    },
    "rooms": [
-    "production",
-    "production",
+    "passage",
+    "passage",
     "bridge",
     "engineering",
-    "engineering",
-    "engineering",
+    "medbay",
+    "quarters",
     "exterior deck"
    ],
    "errors": [],
@@ -7674,13 +8243,13 @@
    },
    "rooms": [
     "hangar",
-    "hall",
     "exterior deck",
-    "engineering",
+    "passage",
     "quarters",
     "engineering",
-    "cargo hold",
+    "bathroom",
     "bridge",
+    "hall",
     "exterior deck",
     "exterior deck",
     "exterior deck",
@@ -7705,12 +8274,12 @@
    },
    "rooms": [
     "hangar",
-    "hall",
     "exterior deck",
     "quarters",
     "engineering",
-    "cargo hold",
+    "bathroom",
     "bridge",
+    "hall",
     "exterior deck",
     "exterior deck",
     "exterior deck",
@@ -7752,7 +8321,7 @@
     "logistics": 0.2
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "exterior deck",
     "exterior deck",
     "exterior deck"
@@ -7774,7 +8343,7 @@
     "logistics": 0.213
    },
    "rooms": [
-    "engineering",
+    "quarters",
     "exterior deck"
    ],
    "errors": [],
@@ -7796,10 +8365,12 @@
    },
    "rooms": [
     "office",
-    "cargo hold",
+    "airlock",
     "exterior deck",
     "passage",
-    "passage"
+    "passage",
+    "engineering",
+    "farm"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -7821,10 +8392,10 @@
    "rooms": [
     "quarters",
     "passage",
+    "quarters",
+    "quarters",
+    "quarters",
     "engineering",
-    "quarters",
-    "quarters",
-    "cargo hold",
     "bridge",
     "exterior deck"
    ],
@@ -7846,10 +8417,13 @@
     "military": 0.167
    },
    "rooms": [
-    "cargo hold",
+    "maintenance",
     "quarters",
-    "engineering",
+    "maintenance",
     "hall",
+    "exterior deck",
+    "exterior deck",
+    "ladder shaft",
     "exterior deck"
    ],
    "errors": [],
@@ -7886,7 +8460,7 @@
    },
    "rooms": [
     "hall",
-    "engineering",
+    "bridge",
     "engineering",
     "exterior deck",
     "passage",
@@ -7910,7 +8484,7 @@
    },
    "rooms": [
     "hall",
-    "engineering",
+    "bridge",
     "engineering",
     "exterior deck",
     "passage",
@@ -8102,13 +8676,15 @@
    },
    "rooms": [
     "bridge",
-    "engineering",
+    "maintenance",
     "exterior deck",
     "passage",
     "passage",
     "exterior deck",
     "exterior deck",
-    "auxiliary controls"
+    "auxiliary controls",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8129,13 +8705,15 @@
    },
    "rooms": [
     "bridge",
-    "engineering",
-    "exterior deck",
+    "maintenance",
+    "open hangar",
     "passage",
     "passage",
-    "exterior deck",
-    "exterior deck",
-    "auxiliary controls"
+    "open hangar",
+    "open hangar",
+    "auxiliary controls",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8155,14 +8733,14 @@
     "mining": 0.136
    },
    "rooms": [
-    "cargo hold",
+    "farm",
     "cargo hold",
     "exterior deck",
     "exterior deck",
     "exterior deck",
     "passage",
     "passage",
-    "bridge",
+    "quarters",
     "exterior deck",
     "exterior deck",
     "exterior deck",
@@ -8189,14 +8767,14 @@
     "mining": 0.138
    },
    "rooms": [
-    "cargo hold",
+    "farm",
     "cargo hold",
     "exterior deck",
     "exterior deck",
     "exterior deck",
     "passage",
     "passage",
-    "bridge",
+    "quarters",
     "exterior deck",
     "exterior deck",
     "exterior deck",
@@ -8398,7 +8976,7 @@
     "auxiliary controls",
     "passage",
     "passage",
-    "bridge",
+    "quarters",
     "passage",
     "hall",
     "passage",
@@ -8413,7 +8991,11 @@
     "passage",
     "passage",
     "passage",
-    "passage"
+    "passage",
+    "bridge",
+    "maintenance",
+    "ladder shaft",
+    "cargo hold"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8438,7 +9020,7 @@
     "auxiliary controls",
     "passage",
     "passage",
-    "bridge",
+    "quarters",
     "passage",
     "hangar",
     "passage",
@@ -8453,7 +9035,11 @@
     "passage",
     "passage",
     "passage",
-    "passage"
+    "passage",
+    "bridge",
+    "maintenance",
+    "ladder shaft",
+    "cargo hold"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8478,7 +9064,7 @@
     "auxiliary controls",
     "passage",
     "passage",
-    "bridge",
+    "quarters",
     "passage",
     "hall",
     "passage",
@@ -8494,7 +9080,11 @@
     "passage",
     "passage",
     "passage",
-    "passage"
+    "passage",
+    "bridge",
+    "maintenance",
+    "ladder shaft",
+    "cargo hold"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8519,7 +9109,7 @@
     "auxiliary controls",
     "passage",
     "passage",
-    "bridge",
+    "quarters",
     "passage",
     "hall",
     "passage",
@@ -8535,7 +9125,10 @@
     "passage",
     "passage",
     "passage",
-    "passage"
+    "passage",
+    "bridge",
+    "ladder shaft",
+    "cargo hold"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8553,7 +9146,7 @@
     "logistics": 0.401
    },
    "rooms": [
-    "cargo hold",
+    "passage",
     "passage",
     "cargo hold"
    ],
@@ -8572,7 +9165,7 @@
     "military": 1.0
    },
    "rooms": [
-    "cargo hold"
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8612,13 +9205,23 @@
     "cargo hold",
     "passage",
     "passage",
-    "engineering",
+    "cargo hold",
     "passage",
     "passage",
     "passage",
     "passage",
     "passage",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "passage",
+    "passage",
+    "cargo hold",
+    "ladder shaft",
+    "ladder shaft",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8658,13 +9261,23 @@
     "cargo hold",
     "passage",
     "passage",
-    "engineering",
+    "cargo hold",
     "passage",
     "passage",
     "passage",
     "passage",
     "passage",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "passage",
+    "passage",
+    "cargo hold",
+    "ladder shaft",
+    "ladder shaft",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8695,7 +9308,20 @@
     "passage",
     "passage",
     "passage",
-    "passage"
+    "passage",
+    "quarters",
+    "bridge",
+    "maintenance",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "cargo hold",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8727,7 +9353,9 @@
     "bridge",
     "passage",
     "passage",
-    "passage"
+    "passage",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8759,7 +9387,9 @@
     "bridge",
     "passage",
     "passage",
-    "passage"
+    "passage",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8784,15 +9414,22 @@
     "cargo hold",
     "cargo hold",
     "exterior deck",
-    "auxiliary controls",
     "bridge",
+    "auxiliary controls",
     "auxiliary controls",
     "exterior deck",
     "cargo hold",
     "exterior deck",
     "exterior deck",
     "passage",
-    "passage"
+    "passage",
+    "maintenance access",
+    "auxiliary controls",
+    "maintenance",
+    "maintenance",
+    "ladder shaft",
+    "ladder shaft",
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8817,15 +9454,22 @@
     "cargo hold",
     "cargo hold",
     "exterior deck",
-    "auxiliary controls",
     "bridge",
+    "auxiliary controls",
     "auxiliary controls",
     "exterior deck",
     "cargo hold",
     "exterior deck",
     "exterior deck",
     "passage",
-    "passage"
+    "passage",
+    "maintenance access",
+    "auxiliary controls",
+    "maintenance",
+    "maintenance",
+    "ladder shaft",
+    "ladder shaft",
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8902,13 +9546,15 @@
     "exploration": 0.107
    },
    "rooms": [
-    "auxiliary controls",
-    "airlock",
+    "quarters",
+    "manual airlock",
     "exterior deck",
     "exterior deck",
     "exterior deck",
     "bridge",
-    "auxiliary controls"
+    "auxiliary controls",
+    "maintenance access",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -8928,13 +9574,15 @@
     "exploration": 0.107
    },
    "rooms": [
-    "auxiliary controls",
-    "airlock",
+    "quarters",
+    "manual airlock",
     "exterior deck",
     "exterior deck",
     "exterior deck",
     "exterior deck",
-    "bridge"
+    "bridge",
+    "maintenance access",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -9322,7 +9970,7 @@
     "escort": 0.311
    },
    "rooms": [
-    "cargo hold"
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -9473,7 +10121,7 @@
     "refinement": 1.0
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "exterior deck"
    ],
    "errors": [],
@@ -9506,7 +10154,10 @@
     "habitat": 1.0
    },
    "rooms": [
-    "cargo hold"
+    "quarters",
+    "bridge",
+    "cargo hold",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -9575,7 +10226,7 @@
    "sub_class": "relay_station",
    "roles": {},
    "rooms": [
-    "cargo hold"
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -9633,8 +10284,8 @@
     "habitat": 1.0
    },
    "rooms": [
-    "airlock",
-    "airlock"
+    "manual airlock",
+    "manual airlock"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -9664,7 +10315,7 @@
    "sub_class": "drone",
    "roles": {},
    "rooms": [
-    "engineering"
+    "cargo hold"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -9700,7 +10351,7 @@
    },
    "rooms": [
     "engineering",
-    "cargo hold",
+    "manual airlock",
     "passage",
     "cargo hold",
     "exterior deck",
@@ -9731,7 +10382,7 @@
     "hall",
     "armory",
     "engineering",
-    "engineering",
+    "cargo hold",
     "hall",
     "armory"
    ],
@@ -9768,7 +10419,7 @@
     "trade": 0.154
    },
    "rooms": [
-    "cargo hold",
+    "bridge",
     "exterior deck"
    ],
    "errors": [],
@@ -9852,13 +10503,17 @@
     "escort": 0.16
    },
    "rooms": [
-    "airlock",
+    "manual airlock",
     "quarters",
     "hall",
     "bridge",
     "exterior deck",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "bathroom",
+    "exterior deck",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -9878,13 +10533,17 @@
     "escort": 0.16
    },
    "rooms": [
-    "airlock",
+    "manual airlock",
     "quarters",
     "hall",
     "bridge",
     "exterior deck",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "bathroom",
+    "exterior deck",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -9943,7 +10602,14 @@
     "trade": 0.242
    },
    "rooms": [
-    "bridge"
+    "bridge",
+    "auxiliary controls",
+    "quarters",
+    "maintenance",
+    "engineering",
+    "ladder shaft",
+    "ladder shaft",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -9962,7 +10628,14 @@
     "trade": 0.242
    },
    "rooms": [
-    "bridge"
+    "bridge",
+    "auxiliary controls",
+    "quarters",
+    "maintenance",
+    "engineering",
+    "ladder shaft",
+    "ladder shaft",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -9983,9 +10656,11 @@
    },
    "rooms": [
     "airlock",
+    "quarters",
     "cargo hold",
-    "production",
-    "cargo hold"
+    "cargo hold",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10006,9 +10681,11 @@
    },
    "rooms": [
     "airlock",
+    "quarters",
     "cargo hold",
-    "production",
-    "cargo hold"
+    "cargo hold",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10028,7 +10705,7 @@
     "transport": 0.138
    },
    "rooms": [
-    "engineering",
+    "quarters",
     "bridge",
     "exterior deck"
    ],
@@ -10050,7 +10727,7 @@
     "transport": 0.138
    },
    "rooms": [
-    "engineering",
+    "quarters",
     "bridge",
     "exterior deck"
    ],
@@ -10072,12 +10749,19 @@
     "transport": 0.133
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "cargo hold",
     "passage",
     "passage",
-    "engineering",
-    "engineering"
+    "passage",
+    "passage",
+    "quarters",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "cargo hold",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10097,12 +10781,19 @@
     "transport": 0.133
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "cargo hold",
     "passage",
     "passage",
-    "engineering",
-    "engineering"
+    "passage",
+    "passage",
+    "quarters",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "maintenance access",
+    "cargo hold",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10121,7 +10812,7 @@
     "refinement": 0.27
    },
    "rooms": [
-    "office",
+    "crew module",
     "exterior deck"
    ],
    "errors": [],
@@ -10141,7 +10832,7 @@
     "refinement": 0.27
    },
    "rooms": [
-    "office",
+    "crew module",
     "exterior deck"
    ],
    "errors": [],
@@ -10160,8 +10851,9 @@
     "military": 0.413
    },
    "rooms": [
+    "crew module",
     "bridge",
-    "bridge"
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10179,8 +10871,9 @@
     "military": 0.413
    },
    "rooms": [
+    "crew module",
     "bridge",
-    "bridge"
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10238,7 +10931,7 @@
     "transport": 0.177
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "passage",
     "passage",
     "cargo hold",
@@ -10265,7 +10958,7 @@
     "transport": 0.177
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "passage",
     "passage",
     "cargo hold",
@@ -10398,9 +11091,10 @@
    },
    "rooms": [
     "bridge",
-    "cargo hold",
     "exterior deck",
-    "engineering"
+    "exterior deck",
+    "cargo hold",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10418,10 +11112,12 @@
     "logistics": 0.422
    },
    "rooms": [
-    "airlock",
-    "airlock",
+    "manual airlock",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "manual airlock",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10440,7 +11136,7 @@
     "escort": 0.253
    },
    "rooms": [
-    "cargo hold",
+    "crew module",
     "engineering",
     "exterior deck"
    ],
@@ -10500,10 +11196,12 @@
     "production": 0.216
    },
    "rooms": [
-    "office",
-    "farm",
+    "quarters",
+    "maintenance",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10571,8 +11269,12 @@
    "rooms": [
     "cargo hold",
     "exterior deck",
-    "engineering",
-    "engineering",
+    "passage",
+    "passage",
+    "exterior deck",
+    "maintenance access",
+    "bathroom",
+    "exterior deck",
     "exterior deck"
    ],
    "errors": [],
@@ -10595,8 +11297,12 @@
    "rooms": [
     "cargo hold",
     "exterior deck",
-    "engineering",
-    "engineering",
+    "passage",
+    "passage",
+    "exterior deck",
+    "maintenance access",
+    "bathroom",
+    "exterior deck",
     "exterior deck"
    ],
    "errors": [],
@@ -10617,9 +11323,12 @@
     "escort": 0.178
    },
    "rooms": [
+    "quarters",
     "cargo hold",
-    "airlock",
-    "exterior deck"
+    "exterior deck",
+    "bridge",
+    "maintenance",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10639,9 +11348,12 @@
     "escort": 0.178
    },
    "rooms": [
+    "quarters",
     "cargo hold",
-    "airlock",
-    "exterior deck"
+    "exterior deck",
+    "bridge",
+    "maintenance",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10661,10 +11373,12 @@
     "trade": 0.144
    },
    "rooms": [
+    "quarters",
+    "passage",
+    "manual airlock",
+    "exterior deck",
     "cargo hold",
-    "cargo hold",
-    "airlock",
-    "exterior deck"
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10684,10 +11398,12 @@
     "trade": 0.144
    },
    "rooms": [
+    "quarters",
+    "passage",
+    "manual airlock",
+    "exterior deck",
     "cargo hold",
-    "cargo hold",
-    "airlock",
-    "exterior deck"
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10706,8 +11422,11 @@
     "escort": 0.231
    },
    "rooms": [
+    "quarters",
     "cargo hold",
-    "airlock"
+    "cargo hold",
+    "ladder shaft",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10726,8 +11445,11 @@
     "escort": 0.231
    },
    "rooms": [
+    "quarters",
     "cargo hold",
-    "airlock"
+    "cargo hold",
+    "ladder shaft",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10751,7 +11473,9 @@
     "exterior deck",
     "cargo hold",
     "exterior deck",
-    "cargo hold"
+    "cargo hold",
+    "exterior deck",
+    "exterior deck"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10775,7 +11499,9 @@
     "exterior deck",
     "cargo hold",
     "exterior deck",
-    "cargo hold"
+    "cargo hold",
+    "exterior deck",
+    "exterior deck"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10796,8 +11522,9 @@
    },
    "rooms": [
     "cargo hold",
-    "airlock",
-    "exterior deck"
+    "manual airlock",
+    "exterior deck",
+    "quarters"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10818,8 +11545,9 @@
    },
    "rooms": [
     "cargo hold",
-    "airlock",
-    "exterior deck"
+    "manual airlock",
+    "exterior deck",
+    "quarters"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10855,11 +11583,13 @@
     "habitat": 0.157
    },
    "rooms": [
-    "hall",
-    "airlock",
+    "quarters",
+    "manual airlock",
     "bridge",
     "cargo hold",
-    "exterior deck"
+    "exterior deck",
+    "production",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10914,12 +11644,14 @@
     "trade": 0.146
    },
    "rooms": [
-    "airlock",
-    "cargo hold",
-    "airlock",
+    "manual airlock",
+    "quarters",
+    "manual airlock",
     "armory",
     "exterior deck",
-    "armory"
+    "armory",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10936,8 +11668,8 @@
     "habitat": 1.0
    },
    "rooms": [
-    "cargo hold",
-    "cargo hold",
+    "airlock",
+    "quarters",
     "exterior deck",
     "exterior deck",
     "exterior deck"
@@ -10979,7 +11711,8 @@
     "transport": 0.151
    },
    "rooms": [
-    "quarters"
+    "quarters",
+    "passage"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -10998,8 +11731,9 @@
     "trade": 0.198
    },
    "rooms": [
-    "cargo hold",
-    "exterior deck"
+    "crew module",
+    "exterior deck",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11018,7 +11752,10 @@
     "military": 0.311
    },
    "rooms": [
-    "cargo hold"
+    "quarters",
+    "cargo hold",
+    "cargo hold",
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11038,8 +11775,10 @@
     "trade": 0.125
    },
    "rooms": [
-    "cargo hold",
-    "exterior deck"
+    "crew module",
+    "exterior deck",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11059,9 +11798,11 @@
     "transport": 0.129
    },
    "rooms": [
-    "engineering",
-    "bridge",
-    "exterior deck"
+    "maintenance",
+    "crew module",
+    "exterior deck",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11091,8 +11832,8 @@
     "military": 1.0
    },
    "rooms": [
-    "exterior deck",
-    "exterior deck"
+    "docking bay",
+    "docking bay"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11112,8 +11853,9 @@
     "transport": 0.173
    },
    "rooms": [
-    "auxiliary controls",
+    "passage",
     "bridge",
+    "exterior deck",
     "exterior deck"
    ],
    "errors": [],
@@ -11136,7 +11878,7 @@
    "rooms": [
     "exterior deck",
     "exterior deck",
-    "exterior deck",
+    "docking bay",
     "exterior deck"
    ],
    "errors": [],
@@ -11156,7 +11898,7 @@
     "relay": 0.245
    },
    "rooms": [
-    "cargo hold",
+    "bridge",
     "exterior deck"
    ],
    "errors": [],
@@ -11178,8 +11920,8 @@
    },
    "rooms": [
     "hall",
-    "cargo hold",
-    "bathroom"
+    "quarters",
+    "engineering"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11197,9 +11939,9 @@
     "transport": 0.246
    },
    "rooms": [
+    "galley",
     "passage",
-    "passage",
-    "exterior deck",
+    "docking bay",
     "passage",
     "exterior deck",
     "exterior deck",
@@ -11262,7 +12004,7 @@
     "military": 0.455
    },
    "rooms": [
-    "engineering",
+    "quarters",
     "bridge",
     "passage",
     "auxiliary controls",
@@ -11288,7 +12030,9 @@
     "cargo hold",
     "bridge",
     "passage",
-    "exterior deck"
+    "exterior deck",
+    "passage",
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11307,8 +12051,10 @@
     "logistics": 0.228
    },
    "rooms": [
+    "galley",
+    "maintenance",
     "quarters",
-    "engineering"
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11328,8 +12074,10 @@
     "transport": 0.115
    },
    "rooms": [
+    "galley",
+    "maintenance",
     "quarters",
-    "engineering"
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11349,8 +12097,10 @@
     "military": 0.105
    },
    "rooms": [
+    "galley",
+    "maintenance",
     "quarters",
-    "engineering"
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11387,7 +12137,7 @@
     "trade": 0.179
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "hall",
     "exterior deck",
     "exterior deck"
@@ -11410,13 +12160,15 @@
     "transport": 0.152
    },
    "rooms": [
-    "hall",
+    "engineering",
     "bridge",
     "exterior deck",
     "exterior deck",
     "quarters",
-    "engineering",
-    "engineering"
+    "passage",
+    "passage",
+    "hall",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11494,8 +12246,11 @@
     "cargo hold",
     "quarters",
     "passage",
-    "hangar",
-    "engineering"
+    "hall",
+    "engineering",
+    "quarters",
+    "quarters",
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11631,7 +12386,7 @@
     "trade": 0.231
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "exterior deck"
    ],
    "errors": [],
@@ -11664,7 +12419,7 @@
     "logistics": 0.196
    },
    "rooms": [
-    "office",
+    "quarters",
     "exterior deck"
    ],
    "errors": [],
@@ -11683,7 +12438,7 @@
     "logistics": 0.29
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "exterior deck"
    ],
    "errors": [],
@@ -11791,7 +12546,7 @@
     "logistics": 1.0
    },
    "rooms": [
-    "engineering"
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11826,10 +12581,12 @@
     "production": 0.215
    },
    "rooms": [
-    "office",
-    "farm",
+    "quarters",
+    "maintenance",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11846,7 +12603,7 @@
     "habitat": 1.0
    },
    "rooms": [
-    "engineering"
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11896,7 +12653,7 @@
     "transport": 0.24
    },
    "rooms": [
-    "engineering"
+    "quarters"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11929,9 +12686,11 @@
     "habitat": 1.0
    },
    "rooms": [
-    "engineering",
-    "bridge",
-    "exterior deck"
+    "passage",
+    "crew module",
+    "exterior deck",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11963,7 +12722,7 @@
     "refinement": 1.0
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "exterior deck"
    ],
    "errors": [],
@@ -11979,7 +12738,7 @@
    "sub_class": "drone",
    "roles": {},
    "rooms": [
-    "bridge"
+    "quarters"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -11996,7 +12755,10 @@
     "habitat": 1.0
    },
    "rooms": [
-    "cargo hold"
+    "quarters",
+    "bridge",
+    "maintenance",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -12032,7 +12794,7 @@
     "refinement": 0.27
    },
    "rooms": [
-    "office",
+    "crew module",
     "exterior deck"
    ],
    "errors": [],
@@ -12051,10 +12813,12 @@
     "logistics": 0.392
    },
    "rooms": [
-    "airlock",
-    "airlock",
+    "quarters",
+    "engineering",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -12089,7 +12853,8 @@
     "habitat": 1.0
    },
    "rooms": [
-    "cargo hold"
+    "quarters",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -12121,7 +12886,7 @@
     "habitat": 1.0
    },
    "rooms": [
-    "engineering"
+    "bridge"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -12208,7 +12973,7 @@
     "transport": 0.24
    },
    "rooms": [
-    "engineering"
+    "quarters"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -12225,9 +12990,11 @@
     "habitat": 1.0
    },
    "rooms": [
-    "engineering",
-    "bridge",
-    "exterior deck"
+    "passage",
+    "crew module",
+    "exterior deck",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -12245,10 +13012,10 @@
     "transport": 0.328
    },
    "rooms": [
-    "office",
-    "bathroom",
-    "airlock",
-    "exterior deck"
+    "quarters",
+    "manual airlock",
+    "exterior deck",
+    "bathroom"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -12280,7 +13047,7 @@
     "refinement": 1.0
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "exterior deck"
    ],
    "errors": [],
@@ -12312,7 +13079,7 @@
    "sub_class": "drone",
    "roles": {},
    "rooms": [
-    "bridge"
+    "quarters"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -12329,7 +13096,10 @@
     "habitat": 1.0
    },
    "rooms": [
-    "cargo hold"
+    "quarters",
+    "bridge",
+    "maintenance",
+    "maintenance access"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -12381,10 +13151,12 @@
     "logistics": 0.392
    },
    "rooms": [
-    "airlock",
-    "airlock",
+    "quarters",
+    "engineering",
     "exterior deck",
-    "exterior deck"
+    "exterior deck",
+    "maintenance access",
+    "maintenance"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -12543,13 +13315,13 @@
    },
    "rooms": [
     "passage",
-    "hangar",
     "hall",
+    "engineering",
     "bridge",
     "quarters",
     "quarters",
     "office",
-    "airlock",
+    "manual airlock",
     "cargo hold",
     "passage",
     "passage",
@@ -12561,6 +13333,7 @@
     "passage",
     "passage",
     "exterior deck",
+    "passage",
     "passage",
     "passage",
     "passage",
@@ -12583,7 +13356,7 @@
     "relay": 0.255
    },
    "rooms": [
-    "cargo hold",
+    "bridge",
     "exterior deck"
    ],
    "errors": [],
@@ -12604,7 +13377,7 @@
     "relay": 0.17
    },
    "rooms": [
-    "cargo hold",
+    "crew module",
     "exterior deck"
    ],
    "errors": [],
@@ -12625,10 +13398,12 @@
     "escort": 0.133
    },
    "rooms": [
-    "cargo hold",
+    "quarters",
     "passage",
+    "quarters",
+    "exterior deck",
     "cargo hold",
-    "exterior deck"
+    "ladder shaft"
    ],
    "errors": [],
    "unknown_blocks": 0
@@ -13106,9 +13881,9 @@
    },
    "clutter.per_room_cell": {
     "n": 7,
-    "p10": 0.512,
-    "median": 0.57,
-    "p90": 0.714
+    "p10": 0.482,
+    "median": 0.53,
+    "p90": 0.708
    },
    "conveyor.main_share": {
     "n": 7,
@@ -13240,26 +14015,26 @@
    "pockets": {
     "n": 7,
     "p10": 11.6,
-    "median": 21.0,
+    "median": 22.0,
     "p90": 52.8
    },
    "room_share": {
     "n": 7,
-    "p10": 0.077,
+    "p10": 0.079,
     "median": 0.118,
-    "p90": 0.123
+    "p90": 0.132
    },
    "rooms": {
     "n": 7,
     "p10": 2.0,
     "median": 7.0,
-    "p90": 7.4
+    "p90": 9.4
    },
    "sealed_share": {
     "n": 7,
-    "p10": 0.136,
-    "median": 0.857,
-    "p90": 0.857
+    "p10": 0.146,
+    "median": 0.864,
+    "p90": 0.867
    },
    "stock.share": {
     "n": 7,
@@ -13556,7 +14331,7 @@
     "n": 184,
     "p10": 0.0,
     "median": 0.0,
-    "p90": 1.7
+    "p90": 1.0
    },
    "armour.heavy_share": {
     "n": 184,
@@ -13662,9 +14437,9 @@
    },
    "clutter.per_room_cell": {
     "n": 157,
-    "p10": 0.196,
-    "median": 0.5,
-    "p90": 1.85
+    "p10": 0.19,
+    "median": 0.49,
+    "p90": 1.636
    },
    "conveyor.main_share": {
     "n": 184,
@@ -13800,26 +14575,26 @@
    },
    "pockets": {
     "n": 184,
-    "p10": 3.3,
+    "p10": 4.0,
     "median": 10.0,
-    "p90": 31.0
+    "p90": 31.7
    },
    "room_share": {
     "n": 184,
     "p10": 0.0,
-    "median": 0.054,
-    "p90": 0.105
+    "median": 0.058,
+    "p90": 0.11
    },
    "rooms": {
     "n": 184,
     "p10": 0.0,
-    "median": 2.0,
-    "p90": 8.0
+    "median": 3.0,
+    "p90": 10.7
    },
    "sealed_share": {
     "n": 184,
     "p10": 0.0,
-    "median": 0.528,
+    "median": 0.542,
     "p90": 1.0
    },
    "stock.share": {
@@ -14093,7 +14868,7 @@
     "n": 143,
     "p10": 1.0,
     "median": 5.0,
-    "p90": 14.0
+    "p90": 14.8
    },
    "room_share": {
     "n": 143,
@@ -14238,9 +15013,9 @@
    },
    "clutter.per_room_cell": {
     "n": 86,
-    "p10": 0.41,
-    "median": 0.715,
-    "p90": 1.77
+    "p10": 0.375,
+    "median": 0.695,
+    "p90": 1.645
    },
    "conveyor.main_share": {
     "n": 118,
@@ -14383,20 +15158,20 @@
    "room_share": {
     "n": 131,
     "p10": 0.0,
-    "median": 0.059,
-    "p90": 0.131
+    "median": 0.064,
+    "p90": 0.133
    },
    "rooms": {
     "n": 131,
     "p10": 0.0,
     "median": 2.0,
-    "p90": 7.0
+    "p90": 14.0
    },
    "sealed_share": {
     "n": 131,
     "p10": 0.0,
-    "median": 0.132,
-    "p90": 0.932
+    "median": 0.161,
+    "p90": 0.935
    },
    "stock.share": {
     "n": 116,
@@ -14692,8 +15467,8 @@
    "airlocks": {
     "n": 6,
     "p10": 0.0,
-    "median": 1.0,
-    "p90": 7.0
+    "median": 1.5,
+    "p90": 9.0
    },
    "armour.heavy_share": {
     "n": 6,
@@ -14799,9 +15574,9 @@
    },
    "clutter.per_room_cell": {
     "n": 6,
-    "p10": 0.32,
-    "median": 0.66,
-    "p90": 0.9
+    "p10": 0.315,
+    "median": 0.625,
+    "p90": 0.875
    },
    "conveyor.main_share": {
     "n": 6,
@@ -14937,27 +15712,27 @@
    },
    "pockets": {
     "n": 6,
-    "p10": 13.0,
-    "median": 37.0,
-    "p90": 113.0
+    "p10": 14.0,
+    "median": 37.5,
+    "p90": 115.0
    },
    "room_share": {
     "n": 6,
-    "p10": 0.093,
-    "median": 0.14,
-    "p90": 0.245
+    "p10": 0.097,
+    "median": 0.15,
+    "p90": 0.25
    },
    "rooms": {
     "n": 6,
-    "p10": 3.0,
-    "median": 12.0,
-    "p90": 29.0
+    "p10": 4.0,
+    "median": 14.5,
+    "p90": 44.0
    },
    "sealed_share": {
     "n": 6,
-    "p10": 0.346,
-    "median": 0.806,
-    "p90": 0.937
+    "p10": 0.347,
+    "median": 0.817,
+    "p90": 0.942
    },
    "stock.share": {
     "n": 6,
@@ -15042,7 +15817,7 @@
    },
    "armour.skin_mix.1:1": {
     "n": 16,
-    "p10": 0.043,
+    "p10": 0.045,
     "median": 0.18,
     "p90": 0.288
    },
@@ -15084,7 +15859,7 @@
    },
    "clutter.per_100_envelope": {
     "n": 16,
-    "p10": 1.295,
+    "p10": 1.265,
     "median": 2.435,
     "p90": 6.965
    },
@@ -15145,13 +15920,13 @@
    "hull.bow": {
     "n": 16,
     "p10": 0.258,
-    "median": 0.417,
+    "median": 0.426,
     "p90": 0.607
    },
    "hull.fill": {
     "n": 16,
     "p10": 0.294,
-    "median": 0.39,
+    "median": 0.405,
     "p90": 0.505
    },
    "hull.height": {
@@ -15269,7 +16044,7 @@
     "n": 35,
     "p10": 0.0,
     "median": 2.0,
-    "p90": 8.0
+    "p90": 7.8
    },
    "armour.heavy_share": {
     "n": 35,
@@ -15376,8 +16151,8 @@
    "clutter.per_room_cell": {
     "n": 34,
     "p10": 0.059,
-    "median": 0.345,
-    "p90": 0.915
+    "median": 0.315,
+    "p90": 0.87
    },
    "conveyor.main_share": {
     "n": 35,
@@ -15513,26 +16288,26 @@
    },
    "pockets": {
     "n": 35,
-    "p10": 8.2,
-    "median": 67.0,
-    "p90": 148.6
+    "p10": 9.8,
+    "median": 74.0,
+    "p90": 151.8
    },
    "room_share": {
     "n": 35,
-    "p10": 0.035,
-    "median": 0.097,
-    "p90": 0.253
+    "p10": 0.037,
+    "median": 0.099,
+    "p90": 0.255
    },
    "rooms": {
     "n": 35,
     "p10": 1.4,
-    "median": 16.0,
-    "p90": 68.6
+    "median": 19.0,
+    "p90": 76.2
    },
    "sealed_share": {
     "n": 35,
     "p10": 0.0,
-    "median": 0.833,
+    "median": 0.875,
     "p90": 0.999
    },
    "stock.share": {
@@ -15844,7 +16619,7 @@
    "airlocks": {
     "n": 14,
     "p10": 0.0,
-    "median": 1.5,
+    "median": 2.5,
     "p90": 11.4
    },
    "armour.heavy_share": {
@@ -15951,9 +16726,9 @@
    },
    "clutter.per_room_cell": {
     "n": 13,
-    "p10": 0.036,
-    "median": 0.36,
-    "p90": 0.596
+    "p10": 0.034,
+    "median": 0.33,
+    "p90": 0.576
    },
    "conveyor.main_share": {
     "n": 13,
@@ -16090,26 +16865,26 @@
    "pockets": {
     "n": 14,
     "p10": 9.6,
-    "median": 35.5,
-    "p90": 262.6
+    "median": 36.5,
+    "p90": 263.6
    },
    "room_share": {
     "n": 14,
-    "p10": 0.027,
-    "median": 0.142,
-    "p90": 0.281
+    "p10": 0.03,
+    "median": 0.146,
+    "p90": 0.285
    },
    "rooms": {
     "n": 14,
-    "p10": 3.6,
-    "median": 17.0,
-    "p90": 68.8
+    "p10": 5.0,
+    "median": 20.5,
+    "p90": 81.1
    },
    "sealed_share": {
     "n": 14,
     "p10": 0.096,
-    "median": 0.57,
-    "p90": 0.98
+    "median": 0.586,
+    "p90": 0.982
    },
    "stock.share": {
     "n": 13,
@@ -16406,7 +17181,7 @@
     "n": 99,
     "p10": 0.0,
     "median": 0.0,
-    "p90": 5.0
+    "p90": 6.0
    },
    "armour.heavy_share": {
     "n": 99,
@@ -16514,7 +17289,7 @@
     "n": 77,
     "p10": 0.05,
     "median": 0.42,
-    "p90": 3.248
+    "p90": 2.996
    },
    "conveyor.main_share": {
     "n": 98,
@@ -16568,7 +17343,7 @@
     "n": 99,
     "p10": 0.118,
     "median": 0.284,
-    "p90": 0.535
+    "p90": 0.545
    },
    "hull.fill": {
     "n": 99,
@@ -16652,24 +17427,24 @@
     "n": 99,
     "p10": 6.8,
     "median": 27.0,
-    "p90": 129.0
+    "p90": 131.2
    },
    "room_share": {
     "n": 99,
     "p10": 0.0,
-    "median": 0.065,
-    "p90": 0.234
+    "median": 0.068,
+    "p90": 0.237
    },
    "rooms": {
     "n": 99,
     "p10": 0.0,
     "median": 5.0,
-    "p90": 59.2
+    "p90": 70.0
    },
    "sealed_share": {
     "n": 99,
     "p10": 0.0,
-    "median": 0.364,
+    "median": 0.382,
     "p90": 0.991
    },
    "stock.share": {
@@ -16803,9 +17578,9 @@
    },
    "clutter.per_room_cell": {
     "n": 274,
-    "p10": 0.183,
-    "median": 0.59,
-    "p90": 1.84
+    "p10": 0.173,
+    "median": 0.56,
+    "p90": 1.66
    },
    "conveyor.main_share": {
     "n": 469,
@@ -16943,19 +17718,19 @@
     "n": 487,
     "p10": 1.0,
     "median": 8.0,
-    "p90": 29.4
+    "p90": 30.0
    },
    "room_share": {
     "n": 487,
     "p10": 0.0,
-    "median": 0.015,
-    "p90": 0.108
+    "median": 0.016,
+    "p90": 0.114
    },
    "rooms": {
     "n": 487,
     "p10": 0.0,
     "median": 1.0,
-    "p90": 7.0
+    "p90": 9.0
    },
    "sealed_share": {
     "n": 487,
@@ -16984,2615 +17759,2717 @@
   }
  },
  "zones": {
-  "rooms": 1398,
+  "rooms": 1919,
   "pairs": [
-   [
-    "food processors",
-    "irrigation",
-    19.85,
-    7
-   ],
    [
     "farms",
     "irrigation",
-    17.62,
-    6
+    24.38,
+    7
    ],
    [
     "exhausts",
     "heat vents",
-    16.26,
+    22.31,
     3
    ],
    [
-    "solar",
-    "turret control",
-    12.26,
-    3
+    "food dispensers",
+    "kitchen",
+    17.93,
+    18
+   ],
+   [
+    "food processors",
+    "irrigation",
+    13.93,
+    4
    ],
    [
     "farms",
     "food processors",
-    12.05,
-    7
-   ],
-   [
-    "sensors",
-    "turret control",
-    10.77,
+    13.69,
     6
-   ],
-   [
-    "entertainment",
-    "food dispensers",
-    9.47,
-    13
-   ],
-   [
-    "food dispensers",
-    "laboratory decor",
-    9.32,
-    8
-   ],
-   [
-    "parachutes",
-    "projectors",
-    9.32,
-    6
-   ],
-   [
-    "explosives",
-    "mechanisms",
-    8.76,
-    4
    ],
    [
     "sensors",
     "tools",
-    8.52,
+    12.18,
+    4
+   ],
+   [
+    "food dispensers",
+    "food processors",
+    11.3,
+    7
+   ],
+   [
+    "sensors",
+    "solar",
+    10.15,
+    4
+   ],
+   [
+    "lab screens and billboards",
+    "laboratory decor",
+    9.99,
+    12
+   ],
+   [
+    "food processors",
+    "kitchen",
+    9.86,
+    7
+   ],
+   [
+    "explosives",
+    "mechanisms",
+    9.84,
+    4
+   ],
+   [
+    "damaged conduits",
+    "lab screens and billboards",
+    9.6,
+    9
+   ],
+   [
+    "parachutes",
+    "projectors",
+    9.41,
+    5
+   ],
+   [
+    "couches",
+    "entertainment",
+    9.1,
+    32
+   ],
+   [
+    "docking",
+    "hangar doors",
+    9.04,
+    23
+   ],
+   [
+    "logistics",
+    "sensors",
+    8.7,
+    4
+   ],
+   [
+    "tools",
+    "turrets",
+    8.34,
+    3
+   ],
+   [
+    "couches",
+    "planters",
+    8.31,
+    31
+   ],
+   [
+    "entertainment",
+    "planters",
+    7.97,
+    11
+   ],
+   [
+    "projectors",
+    "turret control",
+    7.92,
     4
    ],
    [
     "programmable blocks",
     "turret control",
-    8.03,
-    12
+    7.41,
+    8
    ],
    [
-    "food dispensers",
-    "planters",
-    8.01,
-    11
-   ],
-   [
-    "explosives",
-    "projectors",
-    7.63,
-    3
-   ],
-   [
-    "sensors",
-    "solar",
-    7.58,
-    4
-   ],
-   [
-    "projectors",
-    "turret control",
-    7.36,
-    5
-   ],
-   [
-    "lab screens and billboards",
+    "entertainment",
     "laboratory decor",
-    7.32,
-    11
-   ],
-   [
-    "entertainment",
-    "planters",
-    7.28,
-    12
-   ],
-   [
-    "damaged conduits",
-    "lab screens and billboards",
-    7.19,
-    9
-   ],
-   [
-    "couches",
-    "planters",
-    7.11,
-    31
-   ],
-   [
-    "couches",
-    "entertainment",
-    6.88,
-    30
-   ],
-   [
-    "logistics",
-    "sensors",
-    6.82,
-    4
-   ],
-   [
-    "docking",
-    "hangar doors",
-    6.79,
-    21
-   ],
-   [
-    "entertainment",
-    "heat vents",
-    6.77,
-    10
-   ],
-   [
-    "couches",
-    "food dispensers",
-    6.6,
-    24
-   ],
-   [
-    "mechanisms",
-    "turret control",
-    6.34,
-    5
-   ],
-   [
-    "kitchen",
-    "planters",
-    6.28,
-    11
-   ],
-   [
-    "food dispensers",
-    "kitchen",
-    6.17,
-    9
-   ],
-   [
-    "gravity",
-    "jump drives",
-    5.9,
-    18
-   ],
-   [
-    "tools",
-    "turrets",
-    5.83,
-    3
-   ],
-   [
-    "laboratory decor",
-    "planters",
-    5.82,
+    7.2,
     6
+   ],
+   [
+    "heat vents",
+    "turret control",
+    7.05,
+    3
+   ],
+   [
+    "heat vents",
+    "irrigation",
+    7.05,
+    3
+   ],
+   [
+    "programmable blocks",
+    "remote control",
+    6.95,
+    15
+   ],
+   [
+    "comms",
+    "remote control",
+    6.86,
+    11
+   ],
+   [
+    "hangar doors",
+    "heat vents",
+    6.76,
+    5
+   ],
+   [
+    "irrigation",
+    "mechanisms",
+    6.73,
+    4
    ],
    [
     "explosives",
     "interior turrets",
-    5.78,
-    3
-   ],
-   [
-    "entertainment",
-    "kitchen",
-    5.71,
-    10
-   ],
-   [
-    "damaged conduits",
-    "food dispensers",
-    5.59,
-    4
-   ],
-   [
-    "attitude",
-    "remote control",
-    5.54,
-    14
-   ],
-   [
-    "projectors",
-    "sensors",
-    5.46,
-    8
-   ],
-   [
-    "docking",
-    "exhausts",
-    5.34,
-    3
-   ],
-   [
-    "jump drives",
-    "power generation",
-    5.3,
-    21
-   ],
-   [
-    "comms",
-    "sensors",
-    5.25,
-    12
-   ],
-   [
-    "projectors",
-    "tools",
-    5.24,
-    3
-   ],
-   [
-    "irrigation",
-    "planters",
-    5.14,
+    6.71,
     3
    ],
    [
     "heat vents",
     "mechanisms",
-    5.04,
+    6.69,
     9
    ],
    [
-    "programmable blocks",
-    "remote control",
-    5.02,
-    15
+    "gravity",
+    "jump drives",
+    6.63,
+    16
    ],
    [
     "comms",
     "solar",
-    4.98,
+    6.58,
     5
    ],
    [
-    "control and access panels",
-    "explosives",
-    4.86,
-    6
-   ],
-   [
-    "attitude",
-    "gravity",
-    4.84,
-    28
-   ],
-   [
-    "gravity",
-    "power generation",
-    4.83,
-    34
-   ],
-   [
-    "parachutes",
-    "survival kits",
-    4.78,
-    4
-   ],
-   [
-    "logistics",
-    "sound",
-    4.77,
+    "docking",
+    "exhausts",
+    6.48,
     3
    ],
    [
-    "food processors",
+    "hangar doors",
+    "turrets",
+    6.32,
+    5
+   ],
+   [
+    "projectors",
+    "sensors",
+    6.27,
+    7
+   ],
+   [
+    "entertainment",
+    "heat vents",
+    6.25,
+    7
+   ],
+   [
+    "attitude",
+    "remote control",
+    6.14,
+    13
+   ],
+   [
+    "desks",
     "kitchen",
-    4.73,
+    6.11,
+    25
+   ],
+   [
+    "entertainment",
+    "irrigation",
+    6.06,
+    3
+   ],
+   [
+    "irrigation",
+    "planters",
+    5.72,
+    3
+   ],
+   [
+    "laboratory decor",
+    "planters",
+    5.66,
     5
    ],
    [
     "comms",
-    "remote control",
-    4.72,
+    "sensors",
+    5.64,
     10
    ],
    [
-    "hangar doors",
-    "turrets",
-    4.71,
-    5
+    "entertainment",
+    "food dispensers",
+    5.62,
+    6
+   ],
+   [
+    "power generation",
+    "remote control",
+    5.56,
+    13
+   ],
+   [
+    "lab screens and billboards",
+    "planters",
+    5.53,
+    11
+   ],
+   [
+    "control and access panels",
+    "explosives",
+    5.5,
+    6
+   ],
+   [
+    "gravity",
+    "power generation",
+    5.48,
+    30
+   ],
+   [
+    "attitude",
+    "power generation",
+    5.32,
+    35
+   ],
+   [
+    "jump drives",
+    "power generation",
+    5.32,
+    17
+   ],
+   [
+    "entertainment",
+    "farms",
+    5.29,
+    4
    ],
    [
     "entertainment",
     "projectors",
-    4.66,
+    5.27,
+    7
+   ],
+   [
+    "jump drives",
+    "logistics",
+    5.27,
+    3
+   ],
+   [
+    "heat vents",
+    "projectors",
+    5.25,
+    6
+   ],
+   [
+    "attitude",
+    "gravity",
+    5.24,
+    26
+   ],
+   [
+    "cockpits and seats",
+    "turret control",
+    5.24,
+    14
+   ],
+   [
+    "exterior lights",
+    "turrets",
+    5.21,
+    13
+   ],
+   [
+    "docking",
+    "parachutes",
+    5.19,
     8
    ],
    [
-    "logistics",
-    "turrets",
-    4.66,
-    3
+    "docking",
+    "tools",
+    5.19,
+    6
+   ],
+   [
+    "programmable blocks",
+    "projectors",
+    5.18,
+    15
    ],
    [
     "attitude",
     "jump drives",
-    4.6,
+    5.17,
     15
-   ],
-   [
-    "entertainment",
-    "turret control",
-    4.6,
-    3
-   ],
-   [
-    "desks",
-    "planters",
-    4.58,
-    22
-   ],
-   [
-    "hangar doors",
-    "mechanisms",
-    4.38,
-    6
-   ],
-   [
-    "exterior lights",
-    "sound",
-    4.36,
-    14
-   ],
-   [
-    "bathrooms",
-    "laboratory decor",
-    4.35,
-    17
    ]
   ],
   "companions": {
    "AI automation": [
     [
+     "solar",
+     4.94,
+     5
+    ],
+    [
+     "sensors",
+     4.65,
+     11
+    ],
+    [
      "comms control",
-     3.63,
-     41
+     4.13,
+     37
     ],
     [
      "freight",
-     3.46,
-     50
-    ],
-    [
-     "control and access panels",
-     3.32,
-     38
+     3.81,
+     44
     ],
     [
      "interior turrets",
-     2.91,
+     3.77,
      14
     ],
     [
-     "jump drives",
-     2.8,
-     10
-    ],
-    [
-     "command furniture",
-     2.68,
-     42
+     "control and access panels",
+     3.75,
+     34
     ]
    ],
    "air": [
     [
-     "jump drives",
-     2.64,
-     33
+     "turret control",
+     2.81,
+     11
     ],
     [
-     "decoys",
-     2.62,
-     4
-    ],
-    [
-     "food processors",
-     2.57,
+     "hangar doors",
+     2.8,
      19
     ],
     [
-     "turret control",
-     2.48,
-     12
+     "sensors",
+     2.54,
+     22
     ],
     [
-     "gravity",
+     "jump drives",
+     2.43,
+     26
+    ],
+    [
+     "exhausts",
+     2.43,
+     3
+    ],
+    [
+     "farms",
      2.35,
-     52
-    ],
-    [
-     "survival kits",
-     2.24,
-     37
+     14
     ]
    ],
    "air ducts": [
     [
-     "food dispensers",
-     3.45,
-     17
-    ],
-    [
      "explosives",
-     2.96,
+     3.45,
      4
     ],
     [
      "control and access panels",
-     2.69,
-     52
+     1.95,
+     28
     ],
     [
-     "bathrooms",
-     2.46,
-     55
+     "interior turrets",
+     1.87,
+     11
     ],
     [
-     "AI automation",
-     2.39,
-     30
+     "freight",
+     1.86,
+     34
     ],
     [
-     "planters",
-     2.37,
-     14
+     "damaged conduits",
+     1.8,
+     4
+    ],
+    [
+     "command furniture",
+     1.69,
+     35
     ]
    ],
    "attitude": [
     [
      "remote control",
-     5.54,
-     14
-    ],
-    [
-     "gravity",
-     4.84,
-     28
-    ],
-    [
-     "jump drives",
-     4.6,
-     15
-    ],
-    [
-     "parachutes",
-     4.18,
-     5
+     6.14,
+     13
     ],
     [
      "power generation",
-     3.86,
-     29
+     5.32,
+     35
+    ],
+    [
+     "gravity",
+     5.24,
+     26
+    ],
+    [
+     "jump drives",
+     5.17,
+     15
     ],
     [
      "logistics",
-     3.76,
-     5
+     5.12,
+     6
+    ],
+    [
+     "heat vents",
+     4.59,
+     11
     ]
    ],
    "automation": [
     [
-     "exhausts",
-     2.54,
-     4
-    ],
-    [
-     "sound",
-     2.42,
-     28
-    ],
-    [
      "AI automation",
-     2.35,
+     2.74,
      63
     ],
     [
      "remote control",
-     2.21,
-     22
+     2.59,
+     21
     ],
     [
      "turrets",
-     2.2,
-     26
+     2.35,
+     23
     ],
     [
-     "explosives",
-     2.08,
-     6
+     "sound",
+     2.35,
+     23
+    ],
+    [
+     "exhausts",
+     2.35,
+     3
+    ],
+    [
+     "tools",
+     2.19,
+     7
     ]
    ],
    "bathrooms": [
     [
-     "laboratory decor",
-     4.35,
-     17
-    ],
-    [
-     "food dispensers",
-     3.65,
-     19
+     "furniture",
+     2.64,
+     66
     ],
     [
      "beds and cryo",
-     3.34,
-     109
+     2.05,
+     48
     ],
     [
-     "couches",
-     3.27,
-     54
-    ],
-    [
-     "kitchen",
-     3.01,
-     20
-    ],
-    [
-     "entertainment",
-     2.88,
-     18
+     "laboratory decor",
+     1.82,
+     5
     ]
    ],
    "beds and cryo": [
     [
-     "bathrooms",
-     3.34,
-     109
-    ],
-    [
      "couches",
-     3.25,
-     74
+     3.29,
+     63
     ],
     [
      "entertainment",
-     2.78,
-     24
+     2.82,
+     20
     ],
     [
-     "survival kits",
-     2.74,
-     32
+     "planters",
+     2.4,
+     18
+    ],
+    [
+     "inset storage",
+     2.18,
+     110
     ],
     [
      "desks",
-     2.55,
-     64
+     2.15,
+     51
     ],
     [
-     "kitchen",
-     2.29,
-     21
+     "bathrooms",
+     2.05,
+     48
     ]
    ],
    "button panels": [
     [
-     "explosives",
-     3.35,
-     10
-    ],
-    [
      "hangar doors",
-     2.91,
+     3.82,
      26
     ],
     [
-     "damaged conduits",
-     2.51,
-     17
-    ],
-    [
-     "medical",
-     2.26,
-     62
-    ],
-    [
-     "laboratory decor",
-     2.21,
-     18
+     "explosives",
+     3.35,
+     9
     ],
     [
      "turret control",
-     2.14,
-     11
+     3.06,
+     12
+    ],
+    [
+     "sensors",
+     2.65,
+     23
+    ],
+    [
+     "heat vents",
+     2.59,
+     23
+    ],
+    [
+     "damaged conduits",
+     2.52,
+     13
     ]
    ],
    "cargo": [
     [
      "sensors",
-     2.39,
+     2.97,
      29
     ],
     [
      "AI automation",
-     2.35,
-     71
+     2.79,
+     70
+    ],
+    [
+     "logistics",
+     2.66,
+     13
+    ],
+    [
+     "control and access panels",
+     2.54,
+     95
+    ],
+    [
+     "remote control",
+     2.49,
+     22
     ],
     [
      "jump drives",
-     2.21,
-     32
-    ],
-    [
-     "attitude",
-     2.18,
-     60
-    ],
-    [
-     "turret control",
-     2.13,
-     12
-    ],
-    [
-     "heat vents",
-     2.12,
-     27
+     2.4,
+     29
     ]
    ],
    "cockpits and seats": [
     [
      "turret control",
-     3.83,
+     5.24,
      14
     ],
     [
-     "launchers",
-     2.66,
-     21
-    ],
-    [
      "parachutes",
-     2.6,
-     9
+     3.55,
+     10
     ],
     [
-     "sensors",
-     2.54,
-     20
+     "projectors",
+     3.07,
+     22
     ],
     [
      "programmable blocks",
-     2.5,
-     53
+     3.06,
+     47
+    ],
+    [
+     "sensors",
+     3.05,
+     18
     ],
     [
      "comms control",
-     2.28,
-     68
+     2.64,
+     59
     ]
    ],
    "command furniture": [
     [
      "food dispensers",
-     3.25,
-     20
-    ],
-    [
-     "comms control",
-     3.02,
-     72
+     3.82,
+     19
     ],
     [
      "entertainment",
-     2.71,
-     20
+     3.62,
+     22
+    ],
+    [
+     "comms control",
+     3.37,
+     65
+    ],
+    [
+     "kitchen",
+     3.33,
+     19
     ],
     [
      "AI automation",
-     2.68,
-     42
-    ],
-    [
-     "air ducts",
-     2.34,
-     62
+     2.97,
+     39
     ],
     [
      "projectors",
-     2.34,
-     18
+     2.75,
+     17
     ]
    ],
    "comms": [
     [
-     "sensors",
-     5.25,
-     12
+     "remote control",
+     6.86,
+     11
     ],
     [
      "solar",
-     4.98,
+     6.58,
      5
     ],
     [
-     "remote control",
-     4.72,
+     "sensors",
+     5.64,
      10
     ],
     [
      "jump drives",
-     3.29,
-     9
-    ],
-    [
-     "irrigation",
-     3.16,
-     3
+     3.64,
+     8
     ],
     [
      "power generation",
-     2.7,
-     17
+     3.61,
+     18
+    ],
+    [
+     "logistics",
+     3.38,
+     3
     ]
    ],
    "comms control": [
     [
+     "heat vents",
+     4.21,
+     15
+    ],
+    [
      "AI automation",
-     3.63,
-     41
+     4.13,
+     37
+    ],
+    [
+     "sensors",
+     3.45,
+     12
     ],
     [
      "entertainment",
      3.38,
-     18
-    ],
-    [
-     "command furniture",
-     3.02,
-     72
-    ],
-    [
-     "heat vents",
-     2.94,
      14
     ],
     [
-     "freight",
-     2.87,
-     63
+     "command furniture",
+     3.37,
+     65
     ],
     [
-     "control and access panels",
-     2.47,
-     43
+     "irrigation",
+     3.18,
+     5
     ]
    ],
    "control and access panels": [
     [
      "explosives",
-     4.86,
+     5.5,
      6
     ],
     [
-     "entertainment",
-     3.9,
-     21
-    ],
-    [
-     "AI automation",
-     3.32,
-     38
+     "laboratory decor",
+     4.1,
+     11
     ],
     [
      "freight",
-     3.28,
-     73
+     3.78,
+     65
     ],
     [
-     "turret control",
-     3.28,
-     7
+     "AI automation",
+     3.75,
+     34
     ],
     [
-     "lab screens and billboards",
-     3.05,
-     24
+     "entertainment",
+     3.58,
+     15
+    ],
+    [
+     "exterior lights",
+     3.32,
+     29
     ]
    ],
    "conveyors": [
     [
      "tools",
-     2.18,
-     15
-    ],
-    [
-     "food processors",
-     2.09,
-     26
+     2.24,
+     13
     ],
     [
      "farms",
-     2.08,
-     25
+     2.14,
+     24
     ],
     [
-     "turret control",
-     1.96,
-     16
-    ],
-    [
-     "decoys",
-     1.94,
-     5
+     "logistics",
+     2.09,
+     17
     ],
     [
      "attitude",
-     1.9,
-     76
+     2.05,
+     85
+    ],
+    [
+     "remote control",
+     2.04,
+     30
+    ],
+    [
+     "jump drives",
+     1.99,
+     40
     ]
    ],
    "couches": [
     [
+     "entertainment",
+     9.1,
+     32
+    ],
+    [
      "planters",
-     7.11,
+     8.31,
      31
     ],
     [
-     "entertainment",
-     6.88,
-     30
-    ],
-    [
      "food dispensers",
-     6.6,
-     24
-    ],
-    [
-     "turret control",
-     4.06,
-     7
-    ],
-    [
-     "laboratory decor",
-     4.04,
-     11
+     4.85,
+     14
     ],
     [
      "desks",
-     3.77,
-     48
+     3.66,
+     43
+    ],
+    [
+     "lab screens and billboards",
+     3.55,
+     18
+    ],
+    [
+     "beds and cryo",
+     3.29,
+     63
     ]
    ],
    "damaged conduits": [
     [
      "lab screens and billboards",
-     7.19,
+     9.6,
      9
     ],
     [
-     "food dispensers",
-     5.59,
-     4
-    ],
-    [
-     "planters",
-     3.49,
-     3
-    ],
-    [
-     "survival kits",
-     3.44,
-     4
-    ],
-    [
      "medical",
-     3.32,
+     4.61,
      6
     ],
     [
-     "mechanisms",
-     2.89,
+     "planters",
+     4.34,
      3
+    ],
+    [
+     "docking",
+     4.15,
+     8
+    ],
+    [
+     "exterior lights",
+     3.69,
+     5
+    ],
+    [
+     "gas",
+     3.37,
+     15
     ]
    ],
    "decoys": [
     [
      "thrusters",
-     4.21,
-     5
-    ],
-    [
-     "freight",
-     3.53,
+     3.12,
      3
-    ],
-    [
-     "screens",
-     3.01,
-     3
-    ],
-    [
-     "air",
-     2.62,
-     4
-    ],
-    [
-     "gas",
-     2.23,
-     3
-    ],
-    [
-     "conveyors",
-     1.94,
-     5
     ]
    ],
    "desks": [
     [
-     "planters",
-     4.58,
-     22
-    ],
-    [
      "kitchen",
-     4.11,
-     21
-    ],
-    [
-     "couches",
-     3.77,
-     48
+     6.11,
+     25
     ],
     [
      "entertainment",
-     3.33,
-     16
+     4.83,
+     21
     ],
     [
      "food dispensers",
-     3.25,
-     13
+     4.2,
+     15
     ],
     [
-     "turret control",
-     3.15,
-     6
+     "food processors",
+     3.96,
+     10
+    ],
+    [
+     "laboratory decor",
+     3.95,
+     11
+    ],
+    [
+     "planters",
+     3.9,
+     18
     ]
    ],
    "docking": [
     [
      "hangar doors",
-     6.79,
-     21
+     9.04,
+     23
     ],
     [
      "exhausts",
-     5.34,
+     6.48,
      3
     ],
     [
-     "turrets",
-     3.56,
-     15
+     "parachutes",
+     5.19,
+     8
     ],
     [
-     "parachutes",
-     3.56,
+     "tools",
+     5.19,
      6
     ],
     [
-     "mechanisms",
-     3.5,
-     19
+     "damaged conduits",
+     4.15,
+     8
     ],
     [
      "jump drives",
-     3.48,
+     3.99,
      16
     ]
    ],
    "doors": [
     [
-     "gravity",
-     1.73,
-     71
+     "damaged conduits",
+     1.92,
+     17
+    ],
+    [
+     "solar",
+     1.88,
+     12
     ],
     [
      "entertainment",
-     1.67,
-     38
-    ],
-    [
-     "air",
-     1.65,
-     277
-    ],
-    [
-     "survival kits",
-     1.63,
-     50
-    ],
-    [
-     "heat vents",
-     1.62,
+     1.87,
      33
     ],
     [
-     "medical",
-     1.59,
-     76
+     "interior turrets",
+     1.84,
+     43
+    ],
+    [
+     "heat vents",
+     1.84,
+     28
+    ],
+    [
+     "AI automation",
+     1.81,
+     69
     ]
    ],
    "entertainment": [
     [
-     "food dispensers",
-     9.47,
-     13
+     "couches",
+     9.1,
+     32
     ],
     [
      "planters",
-     7.28,
-     12
+     7.97,
+     11
     ],
     [
-     "couches",
-     6.88,
-     30
+     "laboratory decor",
+     7.2,
+     6
     ],
     [
      "heat vents",
-     6.77,
-     10
+     6.25,
+     7
     ],
     [
-     "kitchen",
-     5.71,
-     10
+     "irrigation",
+     6.06,
+     3
     ],
     [
-     "projectors",
-     4.66,
-     8
+     "food dispensers",
+     5.62,
+     6
     ]
    ],
    "exhausts": [
     [
      "heat vents",
-     16.26,
+     22.31,
      3
     ],
     [
      "docking",
-     5.34,
+     6.48,
      3
     ],
     [
-     "automation",
-     2.54,
-     4
-    ],
-    [
      "gas",
-     2.23,
+     2.81,
      3
     ],
     [
      "air",
-     1.96,
+     2.43,
+     3
+    ],
+    [
+     "automation",
+     2.35,
      3
     ],
     [
      "cargo",
-     1.69,
+     2.15,
      3
     ]
    ],
    "explosives": [
     [
      "mechanisms",
-     8.76,
+     9.84,
      4
     ],
     [
-     "projectors",
-     7.63,
-     3
-    ],
-    [
      "interior turrets",
-     5.78,
+     6.71,
      3
     ],
     [
      "control and access panels",
-     4.86,
+     5.5,
      6
+    ],
+    [
+     "air ducts",
+     3.45,
+     4
     ],
     [
      "button panels",
      3.35,
-     10
+     9
     ],
     [
-     "air ducts",
-     2.96,
+     "freight",
+     2.88,
      4
     ]
    ],
    "exterior lights": [
     [
-     "sound",
-     4.36,
-     14
+     "turrets",
+     5.21,
+     13
     ],
     [
-     "turrets",
-     4.26,
-     14
+     "sound",
+     4.81,
+     12
     ],
     [
      "entertainment",
-     3.14,
+     4.06,
      11
-    ],
-    [
-     "jump drives",
-     3.08,
-     11
-    ],
-    [
-     "food dispensers",
-     3.08,
-     9
     ],
     [
      "mechanisms",
-     3.07,
+     4.0,
      13
+    ],
+    [
+     "damaged conduits",
+     3.69,
+     5
+    ],
+    [
+     "tools",
+     3.69,
+     3
     ]
    ],
    "farms": [
     [
      "irrigation",
-     17.62,
-     6
-    ],
-    [
-     "food processors",
-     12.05,
+     24.38,
      7
     ],
     [
+     "food processors",
+     13.69,
+     6
+    ],
+    [
      "entertainment",
-     3.12,
+     5.29,
+     4
+    ],
+    [
+     "mechanisms",
+     3.31,
      3
     ],
     [
-     "conveyors",
-     2.08,
-     25
-    ],
-    [
-     "air",
-     1.96,
-     14
-    ],
-    [
-     "comms",
-     1.92,
+     "survival kits",
+     3.2,
      3
+    ],
+    [
+     "power generation",
+     2.8,
+     5
     ]
    ],
    "food dispensers": [
     [
+     "kitchen",
+     17.93,
+     18
+    ],
+    [
+     "food processors",
+     11.3,
+     7
+    ],
+    [
      "entertainment",
-     9.47,
-     13
-    ],
-    [
-     "laboratory decor",
-     9.32,
-     8
-    ],
-    [
-     "planters",
-     8.01,
-     11
+     5.62,
+     6
     ],
     [
      "couches",
-     6.6,
-     24
+     4.85,
+     14
     ],
     [
-     "kitchen",
-     6.17,
-     9
+     "planters",
+     4.42,
+     5
     ],
     [
-     "damaged conduits",
-     5.59,
-     4
+     "laboratory decor",
+     4.39,
+     3
     ]
    ],
    "food processors": [
     [
      "irrigation",
-     19.85,
-     7
+     13.93,
+     4
     ],
     [
      "farms",
-     12.05,
+     13.69,
+     6
+    ],
+    [
+     "food dispensers",
+     11.3,
      7
     ],
     [
      "kitchen",
-     4.73,
-     5
+     9.86,
+     7
     ],
     [
-     "planters",
-     4.02,
-     4
+     "desks",
+     3.96,
+     10
     ],
     [
-     "entertainment",
-     4.02,
-     4
-    ],
-    [
-     "survival kits",
-     3.71,
-     5
+     "neon",
+     2.16,
+     3
     ]
    ],
    "freight": [
     [
-     "decoys",
-     3.53,
-     3
-    ],
-    [
      "AI automation",
-     3.46,
-     50
+     3.81,
+     44
     ],
     [
      "control and access panels",
-     3.28,
-     73
-    ],
-    [
-     "furniture",
-     2.93,
-     109
-    ],
-    [
-     "comms control",
-     2.87,
-     63
+     3.78,
+     65
     ],
     [
      "lab screens and billboards",
-     2.82,
-     28
+     3.51,
+     27
+    ],
+    [
+     "damaged conduits",
+     3.37,
+     9
+    ],
+    [
+     "planters",
+     3.36,
+     19
+    ],
+    [
+     "interior turrets",
+     3.12,
+     22
     ]
    ],
    "furniture": [
     [
-     "food dispensers",
-     4.25,
-     32
-    ],
-    [
-     "entertainment",
-     3.43,
-     31
-    ],
-    [
-     "planters",
-     3.1,
-     28
-    ],
-    [
      "lab screens and billboards",
-     2.96,
-     39
-    ],
-    [
-     "freight",
-     2.93,
-     109
+     3.3,
+     36
     ],
     [
      "control and access panels",
-     2.81,
-     83
+     3.11,
+     76
+    ],
+    [
+     "exterior lights",
+     3.04,
+     48
+    ],
+    [
+     "logistics",
+     2.83,
+     9
+    ],
+    [
+     "freight",
+     2.77,
+     86
+    ],
+    [
+     "bathrooms",
+     2.64,
+     66
     ]
    ],
    "gas": [
     [
      "parachutes",
-     3.23,
+     3.65,
      13
     ],
     [
-     "irrigation",
-     3.15,
-     12
-    ],
-    [
-     "survival kits",
-     2.82,
-     41
+     "damaged conduits",
+     3.37,
+     15
     ],
     [
      "jump drives",
-     2.73,
-     30
+     2.91,
+     27
     ],
     [
-     "gravity",
-     2.57,
-     50
+     "exhausts",
+     2.81,
+     3
     ],
     [
-     "damaged conduits",
-     2.5,
-     14
+     "power generation",
+     2.76,
+     58
+    ],
+    [
+     "irrigation",
+     2.66,
+     9
     ]
    ],
    "gravity": [
     [
      "jump drives",
-     5.9,
-     18
-    ],
-    [
-     "attitude",
-     4.84,
-     28
+     6.63,
+     16
     ],
     [
      "power generation",
-     4.83,
-     34
+     5.48,
+     30
     ],
     [
-     "tools",
-     4.02,
-     4
-    ],
-    [
-     "production",
-     2.82,
-     24
+     "attitude",
+     5.24,
+     26
     ],
     [
      "sensors",
-     2.74,
-     7
+     4.62,
+     9
+    ],
+    [
+     "tools",
+     4.31,
+     3
+    ],
+    [
+     "production",
+     3.12,
+     20
     ]
    ],
    "hangar doors": [
     [
      "docking",
-     6.79,
-     21
+     9.04,
+     23
     ],
     [
-     "turrets",
-     4.71,
+     "heat vents",
+     6.76,
      5
     ],
     [
-     "mechanisms",
-     4.38,
-     6
+     "turrets",
+     6.32,
+     5
     ],
     [
      "sound",
-     3.85,
+     5.06,
      4
     ],
     [
-     "survival kits",
-     3.26,
+     "mechanisms",
+     4.85,
      5
     ],
     [
      "button panels",
-     2.91,
+     3.82,
      26
     ]
    ],
    "heat vents": [
     [
      "exhausts",
-     16.26,
+     22.31,
      3
     ],
     [
-     "entertainment",
-     6.77,
-     10
+     "turret control",
+     7.05,
+     3
+    ],
+    [
+     "irrigation",
+     7.05,
+     3
+    ],
+    [
+     "hangar doors",
+     6.76,
+     5
     ],
     [
      "mechanisms",
-     5.04,
+     6.69,
      9
     ],
     [
-     "projectors",
-     3.9,
-     6
-    ],
-    [
-     "programmable blocks",
-     3.84,
-     13
-    ],
-    [
-     "neon",
-     3.75,
-     9
+     "entertainment",
+     6.25,
+     7
     ]
    ],
    "inset storage": [
     [
      "entertainment",
-     2.97,
-     33
-    ],
-    [
-     "planters",
-     2.79,
-     31
+     3.23,
+     30
     ],
     [
      "couches",
-     2.65,
-     78
+     3.15,
+     79
     ],
     [
-     "kitchen",
-     2.62,
-     31
+     "planters",
+     2.95,
+     29
+    ],
+    [
+     "freight",
+     2.6,
+     99
     ],
     [
      "AI automation",
-     2.5,
-     59
+     2.55,
+     51
     ],
     [
-     "bathrooms",
-     2.49,
-     105
+     "lab screens and billboards",
+     2.55,
+     34
+    ]
+   ],
+   "interior lights and inset decor": [
+    [
+     "entertainment",
+     1.63,
+     47
+    ],
+    [
+     "explosives",
+     1.6,
+     12
+    ],
+    [
+     "laboratory decor",
+     1.57,
+     29
+    ],
+    [
+     "control and access panels",
+     1.54,
+     143
+    ],
+    [
+     "planters",
+     1.53,
+     47
+    ],
+    [
+     "freight",
+     1.51,
+     179
     ]
    ],
    "interior turrets": [
     [
      "explosives",
-     5.78,
+     6.71,
      3
     ],
     [
+     "lab screens and billboards",
+     4.44,
+     11
+    ],
+    [
      "AI automation",
-     2.91,
+     3.77,
      14
     ],
     [
-     "lab screens and billboards",
-     2.72,
-     9
-    ],
-    [
      "hangar doors",
-     2.57,
+     3.52,
      4
     ],
     [
      "exterior lights",
-     2.49,
+     3.35,
      12
     ],
     [
-     "comms",
-     2.44,
-     9
+     "sound",
+     3.16,
+     5
     ]
    ],
    "irrigation": [
     [
-     "food processors",
-     19.85,
+     "farms",
+     24.38,
      7
     ],
     [
-     "farms",
-     17.62,
-     6
-    ],
-    [
-     "planters",
-     5.14,
-     3
-    ],
-    [
-     "neon",
-     4.22,
+     "food processors",
+     13.93,
      4
     ],
     [
-     "comms",
-     3.16,
+     "heat vents",
+     7.05,
      3
     ],
     [
-     "gas",
-     3.15,
-     12
+     "mechanisms",
+     6.73,
+     4
+    ],
+    [
+     "entertainment",
+     6.06,
+     3
+    ],
+    [
+     "planters",
+     5.72,
+     3
     ]
    ],
    "jump drives": [
     [
      "gravity",
-     5.9,
-     18
-    ],
-    [
-     "power generation",
-     5.3,
-     21
-    ],
-    [
-     "attitude",
-     4.6,
-     15
-    ],
-    [
-     "logistics",
-     4.28,
-     3
-    ],
-    [
-     "docking",
-     3.48,
+     6.63,
      16
     ],
     [
-     "sensors",
-     3.48,
-     5
+     "power generation",
+     5.32,
+     17
+    ],
+    [
+     "logistics",
+     5.27,
+     3
+    ],
+    [
+     "attitude",
+     5.17,
+     15
+    ],
+    [
+     "docking",
+     3.99,
+     16
+    ],
+    [
+     "comms",
+     3.64,
+     8
     ]
    ],
    "kitchen": [
     [
-     "planters",
-     6.28,
-     11
-    ],
-    [
      "food dispensers",
-     6.17,
-     9
-    ],
-    [
-     "entertainment",
-     5.71,
-     10
+     17.93,
+     18
     ],
     [
      "food processors",
-     4.73,
-     5
+     9.86,
+     7
     ],
     [
      "desks",
-     4.11,
-     21
+     6.11,
+     25
     ],
     [
-     "bathrooms",
-     3.01,
-     20
+     "entertainment",
+     4.9,
+     6
+    ],
+    [
+     "planters",
+     3.85,
+     5
+    ],
+    [
+     "command furniture",
+     3.33,
+     19
     ]
    ],
    "lab screens and billboards": [
     [
      "laboratory decor",
-     7.32,
-     11
-    ],
-    [
-     "damaged conduits",
-     7.19,
-     9
-    ],
-    [
-     "medical",
-     4.15,
-     21
-    ],
-    [
-     "planters",
-     3.74,
-     9
-    ],
-    [
-     "neon",
-     3.07,
+     9.99,
      12
     ],
     [
-     "control and access panels",
-     3.05,
-     24
-    ]
-   ],
-   "laboratory decor": [
-    [
-     "food dispensers",
-     9.32,
-     8
-    ],
-    [
-     "lab screens and billboards",
-     7.32,
-     11
+     "damaged conduits",
+     9.6,
+     9
     ],
     [
      "planters",
-     5.82,
-     6
-    ],
-    [
-     "bathrooms",
-     4.35,
-     17
-    ],
-    [
-     "couches",
-     4.04,
+     5.53,
      11
     ],
     [
      "entertainment",
-     3.88,
-     4
+     4.8,
+     9
+    ],
+    [
+     "interior turrets",
+     4.44,
+     11
+    ],
+    [
+     "medical",
+     4.26,
+     16
+    ]
+   ],
+   "laboratory decor": [
+    [
+     "lab screens and billboards",
+     9.99,
+     12
+    ],
+    [
+     "entertainment",
+     7.2,
+     6
+    ],
+    [
+     "planters",
+     5.66,
+     5
+    ],
+    [
+     "food dispensers",
+     4.39,
+     3
+    ],
+    [
+     "control and access panels",
+     4.1,
+     11
+    ],
+    [
+     "desks",
+     3.95,
+     11
     ]
    ],
    "launchers": [
     [
-     "survival kits",
-     3.67,
-     7
-    ],
-    [
      "turrets",
-     3.03,
-     4
-    ],
-    [
-     "thrusters",
-     2.71,
-     22
-    ],
-    [
-     "cockpits and seats",
-     2.66,
-     21
+     5.09,
+     5
     ],
     [
      "sensors",
-     2.49,
+     3.34,
      3
     ],
     [
+     "thrusters",
+     2.89,
+     19
+    ],
+    [
+     "entertainment",
+     2.81,
+     3
+    ],
+    [
+     "comms control",
+     2.65,
+     9
+    ],
+    [
      "attitude",
-     2.2,
+     2.62,
      6
     ]
    ],
    "logistics": [
     [
      "sensors",
-     6.82,
+     8.7,
      4
     ],
     [
-     "sound",
-     4.77,
-     3
-    ],
-    [
-     "turrets",
-     4.66,
-     3
-    ],
-    [
      "jump drives",
-     4.28,
+     5.27,
      3
     ],
     [
      "attitude",
-     3.76,
-     5
+     5.12,
+     6
+    ],
+    [
+     "power generation",
+     4.65,
+     6
+    ],
+    [
+     "production",
+     4.64,
+     7
     ],
     [
      "mechanisms",
-     3.62,
+     4.57,
      3
     ]
    ],
    "mechanisms": [
     [
      "explosives",
-     8.76,
+     9.84,
      4
     ],
     [
-     "turret control",
-     6.34,
-     5
+     "irrigation",
+     6.73,
+     4
     ],
     [
      "heat vents",
-     5.04,
+     6.69,
      9
     ],
     [
-     "hangar doors",
-     4.38,
-     6
-    ],
-    [
-     "logistics",
-     3.62,
+     "turret control",
+     5.05,
      3
     ],
     [
-     "docking",
-     3.5,
-     19
+     "hangar doors",
+     4.85,
+     5
+    ],
+    [
+     "logistics",
+     4.57,
+     3
     ]
    ],
    "medical": [
     [
-     "lab screens and billboards",
-     4.15,
-     21
-    ],
-    [
-     "laboratory decor",
-     3.69,
-     8
-    ],
-    [
      "damaged conduits",
-     3.32,
+     4.61,
      6
     ],
     [
-     "control and access panels",
-     2.91,
-     33
+     "lab screens and billboards",
+     4.26,
+     16
+    ],
+    [
+     "laboratory decor",
+     3.6,
+     6
+    ],
+    [
+     "turrets",
+     3.34,
+     8
     ],
     [
      "entertainment",
-     2.88,
-     10
+     2.69,
+     7
     ],
     [
-     "gravity",
-     2.7,
-     17
+     "control and access panels",
+     2.38,
+     20
     ]
    ],
    "neon": [
     [
-     "irrigation",
-     4.22,
-     4
-    ],
-    [
-     "turret control",
-     3.77,
+     "logistics",
+     3.97,
      4
     ],
     [
      "heat vents",
+     3.88,
+     8
+    ],
+    [
+     "entertainment",
      3.75,
      9
     ],
     [
-     "logistics",
-     3.58,
-     4
-    ],
-    [
-     "entertainment",
-     3.36,
-     9
+     "exterior lights",
+     3.21,
+     16
     ],
     [
      "jump drives",
-     3.29,
-     9
+     3.21,
+     8
+    ],
+    [
+     "hangar doors",
+     3.16,
+     5
     ]
    ],
    "parachutes": [
     [
      "projectors",
-     9.32,
-     6
-    ],
-    [
-     "survival kits",
-     4.78,
-     4
-    ],
-    [
-     "attitude",
-     4.18,
+     9.41,
      5
     ],
     [
      "docking",
-     3.56,
-     6
+     5.19,
+     8
+    ],
+    [
+     "power storage",
+     3.68,
+     10
     ],
     [
      "gas",
-     3.23,
+     3.65,
      13
     ],
     [
      "cockpits and seats",
-     2.6,
-     9
+     3.55,
+     10
+    ],
+    [
+     "comms control",
+     3.02,
+     5
     ]
    ],
    "planters": [
     [
-     "food dispensers",
-     8.01,
-     11
-    ],
-    [
-     "entertainment",
-     7.28,
-     12
-    ],
-    [
      "couches",
-     7.11,
+     8.31,
      31
     ],
     [
-     "kitchen",
-     6.28,
+     "entertainment",
+     7.97,
      11
     ],
     [
-     "laboratory decor",
-     5.82,
-     6
+     "irrigation",
+     5.72,
+     3
     ],
     [
-     "irrigation",
-     5.14,
-     3
+     "laboratory decor",
+     5.66,
+     5
+    ],
+    [
+     "lab screens and billboards",
+     5.53,
+     11
+    ],
+    [
+     "food dispensers",
+     4.42,
+     5
     ]
    ],
    "power generation": [
     [
-     "jump drives",
-     5.3,
-     21
-    ],
-    [
-     "gravity",
-     4.83,
-     34
-    ],
-    [
      "remote control",
-     4.23,
+     5.56,
      13
     ],
     [
+     "gravity",
+     5.48,
+     30
+    ],
+    [
      "attitude",
-     3.86,
-     29
+     5.32,
+     35
     ],
     [
-     "turrets",
-     3.85,
-     14
+     "jump drives",
+     5.32,
+     17
     ],
     [
-     "power storage",
-     2.73,
-     53
+     "logistics",
+     4.65,
+     6
+    ],
+    [
+     "comms",
+     3.61,
+     18
     ]
    ],
    "power storage": [
     [
+     "sensors",
+     3.68,
+     21
+    ],
+    [
+     "parachutes",
+     3.68,
+     10
+    ],
+    [
      "solar",
-     2.91,
+     3.68,
      9
     ],
     [
-     "jump drives",
-     2.85,
-     24
-    ],
-    [
-     "remote control",
-     2.76,
-     18
-    ],
-    [
-     "turret control",
-     2.76,
-     9
+     "heat vents",
+     3.25,
+     19
     ],
     [
      "power generation",
-     2.73,
-     53
+     3.18,
+     51
     ],
     [
-     "sensors",
-     2.7,
-     19
+     "irrigation",
+     3.1,
+     8
     ]
    ],
    "production": [
     [
-     "turret control",
-     3.22,
-     6
+     "logistics",
+     4.64,
+     7
     ],
     [
      "jump drives",
-     2.92,
-     14
+     3.48,
+     13
     ],
     [
-     "solar",
-     2.83,
-     5
+     "sensors",
+     3.31,
+     10
     ],
     [
      "gravity",
-     2.82,
-     24
+     3.12,
+     20
     ],
     [
-     "sound",
-     2.78,
-     12
+     "solar",
+     3.09,
+     4
     ],
     [
-     "logistics",
-     2.55,
-     5
+     "power generation",
+     3.06,
+     26
     ]
    ],
    "programmable blocks": [
     [
      "turret control",
-     8.03,
-     12
+     7.41,
+     8
     ],
     [
      "remote control",
-     5.02,
+     6.95,
+     15
+    ],
+    [
+     "projectors",
+     5.18,
      15
     ],
     [
      "sensors",
-     4.34,
-     14
+     4.19,
+     10
+    ],
+    [
+     "screens",
+     3.68,
+     51
     ],
     [
      "heat vents",
-     3.84,
-     13
-    ],
-    [
-     "projectors",
-     3.56,
-     14
-    ],
-    [
-     "entertainment",
-     3.44,
-     13
+     3.28,
+     8
     ]
    ],
    "projectors": [
     [
      "parachutes",
-     9.32,
-     6
-    ],
-    [
-     "explosives",
-     7.63,
-     3
-    ],
-    [
-     "turret control",
-     7.36,
+     9.41,
      5
     ],
     [
-     "sensors",
-     5.46,
-     8
+     "turret control",
+     7.92,
+     4
     ],
     [
-     "tools",
-     5.24,
-     3
+     "sensors",
+     6.27,
+     7
     ],
     [
      "entertainment",
-     4.66,
-     8
+     5.27,
+     7
+    ],
+    [
+     "heat vents",
+     5.25,
+     6
+    ],
+    [
+     "programmable blocks",
+     5.18,
+     15
     ]
    ],
    "remote control": [
     [
-     "attitude",
-     5.54,
-     14
-    ],
-    [
      "programmable blocks",
-     5.02,
+     6.95,
      15
     ],
     [
      "comms",
-     4.72,
-     10
+     6.86,
+     11
+    ],
+    [
+     "attitude",
+     6.14,
+     13
     ],
     [
      "power generation",
-     4.23,
+     5.56,
      13
     ],
     [
      "sensors",
-     3.59,
+     4.81,
      4
     ],
     [
-     "jump drives",
-     3.0,
+     "projectors",
+     3.96,
      4
     ]
    ],
    "screens": [
     [
-     "programmable blocks",
-     3.12,
-     57
-    ],
-    [
      "projectors",
-     3.01,
+     3.86,
      25
     ],
     [
-     "decoys",
-     3.01,
-     3
-    ],
-    [
      "turret control",
-     2.85,
+     3.73,
      9
     ],
     [
-     "entertainment",
-     2.64,
-     21
+     "programmable blocks",
+     3.68,
+     51
     ],
     [
-     "heat vents",
-     2.52,
+     "entertainment",
+     3.46,
+     22
+    ],
+    [
+     "sensors",
+     3.37,
      18
+    ],
+    [
+     "planters",
+     2.97,
+     20
     ]
    ],
    "sensors": [
     [
-     "turret control",
-     10.77,
-     6
-    ],
-    [
      "tools",
-     8.52,
+     12.18,
      4
     ],
     [
      "solar",
-     7.58,
+     10.15,
      4
     ],
     [
      "logistics",
-     6.82,
+     8.7,
      4
     ],
     [
      "projectors",
-     5.46,
-     8
+     6.27,
+     7
     ],
     [
      "comms",
-     5.25,
-     12
+     5.64,
+     10
+    ],
+    [
+     "remote control",
+     4.81,
+     4
     ]
    ],
    "solar": [
     [
-     "turret control",
-     12.26,
-     3
-    ],
-    [
      "sensors",
-     7.58,
+     10.15,
      4
     ],
     [
      "comms",
-     4.98,
+     6.58,
      5
     ],
     [
-     "docking",
-     2.96,
-     5
-    ],
-    [
-     "power storage",
-     2.91,
-     9
-    ],
-    [
-     "production",
-     2.83,
-     5
-    ]
-   ],
-   "sound": [
-    [
-     "logistics",
-     4.77,
-     3
-    ],
-    [
-     "exterior lights",
-     4.36,
-     14
-    ],
-    [
-     "hangar doors",
-     3.85,
-     4
-    ],
-    [
-     "projectors",
-     3.81,
-     6
-    ],
-    [
-     "heat vents",
-     3.69,
-     5
-    ],
-    [
-     "laboratory decor",
-     3.18,
-     3
-    ]
-   ],
-   "survival kits": [
-    [
-     "parachutes",
-     4.78,
-     4
-    ],
-    [
-     "food processors",
-     3.71,
-     5
-    ],
-    [
-     "launchers",
-     3.67,
-     7
-    ],
-    [
-     "damaged conduits",
-     3.44,
-     4
-    ],
-    [
-     "hangar doors",
-     3.26,
-     5
-    ],
-    [
-     "docking",
-     3.12,
-     19
-    ]
-   ],
-   "thrusters": [
-    [
-     "decoys",
-     4.21,
+     "AI automation",
+     4.94,
      5
     ],
     [
      "attitude",
-     3.09,
-     57
+     3.99,
+     4
     ],
     [
-     "tools",
-     2.84,
+     "power storage",
+     3.68,
      9
     ],
     [
-     "jump drives",
-     2.78,
-     27
+     "production",
+     3.09,
+     4
+    ]
+   ],
+   "sound": [
+    [
+     "hangar doors",
+     5.06,
+     4
     ],
     [
-     "launchers",
-     2.71,
-     22
+     "projectors",
+     4.91,
+     6
+    ],
+    [
+     "exterior lights",
+     4.81,
+     12
+    ],
+    [
+     "laboratory decor",
+     3.91,
+     3
+    ],
+    [
+     "heat vents",
+     3.88,
+     4
+    ],
+    [
+     "entertainment",
+     3.34,
+     4
+    ]
+   ],
+   "survival kits": [
+    [
+     "farms",
+     3.2,
+     3
+    ],
+    [
+     "turrets",
+     2.69,
+     4
+    ],
+    [
+     "mechanisms",
+     2.58,
+     5
+    ],
+    [
+     "beds and cryo",
+     1.93,
+     17
+    ],
+    [
+     "gas",
+     1.9,
+     21
+    ],
+    [
+     "power generation",
+     1.84,
+     7
+    ]
+   ],
+   "thrusters": [
+    [
+     "tools",
+     3.74,
+     9
+    ],
+    [
+     "attitude",
+     3.44,
+     59
+    ],
+    [
+     "jump drives",
+     3.35,
+     28
     ],
     [
      "remote control",
-     2.66,
-     20
+     3.12,
+     19
+    ],
+    [
+     "decoys",
+     3.12,
+     3
+    ],
+    [
+     "launchers",
+     2.89,
+     19
     ]
    ],
    "tools": [
     [
      "sensors",
-     8.52,
+     12.18,
      4
     ],
     [
      "turrets",
-     5.83,
+     8.34,
      3
-    ],
-    [
-     "projectors",
-     5.24,
-     3
-    ],
-    [
-     "gravity",
-     4.02,
-     4
     ],
     [
      "docking",
-     3.33,
-     5
+     5.19,
+     6
+    ],
+    [
+     "gravity",
+     4.31,
+     3
     ],
     [
      "thrusters",
-     2.84,
+     3.74,
      9
+    ],
+    [
+     "exterior lights",
+     3.69,
+     3
     ]
    ],
    "turret control": [
     [
-     "solar",
-     12.26,
-     3
-    ],
-    [
-     "sensors",
-     10.77,
-     6
+     "projectors",
+     7.92,
+     4
     ],
     [
      "programmable blocks",
-     8.03,
-     12
+     7.41,
+     8
     ],
     [
-     "projectors",
-     7.36,
-     5
+     "heat vents",
+     7.05,
+     3
+    ],
+    [
+     "cockpits and seats",
+     5.24,
+     14
     ],
     [
      "mechanisms",
-     6.34,
-     5
+     5.05,
+     3
     ],
     [
-     "entertainment",
-     4.6,
-     3
+     "screens",
+     3.73,
+     9
     ]
    ],
    "turrets": [
     [
      "tools",
-     5.83,
+     8.34,
      3
     ],
     [
      "hangar doors",
-     4.71,
+     6.32,
      5
     ],
     [
-     "logistics",
-     4.66,
-     3
-    ],
-    [
      "exterior lights",
-     4.26,
-     14
+     5.21,
+     13
     ],
     [
-     "power generation",
-     3.85,
-     14
+     "launchers",
+     5.09,
+     5
+    ],
+    [
+     "sensors",
+     3.97,
+     4
     ],
     [
      "docking",
-     3.56,
-     15
+     3.38,
+     12
     ]
    ]
   },
   "labels": {
    "engineering": {
-    "conveyors": 3235,
-    "attitude": 1503,
-    "thrusters": 934,
-    "interior lights and inset decor": 802,
-    "gas": 596,
-    "power storage": 521,
-    "air": 266,
-    "cargo": 248,
-    "power generation": 239,
-    "automation": 182
+    "conveyors": 2779,
+    "attitude": 1412,
+    "thrusters": 839,
+    "interior lights and inset decor": 532,
+    "power storage": 475,
+    "gas": 434,
+    "power generation": 218,
+    "cargo": 182,
+    "gravity": 130,
+    "automation": 120
    },
    "hall": {
-    "interior lights and inset decor": 1380,
-    "conveyors": 1268,
-    "doors": 561,
-    "screens": 282,
-    "automation": 220,
-    "furniture": 193,
-    "cargo": 187,
-    "button panels": 156,
-    "inset storage": 155,
-    "power storage": 143
+    "conveyors": 1119,
+    "interior lights and inset decor": 1108,
+    "doors": 444,
+    "screens": 222,
+    "automation": 173,
+    "cargo": 167,
+    "furniture": 158,
+    "button panels": 137,
+    "inset storage": 132,
+    "power storage": 123
+   },
+   "passage": {
+    "conveyors": 1121,
+    "decoys": 594,
+    "interior lights and inset decor": 348,
+    "thrusters": 194,
+    "doors": 116,
+    "screens": 48,
+    "attitude": 38,
+    "automation": 37,
+    "gas": 37,
+    "tools": 32
+   },
+   "quarters": {
+    "beds and cryo": 447,
+    "interior lights and inset decor": 401,
+    "conveyors": 318,
+    "couches": 177,
+    "inset storage": 144,
+    "doors": 112,
+    "automation": 91,
+    "air ducts": 63,
+    "thrusters": 61,
+    "air": 58
    },
    "cargo hold": {
-    "conveyors": 474,
-    "cargo": 384,
-    "interior lights and inset decor": 375,
-    "inset storage": 273,
-    "freight": 239,
-    "thrusters": 132,
-    "doors": 131,
-    "furniture": 112,
-    "automation": 106,
-    "air ducts": 96
+    "conveyors": 420,
+    "cargo": 335,
+    "interior lights and inset decor": 260,
+    "freight": 211,
+    "inset storage": 116,
+    "doors": 96,
+    "furniture": 94,
+    "thrusters": 73,
+    "automation": 72,
+    "control and access panels": 52
    },
    "bridge": {
-    "interior lights and inset decor": 299,
-    "command furniture": 232,
-    "cockpits and seats": 225,
-    "conveyors": 148,
-    "screens": 127,
-    "automation": 105,
-    "air ducts": 97,
-    "thrusters": 87,
-    "doors": 76,
+    "interior lights and inset decor": 286,
+    "cockpits and seats": 252,
+    "command furniture": 221,
+    "conveyors": 127,
+    "screens": 118,
+    "thrusters": 88,
+    "air ducts": 84,
+    "automation": 74,
+    "doors": 71,
     "comms control": 64
    },
    "exterior deck": {
-    "conveyors": 425,
-    "interior lights and inset decor": 419,
-    "doors": 166,
-    "button panels": 106,
-    "thrusters": 79,
-    "screens": 74,
-    "neon": 68,
-    "furniture": 67,
-    "docking": 61,
-    "gas": 47
-   },
-   "quarters": {
-    "beds and cryo": 412,
-    "conveyors": 307,
-    "interior lights and inset decor": 269,
-    "couches": 174,
-    "inset storage": 90,
-    "doors": 79,
-    "air ducts": 60,
-    "automation": 52,
-    "desks": 48,
-    "bathrooms": 41
-   },
-   "passage": {
-    "conveyors": 767,
-    "decoys": 594,
-    "thrusters": 153,
-    "interior lights and inset decor": 144,
-    "doors": 47,
-    "tools": 33,
-    "mechanisms": 22,
-    "automation": 20,
-    "docking": 17,
-    "heat vents": 12
+    "conveyors": 429,
+    "interior lights and inset decor": 370,
+    "doors": 117,
+    "button panels": 94,
+    "thrusters": 67,
+    "docking": 55,
+    "furniture": 54,
+    "neon": 54,
+    "gas": 45,
+    "screens": 44
    },
    "hangar": {
-    "conveyors": 605,
-    "hangar doors": 305,
-    "interior lights and inset decor": 295,
-    "docking": 101,
-    "doors": 63,
-    "button panels": 45,
-    "automation": 40,
-    "neon": 32,
-    "mechanisms": 24,
-    "screens": 23
+    "conveyors": 511,
+    "hangar doors": 282,
+    "interior lights and inset decor": 255,
+    "docking": 80,
+    "doors": 41,
+    "automation": 36,
+    "button panels": 35,
+    "air": 25,
+    "gas": 21,
+    "tools": 17
    },
    "office": {
-    "desks": 349,
-    "interior lights and inset decor": 195,
-    "conveyors": 93,
-    "programmable blocks": 86,
-    "screens": 67,
-    "automation": 53,
-    "doors": 50,
-    "inset storage": 32,
-    "air": 30,
-    "furniture": 30
+    "desks": 299,
+    "interior lights and inset decor": 190,
+    "conveyors": 97,
+    "programmable blocks": 96,
+    "screens": 68,
+    "automation": 49,
+    "doors": 37,
+    "cockpits and seats": 29,
+    "gas": 29,
+    "button panels": 26
    },
    "auxiliary controls": {
-    "interior lights and inset decor": 157,
-    "command furniture": 137,
-    "conveyors": 85,
-    "cockpits and seats": 68,
-    "automation": 67,
-    "air ducts": 51,
-    "comms control": 38,
-    "furniture": 29,
-    "screens": 23,
-    "button panels": 20
+    "interior lights and inset decor": 150,
+    "command furniture": 141,
+    "conveyors": 83,
+    "cockpits and seats": 81,
+    "automation": 58,
+    "screens": 36,
+    "comms control": 36,
+    "button panels": 23,
+    "turret control": 23,
+    "inset storage": 21
    },
    "production": {
-    "production": 356,
-    "conveyors": 226,
-    "interior lights and inset decor": 64,
-    "cargo": 27,
-    "neon": 19,
-    "thrusters": 14,
-    "automation": 11,
-    "logistics": 10,
-    "doors": 10,
-    "power storage": 9
-   },
-   "airlock": {
-    "doors": 108,
-    "conveyors": 105,
-    "interior lights and inset decor": 84,
-    "air": 66,
-    "inset storage": 40,
-    "gas": 37,
-    "button panels": 33,
-    "cargo": 26,
-    "air ducts": 24,
-    "automation": 17
-   },
-   "farm": {
-    "conveyors": 128,
-    "farms": 95,
-    "interior lights and inset decor": 84,
-    "irrigation": 35,
-    "gas": 19,
-    "planters": 15,
-    "doors": 13,
-    "air": 11,
-    "screens": 10,
-    "cargo": 10
-   },
-   "medbay": {
-    "conveyors": 158,
-    "interior lights and inset decor": 30,
-    "medical": 16,
-    "button panels": 9,
-    "doors": 7,
-    "power storage": 6,
-    "survival kits": 5,
-    "screens": 4,
-    "automation": 3,
-    "air": 2
-   },
-   "lab": {
-    "interior lights and inset decor": 53,
-    "lab screens and billboards": 46,
-    "conveyors": 20,
-    "laboratory decor": 18,
-    "desks": 9,
-    "screens": 9,
-    "air ducts": 8,
-    "doors": 6,
-    "medical": 5,
-    "cargo": 5
+    "production": 360,
+    "conveyors": 236,
+    "interior lights and inset decor": 63,
+    "thrusters": 28,
+    "cargo": 24,
+    "neon": 24,
+    "automation": 18,
+    "power storage": 15,
+    "gas": 8,
+    "button panels": 7
    },
    "bathroom": {
-    "bathrooms": 43,
-    "furniture": 25,
-    "conveyors": 23,
-    "interior lights and inset decor": 16,
-    "doors": 8,
-    "automation": 6,
-    "neon": 5,
-    "exterior lights": 4,
-    "thrusters": 4,
-    "power storage": 3
+    "bathrooms": 186,
+    "furniture": 85,
+    "interior lights and inset decor": 67,
+    "conveyors": 53,
+    "beds and cryo": 49,
+    "thrusters": 30,
+    "doors": 28,
+    "inset storage": 27,
+    "air": 16,
+    "automation": 16
    },
-   "armory": {
-    "interior turrets": 33,
-    "interior lights and inset decor": 27,
-    "conveyors": 21,
-    "doors": 8,
-    "exterior lights": 5,
-    "automation": 5,
-    "gas": 3,
-    "furniture": 3,
-    "screens": 2,
-    "button panels": 2
+   "maintenance": {
+    "conveyors": 183,
+    "air": 105,
+    "interior lights and inset decor": 52,
+    "gas": 45,
+    "doors": 39,
+    "automation": 29,
+    "cargo": 28,
+    "button panels": 24,
+    "thrusters": 19,
+    "power storage": 16
+   },
+   "medbay": {
+    "conveyors": 186,
+    "interior lights and inset decor": 80,
+    "medical": 54,
+    "survival kits": 50,
+    "automation": 26,
+    "cargo": 23,
+    "gas": 20,
+    "thrusters": 20,
+    "screens": 19,
+    "button panels": 19
+   },
+   "farm": {
+    "conveyors": 143,
+    "interior lights and inset decor": 93,
+    "farms": 88,
+    "irrigation": 35,
+    "inset storage": 24,
+    "planters": 23,
+    "gas": 22,
+    "air": 15,
+    "screens": 15,
+    "doors": 15
+   },
+   "manual airlock": {
+    "conveyors": 130,
+    "doors": 120,
+    "interior lights and inset decor": 66,
+    "inset storage": 25,
+    "air": 21,
+    "cargo": 18,
+    "automation": 17,
+    "button panels": 14,
+    "air ducts": 14,
+    "gas": 13
    },
    "galley": {
-    "conveyors": 15,
-    "interior lights and inset decor": 15,
-    "kitchen": 15,
-    "food processors": 8,
-    "doors": 6,
-    "inset storage": 3,
-    "production": 3,
-    "control and access panels": 3,
-    "air": 2,
-    "food dispensers": 2
+    "interior lights and inset decor": 76,
+    "kitchen": 56,
+    "desks": 48,
+    "food dispensers": 40,
+    "inset storage": 38,
+    "conveyors": 37,
+    "command furniture": 32,
+    "doors": 24,
+    "food processors": 22,
+    "furniture": 17
+   },
+   "airlock": {
+    "doors": 114,
+    "interior lights and inset decor": 75,
+    "conveyors": 54,
+    "air": 48,
+    "button panels": 47,
+    "gas": 25,
+    "inset storage": 24,
+    "automation": 22,
+    "thrusters": 10,
+    "cargo": 10
+   },
+   "maintenance access": {
+    "air ducts": 281,
+    "conveyors": 25,
+    "automation": 25,
+    "interior lights and inset decor": 12,
+    "gas": 8,
+    "thrusters": 6,
+    "cargo": 5,
+    "mechanisms": 3,
+    "screens": 2,
+    "launchers": 2
+   },
+   "crew module": {
+    "interior lights and inset decor": 49,
+    "thrusters": 19,
+    "conveyors": 18,
+    "AI automation": 18,
+    "automation": 18,
+    "cargo": 16,
+    "doors": 14,
+    "inset storage": 14,
+    "beds and cryo": 12,
+    "gas": 10
+   },
+   "lab": {
+    "interior lights and inset decor": 63,
+    "lab screens and billboards": 47,
+    "conveyors": 33,
+    "laboratory decor": 19,
+    "screens": 10,
+    "desks": 9,
+    "air": 9,
+    "doors": 7,
+    "cargo": 6,
+    "inset storage": 5
+   },
+   "armory": {
+    "interior lights and inset decor": 37,
+    "interior turrets": 35,
+    "conveyors": 25,
+    "doors": 10,
+    "automation": 9,
+    "exterior lights": 5,
+    "air": 4,
+    "gas": 3,
+    "screens": 3,
+    "furniture": 3
+   },
+   "landing pad": {
+    "interior lights and inset decor": 40,
+    "screens": 32,
+    "neon": 12,
+    "conveyors": 4,
+    "furniture": 2,
+    "cargo": 2,
+    "logistics": 2,
+    "automation": 2,
+    "button panels": 2,
+    "air": 1
+   },
+   "open hangar": {
+    "interior lights and inset decor": 16,
+    "furniture": 7,
+    "production": 4,
+    "conveyors": 4,
+    "thrusters": 4,
+    "docking": 3,
+    "tools": 3,
+    "comms": 3,
+    "cargo": 3,
+    "doors": 3
    },
    "docking bay": {
-    "conveyors": 5,
-    "neon": 5,
-    "doors": 3,
-    "docking": 2,
-    "interior lights and inset decor": 2,
-    "button panels": 1,
-    "exterior lights": 1,
+    "interior lights and inset decor": 11,
+    "conveyors": 8,
+    "doors": 7,
+    "neon": 6,
+    "docking": 4,
+    "automation": 4,
+    "button panels": 3,
+    "air": 3,
+    "gas": 2,
+    "hangar doors": 2
+   },
+   "ladder shaft": {
+    "conveyors": 18,
+    "air ducts": 12,
+    "interior lights and inset decor": 10,
+    "attitude": 3,
+    "automation": 3,
+    "gas": 2,
+    "production": 2,
+    "cargo": 2,
+    "power generation": 1,
+    "doors": 1
+   },
+   "washroom": {
+    "furniture": 15,
+    "doors": 5,
+    "inset storage": 3,
+    "interior lights and inset decor": 3,
+    "conveyors": 2,
+    "neon": 2,
+    "command furniture": 1
+   },
+   "locker room": {
+    "inset storage": 6,
+    "furniture": 6,
+    "interior lights and inset decor": 4,
+    "conveyors": 4,
     "mechanisms": 1,
-    "automation": 1,
-    "air": 1
+    "doors": 1,
+    "air": 1,
+    "thrusters": 1,
+    "neon": 1,
+    "automation": 1
+   },
+   "lift shaft": {
+    "gas": 2,
+    "mechanisms": 1,
+    "conveyors": 1
    }
   }
  },
@@ -19605,12 +20482,12 @@
     "exterior": 0.19,
     "hall": 0.02,
     "engineering": 0.02,
-    "passage": 0.0
+    "passage": 0.01
    },
    "walls_of": {
-    "engineering": 0.16,
-    "hall": 0.05,
-    "passage": 0.04,
+    "engineering": 0.14,
+    "passage": 0.06,
+    "hall": 0.04,
     "hangar": 0.03
    },
    "station": {
@@ -19645,8 +20522,8 @@
     "p90": 29.0
    },
    "against": {
-    "conveyors": 15717,
-    "light armour": 9801,
+    "conveyors": 15714,
+    "light armour": 9796,
     "heavy armour": 3619,
     "thrusters": 2576,
     "gas": 1786
@@ -19658,15 +20535,15 @@
    "zones": {
     "exterior": 0.35,
     "hull": 0.22,
-    "hall": 0.12,
-    "engineering": 0.09,
-    "exterior deck": 0.05
+    "hall": 0.1,
+    "engineering": 0.06,
+    "exterior deck": 0.04
    },
    "walls_of": {
-    "hall": 0.06,
-    "engineering": 0.02,
-    "cargo hold": 0.02,
-    "bridge": 0.02
+    "hall": 0.04,
+    "quarters": 0.02,
+    "bridge": 0.01,
+    "passage": 0.01
    },
    "station": {
     "n": 7668,
@@ -19718,10 +20595,10 @@
     "hall": 0.0
    },
    "walls_of": {
-    "engineering": 0.1,
+    "engineering": 0.09,
     "passage": 0.02,
-    "cargo hold": 0.02,
-    "bridge": 0.01
+    "bridge": 0.01,
+    "hall": 0.01
    },
    "station": {
     "n": 6966,
@@ -19773,10 +20650,10 @@
     "office": 0.0
    },
    "walls_of": {
-    "engineering": 0.37,
-    "hall": 0.01,
-    "quarters": 0.0,
-    "cargo hold": 0.0
+    "engineering": 0.34,
+    "cargo hold": 0.01,
+    "passage": 0.01,
+    "hall": 0.01
    },
    "station": {
     "n": 2921,
@@ -19824,13 +20701,14 @@
     "hull": 0.82,
     "exterior": 0.17,
     "engineering": 0.0,
-    "bridge": 0.0
+    "bridge": 0.0,
+    "medbay": 0.0
    },
    "walls_of": {
-    "engineering": 0.22,
-    "hall": 0.06,
-    "cargo hold": 0.03,
-    "bridge": 0.01
+    "engineering": 0.2,
+    "hall": 0.05,
+    "cargo hold": 0.02,
+    "bridge": 0.02
    },
    "station": {
     "n": 2373,
@@ -19879,13 +20757,13 @@
     "exterior": 0.3,
     "cargo hold": 0.03,
     "hall": 0.01,
-    "engineering": 0.01
+    "office": 0.01
    },
    "walls_of": {
-    "cargo hold": 0.16,
-    "engineering": 0.12,
-    "hall": 0.08,
-    "bridge": 0.02
+    "cargo hold": 0.14,
+    "engineering": 0.09,
+    "hall": 0.07,
+    "bridge": 0.03
    },
    "station": {
     "n": 1965,
@@ -19937,10 +20815,10 @@
     "hall": 0.0
    },
    "walls_of": {
-    "engineering": 0.27,
+    "engineering": 0.18,
     "hall": 0.06,
-    "exterior deck": 0.02,
-    "cargo hold": 0.02
+    "maintenance": 0.02,
+    "exterior deck": 0.02
    },
    "station": {
     "n": 1930,
@@ -19987,15 +20865,15 @@
    "zones": {
     "hull": 0.8,
     "exterior": 0.17,
-    "engineering": 0.01,
-    "bridge": 0.0,
-    "hall": 0.0
+    "hall": 0.01,
+    "engineering": 0.0,
+    "quarters": 0.0
    },
    "walls_of": {
-    "hall": 0.12,
-    "engineering": 0.1,
-    "cargo hold": 0.06,
-    "bridge": 0.05
+    "hall": 0.09,
+    "engineering": 0.06,
+    "quarters": 0.05,
+    "cargo hold": 0.04
    },
    "station": {
     "n": 1777,
@@ -20040,14 +20918,17 @@
    "blocks": 1586,
    "designs": 288,
    "zones": {
-    "hull": 0.77,
-    "exterior": 0.23
+    "hull": 0.22,
+    "exterior": 0.19,
+    "hall": 0.15,
+    "airlock": 0.07,
+    "manual airlock": 0.07
    },
    "walls_of": {
-    "hall": 0.35,
-    "engineering": 0.11,
-    "exterior deck": 0.1,
-    "cargo hold": 0.08
+    "hall": 0.13,
+    "exterior deck": 0.07,
+    "passage": 0.03,
+    "bridge": 0.02
    },
    "station": {
     "n": 1586,
@@ -20094,14 +20975,14 @@
    "zones": {
     "exterior": 0.85,
     "hull": 0.1,
-    "hangar": 0.04,
-    "hall": 0.0,
-    "engineering": 0.0
+    "hangar": 0.03,
+    "hall": 0.01,
+    "medbay": 0.0
    },
    "walls_of": {
-    "exterior deck": 0.05,
-    "hangar": 0.04,
-    "engineering": 0.02,
+    "exterior deck": 0.04,
+    "hangar": 0.03,
+    "hall": 0.02,
     "passage": 0.01
    },
    "station": {
@@ -20149,9 +21030,9 @@
    "zones": {
     "exterior": 0.7,
     "hall": 0.07,
-    "exterior deck": 0.06,
-    "hangar": 0.03,
-    "hull": 0.03
+    "exterior deck": 0.04,
+    "hull": 0.03,
+    "bridge": 0.02
    },
    "walls_of": {
     "passage": 0.0
@@ -20200,16 +21081,16 @@
    "designs": 162,
    "zones": {
     "exterior": 0.32,
-    "hall": 0.22,
+    "hall": 0.17,
     "bridge": 0.1,
     "hull": 0.09,
-    "exterior deck": 0.07
+    "office": 0.05
    },
    "walls_of": {
-    "hall": 0.04,
+    "hall": 0.02,
+    "quarters": 0.01,
     "bridge": 0.01,
-    "engineering": 0.01,
-    "quarters": 0.01
+    "office": 0.01
    },
    "station": {
     "n": 1120,
@@ -20256,15 +21137,15 @@
    "zones": {
     "exterior": 0.84,
     "hull": 0.09,
-    "hall": 0.02,
-    "engineering": 0.01,
-    "hangar": 0.01
+    "hall": 0.03,
+    "hangar": 0.01,
+    "bridge": 0.01
    },
    "walls_of": {
-    "exterior deck": 0.04,
+    "exterior deck": 0.03,
     "bridge": 0.02,
     "hall": 0.01,
-    "auxiliary controls": 0.01
+    "passage": 0.01
    },
    "station": {
     "n": 1000,
@@ -20310,16 +21191,16 @@
    "designs": 152,
    "zones": {
     "exterior": 0.84,
-    "hall": 0.06,
+    "hall": 0.07,
     "hull": 0.05,
-    "hangar": 0.02,
-    "passage": 0.01
+    "passage": 0.02,
+    "hangar": 0.01
    },
    "walls_of": {
     "cargo hold": 0.02,
     "exterior deck": 0.01,
-    "hall": 0.01,
-    "passage": 0.01
+    "passage": 0.01,
+    "hall": 0.01
    },
    "station": {
     "n": 883,
@@ -20365,16 +21246,16 @@
    "designs": 109,
    "zones": {
     "hull": 0.56,
-    "production": 0.22,
+    "production": 0.23,
     "exterior": 0.2,
     "engineering": 0.01,
-    "hall": 0.01
+    "hall": 0.0
    },
    "walls_of": {
     "production": 0.2,
-    "engineering": 0.06,
     "hall": 0.04,
-    "exterior deck": 0.04
+    "exterior deck": 0.04,
+    "engineering": 0.03
    },
    "station": {
     "n": 847,
@@ -20420,16 +21301,16 @@
    "designs": 257,
    "zones": {
     "exterior": 0.25,
-    "hall": 0.16,
     "hull": 0.14,
-    "exterior deck": 0.12,
-    "engineering": 0.09
+    "hall": 0.14,
+    "exterior deck": 0.11,
+    "bridge": 0.06
    },
    "walls_of": {
-    "hall": 0.03,
+    "hall": 0.02,
+    "cargo hold": 0.02,
     "office": 0.01,
-    "engineering": 0.01,
-    "cargo hold": 0.01
+    "bathroom": 0.01
    },
    "station": {
     "n": 840,
@@ -20477,10 +21358,10 @@
     "exterior": 1.0
    },
    "walls_of": {
-    "engineering": 0.02,
     "exterior deck": 0.02,
-    "hangar": 0.01,
-    "passage": 0.01
+    "engineering": 0.01,
+    "passage": 0.01,
+    "cargo hold": 0.01
    },
    "station": {
     "n": 819,
@@ -20533,9 +21414,9 @@
    },
    "walls_of": {
     "exterior deck": 0.03,
-    "engineering": 0.03,
-    "cargo hold": 0.02,
-    "bridge": 0.02
+    "bridge": 0.02,
+    "engineering": 0.02,
+    "cargo hold": 0.02
    },
    "station": {
     "n": 760,
@@ -20586,9 +21467,9 @@
    },
    "walls_of": {
     "passage": 0.0,
-    "cargo hold": 0.0,
     "exterior deck": 0.0,
-    "engineering": 0.0
+    "bathroom": 0.0,
+    "cargo hold": 0.0
    },
    "station": {
     "n": 760,
@@ -20633,17 +21514,17 @@
    "blocks": 746,
    "designs": 152,
    "zones": {
-    "hall": 0.26,
+    "hall": 0.21,
     "exterior": 0.17,
-    "cargo hold": 0.15,
-    "exterior deck": 0.09,
-    "hull": 0.05
+    "cargo hold": 0.13,
+    "bathroom": 0.11,
+    "exterior deck": 0.07
    },
    "walls_of": {
-    "engineering": 0.01,
-    "quarters": 0.0,
-    "cargo hold": 0.0,
-    "bridge": 0.0
+    "quarters": 0.01,
+    "passage": 0.0,
+    "hall": 0.0,
+    "farm": 0.0
    },
    "station": {
     "n": 746,
@@ -20688,16 +21569,16 @@
    "blocks": 740,
    "designs": 263,
    "zones": {
-    "engineering": 0.34,
-    "hall": 0.13,
+    "hall": 0.15,
+    "maintenance": 0.13,
     "hull": 0.1,
     "exterior": 0.1,
-    "airlock": 0.09
+    "quarters": 0.07
    },
    "walls_of": {
-    "engineering": 0.01,
+    "maintenance": 0.01,
+    "bathroom": 0.01,
     "hall": 0.01,
-    "quarters": 0.01,
     "exterior deck": 0.01
    },
    "station": {
@@ -20743,11 +21624,11 @@
    "blocks": 731,
    "designs": 135,
    "zones": {
-    "bridge": 0.32,
+    "bridge": 0.3,
     "exterior": 0.24,
     "auxiliary controls": 0.19,
-    "hall": 0.07,
-    "quarters": 0.04
+    "hall": 0.06,
+    "galley": 0.04
    },
    "walls_of": {},
    "station": {
@@ -20794,16 +21675,16 @@
    "designs": 123,
    "zones": {
     "hull": 0.4,
+    "maintenance access": 0.37,
     "exterior": 0.18,
-    "engineering": 0.11,
-    "hall": 0.08,
-    "cargo hold": 0.07
+    "quarters": 0.03,
+    "manual airlock": 0.02
    },
    "walls_of": {
-    "bridge": 0.11,
-    "auxiliary controls": 0.06,
-    "cargo hold": 0.06,
-    "hall": 0.05
+    "bridge": 0.12,
+    "quarters": 0.06,
+    "hall": 0.03,
+    "cargo hold": 0.03
    },
    "station": {
     "n": 722,
@@ -20848,17 +21729,17 @@
    "blocks": 721,
    "designs": 205,
    "zones": {
-    "cargo hold": 0.36,
     "hull": 0.19,
-    "hall": 0.17,
-    "quarters": 0.07,
-    "airlock": 0.05
+    "cargo hold": 0.15,
+    "hall": 0.15,
+    "quarters": 0.13,
+    "exterior": 0.05
    },
    "walls_of": {
-    "quarters": 0.06,
-    "hall": 0.05,
-    "cargo hold": 0.02,
-    "office": 0.02
+    "quarters": 0.07,
+    "hall": 0.03,
+    "galley": 0.02,
+    "bridge": 0.01
    },
    "station": {
     "n": 721,
@@ -20906,14 +21787,14 @@
     "hull": 0.56,
     "exterior": 0.23,
     "engineering": 0.19,
-    "hall": 0.01,
-    "farm": 0.0
+    "medbay": 0.01,
+    "quarters": 0.0
    },
    "walls_of": {
-    "engineering": 0.14,
-    "hall": 0.04,
-    "exterior deck": 0.01,
-    "bridge": 0.01
+    "engineering": 0.11,
+    "hall": 0.03,
+    "bridge": 0.02,
+    "exterior deck": 0.02
    },
    "station": {
     "n": 713,
@@ -20958,17 +21839,17 @@
    "blocks": 674,
    "designs": 224,
    "zones": {
-    "quarters": 0.6,
-    "cargo hold": 0.1,
-    "engineering": 0.05,
-    "bridge": 0.05,
-    "hall": 0.04
+    "quarters": 0.66,
+    "bathroom": 0.07,
+    "hall": 0.05,
+    "hull": 0.04,
+    "exterior": 0.03
    },
    "walls_of": {
-    "quarters": 0.01,
+    "office": 0.01,
+    "hall": 0.01,
     "bridge": 0.01,
-    "hall": 0.0,
-    "engineering": 0.0
+    "quarters": 0.0
    },
    "station": {
     "n": 674,
@@ -21013,17 +21894,17 @@
    "blocks": 672,
    "designs": 324,
    "zones": {
-    "bridge": 0.33,
+    "bridge": 0.37,
     "exterior": 0.19,
-    "hall": 0.1,
-    "auxiliary controls": 0.1,
-    "engineering": 0.07
+    "auxiliary controls": 0.12,
+    "hall": 0.09,
+    "hull": 0.06
    },
    "walls_of": {
     "engineering": 0.01,
-    "cargo hold": 0.01,
-    "hall": 0.0,
-    "bridge": 0.0
+    "bridge": 0.0,
+    "maintenance": 0.0,
+    "cargo hold": 0.0
    },
    "station": {
     "n": 672,
@@ -21070,15 +21951,15 @@
    "zones": {
     "hull": 0.38,
     "exterior": 0.22,
-    "cargo hold": 0.2,
+    "cargo hold": 0.16,
     "hall": 0.11,
-    "bridge": 0.02
+    "quarters": 0.05
    },
    "walls_of": {
     "cargo hold": 0.17,
+    "bridge": 0.03,
     "exterior deck": 0.03,
-    "auxiliary controls": 0.03,
-    "bridge": 0.03
+    "hall": 0.03
    },
    "station": {
     "n": 640,
@@ -21124,15 +22005,16 @@
    "designs": 210,
    "zones": {
     "exterior": 0.51,
-    "hall": 0.13,
-    "cargo hold": 0.1,
+    "hall": 0.1,
+    "cargo hold": 0.09,
     "hull": 0.06,
-    "bridge": 0.04
+    "bridge": 0.05
    },
    "walls_of": {
     "bridge": 0.01,
+    "crew module": 0.01,
     "airlock": 0.0,
-    "cargo hold": 0.0
+    "bathroom": 0.0
    },
    "station": {
     "n": 595,
@@ -21179,15 +22061,15 @@
    "zones": {
     "hull": 0.52,
     "exterior": 0.34,
-    "bridge": 0.05,
-    "auxiliary controls": 0.04,
-    "cargo hold": 0.02
+    "bridge": 0.06,
+    "auxiliary controls": 0.05,
+    "hall": 0.01
    },
    "walls_of": {
     "bridge": 0.06,
-    "cargo hold": 0.05,
-    "engineering": 0.03,
-    "hall": 0.03
+    "quarters": 0.04,
+    "hall": 0.03,
+    "engineering": 0.02
    },
    "station": {
     "n": 552,
@@ -21232,11 +22114,11 @@
    "blocks": 503,
    "designs": 87,
    "zones": {
-    "office": 0.69,
-    "quarters": 0.1,
-    "hall": 0.05,
-    "cargo hold": 0.05,
-    "bridge": 0.03
+    "office": 0.59,
+    "quarters": 0.11,
+    "galley": 0.1,
+    "hall": 0.04,
+    "bathroom": 0.03
    },
    "walls_of": {
     "office": 0.0
@@ -21286,15 +22168,15 @@
    "zones": {
     "hull": 0.83,
     "exterior": 0.07,
-    "cargo hold": 0.03,
-    "hall": 0.02,
-    "bridge": 0.02
+    "hall": 0.03,
+    "cargo hold": 0.02,
+    "bridge": 0.01
    },
    "walls_of": {
-    "cargo hold": 0.07,
     "bridge": 0.05,
-    "engineering": 0.03,
-    "hall": 0.02
+    "crew module": 0.03,
+    "quarters": 0.03,
+    "cargo hold": 0.02
    },
    "station": {
     "n": 461,
@@ -21339,14 +22221,16 @@
    "blocks": 440,
    "designs": 29,
    "zones": {
-    "exterior": 0.79,
-    "hull": 0.21
+    "exterior": 0.76,
+    "hull": 0.2,
+    "hall": 0.03,
+    "hangar": 0.01
    },
    "walls_of": {
-    "hangar": 0.69,
-    "exterior deck": 0.04,
-    "engineering": 0.03,
-    "hall": 0.01
+    "hangar": 0.63,
+    "hall": 0.05,
+    "exterior deck": 0.03,
+    "passage": 0.0
    },
    "station": {
     "n": 440,
@@ -21398,10 +22282,10 @@
     "engineering": 0.0
    },
    "walls_of": {
-    "exterior deck": 0.04,
+    "exterior deck": 0.03,
     "passage": 0.03,
     "hangar": 0.01,
-    "engineering": 0.01
+    "production": 0.01
    },
    "station": {
     "n": 410,
@@ -21453,7 +22337,7 @@
     "passage": 0.03,
     "exterior deck": 0.02,
     "farm": 0.01,
-    "office": 0.01
+    "engineering": 0.01
    },
    "station": {
     "n": 352,
@@ -21502,11 +22386,11 @@
     "armory": 0.09,
     "hull": 0.07,
     "hall": 0.02,
-    "engineering": 0.01
+    "bridge": 0.01
    },
    "walls_of": {
-    "cargo hold": 0.03,
     "bridge": 0.03,
+    "quarters": 0.03,
     "hall": 0.02,
     "exterior deck": 0.02
    },
@@ -21557,10 +22441,10 @@
     "exterior": 0.48
    },
    "walls_of": {
-    "hall": 0.09,
+    "hall": 0.12,
     "engineering": 0.06,
-    "cargo hold": 0.04,
-    "passage": 0.03
+    "passage": 0.03,
+    "quarters": 0.02
    },
    "station": {
     "n": 345,
@@ -21608,14 +22492,14 @@
     "exterior": 0.9,
     "hull": 0.08,
     "hall": 0.01,
-    "bridge": 0.01,
-    "cargo hold": 0.01
+    "cargo hold": 0.01,
+    "engineering": 0.0
    },
    "walls_of": {
-    "cargo hold": 0.03,
-    "engineering": 0.03,
-    "bridge": 0.02,
-    "exterior deck": 0.02
+    "bridge": 0.03,
+    "exterior deck": 0.02,
+    "cargo hold": 0.01,
+    "engineering": 0.01
    },
    "station": {
     "n": 343,
@@ -21661,16 +22545,16 @@
    "designs": 89,
    "zones": {
     "quarters": 0.52,
-    "hall": 0.16,
+    "hall": 0.13,
     "hull": 0.13,
-    "cargo hold": 0.04,
-    "office": 0.04
+    "galley": 0.05,
+    "exterior": 0.03
    },
    "walls_of": {
-    "hall": 0.07,
-    "quarters": 0.02,
-    "office": 0.01,
-    "engineering": 0.0
+    "hall": 0.06,
+    "quarters": 0.03,
+    "manual airlock": 0.01,
+    "office": 0.01
    },
    "station": {
     "n": 322,
@@ -21716,16 +22600,16 @@
    "designs": 141,
    "zones": {
     "hull": 0.32,
-    "office": 0.27,
+    "office": 0.3,
     "exterior": 0.11,
     "bridge": 0.08,
-    "hall": 0.07
+    "hall": 0.06
    },
    "walls_of": {
-    "engineering": 0.05,
+    "engineering": 0.03,
     "bridge": 0.02,
-    "cargo hold": 0.02,
-    "hall": 0.01
+    "hall": 0.01,
+    "production": 0.01
    },
    "station": {
     "n": 316,
@@ -21759,7 +22643,7 @@
     "p90": 8.2
    },
    "against": {
-    "light armour": 235,
+    "light armour": 233,
     "programmable blocks": 71,
     "conveyors": 47,
     "automation": 46,
@@ -21773,14 +22657,14 @@
     "hull": 0.43,
     "engineering": 0.39,
     "exterior": 0.13,
-    "hall": 0.03,
-    "cargo hold": 0.0
+    "hall": 0.02,
+    "quarters": 0.01
    },
    "walls_of": {
-    "engineering": 0.06,
     "exterior deck": 0.06,
-    "hall": 0.04,
-    "bridge": 0.01
+    "engineering": 0.04,
+    "hall": 0.03,
+    "passage": 0.01
    },
    "station": {
     "n": 305,
@@ -21825,17 +22709,17 @@
    "blocks": 239,
    "designs": 179,
    "zones": {
-    "bathroom": 0.18,
-    "quarters": 0.17,
-    "cargo hold": 0.15,
-    "hall": 0.12,
-    "hull": 0.1
+    "bathroom": 0.78,
+    "hull": 0.1,
+    "manual airlock": 0.03,
+    "quarters": 0.03,
+    "exterior": 0.02
    },
    "walls_of": {
-    "exterior deck": 0.01,
-    "cargo hold": 0.0,
-    "bathroom": 0.0,
-    "hall": 0.0
+    "hangar": 0.0,
+    "quarters": 0.0,
+    "docking bay": 0.0,
+    "engineering": 0.0
    },
    "station": {
     "n": 239,
@@ -21885,10 +22769,10 @@
     "hull": 0.18
    },
    "walls_of": {
-    "farm": 0.18,
+    "farm": 0.15,
     "exterior deck": 0.04,
-    "engineering": 0.03,
-    "quarters": 0.02
+    "maintenance": 0.04,
+    "quarters": 0.01
    },
    "station": {
     "n": 210,
@@ -21940,8 +22824,8 @@
    "walls_of": {
     "engineering": 0.21,
     "hall": 0.07,
-    "exterior deck": 0.04,
-    "hangar": 0.03
+    "exterior deck": 0.03,
+    "bridge": 0.03
    },
    "station": {
     "n": 203,
@@ -21991,10 +22875,10 @@
     "engineering": 0.01
    },
    "walls_of": {
-    "engineering": 0.1,
-    "bridge": 0.05,
-    "cargo hold": 0.05,
-    "passage": 0.04
+    "bridge": 0.08,
+    "engineering": 0.04,
+    "passage": 0.04,
+    "maintenance": 0.02
    },
    "station": {
     "n": 174,
@@ -22039,17 +22923,17 @@
    "blocks": 169,
    "designs": 38,
    "zones": {
-    "hull": 0.57,
-    "exterior": 0.4,
+    "hull": 0.59,
+    "exterior": 0.39,
     "hall": 0.01,
-    "office": 0.01,
+    "galley": 0.01,
     "lab": 0.01
    },
    "walls_of": {
-    "exterior deck": 0.13,
-    "production": 0.06,
-    "engineering": 0.03,
-    "passage": 0.02
+    "exterior deck": 0.11,
+    "passage": 0.05,
+    "production": 0.04,
+    "engineering": 0.02
    },
    "station": {
     "n": 169,
@@ -22083,8 +22967,8 @@
     "p90": 30.3
    },
    "against": {
-    "conveyors": 120,
-    "light armour": 76,
+    "conveyors": 119,
+    "light armour": 74,
     "logistics": 42,
     "docking": 36,
     "trusses, pipes and beams": 31
@@ -22095,16 +22979,16 @@
    "designs": 92,
    "zones": {
     "hull": 0.51,
-    "hall": 0.12,
+    "medbay": 0.33,
     "exterior": 0.09,
-    "medbay": 0.06,
-    "engineering": 0.05
+    "manual airlock": 0.02,
+    "exterior deck": 0.02
    },
    "walls_of": {
-    "engineering": 0.13,
-    "hall": 0.12,
-    "hangar": 0.05,
-    "medbay": 0.04
+    "hall": 0.13,
+    "airlock": 0.06,
+    "maintenance": 0.04,
+    "hangar": 0.03
    },
    "station": {
     "n": 154,
@@ -22201,14 +23085,14 @@
     "hull": 0.6,
     "exterior": 0.26,
     "engineering": 0.06,
-    "hall": 0.04,
-    "auxiliary controls": 0.01
+    "auxiliary controls": 0.02,
+    "hall": 0.02
    },
    "walls_of": {
-    "engineering": 0.05,
-    "cargo hold": 0.04,
-    "bridge": 0.03,
-    "quarters": 0.01
+    "engineering": 0.04,
+    "bridge": 0.02,
+    "quarters": 0.02,
+    "bathroom": 0.01
    },
    "station": {
     "n": 140,
@@ -22256,14 +23140,14 @@
     "exterior": 0.6,
     "hull": 0.11,
     "hall": 0.07,
-    "office": 0.06,
-    "bridge": 0.05
+    "bridge": 0.05,
+    "office": 0.04
    },
    "walls_of": {
     "exterior deck": 0.07,
-    "hall": 0.05,
-    "airlock": 0.02,
-    "engineering": 0.02
+    "hall": 0.03,
+    "passage": 0.03,
+    "manual airlock": 0.02
    },
    "station": {
     "n": 126,
@@ -22308,11 +23192,11 @@
    "blocks": 118,
    "designs": 66,
    "zones": {
-    "lab": 0.39,
-    "hall": 0.19,
+    "lab": 0.4,
+    "hall": 0.17,
     "exterior": 0.09,
-    "cargo hold": 0.08,
-    "hull": 0.07
+    "hull": 0.07,
+    "medbay": 0.06
    },
    "walls_of": {
     "quarters": 0.01
@@ -22366,9 +23250,9 @@
    },
    "walls_of": {
     "cargo hold": 0.07,
-    "engineering": 0.02,
+    "maintenance": 0.02,
     "passage": 0.02,
-    "exterior deck": 0.01
+    "docking bay": 0.01
    },
    "station": {
     "n": 117,
@@ -22417,10 +23301,10 @@
     "exterior": 0.42
    },
    "walls_of": {
-    "engineering": 0.05,
-    "exterior deck": 0.04,
+    "bridge": 0.05,
     "auxiliary controls": 0.04,
-    "bridge": 0.03
+    "cargo hold": 0.03,
+    "engineering": 0.03
    },
    "station": {
     "n": 97,
@@ -22469,13 +23353,13 @@
     "bridge": 0.1,
     "office": 0.09,
     "exterior": 0.08,
-    "hall": 0.08
+    "auxiliary controls": 0.08
    },
    "walls_of": {
-    "auxiliary controls": 0.09,
-    "cargo hold": 0.07,
-    "engineering": 0.05,
-    "exterior deck": 0.03
+    "auxiliary controls": 0.1,
+    "quarters": 0.05,
+    "engineering": 0.03,
+    "exterior deck": 0.02
    },
    "station": {
     "n": 86,
@@ -22520,11 +23404,11 @@
    "blocks": 85,
    "designs": 38,
    "zones": {
-    "hall": 0.28,
-    "quarters": 0.19,
-    "farm": 0.18,
-    "cargo hold": 0.12,
-    "office": 0.08
+    "farm": 0.27,
+    "quarters": 0.24,
+    "hall": 0.19,
+    "galley": 0.07,
+    "office": 0.06
    },
    "walls_of": {},
    "station": {
@@ -22572,14 +23456,15 @@
    "zones": {
     "hull": 0.56,
     "exterior": 0.41,
-    "hangar": 0.03,
-    "office": 0.01
+    "hall": 0.01,
+    "hangar": 0.01,
+    "bathroom": 0.01
    },
    "walls_of": {
     "cargo hold": 0.06,
     "exterior deck": 0.03,
-    "auxiliary controls": 0.03,
-    "engineering": 0.01
+    "bridge": 0.03,
+    "hall": 0.01
    },
    "station": {
     "n": 79,
@@ -22624,15 +23509,16 @@
    "blocks": 77,
    "designs": 70,
    "zones": {
-    "engineering": 0.22,
-    "hall": 0.14,
+    "medbay": 0.65,
     "exterior": 0.12,
-    "bridge": 0.09,
-    "cargo hold": 0.08
+    "exterior deck": 0.05,
+    "hull": 0.05,
+    "airlock": 0.04
    },
    "walls_of": {
     "engineering": 0.01,
-    "airlock": 0.01
+    "manual airlock": 0.01,
+    "passage": 0.01
    },
    "station": {
     "n": 77,
@@ -22684,10 +23570,10 @@
     "exterior deck": 0.01
    },
    "walls_of": {
-    "quarters": 0.22,
     "hall": 0.2,
+    "quarters": 0.17,
     "auxiliary controls": 0.16,
-    "cargo hold": 0.09
+    "galley": 0.09
    },
    "station": {
     "n": 76,
@@ -22732,11 +23618,11 @@
    "blocks": 62,
    "designs": 51,
    "zones": {
-    "galley": 0.24,
-    "office": 0.16,
-    "hall": 0.15,
-    "bridge": 0.13,
-    "quarters": 0.11
+    "galley": 0.9,
+    "exterior": 0.03,
+    "hull": 0.03,
+    "hall": 0.02,
+    "medbay": 0.02
    },
    "walls_of": {},
    "station": {
@@ -22782,15 +23668,15 @@
    "blocks": 58,
    "designs": 22,
    "zones": {
-    "auxiliary controls": 0.33,
+    "auxiliary controls": 0.4,
+    "bridge": 0.22,
     "hull": 0.19,
-    "bridge": 0.16,
-    "office": 0.12,
-    "hall": 0.12
+    "office": 0.1,
+    "exterior": 0.03
    },
    "walls_of": {
-    "engineering": 0.03,
-    "auxiliary controls": 0.02
+    "office": 0.03,
+    "maintenance": 0.02
    },
    "station": {
     "n": 58,
@@ -22836,16 +23722,16 @@
    "designs": 41,
    "zones": {
     "exterior": 0.67,
-    "engineering": 0.12,
-    "hall": 0.07,
+    "quarters": 0.09,
     "hull": 0.05,
-    "cargo hold": 0.05
+    "hall": 0.05,
+    "airlock": 0.05
    },
    "walls_of": {
     "exterior deck": 0.09,
-    "cargo hold": 0.04,
-    "bathroom": 0.02,
-    "engineering": 0.02
+    "quarters": 0.04,
+    "cargo hold": 0.02,
+    "crew module": 0.02
    },
    "station": {
     "n": 57,
@@ -22890,16 +23776,16 @@
    "blocks": 52,
    "designs": 17,
    "zones": {
-    "farm": 0.62,
+    "farm": 0.65,
     "hull": 0.19,
     "exterior": 0.12,
-    "cargo hold": 0.02,
-    "auxiliary controls": 0.02
+    "auxiliary controls": 0.02,
+    "engineering": 0.02
    },
    "walls_of": {
-    "cargo hold": 0.06,
-    "engineering": 0.06,
-    "farm": 0.06,
+    "galley": 0.04,
+    "engineering": 0.04,
+    "passage": 0.04,
     "exterior deck": 0.04
    },
    "station": {
@@ -22945,11 +23831,11 @@
    "blocks": 45,
    "designs": 41,
    "zones": {
-    "hall": 0.33,
-    "office": 0.18,
-    "quarters": 0.18,
-    "auxiliary controls": 0.09,
-    "cargo hold": 0.07
+    "galley": 0.89,
+    "bathroom": 0.04,
+    "exterior deck": 0.02,
+    "exterior": 0.02,
+    "hull": 0.02
    },
    "walls_of": {},
    "station": {
@@ -22995,11 +23881,11 @@
    "blocks": 44,
    "designs": 25,
    "zones": {
-    "lab": 0.41,
-    "hall": 0.25,
+    "lab": 0.43,
     "office": 0.14,
-    "cargo hold": 0.07,
-    "engineering": 0.05
+    "hall": 0.11,
+    "bathroom": 0.11,
+    "crew module": 0.07
    },
    "walls_of": {},
    "station": {
@@ -23045,15 +23931,16 @@
    "blocks": 30,
    "designs": 28,
    "zones": {
-    "galley": 0.27,
-    "hall": 0.2,
+    "galley": 0.73,
     "hull": 0.17,
-    "office": 0.1,
-    "farm": 0.1
+    "farm": 0.07,
+    "airlock": 0.03
    },
    "walls_of": {
-    "farm": 0.13,
-    "engineering": 0.03
+    "maintenance": 0.07,
+    "engineering": 0.03,
+    "farm": 0.03,
+    "bathroom": 0.03
    },
    "station": {
     "n": 30,
@@ -23101,7 +23988,7 @@
     "exterior": 1.0
    },
    "walls_of": {
-    "engineering": 0.17
+    "exterior deck": 0.17
    },
    "station": {
     "n": 6,
@@ -23144,22 +24031,22 @@
  },
  "networks": {
   "airlock_automation": {
-   "manual": 157,
-   "timer": 35,
-   "buttons+event controller+timer": 29,
-   "buttons": 24,
+   "manual": 176,
+   "timer": 41,
+   "buttons+event controller+timer": 28,
+   "buttons": 19,
    "buttons+event controller": 10,
    "buttons+timer": 9,
-   "event controller": 7,
-   "buttons+seat toolbar": 6,
-   "event controller+timer": 4,
+   "event controller": 8,
+   "buttons+seat toolbar": 7,
+   "event controller+timer": 5,
+   "sensor+timer": 3,
    "buttons+remote control+seat toolbar": 3,
    "buttons+event controller+sensor+timer": 3,
-   "sensor+timer": 2,
    "buttons+seat toolbar+timer": 2,
    "buttons+event controller+seat toolbar+timer": 2,
-   "event controller+sensor+timer": 2,
    "seat toolbar+timer": 1,
+   "event controller+sensor+timer": 1,
    "buttons+event controller+seat toolbar": 1,
    "event controller+sensor": 1
   },

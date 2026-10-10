@@ -21,7 +21,8 @@ wheeled vehicles, on large and small grids, of every class and category.
   or shipped. The game is found through Steam's library folders, or `SE_GAME_DIR`.
 - **Space Engineers Offline** (`~/Projects/SE-Offline`, formerly OfflineBaker in SE-World-Tools). It runs the
   game's own code headless for what only the game can answer: models and armour tiles, mods' blocks, blueprint
-  checks, binary blueprints. Build it with `dotnet build -c Release` there (the .NET SDK and the game are needed),
+  checks, binary blueprints, fuel facts (`dump-fuel`). `generator/seoffline.py` runs its commands and caches what
+  they write, refreshed when the game, a mod or SEOffline itself changes. Build it with `dotnet build -c Release` there (the .NET SDK and the game are needed),
   or set `SE_OFFLINE` to its program.
 - **Optional:** the Workshop folder, where mods' blocks are read from.
 

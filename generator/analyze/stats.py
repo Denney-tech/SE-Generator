@@ -35,6 +35,15 @@ game's definitions:
               range, scaled by its rated mass over the ship's, never over the sum of the ranges); the shortest jump
   combat      turrets, fixed weapons, launchers, interior turrets, decoys and flare launchers, counted by kind,
               with the turrets' longest range and the ammunition room
+  fuel        per fuel gas the design burns (hydrogen), with the game's fuel facts from Space Engineers Offline
+              (seoffline.fuel: dump-fuel, the blueprint's mods loaded): storage (its tanks), what the thrusters burn
+              at full thrust by direction (MaxPowerConsumption / (energy density * efficiency) litres a second,
+              MyEntityThrustComponent.PowerAmountToFuel), what the gas-fuelled engines burn at full output (output
+              / their multiplier, MyGasFueledPowerProducer) and what the ice-to-gas generators make (fed ice).
+              Scenarios, each a rate and how long the tanks last starting full (and with the generators offsetting):
+              one direction at full burn, three directions, hovering at 1 g (the game gives every thruster in a
+              direction the same share of its thrust, so the fuel burnt is that share of the hydrogen thrusters'
+              full burn: with air and airless, empty and full at 1x), and the engines at full output
 """
 import collections
 import math
@@ -82,7 +91,11 @@ def analyse(model, fr):
             vol += float(st.get("InventoryMaxVolume") or 0)
     loads = [{"case": n, "fill": fill, "multiplier": k, "mass": mass + vol * k * fill * LOAD_DENSITY} for n, fill, k in LOADS]
 
-    # thrust by direction and type, in space and in air
+    # thrust by direction and type, in space and in air; the fuel it burns at full thrust
+    from .. import seoffline
+    facts = seoffline.fuel(getattr(model, "mods", None) or ())
+    gases = (facts or {}).get("gases") or {}
+    burn = collections.defaultdict(collections.Counter)                # gas -> direction -> L/s at full thrust
     thrust = {d: collections.Counter() for d in DIRS6}
     space, air = collections.Counter(), collections.Counter()
     for b, sg, d, st, _, Rs in blocks:
@@ -97,7 +110,11 @@ def analyse(model, fr):
         thrust[dn][kind] += fm
         space[dn] += fm * float(st.get("EffectivenessAtMinInfluence", 1))
         air[dn] += fm * float(st.get("EffectivenessAtMaxInfluence", 1))
-    accel = [{"case": ld["case"], "space": {d: space[d] / ld["mass"] for d in DIRS6},
+        conv = ((facts or {}).get("converters") or {}).get(b.key)
+        density = float((gases.get(conv["fuel"]) or {}).get("energy_density") or 0) if conv else 0.0
+        if density and conv["efficiency"]:
+            burn[conv["fuel"]][dn] += float(st.get("MaxPowerConsumption", 0)) / (density * conv["efficiency"])
+    accel =[{"case": ld["case"], "space": {d: space[d] / ld["mass"] for d in DIRS6},
               "air": {d: air[d] / ld["mass"] for d in DIRS6}} for ld in loads] if mass else []
     gravity = [{"case": ld["case"], "air": air["up"] / (ld["mass"] * G), "airless": space["up"] / (ld["mass"] * G)}
                for ld in loads] if mass else []
@@ -133,7 +150,7 @@ def analyse(model, fr):
     storage = battery_out = battery_in = 0.0
     recharge = []
     thrust_draw = collections.Counter()
-    for b, _, d, st, _, _ in blocks:
+    for b, _, d, st, _, Rs in blocks:
         t = b.type
         if t in ("Reactor", "HydrogenEngine", "SolarPanel", "WindTurbine"):
             out_kinds[{"Reactor": "reactors", "HydrogenEngine": "hydrogen engines", "SolarPanel": "solar",
@@ -157,7 +174,7 @@ def analyse(model, fr):
         if t == "Thrust":
             if str(st.get("ThrusterType", "")).lower() == "hydrogen":
                 continue                                   # burns hydrogen, not power
-            push = -(R0.T @ np.array(b.vec("Forward"), float))
+            push = -(R0.T @ Rs @ np.array(b.vec("Forward"), float))
             dn = ship_dir(np.rint(push).astype(int), f, u, r)
             thrust_draw[dn] += float(st.get("MaxPowerConsumption", 0))
             draw_idle["thrusters"] += idle
@@ -239,10 +256,82 @@ def analyse(model, fr):
     combat = {"counts": dict(kinds.most_common()), "longest_range_m": max(ranges) if ranges else None,
               "ammo_m3": ammo, "by_type": dict(collections.Counter(
                   b.key for b, *_ in blocks if COMBAT.get(b.lib.get("family")) or "Flare" in b.subtype).most_common(12))}
+    fuel = _fuel(facts, blocks, loads, burn, space, air) if mass else {"gases": {}, "error": None}
     return {"mass": mass, "inventory_m3": vol, "load_density": LOAD_DENSITY, "loads": loads, "unknown_blocks": unknown,
             "thrust": {d: dict(thrust[d]) for d in DIRS6}, "thrust_space": dict(space), "thrust_air": dict(air),
             "accel": accel, "gravity": gravity, "diagonal": diagonal,
-            "turning": {"gyros": gyros, "torque": torque, "axes": turning}, "power": power, "jump": jump, "combat": combat}
+            "turning": {"gyros": gyros, "torque": torque, "axes": turning}, "power": power, "jump": jump, "combat": combat,
+            "fuel": fuel}
+
+
+def _fuel(facts, blocks, loads, burn, space, air):
+    """The fuel section (the module docstring's "fuel"): per fuel gas, storage, rates and endurance."""
+    from .. import seoffline
+    burns_gas = any(str(st.get("ThrusterType", "")).lower() == "hydrogen" for b, _, _, st, _, _ in blocks
+                    if b.type == "Thrust") or any(b.type == "HydrogenEngine" for b, *_ in blocks)
+    if facts is None:
+        return {"gases": {}, "error": seoffline.last_error if burns_gas else None}
+    tanks, stored, engines, buffer, makes = (collections.Counter() for _ in range(5))
+    for b, *_ in blocks:
+        t = facts.get("tanks", {}).get(b.key)
+        if t:
+            tanks[t["gas"]] += 1
+            stored[t["gas"]] += float(t["capacity"])
+        p = facts.get("producers", {}).get(b.key)
+        if p and p["multiplier"]:
+            engines[p["fuel"]] += float(p["max_output"]) / float(p["multiplier"])
+            buffer[p["fuel"]] += float(p["capacity"])
+        g = facts.get("generators", {}).get(b.key)
+        if g:
+            for gas, ratio in g["gases"].items():
+                makes[gas] += float(g["ice_per_second"]) * float(ratio)
+    out = {}
+    for gas in sorted(set(burn) | set(engines)):
+        if not float((facts["gases"].get(gas) or {}).get("energy_density") or 0):
+            continue
+        b6 = burn[gas]
+        rows = []
+
+        def add(name, what, rate):
+            net = rate - makes[gas]
+            rows.append({"name": name, "what": what, "rate_ls": rate,
+                         "tanks_last_s": stored[gas] / rate if rate and stored[gas] else None,
+                         "with_generators_s": (stored[gas] / net if net > 0 and stored[gas] else None),
+                         "sustained": bool(makes[gas]) and net <= 0})
+        if b6:
+            worst = max(DIRS6, key=lambda d: b6[d])
+            add("one direction", "%s at full burn" % worst, b6[worst])
+            tri, tri_dirs = 0.0, []
+            for a in ("forward", "back"):
+                for b_ in ("up", "down"):
+                    for c in ("left", "right"):
+                        if b6[a] + b6[b_] + b6[c] > tri:
+                            tri, tri_dirs = b6[a] + b6[b_] + b6[c], [a, b_, c]
+            if tri > b6[worst]:                                    # else the same thrusters as one direction
+                add("three directions", " + ".join(tri_dirs) + " at full burn", tri)
+            if b6["up"]:
+                for env, eff in (("with air", air), ("airless", space)):
+                    for ld in (loads[0], loads[2]):
+                        share = ld["mass"] * G / eff["up"] if eff["up"] else float("inf")
+                        if share <= 1:
+                            add("hover, %s, %s" % (env, ld["case"]),
+                                "hovering at 1 g %s, %s: the up thrusters at %.0f %%" % (env, ld["case"], 100 * share),
+                                share * b6["up"])
+                        else:
+                            rows.append({"name": "hover, %s, %s" % (env, ld["case"]), "rate_ls": None,
+                                         "what": "can't hover at 1 g %s, %s (%.0f %% of the thrust needed)" % (
+                                             env, ld["case"], 100 * share), "tanks_last_s": None,
+                                         "with_generators_s": None, "sustained": False})
+        if engines[gas]:
+            add("engines", "the engines at full output", engines[gas])
+        out[gas] = {"tanks": tanks[gas], "stored_l": stored[gas], "engine_buffer_l": buffer[gas],
+                    "generators_ls": makes[gas], "thrust_ls": {d: b6[d] for d in DIRS6}, "engines_ls": engines[gas],
+                    "scenarios": rows}
+    return {"gases": out, "error": None}
+
+
+def _litres(v):
+    return "%.0f L" % v if v < 10000 else "%s kL" % format(round(v / 1000), ",")
 
 
 def _dur(sec):
@@ -281,6 +370,21 @@ def text(s):
         L.append("    jump: %d drive%s; one charged in %s, all in %s; longest jump %.0f km empty, %.0f km full at 1x" % (
             j["drives"], "" if j["drives"] == 1 else "s", _dur(j["one_charge_s"]), _dur(j["all_charge_s"]),
             j["ranges"][0]["km"], j["ranges"][2]["km"]))
+    fu = s.get("fuel") or {}
+    if fu.get("error"):
+        L.append("    fuel: not computed (%s)" % fu["error"])
+    for gas, x in (fu.get("gases") or {}).items():
+        L.append("    %s: %d tank%s, %s%s" % (
+            gas.lower(), x["tanks"], "" if x["tanks"] == 1 else "s", _litres(x["stored_l"]),
+            "; generators make %s/s from ice" % _litres(x["generators_ls"]) if x["generators_ls"] else ""))
+        for row in x["scenarios"]:
+            if row["rate_ls"] is None:
+                L.append("      %-28s %s" % (row["name"], row["what"]))
+                continue
+            L.append("      %-28s %9s/s: tanks last %s%s" % (
+                row["name"], _litres(row["rate_ls"]), _dur(row["tanks_last_s"]),
+                ", sustained by the generators" if row["sustained"] else
+                ", %s with the generators" % _dur(row["with_generators_s"]) if x["generators_ls"] else ""))
     c = s["combat"]
     if c["counts"]:
         L.append("    combat: " + ", ".join("%d %s" % (v, k) for k, v in c["counts"].items()) +
