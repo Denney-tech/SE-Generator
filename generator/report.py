@@ -126,6 +126,11 @@ def text(r):
         L.append("  circulation: %d of %d walkable cells (%.0f %% vertical, %.0f %% outside, %.0f %% routes through rooms): %s" % (
             sm["circulation"], sm["walkable"], 100 * sm["vertical_share"], 100 * sm["exterior_share"], 100 * sm["route_share"],
             ", ".join("%s %d" % kv for kv in ci["cells"].items())))
+    for lf in ci.get("lifts") or []:            # lifts (lifts.py): what they join
+        L.append("  lift: %s, %s (%.0f deg from up), travel %g-%g m%s; ends: rooms %s / %s%s" % (
+            lf["name"] or "unnamed", lf["kind"], lf["angle"], lf["travel"][0], lf["travel"][1],
+            " (automated: its whole range)" if lf["automated"] else "", lf["ends"][0], lf["ends"][1],
+            "" if lf["circulation"] else " (joins nothing: a mechanism only)"))
     if pl and pl.get("decks"):
         L.append("  decks (bottom up): " + "; ".join("%d: %s" % (d["deck"], ", ".join(
             "%s%s" % (k, " x%d" % n if n > 1 else "") for k, n in d["kinds"].items())) for d in pl["decks"]))

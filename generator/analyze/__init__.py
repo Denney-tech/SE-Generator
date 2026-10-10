@@ -21,7 +21,9 @@ import time
 import traceback
 
 from . import air, frame, layout, model as model_mod, modules, networks, roles, shell, stock, style, walk
-from . import passes, stats
+from . import lifts, passes, stats
+from .. import tuning as _tuning
+_tuning.install()                          # the owner's applied tuning (data/tuning.json) over the analysis's own values
 
 
 def _rooms_summary(model, a, fr=None):
@@ -100,7 +102,13 @@ def analyse(src, keep_overlay=False):
     run("frame", lambda: frame.analyse(m))
     if res.get("frame") and len(m.grids) > 1:
         run("frames", lambda: {i: v for i, v in frame.frames(m, res["frame"])["grids"].items()})
-    run("air", lambda: air.analyse(m))
+    if res.get("frame"):                   # lifts first: a vertical one's shaft parts the floors it serves
+        run("lifts", lambda: lifts.find(m, res["frame"]))
+    run("air", lambda: air.analyse(m, lifts.shafts(res.get("lifts") or [])))
+    from .. import corrections as corrections_mod
+    owner_rows = corrections_mod.load(src)                 # the owner's corrections to this source
+    if res.get("air"):
+        corrections_mod.join_rooms(owner_rows, res["air"])   # rooms they say are one: before anything reads the rooms
     fr, a = res["frame"], res["air"]
     if fr and a:
         run("shell", lambda: shell.analyse(m, fr, a))
@@ -114,11 +122,13 @@ def analyse(src, keep_overlay=False):
         run("style", lambda: style.analyse(m, a))
         run("networks", lambda: networks.analyse(m, a))
         run("stock", lambda: stock.analyse(m, a))
-    from .. import corrections as corrections_mod
-    corr, forced = corrections_mod.resolve(corrections_mod.load(src), a)   # the owner's corrections to this source
+    corr, forced = corrections_mod.resolve(owner_rows, a)
     if fr and a and res.get("networks"):
         run("layout", lambda: layout.analyse(m, fr, a, res["networks"], (res.get("walk") or {}).get("_cells"), forced))
+    if res.get("layout"):
+        corrections_mod.apply_layout(owner_rows, a, res["layout"])     # signage, areas
     ctx = passes.Context(m, res, corr)
+    ctx.owner_rows = owner_rows
     run("passes", lambda: passes.run(ctx))
     done = res.pop("passes", None) or {"hypotheses": [], "passes": {}}
     out["hypotheses"], out["passes"] = done["hypotheses"], done["passes"]
@@ -137,6 +147,8 @@ def analyse(src, keep_overlay=False):
     for k, v in res.items():
         if k == "air":
             out[k] = _rooms_summary(m, v, res.get("frame")) if v else None
+        elif k == "lifts":                  # without the piston block and the cell lists (the plan's circulation has them)
+            out[k] = [{k2: v2 for k2, v2 in x.items() if k2 not in ("piston", "platform", "swept")} for x in v or []]
         else:
             out[k] = v
     out["seconds"] = round(time.time() - t0, 1)

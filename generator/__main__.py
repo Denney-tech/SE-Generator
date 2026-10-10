@@ -59,6 +59,10 @@ def main():
     co.add_argument("index", nargs="?")
     co.add_argument("value", nargs="?")
     co.add_argument("--clear", action="store_true")
+    tu = sub.add_parser("tune", help="tune the analysis from the owner's corrections: a preview; --apply K=V, --reset [K]")
+    tu.add_argument("--apply", metavar="KNOB=VALUE")
+    tu.add_argument("--reset", nargs="?", const="", metavar="KNOB")
+    tu.add_argument("--sample", type=int, default=12)
     bd = sub.add_parser("blockdefs", help="read the installed game's block definitions (cached by their files); "
                                           "--check compares the computed airtightness with the stored dump")
     bd.add_argument("--check", action="store_true")
@@ -234,6 +238,11 @@ def main():
     elif a.cmd == "shared":
         from . import shared
         sys.exit(shared.main(a))
+    elif a.cmd == "tune":
+        from . import tuning
+        sys.exit(tuning.main((["--apply", a.apply] if a.apply else []) + (["--reset", a.reset] if a.reset else
+                                                                          ["--reset"] if a.reset == "" else [])
+                             + ["--sample", str(a.sample)]))
     elif a.cmd == "blockdefs":
         from . import blockdefs
         sys.exit(blockdefs.main(["--check"] if a.check else []))

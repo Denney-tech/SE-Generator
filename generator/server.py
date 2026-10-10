@@ -292,7 +292,9 @@ def api_analysis():
         path = blueprint.find(src).split("#")[0]
         from . import corrections
         cp = corrections.path(src)                         # a correction is a new analysis
-        key = (src, os.path.getmtime(path) if os.path.exists(path) else 0, os.path.getmtime(cp) if os.path.exists(cp) else 0)
+        from . import tuning
+        key = (src, os.path.getmtime(path) if os.path.exists(path) else 0, os.path.getmtime(cp) if os.path.exists(cp) else 0,
+               os.path.getmtime(tuning.FILE) if os.path.exists(tuning.FILE) else 0)      # applied tuning: a new analysis
     except (OSError, StopIteration, ValueError) as e:
         return jsonify({"error": "could not analyse %s: %s" % (src, e)}), 400
     if key not in _analyses or request.args.get("fresh"):
@@ -765,12 +767,43 @@ def api_corrections():
         return jsonify(corrections.load(request.args.get("src", "")))
     b = request.get_json(force=True) or {}
     try:
-        if b.get("kind") == "room kind":
-            row = {"kind": "room kind", "at": corrections.room_cell(b.get("src", ""), int(b.get("room"))), "value": b.get("value")}
+        kind = b.get("kind")
+        if kind in ("room kind", "signage"):
+            row = {"kind": kind, "at": corrections.room_cell(b.get("src", ""), int(b.get("room"))), "value": b.get("value")}
+        elif kind == "rooms join" and b.get("at") is not None:   # {at, value: null}: a join taken back
+            row = {"kind": kind, "at": [int(v) for v in b["at"]], "value": None}
+        elif kind == "rooms join":                         # {room, other}: the two rooms are one
+            src = b.get("src", "")
+            row = {"kind": kind, "at": corrections.room_cell(src, int(b.get("room"))),
+                   "value": corrections.room_cell(src, int(b.get("other"))) if b.get("value", True) is not None else None}
+        elif kind in ("area", "section", "level"):         # {at: a cell (the plan gives one), value}
+            row = {"kind": kind, "at": [int(v) for v in b.get("at")], "value": b.get("value")}
         else:
             row = {"kind": b.get("kind"), "subject": b.get("subject"), "value": b.get("value")}
         return jsonify(corrections.put(b.get("src", ""), row))
     except (OSError, ValueError, KeyError, TypeError, StopIteration) as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/api/tuning", methods=["GET", "POST"])
+def api_tuning():
+    """Tuning the analysis from the owner's corrections (tuning.py). GET: the knobs, their values now and the tuned
+    ones. POST {action: preview}: what each knob's candidates would do (it runs the analysis: tens of seconds);
+    {action: apply, knob, value}; {action: reset, knob?}."""
+    from . import tuning
+    if request.method == "GET":
+        return jsonify({"knobs": {k: {"label": v[0], "candidates": list(v[1])} for k, v in tuning.KNOBS.items()},
+                        "now": tuning.current(), "tuned": tuning.load()})
+    b = request.get_json(force=True) or {}
+    try:
+        if b.get("action") == "preview":
+            return jsonify(tuning.preview())
+        if b.get("action") == "apply":
+            return jsonify({"tuned": tuning.apply(b["knob"], b["value"])})
+        if b.get("action") == "reset":
+            return jsonify({"tuned": tuning.reset(b.get("knob"))})
+        return jsonify({"error": "action: preview, apply or reset"}), 400
+    except (KeyError, ValueError, TypeError) as e:
         return jsonify({"error": str(e)}), 400
 
 

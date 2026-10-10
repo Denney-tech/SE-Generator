@@ -11,7 +11,16 @@ Kinds so far:
                (bridge, quarters, office ...). The room takes the label everywhere: the overlay, the zones, the
                design's plan, so what's generated from the design follows.
   mirror       subject: the axis ("x", "y", "z"); value: {plane (cells)}: the mirror plane there.
-Any other kind is kept and shown as the owner's, and has no further effect until its pass reads it.
+  rooms join   at: a cell of one room; value: a cell of another: they're one room (the air stage merges them before
+               anything reads the rooms: air.merge)
+  signage      at: a cell of the room; value: men's, women's or mixed (or "none": no sign, whatever the names say)
+  area         at: a cell of an area inside a room (the plan's use areas carry one); value: its label (the
+               bathroom corner of a bridge, say)
+  section      at: a walked cell of the section; value: {name, role}: what the owner calls it
+  level        at: a walked cell of the level (a deck, a gallery); value: {name}
+Corrections of the kinds after room kind are applied where their readings are made (join_rooms, apply_layout,
+apply_sections); the analysis keeps what it had said beside them ("was"), for tuning. Any other kind is kept and
+shown as the owner's, and has no further effect until its pass reads it.
 
   python -m generator correct <source>                         list them
   python -m generator correct <source> room <index> <label>    a room's label (the index as the analysis lists it)
@@ -59,12 +68,75 @@ def put(src, row):
 
 
 def room_cell(src, index):
-    """A room's naming cell (its lowest), from the air stage."""
-    from .analyze import air, model as model_mod
-    a = air.analyse(model_mod.Model(src))
+    """A room's naming cell (its lowest), from the air stage, the rooms numbered as the analysis numbers them (the
+    lifts' shafts parted, the owner's joins made)."""
+    from .analyze import air, frame, lifts, model as model_mod
+    m = model_mod.Model(src)
+    fr = frame.analyse(m)
+    a = air.analyse(m, lifts.shafts(lifts.find(m, fr) if fr else []))
+    join_rooms(load(src), a)
     if not 0 <= index < len(a["rooms"]):
         raise ValueError("%s has no room %d (it has %d)" % (src, index, len(a["rooms"])))
     return [int(v) for v in min(a["rooms"][index])]
+
+
+def join_rooms(rows, airres):
+    """Merge the rooms the owner says are one (rooms join), in place, before anything reads the rooms."""
+    from .analyze import air
+    for r in rows:
+        if r["kind"] != "rooms join" or r.get("at") is None or r.get("value") is None:
+            continue
+        i, j = airres["room_of"].get(tuple(r["at"])), airres["room_of"].get(tuple(r["value"]))
+        if i is not None and j is not None and i != j:
+            air.merge(airres, min(i, j), max(i, j))
+
+
+def apply_layout(rows, airres, lay):
+    """Signage and area corrections on the layout's rooms and areas (their analysis readings kept as "was")."""
+    if not lay:
+        return
+    from .analyze.layout import parent
+    room_of = airres.get("room_of") or {}
+    for r in rows:
+        at = tuple(r["at"]) if r.get("at") is not None else None
+        if at is None:
+            continue
+        if r["kind"] == "signage":
+            i = room_of.get(at)
+            if i is not None and i < len(lay["rooms"]):
+                row = lay["rooms"][i]
+                row["signage_was"] = row.get("signage")
+                row["signage"] = None if r["value"] == "none" else r["value"]
+        elif r["kind"] == "area":
+            for z in lay.get("_zones") or []:
+                if at in {tuple(c) for c in z["cells"]}:
+                    z["was"], z["label"], z["kind"] = z["label"], r["value"], parent(r["value"])
+                    i = z.get("room")
+                    if i is not None and i < len(lay["rooms"]) and lay["rooms"][i].get("zones"):
+                        counts = {}
+                        for o in lay["_zones"]:
+                            if o.get("room") == i:
+                                counts[o["label"]] = counts.get(o["label"], 0) + len(o["cells"])
+                        lay["rooms"][i]["zones"] = dict(sorted(counts.items(), key=lambda kv: -kv[1]))
+                    break
+
+
+def apply_sections(rows, sections):
+    """Section and level corrections on the plan's sections (their readings kept as "was")."""
+    for r in rows:
+        if r["kind"] not in ("section", "level") or r.get("at") is None or not isinstance(r.get("value"), dict):
+            continue
+        at = list(r["at"])
+        for s in sections:
+            for lv in s["levels"]:
+                if at not in lv.get("at", []):
+                    continue
+                target = s if r["kind"] == "section" else lv
+                for k in ("name", "role"):
+                    if r["value"].get(k):
+                        target.setdefault("was", {})[k] = target.get(k)
+                        target[k] = r["value"][k]
+                target["corrected"] = True
 
 
 def resolve(rows, airres):
@@ -78,6 +150,8 @@ def resolve(rows, airres):
                 continue                                   # the room's gone (the blueprint changed): not applied
             forced[i] = r["value"]
             out.append({"kind": "room kind", "subject": i, "value": r["value"]})
+        elif r["kind"] in ("rooms join", "signage", "area", "section", "level"):
+            out.append({"kind": r["kind"], "at": r.get("at"), "value": r["value"]})    # applied where they're read
         elif r.get("subject") is not None:
             out.append({"kind": r["kind"], "subject": r["subject"], "value": r["value"]})
     return out, forced

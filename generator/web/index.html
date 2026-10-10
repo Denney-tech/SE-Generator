@@ -326,6 +326,14 @@
         <p class="note">Sections run fore to aft, each with its own decks and galleries (catwalks over a tall space),
           named by what stands on them. Click a section or a level to show only its rooms and areas (in the lists and
           the view) and outline where people stand on it; click it again for everything. <b id="place-note"></b></p>
+        <div class="row" id="place-correct" hidden>
+          <label for="pc-name" title="Your name for it: kept with what the analysis called it (for tuning), and shown everywhere the analysis names it">Call the <span id="pc-what"></span></label>
+          <input id="pc-name" style="width:150px">
+          <select id="pc-role" title="The section's role: what it's for"><option value="">(role as read)</option><option>crew</option>
+            <option>command</option><option>machinery</option><option>service</option><option>cargo</option><option>hangar</option>
+            <option>exterior</option></select>
+          <button id="pc-apply">Rename</button><button id="pc-clear" title="Take your name back: the analysis names it again">Take back</button>
+          <span class="note" id="pc-note"></span></div>
       </details>
       <details id="ana-rooms" open><summary>Rooms <span class="note" id="ana-rooms-sum"></span></summary>
         <div class="row"><input id="room-pick" type="search" placeholder="search: hangar open 2, 5-7" style="width:170px"
@@ -341,11 +349,31 @@
         <select id="rc-label"></select>
         <button id="rc-apply" title="Correct the analysis: this room is what you say">Correct</button>
         <button id="rc-clear" title="Take your correction of this room back: the analysis decides again">Take back</button>
+        <label for="rc-sign" title="The room's sign: men's, women's or mixed (a locker room or a restroom); none: no sign, whatever its doors' names say">Sign</label>
+        <select id="rc-sign"><option value="">(as read)</option><option>men's</option><option>women's</option><option>mixed</option><option value="none">none</option></select>
         <span class="note" id="rc-note"></span></div>
+      <div class="row" id="room-join" hidden>
+        <span class="note" style="margin:0" id="rj-what"></span>
+        <button id="rj-apply" title="Your correction: the selected rooms are one room (the analysis parted them where people can't walk between, or at a ladder or a duct)">They're one room</button>
+        <span id="rj-undo"></span><span class="note" id="rj-note"></span></div>
+      <details id="ana-tuning"><summary>Tuning from your corrections <span class="note" id="tune-sum"></span></summary>
+        <p class="note">Your corrections are the data: the analysis keeps its own answer beside each. A preview tries
+          each threshold's other values on the designs you corrected, counts how many corrections the analysis would
+          then agree with, and for any that gain, how many room labels change on a sample of other designs. Nothing
+          changes until you apply one; reset puts the analysis's own value back.</p>
+        <div class="row"><button id="tune-preview" title="Try the thresholds' other values (tens of seconds)">Preview</button>
+          <button id="tune-reset" title="Drop every tuned value: the analysis's own thresholds again">Reset all</button>
+          <span class="note" id="tune-note"></span></div>
+        <div class="ana-list"><table id="tune-table"><thead><tr><th>Threshold</th><th>Now</th><th>Try</th><th title="Corrections the analysis would agree with">Agrees</th><th title="Room labels that change on the sample of other designs">Flips</th><th></th></tr></thead><tbody></tbody></table></div>
+      </details>
       <details id="ana-zones"><summary>Uses, systems, circulation and banks <span class="note" id="ana-zones-sum"></span></summary>
         <div class="row"><input id="zone-pick" type="search" placeholder="search: airlock controls, 3" style="width:170px"
             title="Search the uses, systems and circulation as you type, as the rooms' search does: every word must match its name, kind, type, why, or a room number it covers; commas add searches up. Enter selects every one listed (their rooms, and their blocks outlined)">
           <button id="zone-pick-go">Select</button><button id="zone-pick-clear">Clear</button></div>
+        <div class="row" id="area-correct" hidden>
+          <label for="ac-label" title="Your correction: this area inside its room is what you say (the bathroom corner of a bridge, say)">This area (<span id="ac-what"></span>) is a</label>
+          <select id="ac-label"></select><button id="ac-apply">Correct</button>
+          <button id="ac-clear" title="Take your correction of this area back">Take back</button><span class="note" id="ac-note"></span></div>
         <div class="ana-list"><table id="zone-table" class="sortable"><thead><tr><th>Name</th><th title="use, system, circulation or bank">Type</th><th>Deck</th><th>Blocks</th><th>Cells</th><th title="The rooms it covers">Rooms</th></tr></thead><tbody></tbody></table></div>
         <p class="note">A use is what an area is for (quarters, engineering); a system is the parts serving one purpose wherever they stand (an airlock and the timers that work it); circulation is where people walk. They
           overlap and groups hold them. Click one to select its rooms and outline its blocks.</p>

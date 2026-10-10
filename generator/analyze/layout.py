@@ -1059,7 +1059,8 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         top = votes.most_common(1)[0][1] if votes else 0
         # a hangar is the hangar rule's to call (its doors out, its clearance): hangar doors in a wall don't make a
         # room a hangar by their vote (the Gallant Cruiser's corridors with a hangar door at the end)
-        own = own_vote(voters, votes, len(r) * vol, shaft_kind(g, r, voters))[0]
+        own = own_vote(voters, votes, len(r) * vol, shaft_kind(g, r, voters)
+                       or ("lift shaft" if i in airres.get("lift_shafts", ()) else None))[0]
         inside = collections.Counter()
         for _, z, w in voters:
             if w == 2:

@@ -3529,3 +3529,75 @@ bathroom) and the Gallant's cabins (bed, captain's desk, inset lockers, read as 
       closets.
   - Corpus: 586 designs, 0 errors; both chains agree on all 3,677 rooms (137 fewer: ladders no longer part rooms
     sideways). The III reproduces 2381/2381.
+
+### Phase 1b, 2026-10-10: lifts, the interior in the sub-class, corrections beyond room kind, tuning
+The owner's answers before this batch:
+- "crew module" stays;
+- lifts like ladders, identified carefully: no true elevators in the game; vertical lifts are often built like
+  elevators with a shaft; the Gallant's lift moves at an angle; others carry a platform sideways between areas;
+  other mechanisms have nothing to do with circulation;
+- tuning previews, and the owner applies;
+- vent closets are maintenance.
+
+**Lifts** (`analyze/lifts.py`; the lifts stage runs before the air stage):
+- **What counts as a lift:** a piston (on any grid) whose head carries a platform.
+  - The platform: a small carried grid (`PLATFORM_MAX` 120 blocks) with standing surfaces and something people use
+    (railings, a button panel, or a name saying lift or elevator).
+  - Nothing on it makes it a machine: no tools, weapons, thrusters, hangar doors or hull section.
+- **Travel:** along the piston's axis in the main grid's frame. An automated or lift-named piston gets its whole
+  range (timers change limits); otherwise its saved limits, which the reader now keeps.
+- **Kind:** vertical, inclined or horizontal, within `VERTICAL_DEG` 10.
+- **Circulation:** a lift is circulation when its ends of travel reach different rooms or levels, or a room and the
+  outside (an entrance lift to the ground, an EVA lift). Its platform's path is tagged "lift" (or "horizontal
+  lift"), and the plan's circulation lists each lift with what it joins. A vertical lift travelling a cell or more
+  gets a shaft, a "lift shaft" room, that parts its floors as ladders do.
+- **Corpus:** 13 platform-carrying pistons. The ones that join places:
+  - the Gallant's med bay elevator (inclined 30 deg);
+  - the Icarus III's two elevators and its sideways elevator floor;
+  - the ECC Sagitta Reach's hangar lift crane and hangar lift 2;
+  - the Sagitta's EVA lift and the Vesta's entrance lift (both to the outside).
+  Connector pistons and square-piston rigs join nothing (mechanisms only).
+- **Not yet:** platforms carried on a hinge or rotor arc (the Gallant's hinge only tilts its piston: locked).
+
+**The interior in the sub-class** (`passes/interior.py`):
+- A sub-class whose interior the design doesn't have keeps `INTERIOR_MISS` 0.5 of its score.
+- A size-plausible sub-class that fits the interior then names the sub-class, when it has evidence of its own (a
+  role fit, or a size fit of 0.5 or more). A walk-in interior asks for a crew of two or more aboard, not a lone
+  fighter pilot.
+- The salvage escape pod reads as a shuttle. The cargo container and respawn pod stay drones, with the suggestion
+  kept for review.
+- A derelict freighter bridge reads as a bomber: the sub-class scoring's weakness on derelicts, which have little
+  role evidence.
+
+**Corrections beyond room kind** (`corrections.py`), each pinned to a cell:
+- rooms join (merged before anything reads the rooms: `air.merge`);
+- signage;
+- area (relabel one area in a room);
+- section (name, role);
+- level (name).
+Each keeps the analysis's reading as "was".
+
+In the Analysis tab:
+- a rename/role form for the clicked section or level;
+- a sign select beside the room correction;
+- "They're one room" for two or more selected rooms, with "undo a join" buttons;
+- an area correction for a selected use area.
+
+The server numbers rooms as the analysis does (lift shafts, joins) when it pins a correction.
+
+**Tuning from corrections** (`tuning.py`, `python -m generator tune`, `/api/tuning`, the Analysis tab's "Tuning
+from your corrections"):
+- The `KNOBS` are the layout and interior thresholds.
+- A preview tries each knob's other values on the corrected designs, and for those that gain agreement, counts the
+  room labels that flip on a 12-design sample, with examples.
+- Apply writes `data/tuning.json`, installed over the analysis's values at import; reset drops it. Server analyses
+  are keyed by the tuning file.
+- With the frigate's two corrections the analysis agrees with both: nothing to tune. A trial correction was found
+  by its knob, the maintenance limit 125 → 62.5 m3, with the 4 labels it would flip listed.
+- **Corpus, this batch:** 586 designs, 0 errors; connectors agree on all 586; both chains agree on all 3,681 rooms; 9
+  of 13 platform pistons join places (lifts); the interior names 7 sub-classes. The III reproduces 2381/2381.
+- **Tooling:**
+  - **mods.json:** the save converter writes one beside each grid it takes from a world (`convert.save_mods`: the
+    save's Sandbox.sbc `<Mods>` ids), which `blockdefs.blueprint_mods` reads.
+  - **Finding the game:** `paths` finds it through Steam: the registry's SteamPath, then libraryfolders.vdf, the
+    library holding app 244850's manifest. `SE_GAME_DIR` and `SE_WORKSHOP_DIR` override.

@@ -53,7 +53,8 @@ def _measures(ctx, i, r, degree, transit, craft, onto, access):
             if any(craft.get((c[0] + dx, c[1] + dy, c[2] + dz)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)):
                 docks += 1
     ranked = [kv for kv in votes.most_common() if kv[0] != "hangar"][:2]     # (layout.rooms: the hangar rule decides)
-    own, nxt = L.own_vote(voters, votes, len(r) * g.size ** 3, L.shaft_kind(g, r, voters))   # layout.rooms' own
+    own, nxt = L.own_vote(voters, votes, len(r) * g.size ** 3, L.shaft_kind(g, r, voters)
+                          or ("lift shaft" if i in a.get("lift_shafts", ()) else None))   # layout.rooms' own
     vents, working, vent_why = L.room_vents(g, r, onto)
     return {"vents": len(vents), "vent_works": len(working), "vent_why": vent_why,
             "cells": len(r), "m3": len(r) * g.size ** 3, "sealed": bool(a["sealed"][i]), "votes": votes, "inside": inside,

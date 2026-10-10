@@ -137,6 +137,9 @@ def read(path):
                    "colour": col, "name": b.findtext("CustomName"), "skin": b.findtext("SkinSubtypeId"),
                    "build": float(b.findtext("BuildPercent") or 1.0),
                    "piston": float(b.findtext("CurrentPosition")) if b.find("CurrentPosition") is not None else None,
+                   "limits": ((float(b.findtext("MinLimit")) if b.find("MinLimit") is not None else None,
+                               float(b.findtext("MaxLimit")) if b.find("MaxLimit") is not None else None)
+                              if t in ("PistonBase", "ExtendedPistonBase") else None),
                    "aim": ((float(b.findtext("Rotation") or 0), float(b.findtext("Elevation") or 0))
                            if b.find("Rotation") is not None or b.find("Elevation") is not None else None),
                    "door": (max(0.0, float(b.findtext("Opening") or 0)) if t == "Door"

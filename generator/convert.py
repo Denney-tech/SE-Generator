@@ -18,6 +18,7 @@ A converted prefab is a normal blueprint: the grids unchanged under a ShipBluepr
 load it too. Errors are reported (ValueError), never shown as dialogs.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -156,6 +157,21 @@ def origin_name(origin):
     return stem
 
 
+def save_mods(world):
+    """The Workshop ids of a world save's mods: its Sandbox.sbc's <Mods> list (beside SANDBOX_0_0_0_.sbs). A
+    blueprint names no mods, so a grid taken from a save keeps them in mods.json beside its bp.sbc (blockdefs.py)."""
+    folder = world if os.path.isdir(world) else os.path.dirname(world)
+    for name in ("Sandbox.sbc", "Sandbox_config.sbc"):
+        p = os.path.join(folder, name)
+        if not os.path.exists(p):
+            continue
+        text = open(p, encoding="utf-8", errors="ignore").read()
+        block = re.search(r"<Mods>(.*?)</Mods>", text, re.S)
+        if block:
+            return [m for m in re.findall(r"<PublishedFileId>(\d+)</PublishedFileId>", block.group(1)) if m != "0"]
+    return []
+
+
 def to_blueprints(path, out_dir, prefab=None, origin=None):
     """Convert whatever `path` is into blueprint folders under out_dir: [(name, bp.sbc path)]. `origin` is
     the file the user gave (the path before any unzip or decode), for naming."""
@@ -201,6 +217,10 @@ def to_blueprints(path, out_dir, prefab=None, origin=None):
             got = [g for g in got if g[0] == prefab or g[0].endswith(" - " + prefab)]
         if not got:
             raise ValueError("no grids%s in the world %s" % (" named " + prefab if prefab else "", path))
+        mods = save_mods(origin if os.path.exists(str(origin)) else path)
+        for _, bp in got:                         # the world's mods beside each grid (blockdefs.blueprint_mods reads them)
+            with open(os.path.join(os.path.dirname(bp), "mods.json"), "w", encoding="utf-8") as f:
+                json.dump(mods, f)
         return got
     if kind == "blueprint":
         root = ET.parse(path).getroot()

@@ -18,6 +18,8 @@ Each walked cell gets one tag, the first that fits:
     route          in a room of another use, on a way between its doors (the way through the engineering bay to the
                    airlock's inner door; an airlock's own way between its doors)
     walkway        inside the hull but in no room: open-frame decks, an unsealed hangar's floor, gaps between rooms
+    lift           the path of a lift's platform (lifts.py) where it joins places: vertical or inclined
+    horizontal lift   the same, travelling level
     maintenance access   the cells of air ducts a character crawls through (a room of ducts, air.py), the only way to
                    the rooms behind them (the owner, 2026-10-09: the pirate towship's cargo rooms); horizontal or
                    vertical by the run's extent
@@ -46,8 +48,8 @@ from ..model import DIRS, NEIGH
 from ..networks import DOOR_TYPES
 
 CORRIDOR = 2                       # cells across: a circulation room's cell this narrow is a corridor
-VERTICAL = ("ladder", "trunk", "stairs")
-CIRCULATION_ROOMS = ("hall", "passage", "ladder shaft")
+VERTICAL = ("ladder", "trunk", "stairs", "lift")
+CIRCULATION_ROOMS = ("hall", "passage", "ladder shaft", "lift shaft")
 USE_COST = 3                       # steps a way through a use's floor in a hall costs (it skirts the use when it can)
 
 
@@ -159,6 +161,20 @@ def analyse(ctx, rooms, sections):
         if label.get(i) == "maintenance access":
             for c in r:
                 tags.setdefault(tuple(c), "maintenance access")
+    # lifts: the platform's path, where the lift joins places (different rooms or levels at its ends of travel)
+    lift_rows = []
+    for x in ctx.fact("lifts") or []:
+        from .. import lifts as lifts_mod
+        j = lifts_mod.joins(x, a, walk, up)
+        lift_rows.append({"name": x["name"], "kind": x["kind"], "angle": x["angle"], "travel": x["travel"],
+                          "automated": x["automated"], "ends": j["ends"], "levels": j["levels"],
+                          "circulation": j["circulation"]})
+        if j["circulation"]:
+            t = "horizontal lift" if x["kind"] == "horizontal" else "lift"
+            for c in x["swept"]:
+                c = tuple(c)
+                if g.occ.get(c) is None and tags.get(c) != "doorway":
+                    tags[c] = t
     # zones: each tag's connected parts
     zones, count = [], collections.Counter()
     seen = set()
@@ -192,7 +208,7 @@ def analyse(ctx, rooms, sections):
                "exterior": counts["exterior walkway"], "routes": counts["route"],
                "vertical_share": round(vert / max(1, circ), 3), "exterior_share": round(counts["exterior walkway"] / max(1, total), 3),
                "route_share": round(counts["route"] / max(1, circ), 3)}
-    return {"cells": dict(counts.most_common()), "zones": zones, "summary": summary, "_tags": tags}
+    return {"cells": dict(counts.most_common()), "zones": zones, "summary": summary, "lifts": lift_rows, "_tags": tags}
 
 
 def _upright(part, up):

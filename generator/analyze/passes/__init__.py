@@ -58,7 +58,7 @@ class Context:
         self.facts = facts
         self.hyps = []
         self.weights = dict(weights or {})
-        self.corrections = {(c["kind"], _key(c["subject"])): c for c in corrections}
+        self.corrections = {(c["kind"], _key(c["subject"])): c for c in corrections if "subject" in c}
 
     def fact(self, name):
         return self.facts.get(name)

@@ -475,7 +475,8 @@ function clearDesign() {
 // ---- analysis overlay (phase 1): rooms by label, drawn through the hull, and the design's frame
 const ROOM_COLOURS = { hall: 0x6fa6e6, bridge: 0xd2a23a, "auxiliary controls": 0xead27a, quarters: 0x9c7ae0, airlock: 0xe06a5a, "manual airlock": 0xe8958a, bathroom: 0x5ac8c8,
   medbay: 0xe07aa8, galley: 0xe0a05a, engineering: 0x8fbf5a, production: 0x5a9c6f, "cargo hold": 0xb08a5a,
-  hangar: 0x7a8ca0, "docking bay": 0xa6b8cc, "open hangar": 0x8fa6c4, "landing pad": 0xb8ad78, "exterior deck": 0x7fb0a8, "drilling rig": 0xc9773a, "welding rig": 0xd99a4a, "grinding rig": 0xb8653a, farm: 0x6fcf6f, lab: 0x5aa0e0, office: 0xc0b070, armory: 0xa05a5a, passage: 0x9098a0 };
+  hangar: 0x7a8ca0, "crew module": 0xc98ad6, "locker room": 0x7ab8a0, washroom: 0x7ad0e0, maintenance: 0x8a8a70,
+  "maintenance access": 0x9a9a80, "ladder shaft": 0xa0a8b8, "lift shaft": 0xb0a0c8, "docking bay": 0xa6b8cc, "open hangar": 0x8fa6c4, "landing pad": 0xb8ad78, "exterior deck": 0x7fb0a8, "drilling rig": 0xc9773a, "welding rig": 0xd99a4a, "grinding rig": 0xb8653a, farm: 0x6fcf6f, lab: 0x5aa0e0, office: 0xc0b070, armory: 0xa05a5a, passage: 0x9098a0 };
 let overlay = new THREE.Group();
 scene.add(overlay);
 let roomsGroup = null, frameGroup = null, currentSrc = null;
@@ -1001,7 +1002,8 @@ function chooseDeck(n) {
 }
 // a section or a level: the rooms and zones whose cells meet the cells people stand on there
 function choosePlace(key, name, at) {
-  if (placeFilter && placeFilter.kind === "place" && placeFilter.key === key) { setPlace(null); outlineCells(null); return; }
+  if (placeFilter && placeFilter.kind === "place" && placeFilter.key === key) { setPlace(null); outlineCells(null); placeCorrectUI(null); return; }
+  placeCorrectUI(key, name, at);
   const S = overlay.userData.cell || 2.5;
   const keys = new Set(at.map(c => cellKey([c[0] * S, c[1] * S, c[2] * S])));
   const views = zoneMeshes.map(m => m.userData.zone).filter(z => { for (const k of z.keys) if (keys.has(k)) return true; return false; });
@@ -1009,6 +1011,93 @@ function choosePlace(key, name, at) {
   const vset = new Set(views);
   outlineCells(at);
   setPlace({ kind: "place", key, name, rooms, zone: z => z.rooms.some(r => rooms.has(+r.replace("room ", ""))), view: z => vset.has(z) });
+}
+// the owner's corrections beyond a room's kind (corrections.py): a section's or level's name and role, a room's sign,
+// rooms that are one, an area inside a room; each posted, then the analysis runs again with it
+async function postCorrection(body, note) {
+  if (!currentSrc) return;
+  note.textContent = body.value === null ? "taking it back ..." : "correcting ...";
+  try {
+    const r = await (await fetch("/api/corrections", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({ src: currentSrc }, body)) })).json();
+    if (r.error) { note.textContent = r.error; return; }
+    analysisCache.delete(viewKey || currentSrc);
+    await analyse(true);
+  } catch (e) { note.textContent = "failed: " + e.message; }
+}
+function ownerRow(kind, at) {
+  const rep = shownAnalysis && shownAnalysis.report;
+  return ((rep && rep.corrections) || []).find(c => c.kind === kind && JSON.stringify(c.at) === JSON.stringify(at));
+}
+function placeCorrectUI(key, name, at) {
+  const row = document.getElementById("place-correct");
+  row.hidden = !key || !at || !at.length;
+  if (row.hidden) return;
+  const level = key.includes("/");
+  const rep = shownAnalysis && shownAnalysis.report;
+  const sec = ((rep && rep.plan && rep.plan.sections) || []).find(s => s.id === key.split("/")[0]);
+  const lv = level && sec ? sec.levels.find(l => `${sec.id}/${l.level}` === key) : null;
+  const cell = (lv ? lv.at : sec ? sec.levels.flatMap(l => l.at || []) : at)[0];
+  row.dataset.kind = level ? "level" : "section";
+  row.dataset.at = JSON.stringify(cell);
+  document.getElementById("pc-what").textContent = level ? "level" : "section";
+  document.getElementById("pc-name").value = name;
+  document.getElementById("pc-role").hidden = level;
+  document.getElementById("pc-role").value = "";
+  const was = (lv || sec || {}).was;
+  const mine = ownerRow(row.dataset.kind, cell) || (sec && sec.levels.flatMap(l => l.at || []).some(c => ownerRow(row.dataset.kind, c)));
+  document.getElementById("pc-clear").hidden = !(lv || sec || {}).corrected;
+  document.getElementById("pc-note").textContent = was ? `the analysis: ${was.name || ""}${was.role ? " (" + was.role + ")" : ""}` : "";
+  void mine;
+}
+function placeCorrect(take) {
+  const row = document.getElementById("place-correct");
+  const value = take ? null : Object.assign({ name: document.getElementById("pc-name").value.trim() },
+    row.dataset.kind === "section" && document.getElementById("pc-role").value ? { role: document.getElementById("pc-role").value } : {});
+  let at = JSON.parse(row.dataset.at);
+  if (take) {                                             // the correction's own cell (any cell of the section or level)
+    const c = ((shownAnalysis && shownAnalysis.report && shownAnalysis.report.corrections) || []).find(x => x.kind === row.dataset.kind);
+    const rep = shownAnalysis.report, key = placeFilter && placeFilter.key;
+    const sec = (rep.plan.sections || []).find(s => key && s.id === key.split("/")[0]);
+    const cells = new Set((sec ? sec.levels.flatMap(l => l.at || []) : []).map(x => JSON.stringify(x)));
+    const mine = (rep.corrections || []).find(x => x.kind === row.dataset.kind && cells.has(JSON.stringify(x.at)));
+    if (mine) at = mine.at; else if (c) at = c.at;
+  }
+  postCorrection({ kind: row.dataset.kind, at, value }, document.getElementById("pc-note"));
+}
+function roomExtraUI() {                                  // the sign of one room; joining two or more
+  const rooms = selectedRooms(), rep = shownAnalysis && shownAnalysis.report;
+  const join = document.getElementById("room-join");
+  const joins = ((rep && rep.corrections) || []).filter(c => c.kind === "rooms join");
+  join.hidden = rooms.length < 2 && !joins.length;
+  document.getElementById("rj-what").textContent = rooms.length >= 2 ? `Rooms ${rooms.join(", ")}:` : "";
+  document.getElementById("rj-apply").hidden = rooms.length < 2;
+  const undo = document.getElementById("rj-undo");
+  undo.textContent = "";
+  for (const c of joins) {
+    const b = document.createElement("button");
+    b.textContent = "undo a join";
+    b.title = `Your join of the rooms at ${c.at} and ${c.value}: take it back`;
+    b.addEventListener("click", () => postCorrection({ kind: "rooms join", at: c.at, value: null }, document.getElementById("rj-note")));
+    undo.appendChild(b);
+  }
+  if (rooms.length === 1 && rep && rep.layout && rep.layout.rooms[rooms[0]]) {
+    document.getElementById("rc-sign").value = rep.layout.rooms[rooms[0]].signage || "";
+  }
+}
+function areaCorrectUI(z) {
+  const row = document.getElementById("area-correct");
+  row.hidden = !z || !z.cell || z.type !== "use";
+  if (row.hidden) return;
+  row.dataset.at = JSON.stringify(z.cell);
+  document.getElementById("ac-what").textContent = z.id;
+  const sel = document.getElementById("ac-label");
+  if (!sel.options.length) {
+    for (const k of Object.keys(ROOM_COLOURS).sort()) sel.appendChild(Object.assign(document.createElement("option"), { value: k, textContent: k }));
+  }
+  if ([...sel.options].some(o => o.value === z.kind)) sel.value = z.kind;
+  document.getElementById("ac-clear").hidden = !z.was;
+  document.getElementById("ac-note").textContent = z.was ? `the analysis: ${z.was}` : "";
 }
 function selectedRooms() {
   return zoneSel.length ? [...new Set(selectedHere().map(z => z.room).filter(r => r !== null && r !== undefined))] : [];
@@ -1234,6 +1323,7 @@ function fillZoneTable() {
       const already = tr.classList.contains("on");
       selectRooms(already ? [] : z.rooms.map(r => +r.replace("room ", "")));
       planOutline(already ? null : z);
+      areaCorrectUI(already ? null : z);
       if (already) outlineCells(null);
     });
     body.appendChild(tr);
@@ -1250,6 +1340,7 @@ function fillZoneTable() {
 // The analysis runs again with it; the room keeps the label everywhere, and what the analysis had said is kept
 // beside the correction (the "to review" list shows the pair).
 function roomCorrectUI() {
+  roomExtraUI();
   const row = document.getElementById("room-correct");
   const rooms = zoneSel.length ? [...new Set(selectedHere().map(z => z.room).filter(r => r !== null && r !== undefined))] : [];
   row.hidden = rooms.length !== 1;
@@ -1282,6 +1373,75 @@ async function roomCorrect(value) {
   } catch (e) { note.textContent = "failed: " + e.message; }
 }
 document.getElementById("rc-apply").addEventListener("click", () => roomCorrect(document.getElementById("rc-label").value));
+// tuning from the corrections (tuning.py): a preview, then the owner applies a row
+async function tuneCall(body) {
+  const r = await (await fetch("/api/tuning", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  if (r.error) throw new Error(r.error);
+  return r;
+}
+async function tuneShow() {
+  const g = await (await fetch("/api/tuning")).json();
+  const n = Object.keys(g.tuned || {}).length;
+  document.getElementById("tune-sum").textContent = n ? `${n} tuned` : "";
+}
+document.getElementById("tune-preview").addEventListener("click", async () => {
+  const note = document.getElementById("tune-note"), body = document.querySelector("#tune-table tbody");
+  note.textContent = "trying the thresholds' other values ...";
+  body.textContent = "";
+  try {
+    const p = await tuneCall({ action: "preview" });
+    note.textContent = `${p.corrections} correction${p.corrections === 1 ? "" : "s"} in ${p.sources.length} design${p.sources.length === 1 ? "" : "s"}; the analysis agrees with ${p.agree}` +
+      (p.rows.length ? "" : ": no threshold's other values change that, nothing to tune") + ` (${p.seconds} s)`;
+    for (const r of p.rows) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td><button>Apply</button></td>`;
+      tr.cells[0].textContent = r.knob; tr.cells[0].title = r.label;
+      tr.cells[1].textContent = +(+r.now).toFixed(3); tr.cells[2].textContent = +(+r.value).toFixed(3);
+      tr.cells[3].textContent = `${r.agree} (${r.gain > 0 ? "+" : ""}${r.gain})`;
+      tr.cells[4].textContent = r.flips === null ? "" : r.flips; tr.cells[4].title = (r.examples || []).join("\n");
+      tr.querySelector("button").addEventListener("click", async () => {
+        await tuneCall({ action: "apply", knob: r.knob, value: r.value });
+        note.textContent = `${r.knob} = ${r.value}: analysing again ...`;
+        analysisCache.clear();
+        await tuneShow();
+        await analyse(true);
+      });
+      body.appendChild(tr);
+    }
+  } catch (e) { note.textContent = "failed: " + e.message; }
+});
+document.getElementById("tune-reset").addEventListener("click", async () => {
+  await tuneCall({ action: "reset" });
+  document.getElementById("tune-note").textContent = "tuned values dropped: analysing again ...";
+  analysisCache.clear();
+  await tuneShow();
+  await analyse(true);
+});
+tuneShow();
+document.getElementById("pc-apply").addEventListener("click", () => placeCorrect(false));
+document.getElementById("pc-clear").addEventListener("click", () => placeCorrect(true));
+document.getElementById("rc-sign").addEventListener("change", ev => {
+  const row = document.getElementById("room-correct");
+  if (!row.hidden) postCorrection({ kind: "signage", room: +row.dataset.room, value: ev.target.value || null }, document.getElementById("rc-note"));
+});
+document.getElementById("rj-apply").addEventListener("click", async () => {
+  const rooms = selectedRooms(), note = document.getElementById("rj-note");
+  for (const other of rooms.slice(1).reverse()) {           // the highest first: earlier numbers don't move
+    await fetch("/api/corrections", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ src: currentSrc, kind: "rooms join", room: rooms[0], other }) });
+  }
+  note.textContent = "joined: analysing again ...";
+  analysisCache.delete(viewKey || currentSrc);
+  await analyse(true);
+});
+document.getElementById("ac-apply").addEventListener("click", () => {
+  const row = document.getElementById("area-correct");
+  postCorrection({ kind: "area", at: JSON.parse(row.dataset.at), value: document.getElementById("ac-label").value }, document.getElementById("ac-note"));
+});
+document.getElementById("ac-clear").addEventListener("click", () => {
+  const row = document.getElementById("area-correct");
+  postCorrection({ kind: "area", at: JSON.parse(row.dataset.at), value: null }, document.getElementById("ac-note"));
+});
 document.getElementById("rc-clear").addEventListener("click", () => roomCorrect(null));
 
 function describe(z) { return { label: z.label, keys: z.keys }; }

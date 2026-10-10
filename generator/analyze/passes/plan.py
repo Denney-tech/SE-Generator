@@ -190,6 +190,8 @@ def build(ctx):
                  why="a sub-grid's" if z.get("grid") is not None else "machinery outside the rooms" if z.get("machinery")
                  else "open to space" if z.get("open") else "the blocks in the room vote for it")
         zz["_cells"] = cells
+        zz["cell"] = [int(v) for v in min(cells)] if cells else None    # a cell of it: the owner's area correction names it
+        zz["was"] = z.get("was")
         zz["_src"] = z                                     # the overlay's zone: it takes the deck read below
 
     # scheme zones: the room, what works it from wherever it stands, and its own supply
@@ -296,6 +298,8 @@ def build(ctx):
     decks, rules = _decks(ctx, rooms, zones)
     from . import sections as sections_mod
     secs = sections_mod.analyse(ctx.model, ctx.fact("frame"), (ctx.fact("walk") or {}).get("_cells") or (), a)
+    from ... import corrections as corrections_mod
+    corrections_mod.apply_sections(getattr(ctx, "owner_rows", ()), secs["sections"])    # the owner's names
     deck_of_room = {r["index"]: r.get("deck") for r in rooms}
     for z in zones:
         z["_cells_kept"] = z.pop("_cells", None)
