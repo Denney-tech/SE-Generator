@@ -11,7 +11,7 @@ Formats (detect()):
   world       a world save (SANDBOX_0_0_0_.sbs): each group of grids joined by joints becomes a blueprint
               (gamedata.world_blueprints); read as `file.sbs#Name`, else its largest group
   binary      a protobuf file (.sbcB5, the game's compiled cache of a blueprint or prefab): its XML twin
-              beside it (bp.sbc, X.sbc) when there is one, else decoded by OfflineBaker's pb2xml (the
+              beside it (bp.sbc, X.sbc) when there is one, else decoded by SE Offline's pb2xml (the
               game's own serializer, run headless)
   folder      a blueprint or prefab folder: bp.sbc, else bp.sbcB5, else its .sbc / .sbcB5 files
 A converted prefab is a normal blueprint: the grids unchanged under a ShipBlueprint, so the game can
@@ -26,11 +26,12 @@ import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 
+from . import paths
+
 XSI_NS = "http://www.w3.org/2001/XMLSchema-instance"
 XSD_NS = "http://www.w3.org/2001/XMLSchema"
 XSI = "{%s}type" % XSI_NS
-OFFLINE_BAKER = os.path.join(os.path.expanduser("~"), "Projects", "SE-World-Tools", "offline-baker", "bin", "Release",
-                             "OfflineBaker.exe")
+OFFLINE_BAKER = paths.SE_OFFLINE           # Space Engineers Offline (formerly OfflineBaker): paths.se_offline
 ET.register_namespace("xsi", XSI_NS)
 ET.register_namespace("xsd", XSD_NS)
 
@@ -62,17 +63,17 @@ def detect(path):
 
 
 def _xml_of_binary(path):
-    """An XML file with the binary file's content: its twin beside it, else OfflineBaker pb2xml."""
+    """An XML file with the binary file's content: its twin beside it, else SE Offline pb2xml."""
     stem = path[:-2] if path.lower().endswith("b5") else path          # X.sbcB5 -> X.sbc
     if stem != path and os.path.exists(stem) and detect(stem) in ("blueprint", "prefabs"):
         return stem
     if not os.path.exists(OFFLINE_BAKER):
-        raise ValueError("%s is a binary (.sbcB5) file with no XML beside it, and OfflineBaker isn't built "
+        raise ValueError("%s is a binary (.sbcB5) file with no XML beside it, and Space Engineers Offline isn't built "
                          "(%s) to decode it" % (path, OFFLINE_BAKER))
     out = os.path.join(tempfile.mkdtemp(prefix="se-convert-"), "decoded.sbc")
     p = subprocess.run([OFFLINE_BAKER, "pb2xml", path, out], capture_output=True, text=True, timeout=600)
     if p.returncode != 0 or not os.path.exists(out):
-        raise ValueError("OfflineBaker couldn't decode %s: %s" % (path, (p.stderr or p.stdout).strip()[-400:]))
+        raise ValueError("Space Engineers Offline couldn't decode %s: %s" % (path, (p.stderr or p.stdout).strip()[-400:]))
     return out
 
 

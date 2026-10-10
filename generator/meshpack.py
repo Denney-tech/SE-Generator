@@ -1,11 +1,11 @@
-"""Packs the block meshes (reference/meshes.json, from OfflineBaker dump-meshes) for the browser viewer.
+"""Packs the block meshes (reference/meshes.json, from SE Offline dump-meshes) for the browser viewer.
 
   build/generator/meshes.bin    float32 triangle vertices, block frame, model offset applied (metres)
   build/generator/meshes.json   {key: [first vertex, vertex count]}
 
 Blocks without a mesh are drawn as boxes of their size by the viewer.
 
-Complete models (OfflineBaker dump-models: full detail, subparts in their default pose, normals, UVs, materials) are
+Complete models (SE Offline dump-models: full detail, subparts in their default pose, normals, UVs, materials) are
 dumped per detail level by dump_models() into build/generator/models-lodN, from the local game install, and packed
 by models() into indexed buffers the viewer fetches per block:
   packed.bin    per vertex float32 position (3), normal (3), uv (2); then uint32 triangle indices
@@ -50,11 +50,11 @@ def models_dir(lod):
 
 
 def dump_models(lods=LODS):
-    """Dump complete block models from the game install with OfflineBaker, one directory a detail level, with each
+    """Dump complete block models from the game install with SE Offline, one directory a detail level, with each
     armour face tile and edge model on its own ("Model/<path>"), and the armour tables (armor.py)."""
     from .convert import OFFLINE_BAKER
     if not os.path.exists(OFFLINE_BAKER):
-        raise SystemExit("error: OfflineBaker isn't built (%s): it reads the game's models" % OFFLINE_BAKER)
+        raise SystemExit("error: Space Engineers Offline isn't built (%s; dotnet build -c Release in ~/Projects/SE-Offline, or python -m generator doctor): it reads the game's models" % OFFLINE_BAKER)
     for lod in lods:
         out = models_dir(lod)
         r = subprocess.run([OFFLINE_BAKER, "dump-models", out, "--lod", str(lod)], capture_output=True, text=True)

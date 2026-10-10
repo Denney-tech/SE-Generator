@@ -1,7 +1,7 @@
 """Verification: a built blueprint against its source, field by field (lib/verify.py's categories: blocks,
 colour, names, settings, automation, state, inventory, grids, caches), with the names exact (the III
 branch's replica renamed "OFSV III" to "OFSV IIIa"; a reproduction keeps every name) and no III loadout
-rules; then the game's own check (OfflineBaker check-bp).
+rules; then the game's own check (SE Offline check-bp).
 
   compare(generated, reference) -> {category: (matched, total)}, diffs
   check_bp(path) -> (ok, text)
@@ -39,9 +39,9 @@ def compare(generated, reference):
 def check_bp(path):
     """(clean, summary line, problem lines) from the game's own blueprint check."""
     if not os.path.exists(convert.OFFLINE_BAKER):
-        return None, "OfflineBaker isn't built", []
+        return None, "Space Engineers Offline isn't built (python -m generator doctor)", []
     p = subprocess.run([convert.OFFLINE_BAKER, "check-bp", path], capture_output=True, text=True, timeout=900)
-    # the verdict is on stdout; stderr can carry noise (a log file another OfflineBaker run holds)
+    # the verdict is on stdout; stderr can carry noise (a log file another SE Offline run holds)
     out = p.stdout.strip().splitlines()
     text = out + p.stderr.strip().splitlines()
     problems = sorted(line.strip() for line in text if line.strip().startswith("problem:"))

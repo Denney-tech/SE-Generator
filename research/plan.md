@@ -3645,3 +3645,19 @@ from your corrections"):
   - **Corpus with the door rule:** 586 designs, 0 errors; both chains agree on all 3,684 rooms; airlocks 71 → 67
     and manual airlocks 121 → 112, as airlocks whose doors let air past their sides merge into what's beside them.
     The III reproduces 2381/2381.
+
+### Space Engineers Offline: OfflineBaker renamed, a dependency (the owner, 2026-10-10)
+The owner: build the game bridge on OfflineBaker, renamed to say it runs Space Engineers' code without the game;
+the SE Generator lists it as a dependency beside the game itself.
+- **Space Engineers Offline** is `~/Projects/SE-Offline`, its own git repository (no remote yet).
+  - It was copied from SE-World-Tools/offline-baker; namespace, program (`SEOffline.exe`), log folder
+    (`%TEMP%\SEOffline`) and assembly were renamed.
+  - It builds and runs: check-bp on the III is clean.
+  - The old folder stays until its other callers have moved: the SE World Tools scripts, and the OFSV branches'
+    docs.
+- **The generator** finds it through `paths.se_offline()`: `SE_OFFLINE`, else the SE-Offline build, else the old
+  OfflineBaker build. Its errors name it with the build command.
+- **`python -m generator doctor`** checks the dependencies: Space Engineers and Space Engineers Offline (required),
+  and the Workshop folder (optional). `research/README.md` lists them.
+- **Next, the bridge:** `SEOffline rooms bp.sbc` would run the game's own gas system on a blueprint's grid and
+  return its rooms as JSON, to check the air stage against.

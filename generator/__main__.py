@@ -14,7 +14,7 @@
                                                          an in-game-look screenshot (the viewer, in a headless browser)
   python -m generator catalogue                          rebuild the block library (generator/data/blocks)
   python -m generator catalogue --add-mod <dir|workshop id> [--name N] [--dump FILE]
-                                                         add a mod's blocks (read by OfflineBaker with the mod loaded)
+                                                         add a mod's blocks (read by SE Offline with the mod loaded)
   python -m generator suggest <Type/Subtype>             a modded block's suggested family and themes
   python -m generator analyse <source> [--json out]      reverse-engineer a blueprint (phase 1 analysis)
   python -m generator analyse --corpus [--only id,..]    every corpus and sample blueprint: build/generator/analysis/<id>.json
@@ -59,6 +59,8 @@ def main():
     co.add_argument("index", nargs="?")
     co.add_argument("value", nargs="?")
     co.add_argument("--clear", action="store_true")
+    sub.add_parser("doctor", help="check what the generator depends on: Space Engineers installed, Space Engineers "
+                                  "Offline built (and the Workshop folder, for mods)")
     tu = sub.add_parser("tune", help="tune the analysis from the owner's corrections: a preview; --apply K=V, --reset [K]")
     tu.add_argument("--apply", metavar="KNOB=VALUE")
     tu.add_argument("--reset", nargs="?", const="", metavar="KNOB")
@@ -105,7 +107,7 @@ def main():
     cg = sub.add_parser("catalogue")
     cg.add_argument("--add-mod", help="a mod folder or Workshop id")
     cg.add_argument("--name", help="the mod's name in the library (default: its id)")
-    cg.add_argument("--dump", help="an existing OfflineBaker dump-blocks-ext file with the mod loaded")
+    cg.add_argument("--dump", help="an existing SE Offline dump-blocks-ext file with the mod loaded")
     sub.add_parser("convert", add_help=False)
     sub.add_parser("gamedata", add_help=False)
     rp = sub.add_parser("reproduce")
@@ -238,6 +240,9 @@ def main():
     elif a.cmd == "shared":
         from . import shared
         sys.exit(shared.main(a))
+    elif a.cmd == "doctor":
+        from . import doctor
+        sys.exit(doctor.main())
     elif a.cmd == "tune":
         from . import tuning
         sys.exit(tuning.main((["--apply", a.apply] if a.apply else []) + (["--reset", a.reset] if a.reset else

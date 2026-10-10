@@ -63,8 +63,8 @@ with their source named in the commit.
      poses; conveyor networks; sealed rooms; thrust; no collisions; the food chain (sky on every
      algae farm, the plot sealed and irrigated, farms, processor, irrigation and cargo on one
      network); inventories; the manifest rules. It reports the change in mass.
-4. Check with the game's code: `OfflineBaker check-bp "build/OFSV IIIa/bp.sbc" -v`
-   (`~/Projects/SE-World-Tools/offline-baker/bin/Release/`) must say "no problems found".
+4. Check with the game's code: `SEOffline check-bp "build/OFSV IIIa/bp.sbc" -v` (Space Engineers Offline,
+   formerly OfflineBaker: `~/Projects/SE-Offline/bin/Release/`) must say "no problems found".
 5. Install: copy `bp.sbc` and `thumb.png` to `%APPDATA%\SpaceEngineers\Blueprints\local\OFSV III<v>\`
    and delete any `bp.sbcB5` there (the game's cache would shadow the new file).
 6. Render (`python tools/bpview.py <bp.sbc> <out.png>`) and commit the generator, blueprint,

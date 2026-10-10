@@ -18,7 +18,7 @@ Entry (one per "Type/Subtype"):
 Modded blocks: generator/data/blocks/mods/<mod>.json holds {"Type/Subtype": entry} with the fields above
 (any missing field takes a default), and <mod>.ext.json the blocks' definitions in blocks_ext's layout (size,
 centre, conveyor ports, dummies, airtightness, DLCs, stats), which analysis.model.defs() merges with the
-game's. `add_mod()` writes both from an OfflineBaker dump with the mod loaded (`dump-blocks-ext --mod`):
+game's. `add_mod()` writes both from an SE Offline dump with the mod loaded (`dump-blocks-ext --mod`):
 
   python -m generator catalogue --add-mod <mod folder | workshop id> [--name NAME] [--dump FILE]
 
@@ -178,16 +178,16 @@ def _dump(mod, out):
     import subprocess
     from .convert import OFFLINE_BAKER
     if not os.path.exists(OFFLINE_BAKER):
-        raise SystemExit("error: OfflineBaker isn't built (%s): it loads the mod to read its blocks" % OFFLINE_BAKER)
+        raise SystemExit("error: Space Engineers Offline isn't built (%s; dotnet build -c Release in ~/Projects/SE-Offline, or python -m generator doctor): it loads the mod to read its blocks" % OFFLINE_BAKER)
     r = subprocess.run([OFFLINE_BAKER, "dump-blocks-ext", out, "--mod", mod], capture_output=True, text=True)
     if r.returncode != 0:
-        raise SystemExit("error: OfflineBaker couldn't load the mod: %s" % (r.stderr or r.stdout).strip())
+        raise SystemExit("error: Space Engineers Offline couldn't load the mod: %s" % (r.stderr or r.stdout).strip())
     return out
 
 
 def add_mod(mod=None, name=None, dump=None):
     """A mod's blocks into the library: <name>.ext.json (definitions) and <name>.json (entries). mod: its folder
-    or Workshop id (dumped with OfflineBaker), or dump: an existing dump-blocks-ext file."""
+    or Workshop id (dumped with SE Offline), or dump: an existing dump-blocks-ext file."""
     if dump is None:
         os.makedirs(paths.BUILD, exist_ok=True)
         dump = _dump(mod, os.path.join(paths.BUILD, "mod_dump_%s.json" % re.sub(r"\W+", "_", str(mod))[-40:]))

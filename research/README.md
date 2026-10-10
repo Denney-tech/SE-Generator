@@ -16,6 +16,17 @@ All of it includes sub-grids, treated as modules: added or removed, and generate
 definitions so that any ship can take them. It covers space stations, space ships, ground bases and
 wheeled vehicles, on large and small grids, of every class and category.
 
+## What it depends on
+- **Space Engineers**, installed. Its definitions and code are read from the install at run time and never copied
+  or shipped. The game is found through Steam's library folders, or `SE_GAME_DIR`.
+- **Space Engineers Offline** (`~/Projects/SE-Offline`, formerly OfflineBaker in SE-World-Tools). It runs the
+  game's own code headless for what only the game can answer: models and armour tiles, mods' blocks, blueprint
+  checks, binary blueprints. Build it with `dotnet build -c Release` there (the .NET SDK and the game are needed),
+  or set `SE_OFFLINE` to its program.
+- **Optional:** the Workshop folder, where mods' blocks are read from.
+
+`python -m generator doctor` checks each one and says how to fix what's missing.
+
 ## Contents
 
 | File | What |
