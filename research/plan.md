@@ -3601,3 +3601,17 @@ from your corrections"):
     save's Sandbox.sbc `<Mods>` ids), which `blockdefs.blueprint_mods` reads.
   - **Finding the game:** `paths` finds it through Steam: the registry's SteamPath, then libraryfolders.vdf, the
     library holding app 244850's manifest. `SE_GAME_DIR` and `SE_WORKSHOP_DIR` override.
+- **Doors' airtightness, checked and left as it was** (2026-10-10):
+  - **The finding:** the game's door rule (`MyGridGasSystem.IsDoorAirtight`) as transcribed says a closed plain or
+    advanced door seals its pressurised faces and its faces with no mount point; any other face lets air by where
+    the neighbouring block doesn't seal. 14 of the game's 29 door blocks have such faces. For the centred and
+    half-centred doors (glass too) that includes their doorway face, through a partial frame mount point.
+  - **What the rule would do:** on the frigate, its manual airlock merges into the next room; on the Stellar
+    Horizon, 5 rooms merge, its medbays go and 4 more pass-throughs read as airlocks. The III, the Hestia and the
+    towship don't change.
+  - **Why it isn't applied:** a closed centred door that doesn't seal its own doorway goes against how builders use
+    them, so either the game really behaves so or the transcription misses a step (how the gas system calls the
+    rule). The analysis keeps sealing every face of a closed door until an in-game check decides.
+  - **The check:** a sealed room with one closed LargeBlockCentredDoor to an unpressurised room: does it hold
+    pressure? If not, the rule goes in (the patch is kept in the session's scratchpad: door cells floodable, a
+    door-only region a pocket, never a room).
