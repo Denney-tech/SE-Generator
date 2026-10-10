@@ -3615,3 +3615,23 @@ from your corrections"):
   - **The check:** a sealed room with one closed LargeBlockCentredDoor to an unpressurised room: does it hold
     pressure? If not, the rule goes in (the patch is kept in the session's scratchpad: door cells floodable, a
     door-only region a pocket, never a room).
+- **Layout rules by deck role** (`plan.role_rules`; "rooms by deck role" in the text): each room kind and the
+  levels it stands on, keyed by the section's role and the level's name (or role), counted over its rooms' walked
+  cells. These are the rules the generator places by, where a deck number doesn't say it. The IIIc 2: quarters,
+  bathroom and bridge on the crew section's crew deck; the hall on the machinery floor; a maintenance space on the
+  gallery.
+- **Generation:**
+  - **A locker room kit** (`furnish.ZONE_KITS["locker room"]`: two lockers and a restroom).
+  - **Kit targets:** a room kind whose kit holds a target takes it, as its own use does (`kit_of`); lockers went
+    only to armories before.
+  - **On the III:** stretching it by 4 with the new section a locker room furnishes 2 lockers and a toilet there;
+    targets met, variant check and check-bp clean. A moulded stretch opens the section to the hall, so the analysis
+    reads it as the hall's toilet and storage corner; an enclosed stretch walls it off as a room.
+- **To ask the owner:** the Gallant's room 18 (465 cells: a hall with a 99-cell bridge area, 11 seats, command
+  furniture, 13 screens). They'd thought it "a sort of engineering room" before the rooms were split; it reads now
+  as a command centre more than engineering. Shown on the shared viewer.
+- **Phase 1b, left:**
+  - lifts on a hinge's or rotor's arc;
+  - vents for rooms a stretch or growth adds, under "as the design";
+  - the doors' in-game check;
+  - Economy_SpaceStation_12's room 0's other area (the owner can't yet describe it).

@@ -300,6 +300,7 @@ def build(ctx):
     secs = sections_mod.analyse(ctx.model, ctx.fact("frame"), (ctx.fact("walk") or {}).get("_cells") or (), a)
     from ... import corrections as corrections_mod
     corrections_mod.apply_sections(getattr(ctx, "owner_rows", ()), secs["sections"])    # the owner's names
+    role_rules = _role_rules(rooms, a, secs["sections"])
     deck_of_room = {r["index"]: r.get("deck") for r in rooms}
     for z in zones:
         z["_cells_kept"] = z.pop("_cells", None)
@@ -345,8 +346,30 @@ def build(ctx):
         else:
             z["type"] = "use"
     return {"rooms": rooms, "zones": zones, "decks": decks, "rules": rules, "spaces": secs["spaces"],
-            "life_support": venting,
+            "life_support": venting, "role_rules": role_rules,
             "sections": secs["sections"], "circulation": {k: v for k, v in (circ or {}).items() if k != "zones"}}, hyps
+
+
+def _role_rules(rooms, a, sections):
+    """The layout rules by deck role (Phase 1b): each room kind and the levels it stands on, by the section's role and
+    the level's role and name ({kind: {"crew section / crew deck": rooms}}), from the walked cells of its rooms. What
+    the generator places by ("quarters on the crew deck, refineries on the machinery floor") where a deck number
+    doesn't say it: a stretched or added section keeps the design's habits."""
+    level_of = {}
+    for sec in sections:
+        for lv in sec["levels"]:
+            key = "%s / %s" % (sec.get("role") or "section", lv.get("name") or lv.get("role") or "deck")
+            for c in lv.get("at", []):
+                level_of[tuple(c)] = key
+    out = {}
+    for row in rooms:
+        r = a["rooms"][row["index"]]
+        on = collections.Counter(level_of[c] for c in r if c in level_of)
+        if not on:
+            continue
+        where = on.most_common(1)[0][0]
+        out.setdefault(row["kind"], collections.Counter())[where] += 1
+    return {k: dict(v.most_common()) for k, v in sorted(out.items())}
 
 
 DECK_STEP = 2.0                    # metres: walk levels closer than this are one deck

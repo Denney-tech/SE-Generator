@@ -131,6 +131,11 @@ def text(r):
             lf["name"] or "unnamed", lf["kind"], lf["angle"], lf["travel"][0], lf["travel"][1],
             " (automated: its whole range)" if lf["automated"] else "", lf["ends"][0], lf["ends"][1],
             "" if lf["circulation"] else " (joins nothing: a mechanism only)"))
+    rr = (pl or {}).get("role_rules") or {}
+    if rr:                                     # the layout rules by deck role: each kind and the levels it stands on
+        L.append("  rooms by deck role: " + "; ".join("%s: %s" % (k, ", ".join("%s x%d" % kv if kv[1] > 1 else kv[0]
+                                                                              for kv in v.items()))
+                                                    for k, v in list(rr.items())[:12]))
     if pl and pl.get("decks"):
         L.append("  decks (bottom up): " + "; ".join("%d: %s" % (d["deck"], ", ".join(
             "%s%s" % (k, " x%d" % n if n > 1 else "") for k, n in d["kinds"].items())) for d in pl["decks"]))

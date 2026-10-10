@@ -81,6 +81,8 @@ ZONE_KITS = {"galley": [("kitchens", 1), ("food processors", 1), ("food dispense
              "bridge": [("consoles", 2)],
              "production": [("refineries", 1), ("assemblers", 1)],
              "airlock": [("air vents", 1)],
+             # a locker (changing) room: lockers and a restroom (the owner, 2026-10-09: lockers with showers or toilets)
+             "locker room": [("lockers", 2), ("bathrooms", 1)],
              "cargo hold": [], "engineering": [], "spare": []}
 # a target narrower than its family: the blocks whose key holds this
 KEY_HAS = {"farm plots": "FarmPlot", "planters": "Planter", "algae farms": "AlgaeFarm", "oxygen farms": "OxygenFarm",
@@ -1198,17 +1200,20 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
 
     grown = grown_compartments(site.design)
 
+    def kit_of(z):                                        # a room kind whose kit holds this target takes it too
+        return any(t == target for t, _ in ZONE_KITS.get(z, ()))
+
     def rank(c):
         if rooms is not None:                             # asked for given rooms: those, nowhere else
             return 0 if room_of.get(c) in rooms else None
         g = grown.get(c)
         if g is not None:                                 # a compartment grown onto the hull (grow.py)
-            if g["use"] != "spare" and g["zone"] in (None, zone):
+            if g["use"] != "spare" and (g["zone"] in (None, zone) or kit_of(g["zone"])):
                 return -1                                 # grown for this: first
             if g["use"] == "spare":
                 return 0 if g.get("zone") == zone else len(HOSTS) + 1   # its suggested zone's; else bonus floor, last
         lab = labels[room_of[c]] if c in room_of else None
-        if lab == zone:
+        if lab == zone or kit_of(lab):
             return 0
         return 1 + HOSTS.index(lab) if lab in HOSTS else None
 
