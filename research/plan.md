@@ -3494,3 +3494,20 @@ bathroom) and the Gallant's cabins (bed, captain's desk, inset lockers, read as 
     "mobile shipyard" finds C02_Builder_MobileShipyard. Enter loads the first match.
   - **Owner verdicts:** the Ogun's room 21 and Economy_SpaceStation_12's room 0 are real locker rooms (the latter may
     share another area the owner can't yet describe).
+- **Ladder shafts part floors; self-contained bathrooms** (the owner, 2026-10-10):
+  - **Ladders** are vertical circulation that usually parts one room or floor from the next, like air ducts
+    (`air._rooms_in`).
+    - Floors joined only by a ladder are rooms of their own, and the shaft is a room of its own, "ladder shaft"
+      (circulation).
+    - A ladder whose floors also share open air (a gallery or catwalk over the floor it climbs from, in the same
+      space) joins the room it stands in: the open air still joins the floors without it.
+    - The mobile shipyard's bridge, reached only up a ladder, is a room of its own (5 cells), with its two ladder
+      shafts.
+  - **The closed bathroom block** (`LargeBlockBathroom`, with its own door; not the open one) is a one-cell bathroom
+    of its own, unless its room justifies it: a berth (quarters, a suite, a crew module) or other toilets and
+    showers (a bigger bathroom). Lockers don't justify it. The mobile shipyard's bathroom is room 10.
+  - **The towship** now parts at its ladder: a bridge (9 cells), a berth room (4), the bathroom (1), a ladder shaft,
+    and the duct maintenance accesses with the cargo rooms behind them. That's no longer the crew module; shown to
+    the owner to confirm the ladder parts it.
+  - Corpus: 586 designs, 0 errors; both chains agree on all 3,814 rooms (+435: ladder shafts, the floors they part,
+    split-off bathroom blocks); manual airlocks 118 → 122. The III reproduces 2381/2381.

@@ -816,20 +816,25 @@ def _named(b):
     return None
 
 
-def ducts_only(g, r):
-    """A room that is air ducts only: a maintenance access (air.py: ducts are rooms of their own)."""
-    return bool(r) and all(g.occ.get(c) is not None and g.occ[c].lib.get("family") == "air ducts" for c in r)
+SHAFTS = {"air ducts": "maintenance access", "ladders": "ladder shaft"}
 
 
-def own_vote(voters, votes, m3=None, duct=False):
+def shaft_kind(g, r):
+    """A room that is a shaft only (air.py: ducts and ladders bound rooms): maintenance access (air ducts) or ladder
+    shaft (ladders); None for any other room."""
+    fams = {g.occ[c].lib.get("family") if g.occ.get(c) is not None else None for c in r}
+    return SHAFTS.get(next(iter(fams))) if len(fams) == 1 else None
+
+
+def own_vote(voters, votes, m3=None, shaft=None):
     """(the room's own use, the runner-up) from its votes: the top one but the hangar's (the hangar rule decides
     that); a bed in the room makes it quarters unless another use clearly outweighs the beds: BED_OUTWEIGH times
     their votes and STRONG at least (the owner, 2026-10-09: beds give quarters priority; a desk there is the
     occupant's office furniture, a shower or toilet in the same room its en-suite, its lockers the occupant's; a room
     with beds is never a locker room). Without beds: showers with no toilet are a locker (changing) room's washroom,
     not a bathroom; toilets and showers among lockers are the locker room's own bathroom."""
-    if duct:                                          # crawled through: circulation, a maintenance access
-        return "maintenance access", None
+    if shaft:                                         # a duct run or a ladder shaft: circulation of its own
+        return shaft, None
     ranked = [kv for kv in votes.most_common() if kv[0] != "hangar"]
     helm = any(w == 2 and z == "bridge" and b.type == "Cockpit" for b, z, w in voters)
     beds = any(w == 2 and _bed(b) for b, _, w in voters)
@@ -1030,7 +1035,7 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         top = votes.most_common(1)[0][1] if votes else 0
         # a hangar is the hangar rule's to call (its doors out, its clearance): hangar doors in a wall don't make a
         # room a hangar by their vote (the Gallant Cruiser's corridors with a hangar door at the end)
-        own = own_vote(voters, votes, len(r) * vol, ducts_only(g, r))[0]
+        own = own_vote(voters, votes, len(r) * vol, shaft_kind(g, r))[0]
         inside = collections.Counter()
         for _, z, w in voters:
             if w == 2:

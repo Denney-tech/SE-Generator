@@ -47,7 +47,7 @@ from ..networks import DOOR_TYPES
 
 CORRIDOR = 2                       # cells across: a circulation room's cell this narrow is a corridor
 VERTICAL = ("ladder", "trunk", "stairs")
-CIRCULATION_ROOMS = ("hall", "passage")
+CIRCULATION_ROOMS = ("hall", "passage", "ladder shaft")
 USE_COST = 3                       # steps a way through a use's floor in a hall costs (it skirts the use when it can)
 
 
