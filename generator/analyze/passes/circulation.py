@@ -18,6 +18,9 @@ Each walked cell gets one tag, the first that fits:
     route          in a room of another use, on a way between its doors (the way through the engineering bay to the
                    airlock's inner door; an airlock's own way between its doors)
     walkway        inside the hull but in no room: open-frame decks, an unsealed hangar's floor, gaps between rooms
+    maintenance access   the cells of air ducts a character crawls through (a room of ducts, air.py), the only way to
+                   the rooms behind them (the owner, 2026-10-09: the pirate towship's cargo rooms); horizontal or
+                   vertical by the run's extent
     doorway        the cell of a door (counted; part of whichever way it joins)
     room floor     in a room of another use, off its routes: walkable, but where you go to use the room
 Routes are the circulation reached only through a room: they're why an airlock exit counts as circulation though it
@@ -151,6 +154,11 @@ def analyse(ctx, rooms, sections):
             continue
         tags[c] = "route" if c in route else "room floor" if room_of.get(c) is not None else "exterior walkway" \
             if c in outside else "walkway"
+    # maintenance access: the duct rooms' cells, crawled through (not in the walk: the walk model stands, it doesn't crawl)
+    for i, r in enumerate(a["rooms"]):
+        if label.get(i) == "maintenance access":
+            for c in r:
+                tags.setdefault(tuple(c), "maintenance access")
     # zones: each tag's connected parts
     zones, count = [], collections.Counter()
     seen = set()
@@ -173,7 +181,8 @@ def analyse(ctx, rooms, sections):
         count[t] += 1
         rs = sorted({room_of[x] for x in part if room_of.get(x) is not None})
         zones.append({"id": "%s %d" % (t, count[t]), "kind": "circulation", "tag": t,
-                      "axis": "vertical" if t in VERTICAL else "horizontal", "rooms": ["room %d" % r for r in rs],
+                      "axis": "vertical" if t in VERTICAL or (t == "maintenance access" and _upright(part, up))
+                              else "horizontal", "rooms": ["room %d" % r for r in rs],
                       "at": [list(map(int, x)) for x in sorted(part)], "cells": len(part)})
     counts = collections.Counter(tags.values())
     total = sum(counts.values())
@@ -184,6 +193,14 @@ def analyse(ctx, rooms, sections):
                "vertical_share": round(vert / max(1, circ), 3), "exterior_share": round(counts["exterior walkway"] / max(1, total), 3),
                "route_share": round(counts["route"] / max(1, circ), 3)}
     return {"cells": dict(counts.most_common()), "zones": zones, "summary": summary, "_tags": tags}
+
+
+def _upright(part, up):
+    """Whether a run of cells reaches further along up than across (a vertical duct shaft)."""
+    hs = [int(np.dot(c, up)) for c in part]
+    flat = [tuple(int(v) for v in np.subtract(c, np.multiply(up, np.dot(c, up)))) for c in part]
+    span = max(max(x[i] for x in flat) - min(x[i] for x in flat) for i in range(3))
+    return max(hs) - min(hs) > span
 
 
 def _path(src, dst, cells, steps, cost=None):

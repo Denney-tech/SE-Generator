@@ -143,6 +143,7 @@ the grid.
 | hall | horizontal | in a circulation room and wider: a hub, a lobby |
 | route | horizontal | in a room of another use, on a way between its doors |
 | walkway | horizontal | inside the hull but in no room: open-frame decks, an unsealed hangar's floor |
+| maintenance access | (by the run) | air ducts a character crawls through: the only way to the rooms behind them (the towship's cargo rooms) |
 | doorway | (either) | a door's own cell |
 | room floor | (not circulation) | walkable in a room of another use, off its routes: where you go to use the room; also a use's part of a hall (an open galley), off the hall's ways between its doors |
 

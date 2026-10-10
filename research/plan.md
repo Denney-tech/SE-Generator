@@ -3464,10 +3464,18 @@ bathroom) and the Gallant's cabins (bed, captain's desk, inset lockers, read as 
 - **Air ducts bound rooms; the crew module** (the owner, 2026-10-09, on the pirate towship's room 0: "essentially a
   studio apartment for a small ship", with its air ducts the boundary between the main room and the cargo containers
   either side):
-  - **Ducts:** a room never reaches through an air duct (`air._rooms_in`). The ducts, and the air only behind them,
-    are ducted air (the air stage's pockets), no room's. A vent at the end of a duct line still serves the rooms the
-    ducts open on (`layout.room_vents` follows the line, `DUCT_REACH` 60 cells). The towship's room 0 is 16 cells
-    (it was 20, with the ducts touching the containers).
+  - **Ducts** (corrected the same day: the owner meant the cargo containers behind the ducts are rooms of their own,
+    reached only through the ducts, which are a maintenance access):
+    - A room never reaches through an air duct (`air._rooms_in`).
+    - The ducts are a room of their own, labelled "maintenance access" (`layout.ducts_only`, `own_vote`), and
+      circulation tags its cells "maintenance access", horizontal or vertical by the run. The walk model stands, it
+      doesn't crawl, so the cells come from the duct rooms.
+    - What lies only behind the ducts is rooms of their own, labelled by their blocks.
+    - A vent at the end of a duct line still serves the rooms the ducts open on (`layout.room_vents` follows the
+      line, `DUCT_REACH` 60 cells).
+    - Towship: room 0 is the crew module (16 cells); rooms 2 and 3 are maintenance access (its duct cells); rooms 4
+      and 5 are cargo holds behind them; all share compartment 0.
+    - Corpus: 586 designs, 0 errors; both chains agree on all 3,379 rooms (+240: duct runs and the rooms behind them). The III reproduces 2381/2381.
   - **Crew module:**
     - **Terms researched:**
       - Spacecraft: a "habitation module" or "crew cabin" is crew living space without the controls (ISS habitation
