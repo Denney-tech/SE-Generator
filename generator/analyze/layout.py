@@ -160,6 +160,7 @@ ROOM_ONLY = {"hangar", "armory"}      # zones only a room can be (machinery and 
 MACHINE_MIN = 2                      # a machinery zone has at least this many voting blocks
 LIVING = {"quarters", "bathroom", "washroom", "galley", "office", "locker room"}   # uses whose wall machines don't vote
 BED_ROOM = ("quarters", "bathroom", "washroom", "office", "locker room", "cargo hold")   # a bedroom's occupants' things
+FACILITY = {"locker room", "bathroom", "washroom"}        # uses that claim only the floor beside their blocks
 SIGNED = {"locker room", "bathroom", "washroom"}          # rooms a sign may gender (men's, women's, mixed)
 LOCKER_ROOM_M3 = 6 * 2.5 ** 3          # a locker room is a public changing area: room to change in (a closet with a
                                      # locker beside its toilet is a bathroom with storage)
@@ -719,7 +720,9 @@ def _voters(g, r):
     a hint, not a qualifier."""
     inside, walls = _blocks_of(g, r)
     zs = {id(b): _family_zone(b) for b in list(inside.values()) + list(walls.values())}
-    lives = any(zs[id(b)] in LIVING for b in inside.values())
+    # (a cabin's: in a big open room the machines in its walls are its own, the Ogun refinery's reactor hall with a
+    # locker corner; the zone split gives each its part)
+    lives = len(r) * g.size ** 3 <= SPLIT_M3 and any(zs[id(b)] in LIVING for b in inside.values())
     # a locker (changing) room: lockers with showers or toilets, and no beds (the owner, 2026-10-09: lockers alone are
     # the room's equipment storage; a locker room is a changing area, its showers its own, its toilets a restroom)
     changing = (len(r) * g.size ** 3 >= LOCKER_ROOM_M3 and not any(_bed(b) for b in inside.values())
@@ -814,9 +817,10 @@ def own_vote(voters, votes):
         for z, n in ranked:
             merged[z] += n
         ranked = merged.most_common()
-    if votes.get("locker room"):                      # a changing area: the room is the locker room, its toilets
-        lr = votes["locker room"] + votes.get("bathroom", 0)     # a restroom area in it (_split keeps them apart)
-        ranked = [("locker room", lr)] + [kv for kv in ranked if kv[0] not in ("locker room", "bathroom")]
+    if votes.get("locker room"):                      # a changing area: the locker room with its toilets (a restroom
+        lr = votes["locker room"] + votes.get("bathroom", 0)     # area in it, _split keeps them apart), against the rest
+        ranked = sorted([("locker room", lr)] + [kv for kv in ranked if kv[0] not in ("locker room", "bathroom")],
+                        key=lambda kv: (-kv[1], kv[0] == "locker room"))    # a tie: the room's other use
     return (ranked[0][0] if ranked else "passage"), (ranked[1][0] if len(ranked) > 1 else None)
 
 
@@ -1032,8 +1036,11 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
         zones = None
         solo_in = any(z in SOLO and w == 2 and z != label for _, z, w in voters)
         if (big or (solo_in and label in ("hall", "passage", "engineering", "cargo hold", "quarters", "office",
-                                          "locker room")))                and parent(label) != "airlock" and len(votes) > 0:
-            rest = "hangar" if bay else label if outside else "hall" if degree[i] >= 2 or label == "hall" else label
+                                          "locker room", "bridge")))                and parent(label) != "airlock" and len(votes) > 0:
+            # a facility claims the floor beside its own blocks; the rest of its air is walkway (the owner, 2026-10-09:
+            # the Ogun refinery's hallway past the reactors isn't its locker room)
+            rest = "hangar" if bay else label if outside else "hall" if (degree[i] >= 2 or label == "hall"
+                                                                          or label in FACILITY) else label
             z = _split(g, r, voters, rest, walk)
             z.update({c: "docking bay" for c in docks})
             counts = collections.Counter(z.values())

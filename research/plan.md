@@ -3447,3 +3447,17 @@ bathroom) and the Gallant's cabins (bed, captain's desk, inset lockers, read as 
     room 60.
   - Questionable: game prefabs whose main room (a towship's, a mobile shipyard's) has lockers and a toilet beside
     a bridge corner read as a locker room.
+- **Facilities claim only their corner** (the owner, on the Ogun refinery's room 60: the lockers and toilet are a
+  locker room, but not the long hallway past the reactors or the upper level with refineries and batteries; that
+  room has no doors to part them):
+  - A big room's wall machines vote again; the "wall machines serve the other side" rule is a cabin's. Room 60 is
+    engineering, with a locker room (5 cells) and a restroom (6) inside.
+  - A locker room with its toilets competes with the room's other uses on votes, a tie going to the other use. The
+    pirate towship's main room is a bridge, with its toilet, bunk and lockers as areas; the mobile shipyard's is a
+    bridge.
+  - In a facility room (locker room, bathroom, washroom) the floor its blocks don't claim is walkway, not the
+    facility.
+  - Bridges take a toilet's, bunk's or galley's corner as an area, as halls and cabins do.
+  - Corpus: 586 designs, 0 errors; both chains agree on all 3,139 rooms. Two locker rooms left: the Ogun's room 21
+    (9 cells: lockers and a toilet), and Economy_SpaceStation_12's room 0 (66 cells, mostly hall; its lockers stand
+    in the walls, so it has no locker area of its own: an edge case).
