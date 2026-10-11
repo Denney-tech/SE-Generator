@@ -81,12 +81,8 @@ SE_OFFLINE_DIR = os.path.join(os.path.expanduser("~"), "Projects", "SE-Offline")
 
 def se_offline():
     """Space Engineers Offline's program (it runs the game's own code headless; the generator depends on it, beside the
-    game itself): SE_OFFLINE, else its build in ~/Projects/SE-Offline, else the build of its old self, OfflineBaker
-    (SE-World-Tools/offline-baker), while that's still about."""
-    home = os.path.expanduser("~")
-    cands = [os.environ.get("SE_OFFLINE"),
-             os.path.join(SE_OFFLINE_DIR, "bin", "Release", "SEOffline.exe"),
-             os.path.join(home, "Projects", "SE-World-Tools", "offline-baker", "bin", "Release", "OfflineBaker.exe")]
+    game itself): SE_OFFLINE, else its build in ~/Projects/SE-Offline."""
+    cands = [os.environ.get("SE_OFFLINE"), os.path.join(SE_OFFLINE_DIR, "bin", "Release", "SEOffline.exe")]
     return next((c for c in cands if c and os.path.exists(c)), cands[1])
 
 
