@@ -9,8 +9,12 @@ added, removed or updated runs the command again.
 
   run(command, mods=(), extra=())   the command's JSON (None when SEOffline or the game is missing, or it failed:
                                     the reason goes to stderr and last_error)
-  fuel(mods=())                     dump-fuel: gases, converters, producers, generators, tanks (SEOffline's
-                                    FuelDump.cs has the layout and the game's formulas)
+  fuel(mods=())                     dump-fuel: gases, converters, producers, reactors, generators, tanks
+                                    (SEOffline's FuelDump.cs has the layout and the game's formulas)
+  physics(mods=())                  dump-physics: speed and turning caps, gyro constants (PhysicsDump.cs)
+  weapons(mods=())                  dump-weapons: weapon blocks, their ammo, fire rates, damage, capacitors
+                                    (WeaponDump.cs)
+  solar(mods=())                    dump-solar: panels' facing, sides, pivot offset, size, output (SolarDump.cs)
 """
 import glob
 import hashlib
@@ -110,3 +114,15 @@ def run(command, mods=(), extra=()):
 
 def fuel(mods=()):
     return run("dump-fuel", mods)
+
+
+def physics(mods=()):
+    return run("dump-physics", mods)
+
+
+def weapons(mods=()):
+    return run("dump-weapons", mods)
+
+
+def solar(mods=()):
+    return run("dump-solar", mods)

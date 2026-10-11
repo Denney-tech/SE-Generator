@@ -3728,3 +3728,45 @@ as it's touched; SEOffline is enhanced as needed, keeping its purpose).
     2381/2381, check-bp clean.
 
 **Not yet:** solar varying with the sun, reactors' uranium, the game's turning and speed caps, weapons' damage.
+
+### Speed, turning, uranium, damage and solar in the statistics, through Space Engineers Offline (2026-10-10)
+The rest of the stats gaps, each from the game's own definitions and code through new SEOffline dumps (cached by
+`seoffline.py`, mods loaded).
+- **SEOffline commands added:**
+  - `dump-physics`: the speed and turning caps (the environment definition, as `MyGridPhysics` caps them: 100 m/s;
+    180 deg/s large, 360 small) and the gyro system's constants (`MyGridGyroSystem`);
+  - `dump-fuel` gains reactors (fuel items a second at full output: 1 kg of uranium a MWh);
+  - `dump-weapons`: weapon blocks with their ammo (fire rate, burst, reload, damage a shot, explosion, a
+    penetrator's pool, range, magazines) and railguns' capacitors (recharge time and draw);
+  - `dump-solar`: panels' facing, sides, pivot offset, size and output.
+- **Turning:** the game divides a light grid's gyro torque by max(1, 125000 / its largest inertia), and caps the
+  turning speed; a 90 degree turn that would pass the cap cruises at it. The M-49 (20 t) gets 62 % of its torque.
+- **Speed:** the top speed, and in space the time and distance to reach it forward and to stop from it, empty and
+  full at 1x. The III: 9 s / 18 s to 100 m/s, 29 s / 54 s to stop.
+- **Uranium:** kg an hour at full output (a reactor burns in proportion to its output) and how long the reactors'
+  inventories last full. The Hestia: 690 kg/h at 690 MW.
+- **Damage to blocks a second** (nominal: every shot hits a block, the first ammo):
+  - a shot is its projectiles' damage times the weapon's multiplier, plus its explosion, plus a penetrator's pool
+    (artillery 17,000, the large railgun 50,000: what it spends going through blocks);
+  - in a burst (at the fire rate; one shot a reload is no burst) and sustained (bursts and reloads; a railgun's
+    capacitor recharging: 59 s large, 20 s small);
+  - how long each weapon's own inventory feeds sustained fire;
+  - railguns' recharge draw now counts in the power budget (the Venator's 20 small railguns: 72 MW).
+  - The III's two gatling turrets: 2,100 in a burst, 1,575 sustained. The Venator: 42,159 / 20,559.
+- **Solar:** the game's rule (`MySolarGameLogicComponent`): a panel's facing against the sun (both sides for a
+  two-sided panel) times the share of 8 pivots with a clear ray to the sun. Here the rays are marched through the
+  panel's own grid (other grids and voxels aside) for 96 sun directions: the best, the average, and the sun
+  overhead, against the rated output the power budget counts. The III's 4 panels: 0.64 MW rated, 0.35 at best,
+  0.18 on average. The Hestia's 24: 3.84 rated, 1.43 at best, 0.81 on average.
+- **Corpus:** 586 designs, 0 errors: 104 with solar, 343 armed, 176 with reactors; 113 light grids get less torque,
+  100 reach the turning cap in a 90 degree turn. The III reproduces 2381/2381, check-bp clean.
+- **The Stats tab** shows each: solar and speed tables, the turning cap and torque cut, a damage table by weapon,
+  and uranium under fuel.
+
+**The game's own room check, researched:** the game's per-face check (`MyGridGasSystem.IsAirtightBlock`) is
+static, over an `IMySlimBlock`; but for a multi-cell block it needs the live block entity (`FatBlock`) to place the
+cell, and its door rules test the concrete door classes. So SEOffline can't run it on a blueprint without faking much
+of the engine. Its inputs (the definition's `IsCubePressurized`, the door rules) are what `blockdefs.py` and the air
+stage already mirror. A `rooms` command would repeat them; not built.
+
+**Not yet:** wind varying with air and height; damage against armour types (deformation, resistances).

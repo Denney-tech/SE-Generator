@@ -842,6 +842,12 @@ function fillStats() {
       (x.generators_ls ? `Generators make ${litres(x.generators_ls)}/s from ice. ` : "") +
       "Rates are the game's (Space Engineers Offline's fuel facts)." }));
   }
+  for (const [item, x] of Object.entries(fu.items || {})) {
+    fd.append(Object.assign(document.createElement("h3"), { className: "sub", textContent: `${item.split("/").pop()} (${x.reactors} reactor${x.reactors === 1 ? "" : "s"})` }),
+      Object.assign(document.createElement("p"), { className: "note", textContent:
+        `${x.per_hour_kg.toFixed(0)} kg an hour at full output (${x.output_mw.toFixed(0)} MW); a reactor burns in proportion to its output. ` +
+        `Their inventories take up to ${Math.round(x.held_kg).toLocaleString()} kg (${dur(x.held_s)} at full output).` }));
+  }
   hbarChart(document.getElementById("chart-power"), [
     ...Object.entries(p.sources).map(([k, v]) => [k, v, "output"]), ["batteries (out)", p.with_batteries - p.sustained, `${p.storage_mwh.toFixed(1)} MWh stored`],
     ["idle draw", p.idle_total, Object.entries(p.idle).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(", ")],
@@ -855,9 +861,29 @@ function fillStats() {
     return tb;
   };
   const h = txt => Object.assign(document.createElement("h3"), { className: "sub", textContent: txt });
-  more.append(h(`Turning (${tu.gyros} gyro${tu.gyros === 1 ? "" : "s"}; an estimate, the game's speed cap not applied)`));
-  if (Object.keys(tu.axes).length) more.append(tbl(["axis", "°/s²", "90° turn"], Object.entries(tu.axes).map(([k, v]) => [k, v.deg_s2.toFixed(1), v.turn90_s ? v.turn90_s.toFixed(1) + " s" : "-"])));
-  else more.append(Object.assign(document.createElement("p"), { className: "note", textContent: "No gyros." }));
+  const so = s.solar;
+  if (so) {
+    more.append(h(`Solar (${so.panels} panel${so.panels === 1 ? "" : "s"}, ${so.rated_mw.toFixed(2)} MW rated)`));
+    more.append(tbl(["sun", "MW", "of rated"], [["at best", so.best_mw], ["on average (every direction)", so.average_mw], ["overhead", so.overhead_mw]]
+      .map(([k, v]) => [k, v.toFixed(2), so.rated_mw ? Math.round(100 * v / so.rated_mw) + " %" : "-"])));
+    more.append(Object.assign(document.createElement("p"), { className: "note", textContent:
+      "The game's rule: each panel's facing against the sun, times the share of its 8 points with a clear line to the sun. " +
+      "Shade here is from the panel's own grid only. The power budget counts the rated output (full sun on every panel)." }));
+  }
+  const sp = s.speed;
+  if (sp) {
+    more.append(h(`Top speed ${sp.max_m_s.toFixed(0)} m/s (the game's cap), in space`));
+    more.append(tbl(["", ...sp.to_top.map(x => x.case)], [
+      ["to top speed (forward)", ...sp.to_top.map(x => x.s ? `${dur(x.s)}, ${(x.m / 1000).toFixed(1)} km` : "-")],
+      ["stop from it", ...sp.stop.map(x => x.s ? `${dur(x.s)}, ${(x.m / 1000).toFixed(1)} km` : "-")]]));
+  }
+  more.append(h(`Turning (${tu.gyros} gyro${tu.gyros === 1 ? "" : "s"}${tu.max_deg_s ? `; at most ${tu.max_deg_s.toFixed(0)}°/s` : ""})`));
+  if (Object.keys(tu.axes).length) {
+    more.append(tbl(["axis", "°/s²", "90° turn"], Object.entries(tu.axes).map(([k, v]) => [k, v.deg_s2.toFixed(1), v.turn90_s ? v.turn90_s.toFixed(1) + " s" + (v.capped ? " (capped)" : "") : "-"])));
+    more.append(Object.assign(document.createElement("p"), { className: "note", textContent:
+      (tu.torque_used < tu.torque * 0.999 ? `The game cuts a light grid's gyro torque: ${Math.round(100 * tu.torque_used / tu.torque)} % here. ` : "") +
+      "An estimate: the inertia is of point masses at the blocks' centres." }));
+  } else more.append(Object.assign(document.createElement("p"), { className: "note", textContent: "No gyros." }));
   const c = s.combat;
   more.append(h("Armament and defences"));
   if (Object.keys(c.counts).length) {
@@ -865,6 +891,17 @@ function fillStats() {
     more.append(Object.assign(document.createElement("p"), { className: "note", textContent:
       (c.longest_range_m ? `Longest turret range ${c.longest_range_m.toFixed(0)} m. ` : "") + `Ammunition room ${(c.ammo_m3 * 1000).toFixed(0)} L. ` +
       "Blocks: " + Object.entries(c.by_type).map(([k, v]) => `${k.split("/")[1] || k} ×${v}`).join(", ") }));
+    const dm = c.damage;
+    if (dm && Object.keys(dm.weapons).length) {
+      const n0 = v => Math.round(v).toLocaleString();
+      more.append(h(`Damage to blocks a second: ${n0(dm.burst_dps)} in a burst, ${n0(dm.sustained_dps)} sustained`));
+      more.append(tbl(["weapon", "×", "a shot", "burst", "sustained", "own ammo lasts"],
+        Object.entries(dm.weapons).sort((a, b) => b[1].sustained_dps - a[1].sustained_dps).map(([k, v]) =>
+          [k.split("/")[1] || k, v.count, n0(v.shot), n0(v.burst_dps), n0(v.sustained_dps), dur(v.fire_s)])));
+      more.append(Object.assign(document.createElement("p"), { className: "note", textContent:
+        "Nominal: every shot hits one block, the first ammo loaded. Sustained counts reloads and railguns' capacitors " +
+        "recharging; a penetrator's damage is the pool it spends going through blocks. The game's figures (Space Engineers Offline)." }));
+    }
   } else more.append(Object.assign(document.createElement("p"), { className: "note", textContent: "None." }));
   const all = document.getElementById("stats-table");
   all.textContent = "";

@@ -17,7 +17,15 @@ game's definitions:
               left/right), and its acceleration empty and full at 1x
   turning     the gyros' torque (their ForceMagnitude) over the moment of inertia about each axis through the centre
               of mass: angular acceleration, and the time for a 90 degree turn from rest (accelerating half way,
-              braking the rest). An estimate: the game also caps a grid's turning speed, which isn't applied here
+              braking the rest). The game's rules from Space Engineers Offline (seoffline.physics: dump-physics): a
+              light grid's torque is divided by max(1, limit / its largest inertia) (MyGridGyroSystem), and turning
+              is capped (the environment's, 180 deg/s large, 360 small): a turn that would pass it cruises at it.
+              The inertia is of point masses at the blocks' centres: an estimate
+  solar       the panels' output as the sun moves (_solar: the game's facing and 8-pivot shading rule, the panels'
+              facts from dump-solar; shade from each panel's own grid only): at best, on average over every sun
+              direction, and with the sun overhead, against their rated output (which "power" counts as sustained)
+  speed       the game's top speed (the environment's cap, MyGridPhysics), and in space the time and distance from
+              rest to it forward and from it to rest (the forward-facing thrust brakes), empty and full at 1x
   power       output in MW: sustained (reactors, hydrogen engines, solar, wind: fuelled, and solar in full sun) and
               with batteries; the batteries' storage (MWh), the most they give (output) and take (input: recharging,
               at their recharge efficiency). Draw: idle (each block's idle or standby input), and the most by system
@@ -34,7 +42,10 @@ game's definitions:
               sooner); the longest jump fully charged per load case (the game's rule: the sum of each drive's
               range, scaled by its rated mass over the ship's, never over the sum of the ranges); the shortest jump
   combat      turrets, fixed weapons, launchers, interior turrets, decoys and flare launchers, counted by kind,
-              with the turrets' longest range and the ammunition room
+              with the turrets' longest range and the ammunition room; damage to blocks a second, nominal (_damage:
+              the game's fire rates, bursts, reloads, railgun capacitors and damage a shot, from dump-weapons), in a
+              burst and sustained, by weapon block, and how long their own inventories feed sustained fire.
+              Railguns' capacitor recharge counts in the power budget's weapons draw
   fuel        per fuel gas the design burns (hydrogen), with the game's fuel facts from Space Engineers Offline
               (seoffline.fuel: dump-fuel, the blueprint's mods loaded): storage (its tanks), what the thrusters burn
               at full thrust by direction (MaxPowerConsumption / (energy density * efficiency) litres a second,
@@ -43,7 +54,9 @@ game's definitions:
               Scenarios, each a rate and how long the tanks last starting full (and with the generators offsetting):
               one direction at full burn, three directions, hovering at 1 g (the game gives every thruster in a
               direction the same share of its thrust, so the fuel burnt is that share of the hydrogen thrusters'
-              full burn: with air and airless, empty and full at 1x), and the engines at full output
+              full burn: with air and airless, empty and full at 1x), and the engines at full output.
+              Fuel items (reactors' uranium): kg an hour at full output (the definition's items a second; a reactor
+              burns in proportion to its output), and how long the reactors' own inventories last full
 """
 import collections
 import math
@@ -134,18 +147,36 @@ def analyse(model, fr):
     ms = np.array([float(d.get("mass") or 0) for _, _, d, _, _, _ in blocks])
     ps_ = np.array([c for *_, c, _ in blocks]) if blocks else np.zeros((0, 3))
     turning = {}
+    phys = seoffline.physics(getattr(model, "mods", None) or ())
+    size = "large" if g.size > 1 else "small"
+    cap = (phys or {}).get("max_angular", {}).get(size)                 # rad/s; None without SEOffline
+    torque_used = torque
     if mass and gyros:
         com = (ms[:, None] * ps_).sum(0) / ms.sum()
         rel = ps_ - com
+        inertias = {}
         for name, axis in (("pitch", r), ("yaw", u), ("roll", f)):
             a = np.asarray(axis, float)
             perp = rel - np.outer(rel @ a, a)
-            inertia = float((ms * (perp ** 2).sum(1)).sum())
-            alpha = torque / inertia if inertia else 0.0
-            turning[name] = {"inertia": inertia, "deg_s2": math.degrees(alpha),
-                             "turn90_s": 2 * math.sqrt((math.pi / 2) / alpha) if alpha else None}
+            inertias[name] = float((ms * (perp ** 2).sum(1)).sum())
+        # the game divides a light grid's gyro torque (MyGridGyroSystem: by max(1, limit / the largest inertia))
+        limit = float(((phys or {}).get("gyro") or {}).get("inv_tensor_max_limit") or 0)
+        biggest = max(inertias.values())
+        if limit and biggest:
+            torque_used = torque / max(1.0, limit / biggest)
+        for name, inertia in inertias.items():
+            alpha = torque_used / inertia if inertia else 0.0
+            t90, capped = None, False
+            if alpha:
+                theta = math.pi / 2
+                if cap and math.sqrt(alpha * theta) > cap:                # reaches the cap: cruise at it between
+                    t90, capped = theta / cap + cap / alpha, True
+                else:
+                    t90 = 2 * math.sqrt(theta / alpha)
+            turning[name] = {"inertia": inertia, "deg_s2": math.degrees(alpha), "turn90_s": t90, "capped": capped}
 
     # power
+    weapons = seoffline.weapons(getattr(model, "mods", None) or ())
     out_kinds, draw_idle, draw_max = collections.Counter(), collections.Counter(), collections.Counter()
     storage = battery_out = battery_in = 0.0
     recharge = []
@@ -180,6 +211,9 @@ def analyse(model, fr):
             draw_idle["thrusters"] += idle
             continue
         mx = float(st.get("MaxPowerConsumption") or st.get("OperationalPowerConsumption") or st.get("RequiredPowerInput") or 0)
+        cap_ = ((weapons or {}).get(b.key) or {}).get("capacitor")
+        if cap_:
+            mx = max(mx, float(cap_["recharge_draw"]))         # a railgun recharging its capacitor (dump-weapons)
         draw_idle[group] += idle
         draw_max[group] += max(mx, idle)
     worst = max(thrust_draw.items(), key=lambda kv: kv[1]) if thrust_draw else (None, 0.0)
@@ -255,22 +289,159 @@ def analyse(model, fr):
         ammo += float(st.get("InventoryMaxVolume") or 0)
     combat = {"counts": dict(kinds.most_common()), "longest_range_m": max(ranges) if ranges else None,
               "ammo_m3": ammo, "by_type": dict(collections.Counter(
-                  b.key for b, *_ in blocks if COMBAT.get(b.lib.get("family")) or "Flare" in b.subtype).most_common(12))}
-    fuel = _fuel(facts, blocks, loads, burn, space, air) if mass else {"gases": {}, "error": None}
+                  b.key for b, *_ in blocks if COMBAT.get(b.lib.get("family")) or "Flare" in b.subtype).most_common(12)),
+              "damage": _damage(weapons, blocks)}
+    fuel = _fuel(facts, blocks, loads, burn, space, air) if mass else {"gases": {}, "items": {}, "error": None}
     return {"mass": mass, "inventory_m3": vol, "load_density": LOAD_DENSITY, "loads": loads, "unknown_blocks": unknown,
             "thrust": {d: dict(thrust[d]) for d in DIRS6}, "thrust_space": dict(space), "thrust_air": dict(air),
             "accel": accel, "gravity": gravity, "diagonal": diagonal,
-            "turning": {"gyros": gyros, "torque": torque, "axes": turning}, "power": power, "jump": jump, "combat": combat,
-            "fuel": fuel}
+            "turning": {"gyros": gyros, "torque": torque, "torque_used": torque_used,
+                        "max_deg_s": math.degrees(cap) if cap else None, "axes": turning},
+            "speed": _speed(phys, size, loads, space) if mass else None,
+            "solar": _solar(model, seoffline.solar(getattr(model, "mods", None) or ()), u)
+            if any(b.type == "SolarPanel" for b, *_ in blocks) else None,
+            "power": power, "jump": jump, "combat": combat, "fuel": fuel}
+
+
+def _damage(weapons, blocks):
+    """Damage a second to blocks, nominal (every shot hits one block, its first ammo loaded), from the game's weapon
+    facts (seoffline.weapons: dump-weapons). A shot: its projectiles' damage times the weapon's multiplier, plus its
+    explosion, plus a penetrator's pool. Burst: at the fire rate. Sustained: a burst then its reload, or a railgun's
+    capacitor recharging between shots. And how long the weapons' own inventories feed sustained fire."""
+    if weapons is None:
+        return None
+    rows = collections.defaultdict(lambda: {"count": 0, "burst_dps": 0.0, "sustained_dps": 0.0, "shot": 0.0,
+                                            "fire_s": None, "range_m": 0.0, "ammo": None})
+    for b, *_ in blocks:
+        w = weapons.get(b.key)
+        if not w or not w["magazines"]:
+            continue
+        m = w["magazines"][0]
+        shot = (m["damage"] * m["count"] * w["damage_multiplier"] + m["explosion_damage"] + m["penetration"])
+        interval = 60.0 / m["rate_per_min"] if m["rate_per_min"] else None
+        if not interval or not shot:
+            continue
+        cap = w.get("capacitor")
+        if cap:
+            per_shot = max(interval, float(cap["recharge_s"]))
+            sustained = 1.0 / per_shot
+        elif m["burst"] > 0:
+            sustained = m["burst"] / (m["burst"] * interval + w["reload_ms"] / 1000.0)
+        else:
+            sustained = 1.0 / interval
+        held = (w["inventory"] / m["volume"] * m["capacity"]) if m["volume"] else 0     # rounds in its own inventory
+        r = rows[b.key]
+        r["count"] += 1
+        r["shot"] = shot
+        # a burst: shots at the fire rate (a magazine of shots, or continuous fire); one shot a reload is no burst
+        r["burst_dps"] += shot / interval if not cap and m["burst"] != 1 else shot * sustained
+        r["sustained_dps"] += shot * sustained
+        r["fire_s"] = held / sustained if sustained and held else None
+        r["range_m"] = m["range"]
+        r["ammo"] = m["ammo"].split("/")[-1]
+    return {"weapons": dict(rows), "burst_dps": sum(r["burst_dps"] for r in rows.values()),
+            "sustained_dps": sum(r["sustained_dps"] for r in rows.values())}
+
+
+SUN_DIRECTIONS = 96                 # sun directions sampled over the sphere (a Fibonacci spiral)
+SUN_STEP = 0.5                      # the shading ray's step, in cells
+
+
+def _sun_dirs(n):
+    k = np.arange(n) + 0.5
+    z = 1 - 2 * k / n
+    phi = math.pi * (1 + math.sqrt(5)) * k
+    rr = np.sqrt(1 - z * z)
+    return np.stack([rr * np.cos(phi), rr * np.sin(phi), z], 1)
+
+
+def _solar(model, panels, up):
+    """Solar output as the sun moves (the game's rule: SEOffline dump-solar's docstring): each panel's facing against
+    the sun, times the share of its 8 pivots with a clear ray toward the sun through the blocks of its own grid
+    (other grids and voxels aside: a simplification). Over SUN_DIRECTIONS sun directions in the design's frame: the
+    best, the average (a ship turning at random, or a station through every hour of a day and season), and the sun
+    straight overhead (a ground base at noon). In MW, against the panels' rated output."""
+    if panels is None:
+        return None
+    main = model.main
+    R0 = np.asarray(main.R, float)
+    dirs = _sun_dirs(SUN_DIRECTIONS)                                     # the main grid's frame
+    total = np.zeros(len(dirs) + 1)                                      # the last: overhead
+    rated, count = 0.0, 0
+    sky = np.vstack([dirs, np.asarray(up, float)[None, :]])
+    for sg in _tree(model):
+        mine = [(b, panels[b.key]) for b in sg.blocks if b.key in panels]
+        if not mine:
+            continue
+        owner = {}
+        for i, b in enumerate(sg.blocks):
+            for c in b.cells():
+                owner[c] = i
+        cells = np.array(list(owner), int)
+        lo = cells.min(0) - 1
+        dims = cells.max(0) - lo + 2
+        occ = np.full(dims, -1, np.int32)
+        occ[tuple((cells - lo).T)] = list(owner.values())
+        rel = np.asarray(sg.R, float).T @ R0                            # main frame -> this grid's frame
+        d_g = sky @ rel.T
+        steps = np.arange(0.25, float(np.linalg.norm(dims)) + 1, SUN_STEP)
+        index = {id(b): i for i, b in enumerate(sg.blocks)}
+        for b, p in mine:
+            count += 1
+            rated += float(p["max_output"])
+            R = np.asarray(b.R, float)
+            facing = R @ np.asarray(p["orientation"], float)
+            fwd = R @ np.array((0.0, 0.0, -1.0))
+            num = float(fwd @ facing)
+            left, upv = R @ np.array((-1.0, 0, 0)), R @ np.array((0, 1.0, 0))
+            sx, sy, sz = p["size"]
+            piv = np.array([np.asarray(b.centre, float) + ((i % 4) - 1.5) * num * (sx / 4) * left
+                            + ((i // 4) - 0.5) * num * (sy / 2) * upv + num * (sz / 2) * facing * p["offset"]
+                            for i in range(8)])
+            cos = d_g @ facing
+            ratio = np.abs(cos) if p["two_sided"] else np.maximum(cos, 0)
+            me = index[id(b)]
+            lit = np.nonzero(ratio > 1e-6)[0]
+            if not len(lit):
+                continue
+            # every lit direction's 8 rays at once: [direction, pivot, step, xyz]
+            pts = np.rint(piv[None, :, None, :] + steps[None, None, :, None] * d_g[lit][:, None, None, :]).astype(np.int32)
+            pts -= lo.astype(np.int32)
+            inside = np.all((pts >= 0) & (pts < dims), axis=3)
+            hit = np.full(inside.shape, -1, np.int32)
+            hit[inside] = occ[tuple(pts[inside].T)]
+            shaded = np.any((hit >= 0) & (hit != me), axis=2).sum(1)
+            total[lit] += float(p["max_output"]) * ratio[lit] * (8 - shaded) / 8
+    if not count:
+        return None
+    sphere = total[:-1]
+    best = int(np.argmax(sphere))
+    return {"panels": count, "rated_mw": rated, "best_mw": float(sphere[best]), "average_mw": float(sphere.mean()),
+            "overhead_mw": float(total[-1]), "best_sun": [round(float(v), 3) for v in dirs[best]]}
+
+
+def _speed(phys, size, loads, space):
+    """The game's top speed (the environment's cap), and in space from rest to it forward and from it to rest (the
+    thrust facing forward brakes: "back"), empty and full at 1x: time and distance at constant acceleration."""
+    top = ((phys or {}).get("max_speed") or {}).get(size)
+    if not top:
+        return None
+    out = {"max_m_s": top}
+    for key, d in (("to_top", "forward"), ("stop", "back")):
+        out[key] = []
+        for ld in (loads[0], loads[2]):
+            a = space[d] / ld["mass"]
+            out[key].append({"case": ld["case"], "s": top / a if a else None, "m": top * top / (2 * a) if a else None})
+    return out
 
 
 def _fuel(facts, blocks, loads, burn, space, air):
     """The fuel section (the module docstring's "fuel"): per fuel gas, storage, rates and endurance."""
     from .. import seoffline
     burns_gas = any(str(st.get("ThrusterType", "")).lower() == "hydrogen" for b, _, _, st, _, _ in blocks
-                    if b.type == "Thrust") or any(b.type == "HydrogenEngine" for b, *_ in blocks)
+                    if b.type == "Thrust") or any(b.type in ("HydrogenEngine", "Reactor") for b, *_ in blocks)
     if facts is None:
-        return {"gases": {}, "error": seoffline.last_error if burns_gas else None}
+        return {"gases": {}, "items": {}, "error": seoffline.last_error if burns_gas else None}
     tanks, stored, engines, buffer, makes = (collections.Counter() for _ in range(5))
     for b, *_ in blocks:
         t = facts.get("tanks", {}).get(b.key)
@@ -327,7 +498,23 @@ def _fuel(facts, blocks, loads, burn, space, air):
         out[gas] = {"tanks": tanks[gas], "stored_l": stored[gas], "engine_buffer_l": buffer[gas],
                     "generators_ls": makes[gas], "thrust_ls": {d: b6[d] for d in DIRS6}, "engines_ls": engines[gas],
                     "scenarios": rows}
-    return {"gases": out, "error": None}
+    # fuel items (reactors' uranium): burnt in proportion to the output (MyReactor); at full output, and how long
+    # the reactors' own inventories last full (a conveyor tops them up from cargo)
+    items = {}
+    for b, _, _, st, _, _ in blocks:
+        rx = facts.get("reactors", {}).get(b.key)
+        if not rx:
+            continue
+        for item, fi in rx["fuels"].items():
+            x = items.setdefault(item, {"reactors": 0, "per_hour_kg": 0.0, "held_kg": 0.0, "output_mw": 0.0})
+            x["reactors"] += 1
+            x["output_mw"] += float(rx["max_output"])
+            x["per_hour_kg"] += float(fi["per_second"]) * float(fi["mass"]) * 3600
+            if fi["volume"]:
+                x["held_kg"] += float(rx["inventory"]) / float(fi["volume"]) * float(fi["mass"])
+    for x in items.values():
+        x["held_s"] = x["held_kg"] / x["per_hour_kg"] * 3600 if x["per_hour_kg"] else None
+    return {"gases": out, "items": items, "error": None}
 
 
 def _litres(v):
@@ -353,10 +540,19 @@ def text(s):
         g0, g1 = s["gravity"][0], s["gravity"][2]
         L.append("    holds against gravity (g, empty / full at 1x): with air %.2f/%.2f, airless %.2f/%.2f" % (
             g0["air"], g1["air"], g0["airless"], g1["airless"]))
+    sp = s.get("speed")
+    if sp:
+        L.append("    top speed %.0f m/s (the game's cap): reached forward in %s / %s, stopped from it in %s / %s "
+                 "(empty / full at 1x, in space)" % (sp["max_m_s"], _dur(sp["to_top"][0]["s"]), _dur(sp["to_top"][1]["s"]),
+                                                      _dur(sp["stop"][0]["s"]), _dur(sp["stop"][1]["s"])))
     tu = s["turning"]
     if tu["axes"]:
-        L.append("    turning (%d gyros): 90 degrees in %s" % (tu["gyros"], ", ".join(
-            "%s %.1f s" % (k, v["turn90_s"]) for k, v in tu["axes"].items() if v["turn90_s"])))
+        L.append("    turning (%d gyros%s): 90 degrees in %s%s" % (
+            tu["gyros"], ", torque cut to %.0f %% for a light grid" % (100 * tu["torque_used"] / tu["torque"])
+            if tu.get("torque_used") is not None and tu["torque"] and tu["torque_used"] < tu["torque"] * 0.999 else "",
+            ", ".join("%s %.1f s%s" % (k, v["turn90_s"], " (capped)" if v.get("capped") else "")
+                      for k, v in tu["axes"].items() if v["turn90_s"]),
+            "; at most %.0f deg/s" % tu["max_deg_s"] if tu.get("max_deg_s") else ""))
     p = s["power"]
     L.append("    power: %.1f MW sustained, %.1f with batteries (%.1f MWh; in %.1f, out %.1f MW); draw idle %.2f MW" % (
         p["sustained"], p["with_batteries"], p["storage_mwh"], p["battery_in"], p["battery_out"], p["idle_total"]))
@@ -370,6 +566,12 @@ def text(s):
         L.append("    jump: %d drive%s; one charged in %s, all in %s; longest jump %.0f km empty, %.0f km full at 1x" % (
             j["drives"], "" if j["drives"] == 1 else "s", _dur(j["one_charge_s"]), _dur(j["all_charge_s"]),
             j["ranges"][0]["km"], j["ranges"][2]["km"]))
+    so = s.get("solar")
+    if so:
+        L.append("    solar: %d panel%s, %.2f MW rated; with the sun moving %.2f MW at best, %.2f on average, %.2f "
+                 "overhead (shade from the design's own blocks)" % (
+                     so["panels"], "" if so["panels"] == 1 else "s", so["rated_mw"], so["best_mw"], so["average_mw"],
+                     so["overhead_mw"]))
     fu = s.get("fuel") or {}
     if fu.get("error"):
         L.append("    fuel: not computed (%s)" % fu["error"])
@@ -385,8 +587,17 @@ def text(s):
                 row["name"], _litres(row["rate_ls"]), _dur(row["tanks_last_s"]),
                 ", sustained by the generators" if row["sustained"] else
                 ", %s with the generators" % _dur(row["with_generators_s"]) if x["generators_ls"] else ""))
+    for item, x in (fu.get("items") or {}).items():
+        L.append("    %s: %d reactor%s, %.0f kg/h at full output (%.0f MW); their inventories take up to %s kg "
+                 "(%s at full output)" % (
+                     item.split("/")[-1].lower(), x["reactors"], "" if x["reactors"] == 1 else "s", x["per_hour_kg"],
+                     x["output_mw"], format(round(x["held_kg"]), ","), _dur(x["held_s"])))
     c = s["combat"]
     if c["counts"]:
         L.append("    combat: " + ", ".join("%d %s" % (v, k) for k, v in c["counts"].items()) +
                  ("; longest range %.0f m" % c["longest_range_m"] if c["longest_range_m"] else ""))
+        dm = c.get("damage")
+        if dm and dm["weapons"]:
+            L.append("      damage to blocks a second (nominal, every shot hits): %s in a burst, %s sustained" % (
+                format(round(dm["burst_dps"]), ","), format(round(dm["sustained_dps"]), ",")))
     return L
