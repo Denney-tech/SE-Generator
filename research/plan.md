@@ -3770,3 +3770,11 @@ of the engine. Its inputs (the definition's `IsCubePressurized`, the door rules)
 stage already mirror. A `rooms` command would repeat them; not built.
 
 **Not yet:** wind varying with air and height; damage against armour types (deformation, resistances).
+
+**The frigate's room 17, settled offline (2026-10-10):** the Red Team Exploration Frigate's room 17 (between the
+pilot's quarters, the open hangar and an outer half door; the circulation pass's airlock) shares air with hall 16
+above through 8 faces of partial blocks (inverted half slopes, a beam half slope, a pipe corner, corner lights, a
+sloped side panel, the grated stairs' top). Those blocks' per-face data, dumped fresh by SEOffline from the game, is
+identical to the air stage's, and the game's between-cells rule (`MyCubeGridGasContext.IsAirtightBetweenPositions`:
+open unless either block seals its face) is the air stage's. So by the game it isn't an air volume of its own:
+opening the outer door vents the whole interior compartment (263 cells). No in-game check needed.
