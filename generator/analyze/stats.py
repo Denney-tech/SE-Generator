@@ -298,6 +298,7 @@ def analyse(model, fr):
             "turning": {"gyros": gyros, "torque": torque, "torque_used": torque_used,
                         "max_deg_s": math.degrees(cap) if cap else None, "axes": turning},
             "speed": _speed(phys, size, loads, space) if mass else None,
+            "wheels": _wheels(blocks, phys, size, f, u, r),
             "solar": _solar(model, seoffline.solar(getattr(model, "mods", None) or ()), u)
             if any(b.type == "SolarPanel" for b, *_ in blocks) else None,
             "power": power, "jump": jump, "combat": combat, "fuel": fuel}
@@ -418,6 +419,76 @@ def _solar(model, panels, up):
     best = int(np.argmax(sphere))
     return {"panels": count, "rated_mw": rated, "best_mw": float(sphere[best]), "average_mw": float(sphere.mean()),
             "overhead_mw": float(total[-1]), "best_sun": [round(float(v), 3) for v in dirs[best]]}
+
+
+def _wheels(blocks, phys, size, f, u, r):
+    """The wheels (suspensions and the wheels on them), as configured and at their settings' maximums (the owner,
+    2026-10-15: wheel configuration, speed, power, all as configured and with the wheel settings tweaked for
+    maximums). From the game's code (MyMotorSuspension, MyGridWheelSystem):
+      layout       each wheel's size (its radius: the wheel block's width times half a cell), side and station along
+                   the length; axles (wheels at one station); wheelbase and track (metres); which steer (and how far)
+                   and which drive, inverted or not
+      speed        a driving wheel stops pushing past its speed limit (km/h, 0..360) and the grid's top speed caps it:
+                   the configured cap is the lowest driving wheel's limit, the maximum its 360 km/h, so the grid's
+      drive        the push a driving wheel gets each physics frame: PropulsionForce * Power (an angular impulse on
+                   the wheel; the game halves it over 10 m/s and fades it with the wheel's speed); configured and at
+                   100 % power
+      power        a wheel draws its idle input plus its Power share of the rest (lerp(idle, RequiredPowerInput,
+                   Power)) while driving; configured and at 100 %
+      strength, friction, height as set; their maximums are 100 % (strength 1 is the stiffest spring, friction 1
+                   the most grip)
+    Not computed: how fast it gets up to speed and how much load its springs carry. Both come out of Havok's wheel
+    constraint and tyre friction (the strength is the constraint's 0..1 stiffness, not a force), which a blueprint's
+    numbers don't decide; they need a physics measurement."""
+    rows = []
+    for b, sg, d, st, centre, Rs in blocks:
+        if b.type != "MotorSuspension" or not getattr(b, "wheel", None):
+            continue
+        w = b.wheel
+        head = next((c for c in sg.children if c.joint is b), None)
+        tyre = next((x for x in (head.blocks if head is not None else ()) if x.type == "Wheel"), None)
+        radius = (float(tyre.d["size"][0]) * head.size / 2) if tyre is not None and tyre.d else None
+        rows.append({"block": b.key, "wheel": tyre.key if tyre is not None else None, "radius_m": radius,
+                     "station_m": float(np.dot(centre, f)), "lateral_m": float(np.dot(centre, r)),
+                     "side": "left" if np.dot(centre, r) < 0 else "right", "settings": w,
+                     "propulsion_force": float(st.get("PropulsionForce") or 0),
+                     "idle_mw": float(st.get("RequiredIdlePowerInput") or 0), "max_mw": float(st.get("RequiredPowerInput") or 0),
+                     "max_steer_def": float(st.get("MaxSteer") or 0)})
+    if not rows:
+        return None
+    drive = [x for x in rows if x["settings"]["propulsion"]]
+    steer = [x for x in rows if x["settings"]["steering"]]
+    top = ((phys or {}).get("max_speed") or {}).get(size)
+    lim = min((x["settings"]["speed_limit_kmh"] for x in drive), default=0.0) / 3.6
+    stations = sorted({round(x["station_m"] / 1.25) * 1.25 for x in rows})
+    axles = []
+    for s in stations:
+        at = [x for x in rows if abs(x["station_m"] - s) <= 0.625]
+        axles.append({"station_m": s, "wheels": len(at), "drive": sum(1 for x in at if x["settings"]["propulsion"]),
+                      "steer": sum(1 for x in at if x["settings"]["steering"])})
+    lerp = lambda a, b, t: a + (b - a) * t
+    return {
+        "wheels": len(rows), "driving": len(drive), "steering": len(steer),
+        "sizes": dict(collections.Counter(x["wheel"].split("/")[-1] if x["wheel"] else "no wheel" for x in rows).most_common()),
+        "axles": axles, "wheelbase_m": (max(x["station_m"] for x in rows) - min(x["station_m"] for x in rows)),
+        "track_m": (max(x["lateral_m"] for x in rows) - min(x["lateral_m"] for x in rows)),
+        "inverted": {"propulsion": sum(1 for x in rows if x["settings"]["invert_propulsion"]),
+                     "steering": sum(1 for x in rows if x["settings"]["invert_steer"])},
+        "max_steer_deg": max((math.degrees(min(x["settings"]["max_steer"], x["max_steer_def"] or 9)) for x in steer), default=0),
+        "speed": {"configured_m_s": min(lim, top) if top else lim, "max_m_s": min(100.0, top) if top else 100.0,
+                  "limit_m_s": lim, "grid_m_s": top},
+        "drive": {"configured": sum(x["propulsion_force"] * x["settings"]["power"] for x in drive),
+                  "max": sum(x["propulsion_force"] for x in rows)},
+        "power_mw": {"idle": sum(x["idle_mw"] for x in rows),
+                     "configured": sum(lerp(x["idle_mw"], x["max_mw"], x["settings"]["power"]) for x in drive),
+                     "max": sum(x["max_mw"] for x in rows)},
+        "settings": {k: [round(min(x["settings"][k] for x in rows), 3), round(max(x["settings"][k] for x in rows), 3)]
+                     for k in ("power", "strength", "friction", "height")},
+        "brakes": sum(1 for x in rows if x["settings"]["brakes"]),
+        "unknown": ["acceleration (Havok's wheel constraint and tyre friction)",
+                    "the load the springs carry (the strength is the constraint's stiffness, not a force)"],
+        "rows": rows,
+    }
 
 
 def _speed(phys, size, loads, space):
@@ -545,6 +616,20 @@ def text(s):
         L.append("    top speed %.0f m/s (the game's cap): reached forward in %s / %s, stopped from it in %s / %s "
                  "(empty / full at 1x, in space)" % (sp["max_m_s"], _dur(sp["to_top"][0]["s"]), _dur(sp["to_top"][1]["s"]),
                                                       _dur(sp["stop"][0]["s"]), _dur(sp["stop"][1]["s"])))
+    wh = s.get("wheels")
+    if wh:
+        L.append("    wheels: %d (%s); %d drive, %d steer (up to %.0f deg); %d axle%s, wheelbase %.1f m, track %.1f m" % (
+            wh["wheels"], ", ".join("%s x%d" % kv for kv in wh["sizes"].items()), wh["driving"], wh["steering"],
+            wh["max_steer_deg"], len(wh["axles"]), "" if len(wh["axles"]) == 1 else "s", wh["wheelbase_m"], wh["track_m"]))
+        sp_, pw = wh["speed"], wh["power_mw"]
+        L.append("      speed cap %.0f m/s as set (%.0f km/h on the slowest driving wheel), %.0f m/s at the maximum; "
+                 "power %.2f MW driving as set, %.2f at 100 %%, %.3f idle; drive push %s as set, %s at 100 %%" % (
+                     sp_["configured_m_s"], sp_["limit_m_s"] * 3.6, sp_["max_m_s"], pw["configured"], pw["max"], pw["idle"],
+                     format(round(wh["drive"]["configured"]), ","), format(round(wh["drive"]["max"]), ",")))
+        st_ = wh["settings"]
+        L.append("      set: power %s, strength %s, friction %s (%%, lowest-highest; 100 at the maximum); not computed: %s" % (
+            "-".join("%.0f" % (100 * v) for v in st_["power"]), "-".join("%.0f" % (100 * v) for v in st_["strength"]),
+            "-".join("%.0f" % (100 * v) for v in st_["friction"]), "; ".join(wh["unknown"])))
     tu = s["turning"]
     if tu["axes"]:
         L.append("    turning (%d gyros%s): 90 degrees in %s%s" % (

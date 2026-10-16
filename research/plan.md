@@ -3778,3 +3778,63 @@ sloped side panel, the grated stairs' top). Those blocks' per-face data, dumped 
 identical to the air stage's, and the game's between-cells rule (`MyCubeGridGasContext.IsAirtightBetweenPositions`:
 open unless either block seals its face) is the air stage's. So by the game it isn't an air volume of its own:
 opening the outer door vents the whole interior compartment (263 cells). No in-game check needed.
+
+### The owner's answers on three rooms (2026-10-15)
+- **The Red Team Exploration Frigate's room 17:** "Hall is an apt zoning for this, since it is pretty much all
+  circulation." It stays a hall. The circulation pass had also called it an airlock (a door out, doors in);
+  it isn't one, since its air is the interior's (above). **Airlocks now** (`networks.automation`):
+  - its air must be its own: no other room people come into by a door shares its compartment (spaces only ducts
+    reach, such as maintenance behind a vent, don't count);
+  - its outer and inner doors are different doors: a half door whose doorway touches the room, a hall and space at
+    once is one door (the frigate's two 12-cell quarters were counted as airlocks by it).
+  - side spaces of 8 cells or fewer sharing its air (`AIRLOCK_SIDE`: a closet, a doorway, its own air split into
+    parts nobody can pass between) don't make it the interior's.
+  The frigate keeps one airlock (room 6, 10 cells; it had six), the III its own. Corpus: 320 airlocks before, 236
+  after.
+- **The Gallant Cruiser's room 18:** "Appears to be engineering. It could probably function as a command centre if
+  the main bridge was destroyed in combat." Recorded as the owner's correction (room kind: engineering). Nothing in
+  it votes engineering (consoles, seats, LCDs, six programmable blocks; its bridge areas stay as uses): a case for
+  tuning, where a second command room beside a main bridge reads as engineering's controls.
+- **Economy_SpaceStation_12's room 0:** mostly circulation, its public bathrooms and lockers part of the room (a
+  locker room in it). Its farm area came from two decorative planters. **Planters are decor, not farm blocks** (the
+  owner): they no longer vote farm (layout), nor tell the farm role (roles), nor count as farms in the systems
+  counts or furnishing; a planter target is furnished in the lounge. The game's farming blocks are the farm plot,
+  algae and oxygen farms, and irrigation.
+
+### Airlock automation from the blocks' settings; wheels in the statistics (2026-10-15)
+- **The owner:** "Those blocks aren't indicators themselves, but must be configured in some way to automate the
+  airlocks. Make sure we're checking what block settings are set, not just their presence." A pass of its own
+  (`passes/automation.py`, hypotheses "airlock automation"):
+  - the reader keeps every toolbar action's slot and the automation blocks' settings (`blueprint._slots`,
+    `_trigger`): an event controller's event, watched blocks, threshold, AND gate, invert; a timer's delay; a
+    sensor's field and what it detects;
+  - the event controller's events are the game's (SEOffline `dump-events`: UniqueSelectionId to event; 9 is a door
+    opened);
+  - per airlock, its parts (outer and inner doors, its vents) and every configured command on them, followed
+    through timers (Start waits the delay, TriggerNow doesn't), with what starts it (a button or seat, a sensor,
+    an event, a timer run from the terminal);
+  - works: cycles (a trigger switches a vent and works a door), vent, interlock (an event watching one of its
+    doors acts on another, or what opens one door closes or locks the other), auto close (a delayed close), door
+    buttons, doors, manual.
+  - **The III:** its "Door Controller" watches the doors opening (event 9) and, through the 1 s "Door Close
+    Timer", closes both airlock doors; its sensor closes them when its field empties: auto close. Nothing
+    switches its vent.
+  - **Corpus:** manual 100, doors 42, door buttons 26, auto close 21; set to cycle 35 (with auto close 10, with an
+    interlock 2); interlock alone 1, vent alone 1.
+- **The owner:** rover statistics: wheel configuration, speed, acceleration, the weight the suspension supports, as
+  configured and with the wheel settings at their maximums, and power. Built (`stats._wheels`, the reader's
+  `blueprint._wheel` with the game's own reading of the settings):
+  - layout: each wheel's size (radius: the wheel block's width times half a cell), axles, wheelbase and track,
+    which wheels drive and steer (and how far), inversions;
+  - speed cap: the slowest driving wheel's speed limit (MyMotorSuspension.Accelerate stops pushing past it) under
+    the grid's top speed; at the maximum (360 km/h) the grid's;
+  - drive push: PropulsionForce times Power a physics frame (an angular impulse on the wheel), as set and at 100 %;
+  - power: idle, and while driving lerp(idle, RequiredPowerInput, Power), as set and at 100 %;
+  - power, strength and friction as set; 100 % at the maximum.
+  - Drill Rover Ver 1.0: six 5x5 wheels, capped at 20 km/h as set (100 m/s at the maximum), 1.09 MW driving (1.80
+    at 100 %). 41 corpus designs have wheels.
+  - **Not computed, and why:** acceleration and the load the springs carry come out of Havok's wheel constraint
+    and tyre friction (the strength is the constraint's 0..1 stiffness, not a force; tyre friction is
+    35 * (tanh(6f - 3) / 2 + 0.5)). They need a physics measurement: in game (SeMcp on a test world, the owner's
+    go-ahead) or a physics harness in SEOffline (uncertain). An open question for the owner, with what the analysis
+    of roomless grids should cover.

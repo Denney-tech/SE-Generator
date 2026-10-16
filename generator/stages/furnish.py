@@ -3,8 +3,8 @@ the crew complement's facilities).
 
   add(site, target, want, have, symmetric, tier, changes) -> None, or why it couldn't (adjust.py calls it)
 
-Facility targets (systems.COUNTS): kitchens, food processors, farms (plots, oxygen and algae farms, planters),
-irrigation, beds (beds and cryo), bathrooms. Each belongs to a zone (ZONE: a kitchen to the galley, beds to
+Facility targets (systems.COUNTS): kitchens, food processors, farms (plots, oxygen and algae farms), irrigation,
+beds (beds and cryo), bathrooms; planters are decor (the owner, 2026-10-15), placed in the lounge. Each belongs to a zone (ZONE: a kitchen to the galley, beds to
 quarters) whose kit (kits.py: what that zone holds across the corpus) names the blocks a design without its own
 picks from.
 
@@ -46,7 +46,7 @@ from ..analyze.model import VEC2DIR, defs, lib
 from ..lib import armorfit, symmetry
 from .skin import cells_of
 
-FAMILIES = {"kitchens": {"kitchen"}, "food processors": {"food processors"}, "farms": {"farms", "planters"},
+FAMILIES = {"kitchens": {"kitchen"}, "food processors": {"food processors"}, "farms": {"farms"},
             "irrigation": {"irrigation"}, "beds": {"beds and cryo"}, "bathrooms": {"bathrooms"},
             "farm plots": {"farms"}, "planters": {"planters"},
             # sun blocks: they work in sunlight (the game's solar logic), so they stand on the hull's outside (add_sun)
@@ -60,7 +60,7 @@ FAMILIES = {"kitchens": {"kitchen"}, "food processors": {"food processors"}, "fa
             # an airlock's vent: it fills and empties the room (on the ship's conveyors, or its own tank: AIRLOCK_TANK)
             "air vents": {"air"}}
 ZONE = {"kitchens": "galley", "food processors": "galley", "farms": "farm", "irrigation": "farm", "beds": "quarters",
-        "bathrooms": "bathroom", "farm plots": "farm", "planters": "farm", "algae farms": "farm",
+        "bathrooms": "bathroom", "farm plots": "farm", "planters": "lounge", "algae farms": "farm",
         "oxygen farms": "farm", "solar panels": "farm",
         "medical rooms": "medbay", "refill stations": "medbay", "survival kits": "medbay", "desks": "office",
         "couches": "lounge", "entertainment": "lounge", "consoles": "bridge", "lab benches": "lab",
@@ -72,10 +72,10 @@ TANK_ROUTE = 8                       # the longest conveyor from an airlock's ve
 # what a room of each kind is furnished with by default (the Add zone dialog's kit: target, count); machinery rooms
 # take their machines (targets of adjust.KINDS); a kind with no kit is an empty room of that zone
 ZONE_KITS = {"galley": [("kitchens", 1), ("food processors", 1), ("food dispensers", 0)],
-             "farm": [("farm plots", 2), ("irrigation", 1), ("planters", 0)],
+             "farm": [("farm plots", 2), ("irrigation", 1)],
              "quarters": [("beds", 2)], "bathroom": [("bathrooms", 1)],
              "medbay": [("medical rooms", 1), ("survival kits", 0), ("refill stations", 0)],
-             "office": [("desks", 1)], "lounge": [("couches", 2), ("entertainment", 0)],
+             "office": [("desks", 1)], "lounge": [("couches", 2), ("entertainment", 0), ("planters", 0)],
              "lab": [("lab benches", 1), ("lab equipment", 1)],
              "armory": [("lockers", 2), ("interior turrets", 0)],
              "bridge": [("consoles", 2)],

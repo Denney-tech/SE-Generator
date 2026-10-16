@@ -34,7 +34,7 @@ ALIASES = {
     "hydrogen tanks": lambda b: "hydrogen storage" in b.lib.get("purposes", []),
     "AI": lambda b: b.lib.get("family") == "AI automation",
     "lab": lambda b: "lab" in b.lib.get("zones", []) or b.lib.get("family") == "laboratory decor",
-    "farm": lambda b: b.lib.get("family") in ("farms", "planters", "irrigation"),
+    "farm": lambda b: b.lib.get("family") in ("farms", "irrigation"),          # planters are decor, not farms
     "domestic": lambda b: "domestic" in b.lib.get("themes", []) and b.lib.get("family") not in ("light armour", "heavy armour"),
 }
 

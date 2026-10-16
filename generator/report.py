@@ -227,6 +227,13 @@ def text(r):
         L.append("  doors: %d, %d entrances (to space or a leaky room), %d worked by sensors; airlocks: %s" % (
             au["doors"], au["entrances"], au["sensor_doors"],
             "; ".join("%d cells, %s, %d vents" % (x["cells"], "+".join(x["automation"]), x["vents"]) for x in au["airlocks"]) or "none"))
+        for h in r.get("hypotheses") or []:            # what each airlock's automation is set to do (passes/automation.py)
+            if h["kind"] == "airlock automation":
+                v = h["value"]
+                L.append("    airlock (room %s): %s; %d configured command%s%s%s" % (
+                    h["subject"], ", ".join(v["works"]), v["commands"], "" if v["commands"] == 1 else "s",
+                    " (%s)" % ", ".join("%d by %s" % (n, k) for k, n in v["triggers"].items()) if v["triggers"] else "",
+                    "; events: " + ", ".join(v["events"]) if v["events"] else ""))
     sk = r.get("stock")
     if sk:
         L.append("  stock: %d of %d inventories hold items; %s" % (

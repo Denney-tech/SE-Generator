@@ -877,6 +877,22 @@ function fillStats() {
       ["to top speed (forward)", ...sp.to_top.map(x => x.s ? `${dur(x.s)}, ${(x.m / 1000).toFixed(1)} km` : "-")],
       ["stop from it", ...sp.stop.map(x => x.s ? `${dur(x.s)}, ${(x.m / 1000).toFixed(1)} km` : "-")]]));
   }
+  const wh = s.wheels;
+  if (wh) {
+    const pc = a => a.map(v => Math.round(100 * v)).filter((v, i, x) => x.indexOf(v) === i).join("–") + " %";
+    more.append(h(`Wheels (${wh.wheels}: ${Object.entries(wh.sizes).map(([k, v]) => `${k} ×${v}`).join(", ")})`));
+    more.append(tbl(["", "as set", "at the maximum"], [
+      ["speed cap", `${wh.speed.configured_m_s.toFixed(0)} m/s`, `${wh.speed.max_m_s.toFixed(0)} m/s`],
+      ["power while driving", `${wh.power_mw.configured.toFixed(2)} MW`, `${wh.power_mw.max.toFixed(2)} MW`],
+      ["drive push (a frame)", Math.round(wh.drive.configured).toLocaleString(), Math.round(wh.drive.max).toLocaleString()],
+      ["power setting", pc(wh.settings.power), "100 %"], ["strength", pc(wh.settings.strength), "100 %"],
+      ["friction", pc(wh.settings.friction), "100 %"]]));
+    more.append(tbl(["axle (m along)", "wheels", "drive", "steer"], wh.axles.map(x => [x.station_m.toFixed(1), x.wheels, x.drive, x.steer])));
+    more.append(Object.assign(document.createElement("p"), { className: "note", textContent:
+      `${wh.driving} drive, ${wh.steering} steer (up to ${wh.max_steer_deg.toFixed(0)}°); wheelbase ${wh.wheelbase_m.toFixed(1)} m, track ${wh.track_m.toFixed(1)} m; ` +
+      `idle ${wh.power_mw.idle.toFixed(3)} MW. The speed cap is the slowest driving wheel's limit (${(wh.speed.limit_m_s * 3.6).toFixed(0)} km/h) under the grid's top speed. ` +
+      `Not computed: ${wh.unknown.join("; ")}.` }));
+  }
   more.append(h(`Turning (${tu.gyros} gyro${tu.gyros === 1 ? "" : "s"}${tu.max_deg_s ? `; at most ${tu.max_deg_s.toFixed(0)}°/s` : ""})`));
   if (Object.keys(tu.axes).length) {
     more.append(tbl(["axis", "°/s²", "90° turn"], Object.entries(tu.axes).map(([k, v]) => [k, v.deg_s2.toFixed(1), v.turn90_s ? v.turn90_s.toFixed(1) + " s" + (v.capped ? " (capped)" : "") : "-"])));

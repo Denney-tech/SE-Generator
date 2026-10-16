@@ -35,6 +35,7 @@ AUTOMATION = {"SensorBlock": "sensor", "TimerBlock": "timer", "EventControllerBl
               "ButtonPanel": "buttons", "Cockpit": "seat toolbar", "RemoteControl": "remote control",
               "MyProgrammableBlock": "script"}
 DOOR_TYPES = {"Door", "AdvancedDoor", "AirtightSlideDoor", "AirtightHangarDoor"}
+AIRLOCK_SIDE = 8                   # a room sharing an airlock's air, this size or smaller, is a side space of it
 
 
 class _UF:
@@ -194,12 +195,24 @@ def automation(model, airres):
             if s != "space":
                 room_doors[s].append(d)
     sealed = airres["sealed"]
+    comp = airres.get("compartment") or list(range(len(airres["rooms"])))
     for r, ds in room_doors.items():
         if not sealed[r]:
             continue
+        # its air must not be the interior's: a room sharing it that has doors of its own into other sealed parts of
+        # the ship would vent with it (the Red Team frigate's room 17 shares the halls' air past partial blocks: a
+        # hall, not an airlock; the owner, 2026-10-15). Side spaces of AIRLOCK_SIDE cells or fewer don't count: an
+        # airlock's own air split into parts nobody can pass between, or a closet or doorway off it, is one airlock
+        def interior(i):
+            return len(airres["rooms"][i]) > AIRLOCK_SIDE and any(
+                s not in ("space", i) and sealed[s] and comp[s] != comp[r] for d in room_doors.get(i, ()) for s in d["sides"])
+        if any(i != r and comp[i] == comp[r] and interior(i) for i in range(len(comp))):
+            continue
         outer = [d for d in ds if any(s == "space" or (s != r and not sealed[s]) for s in d["sides"])]
         inner = [d for d in ds if any(s not in ("space", r) and sealed[s] for s in d["sides"])]
-        if outer and inner:
+        # an outer door and a different inner one: a half door whose doorway touches the room, a hall and space at
+        # once (the frigate's quarters) is one door, no airlock
+        if any(o is not i for o in outer for i in inner):
             kinds = set()
             for d in outer + inner:
                 kinds |= acts_on.get(id(d["block"]), set())

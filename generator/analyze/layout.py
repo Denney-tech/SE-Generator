@@ -112,7 +112,7 @@ VOTES = {
     "medbay": {"medical", "survival kits"},
     "galley": {"kitchen", "food processors", "food dispensers"},
     "bathroom": {"bathrooms"},
-    "farm": {"farms", "planters", "irrigation"},
+    "farm": {"farms", "irrigation"},             # planters are decor (the owner, 2026-10-15), not farms
     "lab": {"laboratory decor", "lab screens and billboards"},
     "engineering": {"power generation", "power storage", "gas", "gravity", "jump drives", "attitude"},
     "production": {"production"},

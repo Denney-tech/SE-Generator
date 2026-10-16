@@ -42,7 +42,7 @@ COUNTS = {"turrets": lambda k, t, e: e.get("family") in ("turrets", "interior tu
           # facilities (the crew complement's; furnish.py places them in their zones)
           "kitchens": lambda k, t, e: e.get("family") == "kitchen",
           "food processors": lambda k, t, e: e.get("family") == "food processors",
-          "farms": lambda k, t, e: e.get("family") in ("farms", "planters"),
+          "farms": lambda k, t, e: e.get("family") == "farms",                 # planters are decor, not farms
           "irrigation": lambda k, t, e: e.get("family") == "irrigation",
           "beds": lambda k, t, e: e.get("family") == "beds and cryo",
           "bathrooms": lambda k, t, e: e.get("family") == "bathrooms",

@@ -185,7 +185,7 @@ def placement(reports):
 
 
 def networks(reports):
-    auto = collections.Counter()
+    auto, works = collections.Counter(), collections.Counter()
     sorter_designs, sections = 0, collections.Counter()
     entrances = []
     for r in reports:
@@ -194,6 +194,9 @@ def networks(reports):
             continue
         for a in ne["automation"]["airlocks"]:
             auto["+".join(a["automation"])] += 1
+        for h in r.get("hypotheses") or []:          # what it's set to do (passes/automation.py)
+            if h["kind"] == "airlock automation":
+                works["+".join(h["value"]["works"])] += 1
         c = ne["conveyors"]
         if c["sorters"]:
             sorter_designs += 1
@@ -201,7 +204,8 @@ def networks(reports):
                 if s["blocks"] > 1 and s["contents"]:
                     sections[" + ".join(sorted(s["contents"]))] += 1
         entrances.append(ne["automation"]["entrances"])
-    return {"airlock_automation": dict(auto.most_common()), "designs_with_sorters": sorter_designs,
+    return {"airlock_automation": dict(auto.most_common()), "airlock_works": dict(works.most_common()),
+            "designs_with_sorters": sorter_designs,
             "section_patterns": dict(sections.most_common(20)), "entrances": pct(entrances)}
 
 
@@ -375,6 +379,8 @@ def markdown(o):
     n = o["networks"]
     L += ["", "## Networks", "",
           "- Airlock automation: " + (", ".join("%s %d" % kv for kv in n["airlock_automation"].items()) or "none found"),
+          "- Airlocks as set up (what their blocks' settings do): " + (
+              ", ".join("%s %d" % kv for kv in n.get("airlock_works", {}).items()) or "none found"),
           "- Designs with sorters: %d; sections they split off: %s" % (
               n["designs_with_sorters"], "; ".join("%s (%d)" % kv for kv in list(n["section_patterns"].items())[:10]) or "none"),
           "- Entrances (doors to space): %s" % _r(n["entrances"], "%.0f")]

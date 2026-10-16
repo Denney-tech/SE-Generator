@@ -5,7 +5,9 @@
            frame), blocks: [block], groups {name: [block min cell]}}
   block:  {key "Type/Subtype", type, subtype, min (cell), fwd, up, colour (ColorMaskHSV) or None, name,
            skin, eid, top (a mechanical base's TopBlockId), enabled, items [(type, subtype, amount)],
-           sorter {whitelist, drain, ids, types} (sorters only), actions [(target eid or group, action)]
+           sorter {whitelist, drain, ids, types} (sorters only), actions [(target eid or group, action)],
+           slots [(slot, target, action)], trigger (an event controller's event, watched blocks, threshold, AND
+           gate, invert; a timer's delay; a sensor's field and what it detects)
            (toolbar slots of sensors, timers, buttons, event controllers ...)}
 
 Grids other than the first are placed relative to the first by their saved world pose, so sub-grids
@@ -74,6 +76,69 @@ def _actions(b):
         elif kind.endswith("ToolbarItemTerminalGroup"):
             out.append(("group:" + (d.findtext("GroupName") or ""), act))
     return out
+
+
+def _slots(b):
+    """Toolbar slots that act on blocks or groups, with their slot (0-based): [(slot, target, action)]. A sensor's
+    and an event controller's slot 0 runs when its condition starts, slot 1 when it ends; a timer runs them all."""
+    out = []
+    for slot in _own(b, "Slot"):
+        d = slot.find("Data")
+        if d is None:
+            continue
+        kind = d.get(XSI, "")
+        act = d.findtext("_Action") or d.findtext("Action") or ""
+        at = int(slot.findtext("Index") or 0)
+        if kind.endswith("ToolbarItemTerminalBlock"):
+            out.append((at, d.findtext("BlockEntityId"), act))
+        elif kind.endswith("ToolbarItemTerminalGroup"):
+            out.append((at, "group:" + (d.findtext("GroupName") or ""), act))
+    return out
+
+
+def _num(b, tag, default):
+    v = b.findtext(tag)
+    try:
+        return float(v) if v is not None else default
+    except ValueError:
+        return default
+
+
+def _wheel(b):
+    """A suspension's settings as MyMotorSuspension.Init reads them (0..1 where the terminal shows a percentage):
+    power max(Power, PowerNew); strength min(Strength, StrengthNew); friction FrictionNew, else from the old Friction
+    (under 0.8: 0.05, else 0.5); speed limit (km/h, 0..360); height (m); steering and propulsion on or off, inverted;
+    the max steer angle (rad); brakes, air shocks; propulsion and steering overrides."""
+    clamp = lambda v: max(0.0, min(1.0, v))
+    fn = b.findtext("FrictionNew")
+    return {"steering": b.findtext("Steering") != "false", "propulsion": b.findtext("Propulsion") != "false",
+            "invert_steer": b.findtext("InvertSteer") == "true", "invert_propulsion": b.findtext("InvertPropulsion") == "true",
+            "power": clamp(max(_num(b, "Power", 0.2), _num(b, "PowerNew", 0.6))),
+            "strength": clamp(min(_num(b, "Strength", 0.06), _num(b, "StrengthNew", 0.1))),
+            "friction": clamp(float(fn) if fn is not None else (0.05 if _num(b, "Friction", 2.8) / 4 < 0.2 else 0.5)),
+            "speed_limit_kmh": max(0.0, min(360.0, _num(b, "SpeedLimit", 180.0))),
+            "height": _num(b, "Height", -0.458), "max_steer": _num(b, "MaxSteerAngle", 0.349066),
+            "brakes": b.findtext("BrakingEnabled") != "false", "air_shock": b.findtext("AirShockEnabled") != "false",
+            "propulsion_override": _num(b, "PropulsionOverride", 0.0), "steering_override": _num(b, "SteeringOverride", 0.0)}
+
+
+def _trigger(b, t):
+    """An automation block's settings: what starts it (analyze/passes/automation.py reads them)."""
+    if t == "EventControllerBlock":
+        return {"event": int(b.findtext("SelectedEvent") or 0),
+                "watched": [x.text for x in (b.find("SelectedBlocks") or [])],
+                "threshold": float(b.findtext("Threshold") or 0), "and": b.findtext("ANDGate") == "true",
+                "invert": b.findtext("ConditionInvert") == "true"}
+    if t == "TimerBlock":
+        return {"delay_ms": float(b.findtext("Delay") or 0), "silent": b.findtext("Silent") == "true"}
+    if t == "SensorBlock":
+        lo, hi = b.find("FieldMin"), b.find("FieldMax")
+        size = ([abs(float(hi.get(k, 0)) - float(lo.get(k, 0))) for k in "xyz"] if lo is not None and hi is not None
+                else None)
+        return {"field": size, "min": [float(lo.get(k, 0)) for k in "xyz"] if lo is not None else None,
+                "max": [float(hi.get(k, 0)) for k in "xyz"] if hi is not None else None,
+                "detects": sorted(x.tag[6:].lower() for x in b if x.tag.startswith("Detect") and x.text == "true")}
+    return None
 
 
 def read(path):
@@ -150,12 +215,15 @@ def read(path):
                             else float(b.findtext("CurrOpening") or 0) if t in ("AirtightHangarDoor", "AirtightSlideDoor")
                             else None),
                    "eid": b.findtext("EntityId"), "top": b.findtext("TopBlockId"),
-                   "enabled": b.findtext("Enabled") != "false", "items": _items(b), "actions": _actions(b)}
+                   "enabled": b.findtext("Enabled") != "false", "items": _items(b), "actions": _actions(b),
+                   "slots": _slots(b), "trigger": _trigger(b, t)}
             if t == "ConveyorSorter":
                 blk["sorter"] = {"whitelist": b.findtext("IsWhiteList") == "true", "drain": b.findtext("DrainAll") == "true",
                                  "ids": ["%s/%s" % (i.get("Type", "").replace("MyObjectBuilder_", ""), i.get("Subtype", ""))
                                          for i in _own(b, "Id") if i.get("Type")] if b.find("DefinitionIds") is not None else [],
                                  "types": [x.text for x in b.find("DefinitionTypes") or []]}
+            if t == "MotorSuspension":                         # a wheel's settings, read as the game reads them
+                blk["wheel"] = _wheel(b)
             if t == "AirVent":                                 # set to draw the air out of its room
                 blk["depressurize"] = b.findtext("IsDepressurizing") == "true"
             if b.findtext("IsMainCockpit") == "true":          # the seat the builder set to fly the grid

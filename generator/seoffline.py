@@ -15,6 +15,7 @@ added, removed or updated runs the command again.
   weapons(mods=())                  dump-weapons: weapon blocks, their ammo, fire rates, damage, capacitors
                                     (WeaponDump.cs)
   solar(mods=())                    dump-solar: panels' facing, sides, pivot offset, size, output (SolarDump.cs)
+  events(mods=())                   dump-events: the event controller's events by selection id (EventDump.cs)
 """
 import glob
 import hashlib
@@ -126,3 +127,7 @@ def weapons(mods=()):
 
 def solar(mods=()):
     return run("dump-solar", mods)
+
+
+def events(mods=()):
+    return run("dump-events", mods)
