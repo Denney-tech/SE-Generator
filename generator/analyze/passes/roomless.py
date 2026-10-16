@@ -84,8 +84,13 @@ def features(model):
     for b in blocks:
         if b.type == "Thrust":
             dirs.add(tuple(int(v) for v in b.vec("Forward")))
+    from .. import roles as roles_mod
+    ws = roles_mod.wheel_signals(model)
     f["mobility"] = {"thrusters": types["Thrust"], "thrust directions": len(dirs), "wheels": types["MotorSuspension"],
-                     "gyros": types["Gyro"]}
+                     "rotor wheels": (ws.get("mounts") or {}).get("rotor", 0), "gyros": types["Gyro"],
+                     "lift": ws.get("lift"), "wheels hold it": bool((ws.get("low") or 0) >= 0.5 and
+                                                                    (ws.get("t_per") or 1e9) <= roles_mod.CARRY_T),
+                     "wheel mounts": ws.get("mounts") or {}}
     # payload
     heads = [b for b in blocks if b.type == "Warhead"]
     f["payload"] = {"warheads": len(heads), "armed": sum(1 for b in heads if _true(b.config, "IsArmed")),
@@ -107,7 +112,9 @@ def judge(f):
     powered = bool(f["power"])
     # it moves: thrust two ways or more (one thruster pushing one way brakes a drop pod's fall), or wheels; a static
     # grid doesn't, whatever it carries (calibration: Container_MK-11, Repair_Satellite)
-    moves = not f["static"] and (mob["thrust directions"] >= 2 or mob["wheels"] > 0)
+    moves = not f["static"] and (mob["thrust directions"] >= 2 or mob["wheels"] > 0 or mob["rotor wheels"] >= 3)
+    # a rover: its wheels hold it up and its thrust, if any, can't lift it (the owner: thrust may assist a rover)
+    rover = (mob["wheels"] >= 3 and mob["wheels hold it"] and (mob["lift"] or 0) < 1) or         (mob["rotor wheels"] >= 3 and mob["thrust directions"] < 2)
     flown = bool(c["ai"].get("flight") or c["ai"].get("mission"))      # AI that flies it (calibration: the snub ships)
     auto = c["autopilot remote controls"] or c["ai"] or c["scripts"] or c["automation on"]
     out = []
@@ -116,7 +123,7 @@ def judge(f):
                     "%d cargo container%s and parachutes" % (pay["cargo"], "" if pay["cargo"] == 1 else "s")))
     if pay["warheads"] and moves and not c["pilot seats"]:
         why = "%d warhead%s (%d armed) on a %s with no pilot seat" % (pay["warheads"], "" if pay["warheads"] == 1 else "s",
-                                                                      pay["armed"], "flier" if mob["thrusters"] else "rover")
+                                                                      pay["armed"], "rover" if rover else "flier")
         # a missile is launched (it parts from a carrier: a merge block or connector) and its script guides it; a
         # warhead on a craft flying itself without either is a kamikaze drone (calibration: Blue Drone MK1, DroneS)
         # a merge block is the launch sign (a connector docks a drone as often: Blue Drone MK1's), and a missile carries
@@ -150,7 +157,7 @@ def judge(f):
             out.append(("remote craft", 0.7, "a remote control and nothing to fly itself"))
     if c["pilot seats"]:
         where = "in a cockpit" if c["enclosed"] else "in the open"
-        what = ("rover" if mob["wheels"] and mob["thrust directions"] < 2 else "flier" if moves else "craft")
+        what = ("rover" if rover else "flier" if moves else "craft")
         out.append(("piloted %s (%s)" % (what, where), (0.75 if moves else 0.4) - 0.2 * flown,
                     "%d seat%s fly it, %s" % (c["pilot seats"], "" if c["pilot seats"] == 1 else "s", where)))
     if not moves and pay["cargo"] and not c["pilot seats"]:

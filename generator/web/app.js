@@ -878,7 +878,12 @@ function fillStats() {
       ["stop from it", ...sp.stop.map(x => x.s ? `${dur(x.s)}, ${(x.m / 1000).toFixed(1)} km` : "-")]]));
   }
   const wh = s.wheels;
-  if (wh) {
+  const offs = wh && wh.mounts ? Object.entries(wh.mounts).filter(([k]) => k !== "suspension") : [];
+  if (offs.length)
+    more.append(h("Wheels off suspensions"), Object.assign(document.createElement("p"), { className: "note", textContent:
+      offs.map(([k, v]) => `${k} ${v}`).join(", ") + ". Fixed wheels are bumpers or skids; on rotors, driven wheels; on " +
+      "hinges or pistons, legs or a suspension of their own (the physics bench drives suspension wheels only)." }));
+  if (wh && wh.wheels) {
     const pc = a => a.map(v => Math.round(100 * v)).filter((v, i, x) => x.indexOf(v) === i).join("–") + " %";
     more.append(h(`Wheels (${wh.wheels}: ${Object.entries(wh.sizes).map(([k, v]) => `${k} ×${v}`).join(", ")})`));
     more.append(tbl(["", "as set", "at the maximum"], [
@@ -890,6 +895,10 @@ function fillStats() {
     more.append(tbl(["axle (m along)", "wheels", "drive", "steer"], wh.axles.map(x => [x.station_m.toFixed(1), x.wheels, x.drive, x.steer])));
     more.append(Object.assign(document.createElement("p"), { className: "note", textContent:
       `${wh.driving} drive, ${wh.steering} steer (up to ${wh.max_steer_deg.toFixed(0)}°); wheelbase ${wh.wheelbase_m.toFixed(1)} m, track ${wh.track_m.toFixed(1)} m; ` +
+      (wh.assist && (wh.assist.forward_n || wh.assist.down_n || wh.assist.lift_n) ?
+        `Thrust in the wheels' frame: forward ${Math.round(wh.assist.forward_n / 1000)} kN (+${wh.assist.forward_m_s2.toFixed(1)} m/s²), ` +
+        `down ${Math.round(wh.assist.down_n / 1000)} kN (+${Math.round(100 * wh.assist.down_share)} % weight on the tyres), ` +
+        `lift ${Math.round(100 * wh.assist.lift_share)} % of its weight${wh.assist.can_fly ? " (it can fly)" : ""}. ` : "") +
       `idle ${wh.power_mw.idle.toFixed(3)} MW. The speed cap is the slowest driving wheel's limit (${(wh.speed.limit_m_s * 3.6).toFixed(0)} km/h) under the grid's top speed. ` +
       (wh.unknown && wh.unknown.length ? `Not computed: ${wh.unknown.join("; ")}.` : "") }));
     const bn = wh.bench;
@@ -903,6 +912,11 @@ function fillStats() {
         ["0 to 20 m/s", ...row(0, x => to(x, "20"))], ["0 to 50 m/s", ...row(0, x => to(x, "50"))],
         ["top speed reached", ...row(0, x => `${(x.accel.top_m_s || 0).toFixed(0)} m/s${x.accel.tipped ? " (tips over)" : ""}`)],
         ["springs carry", ...row(0, load)], ["sag at rest", ...row(0, x => `${Math.round(1000 * x.sag)} mm of ${x.travel.toFixed(2)} m`)]]));
+      const as = bn.set && bn.set.assisted;
+      if (as) more.append(tbl(["with the thrust assist at full", "as set"], [
+        ["0 to 10 m/s", as.t_to && as.t_to["10"] !== undefined ? `${as.t_to["10"].toFixed(1)} s` : "-"],
+        ["0 to 50 m/s", as.t_to && as.t_to["50"] !== undefined ? `${as.t_to["50"].toFixed(1)} s` : "-"],
+        ["top speed reached", `${(as.top_m_s || 0).toFixed(0)} m/s${as.tipped ? " (tips over)" : ""}`]]));
       more.append(Object.assign(document.createElement("p"), { className: "note", textContent:
         "Space Engineers Offline's wheel bench: the game's own physics (Havok) and wheel constraint, the rover as built " +
         "(its chassis a box of its blocks' extents), driven as the game drives wheels, its gyros damping its turning. " +

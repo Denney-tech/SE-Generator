@@ -421,7 +421,32 @@ def _solar(model, panels, up):
             "overhead_mw": float(total[-1]), "best_sun": [round(float(v), 3) for v in dirs[best]]}
 
 
-def _rig(blocks, rows, heads, top, u, r, f, R0, gyro=0.0, factor=2.0):
+def _assist(blocks, up, fwd, R0):
+    """A wheeled design's thrust in the wheels' frame (the owner, 2026-10-16: rovers with thrusters to assist: aft
+    thrusters (forward thrust) to climb steep hills under load, downward thrust to hold it to the ground so it doesn't
+    flip): N each way at the better of in air and in space, and against its weight at 1 g. Lift of 1 or more: it can
+    fly."""
+    mass = sum(float(d.get("mass") or 0) for b, sg, d, st, c, Rs in blocks)
+    way = collections.Counter()
+    for env in ("EffectivenessAtMinInfluence", "EffectivenessAtMaxInfluence"):
+        t = collections.Counter()
+        for b, sg, d, st, c, Rs in blocks:
+            if b.type != "Thrust":
+                continue
+            push = -(np.asarray(R0, float).T @ np.asarray(Rs, float) @ np.array(b.vec("Forward"), float))
+            fm = float(st.get("ForceMagnitude") or 0) * float(st.get(env, 1) or 0)
+            k = ("lift" if np.dot(push, up) > 0.9 else "down" if np.dot(push, up) < -0.9 else
+                 "forward" if np.dot(push, fwd) > 0.9 else "brake" if np.dot(push, fwd) < -0.9 else "lateral")
+            t[k] += fm
+        for k, v in t.items():
+            way[k] = max(way[k], v)
+    w = mass * 9.81 or 1.0
+    return {"forward_n": way["forward"], "forward_m_s2": way["forward"] / (mass or 1), "brake_n": way["brake"],
+            "down_n": way["down"], "down_share": way["down"] / w, "lift_n": way["lift"], "lift_share": way["lift"] / w,
+            "lateral_n": way["lateral"], "can_fly": way["lift"] >= w}
+
+
+def _rig(blocks, rows, heads, top, u, r, f, R0, gyro=0.0, factor=2.0, assist=None):
     """WheelBench.cs's input for the rover as built: the chassis (everything off the wheels' own grids: its mass and
     the half extents of its blocks, about its centre of mass) and each wheel standing upright (its suspension's travel
     along the design's up): its rest point (its centre as built, less its height), radius, width and mass, and the
@@ -437,18 +462,21 @@ def _rig(blocks, rows, heads, top, u, r, f, R0, gyro=0.0, factor=2.0):
     half = np.maximum((loc.max(0) - loc.min(0)) / 2, 0.25)
     lines = ["gravity 9.81", "maxspeed %.3f" % (top or 100.0), "chassis %.3f %.3f %.3f %.3f" % (m, half[0], half[1], half[2]),
              "gyro %.1f %.2f" % (gyro, factor)]
+    if assist and (assist["forward_n"] or assist["down_n"]):
+        lines.append("assist %.1f %.1f" % (assist["forward_n"], assist["down_n"]))
     skipped = []
     for x in rows:
         if x["upright"] < 0.9 or x["centre"] is None or not x["radius_m"]:
             skipped.append(x["block"])
             continue
         w = x["settings"]
-        rest = (x["centre"] - com) @ axes.T - np.array([0, w["height"], 0])
-        lines.append("wheel %.4f %.4f %.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.4f %.4f %.4f %.3f %.3f %d" % (
+        s = x.get("S", 1)                                 # the travel axis is s * up (the wheel's mount)
+        rest = (x["centre"] - com) @ axes.T - np.array([0, s * w["height"], 0])
+        lines.append("wheel %.4f %.4f %.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.4f %.4f %.4f %.3f %.3f %d %d" % (
             rest[0], rest[1], rest[2], x["radius_m"], x["width_m"], x["wheel_kg"], x["propulsion_force"], w["power"],
             w["strength"], w["friction"], w["height"], x["min_h"], x["max_h"], x["axle_friction"], w["speed_limit_kmh"],
-            1 if w["propulsion"] else 0))
-    return ("\n".join(lines) + "\n") if len(lines) > 4 else None, skipped
+            1 if w["propulsion"] else 0, s))
+    return ("\n".join(lines) + "\n") if any(x.startswith("wheel ") for x in lines) else None, skipped
 
 
 def _wheels(blocks, phys, size, f, u, r, R0=None):
@@ -496,8 +524,18 @@ def _wheels(blocks, phys, size, f, u, r, R0=None):
                      "propulsion_force": float(st.get("PropulsionForce") or 0),
                      "idle_mw": float(st.get("RequiredIdlePowerInput") or 0), "max_mw": float(st.get("RequiredPowerInput") or 0),
                      "max_steer_def": float(st.get("MaxSteer") or 0)})
+    # wheels by what carries them (the owner, 2026-10-16: wheels without suspension are bumpers, feet for legged
+    # mechs, or wheels on piston, hinge or rotor suspension): suspension, rotor (a driven wheel), hinge (a leg or a
+    # suspension arm), piston (a leg or a suspension strut), fixed (a bumper or a skid)
+    mounts = collections.Counter()
+    for b, sg, d, st, c, Rs in blocks:
+        if b.type != "Wheel":
+            continue
+        j = getattr(sg, "joint", None)
+        kind = "fixed" if j is None else "suspension" if j.type == "MotorSuspension" else             "piston" if "Piston" in j.type else "hinge" if "hinge" in (j.subtype or "").lower() else             "rotor" if j.type in ("MotorStator", "MotorAdvancedStator") else "fixed"
+        mounts[kind] += 1
     if not rows:
-        return None
+        return {"wheels": 0, "mounts": dict(mounts)} if mounts else None
     drive = [x for x in rows if x["settings"]["propulsion"]]
     steer = [x for x in rows if x["settings"]["steering"]]
     top = ((phys or {}).get("max_speed") or {}).get(size)
@@ -527,6 +565,7 @@ def _wheels(blocks, phys, size, f, u, r, R0=None):
         "settings": {k: [round(min(x["settings"][k] for x in rows), 3), round(max(x["settings"][k] for x in rows), 3)]
                      for k in ("power", "strength", "friction", "height")},
         "brakes": sum(1 for x in rows if x["settings"]["brakes"]),
+        "mounts": dict(mounts),
         "rows": [{k: v for k, v in x.items() if k != "centre"} for x in rows],
     }
     # the game's physics on the rover (SEOffline wheel-bench): how much its springs carry, how it gets up to speed
@@ -534,17 +573,25 @@ def _wheels(blocks, phys, size, f, u, r, R0=None):
     gyro = sum(float(st.get("ForceMagnitude") or 0) for b, sg, d, st, c, Rs in blocks if b.type == "Gyro")
     factor = float(((phys or {}).get("gyro") or {}).get("slowdown_torque_" + size) or 2.0)
     # the bench's up is the wheels' own: the way most suspensions travel (a design's frame can read a rover wrong)
-    ways = collections.Counter(x["travel"] for x in rows if x["travel"])
+    # a suspension mounts either way round (its wheel on its Forward side or behind it), so up is the travel axis from
+    # the wheels toward the centre of mass (the Scavenger: wheels set to height +1.3, on their blocks' Forward side)
+    ways = collections.Counter(tuple(abs(v) for v in x["travel"]) for x in rows if x["travel"])
     wu, wf, wr = u, f, r
     if ways:
-        wu = np.array(ways.most_common(1)[0][0], float)
+        axis = np.array(ways.most_common(1)[0][0], float)
+        ms = np.array([float(d.get("mass") or 0) for b, sg, d, st, c, Rs in blocks])
+        com = (ms[:, None] * np.array([c for *_, c, _ in blocks])).sum(0) / max(ms.sum(), 1e-9)
+        at = [x["centre"] for x in rows if x["centre"] is not None]
+        wu = axis if not at or float(np.dot(com - np.mean(at, 0), axis)) >= 0 else -axis
         if abs(float(np.dot(wu, u))) < 0.9:
             wf = f if abs(float(np.dot(f, wu))) < 0.1 else np.cross(wu, r)
             wr = np.cross(wu, wf)
-            for x in rows:
-                x["upright"] = float(np.dot(np.array(x["travel"] or (0, 0, 0), float), wu))
             out["bench_up"] = "the wheels' (the design's frame reads another up)"
-    rig, skipped = _rig(blocks, rows, heads, top, wu, wr, wf, R0, gyro, factor) if R0 is not None else (None, [])
+    for x in rows:
+        tv = float(np.dot(np.array(x["travel"] or (0, 0, 0), float), wu))
+        x["upright"], x["S"] = abs(tv), (1 if tv >= 0 else -1)
+    out["assist"] = _assist(blocks, wu, wf, R0) if R0 is not None else None
+    rig, skipped = _rig(blocks, rows, heads, top, wu, wr, wf, R0, gyro, factor, out["assist"]) if R0 is not None else (None, [])
     bench = seoffline.wheel_bench(rig) if rig else None
     out["bench"] = bench
     out["bench_skipped"] = skipped
@@ -679,7 +726,12 @@ def text(s):
                  "(empty / full at 1x, in space)" % (sp["max_m_s"], _dur(sp["to_top"][0]["s"]), _dur(sp["to_top"][1]["s"]),
                                                       _dur(sp["stop"][0]["s"]), _dur(sp["stop"][1]["s"])))
     wh = s.get("wheels")
-    if wh:
+    mt = (wh or {}).get("mounts") or {}
+    others = {k: v for k, v in mt.items() if k != "suspension"}
+    if wh and others:
+        L.append("    wheels off suspensions: %s (fixed: bumpers or skids; rotor: driven by rotors; hinge, piston: legs "
+                 "or a suspension of their own)" % ", ".join("%s %d" % kv for kv in sorted(others.items())))
+    if wh and wh.get("wheels"):
         L.append("    wheels: %d (%s); %d drive, %d steer (up to %.0f deg); %d axle%s, wheelbase %.1f m, track %.1f m" % (
             wh["wheels"], ", ".join("%s x%d" % kv for kv in wh["sizes"].items()), wh["driving"], wh["steering"],
             wh["max_steer_deg"], len(wh["axles"]), "" if len(wh["axles"]) == 1 else "s", wh["wheelbase_m"], wh["track_m"]))
@@ -705,6 +757,19 @@ def text(s):
                 "bottomed out at its own mass" if x.get("bottomed") else
                 "carry %s t before one bottoms out (sag %.0f mm)" % (format(round(x["load_kg"] / 1000), ","), 1000 * x["sag"])
                 if x.get("load_kg") else "carry over 1000x its mass (sag %.0f mm)" % (1000 * x["sag"])))
+        ax = wh.get("assist") or {}
+        if ax and (ax.get("forward_n") or ax.get("down_n") or ax.get("lift_n")):
+            L.append("      thrust in the wheels' frame: forward %s kN (+%.1f m/s2), braking %s kN, down %s kN (+%.0f %% of its "
+                     "weight on the tyres), lift %s kN (%.0f %% of its weight%s)" % (
+                         format(round(ax["forward_n"] / 1000), ","), ax["forward_m_s2"], format(round(ax["brake_n"] / 1000), ","),
+                         format(round(ax["down_n"] / 1000), ","), 100 * ax["down_share"], format(round(ax["lift_n"] / 1000), ","),
+                         100 * ax["lift_share"], ": it can fly" if ax["can_fly"] else ""))
+        x = ((wh.get("bench") or {}).get("set") or {}).get("assisted")
+        if x:
+            to = x.get("t_to") or {}
+            L.append("      physics as set with the thrust assist at full: %s; top %.0f m/s%s" % (
+                ", ".join("%s m/s in %.1f s" % (v, to[v]) for v in ("5", "10", "20", "50", "100") if v in to) or
+                "doesn't reach 5 m/s", x.get("top_m_s") or 0, ", tips over" if x.get("tipped") else ""))
     tu = s["turning"]
     if tu["axes"]:
         L.append("    turning (%d gyros%s): 90 degrees in %s%s" % (

@@ -20,6 +20,7 @@ Sub-class: the class's sub-class that best combines size fit (1 inside its block
 outside) and role fit (the cosine of its role emphasis and the mix), weighted by classes.json
 _scoring.sub_class_size_weight; crew = cryo chambers, beds and seats that fly it.
 """
+import collections
 import json
 import math
 import os
@@ -65,12 +66,95 @@ def main_tree(model):
     return [b for g in out for b in g.blocks]
 
 
+WHEEL_HEADS = {"MotorStator": "rotor", "MotorAdvancedStator": "rotor", "ExtendedPistonBase": "piston",
+               "PistonBase": "piston", "MotorSuspension": "suspension"}
+LOW = 1.5                   # m: a wheel's bottom this near the grid's lowest point stands on the ground
+CARRY_T = 250.0             # t a suspension carries at most in a rover (the corpus's rovers: 5 to 150; landing gear: 290 up)
+
+
+def wheel_signals(model):
+    """How a design's wheels are mounted and whether they hold it up (the owner, 2026-10-16: some ships with wheels
+    are rovers with thrusters to assist; wheels without suspension are bumpers, feet, or rotor-, piston- or
+    hinge-suspended wheels). In the main grid's frame, the wheels' up the way most suspensions travel:
+      mounts      wheel blocks by what carries them: suspension, rotor (a hinge is an advanced stator too: by its axis,
+                  across the wheels' up a driven wheel, else a leg), piston, fixed (on a grid of its own: a bumper or
+                  a skid)
+      lift        upward thrust (along the wheels' up, the better of in air and in space) over the weight at 1 g
+      t_per       tonnes per suspension
+      low         the share of suspension wheels standing at the bottom (within LOW of the lowest block)"""
+    import numpy as np
+    grids, todo = [], [model.main]
+    while todo:
+        g = todo.pop()
+        grids.append(g)
+        todo += g.children
+    R0, p0 = np.asarray(model.main.R, float), np.asarray(model.main.pos, float)
+    frame = {id(g): (R0.T @ np.asarray(g.R, float), np.asarray(g.pos, float)) for g in grids}
+
+    def at(b, g):
+        Rg, pg = frame[id(g)]
+        return R0.T @ (np.asarray(g.R, float) @ (np.asarray(b.centre, float) * g.size) + pg - p0)
+    susp = [(b, g) for g in grids for b in g.blocks if b.type == "MotorSuspension"]
+    ways = collections.Counter(tuple(abs(int(v)) for v in np.rint(frame[id(g)][0] @ np.array(b.vec("Forward"), float)))
+                               for b, g in susp)
+    up = np.array(ways.most_common(1)[0][0], float) if ways else None
+    if up is not None:
+        # a suspension mounts either way round (its wheel on its Forward side or behind it: the Scavenger's set
+        # height +1.3): up is the travel axis from the wheels toward the centre of mass
+        allb = [(b, g) for g in grids for b in g.blocks]
+        ms = np.array([float((b.d or {}).get("mass") or 0) for b, g in allb])
+        com = (ms[:, None] * np.array([at(b, g) for b, g in allb])).sum(0) / max(ms.sum(), 1e-9)
+        wheels_at = [at(b, g) for g in grids for b in g.blocks if b.type == "Wheel"
+                     and getattr(g, "joint", None) is not None and g.joint.type == "MotorSuspension"]
+        if wheels_at and float(np.dot(com - np.mean(wheels_at, 0), up)) < 0:
+            up = -up
+    mounts = collections.Counter()
+    tyres = []
+    for g in grids:
+        for b in g.blocks:
+            if b.type != "Wheel":
+                continue
+            j = getattr(g, "joint", None)
+            kind = WHEEL_HEADS.get(j.type, "fixed") if j is not None else "fixed"
+            if kind == "rotor" and up is not None:
+                axis = frame[id(j.grid)][0] @ np.array(j.vec("Up"), float) if getattr(j, "grid", None) is not None else None
+                if axis is not None and abs(float(np.dot(axis, up))) > 0.7:
+                    kind = "leg"                          # turning about the up: not a driven wheel
+            mounts[kind] += 1
+            tyres.append((b, g, kind))
+    blocks = [b for g in grids for b in g.blocks]
+    mass = sum(float((b.d or {}).get("mass") or 0) for b in blocks)
+    out = {"mounts": dict(mounts), "lift": None, "t_per": None, "low": None}
+    if up is None or not mass:
+        return out
+    best = 0.0
+    for key in ("EffectivenessAtMinInfluence", "EffectivenessAtMaxInfluence"):
+        t = 0.0
+        for g in grids:
+            for b in g.blocks:
+                if b.type != "Thrust" or not b.d:
+                    continue
+                if float(np.dot(-(frame[id(g)][0] @ np.array(b.vec("Forward"), float)), up)) > 0.9:
+                    st = b.d.get("stats") or {}
+                    t += float(st.get("ForceMagnitude") or 0) * float(st.get(key, 1) or 0)
+        best = max(best, t)
+    heights = [float(np.dot(at(b, g), up)) for g in grids for b in g.blocks]
+    floor = min(heights) if heights else 0.0
+    on = [(b, g) for b, g, k in tyres if k == "suspension"]
+    out.update({"lift": round(best / (mass * 9.81), 3), "t_per": round(mass / 1000.0 / max(1, len(susp)), 1),
+                "low": round(sum(1 for b, g in on if float(np.dot(at(b, g), up)) - floor <= LOW + float(b.d["size"][0]) * g.size / 2
+                                 if b.d) / len(on), 2) if on else 0.0})
+    return out
+
+
 def class_signals(model, blocks=None, static=None):
     """What the class is decided from (stored so a calibration can re-decide it): the main grid and what
     its joints carry, so a station's docked ships don't make it a ship (or the blocks given: a craft's)."""
+    wheels = None
     if blocks is None:
         blocks, static = main_tree(model), model.main.static
-    return {"static": bool(static),
+        wheels = wheel_signals(model)
+    return {"static": bool(static), "wheel": wheels,
             "thrust_n": round(sum(float(b.d.get("stats", {}).get("ForceMagnitude", 0)) for b in blocks if b.type == "Thrust" and b.d)),
             "wheels": sum(1 for b in blocks if b.type == "MotorSuspension"),
             "stand": sum(1 for b in blocks if b.type in ("LandingGear", "Drill")),
@@ -96,8 +180,19 @@ def class_from(sig):
         return "ship"
     if sig["static"]:
         return "base" if (wheels or stand) and not thrust else "station"
+    w = sig.get("wheel") or {}
+    if w.get("lift") is not None and wheels >= 3:
+        # its wheels hold it up (at the bottom, a rover's load each) and its thrust doesn't fly it, or is a rover's
+        # (assist: aft thrust up hills, down thrust to hold it to the ground: the owner, 2026-10-16)
+        holds = (w.get("low") or 0) >= 0.5 and (w.get("t_per") or 1e9) <= CARRY_T
+        if holds and (w["lift"] < 1.0 or thrust < 2e6 * wheels):
+            return "rover"
+        if not holds:
+            return "ship" if thrust else "station"
     if wheels >= 3 and thrust < 2e6 * wheels:
         return "rover"
+    if (w.get("mounts") or {}).get("rotor", 0) >= 3 and not thrust:
+        return "rover"                                    # rotor-driven wheels, no thrust: a rotor rover
     if thrust:
         return "ship"
     return "station"

@@ -3901,3 +3901,24 @@ opening the outer door vents the whole interior compartment (263 cells). No in-g
   unpowered cargo set pieces, read as containers).
 - **Isolation held:** the full corpus, run after it, is unchanged (no room list, no airlock reading differs; no
   roomless hypothesis outside the trial). Integration is the next step once the verdicts are reviewed.
+
+### Ships with wheels reconsidered: thrust-assisted rovers, wheels off suspensions (2026-10-16)
+- **The owner:** some ships with wheels are rovers with thrusters to assist (aft thrusters to climb steep hills
+  under load; downward thrust to hold the rover to the ground so it doesn't flip). Wheels without suspension are often
+  bumpers, or feet for mechs and robots with legs, or rovers with piston, hinge or rotor suspension.
+- **The class** (`roles.wheel_signals`, `class_from`): a design with three or more suspensions is a rover when its
+  wheels hold it up (half or more standing at its bottom, at most `CARRY_T` 250 t a suspension: the corpus's rovers
+  carry 3 to 150, landing gear 290 up) and its thrust can't lift it at 1 g (along the wheels' up, the better of in air
+  and in space), or is small for its wheels (the old rule). Rotor-driven wheels (three or more, no thrust) make a
+  rotor rover. Suspensions carrying no wheels keep the old reading.
+- **Up for wheels** is the travel axis from the wheels toward the centre of mass: a suspension mounts either way
+  round (the Scavenger's wheels sit on their blocks' Forward side, set to height +1.3), so the bench takes each
+  wheel's sign (`S`); the Scavenger now benches (20 m/s in 7.3 s as set).
+- **Thrust assist** (`stats._assist`): a wheeled design's thrust in the wheels' frame, forward push (and what it adds
+  to acceleration), braking, downforce (and the share of weight it adds on the tyres), lift (its share of the weight:
+  it can fly at 100 %), lateral. The wheel bench runs it too: an "assisted" run with the forward push and downforce at
+  full. The Brahmin MHDC-1: forward 1,152 kN (+8.7 m/s2), lift 129 % (it can fly); 100 m/s in 8.9 s assisted, 13.1 s
+  on its wheels alone at the maximum.
+- **Wheels by mount** (stats, the roomless pass): suspension; rotor (driven wheels); hinge, piston (legs, or a
+  suspension of their own); fixed (bumpers, skids). The bench drives suspension wheels only. DroneS 1GG_1 has a fixed
+  wheel; the Chiron's 71 wheels are on rotors.
