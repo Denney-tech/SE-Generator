@@ -18,6 +18,7 @@
   python -m generator suggest <Type/Subtype>             a modded block's suggested family and themes
   python -m generator analyse <source> [--json out]      reverse-engineer a blueprint (phase 1 analysis)
   python -m generator analyse --corpus [--only id,..]    every corpus and sample blueprint: build/generator/analysis/<id>.json
+  python -m generator analyse --roomless [--only src,..] [--refresh]   the roomless corpus, apart (generator/roomless.py)
   python -m generator convert <file> [--out DIR]          any file with grids (prefab, .sbcB5, .bin, folder) as blueprints
   python -m generator gamedata refresh|check             the game's prefabs and world grids as blueprints (build/game)
   python -m generator reproduce <source> [--fidelity F] [--stage S=F] [--target T=SPEC] [--no-symmetry] [--auto OPT] [--no-check]
@@ -214,6 +215,8 @@ def main():
     an.add_argument("--json")
     an.add_argument("--corpus", action="store_true")
     an.add_argument("--only", help="comma-separated workshop ids (with --corpus)")
+    an.add_argument("--roomless", action="store_true", help="the roomless corpus, apart (generator/roomless.py)")
+    an.add_argument("--refresh", action="store_true", help="with --roomless: remake its list of sources")
     su = sub.add_parser("suggest")
     su.add_argument("key", help="a modded block's Type/Subtype")
     if len(sys.argv) > 1 and sys.argv[1] == "convert":
@@ -280,7 +283,10 @@ def main():
         print(json.dumps(catalogue.suggest(a.key), indent=1))
     elif a.cmd == "analyse":
         from . import report
-        if a.corpus:
+        if a.roomless:
+            from . import roomless
+            roomless.run(only=a.only.split(",") if a.only else None, refresh=a.refresh)
+        elif a.corpus:
             report.corpus(only=a.only.split(",") if a.only else None)
         elif a.source:
             r = report.one(a.source, a.json)

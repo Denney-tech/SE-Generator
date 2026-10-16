@@ -3838,3 +3838,66 @@ opening the outer door vents the whole interior compartment (263 cells). No in-g
     35 * (tanh(6f - 3) / 2 + 0.5)). They need a physics measurement: in game (SeMcp on a test world, the owner's
     go-ahead) or a physics harness in SEOffline (uncertain). An open question for the owner, with what the analysis
     of roomless grids should cover.
+
+### Rover acceleration and spring load, read offline in the game's physics (2026-10-16)
+- **The owner:** "Try to read this info offline via SE Offline." Built: SEOffline `wheel-bench OUT.json IN.txt`
+  (`WheelBench.cs`) and `physics-probe`.
+  - Havok runs headless in SEOffline: started as MySandboxGame starts it (with the platform's shared critical
+    section), the world as MyPhysics.CreateWorldCInfo builds it (solver tau 0.6, 8 iterations, 2 microsteps).
+  - Each wheel is the game's own wheel constraint (HkCustomWheelConstraintData) between a wheel body (a cylinder:
+    radius, width and mass from the wheel block) and the chassis, filled as MyMotorSuspension.FillConstraintData
+    fills it: spring strength the stored strength squared, damping 0.7, travel limits from the definition's min and
+    max height less the set height, the angle limits off (BreakingConstraintChanged), the wheel response modifier,
+    restitution 0.5, tyre friction 35 * (tanh(6f - 3) / 2 + 0.5) on voxel-like ground's 0.65.
+  - Driven as MyMotorSuspension.Accelerate drives it: an angular impulse of PropulsionForce * Power a frame, halved
+    by 10 m/s, none past the speed limit; the rover's gyros brake its turning as MyGridGyroSystem's slowdown does.
+  - Read: the springs' sag at rest and the load they hold before one bottoms out (a search to 1000x the rover's
+    mass); 0 to 5, 10, 20, 30, 50, 75, 100 m/s, the top speed, tipping over. As set and with the wheel settings at
+    their maximums.
+- **The generator** (`stats._rig`, `seoffline.wheel_bench`, cached by the rig): the rover as built (each wheel's
+  rest point its centre less its height; the chassis everything off the wheels' own grids, its inertia a box of its
+  blocks' extents), its up the wheels' own travel. Report lines and a Stats tab table.
+- **Readings:** the Drill Rover as set reaches 5 m/s in 0.6 s and holds its 20 km/h limit; at the maximum 100 m/s
+  in 11 s; its springs (51 %) carry 17,000 t. The MULES (12 %) carries 389 t (sag 107 mm); 50 m/s in 24 s as set.
+  Havok's spring corrects a share of its error each step, so its sag grows with the load on it over the wheel's
+  mass, and a stiff spring holds almost anything at rest on flat ground.
+- **Found on the way:** the game's wheel constraint locks a wheel's turning at half a turn until its angle limits
+  are disabled (the game does it when a wheel isn't parked).
+
+### The roomless trial: what a grid with no rooms is for (2026-10-16)
+- **The owner:** analyse whether something is a drone, a prop or something else, as not everything needs to be
+  engineer or character friendly. "Drones by the game's own terms are generally hostile autopiloted craft. In more
+  general terms, a drone might be a fully remote control craft or an autopilot capable remote control craft. Drones
+  can potentially support autopilot without any remote control. Some workshop blueprints may be single-use missile
+  grids that fly a warhead at a target with a combination of autopilot and automation/scripts." Isolate the roomless
+  grids and test only them until the analysis is worth integrating (then check the full corpus for regressions);
+  don't constrain the results too much at first; calibrate on the roomless corpus.
+- **The roomless corpus** (`generator/roomless.py`, `python -m generator analyse --roomless`): the corpus designs
+  whose last full analysis found no rooms (235) and the game's props (352, the world-start set pieces and legacy
+  content the full corpus leaves out), listed once in `research/roomless/sources.json`; their reports in
+  `build/generator/analysis-roomless/`, the summary in `research/roomless/analysis.md`. Props that have rooms after
+  all (12 scenario pieces) are left to the full corpus.
+- **The reader** keeps the settings that say what a grid is for (`blueprint._config`): a remote control's autopilot,
+  waypoints, flight mode, collision avoidance; the AI blocks' targeting and attack patterns; a warhead's arming and
+  countdown; a programmable block's script size and telling words (never the script); beacons, antennas, merge
+  blocks, connectors, parachutes.
+- **The pass** (`passes/roomless.py`, on only in the roomless run): facets (control, mobility, payload, parting, power)
+  and a kind with alternatives and evidence: missile, drone (combat, work, cargo, kamikaze), remote craft, piloted
+  flier or rover (open or in a cockpit), container (drop pod, self-flying), satellite or relay, trailer, station
+  platform, module, powered decor, prop.
+- **Calibrated against** the game's spawn groups and props:
+  - it moves with thrust two ways or more, or wheels; a static grid doesn't (a drop pod's braking thruster, a
+    satellite's station-keeping);
+  - cargo with parachutes is a drop pod;
+  - AI flight or mission blocks make a drone of a craft with a cockpit (the game's snub ships), the pilot the
+    alternative;
+  - a merge block is the launch sign (a connector docks a drone as often); a missile carries no weapons but its
+    warhead; a craft flying itself with an armed warhead and no carrier is a kamikaze drone (Blue Drone MK1,
+    DroneS; the game's BumbleMissile and Military_Missile2 are spawned as drones).
+- **Readings** (574 roomless grids): prop 314, combat drones 59, containers 50, piloted fliers in a cockpit 41, drop
+  pods 34, station platforms 18, kamikaze drones 12, piloted rovers 9, satellites or relays 8, cargo drones 7, open
+  fliers 5, work drones 5, other drones 5, powered decor 3, missiles 3, a trailer. Against the game's labels: its
+  drones 39 of 40 drones (one a missile); its drop containers 32 of 34 containers; its props 314 of 340 props (25 are
+  unpowered cargo set pieces, read as containers).
+- **Isolation held:** the full corpus, run after it, is unchanged (no room list, no airlock reading differs; no
+  roomless hypothesis outside the trial). Integration is the next step once the verdicts are reviewed.

@@ -298,7 +298,7 @@ def analyse(model, fr):
             "turning": {"gyros": gyros, "torque": torque, "torque_used": torque_used,
                         "max_deg_s": math.degrees(cap) if cap else None, "axes": turning},
             "speed": _speed(phys, size, loads, space) if mass else None,
-            "wheels": _wheels(blocks, phys, size, f, u, r),
+            "wheels": _wheels(blocks, phys, size, f, u, r, R0),
             "solar": _solar(model, seoffline.solar(getattr(model, "mods", None) or ()), u)
             if any(b.type == "SolarPanel" for b, *_ in blocks) else None,
             "power": power, "jump": jump, "combat": combat, "fuel": fuel}
@@ -421,7 +421,37 @@ def _solar(model, panels, up):
             "overhead_mw": float(total[-1]), "best_sun": [round(float(v), 3) for v in dirs[best]]}
 
 
-def _wheels(blocks, phys, size, f, u, r):
+def _rig(blocks, rows, heads, top, u, r, f, R0, gyro=0.0, factor=2.0):
+    """WheelBench.cs's input for the rover as built: the chassis (everything off the wheels' own grids: its mass and
+    the half extents of its blocks, about its centre of mass) and each wheel standing upright (its suspension's travel
+    along the design's up): its rest point (its centre as built, less its height), radius, width and mass, and the
+    suspension's definition and settings. Wheels mounted otherwise are left out (and said)."""
+    chassis = [(float(d.get("mass") or 0), c) for b, sg, d, st, c, Rs in blocks if id(sg) not in heads]
+    m = sum(x for x, _ in chassis)
+    if not m:
+        return None, []
+    com = sum(x * c for x, c in chassis) / m
+    pts = np.array([c - com for _, c in chassis])
+    axes = np.array([r, u, f], float)
+    loc = pts @ axes.T
+    half = np.maximum((loc.max(0) - loc.min(0)) / 2, 0.25)
+    lines = ["gravity 9.81", "maxspeed %.3f" % (top or 100.0), "chassis %.3f %.3f %.3f %.3f" % (m, half[0], half[1], half[2]),
+             "gyro %.1f %.2f" % (gyro, factor)]
+    skipped = []
+    for x in rows:
+        if x["upright"] < 0.9 or x["centre"] is None or not x["radius_m"]:
+            skipped.append(x["block"])
+            continue
+        w = x["settings"]
+        rest = (x["centre"] - com) @ axes.T - np.array([0, w["height"], 0])
+        lines.append("wheel %.4f %.4f %.4f %.4f %.4f %.3f %.3f %.4f %.4f %.4f %.4f %.4f %.4f %.3f %.3f %d" % (
+            rest[0], rest[1], rest[2], x["radius_m"], x["width_m"], x["wheel_kg"], x["propulsion_force"], w["power"],
+            w["strength"], w["friction"], w["height"], x["min_h"], x["max_h"], x["axle_friction"], w["speed_limit_kmh"],
+            1 if w["propulsion"] else 0))
+    return ("\n".join(lines) + "\n") if len(lines) > 4 else None, skipped
+
+
+def _wheels(blocks, phys, size, f, u, r, R0=None):
     """The wheels (suspensions and the wheels on them), as configured and at their settings' maximums (the owner,
     2026-10-15: wheel configuration, speed, power, all as configured and with the wheel settings tweaked for
     maximums). From the game's code (MyMotorSuspension, MyGridWheelSystem):
@@ -440,7 +470,9 @@ def _wheels(blocks, phys, size, f, u, r):
     Not computed: how fast it gets up to speed and how much load its springs carry. Both come out of Havok's wheel
     constraint and tyre friction (the strength is the constraint's 0..1 stiffness, not a force), which a blueprint's
     numbers don't decide; they need a physics measurement."""
-    rows = []
+    rows, heads = [], set()
+    where = {id(b): c for b, sg, d, st, c, Rs in blocks}
+    mass_of = {id(b): float(d.get("mass") or 0) for b, sg, d, st, c, Rs in blocks}
     for b, sg, d, st, centre, Rs in blocks:
         if b.type != "MotorSuspension" or not getattr(b, "wheel", None):
             continue
@@ -448,7 +480,17 @@ def _wheels(blocks, phys, size, f, u, r):
         head = next((c for c in sg.children if c.joint is b), None)
         tyre = next((x for x in (head.blocks if head is not None else ()) if x.type == "Wheel"), None)
         radius = (float(tyre.d["size"][0]) * head.size / 2) if tyre is not None and tyre.d else None
+        width = (float(tyre.d["size"][1]) * head.size) if tyre is not None and tyre.d else None
+        if head is not None:
+            heads.add(id(head))
+        travel = (np.asarray(R0, float).T @ np.asarray(Rs, float) @ np.array(b.vec("Forward"), float)) if R0 is not None else None
         rows.append({"block": b.key, "wheel": tyre.key if tyre is not None else None, "radius_m": radius,
+                     "width_m": width, "centre": where.get(id(tyre)) if tyre is not None else None,
+                     "wheel_kg": sum(mass_of.get(id(x), 0) for x in (head.blocks if head is not None else ())),
+                     "upright": float(np.dot(travel, u)) if travel is not None else 0.0,
+                     "travel": tuple(int(v) for v in np.rint(travel)) if travel is not None else None,
+                     "min_h": float(st.get("MinHeight") or 0), "max_h": float(st.get("MaxHeight") or 0),
+                     "axle_friction": float(st.get("AxleFriction") or 0),
                      "station_m": float(np.dot(centre, f)), "lateral_m": float(np.dot(centre, r)),
                      "side": "left" if np.dot(centre, r) < 0 else "right", "settings": w,
                      "propulsion_force": float(st.get("PropulsionForce") or 0),
@@ -467,7 +509,7 @@ def _wheels(blocks, phys, size, f, u, r):
         axles.append({"station_m": s, "wheels": len(at), "drive": sum(1 for x in at if x["settings"]["propulsion"]),
                       "steer": sum(1 for x in at if x["settings"]["steering"])})
     lerp = lambda a, b, t: a + (b - a) * t
-    return {
+    out = {
         "wheels": len(rows), "driving": len(drive), "steering": len(steer),
         "sizes": dict(collections.Counter(x["wheel"].split("/")[-1] if x["wheel"] else "no wheel" for x in rows).most_common()),
         "axles": axles, "wheelbase_m": (max(x["station_m"] for x in rows) - min(x["station_m"] for x in rows)),
@@ -485,10 +527,30 @@ def _wheels(blocks, phys, size, f, u, r):
         "settings": {k: [round(min(x["settings"][k] for x in rows), 3), round(max(x["settings"][k] for x in rows), 3)]
                      for k in ("power", "strength", "friction", "height")},
         "brakes": sum(1 for x in rows if x["settings"]["brakes"]),
-        "unknown": ["acceleration (Havok's wheel constraint and tyre friction)",
-                    "the load the springs carry (the strength is the constraint's stiffness, not a force)"],
-        "rows": rows,
+        "rows": [{k: v for k, v in x.items() if k != "centre"} for x in rows],
     }
+    # the game's physics on the rover (SEOffline wheel-bench): how much its springs carry, how it gets up to speed
+    from .. import seoffline
+    gyro = sum(float(st.get("ForceMagnitude") or 0) for b, sg, d, st, c, Rs in blocks if b.type == "Gyro")
+    factor = float(((phys or {}).get("gyro") or {}).get("slowdown_torque_" + size) or 2.0)
+    # the bench's up is the wheels' own: the way most suspensions travel (a design's frame can read a rover wrong)
+    ways = collections.Counter(x["travel"] for x in rows if x["travel"])
+    wu, wf, wr = u, f, r
+    if ways:
+        wu = np.array(ways.most_common(1)[0][0], float)
+        if abs(float(np.dot(wu, u))) < 0.9:
+            wf = f if abs(float(np.dot(f, wu))) < 0.1 else np.cross(wu, r)
+            wr = np.cross(wu, wf)
+            for x in rows:
+                x["upright"] = float(np.dot(np.array(x["travel"] or (0, 0, 0), float), wu))
+            out["bench_up"] = "the wheels' (the design's frame reads another up)"
+    rig, skipped = _rig(blocks, rows, heads, top, wu, wr, wf, R0, gyro, factor) if R0 is not None else (None, [])
+    bench = seoffline.wheel_bench(rig) if rig else None
+    out["bench"] = bench
+    out["bench_skipped"] = skipped
+    out["unknown"] = [] if bench else ["acceleration and the springs' load (the physics bench didn't run: %s)" % (
+        seoffline.last_error or "no upright wheels")]
+    return out
 
 
 def _speed(phys, size, loads, space):
@@ -627,9 +689,22 @@ def text(s):
                      sp_["configured_m_s"], sp_["limit_m_s"] * 3.6, sp_["max_m_s"], pw["configured"], pw["max"], pw["idle"],
                      format(round(wh["drive"]["configured"]), ","), format(round(wh["drive"]["max"]), ",")))
         st_ = wh["settings"]
-        L.append("      set: power %s, strength %s, friction %s (%%, lowest-highest; 100 at the maximum); not computed: %s" % (
+        L.append("      set: power %s, strength %s, friction %s (%%, lowest-highest; 100 at the maximum)%s" % (
             "-".join("%.0f" % (100 * v) for v in st_["power"]), "-".join("%.0f" % (100 * v) for v in st_["strength"]),
-            "-".join("%.0f" % (100 * v) for v in st_["friction"]), "; ".join(wh["unknown"])))
+            "-".join("%.0f" % (100 * v) for v in st_["friction"]),
+            "; not computed: " + "; ".join(wh["unknown"]) if wh.get("unknown") else ""))
+        for k, name in (("set", "as set"), ("max", "at the maximum")):
+            x = (wh.get("bench") or {}).get(k)
+            if not x:
+                continue
+            a = x.get("accel") or {}
+            to = a.get("t_to") or {}
+            marks = ", ".join("%s m/s in %.1f s" % (v, to[v]) for v in ("5", "10", "20", "50", "100") if v in to)
+            L.append("      physics %s (flat ground, 1 g; SEOffline wheel-bench): %s; top %.0f m/s%s; springs %s" % (
+                name, marks or "doesn't reach 5 m/s", a.get("top_m_s") or 0, ", tips over" if a.get("tipped") else "",
+                "bottomed out at its own mass" if x.get("bottomed") else
+                "carry %s t before one bottoms out (sag %.0f mm)" % (format(round(x["load_kg"] / 1000), ","), 1000 * x["sag"])
+                if x.get("load_kg") else "carry over 1000x its mass (sag %.0f mm)" % (1000 * x["sag"])))
     tu = s["turning"]
     if tu["axes"]:
         L.append("    turning (%d gyros%s): 90 degrees in %s%s" % (

@@ -16,6 +16,8 @@ added, removed or updated runs the command again.
                                     (WeaponDump.cs)
   solar(mods=())                    dump-solar: panels' facing, sides, pivot offset, size, output (SolarDump.cs)
   events(mods=())                   dump-events: the event controller's events by selection id (EventDump.cs)
+  wheel_bench(rig)                  wheel-bench: a rover in the game's physics, its springs' load and its acceleration,
+                                    as set and at the settings' maximums (WheelBench.cs; cached by the rig)
 """
 import glob
 import hashlib
@@ -66,8 +68,9 @@ def _fail(why):
 _MEMO = {}
 
 
-def run(command, mods=(), extra=()):
-    """The JSON SEOffline's `command OUT.json [extra] [--mod M]...` writes, from the cache while nothing changed."""
+def run(command, mods=(), extra=(), text=None):
+    """The JSON SEOffline's `command OUT.json [IN] [extra] [--mod M]...` writes, from the cache while nothing changed.
+    text: the command's input file's content (IN, written for it; part of the cache's key)."""
     mods = sorted(str(m) for m in mods)
     if not paths.SE_OFFLINE or not os.path.exists(paths.SE_OFFLINE):
         return _fail("Space Engineers Offline isn't built (python -m generator doctor)")
@@ -75,6 +78,10 @@ def run(command, mods=(), extra=()):
         return _fail("Space Engineers isn't installed where Steam says (python -m generator doctor)")
     fp = _fingerprint(command, mods)
     name = command + ("-" + hashlib.sha1(",".join(mods).encode("utf-8")).hexdigest()[:10] if mods else "")
+    if text is not None:
+        th = hashlib.sha1(text.encode("utf-8")).hexdigest()
+        fp = hashlib.sha1((fp + th).encode("utf-8")).hexdigest()
+        name += "-" + th[:12]
     hit = _MEMO.get(name)
     if hit and hit[0] == fp:
         return hit[1]
@@ -88,7 +95,12 @@ def run(command, mods=(), extra=()):
         pass
     fd, out = tempfile.mkstemp(suffix=".json", prefix="seoffline-")
     os.close(fd)
-    args = [paths.SE_OFFLINE, command, out] + list(extra)
+    inp = None
+    if text is not None:
+        fd, inp = tempfile.mkstemp(suffix=".txt", prefix="seoffline-in-")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    args = [paths.SE_OFFLINE, command, out] + ([inp] if inp else []) + list(extra)
     for m in mods:
         args += ["--mod", _mod_dir(m)]
     try:
@@ -100,10 +112,12 @@ def run(command, mods=(), extra=()):
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         return _fail("%s failed: %s" % (command, e))
     finally:
-        try:
-            os.remove(out)
-        except OSError:
-            pass
+        for f in (out, inp):
+            try:
+                if f:
+                    os.remove(f)
+            except OSError:
+                pass
     os.makedirs(CACHE, exist_ok=True)
     tmp = cf + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
@@ -131,3 +145,8 @@ def solar(mods=()):
 
 def events(mods=()):
     return run("dump-events", mods)
+
+
+def wheel_bench(rig):
+    """wheel-bench: a rover's wheels in the game's physics (rig: WheelBench.cs's IN.txt lines)."""
+    return run("wheel-bench", (), (), rig)

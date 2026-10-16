@@ -122,6 +122,42 @@ def _wheel(b):
             "propulsion_override": _num(b, "PropulsionOverride", 0.0), "steering_override": _num(b, "SteeringOverride", 0.0)}
 
 
+# blocks whose settings say what a grid is for (analyze/passes/roomless.py): control, autopilot, AI, payload, signal,
+# how it parts from another grid
+CONFIG_TYPES = {"RemoteControl", "Cockpit", "CryoChamber", "Warhead", "MyProgrammableBlock", "Beacon", "RadioAntenna",
+                "LaserAntenna", "ShipMergeBlock", "ShipConnector", "Parachute", "Decoy", "OffensiveCombatBlock",
+                "DefensiveCombatBlock", "FlightMovementBlock", "BasicMissionBlock", "PathRecorderBlock",
+                "EmotionControllerBlock", "TurretControlBlock", "SearchlightBlock", "Gyro", "TimerBlock"}
+NOISE = {"SubtypeName", "EntityId", "Owner", "BuiltBy", "ShareMode", "ShowOnHUD", "ShowInTerminal",
+         "ShowInToolbarConfig", "ShowInInventory", "NumberInGrid", "ColorMaskHSV", "SkinSubtypeId", "Min",
+         "BlockOrientation", "IntegrityPercent", "BuildPercent", "CustomName", "ComponentContainer", "Toolbar",
+         "BuildToolbar", "Program", "Storage", "Inventory", "ConstructionInventory"}
+SCRIPT_WORDS = ("missile", "torpedo", "guidance", "warhead", "target", "lidar", "raycast", "drone", "swarm",
+                "autopilot", "waypoint", "dock", "turret", "airlock", "inventory", "mining", "miner")
+
+
+def _config(b, t):
+    """A block's simple settings (its leaf elements, the noise aside): a remote control's autopilot, an AI block's
+    targeting, a warhead's arming, a beacon's range ... ; for a programmable block the script's size and the telling
+    words in it (SCRIPT_WORDS), never the script; a remote control's waypoints counted."""
+    if t not in CONFIG_TYPES:
+        return None
+    out = {}
+    for c in b:
+        if c.tag in NOISE or len(c):
+            continue
+        if c.text is not None and len(c.text) <= 80:
+            out[c.tag] = c.text
+    if t == "RemoteControl":
+        out["waypoints"] = sum(1 for _ in b.iter("MyObjectBuilder_AutopilotWaypoint"))
+    if t == "MyProgrammableBlock":
+        code = (b.findtext("Program") or "")
+        low = code.lower()
+        out["script_chars"] = len(code)
+        out["script_words"] = [w for w in SCRIPT_WORDS if w in low]
+    return out
+
+
 def _trigger(b, t):
     """An automation block's settings: what starts it (analyze/passes/automation.py reads them)."""
     if t == "EventControllerBlock":
@@ -216,7 +252,7 @@ def read(path):
                             else None),
                    "eid": b.findtext("EntityId"), "top": b.findtext("TopBlockId"),
                    "enabled": b.findtext("Enabled") != "false", "items": _items(b), "actions": _actions(b),
-                   "slots": _slots(b), "trigger": _trigger(b, t)}
+                   "slots": _slots(b), "trigger": _trigger(b, t), "config": _config(b, t)}
             if t == "ConveyorSorter":
                 blk["sorter"] = {"whitelist": b.findtext("IsWhiteList") == "true", "drain": b.findtext("DrainAll") == "true",
                                  "ids": ["%s/%s" % (i.get("Type", "").replace("MyObjectBuilder_", ""), i.get("Subtype", ""))

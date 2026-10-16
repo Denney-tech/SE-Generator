@@ -128,4 +128,4 @@ def run(ctx, names=None):
     return {"hypotheses": ctx.hyps, "passes": stats}
 
 
-from . import automation, banks, craft, interior, mirroring, overview, plan, refine, rooms  # noqa: E402,F401 - the passes register themselves
+from . import automation, banks, craft, interior, mirroring, overview, plan, refine, roomless, rooms  # noqa: E402,F401 - the passes register themselves

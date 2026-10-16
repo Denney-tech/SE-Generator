@@ -891,7 +891,24 @@ function fillStats() {
     more.append(Object.assign(document.createElement("p"), { className: "note", textContent:
       `${wh.driving} drive, ${wh.steering} steer (up to ${wh.max_steer_deg.toFixed(0)}°); wheelbase ${wh.wheelbase_m.toFixed(1)} m, track ${wh.track_m.toFixed(1)} m; ` +
       `idle ${wh.power_mw.idle.toFixed(3)} MW. The speed cap is the slowest driving wheel's limit (${(wh.speed.limit_m_s * 3.6).toFixed(0)} km/h) under the grid's top speed. ` +
-      `Not computed: ${wh.unknown.join("; ")}.` }));
+      (wh.unknown && wh.unknown.length ? `Not computed: ${wh.unknown.join("; ")}.` : "") }));
+    const bn = wh.bench;
+    if (bn) {
+      const row = (k, f) => [bn.set ? f(bn.set) : "-", bn.max ? f(bn.max) : "-"];
+      const to = (x, v) => (x.accel && x.accel.t_to && x.accel.t_to[v] !== undefined) ? `${x.accel.t_to[v].toFixed(1)} s` : "-";
+      const load = x => x.bottomed ? "bottoms out at its own mass" : x.load_kg ? `${Math.round(x.load_kg / 1000).toLocaleString()} t` : "over 1000× its mass";
+      more.append(h("Wheels in the game's physics (flat ground, 1 g)"));
+      more.append(tbl(["", "as set", "at the maximum"], [
+        ["0 to 5 m/s", ...row(0, x => to(x, "5"))], ["0 to 10 m/s", ...row(0, x => to(x, "10"))],
+        ["0 to 20 m/s", ...row(0, x => to(x, "20"))], ["0 to 50 m/s", ...row(0, x => to(x, "50"))],
+        ["top speed reached", ...row(0, x => `${(x.accel.top_m_s || 0).toFixed(0)} m/s${x.accel.tipped ? " (tips over)" : ""}`)],
+        ["springs carry", ...row(0, load)], ["sag at rest", ...row(0, x => `${Math.round(1000 * x.sag)} mm of ${x.travel.toFixed(2)} m`)]]));
+      more.append(Object.assign(document.createElement("p"), { className: "note", textContent:
+        "Space Engineers Offline's wheel bench: the game's own physics (Havok) and wheel constraint, the rover as built " +
+        "(its chassis a box of its blocks' extents), driven as the game drives wheels, its gyros damping its turning. " +
+        "The load is what its springs hold, its own mass included, before one bottoms out." +
+        (wh.bench_skipped && wh.bench_skipped.length ? ` ${wh.bench_skipped.length} wheel(s) not upright were left out.` : "") }));
+    }
   }
   more.append(h(`Turning (${tu.gyros} gyro${tu.gyros === 1 ? "" : "s"}${tu.max_deg_s ? `; at most ${tu.max_deg_s.toFixed(0)}°/s` : ""})`));
   if (Object.keys(tu.axes).length) {
