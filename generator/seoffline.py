@@ -46,8 +46,9 @@ def _fingerprint(command, mods):
     files = [paths.SE_OFFLINE]
     files += [os.path.join(paths.game_dir(), "Bin64", b) for b in BINARIES]
     files += sorted(glob.glob(os.path.join(paths.GAME_DATA, "**", "*.sbc"), recursive=True))
+    from . import mods as mods_mod
     for m in mods:
-        files += sorted(glob.glob(os.path.join(_mod_dir(m), "Data", "**", "*.sbc"), recursive=True))
+        files += mods_mod.files(_mod_dir(m))
     for f in files:
         try:
             st = os.stat(f)

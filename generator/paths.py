@@ -23,6 +23,7 @@ GAME_PREFABS = os.path.join(ROOT, "build", "game")                         # con
 UPLOADS = os.path.join(ROOT, "build", "uploads")                          # files loaded in the viewer, converted
 GAME_CONTENT = os.path.join(os.path.expanduser("~"), ".se-dev", "game-code", "Content", "Data")
 LOCAL_BLUEPRINTS = os.path.join(os.environ.get("APPDATA", ""), "SpaceEngineers", "Blueprints", "local")
+LOCAL_MODS = os.path.join(os.environ.get("APPDATA", ""), "SpaceEngineers", "Mods")          # local mods: <name>/Data
 APP_ID = "244850"
 _USUAL_STEAM = r"C:\Program Files (x86)\Steam"
 

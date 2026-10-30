@@ -2,8 +2,9 @@
 owner, 2026-10-29: load and render blueprints with mods, modded blocks by their real model assets; analysis may
 understand them roughly at first, with an "unknown" kind for blocks that do something new).
 
-  folder(mod_id)        the mod's folder: Steam's Workshop content folder, else its kept copy (build/mods/<id>/);
-                        None when it isn't on this machine
+  folder(mod_id)        the mod's folder: Steam's Workshop content folder, else its kept copy (build/mods/<id>/),
+                        else a local mod (the game's Mods folder, named by its folder: what a mod in development is,
+                        and what a world lists with PublishedFileId 0); None when it isn't on this machine
   required(item_id)     a Workshop item's required items (its dependencies, as its page lists them), cached
   fetch(item_id)        a Workshop blueprint and the mods it requires, downloaded without subscribing (the
                         steam-workshop MCP's worker, as research/tools/sample.py does), each kept as a copy, since Steam
@@ -40,7 +41,7 @@ def folder(mod_id):
     mod_id = str(mod_id)
     if os.path.isdir(mod_id):
         return mod_id
-    for root in (paths.WORKSHOP, COPIES):
+    for root in (paths.WORKSHOP, COPIES, paths.LOCAL_MODS):
         d = os.path.join(root, mod_id)
         if os.path.isdir(d):
             return d
@@ -134,9 +135,16 @@ def fetch(item_id):
     return out
 
 
+def files(d):
+    """A mod's files that change what the generator reads of it: its definitions and its models (a rebuilt model
+    changes the drawn mesh and the dummies the game reads, while its definition may stay the same)."""
+    return sorted(glob.glob(os.path.join(d, "Data", "**", "*.sbc"), recursive=True)
+                  + glob.glob(os.path.join(d, "Models", "**", "*.mwm"), recursive=True))
+
+
 def _fingerprint(d):
     h = hashlib.sha1(("mods %d|" % VERSION).encode("utf-8"))
-    for f in sorted(glob.glob(os.path.join(d, "Data", "**", "*.sbc"), recursive=True)):
+    for f in files(d):
         st = os.stat(f)
         h.update(("%s|%d|%d\n" % (os.path.relpath(f, d), st.st_size, st.st_mtime_ns)).encode("utf-8"))
     return h.hexdigest()
