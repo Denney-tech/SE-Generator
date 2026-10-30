@@ -628,7 +628,7 @@ Player-built designs (the owner's subscriptions and the Workshop sample) and the
 | doors | 0 (0–0) | 9 (2–34) | 0 (0–0) | 15 (1–64) | 0 (0–0) | 9 (1–27) | 0 (0–0) | 1 (0–31) |
 | airlocks | 0 (0–0) | 1 (0–6) | 0 (0–0) | 2 (0–6) | 0 (0–0) | 1 (0–8) | 0 (0–0) | 0 (0–4) |
 | modules | 2 (2–2) | 11 (7–22) | 10 (4–20) | 0 (0–26) | 0 (0–4) | 0 (0–5) | 0 (0–0) | 1 (0–21) |
-| conveyor.networks | 3 (3–3) | 8 (1–16) | 5 (1–7) | 7 (2–82) | 2 (1–9) | 8 (1–71) | 1 (1–1) | 4 (1–29) |
+| conveyor.networks | 3 (3–3) | 8 (1–16) | 5 (1–8) | 7 (2–82) | 2 (1–9) | 8 (1–71) | 1 (1–1) | 4 (1–29) |
 | conveyor.sorters | 0 (0–0) | 0 (0–6) | 0 (0–4) | 0 (0–5) | 0 (0–5) | 0 (0–3) | 0 (0–0) | 0 (0–4) |
 | stock.share | 0.15 (0.15–0.15) | 0.00 (0.00–0.21) | 0.09 (0.00–0.49) | 0.00 (0.00–0.36) | 0.00 (0.00–0.48) | 0.00 (0.00–0.14) | 0.22 (0.22–0.22) | 0.00 (0.00–0.42) |
 | walk.usable_share | – | 0.94 (0.87–0.99) | – | 0.84 (0.59–1.00) | – | 0.80 (0.51–0.99) | – | 0.88 (0.56–1.00) |
@@ -765,7 +765,7 @@ What rooms of each label hold (block families, count):
 | desks | 503 (87) | office 0.59, quarters 0.12, galley 0.10 | 0.50 (0.22–0.71) | 0.57 (0.36–0.72) | 0.14 (0.02–0.50) | forward 0.29, back 0.28 | 0.65 | 3 (1–6) |
 | AI automation | 461 (188) | hull 0.83, exterior 0.07, hall 0.03 | 0.56 (0.28–0.77) | 0.50 (0.29–0.70) | 0.14 (0.00–0.50) | forward 0.63, back 0.16 | 0.38 | 5 (2–13) |
 | hangar doors | 440 (29) | exterior 0.76, hull 0.20, hall 0.03 | 0.56 (0.08–0.89) | 0.50 (0.29–0.63) | 0.14 (0.02–0.46) | forward 0.35, back 0.25 | 0.99 | 0 (0–0) |
-| tools | 410 (64) | hull 0.50, exterior 0.42, passage 0.05 | 0.41 (0.09–0.84) | 0.50 (0.20–0.75) | 0.50 (0.00–0.62) | up 0.36, forward 0.28 | 0.59 | 9 (3–47) |
+| tools | 412 (65) | hull 0.49, exterior 0.42, passage 0.05 | 0.41 (0.09–0.84) | 0.50 (0.20–0.75) | 0.50 (0.00–0.62) | up 0.36, forward 0.28 | 0.58 | 9 (3–47) |
 | solar | 352 (96) | exterior 0.99, hull 0.01 | 0.48 (0.10–0.83) | 0.58 (0.20–0.88) | 0.52 (0.00–0.84) | up 0.28, down 0.22 | 0.51 | 12 (6–20) |
 | interior turrets | 349 (144) | exterior 0.77, armory 0.09, hull 0.07 | 0.49 (0.14–0.82) | 0.54 (0.21–0.83) | 0.24 (0.00–0.75) | forward 0.41, back 0.24 | 0.02 | 5 (2–13) |
 | heat vents | 345 (57) | hull 0.52, exterior 0.48 | 0.57 (0.23–0.82) | 0.50 (0.26–0.75) | 0.25 (0.05–0.60) | forward 0.21, right 0.19 | 0.36 | 7 (2–18) |
@@ -803,7 +803,7 @@ What rooms of each label hold (block families, count):
   - thrust: atmospheric: secondary 26, accent 20, primary 19, own 9
   - thrust: hydrogen: secondary 47, accent 42, primary 42, own 31
   - thrust: ion: secondary 98, primary 65, accent 44, own 21
-  - tool: primary 22, secondary 18, accent 12, own 11
+  - tool: primary 22, secondary 18, own 12, accent 12
   - weapon: secondary 109, primary 63, accent 62, own 26
 
 ## Stock

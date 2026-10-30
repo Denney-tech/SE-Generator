@@ -310,6 +310,7 @@ def instances(model, defs, skip=(), look=None):
 
 def find(src):
     """A source: 'corpus:<workshop id>' (subscribed), 'sample:<workshop id>' (the extra sample in build/sample),
+    'modded:<workshop id>' (a blueprint that needs mods, with them: mods.fetch),
     'game:<prefab>' (a game prefab converted into build/game), 'local:<blueprint folder>', or 'file:<path>' / a
     path to any file with grids (auto-converted: convert.py; a prefab in a multi-prefab file as path#Name)."""
     from . import paths
@@ -324,6 +325,9 @@ def find(src):
         raise FileNotFoundError("no blueprint in %s" % d)
     if src.startswith("sample:"):
         return os.path.join(paths.SAMPLE, src.split(":", 1)[1], "bp.sbc")
+    if src.startswith("modded:"):                          # a blueprint that needs mods, kept by mods.fetch
+        from . import mods
+        return os.path.join(mods.MODDED, src.split(":", 1)[1], "bp.sbc")
     if src.startswith("game:"):
         return os.path.join(paths.GAME_PREFABS, src.split(":", 1)[1], "bp.sbc")
     if src.startswith("file:"):

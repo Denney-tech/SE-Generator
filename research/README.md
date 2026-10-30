@@ -24,7 +24,9 @@ wheeled vehicles, on large and small grids, of every class and category.
   checks, binary blueprints, the stats' game facts (`dump-fuel`, `dump-physics`, `dump-weapons`, `dump-solar`). `generator/seoffline.py` runs its commands and caches what
   they write, refreshed when the game, a mod or SEOffline itself changes. Build it with `dotnet build -c Release` there (the .NET SDK and the game are needed),
   or set `SE_OFFLINE` to its program.
-- **Optional:** the Workshop folder, where mods' blocks are read from.
+- **Optional:** the Workshop folder, where mods' blocks and models are read from (`generator/mods.py`; kept copies
+  in `build/mods/`), and the steam-workshop MCP (`~/Projects/Steam-Workshop-MCP`), through which a Workshop
+  blueprint's required mods are found and fetched (`python -m generator mods fetch <id>`).
 
 `python -m generator doctor` checks each one and says how to fix what's missing.
 

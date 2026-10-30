@@ -32,10 +32,18 @@ _DXGI = {71: (8, "decode_bc1"), 72: (8, "decode_bc1"), 77: (16, "decode_bc3"), 7
 
 
 def source(rel):
-    """The game file for a material's texture path, or None (outside Content, or missing)."""
+    """The game file for a material's texture path, or None (outside Content, or missing). "mod:<id>/<path>" is a
+    mod's own texture (meshpack.mod_models), read from the mod's folder."""
+    root = CONTENT
+    if rel.startswith("mod:"):
+        from . import mods
+        mod_id, _, rel = rel[4:].partition("/")
+        root = mods.folder(mod_id)
+        if root is None:
+            return None
     rel = rel.replace("/", "\\").lstrip("\\")
-    full = os.path.normpath(os.path.join(CONTENT, rel))
-    if not full.lower().startswith(os.path.normpath(CONTENT).lower() + os.sep) or not os.path.isfile(full):
+    full = os.path.normpath(os.path.join(root, rel))
+    if not full.lower().startswith(os.path.normpath(root).lower() + os.sep) or not os.path.isfile(full):
         return None
     return full
 
@@ -84,7 +92,8 @@ def png(rel, size=512):
     src = source(rel)
     if src is None:
         return None
-    out = os.path.join(CACHE, str(size), os.path.splitext(rel.replace("/", "\\").lstrip("\\"))[0] + ".png")
+    name = rel.replace("mod:", "mod_", 1) if rel.startswith("mod:") else rel     # a mod's: under mod_<id>
+    out = os.path.join(CACHE, str(size), os.path.splitext(name.replace("/", "\\").lstrip("\\"))[0] + ".png")
     if os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(src):
         return out
     with _lock:

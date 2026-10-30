@@ -19,6 +19,9 @@
   python -m generator analyse <source> [--json out]      reverse-engineer a blueprint (phase 1 analysis)
   python -m generator analyse --corpus [--only id,..]    every corpus and sample blueprint: build/generator/analysis/<id>.json
   python -m generator analyse --roomless [--only src,..] [--refresh]   the roomless corpus, apart (generator/roomless.py)
+  python -m generator mods fetch <workshop id>            a Workshop blueprint and the mods it requires, downloaded
+                                                         without subscribing and kept: source modded:<id> (mods.py)
+  python -m generator mods show <workshop id | folder>   a mod's blocks as the generator reads them (families, unknown)
   python -m generator convert <file> [--out DIR]          any file with grids (prefab, .sbcB5, .bin, folder) as blueprints
   python -m generator gamedata refresh|check             the game's prefabs and world grids as blueprints (build/game)
   python -m generator reproduce <source> [--fidelity F] [--stage S=F] [--target T=SPEC] [--no-symmetry] [--auto OPT] [--no-check]
@@ -32,7 +35,8 @@
                                                          for the viewer: build/generator/models-lodN
   python -m generator calibrate [--write]                fit the analysis against the designs' titles (research/calibration.md)
 
-A source is a path to a bp.sbc or prefab, 'corpus:<workshop id>' or 'local:<blueprint folder>', or 'shared': the
+A source is a path to a bp.sbc or prefab, 'corpus:<workshop id>', 'modded:<workshop id>' (mods fetch) or
+'local:<blueprint folder>', or 'shared': the
 blueprint a shared instance shows.
 """
 import argparse
@@ -219,6 +223,28 @@ def main():
     an.add_argument("--refresh", action="store_true", help="with --roomless: remake its list of sources")
     su = sub.add_parser("suggest")
     su.add_argument("key", help="a modded block's Type/Subtype")
+    if len(sys.argv) > 2 and sys.argv[1] == "mods":
+        from . import mods
+        if sys.argv[2] == "fetch" and len(sys.argv) > 3:
+            r = mods.fetch(sys.argv[3])
+            print("blueprint: %s (source modded:%s)" % (r["blueprint"], sys.argv[3]))
+            print("mods: %s" % (", ".join(r["mods"]) or "none"))
+            if r["missing"]:
+                print("missing: " + ", ".join(r["missing"]))
+            return 0
+        if sys.argv[2] == "show" and len(sys.argv) > 3:
+            import collections
+            defs_, lib_ = mods.library(sys.argv[3])
+            if not lib_:
+                print("error: no blocks read from mod %s (is it on this machine?)" % sys.argv[3], file=sys.stderr)
+                return 1
+            print("%d blocks: %s" % (len(lib_), ", ".join("%s %d" % kv for kv in collections.Counter(
+                e["family"] for e in lib_.values()).most_common())))
+            for k, e in sorted(lib_.items()):
+                print("  %-60s %-18s %s" % (k, e["family"], e.get("unknown") or e.get("suggested") or ""))
+            return 0
+        print("usage: python -m generator mods fetch|show <id>", file=sys.stderr)
+        return 2
     if len(sys.argv) > 1 and sys.argv[1] == "convert":
         from . import convert
         return convert.main(sys.argv[2:])

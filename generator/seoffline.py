@@ -37,8 +37,8 @@ last_error = None
 
 
 def _mod_dir(m):
-    m = str(m)
-    return m if os.path.isdir(m) else os.path.join(paths.WORKSHOP, m)
+    from . import mods
+    return mods.folder(m) or (str(m) if os.path.isdir(str(m)) else os.path.join(paths.WORKSHOP, str(m)))
 
 
 def _fingerprint(command, mods):

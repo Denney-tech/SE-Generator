@@ -14,3 +14,5 @@ build/generator/
 build/game/
 build/uploads/
 build/converted/
+build/modded/
+build/mods/

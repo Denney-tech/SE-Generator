@@ -17,6 +17,7 @@ Stages, in order (each takes the model and what the stages before it found):
             report keys: overview {class, sub-class, counts, priors}, hypotheses, passes (each one's time and count)
 A stage that fails records its error and the rest still run, so a corpus pass always completes.
 """
+import collections
 import time
 import traceback
 
@@ -86,6 +87,13 @@ def analyse(src, keep_overlay=False):
     t0 = time.time()
     m = model_mod.Model(src)
     out.update({"name": m.name, "grids": len(m.grids), "unknown_blocks": dict(m.unknown.most_common())})
+    # the blueprint's mods and what the analysis makes of their blocks (mods.library: a family from the game type, or
+    # "unknown (modded)" for a block whose type says little and whose mod's scripts decide what it does)
+    out["mods"] = {"ids": list(m.mods), "kinds": dict(m.modded.most_common()),
+                   "families": dict(collections.Counter(b.lib.get("family") for g in m.grids for b in g.blocks
+                                                        if (b.lib or {}).get("mod")).most_common()),
+                   "unknown": [{"key": k, "why": next((b.lib.get("unknown") for g in m.grids for b in g.blocks
+                                                       if b.key == k), None)} for k in m.unknown_kinds]}
     out["stages"]["read"] = round(time.time() - t0, 2)
     res = {}
 

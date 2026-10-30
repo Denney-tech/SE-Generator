@@ -151,6 +151,7 @@ def scene():
     fr = scene_frame(src, path, model)
     _, index = mesh_store()
     full = meshpack.models(0)
+    sdefs, modded = mod_scene(path, model)              # the blueprint's mods: their definitions and models
     drawn, tiles, look = set(), {}, None
     if full:
         index = set(index) | set(full[2]["blocks"])
@@ -162,8 +163,9 @@ def scene():
         def look(b):                                 # a part-built block: its construction stage's model
             st = appearance.stage(b, table)
             k = lower.get(("Model/" + st[0]).lower()) if st else None
-            return (k, st[1], (defs().get(b["key"]) or {}).get("model_offset") or [0, 0, 0]) if k else None
-    inst = blueprint.instances(model, defs(), skip=drawn, look=look)
+            return (k, st[1], (sdefs.get(b["key"]) or {}).get("model_offset") or [0, 0, 0]) if k else None
+    index = set(index) | modded
+    inst = blueprint.instances(model, sdefs, skip=drawn, look=look)
     keys = {}
 
     def group(key, rows, **extra):
@@ -180,7 +182,7 @@ def scene():
         group(key, rows, mesh=True, size=[1, 1, 1], glass=False,
               o=lambda rs: [r[5] for r in rs] if rs[0][5] is not None else None)
     for key, rows in inst.items():
-        d = defs().get(key)
+        d = sdefs.get(key)
         group(key, rows, mesh=key in index, size=d["size"] if d else [1, 1, 1],
               glass="Window" in key or "Glass" in key, poses=lambda rs, key=key, d=d: poses(full, key, d, rs))
     used = {v["skin"] for v in keys.values() if v["skin"]}
@@ -198,11 +200,36 @@ def scene():
     return jsonify(out)
 
 
+_mod_meshes = {}                                     # mod id -> its packed models (meshpack.mod_models), as scenes load them
+
+
+def mod_scene(path, raw):
+    """A blueprint's mods for its scene (blockdefs.blueprint_mods): the definitions to place its blocks by (the
+    game's, with the mods' over them) and the mods' model packs, registered for /api/meshes."""
+    from . import blockdefs, mods as mods_mod
+    keys = {b["key"] for g in raw["grids"] for b in g["blocks"]}
+    ids = blockdefs.blueprint_mods(path.split("#")[0], keys)
+    if not ids:
+        return defs(), set()
+    d = dict(defs())
+    have = set()
+    for m in ids:
+        full, _ = mods_mod.library(m)
+        d.update({k: v for k, v in full.items() if k in keys})
+        store = meshpack.mod_models(m, 0)
+        if store:
+            _mod_meshes[str(m)] = store
+            have |= set(store[2]["blocks"])
+    return d, have
+
+
 @app.route("/api/meshes")
 def meshes():
     store = meshpack.models(request.args.get("lod", 0, type=int)) or meshpack.models(0)
     if store:
-        return models_response(store, request.args.get("keys", "").split(","))
+        keys = request.args.get("keys", "").split(",")
+        stores = [(None, store)] + [(m, s) for m, s in _mod_meshes.items()]
+        return models_response(stores, keys)
     verts, index = mesh_store()
     want = [k for k in request.args.get("keys", "").split(",") if k in index]
     parts, head, at = [], {}, 0
@@ -227,19 +254,26 @@ def model_keys():
     return _model_keys
 
 
-def models_response(store, keys):
-    """Complete models for these keys: their vertices, then their indices (each key's from 0)."""
-    verts, inds, index = store
-    want = [k for k in keys if k in index["blocks"]]
+def models_response(stores, keys):
+    """Complete models for these keys: their vertices, then their indices (each key's from 0). stores: [(mod id or
+    None, packed models)], the game's first; a key comes from the first store that has it, and a mod's material ids
+    are named "<mod>:<i>" so they never meet the game's."""
+    if not isinstance(stores, list):
+        stores = [(None, stores)]
     vparts, iparts, head, mats, vat, iat = [], [], {}, {}, 0, 0
-    for k in want:
+    for k in keys:
+        hit = next(((m, s) for m, s in stores if k in s[2]["blocks"]), None)
+        if hit is None:
+            continue
+        mod, (verts, inds, index) = hit
         b = index["blocks"][k]
         (va, vn), (ia, n) = b["v"], b["i"]
         vparts.append(verts[va:va + vn])
         iparts.append(inds[ia:ia + n])
-        head[k] = {"v": [vat, vn], "i": [iat, n], "parts": b["parts"]}
-        for part in b["parts"]:
-            mats[part[0]] = index["materials"][part[0]]
+        parts = [[("%s:%d" % (mod, p[0])) if mod else p[0]] + list(p[1:]) for p in b["parts"]]
+        head[k] = {"v": [vat, vn], "i": [iat, n], "parts": parts}
+        for p, q in zip(b["parts"], parts):
+            mats[q[0]] = index["materials"][p[0]]
         vat += vn
         iat += n
     body = (np.concatenate(vparts).astype(np.float32).tobytes() + np.concatenate(iparts).astype(np.uint32).tobytes()

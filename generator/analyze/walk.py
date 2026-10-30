@@ -138,6 +138,13 @@ def analyse(model, fr, airres):
                 starts.append((int(c[0]) + d[0], int(c[1]), int(c[2]) + d[2]))
     if not starts:
         return {"skipped": "no seat, entrance or spawn point to start from"}
+    defs_ = walkmodel.sebp.DEFS                   # a mod's blocks, as the model read them (mods.library), for the walk
+    for b in g0.blocks:                           # (the original grid's: the turned copy is built without the mods)
+        if b.d and b.key not in defs_:
+            defs_[b.key] = b.d
+    for a_, b in zip(g0.blocks, g.blocks):
+        if b.d is None and a_.d is not None:
+            b.d = a_.d
     w = walkmodel.Walk(_View(g) if model.unknown else g)
 
     ladders = _ladder_links(w, g)

@@ -32,6 +32,7 @@ _DEFS = None
 _DEFS_GAME = None                 # the game definitions _DEFS was built over (rebuilt when the game's files change)
 _LIB = None
 _OVERLAY = {}                     # while a model builds its grids: its mods' definitions of blocks the game has
+_LIB_OVERLAY = {}                 # ... and its mods' library entries (mods.library)
 
 
 def defs():
@@ -67,7 +68,7 @@ class Block:
         self.__dict__.update(raw)
         self.grid = grid
         self.d = _OVERLAY.get(self.key) or defs().get(self.key)
-        self.lib = lib().get(self.key, catalogue.DEFAULT)
+        self.lib = _LIB_OVERLAY.get(self.key) or lib().get(self.key, catalogue.DEFAULT)
         self.R = blueprint.block_basis(self.fwd, self.up)
         self.size = np.array(self.d["size"] if self.d else (1, 1, 1), int)
         self.ext = np.rint(np.abs(self.R) @ self.size).astype(int)
@@ -137,6 +138,11 @@ class Model:
             self.grids = [Grid(g, i) for i, g in enumerate(raw["grids"])]
         finally:
             _OVERLAY.clear()
+            _LIB_OVERLAY.clear()
+        # modded blocks: what the analysis knows of them (mods.library: a family from the game type, or unknown)
+        self.modded = collections.Counter(b.key for g in self.grids for b in g.blocks if (b.lib or {}).get("mod"))
+        self.unknown_kinds = sorted({b.key for g in self.grids for b in g.blocks
+                                     if (b.lib or {}).get("family") == "unknown (modded)"})
         self.unknown = collections.Counter(b.key for g in self.grids for b in g.blocks if b.d is None or b.d.get("partial"))
         by_eid = {b.eid: b for g in self.grids for b in g.blocks if b.eid}
         # joints: a mechanical base's TopBlockId names the top block, whose grid it carries
@@ -164,15 +170,31 @@ class Model:
         mods = blockdefs.blueprint_mods(raw.get("path"), keys)
         if not mods:
             return []
+        from .. import mods as mods_mod
         d, g = defs(), blockdefs.game()
         for m in mods:
+            # the mod as the game loads it (SEOffline: mass, ports, dummies, stats), over the definitions read from its
+            # files; its blocks' library entries for this model only
+            full, entries = mods_mod.library(m)
+            for k, v in full.items():
+                if k in keys:
+                    _OVERLAY[k] = dict(v)
+            for k, e in entries.items():
+                if k in keys:
+                    entry = dict(catalogue.DEFAULT)
+                    entry.update(lib().get(k, {}))
+                    entry.update(e)
+                    _LIB_OVERLAY[k] = entry
             md = blockdefs.mod(m)
             blockdefs.apply(d, {k: v for k, v in md.items() if k not in g and (k not in d or d[k].get("partial"))})
             for k, v in md.items():
                 if k in g and k in keys:
-                    over = {k: dict(d[k])}
+                    over = {k: dict(_OVERLAY.get(k) or d[k])}
                     blockdefs.apply(over, {k: v})
                     _OVERLAY[k] = over[k]
+                elif k in keys and k in _OVERLAY:
+                    over = {k: _OVERLAY[k]}
+                    blockdefs.apply(over, {k: v})            # the file's airtightness over the dump's
         return mods
 
     @staticmethod

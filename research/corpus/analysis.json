@@ -423,7 +423,7 @@
    },
    "rooms": [],
    "errors": [],
-   "unknown_blocks": 2
+   "unknown_blocks": 0
   },
   {
    "src": "sample:2205477829",
@@ -15871,7 +15871,7 @@
    },
    "conveyor.main_share": {
     "n": 16,
-    "p10": 0.317,
+    "p10": 0.283,
     "median": 0.822,
     "p90": 1.0
    },
@@ -15879,7 +15879,7 @@
     "n": 16,
     "p10": 1.0,
     "median": 5.0,
-    "p90": 7.0
+    "p90": 8.0
    },
    "conveyor.sorters": {
     "n": 16,
@@ -17293,7 +17293,7 @@
    },
    "conveyor.main_share": {
     "n": 98,
-    "p10": 0.566,
+    "p10": 0.555,
     "median": 0.938,
     "p90": 1.0
    },
@@ -22272,10 +22272,10 @@
    }
   },
   "tools": {
-   "blocks": 410,
-   "designs": 64,
+   "blocks": 412,
+   "designs": 65,
    "zones": {
-    "hull": 0.5,
+    "hull": 0.49,
     "exterior": 0.42,
     "passage": 0.05,
     "hangar": 0.03,
@@ -22288,19 +22288,19 @@
     "production": 0.01
    },
    "station": {
-    "n": 410,
+    "n": 412,
     "p10": 0.09,
-    "median": 0.41,
-    "p90": 0.841
+    "median": 0.405,
+    "p90": 0.84
    },
    "height": {
-    "n": 410,
-    "p10": 0.199,
+    "n": 412,
+    "p10": 0.2,
     "median": 0.5,
     "p90": 0.75
    },
    "lateral": {
-    "n": 410,
+    "n": 412,
     "p10": 0.0,
     "median": 0.5,
     "p90": 0.62
@@ -22311,7 +22311,7 @@
     "down": 0.11,
     "left": 0.09
    },
-   "clustered": 0.59,
+   "clustered": 0.58,
    "door": {
     "n": 309,
     "p10": 3.0,
@@ -22320,9 +22320,9 @@
    },
    "against": {
     "tools": 240,
-    "light armour": 203,
+    "light armour": 205,
     "heavy armour": 183,
-    "conveyors": 171,
+    "conveyors": 172,
     "floors and structural": 62
    }
   },
@@ -24222,8 +24222,8 @@
    "tool": {
     "primary": 22,
     "secondary": 18,
-    "accent": 12,
-    "own": 11
+    "own": 12,
+    "accent": 12
    },
    "weapon": {
     "secondary": 109,

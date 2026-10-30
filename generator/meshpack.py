@@ -94,6 +94,68 @@ def models(lod=0, force=False):
     return _stores[lod]
 
 
+_mod_stores = {}
+
+
+def mod_models(mod_id, lod=0):
+    """A mod's block models (SEOffline dump-models --mod --mod-only), packed like the game's and cached in
+    build/generator/cache/mod-models/<id>/lod<N>/ while the mod's files and SEOffline are unchanged: (vertices,
+    indices, index) or None. A material's texture that's in the mod's folder is named "mod:<id>/<path>" (the renderer
+    looks there first, then in the game's Content), so /api/texture reads it from the mod."""
+    import subprocess
+    from . import mods
+    d = mods.folder(mod_id)
+    if d is None:
+        return None
+    mod_id = os.path.basename(os.path.normpath(d))
+    key = (mod_id, lod)
+    out = os.path.join(paths.BUILD, "cache", "mod-models", mod_id, "lod%d" % lod)
+    st = os.stat(paths.SE_OFFLINE) if os.path.exists(paths.SE_OFFLINE) else None
+    fp = mods._fingerprint(d) + ("|%d" % st.st_mtime_ns if st else "")
+    fpf, binf, idxf = os.path.join(out, "fingerprint"), os.path.join(out, "packed.bin"), os.path.join(out, "packed.json")
+    fresh = os.path.exists(binf) and os.path.exists(fpf) and open(fpf).read() == fp
+    if key in _mod_stores and fresh:
+        return _mod_stores[key]
+    if not fresh:
+        if st is None:
+            print("models: Space Engineers Offline isn't built: mod %s's blocks are drawn as boxes" % mod_id, file=sys.stderr)
+            return None
+        _mod_stores.pop(key, None)
+        os.makedirs(out, exist_ok=True)
+        r = subprocess.run([paths.SE_OFFLINE, "dump-models", out, "--lod", str(lod), "--mod", d, "--mod-only"],
+                           capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        src_bin, src_idx = os.path.join(out, "models.bin"), os.path.join(out, "models.json")
+        if r.returncode != 0 or not os.path.exists(src_idx):
+            print("models: mod %s's models couldn't be read: %s" % (mod_id, (r.stderr or r.stdout).strip()[-300:]),
+                  file=sys.stderr)
+            return None
+        src = json.load(open(src_idx, encoding="utf-8"))
+        for f in src.get("failed") or []:
+            print("models: mod %s: %s" % (mod_id, f.get("error")), file=sys.stderr)
+        for m in src["materials"]:                      # the mod's own textures, by the mod's name for them
+            for slot, rel in list((m.get("textures") or {}).items()):
+                if rel and os.path.isfile(os.path.join(d, rel.replace("/", "\\").lstrip("\\"))):
+                    m["textures"][slot] = "mod:%s/%s" % (mod_id, rel)
+        json.dump(src, open(src_idx, "w", encoding="utf-8"))
+        if src["blocks"]:
+            _pack_models(src_bin, src_idx, binf, idxf)
+        for f in (src_bin, src_idx):
+            try:
+                os.remove(f)
+            except OSError:
+                pass
+        if not os.path.exists(binf):
+            return None
+        open(fpf, "w").write(fp)
+    index = json.load(open(idxf, encoding="utf-8"))
+    raw = np.fromfile(binf, np.uint8)
+    nv = index["vertices"]
+    verts = raw[:nv * STRIDE * 4].view(np.float32).reshape(-1, STRIDE)
+    inds = raw[nv * STRIDE * 4:].view(np.uint32)
+    _mod_stores[key] = (verts, inds, index)
+    return _mod_stores[key]
+
+
 def _pack_models(src_bin, src_idx, binf, idxf):
     """Triangle soup to indexed buffers: identical vertices of a block shared, the model offset applied."""
     src = json.load(open(src_idx, encoding="utf-8"))

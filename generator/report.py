@@ -41,6 +41,14 @@ def one(src, json_path=None):
 
 def text(r):
     L = ["%s (%s): %d grids, read and analysed in %.1f s" % (r["name"], r["src"], r["grids"], r["seconds"])]
+    md = r.get("mods") or {}
+    if md.get("ids"):
+        L.append("  mods: %s; %d modded block kinds (%d blocks): %s" % (
+            ", ".join(md["ids"]), len(md["kinds"]), sum(md["kinds"].values()),
+            ", ".join("%s x%d" % kv for kv in md["families"].items())))
+        if md.get("unknown"):
+            L.append("    unknown kinds (what they do is their mod's; to identify later): %s" % "; ".join(
+                "%s (%s)" % (u["key"], u["why"]) for u in md["unknown"][:8]))
     if r["unknown_blocks"]:
         L.append("  blocks the library doesn't know (modded): %s" % ", ".join("%s x%d" % kv for kv in r["unknown_blocks"].items()))
     for k, v in r["errors"].items():

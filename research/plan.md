@@ -3922,3 +3922,44 @@ opening the outer door vents the whole interior compartment (263 cells). No in-g
 - **Wheels by mount** (stats, the roomless pass): suspension; rotor (driven wheels); hinge, piston (legs, or a
   suspension of their own); fixed (bumpers, skids). The bench drives suspension wheels only. DroneS 1GG_1 has a fixed
   wheel; the Chiron's 71 wheels are on rotors.
+
+### Blueprints with mods: loaded, rendered with their real models, read roughly (the owner, 2026-10-29)
+- **The owner:** load blueprints with mods, especially modded blocks, and render them by their real model assets,
+  with SE Offline and the generator supporting mods where it matters. First pass: load and render; analysis may
+  understand modded blocks roughly, with a fallback and an "unknown" category for blocks that do something new
+  (identifying them in the viewer deferred). Test with mods that work today (memory: recently updated, popular in
+  the last three months, recent comments), including Defense Shields.
+- **SE Offline:** `dump-models --mod ... --mod-only` dumps modded blocks' real models (the game, once a mod loads,
+  points its definitions' model paths into the mod's folder: `MyDefinitionManager.ProcessContentFilePath`); each
+  block names its mod's folder, where its textures resolve first. A failed model is listed, the rest kept.
+  `check-bp --mod` checks a modded blueprint against its mods (the Vanguard: 105 problems without, none with).
+- **`generator/mods.py`:**
+  - a mod's folder: Steam's Workshop folder, else a kept copy in `build/mods/` (Steam may clean up downloads that
+    aren't subscribed);
+  - a Workshop item's required items (its page's dependencies), cached;
+  - `python -m generator mods fetch <id>`: a blueprint and its required mods, downloaded without subscribing, kept;
+    the blueprint as source `modded:<id>` with `mods.json` beside it naming its mods;
+  - `mods.library(mod)` (`python -m generator mods show <id>`): the mod's blocks as the game loads them (SE Offline
+    `dump-blocks-ext --mod`: mass, ports, dummies, stats) and their library entries: a family from the block's game
+    type (`catalogue.suggest`), WeaponCore weapons read from the mod's part definitions (`weaponcore_parts`: a weapon
+    with an azimuth part is a turret, else a fixed gun), and **"unknown (modded)"** for a block whose type says
+    little (an upgrade module, a terminal block, a plain cube ...) when its mod carries scripts, or a type no vanilla
+    block has. Cached by the mod's files.
+- **The model** applies a blueprint's mods for that blueprint only: full definitions and library entries; the report
+  lists the mods, the modded kinds by family and the unknown kinds. The walk reads modded blocks too.
+- **Rendering:** each mod's models packed once (`meshpack.mod_models`, cached in `build/generator/cache/mod-models/`
+  by the mod's files); a scene loads its blueprint's mods (definitions to place blocks by, model packs registered
+  for `/api/meshes`, their material ids named `<mod>:<i>`); a mod's own textures are named `mod:<id>/<path>` and read
+  from its folder by `/api/texture`.
+- **Test set:**
+  - Imperial I-class Star Destroyer (3569946255): Star Wars Weapon Pack (Vanilla+), Armored Hangar Doors. 99,334
+    blocks, 122 modded (8 kinds): turrets 73, hangar doors 49. Drawn with the mods' models; analysed (7 decks,
+    5 sections).
+  - Dreadnought Class Vanguard (3107697671): Star Blazers Yamato Weapons (WeaponCore), Reactors, Thrusters,
+    WeaponCore 3.0, Defense Shields v2.2(8). All 218 block kinds drawn as models, none as boxes; 47 fixed guns and
+    45 turrets (WeaponCore); the shield controllers, emitters and enhancers unknown, as designed.
+  - The mods' recent comments weren't checked: steamcommunity.com rate-limited the page reader. Update dates and
+    subscriber counts were (the plan's mod scan: 1,559 trending and Star Wars blueprints, 387 needing mods).
+- **Not yet:** identifying unknown kinds in the viewer (deferred); generating with modded blocks (the blueprint
+  writer's tables); a mod's custom textures applied outside its models' materials (the Star Wars pack's emissive
+  textures).
