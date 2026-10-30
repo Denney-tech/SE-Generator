@@ -114,8 +114,8 @@ def mod_models(mod_id, lod=0):
     fp = mods._fingerprint(d) + ("|%d" % st.st_mtime_ns if st else "")
     fpf, binf, idxf = os.path.join(out, "fingerprint"), os.path.join(out, "packed.bin"), os.path.join(out, "packed.json")
     fresh = os.path.exists(binf) and os.path.exists(fpf) and open(fpf).read() == fp
-    if key in _mod_stores and fresh:
-        return _mod_stores[key]
+    if key in _mod_stores and fresh and _mod_stores[key][0] == fp:   # held as of these files (another process
+        return _mod_stores[key][1]                                   # may have repacked the disk cache since)
     if not fresh:
         if st is None:
             print("models: Space Engineers Offline isn't built: mod %s's blocks are drawn as boxes" % mod_id, file=sys.stderr)
@@ -152,8 +152,8 @@ def mod_models(mod_id, lod=0):
     nv = index["vertices"]
     verts = raw[:nv * STRIDE * 4].view(np.float32).reshape(-1, STRIDE)
     inds = raw[nv * STRIDE * 4:].view(np.uint32)
-    _mod_stores[key] = (verts, inds, index)
-    return _mod_stores[key]
+    _mod_stores[key] = (fp, (verts, inds, index))
+    return _mod_stores[key][1]
 
 
 def _pack_models(src_bin, src_idx, binf, idxf):

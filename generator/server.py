@@ -117,7 +117,13 @@ def scene_frame(src, path, raw):
     return _frames[key]
 
 
-_scenes = {}                                         # (src, path, mtime) -> the scene, the last few
+_scenes = {}                                         # (src, path, mtime) -> (the scene, its mods' prints), the last few
+
+
+def mods_print(ids):
+    """The files of the mods a scene used, as they are now (a mod rebuilt while its blueprint stays the same)."""
+    from . import mods as mods_mod
+    return tuple(mods_mod._fingerprint(mods_mod.folder(m)) if mods_mod.folder(m) else None for m in ids)
 
 
 def poses(full, key, d, rows):
@@ -143,15 +149,15 @@ def scene():
     try:
         path = blueprint.find(src)
         stamp = (src, path, os.path.getmtime(path.split("#")[0]) if os.path.exists(path.split("#")[0]) else 0)
-        if stamp in _scenes:                         # the same file unchanged: its scene as built before
-            return jsonify(_scenes[stamp])
+        if stamp in _scenes and mods_print(_scenes[stamp][1]) == _scenes[stamp][2]:
+            return jsonify(_scenes[stamp][0])        # the same file and mods unchanged: its scene as built before
         model = blueprint.read(path)
     except (OSError, StopIteration, ValueError) as e:
         return jsonify({"error": "could not read %s: %s" % (src, e)}), 400
     fr = scene_frame(src, path, model)
     _, index = mesh_store()
     full = meshpack.models(0)
-    sdefs, modded = mod_scene(path, model)              # the blueprint's mods: their definitions and models
+    sdefs, modded, ids = mod_scene(path, model)         # the blueprint's mods: their definitions and models
     drawn, tiles, look = set(), {}, None
     if full:
         index = set(index) | set(full[2]["blocks"])
@@ -196,7 +202,7 @@ def scene():
            "frame": fr["scene"], "frames": {str(k): v for k, v in fr["grids"].items()}, "skins": skins}
     if len(_scenes) > 16:
         _scenes.pop(next(iter(_scenes)))
-    _scenes[stamp] = out
+    _scenes[stamp] = (out, ids, mods_print(ids))
     return jsonify(out)
 
 
@@ -205,12 +211,12 @@ _mod_meshes = {}                                     # mod id -> its packed mode
 
 def mod_scene(path, raw):
     """A blueprint's mods for its scene (blockdefs.blueprint_mods): the definitions to place its blocks by (the
-    game's, with the mods' over them) and the mods' model packs, registered for /api/meshes."""
+    game's, with the mods' over them), the mods' model packs, registered for /api/meshes, and the mods' ids."""
     from . import blockdefs, mods as mods_mod
     keys = {b["key"] for g in raw["grids"] for b in g["blocks"]}
     ids = blockdefs.blueprint_mods(path.split("#")[0], keys)
     if not ids:
-        return defs(), set()
+        return defs(), set(), []
     d = dict(defs())
     have = set()
     for m in ids:
@@ -220,7 +226,7 @@ def mod_scene(path, raw):
         if store:
             _mod_meshes[str(m)] = store
             have |= set(store[2]["blocks"])
-    return d, have
+    return d, have, ids
 
 
 @app.route("/api/meshes")
