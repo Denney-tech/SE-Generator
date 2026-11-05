@@ -4027,3 +4027,22 @@ The owner chose "a sketched shell" as the way in for the Action VI and the Lorma
   - check-bp clean; 3 grids, 3,756 blocks; DLC Decorative Pack 3, Economy2, Sparks of the Future.
   - **Still to do:** the nose (rows of corner pieces where its plan taper meets its rising slope); the gear housings
     under the keel; windows between the containers and the ribs; the cargo lift with its airlock; the forward gear.
+
+### Viewer: armour seen through, Save as, Workshop subscriptions (the owner, 2026-11-05)
+- **Fixed: armour in unusual poses drawn see-through.**
+  - The cause: the game normalises an armour block's pose to its topology's unique one when it loads it
+    (`MySlimBlock.Init`, `GetTopologyUniqueOrientation`), and draws and hides its tiles in that pose. The armour
+    table's tiles are drawn in the unique pose, but their hiding normals were taken in the pose as saved.
+  - The effect: a cube saved Forward/Left had its outer faces hidden as if they faced a neighbour. 22 block types
+    were affected (cubes, half blocks, slopes, inverted corners).
+  - The fix: `armor.unique_pose` gives each block the pose whose hiding normals are its drawn ones, as the game
+    does. Every pose of every armour block is now consistent.
+  - Separate and already there: `armor.check()` reports 3 pattern-offset mismatches; not looked into.
+- **Save as ... and Download .sbc** (the generator bar and build mode): the blueprint in view (the source, a
+  generation, a live step, a working copy: `currentSrc`).
+  - Saved to the game's local blueprints under a name: the Id renamed (the DisplayName is the author's and stays),
+    the game's cached bp.sbcB5 removed, the thumbnail carried; asks before replacing (`/api/save`).
+  - Or downloaded (`/api/blueprint-file`).
+- **Workshop subscriptions in the source list:** every Workshop item on this machine holding a blueprint, not only
+  the surveyed corpus, named by its blueprint Id. `corpus:<id>` now also reads a binary-only bp.sbcB5. The CR90
+  (3686217395) loads from the list.

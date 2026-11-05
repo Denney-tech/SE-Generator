@@ -320,6 +320,9 @@ def find(src):
             if f.lower() == "bp.sbc":
                 return os.path.join(d, f)
         for f in os.listdir(d):
+            if f.lower() == "bp.sbcb5":                        # the binary only (auto-converted: convert.py)
+                return os.path.join(d, f)
+        for f in os.listdir(d):
             if f.endswith("_legacy.bin"):
                 return os.path.join(d, f)
         raise FileNotFoundError("no blueprint in %s" % d)

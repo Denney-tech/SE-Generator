@@ -557,9 +557,12 @@
       <button id="live-undo" hidden disabled title="Live mode: take back the last step (Ctrl+Z): the ship and the panel's settings as they were before it">Undo step</button>
       <button id="live-validate" class="primary" hidden title="Live mode: check the ship as it stands (air, conveyors, pathing, and against the source) and repair what the steps broke">Validate</button>
       <button id="reset-targets" title="Put every target and build knob back to the source's">Reset settings</button>
+      <button id="save-as" title="Save the blueprint shown (the source, a generation or a working copy) to the game's local blueprints, under a name">Save as ...</button>
+      <button id="download-bp" title="Download the blueprint shown as a .sbc file">Download .sbc</button>
       <button id="export-settings" title="Save the build settings as a .json file (to share, or replay: python -m generator replay FILE)">Export settings</button>
       <button id="import-settings" title="Load a .json of build settings and generate with them">Import settings</button>
       <input type="file" id="import-file" accept=".json,application/json" hidden>
+      <span class="note" id="save-note"></span>
       <span class="note" id="build-status"></span></div>
     <div id="status"></div>
     <div id="build-ui" hidden>
@@ -570,6 +573,7 @@
         <button id="build-validate" class="primary" title="Check and repair the build after hand edits: air (holes plugged), conveyors (blocks rejoined), pathing (reported); the repairs are edits, so Undo takes them back" hidden>Validate build</button>
         <button id="build-view-btn" title="The cutaway and the analysis (rooms, uses, overlay) for the ship as edited, without leaving build mode">View</button>
         <button id="build-settings-btn" title="Movement keys, movement relative to the camera or the grid, ghost colours">Settings</button>
+        <button id="build-save-as" title="Save the ship as edited to the game's local blueprints, under a name">Save as ...</button>
         <span class="note" id="build-status"></span>
       </div>
       <div id="build-menu">

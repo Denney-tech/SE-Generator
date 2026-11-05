@@ -3394,6 +3394,42 @@ fidVal.addEventListener("change", () => { fidVal.value = parseFloat(fid.value).t
 document.getElementById("build").addEventListener("click", () => build(buildRequest()));
 
 // settings out and in: the build request as a file (the server logs every build too: build/generator/viewer/)
+// Save as / download: whichever version is in view (the source, a generation, a live step, a working copy): the
+// blueprint the view was drawn from, currentSrc
+function shownName() {
+  const src = currentSrc || designSrc || "";
+  let base = (designInfo && designInfo.name) || src.split(/[\\/:]/).filter(Boolean).pop() || "Blueprint";
+  if (src.startsWith("local:") && src === designSrc) base = src.slice(6);
+  if (src !== designSrc) base += shownGen ? ` gen ${shownGen}` : " (modified)";
+  return base;
+}
+
+async function saveAs() {
+  const src = currentSrc;
+  if (!src) return;
+  const name = prompt("Save the blueprint shown to the game's local blueprints as:", shownName());
+  if (!name) return;
+  const note = (msg) => { for (const id of ["save-note", "build-status"]) { const e = document.getElementById(id); if (e) e.textContent = msg; } };
+  note("Saving ...");
+  let r = await fetch("/api/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src, name }) });
+  let d = await r.json();
+  if (r.status === 409 && d.exists) {
+    if (!confirm(`"${d.name}" is already in the local blueprints. Replace it?`)) { note("Not saved."); return; }
+    r = await fetch("/api/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src, name, overwrite: true }) });
+    d = await r.json();
+  }
+  note(d.ok ? `Saved as local:${d.name} (in the game: F10, local blueprints).` : (d.error || "Couldn't save."));
+}
+
+document.getElementById("save-as").addEventListener("click", saveAs);
+document.getElementById("build-save-as").addEventListener("click", saveAs);
+document.getElementById("download-bp").addEventListener("click", () => {
+  if (!currentSrc) return;
+  const a = document.createElement("a");
+  a.href = "/api/blueprint-file?src=" + encodeURIComponent(currentSrc) + "&name=" + encodeURIComponent(shownName());
+  a.click();
+});
+
 document.getElementById("export-settings").addEventListener("click", () => {
   if (!designSrc) return;
   const req = buildRequest();

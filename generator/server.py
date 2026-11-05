@@ -31,7 +31,7 @@ import threading
 import time
 
 import numpy as np
-from flask import Flask, Response, abort, jsonify, request, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
 
 from . import blueprint, meshpack, paths, schema
 from . import analyze, appearance, armor, design, pose   # noqa: F401 - imported up front: two request threads
@@ -98,7 +98,113 @@ def sources():
         for d in sorted(os.listdir(paths.LOCAL_BLUEPRINTS)):
             if os.path.exists(os.path.join(paths.LOCAL_BLUEPRINTS, d, "bp.sbc")):
                 out.append({"src": "local:" + d, "name": d, "group": "Local blueprints", "detail": ""})
+    listed = {r["src"] for r in out}
+    for item, name in subscribed():                        # every subscribed blueprint, not only the surveyed corpus
+        if "corpus:" + item not in listed:
+            out.append({"src": "corpus:" + item, "name": name, "group": "Workshop subscriptions", "detail": item})
     return jsonify(out)
+
+
+_names = {}                                            # (folder, mtime) -> the blueprint's name
+
+
+def subscribed():
+    """[(workshop id, name)]: the Workshop items on this machine that hold a blueprint (bp.sbc, its binary bp.sbcB5,
+    or a legacy .bin), named by the blueprint's Id (read from the file's head; its DisplayName is the author), else
+    its id."""
+    import html
+    import re
+    out = []
+    if not os.path.isdir(paths.WORKSHOP):
+        return out
+    for item in os.listdir(paths.WORKSHOP):
+        d = os.path.join(paths.WORKSHOP, item)
+        try:
+            files = os.listdir(d)
+        except OSError:
+            continue
+        low = {f.lower(): f for f in files}
+        if not ("bp.sbc" in low or "bp.sbcb5" in low or any(f.endswith("_legacy.bin") for f in files)):
+            continue
+        key = (d, os.path.getmtime(d))
+        if key not in _names:
+            name = item
+            if "bp.sbc" in low:
+                try:
+                    head = open(os.path.join(d, low["bp.sbc"]), encoding="utf-8", errors="ignore").read(8192)
+                    m = re.search(r'<Id Type="MyObjectBuilder_ShipBlueprintDefinition" Subtype="([^"]+)"', head)
+                    name = html.unescape(m.group(1)).strip() if m else item
+                except OSError:
+                    pass
+            _names[key] = name
+        out.append((item, _names[key]))
+    return sorted(out, key=lambda r: r[1].lower())
+
+
+def _blueprint_file(src):
+    """The shown source as a blueprint file (prefabs, binaries and worlds converted): its path, or raises."""
+    from . import design
+    work = os.path.join(paths.BUILD, "converted", "save")
+    return design.source_blueprint(src, work)
+
+
+def _safe_name(name):
+    import re
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", (name or "").strip()).strip(" .")
+    return name[:120]
+
+
+@app.route("/api/save", methods=["POST"])
+def api_save():
+    """Save as: {src, name, overwrite} -> the blueprint shown (src: the source, a generation, a working copy) written to
+    the game's local blueprints as <name>/bp.sbc, its Id named <name> (its DisplayName, the author, kept), the game's
+    cached bp.sbcB5 removed (it would shadow the new file) and the thumbnail carried. 409 {exists} when the folder is
+    there and overwrite isn't set."""
+    import re
+    import shutil
+    b = request.get_json(force=True) or {}
+    name = _safe_name(b.get("name"))
+    if not name:
+        return jsonify({"error": "a name is needed"}), 400
+    try:
+        path = _blueprint_file(b.get("src", ""))
+    except (OSError, ValueError, KeyError, StopIteration) as e:
+        return jsonify({"error": "could not read %s: %s" % (b.get("src"), e)}), 400
+    dest = os.path.join(paths.LOCAL_BLUEPRINTS, name)
+    if os.path.exists(os.path.join(dest, "bp.sbc")) and not b.get("overwrite"):
+        return jsonify({"exists": True, "name": name, "path": dest}), 409
+    os.makedirs(dest, exist_ok=True)
+    text = open(path, encoding="utf-8").read()
+    # the blueprint's own name, as the game's Save As writes it: its Id (its DisplayName is its author's)
+    text = re.sub(r'(<Id Type="MyObjectBuilder_ShipBlueprintDefinition" Subtype=")[^"]*(")',
+                  lambda m: m.group(1) + su_escape(name, True) + m.group(2), text, count=1)
+    with open(os.path.join(dest, "bp.sbc"), "w", encoding="utf-8") as f:
+        f.write(text)
+    for stale in ("bp.sbcB5",):
+        p = os.path.join(dest, stale)
+        if os.path.exists(p):
+            os.remove(p)
+    thumb = os.path.join(os.path.dirname(path), "thumb.png")
+    if os.path.exists(thumb):
+        shutil.copyfile(thumb, os.path.join(dest, "thumb.png"))
+    return jsonify({"ok": True, "name": name, "path": dest, "src": "local:" + name})
+
+
+def su_escape(s, attr=False):
+    import xml.sax.saxutils as su
+    return su.escape(s, {'"': "&quot;"} if attr else {})
+
+
+@app.route("/api/blueprint-file")
+def api_blueprint_file():
+    """The blueprint shown, as a download (bp.sbc)."""
+    src = request.args.get("src", "")
+    try:
+        path = _blueprint_file(src)
+    except (OSError, ValueError, KeyError, StopIteration) as e:
+        return jsonify({"error": "could not read %s: %s" % (src, e)}), 400
+    name = _safe_name(request.args.get("name")) or "blueprint"
+    return send_file(path, as_attachment=True, download_name=name + ".sbc", mimetype="application/xml")
 
 
 _frames = {}
