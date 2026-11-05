@@ -263,7 +263,22 @@ def shell(spec):
     yz = (Y >= keel[None, :]) & (Y <= top[None, :])
     gap = (Y > glo[None, :]) & (Y < ghi[None, :])
     yz &= ~np.where(np.isnan(glo)[None, :], False, gap)
-    reach = np.minimum(np.nan_to_num(half, nan=-1.0)[None, :], np.nan_to_num(fhalf, nan=-1.0)[:, None])   # [y, z]
+    plan = np.nan_to_num(half, nan=-1.0)[None, :]                  # the plan's half-width, [1, z]
+    view = np.nan_to_num(fhalf, nan=-1.0)[:, None]                  # the front view's, [y, 1]
+    reach = np.minimum(plan, view)                                  # [y, z]
+    for sec in spec.get("sections", []):                            # each length of hull its own cross-section
+        inz = (Z >= sec["z"][0]) & (Z < sec["z"][1])
+        mode = sec.get("front", "view")
+        if mode == "none":                                          # the plan and the profile only
+            cross = np.full_like(view, np.inf)
+        elif mode == "lower":                                       # the front view's keel chamfers only
+            cross = np.where(Y < sec.get("split", 6), view, np.inf)
+        elif mode == "view":
+            cross = view
+        else:                                                       # [[y, half-width] ...], straight between
+            pts = np.array(mode, float)
+            cross = np.interp(ys, pts[:, 0], pts[:, 1], left=-1.0, right=-1.0)[:, None]
+        reach = np.where(inz, np.minimum(plan if mode != "custom-only" else np.inf, cross), reach)
     for lim in spec.get("limits", []):
         z0, z1 = lim["z"]
         inz = (Z >= z0) & (Z < z1)
@@ -358,6 +373,104 @@ def _grow(fine, W, parts):
     return fine
 
 
+# flat armour panels (a tenth of a cell thick, on one face of their cell): a wing is shaped from these only, all
+# lying in one plane, so it's as thin from the front or rear as the deckplan draws it (the owner, 2026-11-05)
+PANELS = {"LargeArmorPanelLight": 0.0, "LargeArmorHalfPanelLight": 0.01, "LargeArmorQuarterPanelLight": 0.02,
+          "LargeArmorSlopedSidePanelLight": 0.01, "LargeArmor2x1SlopedSideBasePanelLight": 0.015,
+          "LargeArmor2x1SlopedSideTipPanelLight": 0.015, "LargeArmor2x1SlopedSideBasePanelLightInv": 0.015,
+          "LargeArmor2x1SlopedSideTipPanelLightInv": 0.015}
+_panel_cache = {}
+
+
+def panel_poses(normal):
+    """[(subtype, forward, up, mask [N, N] over the cell's other two grid axes in order, cost)]: the flat panels
+    lying on the cell's face toward `normal` (a unit grid vector: the side the panel sits on)."""
+    key = tuple(normal)
+    if key in _panel_cache:
+        return _panel_cache[key]
+    from . import paths
+    meshes = json.load(open(os.path.join(paths.REFERENCE, "meshes.json"), encoding="utf-8"))
+    axis = int(np.flatnonzero(np.array(normal))[0])
+    others = [k for k in range(3) if k != axis]
+    out, seen = [], set()
+    t = ((np.arange(N) + 0.5) / N - 0.5) * 2.5                    # sample positions across the cell, metres
+    for sub, cost in PANELS.items():
+        m = meshes.get("CubeBlock/" + sub)
+        if not m:
+            continue
+        tris = np.array(m["tris"], float).reshape(-1, 3, 3)
+        ext = tris.reshape(-1, 3).max(0) - tris.reshape(-1, 3).min(0)
+        thin = int(np.argmin(ext))
+        mid = tris.reshape(-1, 3)[:, thin].mean()
+        if abs(mid) < 0.6:                                         # a centre panel: not on a face
+            continue
+        for fw, up, R in armorfit.orientations():
+            n_world = R @ (np.eye(3)[thin] * np.sign(mid))
+            if not np.allclose(n_world, normal):
+                continue
+            # sample the panel's outline: grid points on its face, inside any triangle seen along its thin axis
+            a, b = [k for k in range(3) if k != thin]
+            mask = np.zeros((N, N), bool)
+            P = np.stack(np.meshgrid(t, t, indexing="ij"), -1).reshape(-1, 2)
+            inside = np.zeros(len(P), bool)
+            for tri in tris:
+                q = tri[:, [a, b]]
+                d = (q[1, 1] - q[2, 1]) * (q[0, 0] - q[2, 0]) + (q[2, 0] - q[1, 0]) * (q[0, 1] - q[2, 1])
+                if abs(d) < 1e-9:
+                    continue
+                l1 = ((q[1, 1] - q[2, 1]) * (P[:, 0] - q[2, 0]) + (q[2, 0] - q[1, 0]) * (P[:, 1] - q[2, 1])) / d
+                l2 = ((q[2, 1] - q[0, 1]) * (P[:, 0] - q[2, 0]) + (q[0, 0] - q[2, 0]) * (P[:, 1] - q[2, 1])) / d
+                inside |= (l1 >= -1e-6) & (l2 >= -1e-6) & (1 - l1 - l2 >= -1e-6)
+            # into the grid's axes: each sample point turned by the pose, read on the cell's other two axes
+            pts = np.zeros((len(P), 3))
+            pts[:, a], pts[:, b] = P[:, 0], P[:, 1]
+            w = pts @ R.T
+            ia = np.clip(np.floor((w[:, others[0]] / 2.5 + 0.5) * N).astype(int), 0, N - 1)
+            ib = np.clip(np.floor((w[:, others[1]] / 2.5 + 0.5) * N).astype(int), 0, N - 1)
+            mask[ia[inside], ib[inside]] = True
+            k = (mask.tobytes(), sub)
+            if mask.any() and k not in seen:
+                seen.add(k)
+                out.append((sub, fw, up, mask, cost))
+    _panel_cache[key] = out
+    return out
+
+
+def _wing_panels(outline, inboard):
+    """A wing's plate in flat panels: its outline (z, y cells) snapped like the hull, every panel on the face of
+    its cell toward the rotor (inboard, a unit grid vector along x). [(cell (0, y, z), subtype, forward, up)] and
+    the field's origin (y0, z0)."""
+    poly = np.array(outline, float)
+    z0, z1 = int(np.floor(poly[:, 0].min())), int(np.ceil(poly[:, 0].max()))
+    y0, y1 = int(np.floor(poly[:, 1].min())) - 1, int(np.ceil(poly[:, 1].max())) + 1
+    zs = z0 + (np.arange((z1 - z0) * N) + 0.5) / N
+    upper, lower = np.full(len(zs), np.nan), np.full(len(zs), np.nan)
+    for i, z in enumerate(zs):
+        hits = [a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0])
+                for a, b in zip(poly, np.roll(poly, -1, 0)) if (a[0] - z) * (b[0] - z) <= 0 and a[0] != b[0]]
+        if len(hits) >= 2:
+            upper[i], lower[i] = max(hits), min(hits)
+    up_, lo_ = evaluate(snap(zs, upper), zs), evaluate(snap(zs, lower), zs)
+    ys = y0 + (np.arange((y1 - y0) * N) + 0.5) / N
+    yz = (ys[:, None] >= lo_[None, :]) & (ys[:, None] <= up_[None, :])
+    cands = panel_poses(inboard)                                   # masks over (y, z)
+    masks = np.array([c[3].reshape(-1) for c in cands])
+    costs = np.array([c[4] for c in cands])
+    out = []
+    for cy in range(y1 - y0):
+        for cz in range(z1 - z0):
+            t = yz[cy * N:(cy + 1) * N, cz * N:(cz + 1) * N].reshape(-1)
+            if not t.any():
+                continue
+            mism = (masks != t[None, :]).mean(1)
+            i = int(np.argmin(mism + costs))
+            if mism[i] >= t.mean():
+                continue
+            sub, fw, up, _, _ = cands[i]
+            out.append(((0, cy, cz), sub, fw, up))
+    return out, (y0, z0)
+
+
 def _wing_plate(outline, size):
     """A wing's plate: its outline (z, y cells) snapped like the hull, one cell thick: pieces in a [1, y, z] field
     and the field's origin (y0, z0)."""
@@ -405,9 +518,9 @@ def write(spec, out_dir):
         g.place(p["key"], p["min"], p["fwd"], p["up"], color=None)
     wings = 0
     for w in spec.get("wings", []):
-        plate, (py0, pz0) = _wing_plate(w["outline"], size)
         hz, hy = int(round(w["hub"][0])), int(round(w["hub"][1]))
         for side in (1, -1):
+            plate, (py0, pz0) = _wing_panels(w["outline"], (-side, 0, 0))   # panels on the face toward the rotor
             xs = [c[0] for c in hull if c[1] == hy and c[2] == hz and c[0] * side > 0]
             if not xs:
                 continue

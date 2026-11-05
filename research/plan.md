@@ -3996,3 +3996,15 @@ The owner chose "a sketched shell" as the way in for the Action VI and the Lorma
     1:2 wedge the edges come out stepped (the real wedge is one broad face); the gear housings under the keel are
     boxes; the stern ends in a flat box face. Next: cross-sections by section (bow, fore block, waist, aft block,
     stern), so each part has its own chamfers.
+- **Sketch 2, round 2 (2026-11-05, the owner's notes):**
+  - **Wings:** flat armour panels only, shaped in 2D from the panels' meshes (`panel_poses`: thin axis, the face
+    they lie on, outline). Every panel lies on its cell's face toward the rotor, so the wing is thin from the
+    front and rear and its flat face meets the rotor head.
+  - **Bulk containers:** four (Economy2), two rows lengthwise under the handle: a cell between the rows, two
+    between the containers of a row, tops open to the gap.
+  - **Cross-sections by section** (`sections`: the front view, its keel chamfers only, none, or a drawn section).
+    Bow, fore block, waist and aft block take the keel chamfers only, so the bow's rising wedge and the aft block's
+    falling top are each one broad face. The stern takes a drawn section round the engines.
+  - check-bp clean; 3 grids, 1,736 blocks.
+  - **Still to do:** the stern is a box round the engines (no taper yet); windows between the containers and the
+    ribs; the gear housings under the keel; the cargo lift, its airlock, and the forward gear.

@@ -176,6 +176,15 @@ The author's other mods that might help:
   - A platform sub-grid on pistons through the hold, from deck 5 to the ground, rated at 40 t in the deckplan.
   - The analysis recognises lifts; generating one isn't built.
 
+**The owner, 2026-11-05 (sketch 2 review):**
+- **Exposed mechanisms:** the mechanical landing gear and the cargo lift may be exposed to space; they needn't be
+  airtight. The cargo lift needs an **airlock** into the ship's interior.
+- **Wings:** flat armour panels only, all in one plane, the flat face mounted to the rotor, so the wing is thin
+  from the front and rear as in the deckplan.
+- **The skin:** once rooms and functional blocks go in, armour may be replaced or covered where fitting: windows,
+  connectors, greebles. Functional blocks as greebles weigh slightly more than cosmetic-only ones.
+- **The bulk containers:** windows, not armour, fill the openings between the containers and the ribs.
+
 ## 10. Decisions (the owner)
 
 Decided on 2026-11-05:
