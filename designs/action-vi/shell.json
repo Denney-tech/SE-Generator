@@ -1,0 +1,12 @@
+{
+  "name": "Action VI (sketch)",
+  "grid": "Large",
+  "length_m": 125,
+  "source": "Frank V. Bonura & Ross Hedvicek, Action VI Transport deckplan, exterior views (http://deckplans.00sf.com/CEC/Action6.html); the drawing is kept in build/sources/action-vi/, never committed",
+  "colours": [[206, 107, 41], [156, 115, 57], [16, 255, 255], [0, 156, 239], [132, 0, 0]],
+  "views": {
+    "top": {"image": "../../build/sources/action-vi/Action_VI_Medium_Freighter_050104.gif", "box": [437, 30, 2905, 420], "bow": "left"},
+    "side": {"image": "../../build/sources/action-vi/Action_VI_Medium_Freighter_050104.gif", "box": [437, 425, 2905, 1118], "bow": "left"},
+    "front": {"image": "../../build/sources/action-vi/Action_VI_Medium_Freighter_050104.gif", "box": [0, 425, 437, 1118]}
+  }
+}

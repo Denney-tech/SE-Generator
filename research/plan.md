@@ -3963,3 +3963,16 @@ opening the outer door vents the whole interior compartment (263 cells). No in-g
 - **Not yet:** identifying unknown kinds in the viewer (deferred); generating with modded blocks (the blueprint
   writer's tables); a mod's custom textures applied outside its models' materials (the Star Wars pack's emissive
   textures).
+
+### Built: hulls sketched from drawings, the Action VI's first shell (the owner, 2026-11-05)
+The owner chose "a sketched shell" as the way in for the Action VI and the Lormar (`Action-VI-Freighter-generator-brief.md`,
+`Lormar-Refinery-Station-generator-brief.md`): a hull outline as the source, which the generator fills.
+- **`generator/sketch.py`** (`python -m generator sketch SPEC OUT`): a spec names orthographic views of a ship (boxes in
+  images, the hull's colours); the hull is their visual hull at the armour fitter's resolution (8 samples a cell), its
+  skin armoured with the skin stage's shape set (each cell the piece filling it best, plain pieces preferred where a
+  corner or tip fits almost as well, so pixel steps don't come out as teeth; buried cells left empty for the rooms).
+- **The Action VI** (`designs/action-vi/shell.json`, from the deckplan's exterior views; the drawings stay in
+  `build/sources/`, never committed): 50 x 13 x 9 cells, 2,392 armour blocks, check-bp clean; the gap under the
+  handle is open. Installed as `local:Action VI (sketch)`.
+- **Known limits:** three flat views give every station the front view's cross-section, so it's boxier than the
+  drawing; the deck plans' outlines (per deck) aren't used yet; no interior.

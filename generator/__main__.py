@@ -223,6 +223,10 @@ def main():
     an.add_argument("--refresh", action="store_true", help="with --roomless: remake its list of sources")
     su = sub.add_parser("suggest")
     su.add_argument("key", help="a modded block's Type/Subtype")
+    sk = sub.add_parser("sketch", help="a hull from drawings: a spec's orthographic views armoured as a blueprint "
+                                       "(sketch.py); shown as local:<out> when written to the local blueprints")
+    sk.add_argument("spec")
+    sk.add_argument("out", help="the output folder (bp.sbc is written there)")
     if len(sys.argv) > 2 and sys.argv[1] == "mods":
         from . import mods
         if sys.argv[2] == "fetch" and len(sys.argv) > 3:
@@ -307,6 +311,11 @@ def main():
     elif a.cmd == "suggest":
         from . import catalogue
         print(json.dumps(catalogue.suggest(a.key), indent=1))
+    elif a.cmd == "sketch":
+        from . import sketch
+        info = sketch.write(sketch.load(a.spec), a.out)
+        print("%s: %d armour blocks, %d x %d x %d cells (across, up, along), hull fills %.0f%% of its box" % (
+            os.path.join(a.out, "bp.sbc"), info["blocks"], *info["cells"], 100 * info["fill"]))
     elif a.cmd == "analyse":
         from . import report
         if a.roomless:
