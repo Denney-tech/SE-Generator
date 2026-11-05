@@ -179,11 +179,16 @@ The author's other mods that might help:
 ## 10. Decisions (the owner)
 
 Decided on 2026-11-05:
-- **Engines:** the **CR90 thruster** (`GFA_LG_CR90_Thruster`, 5 × 3 × 10), four of them. The stern is adapted
-  around them.
-  - The deckplan's engine bodies are about 6 × 3 × 3 cells. Four drives 10 cells long, two per side and stacked,
-    take about 10 cells of the stern's length and 5 × 3 cells of section each.
-  - The shell must make room. That's the one place the ship departs from the deckplan's proportions.
+- **Engines (revised 2026-11-05):** first the CR90 thruster, then, at the owner's word, a search for a better fit.
+  - Neither the deckplan nor Wookieepedia (read through the archivum.wiki mirror) names the Action VI's engines.
+  - No Star Wars thruster on the Workshop is both current and the right size: NiteOwl's Imperial Thruster Pack was
+    last updated in 2023 with its author's projects paused; Star Wars Engines is discontinued; Star Wars
+    Repulsors dates from 2021.
+  - So the owner's fallback: four **Sparks of the Future large sci-fi ion thrusters** (`LargeBlockLargeThrustSciFi`,
+    3 × 2 × 4), upright and two by two inside the stern's 7-cell width, **armoured round by the hull** as the
+    deckplan's engines are (the owner: grow the hull round whatever thruster is used).
+  - Wookieepedia adds what the deckplan lacks: shields rated 220 SBD, an acceleration compensator. Its other
+    figures (110 m, crew 8, 80,000 t) differ from the deckplan's, which keeps precedence.
 - **Bulk containers:** the owner **owns Economy2** (the III's old note that it's unowned is out of date for this
   design). The bulk containers stay.
 - **Watches:** 2 watches, **4 beds** for the 7 crew. Berthing comes to 1 (captain) + 2 (officers) + 4 = 7 beds,

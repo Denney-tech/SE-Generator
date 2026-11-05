@@ -1,0 +1,83 @@
+{
+  "base": "shell.json",
+  "name": "Action VI (sketch 2)",
+  "note": "Profiles snapped to straight runs; the spine over the handle's gap narrowed to the deckplan's tube; four Sparks of the Future large sci-fi ion thrusters (the owner's fallback, 2026-11-05: no current Star Wars thruster fits) upright (2 across x 3 tall), two by two inside the stern's width, the hull grown round them; the aft wings (the deckplan's aft landing gear arms) as plates on rotors at their hubs",
+  "limits": [
+    {
+      "z": [
+        16,
+        32
+      ],
+      "above_gap": true,
+      "half_width": 1.5
+    }
+  ],
+  "parts": [
+    {
+      "key": "Thrust/LargeBlockLargeThrustSciFi",
+      "min": [
+        -2,
+        4,
+        46
+      ],
+      "fwd": "Backward",
+      "up": "Right",
+      "protect": true
+    },
+    {
+      "key": "Thrust/LargeBlockLargeThrustSciFi",
+      "min": [
+        1,
+        4,
+        46
+      ],
+      "fwd": "Backward",
+      "up": "Right",
+      "protect": true
+    },
+    {
+      "key": "Thrust/LargeBlockLargeThrustSciFi",
+      "min": [
+        -2,
+        7,
+        46
+      ],
+      "fwd": "Backward",
+      "up": "Right",
+      "protect": true
+    },
+    {
+      "key": "Thrust/LargeBlockLargeThrustSciFi",
+      "min": [
+        1,
+        7,
+        46
+      ],
+      "fwd": "Backward",
+      "up": "Right",
+      "protect": true
+    }
+  ],
+  "wings": [
+    {
+      "outline": [
+        [
+          33.0,
+          5.6
+        ],
+        [
+          50.0,
+          4.4
+        ],
+        [
+          39.7,
+          1.8
+        ]
+      ],
+      "hub": [
+        39,
+        4
+      ]
+    }
+  ]
+}

@@ -3976,3 +3976,23 @@ The owner chose "a sketched shell" as the way in for the Action VI and the Lorma
   handle is open. Installed as `local:Action VI (sketch)`.
 - **Known limits:** three flat views give every station the front view's cross-section, so it's boxier than the
   drawing; the deck plans' outlines (per deck) aren't used yet; no interior.
+- **Sketch 2 (2026-11-05), after the owner's review** (profile "D", block choice and orientation "F"; wanted smooth
+  sides with sharp, consistent, aligned edges; the aft wings as armour plates on rotor-mounted sub-grids; the
+  thrusters armoured round by the hull):
+  - **Snapped profiles:** the drawings are read as profile curves (top, keel, the handle gap's edges, the plan's
+    half-width; the front view's half-width by height). A dynamic programme snaps each to straight runs of 0, 1:2,
+    1:1 or 2:1 with breaks on cell edges, charging for steps and changes of slope. Pieces take their plainest
+    equivalent pose.
+  - **Limits:** the spine over the handle's gap held to the deckplan's tube (3 cells).
+  - **Parts** may be protected: the hull grows a cell round them, open on the face they point out of.
+  - **Wings:** plates on large rotors at a hub, both sides, as sub-grids. The large stator's head sits 1.23 m
+    against its Up from its box centre (measured on the corpus), so the stator points inward.
+  - **Engines:** four sci-fi ion thrusters upright in the stern (no current Star Wars thruster fits).
+  - `local:Action VI (sketch 2)`: 3 grids, 1,900 blocks, check-bp clean.
+  - **Viewer bug found:** armour cubes posed Forward/Left (any pose but the usual one) were drawn as nothing.
+    `sketch.py` writes plain poses now, but a blueprint with such poses would show holes. To fix in the viewer's
+    armour tiling.
+  - **Still off:** the front view's 1:2 chamfers apply over the whole length, so where they meet the bow's rising
+    1:2 wedge the edges come out stepped (the real wedge is one broad face); the gear housings under the keel are
+    boxes; the stern ends in a flat box face. Next: cross-sections by section (bow, fore block, waist, aft block,
+    stern), so each part has its own chamfers.
