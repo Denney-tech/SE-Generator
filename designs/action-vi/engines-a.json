@@ -1,0 +1,11 @@
+{
+  "base": "shell.json",
+  "name": "Action VI (sketch, engines A)",
+  "note": "Four CR90 drives (GFA CR90 Block Kit 3686225596) turned on their sides: 3 across x 5 tall x 10 long, port and starboard with one cell between, stacked; flames aft (block Forward = Backward)",
+  "parts": [
+    {"key": "Thrust/GFA_LG_CR90_Thruster", "min": [1, 2, 40], "fwd": "Backward", "up": "Right"},
+    {"key": "Thrust/GFA_LG_CR90_Thruster", "min": [5, 2, 40], "fwd": "Backward", "up": "Right"},
+    {"key": "Thrust/GFA_LG_CR90_Thruster", "min": [1, 7, 40], "fwd": "Backward", "up": "Right"},
+    {"key": "Thrust/GFA_LG_CR90_Thruster", "min": [5, 7, 40], "fwd": "Backward", "up": "Right"}
+  ]
+}

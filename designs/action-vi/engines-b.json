@@ -1,0 +1,11 @@
+{
+  "base": "shell.json",
+  "name": "Action VI (sketch, engines B)",
+  "note": "Four CR90 drives (GFA CR90 Block Kit 3686225596) as the CR90 mounts them: 5 across x 3 tall x 10 long, port and starboard with one cell between, stacked in the deckplan's engine band; flames aft",
+  "parts": [
+    {"key": "Thrust/GFA_LG_CR90_Thruster", "min": [-1, 5, 40], "fwd": "Backward", "up": "Up"},
+    {"key": "Thrust/GFA_LG_CR90_Thruster", "min": [5, 5, 40], "fwd": "Backward", "up": "Up"},
+    {"key": "Thrust/GFA_LG_CR90_Thruster", "min": [-1, 8, 40], "fwd": "Backward", "up": "Up"},
+    {"key": "Thrust/GFA_LG_CR90_Thruster", "min": [5, 8, 40], "fwd": "Backward", "up": "Up"}
+  ]
+}

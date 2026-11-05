@@ -163,11 +163,32 @@ def armour(fine, size="Large"):
     return out
 
 
+def part_cells(part):
+    """The cells a placed part takes: its definition's size (the game's, else the mod that defines it) turned by its
+    orientation, from its min corner."""
+    from . import blockdefs, blueprint, mods
+    d = blockdefs.game().get(part["key"])
+    if d is None:
+        for m in blockdefs.mod_index().get(part["key"], []):
+            d = mods.library(m)[0].get(part["key"])
+            if d:
+                break
+    if d is None:
+        raise SystemExit("error: no definition for %s (is its mod on this machine?)" % part["key"])
+    R = blueprint.block_basis(part["fwd"], part["up"])
+    ext = np.rint(np.abs(R) @ np.array(d["size"], int)).astype(int)
+    m = part["min"]
+    return {(m[0] + i, m[1] + j, m[2] + k) for i in range(ext[0]) for j in range(ext[1]) for k in range(ext[2])}
+
+
 def blueprint_xml(name, size, pieces):
-    blocks = "".join(
-        '<MyObjectBuilder_CubeBlock xsi:type="MyObjectBuilder_CubeBlock"><SubtypeName>%s</SubtypeName>'
-        '<Min x="%d" y="%d" z="%d" /><BlockOrientation Forward="%s" Up="%s" /></MyObjectBuilder_CubeBlock>'
-        % (sub, c[0], c[1], c[2], fw, up) for c, sub, fw, up in pieces)
+    """pieces: (cell, subtype, forward, up), or (cell, "Type/Subtype", forward, up) for a block that isn't armour."""
+    def one(c, sub, fw, up):
+        t = sub.split("/", 1)[0] if "/" in sub else "CubeBlock"
+        return ('<MyObjectBuilder_CubeBlock xsi:type="MyObjectBuilder_%s"><SubtypeName>%s</SubtypeName>'
+                '<Min x="%d" y="%d" z="%d" /><BlockOrientation Forward="%s" Up="%s" /></MyObjectBuilder_CubeBlock>'
+                % (t, sub.split("/", 1)[-1], c[0], c[1], c[2], fw, up))
+    blocks = "".join(one(*p) for p in pieces)
     return ('<?xml version="1.0"?><Definitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" '
             'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><ShipBlueprints>'
             '<ShipBlueprint xsi:type="MyObjectBuilder_ShipBlueprintDefinition">'
@@ -183,15 +204,28 @@ def blueprint_xml(name, size, pieces):
 
 
 def load(path):
+    """A spec; "base": another spec it extends (its keys, with this one's over them)."""
     spec = json.load(open(path, encoding="utf-8"))
-    spec["_dir"] = os.path.dirname(os.path.abspath(path))
+    here = os.path.dirname(os.path.abspath(path))
+    if "base" in spec:
+        base = load(os.path.join(here, spec.pop("base")))
+        base.update(spec)
+        spec = base
+    spec.setdefault("_dir", here)
     return spec
 
 
 def write(spec, out_dir):
+    """The blueprint: the hull's armour, and the spec's "parts" (blocks placed by hand: {key, min, fwd, up}, e.g.
+    engines), the armour cleared from the cells they take."""
     fine, info = shell(spec)
     size = spec.get("grid", "Large")
     pieces = armour(fine, size)
+    parts = spec.get("parts", [])
+    taken = set()
+    for p in parts:
+        taken |= part_cells(p)
+    pieces = [p for p in pieces if p[0] not in taken] + [(tuple(p["min"]), p["key"], p["fwd"], p["up"]) for p in parts]
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "bp.sbc"), "w", encoding="utf-8") as fh:
         fh.write(blueprint_xml(spec["name"], size, pieces))
