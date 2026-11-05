@@ -4087,3 +4087,25 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
 - **Two large hydrogen tanks** in the brown under the aft hull (the deckplan's force cylinder airlock has no game
   equivalent; fuel carried as cargo, no hydrogen engines).
 - check-bp with the mod: 3 grids, 2,369 blocks, no problems. The world needs the AQD mod (the CR90's).
+- **Second round (the owner's answers, same day):**
+  - The half-block widening only over the containers (the ribbed section, z 17-30): `widen` takes points along the
+    length, added to the plan before it's snapped, so it eases back to the drawing's width in one half-slope cell
+    each end. Notches stay where no slope exists.
+  - Thin ribs (`rib_slabs`): AQD half slabs on the half cell nearest each rib the deckplan draws (4 of its 6; the
+    two over the gap between the container rows fall where the sides are closed), half a cell deep inside the
+    side's skin, wrapped across the top half a cell high (a gap under the handle); no piece is an eighth of a cell,
+    so the side rib runs on up through the top cell as a post. The containers' sides past the ribbed zone and over
+    the gap between the rows are covered with half blocks, the gap's top too.
+  - The corridor between the containers: its airtight ceiling in the top cell, offset half troffer lights
+    (`LargeBlockHalfTrofferLightInv` upside down: its body in the lower half, in line with the top ribs) at the
+    ribs, half blocks between.
+  - The engine walls against the thrusters (x 2.5-3.0, no gap; the owner: move the armour, don't fill the void).
+  - The wing's stator outside a full-block side (in the cell beyond the hull when its outermost cell is full).
+  - Wing panels all face out (Forward along the rotor's axis): the ones facing the head (Forward Down) sat in the
+    other half of their cell in game, the wrong offset beside their neighbours (the owner's screenshot); the
+    mirror image comes from the other triangle (Corner / CornerInverted).
+  - Colours and skins from the owner's reference render (`paint`; `sebp` now writes SkinSubtypeId): weathered
+    off-white (Dust), dark navy (Battered) on the keel and lower sides, the nose, the aft block's lower half and its
+    face over the gap, the engine walls and the wings' panels; gunmetal (Weldless) on the spine.
+  - check-bp with the mod: 3 grids, 2,010 blocks, no problems; no piece more than a tenth of a cell out of the
+    outline; the armour behind the wings at 10.00 m, the plates at 10.67 m.

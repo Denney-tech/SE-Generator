@@ -39,7 +39,10 @@ A spec (JSON; "base": another spec it extends):
                                                         its keel chamfers only (below split), none, no hull at all
                                                         (parts standing free: engine nacelles), or one drawn
   widen                                                 each side's skin moved out (0.5: half blocks, the interior
-                                                        two cells wider); where a slope crosses it, the full slope
+                                                        two cells wider); where a slope crosses it, the full slope;
+                                                        or [[z, w] ...] along the length (the plan snapped with it)
+  rib_slabs {column, side, top, z, at, cover, top_cover, ceiling}   thin ribs round parts (_rib_slabs)
+  paint {default, zones: [{colour, skin, x, y, z}], wings: {armour, panels}}   colours and armour skins by place
   parts [{key, min, fwd, up, protect: true}]           blocks placed by hand; "protect": the hull grows a cell round
                                                         them, open on the face the block points (a nozzle's flame)
   clear [{min, max, mirror}]                            hull removed (a part's face left open)
@@ -314,17 +317,23 @@ def shell(spec):
           "half": snap(zs, curves["half"], offset=0.5), "front": snap(ys, curves["front"], offset=0.5)}
     top, keel = evaluate(sn["top"], zs), evaluate(sn["keel"], zs)
     glo, ghi = evaluate(sn["gap_lo"], zs), evaluate(sn["gap_hi"], zs)
-    half, fhalf = evaluate(sn["half"], zs), evaluate(sn["front"], ys)
+    fhalf = evaluate(sn["front"], ys)
     widen = spec.get("widen", 0.0)                 # each side's skin moved out (half a block: half blocks)
-    half, fhalf = half + widen, fhalf + widen
-    W = int(np.ceil(np.nanmax(np.concatenate([half, fhalf])) + 0.5)) + 2   # columns each side of column 0
+    if isinstance(widen, list):                    # along the length ([[z, w] ...]): the plan snapped with it, so
+        wp = np.array(widen, float)                # its changes become the plan's own slopes (half slopes)
+        wz = np.interp(zs, wp[:, 0], wp[:, 1])
+        half = evaluate(snap(zs, curves["half"] + wz, offset=0.5), zs)
+    else:
+        wz = np.full(len(zs), float(widen))
+        half = evaluate(sn["half"], zs) + widen
+    W = int(np.ceil(np.nanmax(np.concatenate([half, fhalf + wz.max()])) + 0.5)) + 2   # columns each side of column 0
     xs = (np.arange((2 * W + 1) * N) + 0.5) / N - (W + 0.5)               # cell units, the mirror plane at 0
     Y, Z = ys[:, None], zs[None, :]
     yz = (Y >= keel[None, :]) & (Y <= top[None, :])
     gap = (Y > glo[None, :]) & (Y < ghi[None, :])
     yz &= ~np.where(np.isnan(glo)[None, :], False, gap)
     plan = np.nan_to_num(half, nan=-1.0)[None, :]                  # the plan's half-width, [1, z]
-    view = np.nan_to_num(fhalf, nan=-1.0)[:, None]                  # the front view's, [y, 1]
+    view = np.where(np.isnan(fhalf)[:, None], -1.0, fhalf[:, None] + wz[None, :])   # the front view's, [y, z]
     reach = np.minimum(plan, view)                                  # [y, z]
     for sec in spec.get("sections", []):                            # each length of hull its own cross-section
         inz = (Z >= sec["z"][0]) & (Z < sec["z"][1])
@@ -339,7 +348,7 @@ def shell(spec):
             cross = view
         else:                                                       # [[y, half-width] ...], straight between
             pts = np.array(mode, float)
-            cross = np.interp(ys, pts[:, 0], pts[:, 1] + widen, left=-1.0, right=-1.0)[:, None]
+            cross = np.interp(ys, pts[:, 0], pts[:, 1], left=-1.0, right=-1.0)[:, None] + wz[None, :]
         reach = np.where(inz, np.minimum(plan if mode != "custom-only" else np.inf, cross), reach)
     for lim in spec.get("limits", []):
         z0, z1 = lim["z"]
@@ -349,7 +358,8 @@ def shell(spec):
     fine = (np.abs(xs)[:, None, None] <= reach[None, :, :]) & yz[None, :, :]
     # the same hull with a widened side's skin as full cells: where a slope crosses a half-block side no piece is both
     # half-thick and sloped, so such a cell takes the full slope its neighbours have (armour(fallback=))
-    info["fine_full"] = ((np.abs(xs)[:, None, None] <= (reach + widen)[None, :, :]) & yz[None, :, :]) if widen else None
+    info["fine_full"] = (((np.abs(xs)[:, None, None] <= (reach + wz[None, :])[None, :, :]) & yz[None, :, :])
+                         if wz.any() else None)
     info.update({"columns": W, "fill": float(fine.mean()), "snapped": {k: len(v) for k, v in sn.items()}})
     return fine, info
 
@@ -743,8 +753,8 @@ def _panel_options():
         size = np.array(sebp.DEFS[key]["size"], float)
         for fw, up, R in armorfit.orientations():
             ext = np.rint(np.abs(R) @ size).astype(int)
-            if ext[1] != 1:
-                continue
+            if ext[1] != 1 or fw != "Up":            # facing out along the rotor's axis: a panel facing the head
+                continue                             # (Forward Down) sits wrong in game (the owner, 2026-11-05)
             ex, ez = int(ext[0]), int(ext[2])
             gx = (np.arange(ex * N) + 0.5) / N - ex / 2.0
             gz = (np.arange(ez * N) + 0.5) / N - ez / 2.0
@@ -996,6 +1006,103 @@ def _clear_wing(hull, refit, side, xp, foot):
     return n
 
 
+def hsv_mask(rgb):
+    """The game's ColorMaskHSV for a display colour (paint.hsv_to_rgb's inverse)."""
+    import colorsys
+    h, s, v = colorsys.rgb_to_hsv(*(c / 255.0 for c in rgb))
+    return (h, s - 0.8, v - 0.45)
+
+
+def _paint_at(paint, at):
+    """(ColorMaskHSV or None, skin or None) for a hull block centred at `at` (cells: x across, y up, z along):
+    the last of paint's zones holding it, else its default. A zone: {colour [r, g, b], skin, x: [a, b] (|x|),
+    y: [a, b], z: [a, b]}, bounds on cells' indices, inclusive."""
+    pick = paint.get("default")
+    for zone in paint.get("zones", []):
+        ok = True
+        for k, v in (("x", abs(at[0])), ("y", at[1]), ("z", at[2])):
+            if k in zone and not zone[k][0] <= v <= zone[k][1]:
+                ok = False
+        if ok:
+            pick = zone
+    if not pick:
+        return None, None
+    return hsv_mask(pick["colour"]), pick.get("skin")
+
+
+def _cell_box(lo, hi):
+    """An N^3 occupancy filling [lo, hi) of a cell on each axis (fractions of a cell)."""
+    t = (np.arange(N) + 0.5) / N
+    X, Y, Z = np.meshgrid(t, t, t, indexing="ij")
+    return ((X >= lo[0]) & (X < hi[0]) & (Y >= lo[1]) & (Y < hi[1]) & (Z >= lo[2]) & (Z < hi[2])).reshape(-1)
+
+
+def _rib_slabs(rs, hull, refit, taken):
+    """Thin ribs round the containers (the owner, 2026-11-05: the half block slab from a mod makes the ribs
+    smaller, placed where the deckplan ribs; the rest of the containers covered with half blocks; the ribs wrapped
+    across the top, half a cell high, a visible gap under the handle; the top cell over the corridor between the
+    containers its airtight ceiling, offset half troffer lights in line with the ribs and half blocks between).
+    rs: {column, side: [y0, y1], top, z: [z0, z1] (the containers' length), at: [z ...] (rib centres, from the
+    drawing), cover: [[z0, z1] ...] (sides closed), top_cover: [[z0, z1] ...] (the top closed), ceiling: {x, z:
+    [z0, z1], light}}. A rib is half a cell along z on the half cell nearest the drawing's rib and half a cell deep
+    (inside the side's half-block skin). Returns the lights to place: [(key, min, fwd, up, name)]."""
+    if not rs:
+        return []
+    col, (y0, y1), top = rs["column"], rs["side"], rs["top"]
+    z0, z1 = rs["z"]
+
+    def shaped(cell, lo, hi):
+        if cell in taken:
+            return
+        hull.pop(cell)
+        e = refit(cell, _cell_box(lo, hi))
+        if e:
+            hull.put(cell, e)
+    for z in range(z0, z1 + 1):                                    # the sides open over the containers
+        for y in range(y0, y1 + 1):
+            for x in (col, -col):
+                hull.pop((x, y, z))
+    for a, b in rs.get("cover", []):
+        for z in range(a, b + 1):
+            for y in range(y0, y1 + 1):
+                shaped((col, y, z), (0, 0, 0), (0.5, 1, 1))
+                shaped((-col, y, z), (0.5, 0, 0), (1, 1, 1))
+    for a, b in rs.get("top_cover", []):
+        for z in range(a, b + 1):
+            for x in range(-col + 1, col):
+                shaped((x, top, z), (0, 0, 0), (1, 0.5, 1))
+    ceil = rs.get("ceiling") or {}
+    rib_cells = set()
+    for zr in rs["at"]:
+        z = int(np.floor(zr))
+        lo_z, hi_z = (0.0, 0.5) if zr - z < 0.5 else (0.5, 1.0)
+        rib_cells.add(z)
+        for y in range(y0, y1 + 1):
+            shaped((col, y, z), (0, 0, lo_z), (0.5, 1, hi_z))
+            shaped((-col, y, z), (0.5, 0, lo_z), (1, 1, hi_z))
+        for x in range(-col + 1, col):
+            if ceil and x == ceil["x"]:
+                continue
+            shaped((x, top, z), (0, 0, lo_z), (1, 0.5, hi_z))
+        # the corner: no piece is an eighth of a cell, so the side rib runs on up through the top cell (a post
+        # half a cell over the top rib) rather than ending in the nearest corner piece (a spike)
+        shaped((col, top, z), (0, 0, lo_z), (0.5, 1, hi_z))
+        shaped((-col, top, z), (0.5, 0, lo_z), (1, 1, hi_z))
+    lights = []
+    if ceil:
+        cx = ceil["x"]
+        for z in range(ceil["z"][0], ceil["z"][1] + 1):
+            cell = (cx, top, z)
+            if cell in taken:
+                continue
+            hull.pop(cell)
+            if z in rib_cells and ceil.get("light"):              # its body in the lower half when upside down
+                lights.append((ceil["light"], cell, "Forward", "Down", "Corridor Light %d" % (len(lights) + 1)))
+            else:
+                shaped(cell, (0, 0, 0), (1, 0.5, 1))
+    return lights
+
+
 def write(spec, out_dir):
     from .lib import sebp
     fine, info = shell(spec)
@@ -1059,9 +1166,13 @@ def write(spec, out_dir):
             for x in range(-col, col + 1):
                 if (x, rb["top"], z) not in taken:
                     hull.put((x, rb["top"], z), single((x, rb["top"], z), half_pose(1, True)))
+    lights = _rib_slabs(spec.get("rib_slabs"), hull, refit, taken)
     for p in parts:
         _defs(p["key"])
         g.place(p["key"], p["min"], p["fwd"], p["up"], color=None, name=p.get("name"))
+    for key, at, fw, up, name in lights:
+        _defs(key)
+        g.place(key, at, fw, up, color=None, name=name)
     wings, cleared, winfo = 0, 0, []
     for w in spec.get("wings", []):
         hz, hy = int(np.floor(w["hub"][0])), int(np.floor(w["hub"][1]))
@@ -1071,10 +1182,16 @@ def write(spec, out_dir):
                 continue
             xo = max(xs, key=lambda x: x * side)                   # the hull's outermost cell at the hub
             # the stator's body and head sit in its box's -Up cell (its model offset), so Up points outward: the
-            # body takes the hull's outermost cell and the wing mounts on the head beyond the hull
+            # body takes the hull's outermost cell when that is a half block (its outer half free), else the cell
+            # beyond it, and the wing mounts on the head beyond the hull
+            sub_, fw_, up_, cells_, occs_ = hull.blocks[hull.at[(xo, hy, hz)]]
+            o_ = np.asarray(occs_[cells_.index((xo, hy, hz))]).reshape(N, N, N)
+            outer = o_[N // 2:] if side > 0 else o_[:N // 2]
+            body = xo if not outer.any() else xo + side
             out = "Right" if side > 0 else "Left"
-            stator_min = (xo, hy, hz) if side > 0 else (xo - 1, hy, hz)
-            hull.pop((xo, hy, hz))
+            stator_min = (body, hy, hz) if side > 0 else (body - 1, hy, hz)
+            if body == xo:
+                hull.pop((xo, hy, hz))
             name = "Starboard" if side > 0 else "Port"
             base = g.place("MotorStator/LargeStator", stator_min, "Forward", out, color=None, name="Wing Rotor " + name)
             tg, centres = (_wing if w.get("panels") else _wing_on_plate)(bp, g, base, name, w, **(
@@ -1091,11 +1208,20 @@ def write(spec, out_dir):
             cleared += _clear_wing(hull, refit, side, xp, foot)
             winfo.append(tg.wing_info)
             wings += 1
+    paint = spec.get("paint") or {}
     for key in sorted(hull.blocks):
         sub, fw, up, cells, occs = hull.blocks[key]
         if all(g.at(c) is None for c in cells):
             _defs("CubeBlock/" + sub)
-            g.place("CubeBlock/" + sub, key, fw, up)
+            colour, skin = _paint_at(paint, np.mean(cells, 0))
+            g.place("CubeBlock/" + sub, key, fw, up, **({"color": colour} if colour else {}), skin=skin)
+    if paint.get("wings"):                                         # the wings' armour and panels
+        for gr in bp.grids[1:]:
+            for b in gr.blocks:
+                part = "panels" if b.type == "SolarPanel" else ("armour" if b.type == "CubeBlock" else None)
+                if part and paint["wings"].get(part):
+                    b.color = hsv_mask(paint["wings"][part]["colour"])
+                    b.skin = paint["wings"][part].get("skin")
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "bp.sbc"), "w", encoding="utf-8") as fh:
         fh.write(bp.to_xml(spec["name"], spec["name"]))
