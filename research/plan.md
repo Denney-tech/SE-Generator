@@ -4132,3 +4132,9 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   with the AQD mod clean. The Muse AI `local:Lormar Refinery Station` is untouched.
 - Next: the neck's lattice towers, the spindle's ribs and fins, the dome's windows, hangar mouths in the drum, the
   booms as docking arms; then the rooms.
+- **Sketch 2 (the owner's answers):** follow the drawing (no ring; the city in the saucer); proportions first.
+  - Re-measured on the enlarged drawing, as fractions of the length: saucer 0.70 across, drum 0.59, the lower
+    section 0.33 (sketch 1 had 0.22: too thin), the neck 0.23 (0.18), the arms' tips 0.54 out, the mast a fifth.
+  - **Eight docking arms** (the owner): four under the saucer and four on the drum's top, one each way (+-x, +-z),
+    none up or down, a pod at each tip (`lathe.arms`). The refineries go in the lower section under the drum.
+  - Installed as `local:Lormar (sketch 2, 1-8)`: 27,349 blocks, check-bp clean; sketch 1 kept beside it.
