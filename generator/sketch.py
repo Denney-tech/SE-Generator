@@ -48,6 +48,10 @@ A spec (JSON; "base": another spec it extends):
   clear [{min, max, mirror}]                            hull removed (a part's face left open)
   ribs {z: [...], side: [y0, y1], top, column}          half-block ribs down both sides (and across the top)
   plates [{outline: [[z, y] ...], x: [x0, x1], mirror}] side-plane outlines filling a band of x (thin walls)
+  lathe {profile: [[r, y] ...], boxes, arms, plan, terraces}   instead of views: a round hull turned on a lathe
+                                                        (lathe(): the half silhouette revolved round a vertical
+                                                        axis onto a 16-sided plan of piece slopes, shallow stretches
+                                                        as terraces), kept sparse (Field) for a station's size
   wings [{outline: [[z, y] ...], hub: [z, y], solar}]  a large stator in the hull at the hub, both sides; on its
                                                         small-grid head a plate of small armour, triangular solar
                                                         panels and a decoy where the rotor bolts through (sketch 2)
@@ -364,10 +368,140 @@ def shell(spec):
     return fine, info
 
 
+def _arm_boxes(arm):
+    """An arm spec's boxes: {y: [y0, y1], half_width, reach, start, count (4: along +-x and +-z), pod: [half_width,
+    y0, y1, r0, r1]} -> [[x0, y0, z0, x1, y1, z1] ...] (cells from the axis)."""
+    y0, y1 = arm["y"]
+    hw, r0, r1 = arm["half_width"], arm.get("start", 0.0), arm["reach"]
+    out = []
+    for ax, sg in ((0, 1), (0, -1), (2, 1), (2, -1))[:arm.get("count", 4)]:
+        spans = [((r0, r1), hw, (y0, y1))]
+        if arm.get("pod"):
+            pw, py0, py1, pr0, pr1 = arm["pod"]
+            spans.append(((pr0, pr1), pw, (py0, py1)))
+        for (a, b), w, (ya, yb) in spans:
+            lo, hi = sorted((sg * a, sg * b))
+            box = [-w, ya, -w, w, yb, w]
+            box[ax], box[ax + 3] = lo, hi
+            out.append(box)
+    return out
+
+
+def _terraces(profile):
+    """A lathe profile with its shallow stretches (flatter than 1:1) as terraces: whole-cell steps, each a 45-degree
+    bevel one cell wide between flat rings, the steps spread evenly along the stretch. A shallow cone turned smooth
+    crosses cells part-way and leaves pyramids along every ring; terraces land on whole pieces."""
+    out = []
+    pts = [tuple(map(float, p)) for p in profile]
+    for (r0, y0), (r1, y1) in zip(pts, pts[1:] + pts[:1]):
+        out.append((r0, y0))
+        dr, dy = r1 - r0, y1 - y0
+        steps = int(round(abs(dy)))
+        if abs(dr) <= abs(dy) or steps < 1 or abs(dr) < 2 * steps:
+            continue
+        ya, yb = round(y0), round(y1)
+        sy = 1 if yb > ya else -1
+        for k in range(steps):                                   # bevel k from y ya + k*sy to ya + (k+1)*sy
+            rc = r0 + dr * (k + 0.5) / steps
+            h = 0.5 * np.sign(dr)
+            out.append((rc - h, ya + k * sy))
+            out.append((rc + h, ya + (k + 1) * sy))
+    return out
+
+
+def lathe(spec):
+    """(Field, info): a hull turned on a lathe (a round station: the owner's Lormar, 2026-11-05). spec["lathe"]:
+      profile [[r, y] ...]   the right half of the silhouette in cells (r out from the axis, y up from the bottom),
+                             revolved round the vertical axis through the middle of column 0 (x) and row 0 (z)
+      boxes [[x0, y0, z0, x1, y1, z1] ...]   solids added (cells from the axis)
+      arms [{y, half_width, reach, start, count, pod}]   radial arms along +-x and +-z (_arm_boxes)
+    The field is sparse (Field): samples only in the cells the surface crosses."""
+    L = spec["lathe"]
+    poly = np.array(_terraces(L["profile"]) if L.get("terraces", True) else L["profile"], float)
+    boxes = [np.array(b, float) for b in L.get("boxes", [])]
+    for arm in L.get("arms", []):
+        boxes += [np.array(b, float) for b in _arm_boxes(arm)]
+    reach = max([poly[:, 0].max()] + [np.abs(b[[0, 2, 3, 5]]).max() for b in boxes])
+    top = max([poly[:, 1].max()] + [b[4] for b in boxes])
+    W = int(np.ceil(reach + 0.5)) + 1
+    H = int(np.ceil(top)) + 1
+    n = 2 * W + 1
+    f = Field((n, H, n))
+    xs = (np.arange(n * N) + 0.5) / N - (W + 0.5)                  # cell units, the axis at 0
+    X, Z = np.meshgrid(xs, xs, indexing="ij")
+    Rr = np.hypot(X, Z)
+    edges = list(zip(poly, np.roll(poly, -1, 0)))
+    # the round plan as armour builds it ("plan": "facets", the default): a 16-sided outline whose faces run at the
+    # slopes pieces make (0, 1:2, 1:1, 2:1), each face on a line through cell corners, so walls are whole slopes
+    # rather than a true circle's scatter of corners; "round" keeps the circle
+    faceted = L.get("plan", "facets") == "facets"
+    normals = [(a * sx, b * sz) for a, b in ((1, 0), (2, 1), (1, 1), (1, 2), (0, 1))
+               for sx in (1, -1) for sz in (1, -1)]
+    normals = sorted(set(normals))
+    dots = [(a * X + b * Z, np.hypot(a, b), (abs(a) + abs(b)) / 2.0) for a, b in normals]
+
+    def inside_plan(R):
+        if not faceted:
+            return Rr <= R
+        m = np.ones(X.shape, bool)
+        for d, length, off in dots:
+            c = np.round(R * length - off) + off                   # the face's line through cell corners
+            m &= d <= c + 1e-9
+        return m
+    plans = {}
+    for cy in range(H):
+        layer = np.zeros((n * N, N, n * N), bool)
+        for j in range(N):
+            yv = cy + (j + 0.5) / N
+            cross = sorted(a[0] + (yv - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+                           for a, b in edges if (a[1] > yv) != (b[1] > yv))
+            for k in range(0, len(cross) - 1, 2):                  # inside between pairs of crossings (r_in, r_out)
+                r_in, r_out = cross[k], cross[k + 1]
+                key = (round(r_in, 3), round(r_out, 3))
+                if key not in plans:                               # the last few only (walls repeat them)
+                    if len(plans) > 4:
+                        plans.clear()
+                    plans[key] = inside_plan(r_out) & ~(inside_plan(r_in) if r_in > 1e-6 else np.zeros(X.shape, bool))
+                layer[:, j, :] |= plans[key]
+            for b in boxes:
+                if b[1] <= yv <= b[4]:
+                    layer[:, j, :] |= (X >= b[0]) & (X <= b[3]) & (Z >= b[2]) & (Z <= b[5])
+        cells = layer.reshape(n, N, N, n, N).transpose(0, 3, 1, 2, 4)  # [cx, cz, sx, sy, sz]
+        m = cells.mean((2, 3, 4))
+        f.full[:, cy, :] = m >= 1.0
+        for cx, cz in np.argwhere((m > 0) & (m < 1)):
+            f.part[(int(cx), cy, int(cz))] = cells[cx, cz].copy()
+    info = {"columns": W, "z_offset": W, "cells_up": H, "cells_along": n,
+            "fill": float(f.share().mean()), "snapped": {}}
+    return f, info
+
+
 def _cells(fine):
     cells = np.array(fine.shape) // N
     occ = fine[:cells[0] * N, :cells[1] * N, :cells[2] * N].reshape(cells[0], N, cells[1], N, cells[2], N)
     return occ.transpose(0, 2, 4, 1, 3, 5)                       # [cx, cy, cz, sx, sy, sz]
+
+
+class Field:
+    """A hull's occupancy kept sparse, for hulls too large for a full sample field: whole cells as a boolean array,
+    and the N^3 samples of the cells the surface crosses. Cell indices as _cells' [cx, cy, cz]."""
+
+    def __init__(self, shape):
+        self.shape = tuple(shape)
+        self.full = np.zeros(self.shape, bool)
+        self.part = {}
+
+    def share(self):
+        s = self.full.astype(float)
+        for c, o in self.part.items():
+            s[c] = o.mean()
+        return s
+
+    def occ(self, c):
+        o = self.part.get(c)
+        if o is not None:
+            return o
+        return np.full((N, N, N), bool(self.full[c]))
 
 
 # ---- modded armour --------------------------------------------------------------------------------------------------
@@ -511,9 +645,13 @@ def armour(fine, size="Large", fallback=None, mods=(), extra=1.0):
     the fallback gives instead, when that one is plain (not with mods: their half-thickness pieces fit there)."""
     ps = pieces(size, mods)
     ss = ps.ss
-    occ = _cells(fine)
+    if isinstance(fine, Field):                                    # a sparse field (a large hull: lathe())
+        share, occ_at = fine.share(), fine.occ
+    else:
+        occ = _cells(fine)
+        share = occ.mean((3, 4, 5))
+        occ_at = lambda c: occ[c]
     occ_fb = _cells(fallback) if fallback is not None and not mods else None
-    share = occ.mean((3, 4, 5))
     full = share >= 1.0
     padded = np.pad(full, 1)
     buried = full.copy()
@@ -529,7 +667,7 @@ def armour(fine, size="Large", fallback=None, mods=(), extra=1.0):
     single = {}
     for c in np.argwhere(skin):
         c = tuple(int(v) for v in c)
-        t = occ[c].reshape(-1)
+        t = occ_at(c).reshape(-1)
         mism_all = _mismatch(ps.occ_matrix, t, extra)
         i = int(np.argmin(mism_all + cost))
         if mism_all[i] >= share[c]:                             # emptiness fits better than any piece
@@ -544,7 +682,7 @@ def armour(fine, size="Large", fallback=None, mods=(), extra=1.0):
         sub, fw, up = min(ps.equivalents[i], key=lambda e: _plain_pose(e, simple, light))   # its most ordinary pose
         single[c] = (sub, fw, up, [c], [ps.cands[i][3]])
     out = dict(single)
-    for m, cells in _multi(occ, skin, best, ps, extra):
+    for m, cells in _multi(occ_at, skin, best, ps, extra):
         sub, fw, up, offs, mocc = ps.multi[m]
         for c in cells:
             out.pop(c, None)
@@ -557,7 +695,7 @@ def _min_index(offs):
     return int(np.flatnonzero((np.asarray(offs) == 0).all(1))[0])
 
 
-def _multi(occ, skin, best, ps, extra):
+def _multi(occ_at, skin, best, ps, extra):
     """[(multi piece index, [cells from its min cell])]: multi-cell pieces laid where they fit a run of skin cells
     better than single pieces do, the best first, never overlapping."""
     if not ps.multi:
@@ -565,7 +703,7 @@ def _multi(occ, skin, best, ps, extra):
     cells = np.argwhere(skin)
     idx = np.full(skin.shape, -1)
     idx[tuple(cells.T)] = np.arange(len(cells))
-    T = occ[tuple(cells.T)].reshape(len(cells), -1)
+    T = np.array([occ_at(tuple(int(v) for v in c)).reshape(-1) for c in cells])
     shapes_, sid = {}, []
     for sub, f, u, offs, mocc in ps.multi:
         row = []
@@ -574,10 +712,12 @@ def _multi(occ, skin, best, ps, extra):
         sid.append(row)
     O = np.array([o for _, o in sorted(shapes_.values(), key=lambda v: v[0])])
     Tf, Of = T.astype(np.float32), O.astype(np.float32)
-    inter = Tf @ Of.T                                              # [cell, slice shape]: samples both fill
-    over = Of.sum(1)[None, :] - inter
-    under = Tf.sum(1)[:, None] - inter
-    M = (under + extra * over) / float(T.shape[1])
+    M = np.empty((len(T), len(O)), np.float16)                    # in chunks: a large hull has many skin cells
+    for a in range(0, len(T), 8192):
+        inter = Tf[a:a + 8192] @ Of.T                              # [cell, slice shape]: samples both fill
+        over = Of.sum(1)[None, :] - inter
+        under = Tf[a:a + 8192].sum(1)[:, None] - inter
+        M[a:a + 8192] = (under + extra * over) / float(T.shape[1])
     bcost = best[tuple(cells.T)]
     found = []
     shape = np.array(skin.shape)
@@ -1105,14 +1245,16 @@ def _rib_slabs(rs, hull, refit, taken):
 
 def write(spec, out_dir):
     from .lib import sebp
-    fine, info = shell(spec)
+    fine, info = lathe(spec) if spec.get("lathe") else shell(spec)
     W = info["columns"]
+    zo = info.get("z_offset", 0)                                   # a lathe's axis at z 0
     size = spec.get("grid", "Large")
     mods = tuple(spec.get("mods", ()))
     extra = spec.get("lip_weight", 1.0)
     parts = spec.get("parts", [])
-    fine = _grow(fine, W, parts)
-    fine = _plates(fine, W, spec.get("plates", []))
+    if not isinstance(fine, Field):
+        fine = _grow(fine, W, parts)
+        fine = _plates(fine, W, spec.get("plates", []))
     full = info.pop("fine_full", None)
     fallback = None
     if full is not None and not mods:
@@ -1131,7 +1273,7 @@ def write(spec, out_dir):
     g = bp.grid(spec["name"], size=size)
     hull = _Hull(refit)
     for c, (sub, fw, up, cells, occs) in fitted.items():
-        cg = [(x - W, y, z) for x, y, z in cells]
+        cg = [(x - W, y, z - zo) for x, y, z in cells]
         if any(x in taken for x in cg):
             for x, o in zip(cg, occs):                             # a long piece crossing a part: singles beside it
                 if x not in taken and len(cg) > 1:
@@ -1139,7 +1281,7 @@ def write(spec, out_dir):
                     if e:
                         hull.put(x, e)
             continue
-        hull.put((c[0] - W, c[1], c[2]), (sub, fw, up, cg, occs))
+        hull.put((c[0] - W, c[1], c[2] - zo), (sub, fw, up, cg, occs))
 
     def single(cell, pose):
         sub, fw, up = pose

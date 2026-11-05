@@ -1,0 +1,15 @@
+{
+  "name": "Lormar (sketch 1, 1-8)",
+  "grid": "Large",
+  "length_m": 250,
+  "note": "The Lormar-class refinery station at 1:8 (2,000 m tall in the D6 stats: 250 m, 100 cells), a hull turned on a lathe from the only drawing found (Wookieepedia's Lormar-class_Refinery_Station.jpg, kept in build/sources/lormar/, never committed; a perspective ink drawing, its proportions read along its tilted axis by eye): from the bottom, a pointed spindle (the refinery), a drum with a flared upper rim (hangars, the vault, docking), a long neck (power, vertical circulation), a thin lens-shaped saucer (the city) with a raised hub (the dome) and a mast (comms); two long booms run parallel past the neck, a pod at each end (the four docking arms). The Google plan's ring on spokes isn't in the drawing and isn't built (source order: the drawing first, the Google plan last)",
+  "mods": ["1939935505"],
+  "lip_weight": 2.0,
+  "lathe": {
+    "profile": [[0, 0], [5, 4], [11, 7], [11, 33], [18, 34], [25, 37], [28, 40], [28, 50], [31, 51], [31, 52],
+                [26, 53], [9, 54], [9, 72], [20, 74], [34, 76], [35, 77], [33, 78], [20, 79], [12, 80],
+                [11, 82], [9, 84], [1.5, 84], [1.5, 99], [0, 100]],
+    "boxes": [[-54, 62, 9, 54, 64, 11], [-54, 62, -11, 54, 64, -9],
+              [48, 61, 8, 55, 65, 12], [-55, 61, 8, -48, 65, 12], [48, 61, -12, 55, 65, -8], [-55, 61, -12, -48, 65, -8]]
+  }
+}

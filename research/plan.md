@@ -4109,3 +4109,26 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
     face over the gap, the engine walls and the wings' panels; gunmetal (Weldless) on the spine.
   - check-bp with the mod: 3 grids, 2,010 blocks, no problems; no piece more than a tenth of a cell out of the
     outline; the armour behind the wings at 10.00 m, the plates at 10.67 m.
+
+### Lormar sketch 1 at 1:8: a hull turned on a lathe (the owner, 2026-11-05)
+- **Sources.** Wookieepedia's one image, `Lormar-class_Refinery_Station.jpg` (the static image host serves it; kept
+  in `build/sources/lormar/`, never committed): a perspective ink drawing, no orthographic views. The archivum mirror
+  has only a placeholder for the article; World Anvil's D6 page refuses the fetcher (403), and its search summary
+  gives 2,000 m long, crew 5,000, mobile but painfully slow. So 1:8 is 250 m, 100 cells, as the brief assumed.
+- **The drawing, not the Google plan** (the Action VI's source order): from the bottom, a pointed spindle, a drum
+  with a flared upper rim, a long neck, a thin lens-shaped saucer with a raised hub and a mast, and two long booms
+  parallel past the neck with a pod at each end (four docking arms). The Google plan's ring on spokes isn't drawn
+  and isn't built. Proportions read by eye along the drawing's tilted axis.
+- **`sketch.lathe`** (spec `lathe`): the half silhouette `[[r, y] ...]` revolved round the vertical axis, plus boxes
+  (the booms).
+  - The plan is a 16-sided outline whose faces run at the slopes pieces make (0, 1:2, 1:1, 2:1), each through cell
+    corners: walls come out whole slope pieces. A true circle scattered corners and spikes over every wall.
+  - Shallow stretches (the saucer's lens, the drum's top and bottom) are terraces: whole-cell steps with a one-cell
+    45-degree bevel. Turned smooth they crossed cells part-way and left pyramids along every ring.
+  - `Field`: the occupancy is sparse (whole cells and the crossed cells' samples); a full sample field for a
+    115 x 101 x 115 hull is about 700 MB. The multi-cell pass scores in chunks at half precision; the Action VI's
+    sketch 3 regenerates identical.
+- Installed as `local:Lormar (sketch 1, 1-8)` (a colon isn't allowed in a folder name): 24,108 blocks, check-bp
+  with the AQD mod clean. The Muse AI `local:Lormar Refinery Station` is untouched.
+- Next: the neck's lattice towers, the spindle's ribs and fins, the dome's windows, hangar mouths in the drum, the
+  booms as docking arms; then the rooms.
