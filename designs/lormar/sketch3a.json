@@ -1,0 +1,6 @@
+{
+  "base": "sketch.json",
+  "name": "Lormar (sketch 3a, 8 sides)",
+  "note": "Sketch 2 with the lower section (the refineries) as a variant (the owner, 2026-11-05: try 8 and 16 sides, with and without domes on 4 sides): 8 sides from y 0 to 33",
+  "lathe_merge": {"plan_zones": [{"y": [0, 33], "sides": 8}]}
+}

@@ -4138,3 +4138,10 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   - **Eight docking arms** (the owner): four under the saucer and four on the drum's top, one each way (+-x, +-z),
     none up or down, a pod at each tip (`lathe.arms`). The refineries go in the lower section under the drum.
   - Installed as `local:Lormar (sketch 2, 1-8)`: 27,349 blocks, check-bp clean; sketch 1 kept beside it.
+- **Sketch 3a-d, the lower section** (the owner: the drawing's looks 6 or 8 sided with domes on its flat sides,
+  maybe spreading onto the next sides; try 8 and 16 sides, with and without domes on 4 sides): `lathe.plan_zones`
+  (the plan's sides by height: 4, 8, 16 or round) and `lathe.domes` (spheres). Domes radius 7 on the +-x and +-z
+  faces at y 26, their tops meeting the drum. Installed as `local:Lormar (sketch 3a, 8 sides)`, `3b, 8 sides,
+  domes`, `3c, 16 sides` (sketch 2's hull) and `3d, 16 sides, domes`: 26,577 to 28,909 blocks, check-bp clean.
+  The domes are true spheres and come out faceted (scattered corners, as the round plan did); terraced domes are
+  the next step if one is chosen.

@@ -415,13 +415,16 @@ def lathe(spec):
                              revolved round the vertical axis through the middle of column 0 (x) and row 0 (z)
       boxes [[x0, y0, z0, x1, y1, z1] ...]   solids added (cells from the axis)
       arms [{y, half_width, reach, start, count, pod}]   radial arms along +-x and +-z (_arm_boxes)
+      plan_zones [{y: [y0, y1], sides: 4 | 8 | 16 | "round"}]   the plan's sides by height (default 16)
+      domes [{at: [x, y, z], r}]   spheres added (domes on a section's flat sides)
     The field is sparse (Field): samples only in the cells the surface crosses."""
     L = spec["lathe"]
     poly = np.array(_terraces(L["profile"]) if L.get("terraces", True) else L["profile"], float)
     boxes = [np.array(b, float) for b in L.get("boxes", [])]
     for arm in L.get("arms", []):
         boxes += [np.array(b, float) for b in _arm_boxes(arm)]
-    reach = max([poly[:, 0].max()] + [np.abs(b[[0, 2, 3, 5]]).max() for b in boxes])
+    reach = max([poly[:, 0].max()] + [np.abs(b[[0, 2, 3, 5]]).max() for b in boxes]
+                + [max(abs(d["at"][0]), abs(d["at"][2])) + d["r"] for d in L.get("domes", [])])
     top = max([poly[:, 1].max()] + [b[4] for b in boxes])
     W = int(np.ceil(reach + 0.5)) + 1
     H = int(np.ceil(top)) + 1
@@ -435,19 +438,28 @@ def lathe(spec):
     # slopes pieces make (0, 1:2, 1:1, 2:1), each face on a line through cell corners, so walls are whole slopes
     # rather than a true circle's scatter of corners; "round" keeps the circle
     faceted = L.get("plan", "facets") == "facets"
-    normals = [(a * sx, b * sz) for a, b in ((1, 0), (2, 1), (1, 1), (1, 2), (0, 1))
-               for sx in (1, -1) for sz in (1, -1)]
-    normals = sorted(set(normals))
-    dots = [(a * X + b * Z, np.hypot(a, b), (abs(a) + abs(b)) / 2.0) for a, b in normals]
+    face_sets = {16: ((1, 0), (2, 1), (1, 1), (1, 2), (0, 1)), 8: ((1, 0), (1, 1), (0, 1)), 4: ((1, 0), (0, 1))}
+    dots = {}
+    for sides, dirs in face_sets.items():
+        normals = sorted({(a * sx, b * sz) for a, b in dirs for sx in (1, -1) for sz in (1, -1)})
+        dots[sides] = [(a * X + b * Z, np.hypot(a, b), (abs(a) + abs(b)) / 2.0) for a, b in normals]
+    zones = L.get("plan_zones", [])                                # [{y: [y0, y1], sides: 8 | 16 | 4 | "round"}]
 
-    def inside_plan(R):
-        if not faceted:
+    def sides_at(yv):
+        for zn in zones:
+            if zn["y"][0] <= yv < zn["y"][1]:
+                return zn["sides"]
+        return 16 if faceted else "round"
+
+    def inside_plan(R, sides=16):
+        if sides == "round":
             return Rr <= R
         m = np.ones(X.shape, bool)
-        for d, length, off in dots:
+        for d, length, off in dots[sides]:
             c = np.round(R * length - off) + off                   # the face's line through cell corners
             m &= d <= c + 1e-9
         return m
+    domes = [np.array(d["at"] + [d["r"]], float) for d in L.get("domes", [])]   # [x, y, z, radius], cells
     plans = {}
     for cy in range(H):
         layer = np.zeros((n * N, N, n * N), bool)
@@ -455,14 +467,20 @@ def lathe(spec):
             yv = cy + (j + 0.5) / N
             cross = sorted(a[0] + (yv - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
                            for a, b in edges if (a[1] > yv) != (b[1] > yv))
+            sides = sides_at(yv)
             for k in range(0, len(cross) - 1, 2):                  # inside between pairs of crossings (r_in, r_out)
                 r_in, r_out = cross[k], cross[k + 1]
-                key = (round(r_in, 3), round(r_out, 3))
+                key = (round(r_in, 3), round(r_out, 3), sides)
                 if key not in plans:                               # the last few only (walls repeat them)
                     if len(plans) > 4:
                         plans.clear()
-                    plans[key] = inside_plan(r_out) & ~(inside_plan(r_in) if r_in > 1e-6 else np.zeros(X.shape, bool))
+                    plans[key] = inside_plan(r_out, sides) & ~(inside_plan(r_in, sides) if r_in > 1e-6
+                                                               else np.zeros(X.shape, bool))
                 layer[:, j, :] |= plans[key]
+            for d in domes:                                        # a sphere's slice at this height
+                h = d[3] ** 2 - (yv - d[1]) ** 2
+                if h > 0:
+                    layer[:, j, :] |= (X - d[0]) ** 2 + (Z - d[2]) ** 2 <= h
             for b in boxes:
                 if b[1] <= yv <= b[4]:
                     layer[:, j, :] |= (X >= b[0]) & (X <= b[3]) & (Z >= b[2]) & (Z <= b[5])
@@ -1380,12 +1398,16 @@ def write(spec, out_dir):
 
 
 def load(path):
-    """A spec; "base": another spec it extends (its keys, with this one's over them)."""
+    """A spec; "base": another spec it extends (its keys, with this one's over them; "lathe_merge": keys merged
+    into the base's lathe, for variants of one turned hull)."""
     spec = json.load(open(path, encoding="utf-8"))
     here = os.path.dirname(os.path.abspath(path))
     if "base" in spec:
         base = load(os.path.join(here, spec.pop("base")))
+        merge = spec.pop("lathe_merge", None)
         base.update(spec)
+        if merge:
+            base["lathe"] = dict(base["lathe"], **merge)
         spec = base
     spec.setdefault("_dir", here)
     return spec
