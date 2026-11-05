@@ -4046,3 +4046,44 @@ The owner chose "a sketched shell" as the way in for the Action VI and the Lorma
 - **Workshop subscriptions in the source list:** every Workshop item on this machine holding a blueprint, not only
   the surveyed corpus, named by its blueprint Id. `corpus:<id>` now also reads a binary-only bp.sbcB5. The CR90
   (3686217395) loads from the list.
+
+### Action VI sketch 3: brown isn't hull, AQD armour, engine walls, solar wings (the owner, 2026-11-05)
+The owner's corrections, marked on the deckplan's side view. Sketch 2 (`local:Action VI (sketch 2)`, hand-edited by the
+owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as `local:Action VI (sketch 3)`.
+- **Orange is hull, brown is functional or greeble** (exterior views; not the deck plans): `hull_colours` for the side
+  and front views; the plan's outline still reads every colour. The containers, the cylinder under the aft hull,
+  the engines and the roof greebles are no longer hull.
+  - The ribs between the containers (thin orange tabs) are dropped from the side view's gap (`side_open`), so the
+    gap's lower edge doesn't notch; the ribs come from the spec as before.
+  - Behind the wing the side view shows the wing, not the hull: the keel there is the owner's drawn line
+    (`keel_line`, the cyan mark).
+- **The AQD armour the CR90 uses** (Armor Expansion, Workshop 1939935505; spec `mods`):
+  - `sketch._mod_armour` measures a mod's armour from its meshes like the game's set (winding numbers on the
+    lattice; thin plates and open meshes left out); heavy twins are dropped by mass (the mod has no family).
+  - `snap(shallow=True)`: the roof, keel and gap may run at 1:3, 1:4 and 1:5, starting and ending on a cell edge
+    (whole pieces). The aft roof is now one 1:3 run and one 1:5 run instead of steps.
+  - `Pieces`: AQD's single-cell pieces join the per-cell fit; its 3-, 4- and 5-cell slopes are laid over runs of
+    cells where they fit better than single pieces (`_multi`, best first, never overlapping).
+  - No lips: a piece's volume outside the outline weighs `lip_weight` (2) against volume missing; the full-slope
+    fallback on the half-block sides (sketch 2's teeth and overhangs) is off with mods. Pieces standing more than a
+    tenth of a cell out of the outline: sketch 2 62, sketch 3 0.
+  - Open: no piece in either set is a half-thick slope, so where a sloped roof or keel meets the half-block sides
+    the nearest pieces leave small notches (best 4-8% of a cell off). A question for the owner.
+- **Engines a cell lower, not turned; armour round them** (the green mark): `plates`, side-plane outlines filling a
+  band of x. Thin walls flush with the hull's side (x 3.5-4.0, both sides): the upper fairing and its aft spike over
+  the upper engines, the notch showing the lower ones, the lower fin to its point; a bar under the exhaust at the
+  stern. Mapped from the drawing's engines (z 43.8-48.4, y 5.0-10.6) onto the placed ones (z 46-50, y 4-10).
+- **Wings of solar panels** (the yellow mark): smaller, made of the colourable solar panels (full ones as filler,
+  the triangular ones along edges at their 1:2 diagonal), small armour only for the 45-degree aft edge they can't
+  make, a decoy in place of the armour block at the aft tip.
+  - `outline_cells`: the outline in small cells from the hub (u aft, v down), laid out in panel units so panels fit
+    exactly on a 5-cell lattice; mirrored for the port head, whose X runs the other way. 12 panels and 109 armour
+    blocks a wing (a first fit to the snapped drawing: 8 and 279).
+- **The hull cut back behind the wings** (`_clear_wing`, the owner's sketch 2 fix by hand): pieces in the plate's
+  footprint and a cell round it that reach past the plate's inner face are refitted inside it or removed. On sketch
+  2's spec it removes 16 of the owner's 20 (the other 4 lie two cells ahead of the wing). In sketch 3 nothing
+  crosses: the armour behind the wings stops at 10.00 m, the plates start at 10.67 m (sebp's box check reports
+  cell-box overlaps with the half blocks; their geometry is clear).
+- **Two large hydrogen tanks** in the brown under the aft hull (the deckplan's force cylinder airlock has no game
+  equivalent; fuel carried as cargo, no hydrogen engines).
+- check-bp with the mod: 3 grids, 2,369 blocks, no problems. The world needs the AQD mod (the CR90's).

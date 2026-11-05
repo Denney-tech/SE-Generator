@@ -13,12 +13,24 @@
                                 x across (the mirror plane through the centre of column 0), y up, z along (the stern
                                 at +z: forward is -z); a sample is inside when every snapped profile has it inside
   armour(fine) -> pieces        the hull's skin as light armour (stages/shapes.py: each cell the piece filling it
-                                best, plain pieces winning near ties); buried cells stay empty for the rooms
+                                best, plain pieces winning near ties); buried cells stay empty for the rooms. With
+                                mods (Pieces), their armour joins: single-cell pieces the game lacks a shape for
+                                and multi-cell slopes laid over runs of cells they fit better
   write(spec, out)              the blueprint (lib/sebp): the armour, the spec's parts with the hull grown round
-                                them, and its wings on rotors (sub-grids)
+                                them, plates, and its wings on rotors (sub-grids), the hull cut back behind them
 
 A spec (JSON; "base": another spec it extends):
-  name, grid ("Large"), length_m, colours [[r, g, b] ...]: the drawing's hull colours
+  name, grid ("Large"), length_m, colours [[r, g, b] ...]: the drawing's colours (the plan's outline reads them all)
+  hull_colours [[r, g, b] ...]                          the colours the side and front views read as hull (the
+                                                        owner, 2026-11-05: orange is hull, brown is functional or
+                                                        greeble); default: colours
+  mods [workshop id ...]                                armour mods the skin may use (the side's runs then may take
+                                                        their 1:3, 1:4 and 1:5 slopes; "shallow": false keeps them out)
+  lip_weight                                            a piece's volume outside the outline against volume missing
+                                                        inside (1: even; 2: no lips)
+  side_open [{z: [z0, z1], px}]                         thin upright features (narrower than px) dropped from the
+                                                        side view over a length: ribs that would notch a gap's edge
+  keel_line [[z, y] ...]                                the keel drawn by hand where the side view can't show it
   views {top: {image, box, bow}, side: {image, box, bow}, front: {image, box}}: orthographic views, one scale (the
         top view's hull spans length_m), the side and front views on one ground line
   limits [{z: [z0, z1], above_gap: true, half_width}]   narrower parts the views can't show (a spine over a gap)
@@ -32,9 +44,13 @@ A spec (JSON; "base": another spec it extends):
                                                         them, open on the face the block points (a nozzle's flame)
   clear [{min, max, mirror}]                            hull removed (a part's face left open)
   ribs {z: [...], side: [y0, y1], top, column}          half-block ribs down both sides (and across the top)
+  plates [{outline: [[z, y] ...], x: [x0, x1], mirror}] side-plane outlines filling a band of x (thin walls)
   wings [{outline: [[z, y] ...], hub: [z, y], solar}]  a large stator in the hull at the hub, both sides; on its
                                                         small-grid head a plate of small armour, triangular solar
-                                                        panels and a decoy where the rotor bolts through
+                                                        panels and a decoy where the rotor bolts through (sketch 2)
+        with "panels": true, the wing made of colourable solar panels, small armour only where they can't make the
+        angle, a decoy in place of the armour block at "tip" ([z, y]) or "tip_cell"; "outline_cells": the outline
+        in small cells from the hub ([u aft, v down]), laid out in panel units so the panels fit exactly
 """
 import json
 import os
@@ -51,6 +67,8 @@ SMALL_HOLE_PX = 4000           # a hole in a view smaller than this (about 3 x 3
 THIN_PX = 7                    # parts of a view thinner than this (about 0.35 m) are dropped
 GAP_MIN = 0.75                 # cells: a gap between runs of hull narrower than this is a drawing's line
 SLOPES = (0.0, 0.5, -0.5, 1.0, -1.0, 2.0, -2.0)
+SHALLOW = (1 / 3.0, -1 / 3.0, 0.25, -0.25, 0.2, -0.2)   # the AQD armour's 3:1, 4:1 and 5:1 slopes (mod 1939935505)
+AQD_RUN = 0.02                 # a shallow run's cost a cell: vanilla runs win near ties
 STEP = 1.2                     # a step's cost, in cells of mismatch
 TURN = 0.35                    # a change of slope's cost
 OFF_GRID = 0.04                # a flat run off the preferred grid (half-block edges) costs this a cell
@@ -118,7 +136,9 @@ def profiles(spec):
     """The drawings as profile curves (NaN where a curve doesn't exist), sampled N to a cell."""
     here = spec.get("_dir", ".")
     views = {k: dict(v, image=os.path.join(here, v["image"])) for k, v in spec["views"].items()}
-    top, side, front = (_mask(views[k], spec["colours"]) for k in ("top", "side", "front"))
+    hull_c = spec.get("hull_colours", spec["colours"])             # the plan's outline from every colour; the
+    top = _mask(views["top"], spec["colours"])                     # side and front views' hull from the hull's
+    side, front = (_mask(views[k], hull_c) for k in ("side", "front"))
     if views["top"].get("bow", "left") == "right":
         top = top[:, ::-1]
     if views["side"].get("bow", "left") == "right":
@@ -135,6 +155,10 @@ def profiles(spec):
     f0, f1 = _extent(front, 0)
     fmid = (f0 + f1) // 2
     front_off = views["front"]["box"][1] - views["side"]["box"][1]
+    for op in spec.get("side_open", []):        # thin upright features dropped over a length (ribs between parts)
+        c0, c1 = (int(round(s0 + z * px_c * (s1 - s0) / float(l1 - l0))) for z in op["z"])
+        part = side[:, max(c0, 0):c1]
+        side[:, max(c0, 0):c1] = ndimage.binary_opening(part, np.ones((1, op["px"]), bool))
     zs = (np.arange(n_len * N) + 0.5) / N                          # sample positions, cells
     ys = (np.arange(n_hgt * N) + 0.5) / N
     c = {k: np.full(len(zs), np.nan) for k in ("top", "keel", "gap_lo", "gap_hi", "half")}
@@ -163,14 +187,21 @@ def profiles(spec):
         r = _run_through(front[fr, :], fmid) if 0 <= fr < front.shape[0] else None
         if r:
             fy[i] = (r[1] - r[0] + 1) / 2.0 / px_c
+    if spec.get("keel_line"):                   # the keel drawn by hand where the view can't show it (behind a wing)
+        kl = np.array(spec["keel_line"], float)
+        inz = (zs >= kl[0, 0]) & (zs <= kl[-1, 0])
+        c["keel"][inz] = np.interp(zs[inz], kl[:, 0], kl[:, 1])
     return {"z": zs, "y": ys, "front": fy, **c}, {"cells_along": n_len, "cells_up": n_hgt, "px_per_cell": px_c}
 
 
 # ---- snapping ------------------------------------------------------------------------------------------------------
 
-def snap(xs, target, offset=0.0, smooth=True):
+def snap(xs, target, offset=0.0, smooth=True, shallow=False):
     """A curve sampled N to a cell (NaN outside its domain) as straight runs: {cell: (start, end)} values in cells,
-    each run's slope one of SLOPES, values on half cells. offset: the grid flat runs prefer (0 or 0.5)."""
+    each run's slope one of SLOPES, values on half cells. offset: the grid flat runs prefer (0 or 0.5).
+    shallow: also runs of 1:3, 1:4 and 1:5 (AQD's multi-cell slopes, the owner 2026-11-05: "the modded armor blocks
+    from the CR90 to help fill the weird angles"): such a run starts and ends on a cell edge (offset's grid) and so
+    lasts a whole number of its pieces."""
     ok = ~np.isnan(target)
     if ok.sum() < N:
         return {}
@@ -179,52 +210,62 @@ def snap(xs, target, offset=0.0, smooth=True):
     if not cells:
         return {}
     vals = target[ok]
-    lo_u = int(np.floor(np.nanmin(vals) * 2)) - 4
-    hi_u = int(np.ceil(np.nanmax(vals) * 2)) + 4
-    U = np.arange(lo_u, hi_u + 1)                                  # values in half cells
-    S = np.array(SLOPES)
-    dU = (S * 2).astype(int)
+    unit = 60 if shallow else 2                                    # values in 1/unit cells
+    slopes = SLOPES + (SHALLOW if shallow else ())
+    S = np.array(slopes)
+    dU = np.rint(S * unit).astype(int)
+    shal = (S != 0) & (np.abs(S) < 0.5 - 1e-9)
+    lo_u = int(np.floor(np.nanmin(vals) * unit)) - 2 * unit
+    hi_u = int(np.ceil(np.nanmax(vals) * unit)) + 2 * unit
+    U = np.arange(lo_u, hi_u + 1)
+    rel = U - int(round(offset * unit))
+    edge = rel % unit == 0                                         # on a cell edge (offset's grid)
+    # the values a run may start on: half cells; a shallow run's on its own steps (1/3, 1/4, 1/5 of a cell)
+    on_grid = np.stack([(rel % int(round(unit * abs(s)))) == 0 if sh else (U % (unit // 2)) == 0
+                        for s, sh in zip(S, shal)], 1)
     t = (np.arange(N) + 0.5) / N
-    grid_pen = np.where(np.abs((U / 2.0 - offset) - np.round(U / 2.0 - offset)) > 1e-6, OFF_GRID, 0.0)
+    grid_pen = np.where(np.abs((U / float(unit) - offset) - np.round(U / float(unit) - offset)) > 1e-6, OFF_GRID, 0.0)
     INF = 1e18
+    ends_ok = ~shal[None, :] | edge[:, None]                       # [u, s]: a run may leave from here
+    starts_ok = ~shal[None, :] | edge[:, None]                     # [a, s]: a run may begin here
     cost = None
     back = []
     prev_k = None
     for k in cells:
         tg = np.interp(k + t, xs[ok], vals)                          # the target across the cell
-        line = U[:, None, None] / 2.0 + S[None, :, None] * t[None, None, :]
+        line = U[:, None, None] / float(unit) + S[None, :, None] * t[None, None, :]
         err = np.abs(line - tg[None, None, :]).mean(-1)              # [start, slope]
         end_u = U[:, None] + dU[None, :]
-        valid = (end_u >= lo_u) & (end_u <= hi_u)
+        valid = (end_u >= lo_u) & (end_u <= hi_u) & on_grid
         err = np.where(valid, err, INF)
-        err = err + np.where(S[None, :] == 0, grid_pen[:, None], 0.0)
+        err = err + np.where(S[None, :] == 0, grid_pen[:, None], 0.0) + np.where(shal[None, :], AQD_RUN, 0.0)
         if cost is None or prev_k != k - 1:
-            start = np.zeros((len(U), len(S)))
+            start = np.where(starts_ok, 0.0, INF)
             arg = np.full((len(U), len(S), 2), -1)
             if cost is not None:                                   # a break in the domain: a fresh start,
-                start += cost.min()                                # linked back to the best end before it
-                arg[...] = np.unravel_index(cost.argmin(), cost.shape)
+                ok_cost = np.where(ends_ok, cost, INF)             # linked back to the best end before it
+                start = start + ok_cost.min()
+                arg[...] = np.unravel_index(ok_cost.argmin(), cost.shape)
         else:
-            # into cell k at start value a with slope s, from the previous cell's end (u, sp)
-            same = cost.copy()                                     # [u == a, sp == s]
-            best_sp = cost.min(1)                                  # [u]: any slope at u
-            best_sp_i = cost.argmin(1)
-            turn = best_sp[:, None] + TURN
-            no_jump = np.minimum(same, turn)
-            no_jump_arg = np.stack([np.repeat(np.arange(len(U))[:, None], len(S), 1),
-                                    np.where(same <= turn, np.arange(len(S))[None, :], best_sp_i[:, None])], -1)
-            best_u_s = cost.min(0)                                 # [s]: any start, same slope (a step)
-            best_u_s_i = cost.argmin(0)
-            flat = cost.argmin()
-            all_u, all_s = np.unravel_index(flat, cost.shape)
-            jump_same = best_u_s[None, :] + STEP
-            jump_any = cost.min() + STEP + TURN
-            start = np.minimum(no_jump, np.minimum(jump_same, jump_any))
-            arg = np.where((no_jump <= np.minimum(jump_same, jump_any))[..., None], no_jump_arg,
-                           np.where((jump_same <= jump_any)[..., None],
-                                    np.stack([np.broadcast_to(best_u_s_i[None, :], start.shape),
-                                              np.broadcast_to(np.arange(len(S))[None, :], start.shape)], -1),
-                                    np.stack([np.full(start.shape, all_u), np.full(start.shape, all_s)], -1)))
+            # into cell k at start value a with slope s, from the previous cell's end (u, sp): the same run going
+            # on, a turn at the same value, or a step; a shallow run is entered and left only on a cell edge
+            ok_cost = np.where(ends_ok, cost, INF)
+            same = cost.copy()
+            best_sp = ok_cost.min(1)                               # [u]: any slope that may end at u
+            best_sp_i = ok_cost.argmin(1)
+            turn = np.where(starts_ok, best_sp[:, None] + TURN, INF)
+            best_u_s = ok_cost.min(0)                              # [s]: any end, same slope (a step)
+            best_u_s_i = ok_cost.argmin(0)
+            all_u, all_s = np.unravel_index(ok_cost.argmin(), cost.shape)
+            jump_same = np.where(starts_ok, best_u_s[None, :] + STEP, INF)
+            jump_any = np.where(starts_ok, ok_cost.min() + STEP + TURN, INF)
+            opts = np.stack([same, turn, jump_same, jump_any])
+            pick = opts.argmin(0)
+            start = opts.min(0)
+            A, Sg = np.meshgrid(np.arange(len(U)), np.arange(len(S)), indexing="ij")
+            pu = np.choose(pick, [A, A, np.broadcast_to(best_u_s_i[None, :], A.shape), np.full(A.shape, all_u)])
+            ps = np.choose(pick, [Sg, np.broadcast_to(best_sp_i[:, None], A.shape), Sg, np.full(A.shape, all_s)])
+            arg = np.stack([pu, ps], -1)
         total = start + err                                        # indexed by (start a, slope s)
         new = np.full((len(U), len(S)), INF)                       # indexed by (end b, slope s)
         from_a = np.full((len(U), len(S)), -1)
@@ -237,12 +278,12 @@ def snap(xs, target, offset=0.0, smooth=True):
         back.append((k, from_a, arg))
         cost = new
         prev_k = k
-    # walk back
+    # walk back from the best end a run may stop on
     out = {}
-    b, s = np.unravel_index(cost.argmin(), cost.shape)
+    b, s = np.unravel_index(np.where(ends_ok, cost, INF).argmin(), cost.shape)
     for k, from_a, arg in reversed(back):
         a = from_a[b, s]
-        out[k] = (U[a] / 2.0, U[b] / 2.0)
+        out[k] = (U[a] / float(unit), U[b] / float(unit))
         pu, ps = arg[a, s]
         if pu < 0:
             break
@@ -267,8 +308,9 @@ def shell(spec):
     """(fine, info): the hull at N samples a cell, axes [x, y, z]; x index 0 is the left edge of column -W."""
     curves, info = profiles(spec)
     zs, ys = curves["z"], curves["y"]
-    sn = {"top": snap(zs, curves["top"]), "keel": snap(zs, curves["keel"]),
-          "gap_lo": snap(zs, curves["gap_lo"]), "gap_hi": snap(zs, curves["gap_hi"]),
+    sh = bool(spec.get("mods")) and spec.get("shallow", True)      # the side's runs may take the mods' long slopes
+    sn = {"top": snap(zs, curves["top"], shallow=sh), "keel": snap(zs, curves["keel"], shallow=sh),
+          "gap_lo": snap(zs, curves["gap_lo"], shallow=sh), "gap_hi": snap(zs, curves["gap_hi"], shallow=sh),
           "half": snap(zs, curves["half"], offset=0.5), "front": snap(ys, curves["front"], offset=0.5)}
     top, keel = evaluate(sn["top"], zs), evaluate(sn["keel"], zs)
     glo, ghi = evaluate(sn["gap_lo"], zs), evaluate(sn["gap_hi"], zs)
@@ -318,13 +360,149 @@ def _cells(fine):
     return occ.transpose(0, 2, 4, 1, 3, 5)                       # [cx, cy, cz, sx, sy, sz]
 
 
-def armour(fine, size="Large", fallback=None):
-    """[(cell index, subtype, forward, up)]: the skin of the hull in light armour; buried cells stay empty.
+# ---- modded armour --------------------------------------------------------------------------------------------------
+
+MOD_PIECE = 0.05               # a modded single-cell piece's cost on top of its mismatch (vanilla wins near ties)
+MULTI_CELL = 0.01              # a multi-cell piece's cost a cell
+MULTI_GAIN = 0.02              # a multi-cell piece replaces single pieces only when it fits this much better
+
+
+def _mod_armour(mod_id, size):
+    """{subtype: occupancy [N, N, L * N] in the block's frame} of a mod's armour: its CubeBlocks of this grid size
+    one cell across and 1..5 long (the long ones along their Z), measured from their meshes like the game's
+    (stages/shapes.py). Thin plates (nothing at the lattice's points) and meshes that don't close are left out.
+    Cached in build/generator/cache/mod-armour/ while the mod's models are unchanged."""
+    from . import meshpack, mods, paths
+    store = meshpack.mod_models(mod_id, 0)
+    if not store:
+        return {}
+    defs = mods.library(mod_id)[0]
+    verts, inds, index = store
+    path = os.path.join(paths.BUILD, "cache", "mod-armour", "%s-%s.npz" % (mod_id, size))
+    stamp = "%d|%d" % (index["vertices"], index["indices"])
+    try:
+        z = np.load(path)
+        if str(z["_stamp"]) == stamp:
+            return {k: z[k] for k in z.files if k != "_stamp"}
+    except (OSError, KeyError, ValueError):
+        pass
+    cell = CELL[size]
+    pts = armorfit.lattice() * cell
+    out = {}
+    for key, b in sorted(index["blocks"].items()):
+        d = defs.get(key)
+        if not key.startswith("CubeBlock/") or not d or d.get("cube_size") != size:
+            continue
+        sz = d.get("size") or [0, 0, 0]
+        if sz[0] != 1 or sz[1] != 1 or not 1 <= sz[2] <= 5:
+            continue
+        v0, nv = b["v"]
+        i0, ni = b["i"]
+        tris = verts[v0:v0 + nv, :3].astype(float)[inds[i0:i0 + ni].reshape(-1, 3)]
+        L = sz[2]
+        slices, unsure = [], 0
+        for j in range(L):
+            p = pts.copy()
+            p[:, 2] += (j - (L - 1) / 2.0) * cell
+            w = np.abs(armorfit.winding(p, tris))
+            unsure += int(((w > 0.2) & (w < 0.8)).sum())
+            slices.append((w > 0.5).reshape(N, N, N))
+        o = np.concatenate(slices, 2)
+        if o.mean() < 0.03 or unsure > 0.03 * o.size:
+            continue
+        out[key.split("/", 1)[1]] = o
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    np.savez_compressed(path, _stamp=np.array(stamp), **out)
+    return out
+
+
+class Pieces:
+    """The pieces a skin is fitted with: the game's single-cell armour (stages/shapes.py) and, from mods, more
+    single-cell pieces (candidates the game's set lacks a shape for) and multi-cell slopes.
+      cands, equivalents, occ_matrix     as ShapeSet's, the mods' new shapes after the game's
+      mod                                the modded single-cell subtypes
+      multi [(subtype, fwd, up, offsets [L, 3] from its min cell, occupancies [L, N^3] grid frame)]
+      occ(sub, fwd, up)                  a single-cell piece's occupancy, grid frame"""
+
+    def __init__(self, size="Large", mods=()):
+        ss = shapes(size)
+        self.size, self.ss = size, ss
+        self.cands = list(ss.cands)
+        self.equivalents = [list(e) for e in ss.equivalents]
+        exact = dict(ss.exact)
+        self.mod, self.multi, self._occ = set(), [], {}
+        for m in mods:
+            from . import mods as mods_
+            mass = {k.split("/", 1)[1]: (d.get("mass") or 0) for k, d in mods_.library(m)[0].items()}
+            twins = set()
+            for sub, o in sorted(_mod_armour(m, size).items(), key=lambda kv: (mass.get(kv[0], 0), kv[0])):
+                if o.tobytes() in twins:                         # a heavier twin of a shape already in (heavy armour:
+                    continue                                     # the skin is light armour)
+                twins.add(o.tobytes())
+                L = o.shape[2] // N
+                if L == 1:
+                    flat = o.reshape(-1)
+                    for (f, u), p in ss.perm.items():
+                        g = flat[p]
+                        self._occ[(sub, f, u)] = g
+                        k = g.tobytes()
+                        if k in exact:
+                            self.equivalents[exact[k]].append((sub, f, u))
+                            continue
+                        exact[k] = len(self.cands)
+                        self.cands.append((sub, f, u, g))
+                        self.equivalents.append([(sub, f, u)])
+                    self.mod.add(sub)
+                    continue
+                seen = set()
+                for f, u, R in armorfit.orientations():
+                    p = ss.perm[(f, u)]
+                    occ = np.array([o[:, :, j * N:(j + 1) * N].reshape(-1)[p] for j in range(L)])
+                    step = np.rint(R @ np.array([0.0, 0.0, 1.0])).astype(int)
+                    cells = np.array([j * step for j in range(L)])
+                    offs = cells - cells.min(0)
+                    k = (offs.tobytes(), occ.tobytes())
+                    if k in seen:
+                        continue
+                    seen.add(k)
+                    self.multi.append((sub, f, u, offs, occ))
+        self.exact = exact
+        self.occ_matrix = np.array([c[3] for c in self.cands])
+
+    def occ(self, sub, fwd, up):
+        o = self.ss.occ(sub, fwd, up)
+        return o if o is not None else self._occ.get((sub, fwd, up))
+
+
+_PIECES = {}
+
+
+def pieces(size="Large", mods=()):
+    k = (size, tuple(mods))
+    if k not in _PIECES:
+        _PIECES[k] = Pieces(size, mods)
+    return _PIECES[k]
+
+
+def _mismatch(cands, t, extra):
+    """[candidates]: each candidate's mismatch with a target occupancy, a sample it fills outside the target
+    counting `extra` (a piece standing out of the hull's outline: a lip) and one it leaves empty inside 1."""
+    over = (cands & ~t[None, :]).sum(1)
+    under = (~cands & t[None, :]).sum(1)
+    return (under + extra * over) / float(t.size)
+
+
+def armour(fine, size="Large", fallback=None, mods=(), extra=1.0):
+    """{min cell: (subtype, forward, up, [cells], [occupancies])}: the skin of the hull in light armour; buried
+    cells stay empty. mods: workshop ids whose armour joins the game's (single-cell pieces and multi-cell slopes,
+    which take a run of cells where they fit better than the single pieces there). extra: the weight of a piece's
+    volume outside the outline against volume missing inside (above 1: no lips).
     fallback: another field the same shape; a cell whose best piece is a fussy one (a corner or tip) takes the piece
-    the fallback gives instead, when that one is plain."""
-    ss = shapes(size)
+    the fallback gives instead, when that one is plain (not with mods: their half-thickness pieces fit there)."""
+    ps = pieces(size, mods)
+    ss = ps.ss
     occ = _cells(fine)
-    occ_fb = _cells(fallback) if fallback is not None else None
+    occ_fb = _cells(fallback) if fallback is not None and not mods else None
     share = occ.mean((3, 4, 5))
     full = share >= 1.0
     padded = np.pad(full, 1)
@@ -332,23 +510,87 @@ def armour(fine, size="Large", fallback=None):
     for k in range(3):
         for d in (-1, 1):
             buried &= np.roll(padded, d, k)[1:-1, 1:-1, 1:-1]
-    light = {s for s in ss.base if s not in ss.heavy}             # every light piece (the half-thickness slopes a
+    light = {s for s in ss.base if s not in ss.heavy} | ps.mod     # every light piece (the half-thickness slopes a
     simple = SIMPLE if size == "Large" else {_small(s): c for s, c in SIMPLE.items()}   # half-block skin needs too)
-    cost = np.array([simple.get(s, FUSSY) if s in light else 2.0 for s, _, _, _ in ss.cands])
-    out = []
-    for c in np.argwhere((share > 0) & ~buried):
-        t = occ[tuple(c)].reshape(-1)
-        mism_all = (ss.occ_matrix != t[None, :]).mean(1)
+    cost = np.array([simple.get(s, MOD_PIECE if s in ps.mod else FUSSY) if s in light else 2.0
+                     for s, _, _, _ in ps.cands])
+    skin = (share > 0) & ~buried
+    best = np.full(share.shape, np.inf)                            # each skin cell's cost as a single piece
+    single = {}
+    for c in np.argwhere(skin):
+        c = tuple(int(v) for v in c)
+        t = occ[c].reshape(-1)
+        mism_all = _mismatch(ps.occ_matrix, t, extra)
         i = int(np.argmin(mism_all + cost))
-        if mism_all[i] >= share[tuple(c)]:                      # emptiness fits better than any piece
+        if mism_all[i] >= share[c]:                             # emptiness fits better than any piece
+            best[c] = share[c]
             continue
-        if occ_fb is not None and ss.cands[i][0] not in simple:
-            t2 = occ_fb[tuple(c)].reshape(-1)
-            i2 = int(np.argmin((ss.occ_matrix != t2[None, :]).mean(1) + cost))
-            if ss.cands[i2][0] in simple:
+        if occ_fb is not None and ps.cands[i][0] not in simple:
+            t2 = occ_fb[c].reshape(-1)
+            i2 = int(np.argmin(_mismatch(ps.occ_matrix, t2, extra) + cost))
+            if ps.cands[i2][0] in simple:
                 i = i2
-        sub, fw, up = min(ss.equivalents[i], key=lambda e: _plain_pose(e, simple, light))   # its most ordinary pose
-        out.append((tuple(int(v) for v in c), sub, fw, up))
+        best[c] = mism_all[i] + cost[i]
+        sub, fw, up = min(ps.equivalents[i], key=lambda e: _plain_pose(e, simple, light))   # its most ordinary pose
+        single[c] = (sub, fw, up, [c], [ps.cands[i][3]])
+    out = dict(single)
+    for m, cells in _multi(occ, skin, best, ps, extra):
+        sub, fw, up, offs, mocc = ps.multi[m]
+        for c in cells:
+            out.pop(c, None)
+        out[cells[_min_index(offs)]] = (sub, fw, up, cells, list(mocc))
+    return out
+
+
+def _min_index(offs):
+    """The index of a multi-cell piece's min cell (offset 0, 0, 0)."""
+    return int(np.flatnonzero((np.asarray(offs) == 0).all(1))[0])
+
+
+def _multi(occ, skin, best, ps, extra):
+    """[(multi piece index, [cells from its min cell])]: multi-cell pieces laid where they fit a run of skin cells
+    better than single pieces do, the best first, never overlapping."""
+    if not ps.multi:
+        return []
+    cells = np.argwhere(skin)
+    idx = np.full(skin.shape, -1)
+    idx[tuple(cells.T)] = np.arange(len(cells))
+    T = occ[tuple(cells.T)].reshape(len(cells), -1)
+    shapes_, sid = {}, []
+    for sub, f, u, offs, mocc in ps.multi:
+        row = []
+        for o in mocc:
+            row.append(shapes_.setdefault(o.tobytes(), (len(shapes_), o))[0])
+        sid.append(row)
+    O = np.array([o for _, o in sorted(shapes_.values(), key=lambda v: v[0])])
+    Tf, Of = T.astype(np.float32), O.astype(np.float32)
+    inter = Tf @ Of.T                                              # [cell, slice shape]: samples both fill
+    over = Of.sum(1)[None, :] - inter
+    under = Tf.sum(1)[:, None] - inter
+    M = (under + extra * over) / float(T.shape[1])
+    bcost = best[tuple(cells.T)]
+    found = []
+    shape = np.array(skin.shape)
+    for m, (sub, f, u, offs, mocc) in enumerate(ps.multi):
+        pos = cells[:, None, :] + offs[None, :, :]                  # [base, j, 3]
+        inside = ((pos >= 0) & (pos < shape)).all((1, 2))
+        pos_c = np.clip(pos, 0, shape - 1)
+        ix = idx[tuple(pos_c.transpose(2, 0, 1))]                    # [base, j]
+        okm = inside & (ix >= 0).all(1)
+        if not okm.any():
+            continue
+        ixs = ix[okm]
+        total = M[ixs, np.array(sid[m])[None, :]].sum(1) + MULTI_CELL * len(offs)
+        base = bcost[ixs].sum(1)
+        gain = base - total
+        for g, b in zip(gain[gain > MULTI_GAIN], np.flatnonzero(okm)[gain > MULTI_GAIN]):
+            found.append((float(g), m, [tuple(int(v) for v in p) for p in pos[b]]))
+    used, out = set(), []
+    for g, m, cl in sorted(found, key=lambda x: -x[0]):
+        if used.intersection(cl):
+            continue
+        used.update(cl)
+        out.append((m, cl))                                        # cells in the piece's own order (its slices')
     return out
 
 
@@ -420,6 +662,51 @@ def _grow(fine, W, parts):
     return fine
 
 
+def _plates(fine, W, plates):
+    """The hull with plates added: outlines in the side plane ([[z, y] ...], one span of y at each z, the edges
+    snapped like the hull's) filling a band of x (cell units; "mirror": both sides), e.g. thin walls beside
+    engines. The field grows along z when a plate reaches past the hull's end."""
+    if not plates:
+        return fine
+    reach = max(int(np.ceil(max(z for z, _ in p["outline"]))) + 1 for p in plates)
+    if reach * N > fine.shape[2]:
+        fine = np.concatenate([fine, np.zeros(fine.shape[:2] + (reach * N - fine.shape[2],), bool)], 2)
+    else:
+        fine = fine.copy()
+    xs = (np.arange(fine.shape[0]) + 0.5) / N - (W + 0.5)
+    for p in plates:
+        u0, v0, plane = _plane_curves(p["outline"])                  # [y, z] samples
+        x0, x1 = p["x"]
+        band = (xs >= x0) & (xs <= x1)
+        if p.get("mirror"):
+            band |= (-xs >= x0) & (-xs <= x1)
+        y0, z0 = v0 * N, u0 * N
+        ys = slice(max(y0, 0), min(y0 + plane.shape[0], fine.shape[1]))
+        zs = slice(max(z0, 0), min(z0 + plane.shape[1], fine.shape[2]))
+        sub = plane[ys.start - y0:ys.stop - y0, zs.start - z0:zs.stop - z0]
+        fine[np.flatnonzero(band)[:, None, None], np.arange(ys.start, ys.stop)[None, :, None],
+             np.arange(zs.start, zs.stop)[None, None, :]] |= sub[None, :, :]
+    return fine
+
+
+def _poly_field(poly_uv):
+    """A polygon (u along, v across; cell units, a cell k spanning [k, k+1]) filled exactly, its edges as given:
+    (u0, v0, field [v, u] at N samples a cell)."""
+    poly = np.array(poly_uv, float)
+    u0, u1 = int(np.floor(poly[:, 0].min())), int(np.ceil(poly[:, 0].max()))
+    v0, v1 = int(np.floor(poly[:, 1].min())), int(np.ceil(poly[:, 1].max()))
+    us = u0 + (np.arange((u1 - u0) * N) + 0.5) / N
+    vs = v0 + (np.arange((v1 - v0) * N) + 0.5) / N
+    V, Uu = np.meshgrid(vs, us, indexing="ij")
+    inside = np.zeros(V.shape, bool)
+    for a, b in zip(poly, np.roll(poly, -1, 0)):                   # even-odd rule
+        if a[1] == b[1]:
+            continue
+        cross = ((a[1] > V) != (b[1] > V)) & (Uu < a[0] + (V - a[1]) * (b[0] - a[0]) / (b[1] - a[1]))
+        inside ^= cross
+    return u0, v0, inside
+
+
 def _plane_curves(poly_uv):
     """A polygon (u along, v across; cell units, a cell k spanning [k, k+1]) with its upper and lower edges snapped:
     (u0, v0, field [v, u] at N samples a cell)."""
@@ -438,11 +725,147 @@ def _plane_curves(poly_uv):
     return u0, v0, (vs[:, None] >= lo[None, :]) & (vs[:, None] <= hi[None, :])
 
 
-def _wing(bp, g, base, name, w):
+PANELS = {"full": "SolarPanel/SmallBlockColorableSolarPanel",
+          "corner": "SolarPanel/SmallBlockColorableSolarPanelCorner",
+          "inverted": "SolarPanel/SmallBlockColorableSolarPanelCornerInverted"}
+WING_MARGIN = 1.0              # cells round a wing's footprint the hull is cut back in
+PANEL_SLACK = 0.03             # a panel may stand this share of its face outside the wing, or leave as much uncovered
+
+
+def _panel_options():
+    """[(kind, key, fwd, up, (ex, ez), mask [ex * N, ez * N])]: the colourable solar panels lying flat in a small
+    grid's X-Z plane (thin along Y), one pose per distinct footprint. Measured from the models: a 5 x 10 panel; the
+    corner fills the triangle with its right angle at the model's -X, -Y corner, the inverted corner its mirror
+    (+X, -Y); both faces are solar."""
+    from .lib import sebp
+    out, seen = [], set()
+    for kind, key in PANELS.items():
+        size = np.array(sebp.DEFS[key]["size"], float)
+        for fw, up, R in armorfit.orientations():
+            ext = np.rint(np.abs(R) @ size).astype(int)
+            if ext[1] != 1:
+                continue
+            ex, ez = int(ext[0]), int(ext[2])
+            gx = (np.arange(ex * N) + 0.5) / N - ex / 2.0
+            gz = (np.arange(ez * N) + 0.5) / N - ez / 2.0
+            P = np.stack(np.meshgrid(gx, [0.0], gz, indexing="ij"), -1).reshape(-1, 3)
+            loc = P @ R                                            # rows: R^T p, the model's frame
+            u = (loc[:, 0] + size[0] / 2) / size[0]
+            v = (loc[:, 1] + size[1] / 2) / size[1]
+            m = {"full": np.ones(len(u), bool), "corner": u + v <= 1.0, "inverted": v <= u}[kind]
+            m = m.reshape(ex * N, ez * N)
+            k = (kind, ex, ez, m.tobytes())
+            if k in seen:
+                continue
+            seen.add(k)
+            out.append((kind, key, fw, up, (ex, ez), m))
+    return out
+
+
+def _wing(bp, g, base, name, w, extra=1.0):
+    """A wing on a small-grid rotor head (the owner, 2026-11-05: the stator in the hull, the head what the wing
+    mounts to; small-grid blocks for detail). The wing is its outline snapped like the hull's, a cell thick, made of
+    colourable solar panels (the owner: "solar panels in place of armor ... the matching full-size solar panel as
+    filler"): full panels on the lattice that fits the most, triangular ones along the edges they match, small light
+    armour only for the angles the panels can't make; a decoy in place of the armour block at the wing's tip.
+    Returns (grid, the plate's cells' world centres)."""
+    from .lib import sebp
+    # the head: sebp's rule (model offset + motor dummy; a small head has no displacement: 0.42 m along Up from
+    # the stator's -Up cell, measured on the corpus)
+    dummy = next(np.array(x["pos"]) for x in base.d["dummies"] if x.get("name", "").lower().startswith("electric_motor"))
+    at = base.centre() * g.gs + base.R @ (np.array(base.d["model_offset"]) + dummy)
+    tg = bp.grid("Wing " + name, pos=g.pos + g.R @ at, R=g.R @ base.R, size="Small")
+    head = tg.place("MotorRotor/SmallRotor", (0, 0, 0), color=None)
+    head.parent, base.top = base, (tg, head)
+    R, gs = tg.R, tg.gs
+
+    def local(z, y):                                               # side-view cells to the head grid's (Z, X)
+        world = np.array([0.0, (y - 0.5) * g.gs, (z - 0.5) * g.gs])
+        loc = R.T @ (world - tg.pos) / gs
+        return loc[2] + 0.5, loc[0] + 0.5
+
+    # an outline in small cells from the hub (u aft, v down; the hub's cell spans [0, 1]): the head's X runs down on
+    # one side and up on the other, so v is mirrored where it runs up
+    flip = (R @ np.array([1.0, 0.0, 0.0]))[1] > 0
+
+    def head_cells(u, v):
+        return (u, 1 - v) if flip else (u, v)
+    if w.get("outline_cells"):                                     # laid out in small cells (panel units)
+        cells_uv = [head_cells(*p) for p in w["outline_cells"]]
+        u0, v0, plane = _poly_field(cells_uv)
+    else:
+        u0, v0, plane = _plane_curves([local(z, y) for z, y in w["outline"]])   # [X samples, Z samples]
+    V, U = plane.shape[0] // N, plane.shape[1] // N
+    cells_in = plane.reshape(V, N, U, N).mean((1, 3)) > 0
+    used = np.zeros((V, U), bool)
+    panels = []
+    if w.get("panels"):
+        opts = _panel_options()
+        # an outline laid out in the head's cells is in panel units: panels on the 5-cell lattice through its first
+        # corner, fitting exactly
+        lattice = [int(c) % 5 for c in cells_uv[0]] if w.get("outline_cells") else None
+        slack = 0.005 if lattice else PANEL_SLACK
+
+        def lay(kinds, order):
+            """Panels of these kinds wherever their face lies inside the wing and their empty part outside it,
+            taking the fullest first, then `order` (cells free)."""
+            found = []
+            for kind, key, fw, up, (ex, ez), m in opts:
+                if kind not in kinds:
+                    continue
+                for x in range(0, V - ex + 1):
+                    for z in range(0, U - ez + 1):
+                        if used[x:x + ex, z:z + ez].any():
+                            continue
+                        if lattice and ((v0 + x - lattice[1]) % 5 or (u0 + z - lattice[0]) % 5):
+                            continue
+                        F = plane[x * N:(x + ex) * N, z * N:(z + ez) * N]
+                        out_ = (m & ~F).sum() / float(m.sum())
+                        hole = (~m & F).sum() / float(m.size)
+                        if out_ <= slack and hole <= slack:
+                            found.append(((m & F).sum(), order(x, z, ex, ez), key, fw, up, x, z, ex, ez))
+            for _, _, key, fw, up, x, z, ex, ez in sorted(found, key=lambda f: (-f[0], f[1])):
+                if used[x:x + ex, z:z + ez].any():
+                    continue
+                used[x:x + ex, z:z + ez] = True
+                panels.append((key, fw, up, x, z, ex, ez))
+        # triangles first, along the edges that run at their diagonal (1:2); then full panels filling the rest,
+        # in rows from the front edge back so they line up
+        lay(("corner", "inverted"), lambda x, z, ex, ez: abs(x + ex / 2.0 + v0) + abs(z + ez / 2.0 + u0))
+        lay(("full",), lambda x, z, ex, ez: (z, x))
+    # the rest in small armour
+    rest = plane.copy().reshape(V, N, U, N)
+    rest[used[:, None, :, None].repeat(N, 1).repeat(N, 3)] = False
+    rest = rest.reshape(V * N, U * N)
+    fine = np.repeat(rest[:, None, :], N, 1)                       # [X, Y (one cell), Z]
+    plate = armour(fine, "Small", extra=extra)
+    # the decoy in place of the armour block nearest the tip
+    decoy = None
+    if (w.get("tip") or w.get("tip_cell")) and plate:
+        tu, tv = head_cells(*w["tip_cell"]) if w.get("tip_cell") else local(*w["tip"])
+        decoy = min(plate, key=lambda c: (c[0] + 0.5 - (tv - v0)) ** 2 + (c[2] + 0.5 - (tu - u0)) ** 2)
+        plate.pop(decoy)
+    for i, (key, fw, up, x, z, ex, ez) in enumerate(panels):
+        tg.place(key, (v0 + x, 1, u0 + z), fw, up, color=None, name="Wing Solar %s %d" % (name, i + 1))
+    for c, (sub, fw, up, cells, occs) in plate.items():
+        tg.place("CubeBlock/" + sub, (v0 + c[0], 1, u0 + c[2]), fw, up)
+    if decoy is not None:
+        tg.place("Decoy/SmallDecoy", (v0 + decoy[0], 1, u0 + decoy[2]), color=None, name="Wing Decoy " + name)
+    hub_in = 0 <= -v0 < V and 0 <= -u0 < U and cells_in[-v0, -u0]
+    if not hub_in:
+        print("warning: wing %s: the hub isn't inside the wing's outline (the head carries nothing)" % name)
+    centres = [tg.pos + R @ (np.array([v0 + x, 1, u0 + z], float) * gs)
+               for x, z in np.argwhere(cells_in)]
+    tg.wing_info = {"panels": len(panels), "armour": len(plate), "decoy": decoy is not None}
+    return tg, centres
+
+
+def _wing_on_plate(bp, g, base, name, w):
     """A wing on a small-grid rotor head (the owner, 2026-11-05: the stator in the hull, the head what the wing
     mounts to; small-grid blocks for detail): a plate of small light armour a cell thick on the head, its outline
     snapped like the hull's; triangular solar panels on it where the plate backs their whole footprint; a decoy
-    over the hub, where the rotor bolts through the wing. Returns the wing's grid."""
+    over the hub, where the rotor bolts through the wing (sketch 2; a spec's wing with "panels" takes _wing).
+    Returns (grid, the plate's cells' world centres)."""
     from .lib import sebp
     # the head: sebp's rule (model offset + motor dummy; a small head has no displacement: 0.42 m along Up from
     # the stator's -Up cell, measured on the corpus)
@@ -461,7 +884,7 @@ def _wing(bp, g, base, name, w):
     u0, v0, plane = _plane_curves(pts)
     fine = np.repeat(plane[:, None, :], N, 1)                      # [X, Y (one cell), Z]
     plate = set()
-    for c, sub, fw, up in armour(fine, "Small"):
+    for c, (sub, fw, up, _cells, _occ) in armour(fine, "Small").items():
         cell = (v0 + c[0], 1, u0 + c[2])
         plate.add((cell[0], cell[2]))
         tg.place("CubeBlock/" + sub, cell, fw, up)
@@ -493,7 +916,84 @@ def _wing(bp, g, base, name, w):
         tg.place(key, (x, 2, z), fw, up, color=None, name="Wing Solar %s %d" % (name, placed + 1))
         used |= foot
         placed += 1
-    return tg
+    tg.wing_info = {"panels on the plate": placed}
+    return tg, [tg.pos + R @ (np.array([c[0], 1, c[1]], float) * gs) for c in plate]
+
+
+class _Hull:
+    """The main grid's armour by cell, pieces one or more cells long: {min cell: (subtype, fwd, up, [cells],
+    [occupancies])}. Taking a cell out of a multi-cell piece refits its other cells as single pieces."""
+
+    def __init__(self, refit):
+        self.blocks, self.at, self.refit = {}, {}, refit
+
+    def put(self, key, entry):
+        for c in entry[3]:
+            if c in self.at:
+                self.pop(c)
+        self.blocks[key] = entry
+        for c in entry[3]:
+            self.at[c] = key
+
+    def pop(self, cell):
+        key = self.at.get(cell)
+        if key is None:
+            return None
+        sub, fw, up, cells, occs = entry = self.blocks.pop(key)
+        for c in cells:
+            del self.at[c]
+        if len(cells) > 1:
+            for c, o in zip(cells, occs):
+                if c != cell:
+                    e = self.refit(c, o)
+                    if e:
+                        self.put(c, e)
+        return entry
+
+
+def _refitter(ps, size, extra):
+    """refit(cell, target occupancy) -> a single piece's hull entry, or None when emptiness fits better."""
+    light = {s for s in ps.ss.base if s not in ps.ss.heavy} | ps.mod
+    simple = SIMPLE if size == "Large" else {_small(s): c for s, c in SIMPLE.items()}
+    cost = np.array([simple.get(s, MOD_PIECE if s in ps.mod else FUSSY) if s in light else 2.0
+                     for s, _, _, _ in ps.cands])
+
+    def refit(cell, t):
+        t = np.asarray(t).reshape(-1)
+        if not t.any():
+            return None
+        mism = _mismatch(ps.occ_matrix, t, extra)
+        i = int(np.argmin(mism + cost))
+        if mism[i] >= t.mean():
+            return None
+        sub, fw, up = min(ps.equivalents[i], key=lambda e: _plain_pose(e, simple, light))
+        return (sub, fw, up, [cell], [ps.cands[i][3]])
+    return refit
+
+
+def _clear_wing(hull, refit, side, xp, foot):
+    """Hull pieces behind a wing cut back inside the plane the wing's plate lies in (the owner, 2026-11-05, by hand
+    on sketch 2: the wings clipped the hull, a physics problem in game): a piece reaching past it is refitted to
+    its part inside, or taken out. side: +1 starboard, -1 port; xp: the plane's distance out, cells; foot: the
+    (y, z) cells the plate covers. Returns how many pieces changed."""
+    n = 0
+    for cell in sorted(hull.at):
+        if cell[0] * side <= 0 or (cell[1], cell[2]) not in foot or cell not in hull.at:
+            continue
+        sub, fw, up, cells, occs = hull.blocks[hull.at[cell]]
+        o = np.asarray(occs[cells.index(cell)]).reshape(N, N, N)
+        xs = cell[0] + (np.arange(N) + 0.5) / N - 0.5
+        beyond = xs * side > xp
+        if not o[beyond].any():
+            continue
+        cut = o.copy()
+        cut[beyond] = False
+        hull.pop(cell)
+        e = refit(cell, cut)
+        if e and not np.asarray(e[4][0]).reshape(N, N, N)[beyond].any():
+            hull.put(cell, e)
+        n += 1
+    return n
 
 
 def write(spec, out_dir):
@@ -501,10 +1001,20 @@ def write(spec, out_dir):
     fine, info = shell(spec)
     W = info["columns"]
     size = spec.get("grid", "Large")
+    mods = tuple(spec.get("mods", ()))
+    extra = spec.get("lip_weight", 1.0)
     parts = spec.get("parts", [])
     fine = _grow(fine, W, parts)
+    fine = _plates(fine, W, spec.get("plates", []))
     full = info.pop("fine_full", None)
-    pieces = armour(fine, size, fallback=_grow(full, W, parts) if full is not None else None)
+    fallback = None
+    if full is not None and not mods:
+        fallback = _grow(full, W, parts)
+        if fallback.shape != fine.shape:
+            fallback = np.concatenate([fallback, np.zeros(fine.shape[:2] + (fine.shape[2] - fallback.shape[2],), bool)], 2)
+    fitted = armour(fine, size, fallback=fallback, mods=mods, extra=extra)
+    ps = pieces(size, mods)
+    refit = _refitter(ps, size, extra)
     taken = set()
     for p in parts:
         lo, hi = part_box(p)
@@ -512,41 +1022,51 @@ def write(spec, out_dir):
                   for z in range(lo[2], hi[2] + 1)}
     bp = sebp.Blueprint(spec["name"])
     g = bp.grid(spec["name"], size=size)
-    hull = {}
-    for c, sub, fw, up in pieces:
-        cell = (c[0] - W, c[1], c[2])
-        if cell not in taken:
-            hull[cell] = (sub, fw, up)
+    hull = _Hull(refit)
+    for c, (sub, fw, up, cells, occs) in fitted.items():
+        cg = [(x - W, y, z) for x, y, z in cells]
+        if any(x in taken for x in cg):
+            for x, o in zip(cg, occs):                             # a long piece crossing a part: singles beside it
+                if x not in taken and len(cg) > 1:
+                    e = refit(x, o)
+                    if e:
+                        hull.put(x, e)
+            continue
+        hull.put((c[0] - W, c[1], c[2]), (sub, fw, up, cg, occs))
+
+    def single(cell, pose):
+        sub, fw, up = pose
+        return (sub, fw, up, [cell], [ps.occ(sub, fw, up)])
     # cleared boxes (a part's face left open: the bulk containers' sides between the ribs), mirrored across
     for box in spec.get("clear", []):
         lo, hi = box["min"], box["max"]
         for x in range(lo[0], hi[0] + 1):
             for y in range(lo[1], hi[1] + 1):
                 for z in range(lo[2], hi[2] + 1):
-                    hull.pop((x, y, z), None)
+                    hull.pop((x, y, z))
                     if box.get("mirror"):
-                        hull.pop((-x, y, z), None)
+                        hull.pop((-x, y, z))
     # ribs: half blocks down both sides and across the top at each rib (the deckplan's ribs round the containers)
     rb = spec.get("ribs")
     if rb:
         col = rb["column"]
         for z in rb["z"]:
             for y in range(rb["side"][0], rb["side"][1] + 1):
-                hull[(col, y, z)] = half_pose(0, True)              # the half toward the hull, either side
-                hull[(-col, y, z)] = half_pose(0, False)
+                hull.put((col, y, z), single((col, y, z), half_pose(0, True)))     # the half toward the hull
+                hull.put((-col, y, z), single((-col, y, z), half_pose(0, False)))
             if rb.get("top") is None:                               # no arch over the top (the gap stays open)
                 continue
             for x in range(-col, col + 1):
                 if (x, rb["top"], z) not in taken:
-                    hull[(x, rb["top"], z)] = half_pose(1, True)
+                    hull.put((x, rb["top"], z), single((x, rb["top"], z), half_pose(1, True)))
     for p in parts:
         _defs(p["key"])
-        g.place(p["key"], p["min"], p["fwd"], p["up"], color=None)
-    wings = 0
+        g.place(p["key"], p["min"], p["fwd"], p["up"], color=None, name=p.get("name"))
+    wings, cleared, winfo = 0, 0, []
     for w in spec.get("wings", []):
-        hz, hy = int(round(w["hub"][0])), int(round(w["hub"][1]))
+        hz, hy = int(np.floor(w["hub"][0])), int(np.floor(w["hub"][1]))
         for side in (1, -1):
-            xs = [c[0] for c in hull if c[1] == hy and c[2] == hz and c[0] * side > 0]
+            xs = [c[0] for c in hull.at if c[1] == hy and c[2] == hz and c[0] * side > 0]
             if not xs:
                 continue
             xo = max(xs, key=lambda x: x * side)                   # the hull's outermost cell at the hub
@@ -554,20 +1074,40 @@ def write(spec, out_dir):
             # body takes the hull's outermost cell and the wing mounts on the head beyond the hull
             out = "Right" if side > 0 else "Left"
             stator_min = (xo, hy, hz) if side > 0 else (xo - 1, hy, hz)
-            hull.pop((xo, hy, hz), None)
+            hull.pop((xo, hy, hz))
             name = "Starboard" if side > 0 else "Port"
             base = g.place("MotorStator/LargeStator", stator_min, "Forward", out, color=None, name="Wing Rotor " + name)
-            _wing(bp, g, base, name, w)
+            tg, centres = (_wing if w.get("panels") else _wing_on_plate)(bp, g, base, name, w, **(
+                {"extra": extra} if w.get("panels") else {}))
+            # the plate's inner face: its layer (Y = 1) starts a quarter metre out from the head's origin
+            xp = (abs((tg.pos + tg.R @ np.array([0.0, 0.25 - 0.05, 0.0]))[0])) / g.gs
+            # the plate's footprint and a cell round it (the owner's sketch 2 fix: the pieces under the wing and
+            # beside its edges; not the whole disc it sweeps, which would cut the roof's edge: the rotor stays put)
+            foot = set()
+            for p in centres:
+                for dy in (-WING_MARGIN, 0.0, WING_MARGIN):
+                    for dz in (-WING_MARGIN, 0.0, WING_MARGIN):
+                        foot.add((int(round(p[1] / g.gs + dy)), int(round(p[2] / g.gs + dz))))
+            cleared += _clear_wing(hull, refit, side, xp, foot)
+            winfo.append(tg.wing_info)
             wings += 1
-    for cell, (sub, fw, up) in hull.items():
-        if g.at(cell) is None:
-            g.place("CubeBlock/" + sub, cell, fw, up)
+    for key in sorted(hull.blocks):
+        sub, fw, up, cells, occs = hull.blocks[key]
+        if all(g.at(c) is None for c in cells):
+            _defs("CubeBlock/" + sub)
+            g.place("CubeBlock/" + sub, key, fw, up)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "bp.sbc"), "w", encoding="utf-8") as fh:
         fh.write(bp.to_xml(spec["name"], spec["name"]))
     info["blocks"] = sum(len(gr.blocks) for gr in bp.grids)
     info["cells"] = [2 * W + 1, info["cells_up"], info["cells_along"]]
     info["wings"] = wings
+    info["wing_parts"] = winfo
+    info["cleared_behind_wings"] = cleared
+    used = {}
+    for key, (sub, *_rest) in hull.blocks.items():
+        used[sub] = used.get(sub, 0) + 1
+    info["modded"] = {s: n for s, n in sorted(used.items()) if s in ps.mod or any(s == m[0] for m in ps.multi)}
     return info
 
 

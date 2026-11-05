@@ -1,0 +1,32 @@
+{
+  "base": "sketch.json",
+  "name": "Action VI (sketch 3)",
+  "note": "Sketch 2 with the owner's corrections of 2026-11-05: on the exterior views orange is hull and brown is functional or greeble, so the side and front views read the hull from the hull colours only (the plan's outline still from every colour) and the containers, the cylinder under the aft hull and the engines are no longer hull; the ribs between the containers dropped from the side view's gap (side_open); behind the aft wing the keel is the owner's drawn line (keel_line, the cyan mark); the AQD armour the CR90 uses (mod 1939935505) for the angles vanilla armour can't make: 3:1, 4:1 and 5:1 runs on the roof, keel and gap, its half-thickness slabs and transitions per cell; a piece's volume outside the outline weighs 2 (no lips: no piece stands more than a tenth of a cell out of the outline); the engines a cell lower, not turned; the armour round them (the owner's green mark: thin walls flush with the hull's side, an upper spike and a lower fin, and a bar under the exhaust at the stern), mapped from the drawing's engines (z 43.8-48.4, y 5.0-10.6) onto the placed ones (z 46-50, y 4-10); the wings the owner's yellow outline laid out in panel units (small cells from the hub: the top edge straight, the lower edge on the panels' 1:2 diagonal, the front edge 2:1, the aft edge 45 degrees as drawn), made of colourable solar panels with small armour only for the angles they can't make and a decoy in place of the armour block at the aft tip; the hull cut back behind the wings (the owner's sketch 2 fix); two large hydrogen tanks in the brown under the aft hull (the deckplan's force cylinder airlock, which has no game equivalent: fuel carried as cargo, no hydrogen engines)",
+  "mods": ["1939935505"],
+  "hull_colours": [[206, 107, 41], [16, 255, 255], [0, 156, 239], [132, 0, 0]],
+  "side_open": [
+    {"z": [15, 30], "px": 35}
+  ],
+  "keel_line": [[31.58, 3.58], [41.43, 4.72], [43.75, 5.0]],
+  "lip_weight": 2.0,
+  "parts": [
+    {"key": "Thrust/LargeBlockLargeThrustSciFi", "min": [-2, 4, 46], "fwd": "Backward", "up": "Right"},
+    {"key": "Thrust/LargeBlockLargeThrustSciFi", "min": [1, 4, 46], "fwd": "Backward", "up": "Right"},
+    {"key": "Thrust/LargeBlockLargeThrustSciFi", "min": [-2, 7, 46], "fwd": "Backward", "up": "Right"},
+    {"key": "Thrust/LargeBlockLargeThrustSciFi", "min": [1, 7, 46], "fwd": "Backward", "up": "Right"},
+    {"key": "CargoContainer/LargeBlockBulkContainerA", "min": [-3, 6, 17], "fwd": "Right", "up": "Up"},
+    {"key": "CargoContainer/LargeBlockBulkContainerA", "min": [-3, 6, 25], "fwd": "Right", "up": "Up"},
+    {"key": "CargoContainer/LargeBlockBulkContainerA", "min": [1, 6, 17], "fwd": "Right", "up": "Up"},
+    {"key": "CargoContainer/LargeBlockBulkContainerA", "min": [1, 6, 25], "fwd": "Right", "up": "Up"},
+    {"key": "OxygenTank/LargeHydrogenTank", "min": [-1, 2, 31], "fwd": "Up", "up": "Backward", "name": "Hydrogen Cargo Tank 1"},
+    {"key": "OxygenTank/LargeHydrogenTank", "min": [-1, 2, 34], "fwd": "Up", "up": "Backward", "name": "Hydrogen Cargo Tank 2"}
+  ],
+  "plates": [
+    {"name": "engine walls, upper spike", "x": [3.5, 4.0], "mirror": true, "outline": [[45.0, 10.0], [46.39, 9.36], [50.09, 8.61], [48.13, 8.02], [48.13, 6.68], [46.39, 5.34], [45.0, 5.34]]},
+    {"name": "engine walls, lower fin", "x": [3.5, 4.0], "mirror": true, "outline": [[44.0, 4.27], [45.96, 4.0], [46.39, 3.46], [51.39, 3.46], [46.61, 5.07], [45.0, 5.34], [44.0, 5.34]]},
+    {"name": "the bar under the exhaust at the stern", "x": [-4.0, 4.0], "outline": [[50.0, 3.46], [51.39, 3.46], [50.0, 3.93]]}
+  ],
+  "wings": [
+    {"outline": [[32.81, 5.8], [43.22, 5.76], [39.79, 1.79], [33.39, 4.09]], "outline_cells": [[-28, -6], [27, -6], [7, 14], [-13, 4], [-23, 4]], "hub": [38.65, 4.48], "panels": true, "tip_cell": [27, -6]}
+  ]
+}
