@@ -4008,3 +4008,22 @@ The owner chose "a sketched shell" as the way in for the Action VI and the Lorma
   - check-bp clean; 3 grids, 1,736 blocks.
   - **Still to do:** the stern is a box round the engines (no taper yet); windows between the containers and the
     ribs; the gear housings under the keel; the cargo lift, its airlock, and the forward gear.
+- **Sketch 2, round 3 (2026-11-05, the owner's notes):**
+  - **Wings on small-grid heads:** the large stator sits in the hull's outer cell, its Up outward. Its body and head
+    take its box's -Up cell; a small head sits 0.42 m along Up from there, measured on the corpus (1122302152).
+    The first wings had it reversed. On the head is a small-armour plate a cell thick, snapped like the hull,
+    with two triangular colourable solar panels (Decorative Pack 3; two-sided, so either way) where the plate backs
+    their whole footprint, and a small decoy over the hub where the rotor bolts through the wing.
+  - **Half a block wider:** `widen` 0.5, so the outer skin is half blocks and the interior two cells wider. Where a
+    slope crosses the half-block side (no piece is half-thick and sloped), the cell takes the full slope its
+    neighbours have (a fallback fit), so sloped edges stay straight with a half-block lip instead of tips.
+  - **Ribs:** half blocks down both sides every two cells, z 17-29, round the bulk containers (the deckplan's ribs
+    are 1.6 cells apart, 16.8-28). The containers' sides are open between them; no arch over the top, so the gap
+    under the handle stays open.
+  - **Engines freed:** the owner wanted the reference honoured, not the thrusters boxed in. The hull ends at z 46
+    (an `empty` section aft); the four thrusters stand free behind it as the deckplan's nacelles, in its engine band
+    (y 5-10), the V between the pairs open.
+  - **Fitter:** every light piece is allowed now (the 17-shape list lacked the half-slopes).
+  - check-bp clean; 3 grids, 3,756 blocks; DLC Decorative Pack 3, Economy2, Sparks of the Future.
+  - **Still to do:** the nose (rows of corner pieces where its plan taper meets its rising slope); the gear housings
+    under the keel; windows between the containers and the ribs; the cargo lift with its airlock; the forward gear.

@@ -1,7 +1,7 @@
 {
   "base": "shell.json",
   "name": "Action VI (sketch 2)",
-  "note": "Profiles snapped to straight runs; the spine over the handle's gap narrowed to the deckplan's tube; four Sparks of the Future large sci-fi ion thrusters (the owner's fallback, 2026-11-05: no current Star Wars thruster fits) upright (2 across x 3 tall), two by two inside the stern's width, the hull grown round them; the aft wings (the deckplan's aft landing gear arms) as plates on rotors at their hubs; four bulk cargo containers (Economy2) under the handle, two rows lengthwise, a cell between the rows and two between the containers of a row (the owner's layout), their tops open to the gap",
+  "note": "Profiles snapped to straight runs; the spine over the handle's gap narrowed to the deckplan's tube; four Sparks of the Future large sci-fi ion thrusters (the owner's fallback, 2026-11-05: no current Star Wars thruster fits) upright (2 across x 3 tall), two by two inside the stern's width, standing free behind the stern as the deckplan's nacelles, the V between the pairs open; the aft wings (the deckplan's aft landing gear arms) as plates on rotors at their hubs; four bulk cargo containers (Economy2) under the handle, two rows lengthwise, a cell between the rows and two between the containers of a row (the owner's layout), their tops open to the gap; sides widened half a block (half-block skin, two more cells inside); half-block ribs every two cells round the containers where the deckplan draws them, the containers' sides open between; wings on small-grid rotor heads: small armour plates with triangular solar panels and a decoy at the hub",
   "limits": [
     {
       "z": [
@@ -17,45 +17,41 @@
       "key": "Thrust/LargeBlockLargeThrustSciFi",
       "min": [
         -2,
-        4,
+        5,
         46
       ],
       "fwd": "Backward",
-      "up": "Right",
-      "protect": true
+      "up": "Right"
     },
     {
       "key": "Thrust/LargeBlockLargeThrustSciFi",
       "min": [
         1,
-        4,
+        5,
         46
       ],
       "fwd": "Backward",
-      "up": "Right",
-      "protect": true
+      "up": "Right"
     },
     {
       "key": "Thrust/LargeBlockLargeThrustSciFi",
       "min": [
         -2,
-        7,
+        8,
         46
       ],
       "fwd": "Backward",
-      "up": "Right",
-      "protect": true
+      "up": "Right"
     },
     {
       "key": "Thrust/LargeBlockLargeThrustSciFi",
       "min": [
         1,
-        7,
+        8,
         46
       ],
       "fwd": "Backward",
-      "up": "Right",
-      "protect": true
+      "up": "Right"
     },
     {
       "key": "CargoContainer/LargeBlockBulkContainerA",
@@ -117,7 +113,8 @@
       "hub": [
         39,
         4
-      ]
+      ],
+      "solar": 2
     }
   ],
   "sections": [
@@ -149,29 +146,45 @@
       "split": 6
     },
     {
-      "name": "stern: the engines' housing",
+      "name": "stern: the engines stand free (the deckplan's nacelles)",
       "z": [
-        45,
+        46,
         51
       ],
-      "front": [
-        [
-          3,
-          3.5
-        ],
-        [
-          10,
-          3.5
-        ],
-        [
-          11,
-          2.5
-        ],
-        [
-          12,
-          1.5
-        ]
-      ]
+      "front": "empty"
     }
-  ]
+  ],
+  "widen": 0.5,
+  "clear": [
+    {
+      "min": [
+        4,
+        6,
+        17
+      ],
+      "max": [
+        4,
+        8,
+        30
+      ],
+      "mirror": true
+    }
+  ],
+  "ribs": {
+    "z": [
+      17,
+      19,
+      21,
+      23,
+      25,
+      27,
+      29
+    ],
+    "side": [
+      6,
+      8
+    ],
+    "top": null,
+    "column": 4
+  }
 }
