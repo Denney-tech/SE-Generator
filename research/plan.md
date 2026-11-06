@@ -4145,3 +4145,5 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   domes`, `3c, 16 sides` (sketch 2's hull) and `3d, 16 sides, domes`: 26,577 to 28,909 blocks, check-bp clean.
   The domes are true spheres and come out faceted (scattered corners, as the round plan did); terraced domes are
   the next step if one is chosen.
+- **Chosen (the owner, 2026-11-05): 3c**, the 16-sided lower section without domes, which is `designs/lormar/sketch.json`
+  as it stands (16 sides is the lathe's default). 3a, 3b and 3d stay as specs for the record.
