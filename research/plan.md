@@ -4147,3 +4147,11 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   the next step if one is chosen.
 - **Chosen (the owner, 2026-11-05): 3c**, the 16-sided lower section without domes, which is `designs/lormar/sketch.json`
   as it stands (16 sides is the lathe's default). 3a, 3b and 3d stay as specs for the record.
+- **Sketch 4, hull detail** (`designs/lormar/sketch4.json`, on 3c): the neck a core of radius 9 with four 7 x 7 towers on
+  the diagonals (clear of the arms) rising into the saucer; curved webs at the arms' roots (`lathe.webs`: thin radial
+  fins with concave edges, under the saucer and from the drum's wall out under the lower arms); pointed pods
+  (`pod_tip`); four hangar mouths cut into the drum under the lower arms (`lathe.cuts`: 11 wide, 6 tall, 7 deep).
+  Installed as `local:Lormar (sketch 4, 1-8)`: 31,329 blocks, check-bp clean.
+  - Not yet: the dome's windows. Window blocks are glass panes in frames, so the fitter can't match them to armour
+    shapes by volume; placing them needs a mapping from armour pieces to window pieces (by the glass's plane),
+    checked in the viewer.

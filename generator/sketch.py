@@ -417,13 +417,22 @@ def lathe(spec):
       arms [{y, half_width, reach, start, count, pod}]   radial arms along +-x and +-z (_arm_boxes)
       plan_zones [{y: [y0, y1], sides: 4 | 8 | 16 | "round"}]   the plan's sides by height (default 16)
       domes [{at: [x, y, z], r}]   spheres added (domes on a section's flat sides)
+      webs [{outline: [[r, y] ...], half_width}]   thin radial fins along +-x and +-z (an arm's root)
+      cuts [[x0, y0, z0, x1, y1, z1] ...]   boxes carved out (hangar mouths)
+      an arm's "pod_tip": the pod's outer end pointed over that many cells
     The field is sparse (Field): samples only in the cells the surface crosses."""
     L = spec["lathe"]
     poly = np.array(_terraces(L["profile"]) if L.get("terraces", True) else L["profile"], float)
     boxes = [np.array(b, float) for b in L.get("boxes", [])]
+    pods = []
     for arm in L.get("arms", []):
-        boxes += [np.array(b, float) for b in _arm_boxes(arm)]
+        boxes += [np.array(b, float) for b in _arm_boxes(dict(arm, pod=None) if arm.get("pod_tip") else arm)]
+        if arm.get("pod_tip"):                                     # a pod with a pointed outer end
+            pw, py0, py1, pr0, pr1 = arm["pod"]
+            for ax, sg in ((0, 1), (0, -1), (2, 1), (2, -1))[:arm.get("count", 4)]:
+                pods.append((ax, sg, pr0, pr1, arm["pod_tip"], pw, py0, py1))
     reach = max([poly[:, 0].max()] + [np.abs(b[[0, 2, 3, 5]]).max() for b in boxes]
+                + [p[3] + p[4] for p in pods]
                 + [max(abs(d["at"][0]), abs(d["at"][2])) + d["r"] for d in L.get("domes", [])])
     top = max([poly[:, 1].max()] + [b[4] for b in boxes])
     W = int(np.ceil(reach + 0.5)) + 1
@@ -460,6 +469,22 @@ def lathe(spec):
             m &= d <= c + 1e-9
         return m
     domes = [np.array(d["at"] + [d["r"]], float) for d in L.get("domes", [])]   # [x, y, z, radius], cells
+    cuts = [np.array(b, float) for b in L.get("cuts", [])]
+    webs = []                                                      # (polygon edges in (r, y), half thickness)
+    for w in L.get("webs", []):
+        wp = np.array(w["outline"], float)
+        webs.append((list(zip(wp, np.roll(wp, -1, 0))), w.get("half_width", 0.5)))
+
+    def radial(edges_, hw, yv):
+        """A radial plate's slice at height yv, along +-x and +-z: [x, z] mask."""
+        cr = sorted(a[0] + (yv - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+                    for a, b in edges_ if (a[1] > yv) != (b[1] > yv))
+        m = np.zeros(X.shape, bool)
+        for k in range(0, len(cr) - 1, 2):
+            r0, r1 = cr[k], cr[k + 1]
+            for along, across in ((X, Z), (-X, Z), (Z, X), (-Z, X)):
+                m |= (along >= r0) & (along <= r1) & (np.abs(across) <= hw)
+        return m
     plans = {}
     for cy in range(H):
         layer = np.zeros((n * N, N, n * N), bool)
@@ -481,6 +506,21 @@ def lathe(spec):
                 h = d[3] ** 2 - (yv - d[1]) ** 2
                 if h > 0:
                     layer[:, j, :] |= (X - d[0]) ** 2 + (Z - d[2]) ** 2 <= h
+            for edges_, hw in webs:
+                layer[:, j, :] |= radial(edges_, hw, yv)
+            for b in pods:                                         # [axis, sign, r0, r1, tip, half width, y0, y1]
+                ax, sg, r0, r1, tip, pw, y0, y1 = b
+                if y0 <= yv <= y1:
+                    along, across = (X, Z) if ax == 0 else (Z, X)
+                    a = along * sg
+                    taper = np.clip((r1 + tip - a) / tip, 0, 1) if tip > 0 else 1.0   # pointed outer end
+                    yc, hy = (y0 + y1) / 2.0, (y1 - y0) / 2.0
+                    w_ = pw * np.where(a > r1, taper, 1.0)
+                    layer[:, j, :] |= (a >= r0) & (a <= r1 + tip) & (np.abs(across) <= w_) & \
+                        (np.abs(yv - yc) <= hy * np.where(a > r1, taper, 1.0))
+            for b in cuts:                                         # recesses carved out (hangar mouths)
+                if b[1] <= yv <= b[4]:
+                    layer[:, j, :] &= ~((X >= b[0]) & (X <= b[3]) & (Z >= b[2]) & (Z <= b[5]))
             for b in boxes:
                 if b[1] <= yv <= b[4]:
                     layer[:, j, :] |= (X >= b[0]) & (X <= b[3]) & (Z >= b[2]) & (Z <= b[5])
