@@ -1,0 +1,353 @@
+"""Vertical circulation for the interior (interior.py): stairwells, ladders and elevators (the owner, 2026-11-06).
+
+The owner's rules:
+  - stairs in most places, ladders in some; no ladder the station's whole height;
+  - elevators: 3 x 3 platforms on pistons, sunk in the floor so the platform is the floor of its lowest stop when
+    fully down; short stacks (at most MAX_PISTONS, every piston sharing inertia with the station: the world needs
+    the experimental setting "Share inertia tensor"); a section may have several, each serving a run of decks, the
+    next one up starting at the last one's top stop, in the next corner of the grid; not everywhere;
+  - buttons at every stop and on the platform; a button triggers a timer; the timer sends its elevator to that
+    floor; event controllers open the doors.
+
+Stairwells: beside the cross corridor, mirrored four ways, two lanes of straight 45-degree flights taking turns (a
+scissor stair) from a section's lowest deck to the lowest deck of the section above; sections alternate between
+the x and z corridors so stairwells never meet; walled round, open to the corridor at both ends. Where one doesn't
+fit, a ladder stands beside the corridor in its place.
+
+Elevators: in the plaza at the corridors' crossing (Chebyshev ELEVATOR_PLAZA), its shaft 3 x 3 at (+-5, +-5), a
+wall round it with a door on the plaza side and a call panel beside the door at every stop. The stack stands in a
+walled 1 x 1 pit under the lowest stop (2 cells a piston and one more). How a trip works, from the game's code:
+  - a piston's "SetAndMove" (position, speed) sets the limit on the side it moves toward and the speed
+    (MyPistonBase.RequestMoveToPosition), so every piston of the stack, given the same position, moves in step and
+    stops exactly there: a stop is each piston at (its extension) / (pistons);
+  - "To Level L" timer: closes the other stops' doors, turns the other stops' arrival controllers off and this
+    stop's on, and sends each piston to the stop's position;
+  - two Event Controllers a stop on the first piston's position, which the game measures between its current
+    limits (MyPistonBase.NormalizedPosition): moving up it reaches 1 at the stop, moving down 0 (the controllers
+    act on crossing a threshold only: MyEventControllerGenericEvent.RaiseEvent). Each opens this stop's door;
+    only the called stop's pair is on, so passing a floor never opens its door;
+  - call panels: one button, "To Level L" timer; the platform's panel: a button a stop (4 at most, the panel's
+    buttons: an elevator serves at most 4 stops).
+The timers and controllers stand in the pit's walls.
+"""
+import collections
+
+QUADS = ((1, 1), (-1, 1), (-1, -1), (1, -1))    # the corners the elevators take, one after another
+STAIR = "CubeBlock/LargeStairsSolid"            # 45 degrees, a cell a cell; it climbs toward its Backward face
+PISTON = "ExtendedPistonBase/LargePistonBase"
+PISTON_TOP = "PistonTop/LargePistonTop"
+PLATFORM = "CubeBlock/LargeBlockFloorSlab"      # Fieldwork: a 3 x 3 floor slab, a whole cell high
+TIMER = "TimerBlock/TimerBlockLarge"
+EVENTS = "EventControllerBlock/EventControllerLarge"
+PANEL = "ButtonPanel/ButtonPanelLarge"          # 4 buttons; stands on the floor against the wall at its Forward face
+PISTON_EVENT = 5                                # EventPistonPosition's UniqueSelectionId (EntityComponents.sbc)
+PISTON_REACH = 10.0                             # metres a large piston extends
+PISTON_LIFT = 0.157 / 2.5                       # cells a retracted piston's top stands above its box's middle
+MAX_PISTONS = 4                                 # the owner, 2026-11-06: short stacks, every piston sharing inertia
+MAX_STOPS = 4                                   # the platform panel's buttons
+SPEED = 1.5                                     # m/s, each piston (the stack moves at pistons x this)
+ELEVATOR_PLAZA = 7                              # the plaza's Chebyshev half size where a section has elevators
+SHAFT = 5                                       # the shaft's middle, cells from the axis on both x and z
+NAME_OF = {(1, 0): "Right", (-1, 0): "Left", (0, 1): "Backward", (0, -1): "Forward"}
+
+
+def chains(prog, decks):
+    """Each rooms section's walking rows, bottom up, and the first walking row of the rooms section above it."""
+    by_sec = collections.defaultdict(list)
+    for i, f in decks:
+        if prog["sections"][i].get("use", "rooms") == "rooms":
+            by_sec[i].append(f + 1)
+    order = sorted(by_sec, key=lambda i: min(by_sec[i]))
+    out = []
+    for k, i in enumerate(order):
+        rows = sorted(by_sec[i])
+        above = next((min(by_sec[j]) for j in order[k + 1:] if min(by_sec[j]) > rows[-1]), None)
+        out.append((i, rows, above))
+    return out
+
+
+def plaza(prog, i, rows):
+    """A section's plaza half size: wider where it has elevators."""
+    s = prog["sections"][i]
+    core = int(s.get("core", 1))
+    if s.get("elevators", True) and s.get("use", "rooms") == "rooms" and len(rows) >= 2:
+        return max(core, ELEVATOR_PLAZA)
+    return core
+
+
+def plan(prog, decks, interior, floor3, W, report):
+    """The stairwells, ladders and elevators (the docstring): {block: {cell: (key, fwd, up)}, open, wall, exclude:
+    {floor row: plan cells kept out of the rooms}, label: {(x, floor row, z): what}, core: {section: plaza},
+    elevators, stairwells}."""
+    n, H, _ = interior.shape
+    out = {"block": {}, "open": set(), "wall": set(), "exclude": collections.defaultdict(set), "label": {},
+           "core": {}, "elevators": [], "stairwells": []}
+
+    def ok(x, y, z):
+        return 0 <= x + W < n and 0 <= y < H and 0 <= z + W < n and bool(interior[x + W, y, z + W] or
+                                                                         floor3[x + W, y, z + W])
+
+    def floor_at(x, y, z):
+        return 0 <= x + W < n and 0 <= y < H and 0 <= z + W < n and bool(floor3[x + W, y, z + W])
+    corner = 0
+    for k, (i, rows, above) in enumerate(chains(prog, decks)):
+        s = prog["sections"][i]
+        h = int(s.get("cross", 3)) // 2
+        C = plaza(prog, i, rows)
+        out["core"][i] = C
+        # ---- stairwells (or ladders) -----------------------------------------------------------------------
+        axis = k % 2                                               # 0: beside the x corridor, 1: beside the z one
+
+        def xz(u, v, su, sv):
+            return (su * u, sv * v) if axis == 0 else (sv * v, su * u)
+        u0 = C + 2
+
+        def stair_fits(lv):
+            """The flights' lanes inside on every row, and the openings to the corridor at every level; the walls
+            round them may fall in the hull's skin (an inside cell's neighbours are inside or skin)."""
+            rise = max(b - a for a, b in zip(lv, lv[1:]))
+            lanes = [(u, v) for u in range(u0, u0 + rise + 2) for v in (h + 2, h + 3)]
+            return (all(ok(xz(u, v, su, sv)[0], y, xz(u, v, su, sv)[1]) for (u, v) in lanes for su in (1, -1)
+                        for sv in (1, -1) for y in range(lv[0] - 1, lv[-1] + 1))
+                    and all(ok(xz(u, h + 1, su, sv)[0], y, xz(u, h + 1, su, sv)[1]) for u in (u0, u0 + rise + 1)
+                            for su in (1, -1) for sv in (1, -1) for y in lv))
+        # stairs up to the section above; else stairs within the section and a ladder up into the next; else ladders
+        full = rows + ([above] if above else [])
+        levels, ladder_hop = full, None
+        if len(full) >= 2 and not stair_fits(full) and above and len(rows) >= 2 and stair_fits(rows):
+            levels, ladder_hop = rows, [rows[-1], above]
+        if len(levels) >= 2 and s.get("stairs", True):
+            rise = max(b - a for a, b in zip(levels, levels[1:]))
+            u_end = u0 + rise + 1
+            lo_row, hi_row = levels[0] - 1, levels[-1]
+            foot = [(u, v) for u in range(u0 - 1, u_end + 2) for v in range(h + 1, h + 5)]
+            fits = stair_fits(levels)
+            if not fits:
+                levels, ladder_hop = full, None
+                lo_row, hi_row = levels[0] - 1, levels[-1]
+            if fits:
+                out["stairwells"].append({"section": s["name"], "beside": "xz"[axis] + " corridor",
+                                          "levels": levels})
+                for su in (1, -1):
+                    for sv in (1, -1):
+                        for (u, v) in foot:
+                            x, z = xz(u, v, su, sv)
+                            rim = u in (u0 - 1, u_end + 1) or v in (h + 1, h + 4)
+                            for L in levels:
+                                out["exclude"][L - 1].add((x, z))
+                                out["label"][(x, L - 1, z)] = "stairs"
+                            if not rim:
+                                continue
+                            for y in range(lo_row, hi_row + 1):    # walled, open at both ends to the corridor
+                                if not (v == h + 1 and u in (u0, u_end) and y in levels) and ok(x, y, z):
+                                    out["wall"].add((x, y, z))
+                            y = hi_row + 1                         # on up to the next floor or the hull
+                            while ok(x, y, z) and not floor_at(x, y, z):
+                                out["wall"].add((x, y, z))
+                                y += 1
+                        for fl, (a, b) in enumerate(zip(levels, levels[1:])):
+                            r = b - a
+                            lane = h + 2 if fl % 2 == 0 else h + 3
+                            for j in range(1, r + 1):
+                                u = u0 + j if fl % 2 == 0 else u_end - j
+                                x, z = xz(u, lane, su, sv)
+                                climb = su if fl % 2 == 0 else -su
+                                cv = (climb, 0) if axis == 0 else (0, climb)
+                                out["block"][(x, a + j - 1, z)] = (STAIR, NAME_OF[(-cv[0], -cv[1])], "Up")
+                                if j == r - 1:                     # headroom: the floor over it open
+                                    out["open"].add((x, b - 1, z))
+            if ladder_hop or not fits:
+                if ladder_hop:                                     # the climb into the section above
+                    lo_row, hi_row = ladder_hop[0] - 1, ladder_hop[1]
+                x0, z0 = xz(u0 - 2 if ladder_hop else u0, h + 1, 1, 1)   # a hop: at the plaza's edge, by the stairwell
+                levels_l = ladder_hop or levels
+                if all(ok(sx * x0, y, sz * z0) for sx in (1, -1) for sz in (1, -1) for y in range(lo_row + 1, hi_row + 1)):
+                    out["stairwells"].append({"section": s["name"], "beside": "xz"[axis] + " corridor",
+                                              "levels": levels_l, "ladder": True})
+                    for sx in (1, -1):
+                        for sz in (1, -1):
+                            x, z = sx * x0, sz * z0
+                            for L in levels_l:
+                                out["exclude"][L - 1].add((x, z))
+                                out["label"][(x, L - 1, z)] = "ladder"
+                            for y in range(lo_row + 1, hi_row + 1):
+                                out["block"][(x, y, z)] = (prog.get("ladder", "Ladder2/"), "Forward", "Up")
+                else:
+                    report["warnings"].append("%s: neither a stairwell nor a ladder fits beside its corridor"
+                                              % s["name"])
+        # ---- elevators -------------------------------------------------------------------------------------
+        if C < ELEVATOR_PLAZA:
+            continue
+        a = 0
+        while a < len(rows) - 1:
+            best = None
+            for b in range(a + 1, min(len(rows), a + MAX_STOPS)):
+                f_low, f_top = rows[a] - 1, rows[b] - 1
+                got = None
+                for np_ in range(1, MAX_PISTONS + 1):
+                    base = f_low - 2 * np_ - 1
+                    e_low = (f_low - base - 2 * np_ - np_ * PISTON_LIFT) * 2.5
+                    e_top = e_low + (f_top - f_low) * 2.5
+                    if e_top <= np_ * PISTON_REACH + 1e-6:
+                        got = (b, np_, base, e_low)
+                        break
+                if got is None:
+                    break
+                best = got
+            if best is None:
+                report["warnings"].append("%s: no piston stack of %d reaches from level %d to %d"
+                                          % (s["name"], MAX_PISTONS, rows[a], rows[a + 1]))
+                a += 1
+                continue
+            b, np_, base, e_low = best
+            f_low = rows[a] - 1
+            sx, sz = QUADS[corner % 4]
+            cx, cz = SHAFT * sx, SHAFT * sz
+            if not all(ok(cx + dx, y, cz + dz) for y in range(base, f_low) for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
+                report["warnings"].append("%s: the elevator from level %d has no room for its pit" % (s["name"], rows[a]))
+                a = b
+                continue
+            if not all(ok(cx + dx, r, cz + dz) for r in rows[a:b + 1] for dx in (-2, -1, 0, 1, 2) for dz in (-2, -1, 0, 1, 2)):
+                report["warnings"].append("%s: the elevator from level %d doesn't fit its shaft" % (s["name"], rows[a]))
+                a = b
+                continue
+            corner += 1
+            e = {"no": len(out["elevators"]) + 1, "section": s["name"], "corner": [sx, sz], "centre": [cx, cz],
+                 "stops": rows[a:b + 1], "pistons": np_, "base_row": base,
+                 "positions": [round((e_low + (r - rows[a]) * 2.5) / np_, 4) for r in rows[a:b + 1]],
+                 "pit_walls": []}
+            out["elevators"].append(e)
+            for y in range(base, f_low):                           # the pit: the stack's column, walled round
+                for dx in (-1, 0, 1):
+                    for dz in (-1, 0, 1):
+                        c = (cx + dx, y, cz + dz)
+                        if dx or dz:
+                            out["wall"].add(c)
+                            e["pit_walls"].append(c)
+                        else:
+                            out["open"].add(c)
+            for r in rows[a:b + 1]:                                # the shaft at every stop, walled round
+                f = r - 1
+                for dx in range(-2, 3):
+                    for dz in range(-2, 3):
+                        c = (cx + dx, f, cz + dz)
+                        out["label"][c] = "elevator"
+                        out["exclude"][f].add((cx + dx, cz + dz))
+                        if max(abs(dx), abs(dz)) <= 1:
+                            out["open"].add(c)                     # the floor open: the platform's slab
+                            y = r
+                            while ok(cx + dx, y, cz + dz) and not floor_at(cx + dx, y, cz + dz):
+                                out["open"].add((cx + dx, y, cz + dz))
+                                y += 1
+                        else:
+                            y = r
+                            while ok(cx + dx, y, cz + dz) and not floor_at(cx + dx, y, cz + dz):
+                                out["wall"].add((cx + dx, y, cz + dz))
+                                y += 1
+            a = b
+    return out
+
+
+def build(bp, g, circ, put, placed, report):
+    """The stairs, ladders and each elevator's stack, platform, doors, panels, timers and event controllers."""
+    from .lib import sebp
+    for c, (key, fwd, up) in sorted(circ["block"].items()):
+        put(key, c, fwd, up)
+    for e in circ["elevators"]:
+        _elevator(bp, g, e, put, placed, sebp)
+
+
+def _elevator(bp, g, e, put, placed, sebp):
+    no = e["no"]
+    cx, cz = e["centre"]
+    sx, sz = e["corner"]
+    tag = "Elevator %d" % no
+    stops = e["stops"]
+    pos = e["positions"]
+    # the stack: each piston's top its own grid, the next piston on it; the slab on the last
+    grid, at, pistons = g, (cx, e["base_row"], cz), []
+    for p in range(e["pistons"]):
+        props = [("ShareInertiaTensor", "true"), ("MinLimit", "0"), ("MaxLimit", repr(float(pos[0]))),
+                 ("CurrentPosition", repr(float(pos[0]))), ("Velocity", repr(SPEED))]
+        base = grid.place(PISTON, at, "Forward", "Up", name="%s Piston %d" % (tag, p + 1), props=props)
+        placed[PISTON] += 1
+        pistons.append(base)
+        grid, _top = bp.attach_top(base, PISTON_TOP, "%s Stage %d" % (tag, p + 1), cur=float(pos[0]))
+        placed[PISTON_TOP] += 1
+        at = (0, 1, 0)
+    top_grid = grid
+    top_grid.place(PLATFORM, (-1, 1, -1), "Forward", "Up")
+    placed[PLATFORM] += 1
+    # a door and a call panel at every stop, on the plaza side (toward the corridor along x)
+    doors, mount = [], []
+    for k, r in enumerate(stops):
+        d_at = (cx - 2 * sx, r, cz)
+        g.remove(g.at(d_at)) if g.at(d_at) is not None else None
+        fwd = NAME_OF[(-sx, 0)]
+        door = g.place("Door/", d_at, fwd, "Up", name="%s Door, Level %d" % (tag, r),
+                       props=[("State", "true" if k == 0 else "false")])
+        placed["Door/"] += 1
+        doors.append(door)
+    # timers and controllers in the pit's walls (their blocks swapped in)
+    slots = [c for c in e["pit_walls"]]
+    arrive = []
+    for k, r in enumerate(stops):
+        pair = []
+        for mode, thr, inv in (("up", "1", "false"), ("down", "0", "true")):
+            c = slots.pop(0)
+            if g.at(c) is not None:
+                g.remove(g.at(c))
+            ev = g.place(EVENTS, c, "Forward", "Up", name="%s Arrive Level %d (%s)" % (tag, r, mode),
+                         props=[("Enabled", "true" if k == 0 else "false")])
+            placed[EVENTS] += 1
+            pair.append((ev, thr, inv))
+        arrive.append(pair)
+    for k, pair in enumerate(arrive):
+        for ev, thr, inv in pair:
+            ev.xml = "\n".join([sebp.toolbar([{"index": 0, "action": "Open_On", "block": doors[k]}]),
+                                "<Threshold>%s</Threshold>" % thr, "<ANDGate>false</ANDGate>",
+                                "<SelectedEvent>%d</SelectedEvent>" % PISTON_EVENT,
+                                "<SelectedBlocks>", "  <long>%d</long>" % pistons[0].eid, "</SelectedBlocks>",
+                                "<ConditionInvert>%s</ConditionInvert>" % inv])
+    for k, r in enumerate(stops):                                  # groups: the other stops' doors and controllers
+        for j in range(len(stops)):
+            if j != k:
+                g.groups.setdefault("%s Doors not %d" % (tag, r), []).append(doors[j])
+                for ev, _t, _i in arrive[j]:
+                    g.groups.setdefault("%s Arrivals not %d" % (tag, r), []).append(ev)
+    timers = []
+    for k, r in enumerate(stops):
+        c = slots.pop(0)
+        if g.at(c) is not None:
+            g.remove(g.at(c))
+        t = g.place(TIMER, c, "Forward", "Up", name="%s To Level %d" % (tag, r),
+                    props=[("Delay", "1000"), ("Silent", "true")])
+        placed[TIMER] += 1
+        items = [{"index": 0, "action": "Open_Off", "group": "%s Doors not %d" % (tag, r), "owner": t},
+                 {"index": 1, "action": "OnOff_Off", "group": "%s Arrivals not %d" % (tag, r), "owner": t},
+                 {"index": 2, "action": "OnOff_On", "block": arrive[k][0][0]},
+                 {"index": 3, "action": "OnOff_On", "block": arrive[k][1][0]}]
+        for p, pb in enumerate(pistons):
+            items.append({"index": 4 + p, "action": "SetAndMove", "block": pb, "params": [pos[k], SPEED]})
+        t.xml = sebp.toolbar(items)
+        timers.append(t)
+    for k, r in enumerate(stops):                                  # call panels beside the doors
+        p_at = (cx - 3 * sx, r, cz - sz)
+        if g.at(p_at) is not None:
+            continue
+        panel = g.place(PANEL, p_at, NAME_OF[(sx, 0)], "Up", name="%s Call, Level %d" % (tag, r),
+                        props=[("AnyoneCanUse", "true")])
+        placed[PANEL] += 1
+        panel.xml = "\n".join([sebp.toolbar([{"index": 0, "action": "TriggerNow", "block": timers[k]}]),
+                               "<CustomButtonNames>", "  <dictionary>", "    <item>", "      <Key>0</Key>",
+                               "      <Value>Call</Value>", "    </item>", "  </dictionary>", "</CustomButtonNames>"])
+    # the platform's panel: a button a stop, facing the door from the far side
+    panel = top_grid.place(PANEL, (sx, 2, sz), NAME_OF[(sx, 0)], "Up", name="%s Platform" % tag,
+                           props=[("AnyoneCanUse", "true")])
+    placed[PANEL] += 1
+    names = ["<CustomButtonNames>", "  <dictionary>"]
+    for k, r in enumerate(stops):
+        names += ["    <item>", "      <Key>%d</Key>" % k, "      <Value>Level %d</Value>" % r, "    </item>"]
+    names += ["  </dictionary>", "</CustomButtonNames>"]
+    panel.xml = "\n".join([sebp.toolbar([{"index": k, "action": "TriggerNow", "block": timers[k]}
+                                         for k in range(len(stops))])] + names)

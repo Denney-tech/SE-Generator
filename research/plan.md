@@ -4207,3 +4207,52 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   picks how to slim it. A docking arm's corridor section takes one level (pitch 99).
 - Next: the edit overlay; furnishing section by section (kits, mods); lights and vents; airtightness and the
   customs route; lifts for the core at 1:4.
+
+### Lormar sketch 6: the owner's corrections, vertical circulation and elevators (2026-11-06)
+- **The owner on sketch 5:** no towers on the neck (unwelcome); 3c's neck a cell or two wider instead, the 1:8 and
+  1:4 keeping its proportion; the saucer at 1:8 a couple of cells thicker; no ladder the station's whole height:
+  stairs in most places, ladders in some; main hallways 2 to 3 cells wide; 3 x 3 elevator platforms on pistons,
+  sunk in the floor at their lowest stop, several to a section, each next one in the next corner of the grid,
+  the top stop of one the bottom stop of the next, not everywhere; the platform a DLC floor block; buttons at every
+  floor and on the platform, triggering timers that send the elevator to a floor; event controllers for the doors.
+  - Asked about stacking: the owner warned that stacked pistons and chained subgrids go unstable and that "share
+    inertia tensor" may help. The game's code (`MySharedTensorsGroups`, `MyGridShape.RecomputeSharedTensorIfNeeded`):
+    the setting links the block's grid and its top grid with no direction; every grid in a linked group takes its
+    own mass with the others' inertia tensors added at a tenth of their mass. Only rotation changes, so a piston
+    isn't slowed and a light platform sharing the station's inertia stops wobbling; a rotor or hinge sharing a heavy
+    grid turns sluggishly (the wiki's warning). It needs the world's experimental "Share inertia tensor" setting
+    (else cleared on load). Players report trouble past about five sharing pistons. **The owner chose short
+    stacks (at most 4), every piston sharing.**
+- **Sketch 6** (`designs/lormar/sketch6.json`, on sketch 4 without its towers): neck radius 14 (3c's 12 plus 2), the
+  saucer's rim 4 tall and its top raised 2 (the mast shortened to keep 100 cells), hangar cuts on cell edges. The
+  programme: cross corridors 3 wide, rings 2 (`ring_width`), the saucer's promenade ring 3; the saucer 2 decks
+  (75, 78, the farm and galley on the upper), the hub one (the bridge and comms).
+- **`generator/circulation.py`:**
+  - Stairwells beside the cross corridor, mirrored four ways: two lanes of straight 45-degree flights
+    (`LargeStairsSolid`, measured from the game's mesh: it climbs toward its Backward face) taking turns, walled
+    round and open to the corridor at both ends, from a section's lowest deck to the section above's; sections
+    alternate between the x and z corridors so stairwells never meet. Fallbacks in order: stairs within the
+    section and a ladder up into the next; ladders.
+  - Elevators in a plaza at the corridors' crossing (15 x 15), the shaft at (+-5, +-5) walled round with a door and
+    a call panel at every stop; each takes the next corner. A stack of up to 4 `LargePistonBase`, every one sharing
+    inertia, a Fieldwork `LargeBlockFloorSlab` (3 x 3) on top; in a walled 1 x 1 pit under the lowest stop (2 cells
+    a piston and one), the slab the stop's floor at rest (each retracted piston lifts its top 0.157 m: the stack
+    rests a cell low and the stop is its first position).
+  - **The controls, from the game's code:** a piston's `SetAndMove (position, speed)` sets the limit on its side
+    and the speed (`MyPistonBase.RequestMoveToPosition`): every piston given the same position moves in step to
+    exactly there. A "To Level L" timer closes the other stops' doors, turns the other stops' arrival controllers
+    off and its own on, and sends the pistons. Arrival: the piston's position as the game measures it between its
+    current limits (`NormalizedPosition`) reaches 1 going up and 0 going down, and Event Controllers act only on a
+    crossing (`MyEventControllerGenericEvent.RaiseEvent`), so each stop has two (piston position, event 5, at 1 and
+    at-or-below 0) opening its door; only the called stop's are on, so a passed floor's door stays shut. Call panels
+    (`ButtonPanelLarge`, one button) and a platform panel (a button a stop: at most 4 stops an elevator). Timers
+    and controllers stand in the pit's walls.
+- 1:8 result: 68,372 blocks, 16 grids (6 elevators, 15 pistons), check-bp clean (all 15 mechanical links and 230
+  toolbar and event references resolve; DLC Fieldwork and Prosperity). Stairs in the drum and the saucer, ladders
+  in the lower section and the neck (the 1:8's plaza leaves no room) and the hops between sections. The lower
+  section's first elevator has no room for its pit (the spindle under it). Not tested in game.
+- 1:4 batched (`1-4.json` now tracks sketch 6): 496,226 blocks (122,475 hull, 373,751 interior), 43 grids (14
+  elevators, 42 pistons), 3 min 50 s, check-bp clean (42 mechanical links, 605 toolbar and event references). At
+  1:4 every section fits stairwells (no ladders): lower section 8 decks, drum 14, neck 9, saucer 5, hub 1. Each
+  hangar's back wall takes a door for every corridor lane that reaches it (28 at 1:4: the cross corridor's 3 and
+  the rings' 2 and 2).

@@ -1420,7 +1420,7 @@ def write(spec, out_dir):
         for (x, y, z) in hull.at:
             inside[x + W, y, z + zo] = False
         info["interior"] = inner.fill(spec["interior"], inside, W, hull, g,
-                                      recesses=spec["lathe"].get("cuts", []))
+                                      recesses=spec["lathe"].get("cuts", []), bp=bp)
     paint = spec.get("paint") or {}
     for key in sorted(hull.blocks):
         sub, fw, up, cells, occs = hull.blocks[key]

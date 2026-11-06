@@ -275,7 +275,7 @@ def _mirror4(c):
     return [(x, z), (-x, z), (x, -z), (-x, -z)]
 
 
-def fill(prog, interior, W, hull, g, recesses=()):
+def fill(prog, interior, W, hull, g, recesses=(), bp=None):
     """Lay the programme into the hull (the docstring). Returns the layout report."""
     from .lib import sebp
     n, H, _ = interior.shape
@@ -308,6 +308,11 @@ def fill(prog, interior, W, hull, g, recesses=()):
             decks.append((i, f))
             floor3[:, f, :] |= interior[:, f, :] & (owner[:, f, :] == i)
     report = {"sections": [], "warnings": [], "rooms": collections.Counter(), "room_cells": collections.Counter()}
+    from . import circulation
+    circ = circulation.plan(prog, decks, interior, floor3, W, report)
+    for e in circ["elevators"]:                                    # a pit's cells kept out of the rooms it crosses
+        for (x, y, z) in e["pit_walls"]:
+            circ["exclude"][y - 1].add((x, z))
     plan_label = {}                                                # (x, y_floor, z) -> what stands on that floor
     walls3, doors, corridors3 = set(), [], set()
     room_no = collections.Counter()
@@ -319,9 +324,16 @@ def fill(prog, interior, W, hull, g, recesses=()):
         walk = interior[:, f + 1, :] & (owner[:, f + 1, :] == i) & ~floor3[:, f + 1, :]
         if not walk.any():
             continue
+        kept = circ["exclude"].get(f, set())
+        if kept:
+            km = np.zeros(walk.shape, bool)
+            for (x, z) in kept:
+                if 0 <= x + W < n and 0 <= z + W < n:
+                    km[x + W, z + W] = True
+            walk = walk & ~km
         cw = int(s.get("cross", 1))
         half = cw // 2
-        core = int(s.get("core", 1))
+        core = int(circ["core"].get(i, s.get("core", 1)))
         ax, az = np.abs(X), np.abs(Z)
         cheb = np.maximum(ax, az)
         if use == "corridor":
@@ -331,9 +343,10 @@ def fill(prog, interior, W, hull, g, recesses=()):
             rings = s.get("rings", [])
             if rings == "auto":
                 deep = max([kinds.get(w["kind"], {}).get("size_m", [5, 5])[1] for w in s.get("rooms", [])] or [5])
-                step = 2 * int(round(deep / 2.5)) + 3               # two rooms back to back, their walls, the ring
+                rw = int(prog.get("ring_width", 1))
+                step = 2 * int(round(deep / 2.5)) + 2 + rw          # two rooms back to back, their walls, the ring
                 reach = int(np.max(np.where(walk, cheb, 0)))
-                rings = [{"r": r, "width": 1} for r in range(core + 1 + step, reach - 2, step)]
+                rings = [{"r": r, "width": rw} for r in range(core + 1 + step, reach - 2, step)]
             for rg in rings:
                 corr |= walk & (cheb >= rg["r"]) & (cheb < rg["r"] + rg.get("width", 1))
         # the quadrant x > half, z > half, cut into rooms
@@ -399,8 +412,6 @@ def fill(prog, interior, W, hull, g, recesses=()):
         for (x, z) in {m for c in corr_set for m in _mirror4(c)}:
             plan_label[(x, f, z)] = "corridor"
             corridors3.add((x, f + 1, z))
-        if use != "corridor" and core >= 0:
-            core_cells.add((0, 0))
         report["rooms"].update(deck_rep)
         sec_rep[s["name"]]["decks"].append({"floor": f, "level": f + 1, "walk_cells": int(walk.sum()),
                                             "rooms": dict(deck_rep), "corridor_cells": len(corr_set) * 4})
@@ -414,24 +425,11 @@ def fill(prog, interior, W, hull, g, recesses=()):
         g.place(key, at, fwd, up, **({"color": colour} if colour is not None else {}), name=name)
         placed[key] += 1
         return True
-    # the ladder column: from the lowest deck's walking row to the top deck's, through every floor between
-    ladder_rows = set()
-    core_decks = sorted(f for i, f in decks if prog["sections"][i].get("use", "rooms") != "corridor"
-                        and interior[W, f + 1, W])
-    if core_decks:
-        lo, hi = core_decks[0] + 1, core_decks[-1] + 1
-        for y in range(lo, hi + 1):
-            if interior[W, y, W] or floor3[W, y, W]:
-                ladder_rows.add(y)
-            else:
-                report["warnings"].append("the ladder column meets the hull at row %d" % y)
-                break
-    for y in sorted(ladder_rows):
-        put(ladder_key, (0, y, 0), "Forward", "Up")
-    # floors
+    # stairs, ladders and elevators first (an elevator's doors, panels, timers and controllers), then floors
+    circulation.build(bp, g, circ, put, placed, report)
     for a, y, b in zip(*np.nonzero(floor3)):
         x, z = int(a) - W, int(b) - W
-        if y in ladder_rows and x == 0 and z == 0:
+        if (x, int(y), z) in circ["open"]:
             continue
         what = plan_label.get((x, int(y), z))
         col = colour_of.get(what) if what and what != "corridor" else (corr_col if what == "corridor" else wall_col)
@@ -449,6 +447,9 @@ def fill(prog, interior, W, hull, g, recesses=()):
             else:
                 put(wall_key, (x, y, z), colour=wall_col)
             y += 1
+    for c in sorted(circ["wall"]):                                 # stairwells', shafts' and pits' walls
+        if c not in circ["open"]:
+            put(wall_key, c, colour=wall_col)
     for at, fv, name in doors:
         if g.at(at) is None:
             report["warnings"].append("%s has no door: its wall cell isn't inside the hull" % name)
@@ -480,16 +481,20 @@ def fill(prog, interior, W, hull, g, recesses=()):
         by_deck[f][(x, z)] = "wall"
     for at, _fv, _name in doors:
         by_deck[at[1] - 1][(at[0], at[2])] = "door"
+    for (x, f, z), what in circ["label"].items():
+        by_deck[f][(x, z)] = what
     names = collections.defaultdict(list)                          # sections sharing a floor share its plan
     for i, f in decks:
         names[f].append(prog["sections"][i]["name"])
     report["_plans"] = [{"section": " + ".join(names[f]), "level": f + 1, "cells": by_deck[f]}
                         for f in sorted(names) if by_deck.get(f)]
     report["_colours"] = {k: kd.get("colour", PALETTE[j % len(PALETTE)]) for j, (k, kd) in enumerate(sorted(kinds.items()))}
-    report["_colours"].update(corridor=prog.get("corridor_colour", [70, 74, 80]), wall=[40, 40, 44], door=[255, 255, 255])
+    report["_colours"].update(corridor=prog.get("corridor_colour", [70, 74, 80]), wall=[40, 40, 44], door=[255, 255, 255],
+                              stairs=[230, 230, 120], ladder=[200, 200, 60], elevator=[240, 120, 240])
     report["rooms"] = dict(report["rooms"])
     report["room_cells"] = dict(report["room_cells"])
-    report["ladder_rows"] = [min(ladder_rows), max(ladder_rows)] if ladder_rows else None
+    report["elevators"] = [{k: v for k, v in e.items() if k != "pit_walls"} for e in circ["elevators"]]
+    report["stairwells"] = circ["stairwells"]
     for s in report["sections"]:
         if not s["decks"] and prog["sections"][[t["name"] for t in prog["sections"]].index(s["name"])].get("use") != "void":
             report["warnings"].append("%s: no deck fits (nothing inside at its levels)" % s["name"])
@@ -558,7 +563,13 @@ def summary(report):
         out.append("  %s: %d decks (levels %s): %s" % (
             s["name"], len(s["decks"]), ", ".join(str(d["level"]) for d in s["decks"]),
             ", ".join("%s %d" % (k, v) for k, v in sorted(s["rooms"].items(), key=lambda kv: -kv[1])) or "corridor only"))
-    out.append("  recess doors %d; ladder rows %s" % (report["recess_doors"], report["ladder_rows"]))
+    out.append("  recess doors %d" % report["recess_doors"])
+    for st in report.get("stairwells", []):
+        out.append("  %s: %s beside the %s, levels %s" % (st["section"], "ladders" if st.get("ladder") else "stairwells",
+                                                           st["beside"], st["levels"]))
+    for e in report.get("elevators", []):
+        out.append("  elevator %d (%s, corner %s): stops %s, %d pistons" % (e["no"], e["section"], e["corner"],
+                                                                            e["stops"], e["pistons"]))
     for w in report["warnings"][:20]:
         out.append("  warning: " + w)
     if len(report["warnings"]) > 20:
