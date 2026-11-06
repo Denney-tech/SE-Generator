@@ -4155,3 +4155,55 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   - Not yet: the dome's windows. Window blocks are glass panes in frames, so the fitter can't match them to armour
     shapes by volume; placing them needs a mapping from armour pieces to window pieces (by the glass's plane),
     checked in the viewer.
+
+### Lormar at 1:4, and the interior engine's block-out (the owner, 2026-11-05)
+- **1:4 in parallel with 1:8** (the owner: small changes go to 1:8 and are batched to 1:4 now and then). A spec's
+  `"scale": k` scales its base's lathe (`sketch.scaled`): heights times k, distances out from the axis times k with
+  cell edges kept on edges (the axis runs through a cell's middle, so 1.5 -> 3.5), so the 16-sided plan and the
+  boxes stay whole-block. `designs/lormar/1-4.json` extends the 1:8 sketch it tracks: a batch points its base at the
+  latest 1:8 sketch, renames it and rebuilds. Its own keys (in 1:4 cells) are the 1:4's detail.
+  - Sketch 4 at 1:4: 126,455 blocks, 229 x 201 x 229 cells, 3 min 45 s, check-bp clean. The 1:8 rebuilds
+    byte-identical. The lathe's face planes are now made on first use, as float32 (a 1:4 hull's are ~400 MB).
+- **The interior engine** (`generator/interior.py`; the owner: SE Generator lays the rooms itself from a programme
+  of what goes where, mods included; build mode or hand edits for the nitty-gritty such as the force-field doors).
+  The owner's answers:
+  - **block-out first:** decks, circulation and empty labelled rooms over the whole station, then furnishing
+    section by section;
+  - **decks 3 cells apart** by default (a floor and a room 2 cells tall), any section its own pitch;
+  - **rooms at real size:** a studio is a studio at 1:8 and 1:4, shares fill each section, fixed counts stay fixed;
+    positions (sections, levels, rings) scale with the hull;
+  - **hand edits as an overlay** (not built yet): adds and removes by cell, replayed after every rebuild; in-game
+    edits imported by diffing the saved blueprint; an edit a rebuild contradicts is reported.
+- **The programme** is a spec's `interior` (a file: `designs/lormar/interior.json`): kinds (colour, size in metres,
+  "rim", minimum cells) and sections by height and distance from the axis, each with a walking level, pitch, core,
+  cross corridors, square ring corridors (or "auto": two rooms' depth apart), room width and depth, rooms by share
+  (or a count a quadrant), per-deck room lists; use "corridor" (an arm) or "void". A 1:4 spec overrides sections
+  with `interior_merge`.
+- **How a deck is laid:** the plan is the cells inside at the walking row; corridors (the core, the cross, the
+  rings); the rest in quadrants, mirrored four ways (the hull is mirror-symmetric). Each region's cells against a
+  corridor are its wall; behind it, each straight frontage run owns a band as deep as the section's rooms (the
+  longest first, so a corner goes whole to one band) and the band is cut across every room width, so walls run
+  straight back from the corridor; the rest joins the nearest band. Kinds by share of area, "rim" kinds on the
+  rooms against the hull. Floors under every inside cell of a floor row, coloured by what stands on them; walls to
+  the next floor or the hull; a door per room at its frontage's middle, named for it; one ladder column up the
+  axis. A corridor ending at the hull opens with a door into a recess beyond when the recess is one of the hull's
+  cuts and has floor under the door (the hangar mouths). A region no corridor reaches is left empty and warned.
+- **Review:** the layout report (`build/generator/sketch/interior/<name>.json`: rooms by section and deck, dead
+  space, warnings) and the deck plans (`<name> plans.png`: every deck from above, coloured by kind).
+- **Sketch 5** (`designs/lormar/sketch5.json`, 1:8): sketch 4's hull with the block-out. The hangar mouths and the
+  neck's towers moved onto cell edges (sketch 4 cut them through cells' middles: two-block back walls and towers
+  walled off from the core). 64,903 blocks (28,645 hull, 36,258 interior: 620 doors, 73 ladders), check-bp clean.
+  - Lower section: 4 refinery-hall decks, pitch 6 (a refinery stands 4 tall). Drum: 7 decks, aligned so level 41
+    is the hangar floor; customs, hangar crew and cargo bays round the hangars, cargo, vault, workshops and security
+    above and below; 12 hangar doors (each mouth's back and both sides from the ring). Neck: 5 decks, pitch 4
+    (large reactors are 3 tall), power and battery banks. Saucer: one city deck (studios to luxury homes on the rim,
+    restaurants, stores, a lounge, clinic, restrooms, city offices, a 3-wide promenade ring). Hub: farm and galley
+    under the dome, the bridge and comms on top.
+  - At 1:8 the docking arms are solid (3 cells across) and the saucer holds one deck: both open up at 1:4.
+- **Sketch 5 at 1:4** (`1-4.json` now tracks sketch 5; the neck and the arms' levels set to 109 and 141, where the
+  arms are hollow): 467,224 blocks (125,567 hull, 341,657 interior: 5,388 doors), 168 MB, 4 min. Studios 188,
+  apartments 172, family homes 136, luxury homes 52 over 3 city decks; 14 drum decks; 8 refinery-hall decks.
+  Floors are most of it: at five times the corpus's largest blueprint (110,499), it isn't installed until the owner
+  picks how to slim it. A docking arm's corridor section takes one level (pitch 99).
+- Next: the edit overlay; furnishing section by section (kits, mods); lights and vents; airtightness and the
+  customs route; lifts for the core at 1:4.

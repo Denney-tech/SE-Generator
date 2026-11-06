@@ -1,0 +1,76 @@
+{
+  "base": "sketch4.json",
+  "name": "Lormar (sketch 5, 1-8)",
+  "note": "Sketch 4's hull with the interior's block-out (the owner, 2026-11-05: SE Generator lays the rooms from a programme, interior.json; decks, circulation and empty labelled rooms first). The hangar mouths' edges moved onto cell edges (sketch 4 cut them through cells' middles, leaving the back wall two blocks thick and half blocks down the sides): 11 wide, 6 tall, 7.5 deep; the neck's towers likewise on cell edges (7 x 7 whole cells), so they open into the core",
+  "lathe_merge": {
+    "cuts": [
+      [
+        21.5,
+        41,
+        -5.5,
+        33,
+        47,
+        5.5
+      ],
+      [
+        -33,
+        41,
+        -5.5,
+        -21.5,
+        47,
+        5.5
+      ],
+      [
+        -5.5,
+        41,
+        21.5,
+        5.5,
+        47,
+        33
+      ],
+      [
+        -5.5,
+        41,
+        -33,
+        5.5,
+        47,
+        -21.5
+      ]
+    ],
+    "boxes": [
+      [
+        5.5,
+        54,
+        5.5,
+        12.5,
+        74,
+        12.5
+      ],
+      [
+        -12.5,
+        54,
+        5.5,
+        -5.5,
+        74,
+        12.5
+      ],
+      [
+        5.5,
+        54,
+        -12.5,
+        12.5,
+        74,
+        -5.5
+      ],
+      [
+        -12.5,
+        54,
+        -12.5,
+        -5.5,
+        74,
+        -5.5
+      ]
+    ]
+  },
+  "interior": "interior.json"
+}

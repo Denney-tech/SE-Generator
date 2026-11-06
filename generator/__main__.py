@@ -313,9 +313,26 @@ def main():
         print(json.dumps(catalogue.suggest(a.key), indent=1))
     elif a.cmd == "sketch":
         from . import sketch
-        info = sketch.write(sketch.load(a.spec), a.out)
+        spec = sketch.load(a.spec)
+        info = sketch.write(spec, a.out)
         print("%s: %d armour blocks, %d x %d x %d cells (across, up, along), hull fills %.0f%% of its box" % (
-            os.path.join(a.out, "bp.sbc"), info["blocks"], *info["cells"], 100 * info["fill"]))
+            os.path.join(a.out, "bp.sbc"), info["armour_blocks"], *info["cells"], 100 * info["fill"]))
+        if info.get("interior"):
+            from . import interior, paths
+            import json as _json
+            for line in interior.summary(info["interior"]):
+                print(line)
+            rd = os.path.join(paths.BUILD, "sketch", "interior")
+            os.makedirs(rd, exist_ok=True)
+            rp = os.path.join(rd, spec["name"].replace(":", "-") + ".json")
+            pp = interior.render_plans(info["interior"], rp[:-5] + " plans.png")
+            for k in [k for k in info["interior"] if k.startswith("_")]:
+                info["interior"].pop(k)
+            with open(rp, "w", encoding="utf-8") as fh:
+                _json.dump(info["interior"], fh, indent=1)
+            print("layout report: " + rp)
+            if pp:
+                print("deck plans: " + pp)
     elif a.cmd == "analyse":
         from . import report
         if a.roomless:

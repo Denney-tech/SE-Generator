@@ -449,9 +449,13 @@ def lathe(spec):
     faceted = L.get("plan", "facets") == "facets"
     face_sets = {16: ((1, 0), (2, 1), (1, 1), (1, 2), (0, 1)), 8: ((1, 0), (1, 1), (0, 1)), 4: ((1, 0), (0, 1))}
     dots = {}
-    for sides, dirs in face_sets.items():
-        normals = sorted({(a * sx, b * sz) for a, b in dirs for sx in (1, -1) for sz in (1, -1)})
-        dots[sides] = [(a * X + b * Z, np.hypot(a, b), (abs(a) + abs(b)) / 2.0) for a, b in normals]
+
+    def faces(sides):                                              # made on first use (a 1:4 hull's are ~400 MB)
+        if sides not in dots:
+            normals = sorted({(a * sx, b * sz) for a, b in face_sets[sides] for sx in (1, -1) for sz in (1, -1)})
+            dots[sides] = [((a * X + b * Z).astype(np.float32), np.hypot(a, b), (abs(a) + abs(b)) / 2.0)
+                           for a, b in normals]
+        return dots[sides]
     zones = L.get("plan_zones", [])                                # [{y: [y0, y1], sides: 8 | 16 | 4 | "round"}]
 
     def sides_at(yv):
@@ -464,7 +468,7 @@ def lathe(spec):
         if sides == "round":
             return Rr <= R
         m = np.ones(X.shape, bool)
-        for d, length, off in dots[sides]:
+        for d, length, off in faces(sides):
             c = np.round(R * length - off) + off                   # the face's line through cell corners
             m &= d <= c + 1e-9
         return m
@@ -1408,6 +1412,15 @@ def write(spec, out_dir):
             cleared += _clear_wing(hull, refit, side, xp, foot)
             winfo.append(tg.wing_info)
             wings += 1
+    if spec.get("interior"):                                       # the room programme (interior.py), before the
+        from . import interior as inner                            # skin is placed: its doors replace skin blocks
+        if not isinstance(fine, Field):
+            raise SystemExit("interior: only a lathe hull has one so far")
+        inside = fine.full.copy()
+        for (x, y, z) in hull.at:
+            inside[x + W, y, z + zo] = False
+        info["interior"] = inner.fill(spec["interior"], inside, W, hull, g,
+                                      recesses=spec["lathe"].get("cuts", []))
     paint = spec.get("paint") or {}
     for key in sorted(hull.blocks):
         sub, fw, up, cells, occs = hull.blocks[key]
@@ -1426,6 +1439,7 @@ def write(spec, out_dir):
     with open(os.path.join(out_dir, "bp.sbc"), "w", encoding="utf-8") as fh:
         fh.write(bp.to_xml(spec["name"], spec["name"]))
     info["blocks"] = sum(len(gr.blocks) for gr in bp.grids)
+    info["armour_blocks"] = info["blocks"] - info.get("interior", {}).get("blocks", 0)
     info["cells"] = [2 * W + 1, info["cells_up"], info["cells_along"]]
     info["wings"] = wings
     info["wing_parts"] = winfo
@@ -1437,17 +1451,76 @@ def write(spec, out_dir):
     return info
 
 
+def _across(v, k):
+    """A horizontal distance from the axis scaled k times, a cell edge kept on a cell edge (the axis runs through
+    the middle of a cell, so edges sit at half cells: 1.5 -> 3.5 at k = 2; a cell's middle goes to an edge)."""
+    return float(np.sign(v)) * (abs(v) * k + (k - 1) / 2.0) if v else 0.0
+
+
+def scaled(spec, k):
+    """A lathe spec k times larger (the Lormar's 1:4 from its 1:8, the owner 2026-11-05: the two built in
+    parallel, small changes made at 1:8 and batched to 1:4). Heights scale by k; distances out from the axis by k
+    with cell edges kept on edges (_across), so the 16-sided plan and the boxes stay whole-block."""
+    if not spec.get("lathe") or spec.get("views") or spec.get("parts"):
+        raise SystemExit("scale: only a lathe spec without parts scales (%s)" % spec.get("name"))
+    s = json.loads(json.dumps(spec))
+    L = s["lathe"]
+    A = lambda v: _across(v, k)
+    Y = lambda v: v * k
+    L["profile"] = [[A(r), Y(y)] for r, y in L["profile"]]
+    L["boxes"] = [[A(b[0]), Y(b[1]), A(b[2]), A(b[3]), Y(b[4]), A(b[5])] for b in L.get("boxes", [])]
+    L["cuts"] = [[A(b[0]), Y(b[1]), A(b[2]), A(b[3]), Y(b[4]), A(b[5])] for b in L.get("cuts", [])]
+    for arm in L.get("arms", []):
+        arm["y"] = [Y(v) for v in arm["y"]]
+        arm["half_width"] = A(arm["half_width"])
+        arm["reach"] = A(arm["reach"])
+        if "start" in arm:
+            arm["start"] = A(arm["start"])
+        if arm.get("pod"):
+            pw, py0, py1, pr0, pr1 = arm["pod"]
+            arm["pod"] = [A(pw), Y(py0), Y(py1), A(pr0), A(pr1)]
+        if arm.get("pod_tip"):
+            arm["pod_tip"] = arm["pod_tip"] * k
+    for z in L.get("plan_zones", []):
+        z["y"] = [Y(v) for v in z["y"]]
+    for d in L.get("domes", []):
+        d["at"] = [A(d["at"][0]), Y(d["at"][1]), A(d["at"][2])]
+        d["r"] = d["r"] * k
+    for w in L.get("webs", []):
+        w["outline"] = [[A(r), Y(y)] for r, y in w["outline"]]
+        w["half_width"] = A(w.get("half_width", 0.5))
+    if s.get("length_m"):
+        s["length_m"] = s["length_m"] * k
+    if s.get("interior"):
+        from . import interior
+        s["interior"] = interior.scaled(s["interior"], k)
+    s["scaled_from"] = {"name": spec.get("name"), "k": k}
+    return s
+
+
 def load(path):
     """A spec; "base": another spec it extends (its keys, with this one's over them; "lathe_merge": keys merged
-    into the base's lathe, for variants of one turned hull)."""
+    into the base's lathe, for variants of one turned hull; "scale": the base's lathe that many times larger
+    first, so a 1:4 build follows its 1:8 base and a rebuild batches the 1:8's changes; "interior": a room
+    programme or its file (interior.py), "interior_merge": per-section overrides over the base's)."""
     spec = json.load(open(path, encoding="utf-8"))
     here = os.path.dirname(os.path.abspath(path))
     if "base" in spec:
         base = load(os.path.join(here, spec.pop("base")))
+        if spec.get("scale"):                                      # the base scaled first; this spec's keys over it
+            base = scaled(base, spec.pop("scale"))
         merge = spec.pop("lathe_merge", None)
+        imerge = spec.pop("interior_merge", None)
+        if isinstance(spec.get("interior"), str):
+            spec["interior"] = json.load(open(os.path.join(here, spec["interior"]), encoding="utf-8"))
         base.update(spec)
         if merge:
             base["lathe"] = dict(base["lathe"], **merge)
+        if imerge:
+            from . import interior
+            base["interior"] = interior.merged(base["interior"], imerge)
         spec = base
+    elif isinstance(spec.get("interior"), str):
+        spec["interior"] = json.load(open(os.path.join(here, spec["interior"]), encoding="utf-8"))
     spec.setdefault("_dir", here)
     return spec
