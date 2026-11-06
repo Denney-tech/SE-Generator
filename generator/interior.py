@@ -69,6 +69,7 @@ def scaled(prog, k):
     edges (sketch._across); pitch, widths and room sizes unchanged (real sizes)."""
     import json
     p = json.loads(json.dumps(prog))
+    p["scale"] = p.get("scale", 1) * k                            # city buildings grow with it (city.size)
     for s in p.get("sections", []):
         s["y"] = [v * k for v in s["y"]]
         if "r" in s:
@@ -317,6 +318,7 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
     walls3, doors, corridors3 = set(), [], set()
     room_no = collections.Counter()
     sec_rep = {s["name"]: {"decks": [], "rooms": collections.Counter()} for s in prog["sections"]}
+    city_built = []
     core_cells = set()
     for i, f in decks:
         s = prog["sections"][i]
@@ -356,6 +358,9 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
         hull_side = {(int(X[a, b]), int(Z[a, b])) for a, b in zip(*np.nonzero(~walk))}
         rim_cells = {c for c in cells if any((c[0] + dx, c[1] + dz) in hull_side and (c[0] + dx, c[1] + dz)
                                              not in corr_set for dx, dz in DIRS4)}
+        if use == "city":
+            from . import city
+            s = dict(s, room_width=city.size(prog, s)[0], room_depth=city.size(prog, s)[1])
         room_w = int(s.get("room_width", 2))
         room_d = int(s.get("room_depth") or max([int(round(kinds.get(w["kind"], {}).get("size_m", [5, 5])[1] / 2.5))
                                                  for w in s.get("rooms", [])] or [2]))
@@ -394,6 +399,24 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
             _assign(rooms, kinds, wanted, rim_rooms)
         corr_set |= opened
         deck_rep = collections.Counter()
+        if use == "city":                                          # buildings on the street level (city.py)
+            from . import city
+            built = city.lay(prog, s, f, rooms, walls, corr_set | {m for c in corr_set for m in _mirror4(c)},
+                             interior, floor3, W, circ, city.admin_half(prog, s), colour_of, wall_col, report)
+            city_built.append(built)
+            for (x, z), what in built["label"].items():
+                plan_label[(x, f, z)] = what
+            for (x, z) in {m for c in corr_set for m in _mirror4(c)}:
+                plan_label.setdefault((x, f, z), "corridor")
+                corridors3.add((x, f + 1, z))
+            for b in built["buildings"]:
+                deck_rep[b["kind"]] += 1
+            report["rooms"].update(deck_rep)
+            report.setdefault("buildings", []).extend(built["buildings"])
+            sec_rep[s["name"]]["decks"].append({"floor": f, "level": f + 1, "walk_cells": int(walk.sum()),
+                                                "buildings": len(built["buildings"])})
+            sec_rep[s["name"]]["rooms"].update(deck_rep)
+            continue
         # mirror into all four quadrants and lay blocks
         for r in rooms:
             for qi, (sx, sz) in enumerate(((1, 1), (-1, 1), (1, -1), (-1, -1))):
@@ -427,6 +450,12 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
         return True
     # stairs, ladders and elevators first (an elevator's doors, panels, timers and controllers), then floors
     circulation.build(bp, g, circ, put, placed, report)
+    for built in city_built:                                       # the city's buildings
+        for c, (key, fwd, up, col) in sorted(built["block"].items()):
+            if c not in circ["open"] and c not in built["open"]:
+                put(key, c, fwd, up, colour=col)
+        for cell, fwd, name in built["door"]:
+            put(door_key, cell, fwd, "Up", name=name)
     for a, y, b in zip(*np.nonzero(floor3)):
         x, z = int(a) - W, int(b) - W
         if (x, int(y), z) in circ["open"]:

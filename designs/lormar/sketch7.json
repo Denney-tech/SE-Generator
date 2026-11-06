@@ -1,0 +1,5 @@
+{
+  "base": "sketch6.json",
+  "name": "Lormar (sketch 7, 1-8)",
+  "note": "Sketch 6's hull; the city one street level at every scale with buildings on it that scale in size and number (city.py; the owner, 2026-11-06): ground-floor doors, levels 3 apart, a stair or ladder up each level and onto a railed roof kept 2 cells under the ceiling, inset balconies; the administration building in the middle rising to the command tower"
+}

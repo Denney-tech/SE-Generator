@@ -1,5 +1,5 @@
 {
- "note": "The Lormar's room programme, block-out pass (the owner, 2026-11-05: decks, circulation and empty labelled rooms over the whole station first, furnished section by section later; decks 3 cells apart unless a section says otherwise; rooms at real size, so the 1:4 holds more of them). Sections, levels and ring radii are in 1:8 cells and scale with the hull; sizes are metres. Uses from the brief: refineries in the lower section, hangars, cargo and customs in the drum, power in the neck, the city in the saucer, the bridge and farm under the dome. Revised 2026-11-06 (the owner): main corridors 2 to 3 wide (cross 3, rings 2, the promenade 3); stairwells and ladders for vertical circulation (circulation.py), no ladder the whole height; elevators on short piston stacks with buttons, timers and event controllers; the saucer two decks (thicker), the hub one (the bridge)",
+ "note": "The Lormar's room programme, block-out pass (the owner, 2026-11-05: decks, circulation and empty labelled rooms over the whole station first, furnished section by section later; decks 3 cells apart unless a section says otherwise; rooms at real size, so the 1:4 holds more of them). Sections, levels and ring radii are in 1:8 cells and scale with the hull; sizes are metres. Uses from the brief: refineries in the lower section, hangars, cargo and customs in the drum, power in the neck, the city in the saucer, the bridge and farm under the dome. Revised 2026-11-06 (the owner): main corridors 2 to 3 wide (cross 3, rings 2, the promenade 3); stairwells and ladders for vertical circulation (circulation.py), no ladder the whole height; elevators on short piston stacks with buttons, timers and event controllers; the saucer two decks (thicker), the hub one (the bridge). Revised again 2026-11-06 (the owner): the city is one street level at every scale, filled with buildings that scale in size and number (city.py), the administration building in the middle rising to the command tower",
  "pitch": 3,
  "floor": "CubeBlock/LargeBlockArmorBlock",
  "wall": "CubeBlock/LargeBlockArmorBlock",
@@ -285,6 +285,28 @@
     5,
     5
    ]
+  },
+  "administration": {
+   "colour": [
+    60,
+    60,
+    140
+   ],
+   "size_m": [
+    20,
+    20
+   ]
+  },
+  "square": {
+   "colour": [
+    110,
+    120,
+    100
+   ],
+   "size_m": [
+    5,
+    5
+   ]
   }
  },
  "sections": [
@@ -442,7 +464,7 @@
    "rooms": [
     {
      "kind": "studio",
-     "share": 0.22
+     "share": 0.2
     },
     {
      "kind": "apartment",
@@ -454,15 +476,15 @@
     },
     {
      "kind": "luxury home",
-     "share": 0.12
+     "share": 0.1
     },
     {
      "kind": "restaurant",
-     "share": 0.08
+     "share": 0.07
     },
     {
      "kind": "store",
-     "share": 0.08
+     "share": 0.09
     },
     {
      "kind": "lounge",
@@ -478,53 +500,22 @@
     },
     {
      "kind": "city office",
+     "share": 0.04
+    },
+    {
+     "kind": "farm",
      "share": 0.05
     }
    ],
-   "pitch": 3,
-   "deck_rooms": {
-    "78": [
-     {
-      "kind": "studio",
-      "share": 0.15
-     },
-     {
-      "kind": "apartment",
-      "share": 0.15
-     },
-     {
-      "kind": "family home",
-      "share": 0.12
-     },
-     {
-      "kind": "luxury home",
-      "share": 0.12
-     },
-     {
-      "kind": "farm",
-      "share": 0.16
-     },
-     {
-      "kind": "galley",
-      "share": 0.1
-     },
-     {
-      "kind": "restaurant",
-      "share": 0.06
-     },
-     {
-      "kind": "store",
-      "share": 0.06
-     },
-     {
-      "kind": "lounge",
-      "share": 0.04
-     },
-     {
-      "kind": "restroom",
-      "share": 0.04
-     }
-    ]
+   "pitch": 99,
+   "use": "city",
+   "buildings": {
+    "width": 3,
+    "depth": 3,
+    "size_exponent": 0.5
+   },
+   "admin": {
+    "half": 4
    }
   },
   {

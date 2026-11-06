@@ -4256,3 +4256,30 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   1:4 every section fits stairwells (no ladders): lower section 8 decks, drum 14, neck 9, saucer 5, hub 1. Each
   hangar's back wall takes a door for every corridor lane that reaches it (28 at 1:4: the cross corridor's 3 and
   the rings' 2 and 2).
+
+### Lormar sketch 7: the city as one street level with buildings (the owner, 2026-11-06)
+- **The owner:** the city a single deck at every scale, the space above it filled with buildings that scale in
+  size and number; each building a ground-floor entrance, internal levels with short stairs or ladders, landings
+  or balconies on upper levels, a railed rooftop at least 2 cells under the saucer's top. Exceptions: the way up
+  to the command tower over the saucer, as an administration building joining the ground floor to the tower.
+  Balconies inset into the buildings; the cells over the streets are for signage, greebles or lighting (a later
+  pass).
+- **`generator/city.py`** (a section's `use: "city"`): the streets are the deck's corridors open to the ceiling;
+  the plots between them cut along their frontage like rooms, the building's width and depth (`buildings`, 1:8
+  cells) grown with the scale to the power `size_exponent` (0.5: at 1:4 about 1.4 times wider, twice as many).
+  Each building: its walls shared with its neighbours, a door to the street, levels 3 apart, a 45-degree flight up
+  each level and onto the roof where a 5-cell run along a wall fits (else a ladder in a corner), inset balconies
+  on upper levels (the front wall round the door open with a rail on the street edge: the city is one atmosphere),
+  a roof with railings where it drops away (`RailingStraight`/`Corner`/`Double`, turned to the edges they must
+  cover as read from their meshes), at least 2 cells clear over the roof; a plot too low stays an open square. The
+  administration building (`admin.half`) in the middle of the plaza, doors to the four streets, rising to the
+  command tower's floor with no clearance, its stair going on up into the tower (the tower's partition keeps the
+  landing free). City sections take no stairwells or elevators of their own; the section below's stairs arrive in
+  the plaza. Stairwell walls now stop a row over their top landing (no pillars up into the city).
+- 1:8: 64,111 blocks, check-bp clean (DLC DecorativeBlocks2, Fieldwork, Prosperity). 61 buildings, one storey with
+  a rooftop where the saucer allows (within about 26 cells of the axis); the rim too low, open squares. The
+  administration building 2 levels to the tower.
+- 1:4 (`1-4.json` tracks sketch 7): 445,876 blocks (122,475 hull, 323,401 interior), 39 grids, check-bp clean.
+  157 buildings: 56 of 2 storeys, 100 of 3, stairs in 124 and ladders in 32; the administration building 4
+  levels to the tower. Not yet: rails round the roof hatches; the low rim (open squares) has room for
+  single-storey kiosks without a rooftop if the owner wants them.

@@ -55,7 +55,7 @@ def chains(prog, decks):
     """Each rooms section's walking rows, bottom up, and the first walking row of the rooms section above it."""
     by_sec = collections.defaultdict(list)
     for i, f in decks:
-        if prog["sections"][i].get("use", "rooms") == "rooms":
+        if prog["sections"][i].get("use", "rooms") in ("rooms", "city"):
             by_sec[i].append(f + 1)
     order = sorted(by_sec, key=lambda i: min(by_sec[i]))
     out = []
@@ -70,6 +70,9 @@ def plaza(prog, i, rows):
     """A section's plaza half size: wider where it has elevators."""
     s = prog["sections"][i]
     core = int(s.get("core", 1))
+    if s.get("use") == "city":
+        from . import city
+        return max(core, city.admin_half(prog, s) + 3)
     if s.get("elevators", True) and s.get("use", "rooms") == "rooms" and len(rows) >= 2:
         return max(core, ELEVATOR_PLAZA)
     return core
@@ -95,6 +98,8 @@ def plan(prog, decks, interior, floor3, W, report):
         h = int(s.get("cross", 3)) // 2
         C = plaza(prog, i, rows)
         out["core"][i] = C
+        if s.get("use") == "city":                                 # one street level: its buildings climb (city.py)
+            continue
         # ---- stairwells (or ladders) -----------------------------------------------------------------------
         axis = k % 2                                               # 0: beside the x corridor, 1: beside the z one
 
@@ -141,8 +146,8 @@ def plan(prog, decks, interior, floor3, W, report):
                             for y in range(lo_row, hi_row + 1):    # walled, open at both ends to the corridor
                                 if not (v == h + 1 and u in (u0, u_end) and y in levels) and ok(x, y, z):
                                     out["wall"].add((x, y, z))
-                            y = hi_row + 1                         # on up to the next floor or the hull
-                            while ok(x, y, z) and not floor_at(x, y, z):
+                            y = hi_row + 1                         # a row over the top landing, below a floor
+                            while y <= hi_row + 1 and ok(x, y, z) and not floor_at(x, y, z):
                                 out["wall"].add((x, y, z))
                                 y += 1
                         for fl, (a, b) in enumerate(zip(levels, levels[1:])):
