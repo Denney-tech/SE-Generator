@@ -4283,3 +4283,26 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   157 buildings: 56 of 2 storeys, 100 of 3, stairs in 124 and ladders in 32; the administration building 4
   levels to the tower. Not yet: rails round the roof hatches; the low rim (open squares) has room for
   single-storey kiosks without a rooftop if the owner wants them.
+
+### Lormar sketch 8: the owner's in-game notes on sketch 7; engineering fitted out (2026-11-06)
+- **No power** to try doors and elevators: furnish, engineering first. `generator/fitout.py`: a kind's `fit`
+  ([{key, count | fill, stack, props}]) placed where it fits, far from the door first, the cell inside the door kept,
+  every free cell still reached from the door and every block beside a free cell. Power banks: large reactors (12
+  at 1:8, as fit; uranium by hand); battery banks: large batteries stacked floor to ceiling, charged (3 MWh each,
+  552 at 1:8); life support: oxygen tanks, O2/H2 generators, a vent. Conveyors and lights wait for their passes.
+- **2a** the administration stair: its lane against the building's +z wall, climbing +x, so it comes up into the
+  tower clear of the tower's cross corridors; there it is walled round with a door from its landing, a walled
+  passage through the tower's rooms to its corridor, and an inset wall light (`LargeBlockInsetWallLight`, lit on
+  its Forward face by its mesh). Reservations that aren't four-way symmetric are now honoured after the rooms are
+  mirrored.
+- **2b** an elevator's stack stands on a deck's floor (its base lowered to the floor or hull under it), in a 5 x 5
+  machinery room with a maintenance door; its timers and controllers stand on that floor in the room's walls,
+  the column above walled round to the lowest stop.
+- **2c** corridors walled off from alcoves over their walking row (184 cells at 1:8); shallow regions walled, not
+  opened into corridors.
+- **2d** as built: a call closes every other stop's door; only the called stop's arrival controllers are on, and
+  they fire on the piston reaching its new limit (normalised 1 or 0), so the door opens on arrival only. To be
+  confirmed in game now that there is power.
+- **2e** `Ladder2/LadderShaft` (a wall block with a ladder, open at its Forward face) in place of plain ladders,
+  open toward the walkway.
+- 64,885 blocks, check-bp clean.

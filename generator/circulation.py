@@ -28,7 +28,8 @@ walled 1 x 1 pit under the lowest stop (2 cells a piston and one more). How a tr
     only the called stop's pair is on, so passing a floor never opens its door;
   - call panels: one button, "To Level L" timer; the platform's panel: a button a stop (4 at most, the panel's
     buttons: an elevator serves at most 4 stops).
-The timers and controllers stand in the pit's walls.
+The stack stands on a deck's floor in a 5 x 5 machinery room with a maintenance door; its timers and controllers
+stand on that floor in the room's walls (the owner, 2026-11-06: nothing hanging from the ceiling).
 """
 import collections
 
@@ -49,6 +50,9 @@ SPEED = 1.5                                     # m/s, each piston (the stack mo
 ELEVATOR_PLAZA = 7                              # the plaza's Chebyshev half size where a section has elevators
 SHAFT = 5                                       # the shaft's middle, cells from the axis on both x and z
 NAME_OF = {(1, 0): "Right", (-1, 0): "Left", (0, 1): "Backward", (0, -1): "Forward"}
+LADDER = "Ladder2/LadderShaft"                  # the owner (2026-11-06): a wall block with a ladder in it, open at its
+                                                # Forward face (its mesh); plain ladders only where walk space is short
+LIGHT = "InteriorLight/LargeBlockInsetWallLight"   # Signal: a wall block lit on its Forward face
 
 
 def chains(prog, decks):
@@ -175,8 +179,9 @@ def plan(prog, decks, interior, floor3, W, report):
                             for L in levels_l:
                                 out["exclude"][L - 1].add((x, z))
                                 out["label"][(x, L - 1, z)] = "ladder"
+                            face = (0, -sz) if axis == 0 else (-sx, 0)   # its open side toward the corridor
                             for y in range(lo_row + 1, hi_row + 1):
-                                out["block"][(x, y, z)] = (prog.get("ladder", "Ladder2/"), "Forward", "Up")
+                                out["block"][(x, y, z)] = (prog.get("ladder", LADDER), NAME_OF[face], "Up")
                 else:
                     report["warnings"].append("%s: neither a stairwell nor a ladder fits beside its corridor"
                                               % s["name"])
@@ -186,11 +191,14 @@ def plan(prog, decks, interior, floor3, W, report):
         a = 0
         while a < len(rows) - 1:
             best = None
+            cx_, cz_ = SHAFT * QUADS[corner % 4][0], SHAFT * QUADS[corner % 4][1]
             for b in range(a + 1, min(len(rows), a + MAX_STOPS)):
                 f_low, f_top = rows[a] - 1, rows[b] - 1
                 got = None
                 for np_ in range(1, MAX_PISTONS + 1):
                     base = f_low - 2 * np_ - 1
+                    while base > 0 and ok(cx_, base - 1, cz_) and not floor_at(cx_, base - 1, cz_):
+                        base -= 1                                  # down to a floor (or the hull): it stands on it
                     e_low = (f_low - base - 2 * np_ - np_ * PISTON_LIFT) * 2.5
                     e_top = e_low + (f_top - f_low) * 2.5
                     if e_top <= np_ * PISTON_REACH + 1e-6:
@@ -222,7 +230,36 @@ def plan(prog, decks, interior, floor3, W, report):
                  "positions": [round((e_low + (r - rows[a]) * 2.5) / np_, 4) for r in rows[a:b + 1]],
                  "pit_walls": []}
             out["elevators"].append(e)
-            for y in range(base, f_low):                           # the pit: the stack's column, walled round
+            # the machinery room (the owner, 2026-11-06: the pit walled in with a maintenance door, nothing hanging):
+            # on the deck the stack stands on, a 5 x 5 room round it, its timers and controllers standing on the floor
+            # in its walls; above that deck's ceiling the column is walled round to the lowest stop
+            room_top = base
+            while room_top + 1 < f_low and ok(cx, room_top + 1, cz) and not floor_at(cx, room_top + 1, cz):
+                room_top += 1
+            e["machine_slots"], e["machine_door"] = [], (cx - 2 * sx, base, cz)
+            for y in range(base, room_top + 1):
+                for dx in range(-2, 3):
+                    for dz in range(-2, 3):
+                        c = (cx + dx, y, cz + dz)
+                        if max(abs(dx), abs(dz)) == 2:
+                            if not ok(*c):
+                                continue
+                            if (c[0], c[2]) == (e["machine_door"][0], e["machine_door"][2]):
+                                if y > base:
+                                    out["wall"].add(c)
+                                continue
+                            out["wall"].add(c)
+                            e["pit_walls"].append(c)
+                            if y <= base + 1 and dx * sx >= 0:     # the far side: timers and controllers
+                                e["machine_slots"].append(c)
+                        elif dx or dz:
+                            out["open"].add(c)
+                        else:
+                            out["open"].add(c)
+                        out["label"][(cx + dx, base - 1, cz + dz)] = "elevator machinery"
+                        out["exclude"][base - 1].add((cx + dx, cz + dz))
+            e["machine_slots"].sort(key=lambda c: (c[1], -abs(c[0] - cx) - abs(c[2] - cz)))
+            for y in range(room_top + 1, f_low):                   # above: the column walled round
                 for dx in (-1, 0, 1):
                     for dz in (-1, 0, 1):
                         c = (cx + dx, y, cz + dz)
@@ -293,8 +330,12 @@ def _elevator(bp, g, e, put, placed, sebp):
                        props=[("State", "true" if k == 0 else "false")])
         placed["Door/"] += 1
         doors.append(door)
-    # timers and controllers in the pit's walls (their blocks swapped in)
-    slots = [c for c in e["pit_walls"]]
+    # the machinery room's maintenance door; timers and controllers standing on its floor in its walls
+    md = e.get("machine_door")
+    if md and g.at(md) is None:
+        g.place("Door/", md, NAME_OF[(-sx, 0)], "Up", name="%s Machinery" % tag)
+        placed["Door/"] += 1
+    slots = list(e.get("machine_slots") or []) + [c for c in e["pit_walls"] if c not in (e.get("machine_slots") or [])]
     arrive = []
     for k, r in enumerate(stops):
         pair = []

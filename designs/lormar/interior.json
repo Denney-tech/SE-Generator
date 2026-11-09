@@ -1,10 +1,10 @@
 {
- "note": "The Lormar's room programme, block-out pass (the owner, 2026-11-05: decks, circulation and empty labelled rooms over the whole station first, furnished section by section later; decks 3 cells apart unless a section says otherwise; rooms at real size, so the 1:4 holds more of them). Sections, levels and ring radii are in 1:8 cells and scale with the hull; sizes are metres. Uses from the brief: refineries in the lower section, hangars, cargo and customs in the drum, power in the neck, the city in the saucer, the bridge and farm under the dome. Revised 2026-11-06 (the owner): main corridors 2 to 3 wide (cross 3, rings 2, the promenade 3); stairwells and ladders for vertical circulation (circulation.py), no ladder the whole height; elevators on short piston stacks with buttons, timers and event controllers; the saucer two decks (thicker), the hub one (the bridge). Revised again 2026-11-06 (the owner): the city is one street level at every scale, filled with buildings that scale in size and number (city.py), the administration building in the middle rising to the command tower",
+ "note": "The Lormar's room programme, block-out pass (the owner, 2026-11-05: decks, circulation and empty labelled rooms over the whole station first, furnished section by section later; decks 3 cells apart unless a section says otherwise; rooms at real size, so the 1:4 holds more of them). Sections, levels and ring radii are in 1:8 cells and scale with the hull; sizes are metres. Uses from the brief: refineries in the lower section, hangars, cargo and customs in the drum, power in the neck, the city in the saucer, the bridge and farm under the dome. Revised 2026-11-06 (the owner): main corridors 2 to 3 wide (cross 3, rings 2, the promenade 3); stairwells and ladders for vertical circulation (circulation.py), no ladder the whole height; elevators on short piston stacks with buttons, timers and event controllers; the saucer two decks (thicker), the hub one (the bridge). Revised again 2026-11-06 (the owner): the city is one street level at every scale, filled with buildings that scale in size and number (city.py), the administration building in the middle rising to the command tower. Fit-out (fitout.py), engineering first (2026-11-06): reactors in the power banks, batteries (charged) stacked in the battery banks, oxygen tanks, generators and a vent in life support",
  "pitch": 3,
  "floor": "CubeBlock/LargeBlockArmorBlock",
  "wall": "CubeBlock/LargeBlockArmorBlock",
  "door": "Door/",
- "ladder": "Ladder2/",
+ "ladder": "Ladder2/LadderShaft",
  "corridor_colour": [
   70,
   74,
@@ -102,6 +102,12 @@
    "size_m": [
     10,
     10
+   ],
+   "fit": [
+    {
+     "key": "Reactor/LargeBlockLargeGenerator",
+     "count": 2
+    }
    ]
   },
   "battery bank": {
@@ -113,6 +119,19 @@
    "size_m": [
     7.5,
     7.5
+   ],
+   "fit": [
+    {
+     "key": "BatteryBlock/LargeBlockBatteryBlock",
+     "fill": true,
+     "stack": true,
+     "props": [
+      [
+       "CurrentStoredPower",
+       "3"
+      ]
+     ]
+    }
    ]
   },
   "life support": {
@@ -124,6 +143,20 @@
    "size_m": [
     7.5,
     7.5
+   ],
+   "fit": [
+    {
+     "key": "OxygenTank/",
+     "count": 2
+    },
+    {
+     "key": "OxygenGenerator/",
+     "count": 2
+    },
+    {
+     "key": "AirVent/",
+     "count": 1
+    }
    ]
   },
   "studio": {

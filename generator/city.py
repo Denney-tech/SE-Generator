@@ -19,7 +19,7 @@ import collections
 
 import numpy as np
 
-from .circulation import STAIR, NAME_OF
+from .circulation import LADDER, LIGHT, NAME_OF, STAIR
 
 LEVEL_PITCH = 3
 CLEARANCE = 2
@@ -167,7 +167,7 @@ def lay(prog, s, f, rooms, walls, corr, interior, floor3, W, circ, admin_half, c
             out["door"].append((cell, NAME_OF[fc], name))
         # the way up: a flight a level along a wall where a run of 5 fits, else a ladder in a corner
         stops = b["levels"] + [b["top_walk"]]
-        lane = _lane(b)
+        lane = _admin_lane(b) if b.get("admin") else _lane(b)
         if lane:
             cells_, fwd = lane
             for j, (a, c) in enumerate(zip(stops, stops[1:])):
@@ -179,16 +179,16 @@ def lay(prog, s, f, rooms, walls, corr, interior, floor3, W, circ, admin_half, c
                         if i == r - 1:
                             out["block"].pop((x, c - 1, z), None)
                             out["open"].add((x, c - 1, z))
-            hole = cells_[min(stops[-1] - stops[-2] - 1, len(cells_) - 1)]
-            if b.get("admin"):                                     # the landing in the tower kept free
-                circ["exclude"][b["roof"]] |= {cells_[k] for k in range(len(cells_))}
+            if b.get("admin"):                                     # its own way out into the tower (2a)
+                _tower_exit(prog, b, cells_, out, circ, inside, is_floor, wall_col)
         else:
             corner = _corner(b)
             if corner is None:
                 report["warnings"].append("%s: no room inside for a stair or a ladder" % name)
             else:
-                for y in range(G, b["top_walk"]):
-                    out["block"][(corner[0], y, corner[1])] = ("Ladder2/", "Forward", "Up", None)
+                face = next(((dx, dz) for dx, dz in DIRS4 if (corner[0] + dx, corner[1] + dz) in b["inner"]), (0, -1))
+                for y in range(G, b["top_walk"]):                  # a ladder shaft open toward the room (2e)
+                    out["block"][(corner[0], y, corner[1])] = (LADDER, NAME_OF[face], "Up", None)
                 if b.get("admin"):
                     circ["exclude"][b["roof"]].add(corner)
         # inset balconies (the owner: inset to the building; the cells over the street are for signage, greebles
@@ -221,6 +221,46 @@ def lay(prog, s, f, rooms, walls, corr, interior, floor3, W, circ, admin_half, c
                                  "footprint": len(b["inner"] | b["walls"]), "stairs": bool(lane),
                                  "admin": bool(b.get("admin"))})
     return out
+
+
+def _admin_lane(b):
+    """The administration building's stair: along its inner row next to its +z wall, climbing +x, so that where it
+    comes up into the tower it stands clear of the tower's cross corridors (the owner, 2026-11-06, 2a)."""
+    A = max(max(abs(x), abs(z)) for x, z in b["walls"])
+    run = [(x, A - 1) for x in range(-2, 3)]
+    if not all(c in b["inner"] for c in run):
+        return _lane(b)
+    return run, NAME_OF[(-1, 0)]
+
+
+def _tower_exit(prog, b, lane, out, circ, inside, is_floor, wall_col):
+    """Where the administration building's stair comes up into the tower: walled round, a door from its landing,
+    a walled passage from the door to the tower's corridor (through its rooms, which give way), an inset light."""
+    T, roof = b["top_walk"], b["roof"]
+    s_h = next((s for s in prog["sections"] if s["y"][0] <= T < s["y"][1]), {})
+    h = int(s_h.get("cross", 3)) // 2
+    xs = [c[0] for c in lane]
+    zl = lane[0][1]
+    rim = {(x, z) for x in range(min(xs) - 1, max(xs) + 2) for z in (zl - 1, zl, zl + 1)} - set(lane)
+    land = lane[-1]
+    door = (land[0], zl - 1)
+    passage = [(land[0], z) for z in range(h + 1, zl - 1)]
+    side = {(land[0] + d, z) for (_, z) in passage for d in (-1, 1)}
+    keep = rim | set(lane) | set(passage) | side
+    circ["exclude"][roof] |= keep
+    walls = (rim - {door}) | side
+    for (x, z) in walls:
+        y = T
+        while inside(x, y, z) and not is_floor(x, y, z):
+            out["block"].setdefault((x, y, z), ("CubeBlock/LargeBlockArmorBlock", "Forward", "Up", wall_col))
+            y += 1
+    out["block"].pop((door[0], T, door[1]), None)
+    out["door"].append(((door[0], T, door[1]), NAME_OF[(0, -1)], "Administration Stair, Tower"))
+    lx, lz = min(xs) - 1, zl                                       # the far end wall, lit toward the stair
+    ly = T + 1 if inside(lx, T + 1, lz) and not is_floor(lx, T + 1, lz) else T
+    out["block"][(lx, ly, lz)] = (LIGHT, NAME_OF[(1, 0)], "Up", None)
+    for c in keep:
+        out.setdefault("tower_label", {})[c] = "stairs"
 
 
 def _lane(b):

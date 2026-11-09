@@ -318,7 +318,7 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
     walls3, doors, corridors3 = set(), [], set()
     room_no = collections.Counter()
     sec_rep = {s["name"]: {"decks": [], "rooms": collections.Counter()} for s in prog["sections"]}
-    city_built = []
+    city_built, room_list = [], []
     core_cells = set()
     for i, f in decks:
         s = prog["sections"][i]
@@ -326,7 +326,7 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
         walk = interior[:, f + 1, :] & (owner[:, f + 1, :] == i) & ~floor3[:, f + 1, :]
         if not walk.any():
             continue
-        kept = circ["exclude"].get(f, set())
+        kept = set(circ["exclude"].get(f, set()))
         if kept:
             km = np.zeros(walk.shape, bool)
             for (x, z) in kept:
@@ -397,7 +397,10 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
                     rim_rooms |= r["cells"]
             wanted = (s.get("deck_rooms") or {}).get(str(f + 1)) or s.get("rooms", []) or [{"kind": "room", "share": 1}]
             _assign(rooms, kinds, wanted, rim_rooms)
-        corr_set |= opened
+        if use == "city":
+            corr_set |= opened
+        else:
+            opened = {c for c in opened if c not in corr_set}
         deck_rep = collections.Counter()
         if use == "city":                                          # buildings on the street level (city.py)
             from . import city
@@ -422,17 +425,23 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
             for qi, (sx, sz) in enumerate(((1, 1), (-1, 1), (1, -1), (-1, -1))):
                 room_no[r["kind"]] += 1
                 no = room_no[r["kind"]]
-                for (x, z) in r["cells"]:
-                    plan_label[(sx * x, f, sz * z)] = r["kind"]
+                own = {(sx * x, sz * z) for (x, z) in r["cells"]} - kept
+                for (x, z) in own:
+                    plan_label[(x, f, z)] = r["kind"]
                 dx, dz = r["facing"]
                 dc = (sx * r["door"][0], sz * r["door"][1])
+                if dc in kept or not own:
+                    continue
+                room_list.append({"kind": r["kind"], "cells": own, "door": dc, "facing": (sx * dx, sz * dz),
+                                  "floor": f, "name": "%s %d" % (r["kind"].title(), no)})
                 doors.append(((dc[0], f + 1, dc[1]), (sx * dx, 0, sz * dz), "%s %d" % (r["kind"].title(), no)))
                 deck_rep[r["kind"]] += 1
                 report["room_cells"][r["kind"]] += len(r["cells"])
-        for c in walls:
+        for c in walls | opened:                                   # shallow regions walled (2c), not opened
             for (x, z) in _mirror4(c):
-                walls3.add((x, f, z))
-        for (x, z) in {m for c in corr_set for m in _mirror4(c)}:
+                if (x, z) not in kept:
+                    walls3.add((x, f, z))
+        for (x, z) in {m for c in corr_set for m in _mirror4(c)} - kept:
             plan_label[(x, f, z)] = "corridor"
             corridors3.add((x, f + 1, z))
         report["rooms"].update(deck_rep)
@@ -442,10 +451,10 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
     # ---- blocks ----------------------------------------------------------------------------------------------
     placed = collections.Counter()
 
-    def put(key, at, fwd="Forward", up="Up", colour=None, name=None):
-        if g.at(at) is not None:
+    def put(key, at, fwd="Forward", up="Up", colour=None, name=None, props=None):
+        if g.at(at) is not None or not g.fits(key, at, fwd, up):
             return False
-        g.place(key, at, fwd, up, **({"color": colour} if colour is not None else {}), name=name)
+        g.place(key, at, fwd, up, **({"color": colour} if colour is not None else {}), name=name, props=props)
         placed[key] += 1
         return True
     # stairs, ladders and elevators first (an elevator's doors, panels, timers and controllers), then floors
@@ -479,6 +488,35 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
     for c in sorted(circ["wall"]):                                 # stairwells', shafts' and pits' walls
         if c not in circ["open"]:
             put(wall_key, c, colour=wall_col)
+    # alcoves (2c): over a deck's walking row the hull may widen; such space beside a corridor is walled off from
+    # it (it stays part of the rooms beside it, which can use it when furnished)
+    alcove = 0
+    deck_of = {f: i for i, f in decks}
+    for (x, y1, z) in sorted(corridors3):
+        f = y1 - 1
+        if prog["sections"][deck_of.get(f, 0)].get("use") == "city":
+            continue
+        for dx, dz in DIRS4:
+            nx, nz = x + dx, z + dz
+            if (nx, f, nz) in plan_label:
+                continue
+            y = y1 + 1
+            while y < H and _inside(interior, W, (x, y, z)) and not floor3[x + W, y, z + W]:
+                if _inside(interior, W, (nx, y, nz)) and not floor3[nx + W, y, nz + W]:
+                    if put(wall_key, (nx, y, nz), colour=wall_col):
+                        alcove += 1
+                y += 1
+    report["alcove_walls"] = alcove
+    # fitting out (fitout.py): each room kind's blocks, engineering first (the owner, 2026-11-06)
+    from . import fitout
+    fitted = collections.Counter()
+    for r in room_list:
+        fit = kinds.get(r["kind"], {}).get("fit")
+        if not fit:
+            continue
+        hgt = min(_clear(interior, floor3, W, (x, r["floor"] + 1, z)) for (x, z) in r["cells"])
+        fitted[r["kind"]] += fitout.room(r, fit, hgt, put, report)
+    report["fitted"] = dict(fitted)
     for at, fv, name in doors:
         if g.at(at) is None:
             report["warnings"].append("%s has no door: its wall cell isn't inside the hull" % name)
@@ -536,6 +574,15 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
     report["dead_by_section"] = {s["name"]: int((dead & (owner == i)).sum()) for i, s in enumerate(prog["sections"])}
     report["dead_by_section"]["(no section)"] = int((dead & (owner < 0)).sum())
     return report
+
+
+def _clear(interior, floor3, W, c):
+    """Clear rows from c up to the next floor or the hull."""
+    x, y, z = c
+    n = 0
+    while _inside(interior, W, (x, y + n, z)) and not floor3[x + W, y + n, z + W]:
+        n += 1
+    return n
 
 
 def _inside(interior, W, c):
