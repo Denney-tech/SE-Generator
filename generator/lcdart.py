@@ -62,7 +62,7 @@ def panel_xml(art, font_size=FONT_SIZE, background=(92, 94, 98)):
     o += ["          " + s for s in _colour("FontColor", (255, 255, 255))]
     o += ["          " + s for s in _colour("BackgroundColor", background)]
     o += ["          <CurrentShownTexture>0</CurrentShownTexture>", "          <ContentType>TEXT_AND_IMAGE</ContentType>",
-          "          <SelectedScript />", "          <TextPadding>0</TextPadding>", "          <Alignment>CENTER</Alignment>",
+          "          <SelectedScript />", "          <TextPadding>0</TextPadding>", "          <Alignment>2</Alignment>",          # an int (MySerializedTextPanelData): 2 is centred
           "        </TextPanelContent>", "      </Component>", "    </ComponentData>", "  </Components>",
           "</ComponentContainer>"]
     return "\n".join(o)

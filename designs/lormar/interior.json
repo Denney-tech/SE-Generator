@@ -1,5 +1,5 @@
 {
- "note": "The Lormar's room programme, block-out pass (the owner, 2026-11-05: decks, circulation and empty labelled rooms over the whole station first, furnished section by section later; decks 3 cells apart unless a section says otherwise; rooms at real size, so the 1:4 holds more of them). Sections, levels and ring radii are in 1:8 cells and scale with the hull; sizes are metres. Uses from the brief: refineries in the lower section, hangars, cargo and customs in the drum, power in the neck, the city in the saucer, the bridge and farm under the dome. Revised 2026-11-06 (the owner): main corridors 2 to 3 wide (cross 3, rings 2, the promenade 3); stairwells and ladders for vertical circulation (circulation.py), no ladder the whole height; elevators on short piston stacks with buttons, timers and event controllers; the saucer two decks (thicker), the hub one (the bridge). Revised again 2026-11-06 (the owner): the city is one street level at every scale, filled with buildings that scale in size and number (city.py), the administration building in the middle rising to the command tower. Fit-out (fitout.py), engineering first (2026-11-06): reactors in the power banks, batteries (charged) stacked in the battery banks, oxygen tanks, generators and a vent in life support",
+ "note": "The Lormar's room programme, block-out pass (the owner, 2026-11-05: decks, circulation and empty labelled rooms over the whole station first, furnished section by section later; decks 3 cells apart unless a section says otherwise; rooms at real size, so the 1:4 holds more of them). Sections, levels and ring radii are in 1:8 cells and scale with the hull; sizes are metres. Uses from the brief: refineries in the lower section, hangars, cargo and customs in the drum, power in the neck, the city in the saucer, the bridge and farm under the dome. Revised 2026-11-06 (the owner): main corridors 2 to 3 wide (cross 3, rings 2, the promenade 3); stairwells and ladders for vertical circulation (circulation.py), no ladder the whole height; elevators on short piston stacks with buttons, timers and event controllers; the saucer two decks (thicker), the hub one (the bridge). Revised again 2026-11-06 (the owner): the city is one street level at every scale, filled with buildings that scale in size and number (city.py), the administration building in the middle rising to the command tower. Fit-out (fitout.py), engineering first (2026-11-06): reactors in the power banks, batteries (charged) stacked in the battery banks, oxygen tanks, generators and a vent in life support. Revised 2026-11-09 (the owner): the drum's decks that share the hangars' height (levels 41 and 44) are one hall, the cargo warehouse, to level 47's floor (warehouse.py, its template designs/warehouse/warehouse.json), reached from the four hangars by inner hangar doors; the hangar crew's rooms move to level 47. The palette pass: floors, walls and lights by zone (palette), room kinds' colours only on the lintel over each door, exits red; more rooms fitted out",
  "pitch": 3,
  "floor": "CubeBlock/LargeBlockArmorBlock",
  "wall": "CubeBlock/LargeBlockArmorBlock",
@@ -25,6 +25,16 @@
    "size_m": [
     25,
     25
+   ],
+   "fit": [
+    {
+     "key": "Refinery/LargeRefinery",
+     "count": 2
+    },
+    {
+     "key": "CargoContainer/LargeBlockSmallContainer",
+     "count": 2
+    }
    ]
   },
   "cargo bay": {
@@ -36,6 +46,20 @@
    "size_m": [
     10,
     10
+   ],
+   "fit": [
+    {
+     "key": "CargoContainer/LargeBlockSmallContainer",
+     "count": 2
+    },
+    {
+     "key": "CubeBlock/Freight2",
+     "count": 1
+    },
+    {
+     "key": "TerminalBlock/LargeCrate",
+     "count": 1
+    }
    ]
   },
   "cargo vault": {
@@ -47,6 +71,13 @@
    "size_m": [
     10,
     10
+   ],
+   "fit": [
+    {
+     "key": "CargoContainer/LargeBlockSmallContainer",
+     "fill": true,
+     "stack": true
+    }
    ]
   },
   "customs": {
@@ -58,6 +89,20 @@
    "size_m": [
     10,
     7.5
+   ],
+   "fit": [
+    {
+     "key": "Cockpit/LargeBlockDesk",
+     "count": 2
+    },
+    {
+     "key": "CargoContainer/LargeBlockCargoTerminal",
+     "count": 1
+    },
+    {
+     "key": "CubeBlock/LargeBlockConsoleModule",
+     "count": 1
+    }
    ]
   },
   "hangar crew": {
@@ -69,6 +114,16 @@
    "size_m": [
     7.5,
     7.5
+   ],
+   "fit": [
+    {
+     "key": "CryoChamber/LargeBlockBed",
+     "count": 2
+    },
+    {
+     "key": "CargoContainer/LargeBlockLockers",
+     "count": 2
+    }
    ]
   },
   "workshop": {
@@ -80,6 +135,24 @@
    "size_m": [
     10,
     7.5
+   ],
+   "fit": [
+    {
+     "key": "Assembler/LargeAssembler",
+     "count": 1
+    },
+    {
+     "key": "CubeBlock/LargeBlockDeskChairless",
+     "count": 1
+    },
+    {
+     "key": "CargoContainer/LargeBlockLockers",
+     "count": 2
+    },
+    {
+     "key": "CargoContainer/LargeBlockSmallContainer",
+     "count": 1
+    }
    ]
   },
   "security office": {
@@ -91,6 +164,20 @@
    "size_m": [
     5,
     5
+   ],
+   "fit": [
+    {
+     "key": "Cockpit/LargeBlockDesk",
+     "count": 1
+    },
+    {
+     "key": "CargoContainer/LargeBlockWeaponRack",
+     "count": 2
+    },
+    {
+     "key": "CargoContainer/LargeBlockLockers",
+     "count": 2
+    }
    ]
   },
   "power bank": {
@@ -306,6 +393,20 @@
    "size_m": [
     10,
     10
+   ],
+   "fit": [
+    {
+     "key": "Cockpit/LargeBlockCaptainDesk",
+     "count": 1
+    },
+    {
+     "key": "Cockpit/LargeBlockConsoleModuleScreens",
+     "count": 3
+    },
+    {
+     "key": "Cockpit/OpenCockpitLarge",
+     "count": 2
+    }
    ]
   },
   "comms": {
@@ -317,6 +418,20 @@
    "size_m": [
     5,
     5
+   ],
+   "fit": [
+    {
+     "key": "TerminalBlock/LargeBlockServerRack2",
+     "count": 2
+    },
+    {
+     "key": "CubeBlock/LargeBlockServerRack1",
+     "count": 2
+    },
+    {
+     "key": "Cockpit/LargeBlockDesk",
+     "count": 1
+    }
    ]
   },
   "administration": {
@@ -418,7 +533,7 @@
     }
    ],
    "deck_rooms": {
-    "41": [
+    "47": [
      {
       "kind": "customs",
       "share": 0.4
@@ -428,10 +543,30 @@
       "share": 0.3
      },
      {
-      "kind": "cargo bay",
+      "kind": "security office",
       "share": 0.3
      }
     ]
+   },
+   "halls": {
+    "41": {
+     "use": "warehouse",
+     "up_to": 47,
+     "template": "../warehouse/warehouse.json",
+     "logo": {
+      "image": "../../build/sources/lormar/kdy-logo.png",
+      "ink": [
+       150,
+       28,
+       32
+      ],
+      "paper": [
+       80,
+       84,
+       90
+      ]
+     }
+    }
    }
   },
   {
@@ -582,5 +717,215 @@
    "use": "void"
   }
  ],
- "ring_width": 2
+ "ring_width": 2,
+ "palette": {
+  "note": "The owner's choices (2026-11-06): Imperial grey with KDY-red accents; exits and emergency lighting all red; lighting off-white (warm to cool) by default, tailored by zone (engineering orange, maintenance dim blue, the bridge cool); the city dark, as at night; room colour-coding an accent only. Research: Imperial interiors cold steel and light grey walls with white luma panels, dark floors (research/plan.md). Colours RGB; skins the game's armour skins",
+  "default": {
+   "floor": {
+    "colour": [
+     46,
+     48,
+     52
+    ],
+    "skin": "SciFi_Armor"
+   },
+   "corridor": {
+    "colour": [
+     62,
+     64,
+     70
+    ],
+    "skin": "SciFi_Armor"
+   },
+   "wall": {
+    "colour": [
+     150,
+     152,
+     156
+    ],
+    "skin": "SciFi_Armor"
+   },
+   "accent": {},
+   "light": {
+    "colour": [
+     255,
+     244,
+     230
+    ],
+    "intensity": 2.5,
+    "radius": 7,
+    "every": 4
+   },
+   "exit": {
+    "colour": [
+     255,
+     24,
+     24
+    ],
+    "intensity": 1.5,
+    "radius": 2.5
+   },
+   "maintenance": {
+    "colour": [
+     90,
+     130,
+     255
+    ],
+    "intensity": 1,
+    "radius": 4
+   }
+  },
+  "sections": {
+   "lower section": {
+    "wall": {
+     "colour": [
+      120,
+      118,
+      114
+     ],
+     "skin": "Battered_Armor"
+    },
+    "floor": {
+     "colour": [
+      50,
+      48,
+      46
+     ],
+     "skin": "Concrete_Armor"
+    },
+    "light": {
+     "colour": [
+      255,
+      214,
+      170
+     ],
+     "intensity": 3,
+     "radius": 9,
+     "every": 5
+    }
+   },
+   "drum": {
+    "light": {
+     "colour": [
+      240,
+      244,
+      255
+     ],
+     "intensity": 2.5,
+     "radius": 7,
+     "every": 4
+    }
+   },
+   "neck": {
+    "wall": {
+     "colour": [
+      112,
+      110,
+      106
+     ],
+     "skin": "SciFi_Armor"
+    },
+    "floor": {
+     "colour": [
+      40,
+      38,
+      36
+     ],
+     "skin": "SciFi_Armor"
+    },
+    "light": {
+     "colour": [
+      255,
+      150,
+      60
+     ],
+     "intensity": 2,
+     "radius": 6,
+     "every": 4
+    }
+   },
+   "saucer": {
+    "corridor": {
+     "colour": [
+      34,
+      36,
+      40
+     ],
+     "skin": "Concrete_Armor"
+    },
+    "light": {
+     "colour": [
+      255,
+      196,
+      140
+     ],
+     "intensity": 1,
+     "radius": 6,
+     "every": 8
+    },
+    "buildings": {
+     "colours": [
+      [
+       78,
+       80,
+       86
+      ],
+      [
+       92,
+       94,
+       98
+      ],
+      [
+       68,
+       70,
+       76
+      ],
+      [
+       100,
+       98,
+       94
+      ]
+     ],
+     "skin": "Weldless",
+     "accent_skin": "Neon_Colorable_Surface"
+    }
+   },
+   "hub": {
+    "wall": {
+     "colour": [
+      56,
+      62,
+      74
+     ],
+     "skin": "SciFi_Armor"
+    },
+    "floor": {
+     "colour": [
+      22,
+      24,
+      28
+     ],
+     "skin": "SciFi_Armor"
+    },
+    "corridor": {
+     "colour": [
+      30,
+      32,
+      38
+     ],
+     "skin": "SciFi_Armor"
+    },
+    "light": {
+     "colour": [
+      200,
+      220,
+      255
+     ],
+     "intensity": 2.5,
+     "radius": 7,
+     "every": 4
+    }
+   }
+  }
+ }
 }

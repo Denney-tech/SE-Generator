@@ -4344,3 +4344,45 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   mid-travel so the re-check fires nothing: this stop's two controllers on). Groups: Doors not N, Arrivals,
   Sequence. Sketch 8 rebuilt in place (not edited in game since it was installed): 48 timers, 256 references,
   check-bp clean.
+
+### Sketch 9: the warehouse, the palette and lighting, more rooms fitted (2026-11-09)
+- **The owner's asks:** the palette pass and more furnishing; the drum's decks that share the hangars' height made
+  one large room, the cargo warehouse, reached from the four hangars by secondary inner hangar doors, "like a large
+  warehouse with lots of cargo-related greebling"; the warehouse built as a template first and iterated in short
+  passes before it goes into the Lormar.
+- **Halls** (`interior.py`): a section's `halls` {level: {use, up_to, template, logo}} make one deck rise to a later
+  level's floor, the decks between dropped. The drum's hall: levels 41 to 47 (5 rows at 1:8; 11 at 1:4). The hangar
+  crew's rooms moved to level 47. Stairwells cross a tall gap with landings inside the stairwell, the section's pitch
+  apart (`circulation.landed`), so every flight stays one pitch long; openings only at real decks.
+- **`generator/warehouse.py`**, its template `designs/warehouse/warehouse.json` (knobs: aisles, apron, ring aisle,
+  docks, yard, racks, lights, floor paint). Pass 1:
+  - docks at each hangar mouth the hall's floor reaches: the back wall opened for a row of airtight hangar door
+    segments (0.65 of the mouth's width: 7 at 1:8, 15 at 1:4; 3 tall, they fold up into their top cells, grouped
+    "Hangar N Inner Door"), a personnel door either side, cargo terminals beside the door, rotating amber beacons
+    over it (off), "Access" signs over the personnel doors, a loading zone 6 deep kept clear with a Hazard-skin border;
+  - aisles: the cross through the axis (5 wide, hangar to core), a 2-cell apron round all circulation, a ring aisle;
+  - a yard of 3 x 3 x 3 cargo containers (working cargo, Large and Large Industrial) packed from the core out, 2 apart;
+  - shelving rows outside the ring, back to back with 2-wide aisles, broken every 6, shelves 3 high with their open
+    side to the aisle; 30% pallet stacks (freight, crates, barrels, bins) 2 high;
+  - ceiling lights every 4 cells (cool white); every free cell checked reachable from the docks (all are).
+  - At 1:8: 20 containers, 549 shelves, 130 pallet stacks, 93 lights.
+- **The template build**, `designs/warehouse/template.json`: the Lormar's drum alone (its profile, hangar cuts and the
+  drum section of the same programme, `interior_only`), so a template pass is exactly what the Lormar gets.
+  "Warehouse (template 1)": 33,943 blocks, check-bp clean.
+- **The KDY logo**: `lcdart` text-art on a 3 x 3 LCD on each hangar's back wall over the inner door, the screen out
+  toward the mouth (logo red on hull grey). Found: the surface's `Alignment` is an int (2 centred), not "CENTER";
+  the string made the whole blueprint fail to deserialize.
+- **The palette** (`interior.json` "palette": default and per section; floor, corridor, wall, light, exit,
+  maintenance; city buildings): floors dark, walls light steel grey, both on the sci-fi skin; the lower section
+  battered and concrete with warm light; the neck (engineering) orange light; the hub (bridge) dark blue-grey, cool
+  light; the city's street dark concrete, its lights dim and 8 apart, buildings in four dark greys with a glowing
+  (neon skin) lintel in the kind's colour over each door. Room kinds' colours only on each door's lintel. Red exit
+  lights over every stairwell opening; elevator machinery rooms dim blue.
+- **The hull** (sketch 9's "paint"; zones by radius and by hangar cut, `sketch._cut_part`; scaled with the hull):
+  gunmetal (82, 86, 92) on the sci-fi skin, the neck in shadow, the hangar linings near black, their ceilings
+  glowing blue-white (the orbital array's light strips), KDY red round the mouths and on the docking arms' pods.
+- **Fit-out**: wall-backed blocks (mounting on Forward, not Backward: desks, lockers, consoles) go against a wall,
+  back to it. Fitted: refineries in the refinery halls, small cargo in the cargo bays and vaults, desks, terminals and
+  consoles in customs, desks, weapon racks and lockers in security, assemblers and lockers in workshops, beds in the
+  hangar crew's rooms, the captain's desk, consoles and control seats on the bridge, server racks in comms.
+- Sketch 9 (1:8): 64,120 blocks, 255 references, check-bp clean.

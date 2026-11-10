@@ -13,6 +13,14 @@ import collections
 from .lib import sebp
 
 DIRS4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+NAME_OF = {(1, 0): "Right", (-1, 0): "Left", (0, 1): "Backward", (0, -1): "Forward"}
+
+
+def wall_backed(key):
+    """A block that mounts on its Forward face and not its Backward (the game's desks, lockers, consoles, signs and
+    panels): its back goes to a wall, its usable face (Backward) to the room."""
+    m = sebp.DEFS[key].get("mount_sides") or []
+    return "Forward" in m and "Backward" not in m
 
 
 def _reach(free, start):
@@ -42,6 +50,7 @@ def room(r, fit, height, put, report):
         size = sebp.DEFS[key]["size"]
         want = item.get("count", 10 ** 6 if item.get("fill") else 1)
         props = [tuple(p) for p in item.get("props", [])]
+        backed = size[0] == 1 and size[2] == 1 and wall_backed(key)
         got = 0
         while got < want:
             best = None
@@ -49,7 +58,10 @@ def room(r, fit, height, put, report):
                 h = size[1]
                 if h > height:
                     continue
-                for c in sorted(free, key=lambda c: -abs(c[0] - inside_door[0]) - abs(c[1] - inside_door[1])):
+                order = sorted(free, key=lambda c: -abs(c[0] - inside_door[0]) - abs(c[1] - inside_door[1]))
+                if backed:                                         # against a wall (a cell of the room's edge)
+                    order = [c for c in order if any((c[0] + dx, c[1] + dz) not in r["cells"] for dx, dz in DIRS4)]
+                for c in order:
                     foot = {(c[0] + i, c[1] + j) for i in range(w) for j in range(d)}
                     if not foot <= free or inside_door in foot:
                         continue
@@ -65,6 +77,17 @@ def room(r, fit, height, put, report):
             if not best:
                 break
             fwd, c, foot, h = best
+            if backed:                                             # Forward to the wall, Backward to a free cell
+                rest = free - foot
+                for dx, dz in DIRS4:
+                    if (c[0] + dx, c[1] + dz) not in r["cells"] and (c[0] - dx, c[1] - dz) in rest:
+                        fwd = NAME_OF[(dx, dz)]
+                        break
+                else:
+                    for dx, dz in DIRS4:
+                        if (c[0] + dx, c[1] + dz) not in r["cells"]:
+                            fwd = NAME_OF[(dx, dz)]
+                            break
             rows = range(f + 1, f + 1 + height) if item.get("stack") and h == 1 else [f + 1]
             ok_any = False
             for y in rows:

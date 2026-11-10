@@ -76,13 +76,14 @@ def size(prog, s):
     return (max(2, int(round(b.get("width", 3) * k ** e))), max(2, int(round(b.get("depth", 3) * k ** e))))
 
 
-def lay(prog, s, f, rooms, walls, corr, interior, floor3, W, circ, admin_half, colour_of, wall_col, report):
+def lay(prog, s, f, rooms, walls, corr, interior, floor3, W, circ, admin_half, colour_of, wall_col, report, style=None):
     """Every building on one city deck (the docstring), from the quadrant's plots (rooms) mirrored four ways.
     Returns {block: {cell: (key, fwd, up, colour)}, door: [(cell, fwd, name)], label: {(x, z): what},
     open: cells kept empty, buildings: [...]}."""
     n, H, _ = interior.shape
     G = f + 1
-    out = {"block": {}, "door": [], "label": {}, "open": set(), "buildings": []}
+    out = {"block": {}, "door": [], "label": {}, "open": set(), "buildings": [], "skin": {}}
+    style = style or {}
 
     def inside(x, y, z):
         return 0 <= x + W < n and 0 <= y < H and 0 <= z + W < n and bool(interior[x + W, y, z + W])
@@ -146,7 +147,9 @@ def lay(prog, s, f, rooms, walls, corr, interior, floor3, W, circ, admin_half, c
         kind = b["kind"]
         no[kind] += 1
         name = "%s %d" % (kind.title(), no[kind])
-        col = colour_of.get(kind, wall_col)
+        # the palette (the owner, 2026-11-06): buildings in the city's greys, a shade apart one from the next; the
+        # kind's colour only as an accent, a glowing lintel over the street door
+        col = style.get("walls", [wall_col])[no[kind] % len(style.get("walls", [wall_col]))] if style else colour_of.get(kind, wall_col)
         roof = b["roof"]
         for c in b["inner"]:
             out["label"][c] = kind
@@ -154,6 +157,8 @@ def lay(prog, s, f, rooms, walls, corr, interior, floor3, W, circ, admin_half, c
             out["label"].setdefault(c, "wall")
             for y in range(G, roof_at[c] + 1):                     # walls to the taller roof beside them
                 out["block"].setdefault((c[0], y, c[1]), ("CubeBlock/LargeBlockArmorBlock", "Forward", "Up", col))
+                if style.get("wall_skin"):
+                    out["skin"].setdefault((c[0], y, c[1]), style["wall_skin"])
         for y in b["levels"][1:]:                                  # upper floors and the roof
             for c in b["inner"]:
                 out["block"][(c[0], y - 1, c[1])] = ("CubeBlock/LargeBlockArmorBlock", "Forward", "Up", wall_col)
@@ -165,6 +170,12 @@ def lay(prog, s, f, rooms, walls, corr, interior, floor3, W, circ, admin_half, c
             cell = (d[0], G, d[1])
             out["block"].pop(cell, None)
             out["door"].append((cell, NAME_OF[fc], name))
+            over = (d[0], G + 1, d[1])
+            if style and over in out["block"] and over[1] < roof_at.get(d, -1) + 1:
+                k_, fw_, up_, _c = out["block"][over]
+                out["block"][over] = (k_, fw_, up_, colour_of.get(kind, col))
+                if style.get("accent_skin"):
+                    out["skin"][over] = style["accent_skin"]
         # the way up: a flight a level along a wall where a run of 5 fits, else a ladder in a corner
         stops = b["levels"] + [b["top_walk"]]
         lane = _admin_lane(b) if b.get("admin") else _lane(b)

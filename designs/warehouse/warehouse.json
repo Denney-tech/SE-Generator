@@ -1,0 +1,82 @@
+{
+ "note": "The warehouse template (the owner, 2026-11-09: the Lormar's decks that share the hangars' height become one large room, the cargo warehouse, reached from the four hangars by secondary inner hangar doors, with lots of cargo-related greebling; a dedicated template iterated in short passes before it goes into the Lormar). Read by generator/warehouse.py; the Lormar's programme (designs/lormar/interior.json, the drum's hall) and the template build (template.json) both use this file, so a pass here is a pass on both. Pass 1: docks, aisles, a container yard, shelving rows and pallets, ceiling lights, floor paint.",
+ "aisle_half": 2,
+ "apron": 2,
+ "ring_at": 0.45,
+ "ring_width": 2,
+ "dock": {
+  "depth": 6,
+  "door_width": 0.65,
+  "rows": 3
+ },
+ "yard": {
+  "gap": 2,
+  "keys": [
+   "CargoContainer/LargeBlockLargeContainer",
+   "CargoContainer/LargeBlockLargeIndustrialContainer"
+  ]
+ },
+ "racks": {
+  "period": 4,
+  "run": 6,
+  "rows": 3,
+  "shelves": [
+   "CubeBlock/StorageShelf1",
+   "CubeBlock/StorageShelf2",
+   "CubeBlock/StorageShelf3"
+  ],
+  "pallets": [
+   "CubeBlock/Freight1",
+   "CubeBlock/Freight2",
+   "CubeBlock/Freight3",
+   "TerminalBlock/LargeCrate",
+   "CubeBlock/LargeBarrelStack",
+   "CubeBlock/LargeBarrelThree",
+   "CubeBlock/LargeStorageBin3",
+   "CubeBlock/LargeStorageBin2"
+  ],
+  "pallet_share": 0.3,
+  "pallet_rows": 2
+ },
+ "lights": {
+  "every": 4,
+  "colour": [
+   235,
+   240,
+   255
+  ],
+  "intensity": 3,
+  "radius": 12
+ },
+ "beacon": {
+  "colour": [
+   255,
+   150,
+   20
+  ]
+ },
+ "floor": {
+  "aisle": [
+   72,
+   74,
+   78
+  ],
+  "store": [
+   46,
+   48,
+   52
+  ],
+  "dock": [
+   86,
+   88,
+   92
+  ],
+  "stripe": [
+   200,
+   160,
+   30
+  ],
+  "stripe_skin": "Hazard_Armor",
+  "skin": "Weldless"
+ }
+}

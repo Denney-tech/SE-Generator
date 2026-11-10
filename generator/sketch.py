@@ -1215,16 +1215,39 @@ def hsv_mask(rgb):
     return (h, s - 0.8, v - 0.45)
 
 
-def _paint_at(paint, at):
+def _cut_part(at, cuts):
+    """Where a hull block stands to the lathe's cuts (the hangar mouths): "ceiling" (the lining over a cut),
+    "lining" (its floor, sides and back), "frame" (the next layer out: the hull round the mouth), or None."""
+    x, y, z = at
+    best = None
+    for b in cuts:
+        def gap(v0, v1, lo, hi):
+            return max(lo - v1, v0 - hi, 0.0)                      # a cell's distance outside [lo, hi]
+        # columns are centred on the axis (a cell x spans x - 0.5 .. x + 0.5); rows start on their index (y .. y + 1)
+        d = max(gap(x - 0.5, x + 0.5, b[0], b[3]), gap(y, y + 1, b[1], b[4]), gap(z - 0.5, z + 0.5, b[2], b[5]))
+        if d < 0.5:
+            if b[0] < x < b[3] and b[2] < z < b[5] and y >= b[4]:
+                return "ceiling"
+            best = "lining"
+        elif d < 1.5 and best is None:
+            best = "frame"
+    return best
+
+
+def _paint_at(paint, at, cuts=()):
     """(ColorMaskHSV or None, skin or None) for a hull block centred at `at` (cells: x across, y up, z along):
     the last of paint's zones holding it, else its default. A zone: {colour [r, g, b], skin, x: [a, b] (|x|),
-    y: [a, b], z: [a, b]}, bounds on cells' indices, inclusive."""
+    y: [a, b], z: [a, b], r: [a, b] (from the vertical axis, a lathe's), cut: "ceiling" | "lining" | "frame"
+    (_cut_part)}, bounds on cells' indices, inclusive."""
     pick = paint.get("default")
+    part = _cut_part(at, cuts) if cuts and any("cut" in zn for zn in paint.get("zones", [])) else None
     for zone in paint.get("zones", []):
         ok = True
-        for k, v in (("x", abs(at[0])), ("y", at[1]), ("z", at[2])):
+        for k, v in (("x", abs(at[0])), ("y", at[1]), ("z", at[2]), ("r", float(np.hypot(at[0], at[2])))):
             if k in zone and not zone[k][0] <= v <= zone[k][1]:
                 ok = False
+        if "cut" in zone and zone["cut"] != part:
+            ok = False
         if ok:
             pick = zone
     if not pick:
@@ -1426,7 +1449,7 @@ def write(spec, out_dir):
         sub, fw, up, cells, occs = hull.blocks[key]
         if all(g.at(c) is None for c in cells):
             _defs("CubeBlock/" + sub)
-            colour, skin = _paint_at(paint, np.mean(cells, 0))
+            colour, skin = _paint_at(paint, np.mean(cells, 0), (spec.get("lathe") or {}).get("cuts", ()))
             g.place("CubeBlock/" + sub, key, fw, up, **({"color": colour} if colour else {}), skin=skin)
     if paint.get("wings"):                                         # the wings' armour and panels
         for gr in bp.grids[1:]:
@@ -1489,6 +1512,12 @@ def scaled(spec, k):
     for w in L.get("webs", []):
         w["outline"] = [[A(r), Y(y)] for r, y in w["outline"]]
         w["half_width"] = A(w.get("half_width", 0.5))
+    for zn in (s.get("paint") or {}).get("zones", []):            # paint zones by place scale with the hull
+        for key_ in ("x", "z", "r"):
+            if key_ in zn:
+                zn[key_] = [A(v) for v in zn[key_]]
+        if "y" in zn:                                              # inclusive rows: the top row's k rows kept
+            zn["y"] = [Y(zn["y"][0]), Y(zn["y"][1]) + k - 1]
     if s.get("length_m"):
         s["length_m"] = s["length_m"] * k
     if s.get("interior"):
@@ -1512,7 +1541,7 @@ def load(path):
         merge = spec.pop("lathe_merge", None)
         imerge = spec.pop("interior_merge", None)
         if isinstance(spec.get("interior"), str):
-            spec["interior"] = json.load(open(os.path.join(here, spec["interior"]), encoding="utf-8"))
+            spec["interior"] = _interior_file(os.path.join(here, spec["interior"]))
         base.update(spec)
         if merge:
             base["lathe"] = dict(base["lathe"], **merge)
@@ -1521,6 +1550,15 @@ def load(path):
             base["interior"] = interior.merged(base["interior"], imerge)
         spec = base
     elif isinstance(spec.get("interior"), str):
-        spec["interior"] = json.load(open(os.path.join(here, spec["interior"]), encoding="utf-8"))
+        spec["interior"] = _interior_file(os.path.join(here, spec["interior"]))
+    if spec.get("interior_only") and spec.get("interior"):         # a template: one part of a station's programme
+        from . import interior
+        spec["interior"] = interior.resolve(spec["interior"], here, only=spec.pop("interior_only"))
     spec.setdefault("_dir", here)
     return spec
+
+
+def _interior_file(path):
+    """A room programme from its file, its halls' templates read (interior.resolve)."""
+    from . import interior
+    return interior.resolve(json.load(open(path, encoding="utf-8")), os.path.dirname(os.path.abspath(path)))

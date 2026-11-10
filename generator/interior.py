@@ -58,6 +58,51 @@ DEFAULT_KINDS = {
 PALETTE = [[196, 120, 64], [86, 140, 196], [120, 172, 92], [200, 176, 80], [160, 104, 172], [80, 168, 160],
            [196, 92, 104], [140, 140, 140], [108, 92, 64], [220, 200, 160], [64, 96, 140], [172, 196, 120]]
 TERMINAL_FREE = ("CubeBlock/",)
+NAME_OF4 = {(1, 0): "Right", (-1, 0): "Left", (0, 1): "Backward", (0, -1): "Forward"}
+CEILING_LIGHT = "InteriorLight/SmallLight"      # mounts on its Backward face: Forward down, it hangs from the ceiling
+LOGO_PANEL = "TextPanel/LargeLCDPanel3x3"       # Sparks of the Future; its screen on its Backward face (it mounts on
+                                                # its Forward face, as the game's wall panels and signs do)
+
+
+def light_props(colour, intensity, radius):
+    """An interior or reflector light's colour (0-1 a channel), intensity and radius, as the game saves them
+    (MyObjectBuilder_LightingBlock)."""
+    r, g_, b = (c / 255.0 for c in colour)
+    return [("Radius", radius), ("ColorRed", round(r, 3)), ("ColorGreen", round(g_, 3)), ("ColorBlue", round(b, 3)),
+            ("Intensity", intensity)]
+
+
+def _logos(lay, f, g, hull, placed, report):
+    """The hall's logo (the owner's KDY emblem, lcdart.py) on a 3 x 3 LCD in each hangar, on the back wall over
+    the inner hangar door, its screen out toward the mouth: the hangar side of the back wall is open (the cut)."""
+    import os
+    from . import lcdart
+    lg = lay["logo"]
+    if not os.path.exists(lg["image"]):
+        report["warnings"].append("logo: no image at %s (the owner's source images aren't committed)" % lg["image"])
+        return 0
+    art = lcdart.text(lg["image"], ink=tuple(lg.get("ink", (170, 30, 36))), paper=tuple(lg.get("paper", (92, 94, 98))))
+    xml = lcdart.panel_xml(art, background=tuple(lg.get("paper", (92, 94, 98))))
+    n_ = 0
+    for k, d in enumerate(lay["docks"]):
+        s, cell, wall, mid = d["sign"], d["cell"], d["wall"], d["centre"]
+        top = f + 1 + d["rows"]                                    # the wall over the door
+        rows = [y for y in range(top, top + 12) if (cell(wall, mid)[0], y, cell(wall, mid)[1]) in hull.at]
+        if len(rows) < 3:
+            report["warnings"].append("logo: no 3 x 3 of wall over hangar %d's inner door" % (k + 1))
+            continue
+        y0 = rows[0] + (len(rows) - 3) // 2
+        c0 = cell(wall + s, mid - 1)
+        c1 = cell(wall + s, mid + 1)
+        mn = (min(c0[0], c1[0]), y0, min(c0[1], c1[1]))
+        fwd = NAME_OF4[cell(-s, 0)]                                # Forward against the wall, the screen outward
+        if not g.fits(LOGO_PANEL, mn, fwd, "Up"):
+            report["warnings"].append("logo: hangar %d's panel cells are taken" % (k + 1))
+            continue
+        g.place(LOGO_PANEL, mn, fwd, "Up", color=None, name="Hangar %d Logo" % (k + 1), xml=xml)
+        placed[LOGO_PANEL] += 1
+        n_ += 1
+    return n_
 
 
 def _across(v, k):
@@ -78,6 +123,9 @@ def scaled(prog, k):
             s["level"] = s["level"] * k
         if s.get("deck_rooms"):
             s["deck_rooms"] = {str(int(round(float(lv) * k))): v for lv, v in s["deck_rooms"].items()}
+        if s.get("halls"):
+            s["halls"] = {str(int(round(float(lv) * k))): dict(h, up_to=int(round(h["up_to"] * k)))
+                          for lv, h in s["halls"].items()}
         if isinstance(s.get("rings"), list):
             for r in s["rings"]:
                 r["r"] = int(round(_across(r["r"], k)))
@@ -107,13 +155,34 @@ def _hsv(rgb):
 
 
 def _levels(sec, pitch, rows):
-    """The section's floor rows (the row under each walking level), bottom up, within its rows."""
+    """The section's floor rows (the row under each walking level), bottom up, within its rows; a hall's decks
+    between its level and the level it rises to dropped (its ceiling is that level's floor)."""
     y0, y1 = int(np.floor(sec["y"][0])), int(np.ceil(sec["y"][1]))
     lv = int(round(sec.get("level", y0 + 1)))
     first = lv - 1
     while first - pitch >= y0:
         first -= pitch
-    return [f for f in range(first, y1 - 1, pitch) if f + 1 < y1 and 0 <= f < rows - 1]
+    skip = set()
+    for at, h in (sec.get("halls") or {}).items():
+        skip |= set(range(int(at), int(h["up_to"]) - 1))
+    return [f for f in range(first, y1 - 1, pitch) if f + 1 < y1 and 0 <= f < rows - 1 and f not in skip]
+
+
+def resolve(prog, here, only=None):
+    """A programme as loaded from its file: halls' templates read (paths from the programme's folder) and kept
+    whole in it; `only`: the sections kept (a template build of one part of a station, designs/warehouse)."""
+    import json
+    import os
+    for s in prog.get("sections", []):
+        for h in (s.get("halls") or {}).values():
+            if isinstance(h.get("template"), str):
+                h["template"] = json.load(open(os.path.join(here, h["template"]), encoding="utf-8"))
+            lg = h.get("logo")
+            if lg and lg.get("image") and not os.path.isabs(lg["image"]):
+                lg["image"] = os.path.normpath(os.path.join(here, lg["image"]))
+    if only:
+        prog["sections"] = [s for s in prog["sections"] if s["name"] in only or s.get("use") == "void"]
+    return prog
 
 
 def _section_masks(prog, n, W):
@@ -320,9 +389,13 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
     sec_rep = {s["name"]: {"decks": [], "rooms": collections.Counter()} for s in prog["sections"]}
     city_built, room_list = [], []
     core_cells = set()
+    door_kind = {}                                                 # a room door's cell -> its room's kind
+    halls_built = []                                               # (floor row, warehouse layout)
+    floor_paint = {}                                               # (x, floor row, z) -> (rgb, skin)
     for i, f in decks:
         s = prog["sections"][i]
-        use = s.get("use", "rooms")
+        hall = (s.get("halls") or {}).get(str(f + 1))
+        use = hall.get("use", "warehouse") if hall else s.get("use", "rooms")
         walk = interior[:, f + 1, :] & (owner[:, f + 1, :] == i) & ~floor3[:, f + 1, :]
         if not walk.any():
             continue
@@ -338,6 +411,29 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
         core = int(circ["core"].get(i, s.get("core", 1)))
         ax, az = np.abs(X), np.abs(Z)
         cheb = np.maximum(ax, az)
+        if use == "warehouse":                                     # one hall (warehouse.py): no rooms, no corridors
+            from . import warehouse
+            cells = {(int(X[a, b]), int(Z[a, b])) for a, b in zip(*np.nonzero(walk))}
+            lay = warehouse.plan(hall.get("template") or {}, cells, f,
+                                 lambda x, z, f=f: _clear(interior, floor3, W, (x, f + 1, z)), kept, core,
+                                 recesses, hull.at)
+            lay["logo"] = hall.get("logo")
+            halls_built.append((f, lay))
+            for c, what in lay["label"].items():
+                plan_label[(c[0], f, c[1])] = what
+            for c, paint in lay["floor"].items():
+                floor_paint[(c[0], f, c[1])] = paint
+            rep = dict(lay["report"], docks=len(lay["docks"]), cells=len(cells))
+            report.setdefault("warehouses", []).append(dict(rep, section=s["name"], level=f + 1,
+                                                            height=int(hall["up_to"]) - (f + 1) - 1))
+            if rep.get("unreachable"):
+                report["warnings"].append("%s, level %d warehouse: %d free cells not reached from the docks"
+                                          % (s["name"], f + 1, rep["unreachable"]))
+            sec_rep[s["name"]]["decks"].append({"floor": f, "level": f + 1, "walk_cells": int(walk.sum()),
+                                                "warehouse": rep})
+            sec_rep[s["name"]]["rooms"]["warehouse"] += 1
+            report["rooms"]["warehouse"] += 1
+            continue
         if use == "corridor":
             corr = walk.copy()
         else:
@@ -404,8 +500,14 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
         deck_rep = collections.Counter()
         if use == "city":                                          # buildings on the street level (city.py)
             from . import city
+            st = None
+            cz_ = ((prog.get("palette") or {}).get("sections") or {}).get(s["name"], {}).get("buildings")
+            if cz_:                                                # the palette's city (city.lay's style)
+                st = {"walls": [_hsv(c) for c in cz_.get("colours", [[90, 92, 96]])], "wall_skin": cz_.get("skin"),
+                      "accent_skin": cz_.get("accent_skin")}
             built = city.lay(prog, s, f, rooms, walls, corr_set | {m for c in corr_set for m in _mirror4(c)},
-                             interior, floor3, W, circ, city.admin_half(prog, s), colour_of, wall_col, report)
+                             interior, floor3, W, circ, city.admin_half(prog, s), colour_of,
+                             st["walls"][0] if st else wall_col, report, style=st)
             city_built.append(built)
             for (x, z), what in built["label"].items():
                 plan_label[(x, f, z)] = what
@@ -435,6 +537,7 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
                 room_list.append({"kind": r["kind"], "cells": own, "door": dc, "facing": (sx * dx, sz * dz),
                                   "floor": f, "name": "%s %d" % (r["kind"].title(), no)})
                 doors.append(((dc[0], f + 1, dc[1]), (sx * dx, 0, sz * dz), "%s %d" % (r["kind"].title(), no)))
+                door_kind[(dc[0], f + 1, dc[1])] = r["kind"]
                 deck_rep[r["kind"]] += 1
                 report["room_cells"][r["kind"]] += len(r["cells"])
         for c in walls | opened:                                   # shallow regions walled (2c), not opened
@@ -450,52 +553,97 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
         sec_rep[s["name"]]["rooms"].update(deck_rep)
     # ---- blocks ----------------------------------------------------------------------------------------------
     placed = collections.Counter()
+    deck_of = {f: i for i, f in decks}
+    pal = prog.get("palette")
 
-    def put(key, at, fwd="Forward", up="Up", colour=None, name=None, props=None):
+    def zone(sec_i, part):
+        """The palette's entry for a part (floor, corridor, wall, accent, light, ...) in a section: the section's
+        own keys over the default's (the owner, 2026-11-06: palettes by zone)."""
+        if not pal:
+            return {}
+        d = dict((pal.get("default") or {}).get(part) or {})
+        name = prog["sections"][sec_i]["name"] if sec_i is not None and sec_i >= 0 else None
+        d.update(((pal.get("sections") or {}).get(name) or {}).get(part) or {})
+        return d
+
+    def paint(sec_i, part, fallback):
+        zd = zone(sec_i, part)
+        if "colour" in zd:
+            return _hsv(zd["colour"]), zd.get("skin")
+        return fallback, None
+
+    def sec_at(c):
+        x, y, z = c
+        return int(owner[x + W, y, z + W]) if 0 <= x + W < n and 0 <= y < H and 0 <= z + W < n else -1
+
+    def put(key, at, fwd="Forward", up="Up", colour=None, name=None, props=None, skin=None):
         if g.at(at) is not None or not g.fits(key, at, fwd, up):
             return False
-        g.place(key, at, fwd, up, **({"color": colour} if colour is not None else {}), name=name, props=props)
+        g.place(key, at, fwd, up, **({"color": colour} if colour is not None else {}), name=name, props=props,
+                skin=skin)
         placed[key] += 1
         return True
     # stairs, ladders and elevators first (an elevator's doors, panels, timers and controllers), then floors
     circulation.build(bp, g, circ, put, placed, report)
+    exit_l = zone(None, "exit") or {"colour": [255, 24, 24], "intensity": 1.5, "radius": 2.5}
+    exits = 0
+    for c, face in circ.get("exits", []):                          # red exit lights over the stairwells' openings
+        if put(circulation.LIGHT, c, NAME_OF4[face], "Up", name="Exit Light",
+               props=light_props(exit_l["colour"], exit_l.get("intensity", 1.5), exit_l.get("radius", 2.5))):
+            exits += 1
     for built in city_built:                                       # the city's buildings
         for c, (key, fwd, up, col) in sorted(built["block"].items()):
             if c not in circ["open"] and c not in built["open"]:
-                put(key, c, fwd, up, colour=col)
+                put(key, c, fwd, up, colour=col, skin=built.get("skin", {}).get(c))
         for cell, fwd, name in built["door"]:
             put(door_key, cell, fwd, "Up", name=name)
     for a, y, b in zip(*np.nonzero(floor3)):
         x, z = int(a) - W, int(b) - W
-        if (x, int(y), z) in circ["open"]:
+        y = int(y)
+        if (x, y, z) in circ["open"]:
             continue
-        what = plan_label.get((x, int(y), z))
-        col = colour_of.get(what) if what and what != "corridor" else (corr_col if what == "corridor" else wall_col)
-        put(floor_key, (x, int(y), z), colour=col)
-    # walls: from the walking row up to the next floor or the hull
+        what = plan_label.get((x, y, z))
+        skin = None
+        if (x, y, z) in floor_paint:
+            rgb, skin = floor_paint[(x, y, z)]
+            col = _hsv(rgb)
+        elif pal:
+            sec_i = deck_of.get(y, sec_at((x, y, z)))
+            part = "floor" if what and what not in ("corridor", "stairs", "ladder", "elevator") else "corridor"
+            col, skin = paint(sec_i, part, wall_col)
+        else:
+            col = colour_of.get(what) if what and what != "corridor" else (corr_col if what == "corridor" else wall_col)
+        put(floor_key, (x, y, z), colour=col, skin=skin)
+    # walls: from the walking row up to the next floor or the hull; over a room's door its lintel in the room
+    # kind's colour (the owner, 2026-11-06: colour-coding an accent only)
     door_at = {d[0]: d for d in doors}
     for (x, f, z) in walls3:
         y = f + 1
+        wc, ws = paint(deck_of.get(f), "wall", wall_col)
         while y < H and interior[x + W, y, z + W] and not floor3[x + W, y, z + W]:
             if (x, y, z) in door_at:
                 at, fv, name = door_at[(x, y, z)]
                 fwd = VEC2NAME[tuple(int(v) for v in fv)]
                 if not put(door_key, at, fwd, "Up", name=name):
                     report["warnings"].append("no door for %s: its cell is taken" % name)
+            elif pal and (x, y - 1, z) in door_kind:
+                ac = zone(deck_of.get(f), "accent")
+                put(wall_key, (x, y, z), colour=colour_of.get(door_kind[(x, y - 1, z)], wc), skin=ac.get("skin"))
             else:
-                put(wall_key, (x, y, z), colour=wall_col)
+                put(wall_key, (x, y, z), colour=wc, skin=ws)
             y += 1
     for c in sorted(circ["wall"]):                                 # stairwells', shafts' and pits' walls
         if c not in circ["open"]:
-            put(wall_key, c, colour=wall_col)
+            wc, ws = paint(sec_at(c), "wall", wall_col)
+            put(wall_key, c, colour=wc, skin=ws)
     # alcoves (2c): over a deck's walking row the hull may widen; such space beside a corridor is walled off from
     # it (it stays part of the rooms beside it, which can use it when furnished)
     alcove = 0
-    deck_of = {f: i for i, f in decks}
     for (x, y1, z) in sorted(corridors3):
         f = y1 - 1
         if prog["sections"][deck_of.get(f, 0)].get("use") == "city":
             continue
+        wc, ws = paint(deck_of.get(f), "wall", wall_col)
         for dx, dz in DIRS4:
             nx, nz = x + dx, z + dz
             if (nx, f, nz) in plan_label:
@@ -503,10 +651,16 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
             y = y1 + 1
             while y < H and _inside(interior, W, (x, y, z)) and not floor3[x + W, y, z + W]:
                 if _inside(interior, W, (nx, y, nz)) and not floor3[nx + W, y, nz + W]:
-                    if put(wall_key, (nx, y, nz), colour=wall_col):
+                    if put(wall_key, (nx, y, nz), colour=wc, skin=ws):
                         alcove += 1
                 y += 1
     report["alcove_walls"] = alcove
+    # the warehouse halls (warehouse.py): inner hangar doors, dock fittings, containers, shelving, lights
+    for k, (f, lay) in enumerate(halls_built):
+        from . import warehouse
+        warehouse.build(lay, f, g, hull, put, placed, report, no0=4 * k)
+        if lay.get("logo"):
+            report["logos"] = report.get("logos", 0) + _logos(lay, f, g, hull, placed, report)
     # fitting out (fitout.py): each room kind's blocks, engineering first (the owner, 2026-11-06)
     from . import fitout
     fitted = collections.Counter()
@@ -517,6 +671,50 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
         hgt = min(_clear(interior, floor3, W, (x, r["floor"] + 1, z)) for (x, z) in r["cells"])
         fitted[r["kind"]] += fitout.room(r, fit, hgt, put, report)
     report["fitted"] = dict(fitted)
+    # lights (the palette's, by zone; off-white by default, the owner 2026-11-06): hanging from the ceiling over
+    # corridors and rooms, spaced `every` cells; elevator machinery rooms dim (maintenance)
+    lights = collections.Counter()
+    if pal:
+        spots = collections.defaultdict(set)
+
+        def hang(x, y1, z, L, name):
+            ev = int(L.get("every", 4))
+            f = y1 - 1
+            if any((x + i, z + j) in spots[f] for i in range(1 - ev, ev) for j in range(1 - ev, ev)):
+                return False
+            h = _clear(interior, floor3, W, (x, y1, z))
+            if h < 2:
+                return False
+            if put(CEILING_LIGHT, (x, y1 + h - 1, z), "Down", "Forward", name=name,
+                   props=light_props(L["colour"], L.get("intensity", 2), L.get("radius", 6))):
+                spots[f].add((x, z))
+                return True
+            return False
+        for (x, y1, z) in sorted(corridors3):
+            L = zone(deck_of.get(y1 - 1), "light")
+            if L and hang(x, y1, z, L, "Corridor Light"):
+                lights["corridor"] += 1
+        for r in room_list:
+            L = dict(zone(deck_of.get(r["floor"]), "light"), **(kinds.get(r["kind"], {}).get("light") or {}))
+            if not L:
+                continue
+            cx = sum(c[0] for c in r["cells"]) / float(len(r["cells"]))
+            cz = sum(c[1] for c in r["cells"]) / float(len(r["cells"]))
+            for (x, z) in sorted(r["cells"], key=lambda c: (c[0] - cx) ** 2 + (c[1] - cz) ** 2):
+                if hang(x, r["floor"] + 1, z, L, "%s Light" % r["name"]):
+                    lights["room"] += 1
+        M = zone(None, "maintenance")
+        for e in circ["elevators"] if M else []:
+            cx, cz = e["centre"]
+            sx, sz = e["corner"]
+            y = e["base_row"]
+            while _inside(interior, W, (cx, y + 1, cz)) and not floor3[cx + W, y + 1, cz + W] and y + 1 < e["stops"][0] - 1:
+                y += 1
+            if put(CEILING_LIGHT, (cx - sx, y, cz - sz), "Down", "Forward", name="Elevator %d Machinery Light" % e["no"],
+                   props=light_props(M["colour"], M.get("intensity", 1), M.get("radius", 4))):
+                lights["maintenance"] += 1
+    lights["exit"] = exits
+    report["lights"] = dict(lights)
     for at, fv, name in doors:
         if g.at(at) is None:
             report["warnings"].append("%s has no door: its wall cell isn't inside the hull" % name)
@@ -557,7 +755,8 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
                         for f in sorted(names) if by_deck.get(f)]
     report["_colours"] = {k: kd.get("colour", PALETTE[j % len(PALETTE)]) for j, (k, kd) in enumerate(sorted(kinds.items()))}
     report["_colours"].update(corridor=prog.get("corridor_colour", [70, 74, 80]), wall=[40, 40, 44], door=[255, 255, 255],
-                              stairs=[230, 230, 120], ladder=[200, 200, 60], elevator=[240, 120, 240])
+                              stairs=[230, 230, 120], ladder=[200, 200, 60], elevator=[240, 120, 240],
+                              warehouse=[96, 100, 108], storage=[150, 120, 80], **{"loading dock": [220, 180, 40]})
     report["rooms"] = dict(report["rooms"])
     report["room_cells"] = dict(report["room_cells"])
     report["elevators"] = [{k: v for k, v in e.items() if k != "pit_walls"} for e in circ["elevators"]]
