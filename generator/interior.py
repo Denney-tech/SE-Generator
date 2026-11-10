@@ -363,7 +363,7 @@ def _mirror4(c):
     return [(x, z), (-x, z), (x, -z), (-x, -z)]
 
 
-def fill(prog, interior, W, hull, g, recesses=(), bp=None):
+def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
     """Lay the programme into the hull (the docstring). Returns the layout report."""
     from .lib import sebp
     n, H, _ = interior.shape
@@ -710,6 +710,11 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
         warehouse.build(lay, f, g, hull, put, placed, report, no0=4 * k)
         if lay.get("logo"):
             report["logos"] = report.get("logos", 0) + _logos(lay, f, g, hull, placed, report)
+    # the docking arms and their waiting rooms (docks.py): windows, gates, doors, vents, pressure locks, the
+    # airlock connector and the room's fittings
+    if arms:
+        from . import docks
+        docks.build(arms, g, hull, put, placed, report, door_key=door_key, light_props=light_props)
     # fitting out (fitout.py): each room kind's blocks, engineering first (the owner, 2026-11-06)
     from . import fitout
     fitted = collections.Counter()

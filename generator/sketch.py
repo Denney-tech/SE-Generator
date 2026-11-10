@@ -539,16 +539,24 @@ def lathe(spec):
         poly = np.array(_terraces(L["profile"]), float)
     boxes = [np.array(b, float) for b in L.get("boxes", [])]
     pods = []
+    rboxes = []                                                    # (box, rounded axes, radius): rounded armour
     for arm in L.get("arms", []):
+        if arm.get("round"):                                       # the owner, 2026-11-10: rounded armour along the
+            r_ = float(arm["round"])                                # arms' edges, the pods rounded on every edge
+            for bi, b in enumerate(_arm_boxes(arm)):
+                ax = 0 if b[3] - b[0] > b[5] - b[2] else 2         # the arm's length axis
+                pod = bool(arm.get("pod")) and bi % 2 == 1
+                rboxes.append((np.array(b, float), (0, 1, 2) if pod else tuple(a for a in (0, 1, 2) if a != ax), r_))
+            continue
         boxes += [np.array(b, float) for b in _arm_boxes(dict(arm, pod=None) if arm.get("pod_tip") else arm)]
         if arm.get("pod_tip"):                                     # a pod with a pointed outer end
             pw, py0, py1, pr0, pr1 = arm["pod"]
             for ax, sg in ((0, 1), (0, -1), (2, 1), (2, -1))[:arm.get("count", 4)]:
                 pods.append((ax, sg, pr0, pr1, arm["pod_tip"], pw, py0, py1))
-    reach = max([poly[:, 0].max()] + [np.abs(b[[0, 2, 3, 5]]).max() for b in boxes]
+    reach = max([poly[:, 0].max()] + [np.abs(b[[0, 2, 3, 5]]).max() for b in boxes + [rb[0] for rb in rboxes]]
                 + [p[3] + p[4] for p in pods]
                 + [max(abs(d["at"][0]), abs(d["at"][2])) + d["r"] for d in L.get("domes", [])])
-    top = max([poly[:, 1].max()] + [b[4] for b in boxes])
+    top = max([poly[:, 1].max()] + [b[4] for b in boxes + [rb[0] for rb in rboxes]])
     W = int(np.ceil(reach + 0.5)) + 1
     H = int(np.ceil(top)) + 1
     n = 2 * W + 1
@@ -701,6 +709,22 @@ def lathe(spec):
             for b in cuts:                                         # recesses carved out (hangar mouths)
                 if b[1] <= yv <= b[4]:
                     layer[:, j, :] &= ~((X >= b[0]) & (X <= b[3]) & (Z >= b[2]) & (Z <= b[5]))
+            for b, axes, r_ in rboxes:                             # rounded boxes, in their window of the slice
+                if not b[1] <= yv <= b[4]:
+                    continue
+                i0, i1 = (max(0, int(np.floor((b[k] + W + 0.5) * N))) for k in (0, 3))
+                i1 = min(n * N, int(np.ceil((b[3] + W + 0.5) * N)))
+                k0 = max(0, int(np.floor((b[2] + W + 0.5) * N)))
+                k1 = min(n * N, int(np.ceil((b[5] + W + 0.5) * N)))
+                Xs, Zs = X[i0:i1, k0:k1], Z[i0:i1, k0:k1]
+                d2 = np.zeros(Xs.shape)
+                for a_, V in ((0, Xs), (2, Zs)):
+                    if a_ in axes:
+                        d2 = d2 + np.maximum(np.maximum(b[a_] + r_ - V, V - (b[a_ + 3] - r_)), 0) ** 2
+                if 1 in axes:
+                    d2 = d2 + max(b[1] + r_ - yv, yv - (b[4] - r_), 0.0) ** 2
+                m_ = (Xs >= b[0]) & (Xs <= b[3]) & (Zs >= b[2]) & (Zs <= b[5]) & (d2 <= r_ * r_ + 1e-9)
+                layer[i0:i1, j, k0:k1] |= m_
             for b in boxes:
                 if b[1] <= yv <= b[4]:
                     layer[:, j, :] |= (X >= b[0]) & (X <= b[3]) & (Z >= b[2]) & (Z <= b[5])
@@ -1619,7 +1643,8 @@ def write(spec, out_dir):
         for (x, y, z) in hull.at:
             inside[x + W, y, z + zo] = False
         info["interior"] = inner.fill(spec["interior"], inside, W, hull, g,
-                                      recesses=spec["lathe"].get("cuts", []), bp=bp)
+                                      recesses=spec["lathe"].get("cuts", []), bp=bp,
+                                      arms=spec["lathe"].get("arms"))
     paint = spec.get("paint") or {}
     for key in sorted(hull.blocks):
         sub, fw, up, cells, occs = hull.blocks[key]
@@ -1670,6 +1695,10 @@ def scaled(spec, k):
     L["boxes"] = [[A(b[0]), Y(b[1]), A(b[2]), A(b[3]), Y(b[4]), A(b[5])] for b in L.get("boxes", [])]
     L["cuts"] = [[A(b[0]), Y(b[1]), A(b[2]), A(b[3]), Y(b[4]), A(b[5])] for b in L.get("cuts", [])]
     for arm in L.get("arms", []):
+        own = (arm.get("at_scale") or {}).get(str(k))
+        if own:                                                    # its own sizes at this scale (the owner,
+            arm.update(own)                                        # 2026-11-10: the arms wider than tall at 1:4,
+            continue                                               # not doubled), in this scale's cells
         arm["y"] = [Y(v) for v in arm["y"]]
         arm["half_width"] = A(arm["half_width"])
         arm["reach"] = A(arm["reach"])

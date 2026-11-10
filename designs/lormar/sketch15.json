@@ -1,0 +1,15 @@
+{
+  "base": "sketch14.json",
+  "name": "Lormar (sketch 15, 1-8)",
+  "note": "Docking arms (the owner, 2026-11-10): hollow with a walkway, 3 x 3 at 1:8 (5 wide x 4 tall at 1:4, wider than tall, not doubled), rounded armour along their edges; the waiting-room pods 5 wide x 4 tall at 1:8 (9 x 6 at 1:4), rounded on every edge (no pointed tip), the CR90's AQD airlock connector in their outer end; window runs along the arms (3 windows to 1 armour cell at 1:8, 5 to 3 at 1:4), centred odd-width doors at every support, air vents and pressure locks (docks.py).",
+  "mods": ["1939935505", "3437815208"],
+  "lathe_merge": {
+    "arms": [
+      {"name": "upper docking arms, under the saucer", "y": [70, 73], "half_width": 1.5, "reach": 47.5,
+       "pod": [2.5, 70, 74, 47.5, 55.5], "round": 1,
+       "at_scale": {"2": {"y": [140, 144], "half_width": 2.5, "reach": 95.5, "pod": [4.5, 140, 146, 95.5, 111.5]}}},
+      {"name": "lower docking arms, on the drum", "y": [54, 57], "half_width": 1.5, "reach": 47.5,
+       "pod": [2.5, 54, 58, 47.5, 55.5], "round": 1,
+       "at_scale": {"2": {"y": [108, 112], "half_width": 2.5, "reach": 95.5, "pod": [4.5, 108, 114, 95.5, 111.5]}}}]
+  }
+}

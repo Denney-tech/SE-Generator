@@ -4517,3 +4517,32 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   the diagonals is clean where a chamfer stands alone, but where chamfer rows stack the 1:2 faces can't keep pace
   and pyramids come back; 2 units on every face stays the default.
 - "Lormar (sketch 14, 1-8)", "Warehouse (template 7)" built, check-bp clean.
+
+### Sketch 15: docking arms and waiting rooms (2026-11-10)
+- **The owner's brief:** rounded armour along the arms' edges, sets of rounded window panes along them (rounded
+  windows at the corners, flat panes on the top and sides; armour wins where it is the floor); the red waiting
+  rooms rounded on every edge (no angled pieces); furnished, with the CR90's connector, airlock doors and
+  controls. Sizes (card): arms 3 x 3 at 1:8, pods 5 wide x 4 tall; at 1:4 not doubled but wider than tall (arms
+  5 x 4, pods 9 x 6). Windows: 3 to 1 armour cell at 1:8, 5 to 3 at 1:4. Doors odd-width and centred (no small
+  gate): 1-wide doors at 1:8, the 5-wide LargeBlockGate across the 1:4 arm, a gate at every support, open by
+  default, closed on decompression. Airlock between the connector and the room; sensor doors (closed, opened for
+  characters) between room and arm and between arm and neck; every space pressurised by an air vent; doors lock
+  closed when either side loses pressure.
+- **Hull:** the arms and pods are rounded boxes in the lathe (`arm.round`, edge radius 1 cell; the pod rounded on
+  every axis); the fitter lays `LargeRoundArmor_Slope`/`_Corner` by itself. `arm.at_scale` gives a scale its own
+  sizes (`sketch.scaled`). Arm and pod ends on cell edges (reach 47.5, pods 47.5..55.5).
+- **Pressure without scripts:** the event controller has no pressure event (23 events, none for vents). The air
+  vent has its own action toolbar (slot 0 when its room passes 99 %, slot 1 under 1 %, every page of a slot run).
+  Each space's vent turns a flag timer on/off; each door's event controller watches its two sides' flags
+  (EventBlockOnOff, AND): both on -> door on (a gate also opens), either off -> close and start a lock timer that
+  switches the door off once it has closed (a door switched off won't open, and stops where it is if it was
+  moving). Timers and event controllers are airtight, so they sit in the arm's shell; sensors, button panels and
+  LCDs aren't, so they sit inside the rooms.
+- **The connector** (`AQD_LG_AirlockConnector_Large`, mod 3437815208, 3 x 3 x 2) is airtight itself; behind it
+  the airlock chamber (vent, buttons: pressurise, or cycle out = close the inner door, then a timer starts the
+  vent drawing the air out), the inner door, the waiting room (seats facing the aisle, departures LCD, lights,
+  buttons by the chamber door).
+- `generator/docks.py`; "Lormar (sketch 15, 1-8)" 68,661 blocks, check-bp clean (with mod 3437815208).
+- 1:4 check (a throwaway spec on sketch 15, not committed; the 1:4 batch still tracks sketch 9): 64 five-wide gates,
+  24 sensor doors, 96 vents, 312 seats, check-bp clean; the gate adds the Frostbite DLC. The arm's tube starts
+  where open space lies beside its walls (at 1:4 the neck's own 3-wide corridor runs out along the arm's axis).

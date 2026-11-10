@@ -1,0 +1,452 @@
+"""Docking arms and their waiting rooms (the owner, 2026-11-10).
+
+The lathe draws each arm as a rounded box (rounded armour along its edges) ending in a pod rounded on every edge;
+the interior's corridor section carves its walkway. This fits them out:
+
+  - window runs along the arm (the arm spec's "windows": [windows, armour], 3 to 1 at 1:8, 5 to 3 at 1:4), laid
+    from the pod inward: in a window slice the rounded corner pieces become rounded windows (WindowRound, its pose
+    the one whose mesh best matches the armour's) and the side and roof cells flat panes (Window1x1Flat, the pane
+    outward); the floor stays armour (the walkway needs it), as does any cell with hull outside it (a web, the
+    drum's top);
+  - a gate at every support (the owner: odd-width doors, centred): a door on the walkway at 1:8, the 5-wide gate
+    (LargeBlockGate) across the arm at 1:4; open by default, closed and locked on decompression;
+  - sensor doors (closed by default, opened for characters) between the arm and the neck, the arm and the waiting
+    room, the waiting room and the airlock chamber;
+  - every space pressurised by its own air vent; the vent turns a flag timer on at full pressure and off when the
+    room is empty (the vent's own toolbar: slot 0 full, slot 1 empty); each door's event controller watches the
+    flags on its two sides (block on/off, AND): both on, the door is switched on (a gate also opens); either off,
+    the door closes and a lock timer switches it off a moment later (a door switched off can't be opened, and one
+    switched off while moving stops where it is, so the lock waits for it to close);
+  - the pod: the CR90's airlock connector (AQD_LG_AirlockConnector_Large, airtight) in its outer end, the airlock
+    chamber behind it (vent, buttons to pressurise or cycle out), the waiting room (seats facing the aisle, a
+    departures panel, lights, buttons by the chamber door).
+"""
+import numpy as np
+from scipy.spatial import cKDTree
+
+from .lib import sebp, walkmodel
+
+NAME = {(1, 0, 0): "Right", (-1, 0, 0): "Left", (0, 1, 0): "Up", (0, -1, 0): "Down", (0, 0, 1): "Backward",
+        (0, 0, -1): "Forward"}
+DIRS = list(NAME)
+ROUND_WINDOW = "CubeBlock/WindowRound"
+FLAT_WINDOW = "CubeBlock/Window1x1Flat"
+GATE5 = "Door/LargeBlockGate"
+VENT = "AirVent/"
+TIMER = "TimerBlock/TimerBlockLarge"
+EVENTS = "EventControllerBlock/EventControllerLarge"
+SENSOR = "SensorBlock/LargeBlockSensor"
+BUTTONS = "ButtonPanel/ButtonPanelLarge"
+LCD = "TextPanel/LargeTextPanel"
+SEAT = "Cockpit/PassengerSeatLarge"
+CONNECTOR = "ShipConnector/AQD_LG_AirlockConnector_Large"
+LIGHT = "InteriorLight/SmallLight"
+WALL = "CubeBlock/LargeBlockArmorBlock"
+ONOFF_EVENT = 14                       # EventBlockOnOff (EntityComponents.sbc)
+POSES = [(NAME[f], NAME[u]) for f in DIRS for u in DIRS if np.dot(f, u) == 0]
+_WIN = {}
+
+
+def _round_pose(sub, fw, up):
+    """The rounded window's pose whose mesh best matches a rounded armour piece's (both sampled, voxel sets)."""
+    k = (sub, fw, up)
+    if k not in _WIN:
+        a = walkmodel.shape("CubeBlock/" + sub, fw, up).astype(float)
+        ta = cKDTree(a)
+        best = None
+        for f2, u2 in POSES:
+            w = walkmodel.shape(ROUND_WINDOW, f2, u2).astype(float)
+            d = ta.query(w)[0].mean() + cKDTree(w).query(a)[0].mean()
+            if best is None or d < best[0]:
+                best = (d, f2, u2)
+        _WIN[k] = best[1:]
+    return _WIN[k]
+
+
+def _flat_pose(out):
+    """The flat window's pose with its pane (the model's +X face) on the cell's outer face."""
+    for f2, u2 in POSES:
+        if tuple(int(v) for v in np.rint(sebp.basis(f2, u2)[:, 0])) == tuple(out):
+            return f2, u2
+
+
+def _xml_fields(**kw):
+    return "\n".join("<%s>%s</%s>" % (k, v, k) for k, v in kw.items())
+
+
+def build(arms, g, hull, put, placed, report, door_key="Door/", light_props=None):
+    """Fit out every docking arm of the lathe spec's `arms` (already scaled). Returns a report."""
+    rep = {"arms": 0, "windows": 0, "gates": 0, "doors": 0, "vents": 0, "seats": 0, "warnings": []}
+    from .sketch import _defs
+    for key in (CONNECTOR, GATE5, ROUND_WINDOW, FLAT_WINDOW, SEAT, SENSOR, BUTTONS, LCD, VENT):
+        _defs(key)                                                 # the mod's connector registered with the rest
+    for spec in arms or []:
+        if not spec.get("round") or not spec.get("pod"):
+            continue
+        for ax, sg in ((0, 1), (0, -1), (2, 1), (2, -1))[:spec.get("count", 4)]:
+            _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props)
+            rep["arms"] += 1
+    report["docks"] = rep
+    for w in rep.pop("warnings"):
+        report["warnings"].append(w)
+    return rep
+
+
+def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props):
+    y0, y1 = spec["y"]
+    yf, top = int(round(y0)), int(round(y1)) - 1                   # floor row, roof row
+    U = int(round(spec["half_width"] - 0.5))                       # the arm's outer |u|
+    t_a = int(round(spec["reach"] - 0.5))                          # its last cell
+    pw, py0, py1, pr0, pr1 = spec["pod"]
+    PU = int(round(pw - 0.5))
+    pt = int(round(py1)) - 1                                       # the pod's roof row
+    t_p0, t_p1 = int(round(pr0 + 0.5)), int(round(pr1 - 0.5))      # the pod's first and last cells
+    nw, ns = spec.get("windows", [3, 1] if U == 1 else [5, 3])
+    n_ch = 1 if U == 1 else 2                                      # the airlock chamber's length
+    wy = yf + 1                                                    # the walking row
+    walk_rows = list(range(wy, top))
+    side = {"+x": (0, 1), "-x": (0, -1), "+z": (2, 1), "-z": (2, -1)}
+    tag = "%s %s" % ("Upper" if "upper" in spec.get("name", "") else "Lower",
+                     next(k for k, v in side.items() if v == (ax, sg)).upper())
+    out = (sg, 0, 0) if ax == 0 else (0, 0, sg)
+    acr = (0, 0, 1) if ax == 0 else (1, 0, 0)
+    OUT, IN = NAME[out], NAME[tuple(-v for v in out)]
+
+    def cell(t, u, y):
+        return (sg * t, y, u) if ax == 0 else (u, y, sg * t)
+
+    def free(c):
+        return c not in hull.at and g.at(c) is None
+
+    def occ(c):
+        return c in hull.at or g.at(c) is not None
+
+    def clear(c):                                                  # empty a cell of hull and placed blocks
+        hull.pop(c)
+        b = g.at(c)
+        if b is not None:
+            g.remove(b)
+
+    def place(key, c, fw, up, name=None, props=None, xml=None):
+        for cc in sebp.Block(g, key, c, fw, up, None, None, None, None, 0).cells():
+            clear(cc)
+        b = g.place(key, c, fw, up, name=name, props=props, xml=xml)
+        placed[key] += 1
+        return b
+
+    # where the arm's tube starts: its walkway open, open space beside its walls, from there to the pod
+    t_w = None
+    for t in range(1, t_a + 1):
+        if all(not (cell(s, 0, wy) in hull.at) and occ(cell(s, -U, wy)) and not occ(cell(s, -U - 1, wy))
+               and not occ(cell(s, U + 1, wy)) for s in range(t, t_a + 1)):   # out of the hull from here on
+            t_w = t
+            break
+    if t_w is None:
+        rep["warnings"].append("dock %s: no walkway found along the arm" % tag)
+        return
+    # the slices: from the pod inward, windows then supports
+    kind = {}
+    k = 0
+    for t in range(t_a, t_w + 1, -1):
+        kind[t] = "window" if k % (nw + ns) < nw else "support"
+        k += 1
+    groups, cur = [], []
+    for t in sorted(kind):
+        if kind[t] == "support":
+            cur.append(t)
+        elif cur:
+            groups.append(cur)
+            cur = []
+    if cur:
+        groups.append(cur)
+    gates = [grp[len(grp) // 2] for grp in groups if len(grp) == ns]
+    gates = [t for t in gates if t - t_w > 2]                      # none hard by the neck's door
+    for t in list(kind):                                           # a support without its gate: plain armour
+        if kind[t] == "support" and not any(abs(t - gt) <= ns // 2 for gt in gates):
+            kind[t] = "plain"
+    # windows
+    for t, kd in kind.items():
+        if kd != "window":
+            continue
+        for u in range(-U, U + 1):
+            for y in range(yf, top + 1):
+                if abs(u) < U and yf < y < top:
+                    continue                                       # the walkway
+                if y == yf and abs(u) < U:
+                    continue                                       # the floor
+                outs = []
+                if abs(u) == U:
+                    outs.append(tuple(int(np.sign(u)) * v for v in acr))
+                if y in (yf, top):
+                    outs.append((0, 1 if y == top else -1, 0))
+                c = cell(t, u, y)
+                if c not in hull.at or not all(free(tuple(a + b for a, b in zip(c, o))) for o in outs):
+                    continue
+                sub, fw, up, cells, _ = hull.blocks[hull.at[c]]
+                if len(cells) != 1:
+                    continue
+                if len(outs) == 2:
+                    if "Round" not in sub:
+                        continue
+                    f2, u2 = _round_pose(sub, fw, up)
+                    hull.pop(c)
+                    g.place(ROUND_WINDOW, c, f2, u2)
+                    placed[ROUND_WINDOW] += 1
+                else:
+                    f2, u2 = _flat_pose(outs[0])
+                    hull.pop(c)
+                    g.place(FLAT_WINDOW, c, f2, u2)
+                    placed[FLAT_WINDOW] += 1
+                rep["windows"] += 1
+    # slots for the automation (timers and event controllers are airtight): shell cells that stay armour
+    used = set()
+
+    def slot(ts):
+        for t in ts:
+            for y in list(walk_rows) + [top]:
+                for u in range(-U, U + 1):
+                    if y == top and abs(u) >= U:
+                        continue
+                    if y != top and abs(u) != U:
+                        continue
+                    c = cell(t, u, y)
+                    if c in used or c not in hull.at:
+                        continue
+                    sub = hull.blocks[hull.at[c]][0]
+                    if sub != "LargeBlockArmorBlock" or len(hull.blocks[hull.at[c]][3]) != 1:
+                        continue
+                    used.add(c)
+                    face = tuple(-int(np.sign(u)) * v for v in acr) if y != top else (0, -1, 0)
+                    return c, NAME[face], ("Up" if y != top else OUT)
+        return None
+
+    def wall_slot(t, inner_u, inner_rows, door_cells):
+        for y in inner_rows:
+            for u in inner_u:
+                c = cell(t, u, y)
+                if c not in door_cells and c not in used:
+                    used.add(c)
+                    return c
+        return None
+    if U > 1:                                                      # the wide gates' cells, kept for them
+        for gt in gates:
+            for u in range(-U, U + 1):
+                for y in walk_rows[:2]:
+                    used.add(cell(gt, u, y))
+
+    def flag(name, c_fw_up):
+        c, fw, up = c_fw_up
+        return place(TIMER, c, fw, up, name="%s %s Pressure" % (tag, name))
+
+    def vent(name, c, fw, up, fl):
+        b = place(VENT, c, fw, up, name="%s %s Vent" % (tag, name))
+        b.xml = "\n".join([sebp.toolbar([{"index": 0, "action": "OnOff_On", "block": fl},
+                                         {"index": 1, "action": "OnOff_Off", "block": fl}]),
+                           "<IsDepressurizing>false</IsDepressurizing>"])
+        rep["vents"] += 1
+        return b
+
+    def lock(door, fa, fb, c_ec, c_lt, gate=False, name=""):
+        lt = place(TIMER, c_lt[0], c_lt[1], c_lt[2], name="%s %s Lock" % (tag, name),
+                   props=[("Delay", 4000 if gate else 2000)])
+        lt.xml = sebp.toolbar([{"index": 0, "action": "OnOff_Off", "block": door}])
+        ec = place(EVENTS, c_ec[0], c_ec[1], c_ec[2], name="%s %s Pressure Lock" % (tag, name))
+        on = [{"index": 0, "action": "OnOff_On", "block": door}]
+        if gate:
+            on.append({"index": 2, "action": "Open_On", "block": door})
+        on.append({"index": 4, "action": "Stop", "block": lt})
+        ec.xml = "\n".join([sebp.toolbar(on + [{"index": 1, "action": "Open_Off", "block": door},
+                                               {"index": 3, "action": "Start", "block": lt}]),
+                            "<Threshold>0</Threshold>", "<ANDGate>true</ANDGate>",
+                            "<SelectedEvent>%d</SelectedEvent>" % ONOFF_EVENT,
+                            "<SelectedBlocks>", "  <long>%d</long>" % fa.eid, "  <long>%d</long>" % fb.eid,
+                            "</SelectedBlocks>", "<ConditionInvert>false</ConditionInvert>"])
+
+    def sensor(c, door, along, name):
+        s = place(SENSOR, c, IN, "Up", name="%s %s Sensor" % (tag, name))
+        a, h = 1.25 * (2 * max(U, 1) - 1) / 2 + 0.5, 2.5
+        s.xml = "\n".join(['<FieldMin x="%s" y="%s" z="%s" />' % (-a, -h, -along),
+                           '<FieldMax x="%s" y="%s" z="%s" />' % (a, h, along),
+                           sebp.toolbar([{"index": 0, "action": "Open_On", "block": door},
+                                         {"index": 1, "action": "Open_Off", "block": door}]),
+                           _xml_fields(PlaySound="false", DetectPlayers="true", DetectFloatingObjects="false",
+                                       DetectSmallShips="false", DetectLargeShips="false", DetectStations="false",
+                                       DetectSubgrids="false", IsActive="false", DetectAsteroids="false",
+                                       DetectOwner="true", DetectFriendly="true", DetectNeutral="true",
+                                       DetectEnemy="true")])
+        return s
+
+    def door_at(t, name, open_=False):
+        c = cell(t, 0, wy)
+        b = place(door_key, c, OUT, "Up", name="%s %s" % (tag, name),
+                  props=[("State", "true")] if open_ else [("State", "false")])
+        rep["doors"] += 1
+        return b
+
+    # compartments along the arm: the root (neck door to the first gate), the runs between gates, the last run
+    bounds = [t_w] + gates + [t_p0]
+    flags, light = [], light_props or (lambda *a: [])
+    for i in range(len(bounds) - 1):
+        a, b = bounds[i], bounds[i + 1]
+        run = [t for t in range(a + 1, b) if kind.get(t) == "window"]
+        vt = run[0] if run else a + 1
+        used.add(cell(vt, 0, top))                                 # the vent's cell, and the light's
+        if len(run) >= 3:
+            used.add(cell(run[len(run) // 2], 0, top))
+        near_ = [s for s in range(a + 1, b) if kind.get(s) in ("plain", None)] +             [s for s in (a, b) if s != t_p0 and (i or s != a)] +             [s for s in range(a + 1, b) if kind.get(s) == "support"]
+        sl = slot(near_)                                           # (not the pod's wall: the pod refills it)
+        if sl is None:
+            rep["warnings"].append("dock %s: no slot for section %d's pressure flag (slices %d..%d)" % (tag, i + 1, a, b))
+            return
+        fl = flag("Section %d" % (i + 1), sl)
+        flags.append(fl)
+        c = cell(vt, 0, top)
+        if g.at(c) is not None and g.at(c).key in (ROUND_WINDOW, FLAT_WINDOW):
+            g.remove(g.at(c))
+        vent("Section %d" % (i + 1), c, "Down", OUT, fl)
+        if len(run) >= 3:                                          # a light from the middle window slice's roof
+            mt = run[len(run) // 2]
+            c = cell(mt, 0, top)
+            if g.at(c) is not None:
+                g.remove(g.at(c))
+            hull.pop(c)
+            g.place(WALL, c)
+            placed[WALL] += 1
+            put(LIGHT, cell(mt, 0, top - 1), "Down", OUT, name="%s Section %d Light" % (tag, i + 1),
+                props=light([235, 240, 255], 1.5, 4))
+    # the gates
+    for i, t in enumerate(gates):
+        if U == 1:
+            gd = door_at(t, "Gate %d" % (i + 1), open_=True)
+        else:
+            for u in (-U, U):
+                for y in walk_rows[:2]:
+                    clear(cell(t, u, y))
+            for u in range(-U + 1, U):
+                for y in walk_rows[:2]:
+                    clear(cell(t, u, y))
+            lo = tuple(min(p, q) for p, q in zip(cell(t, -U, wy), cell(t, U, wy)))
+            gd = place(GATE5, lo, OUT, "Up", name="%s Gate %d" % (tag, i + 1), props=[("State", "true")])
+            for u in range(-U + 1, U):                             # over the gate up to the roof: wall
+                for y in walk_rows[2:]:
+                    place(WALL, cell(t, u, y), "Forward", "Up")
+        rep["gates"] += 1
+        around = [t] + list(range(t - ns // 2, t + ns // 2 + 1)) + [t - ns // 2 - k for k in range(1, 4)]
+        se = slot(around)
+        sl = slot(around)
+        if se is None or sl is None:
+            rep["warnings"].append("dock %s: no slots for gate %d's lock" % (tag, i + 1))
+            continue
+        lock(gd, flags[i], flags[i + 1], se, sl, gate=True, name="Gate %d" % (i + 1))
+    # the neck's door, its side's vent and flag, its sensor in the neck corridor
+    dn = door_at(t_w, "Neck Door")
+    inner_u = range(-(U - 1), U)
+    for u in inner_u:                                              # the rest of the opening: wall
+        for y in walk_rows:
+            c = cell(t_w, u, y)
+            if c != cell(t_w, 0, wy) and free(c):
+                place(WALL, c, "Forward", "Up")
+    neck_cells = [cell(t_w, u, y) for y in walk_rows + [top] for u in range(-U, U + 1)
+                  if occ(cell(t_w, u, y)) and cell(t_w, u, y) != cell(t_w, 0, wy) and free(cell(t_w - 1, u, y))
+                  and cell(t_w, u, y) not in used and (g.at(cell(t_w, u, y)) is None
+                                                       or g.at(cell(t_w, u, y)).key.startswith("CubeBlock/"))]
+    near = [t_w, t_w + 1, t_w + 2, t_w + 3]
+    if neck_cells:
+        used.add(neck_cells[0])                                    # the neck side's vent
+    others = [slot(near) for _ in range(3)]
+    if not neck_cells or None in others:
+        rep["warnings"].append("dock %s: the neck wall (t %d) has no room for its door's automation" % (tag, t_w))
+    else:
+        used.add(neck_cells[0])
+        fn = flag("Neck Side", others[0])
+        vent("Neck Side", neck_cells[0], IN, "Up", fn)
+        lock(dn, fn, flags[0], others[1], others[2], name="Neck Door")
+    for y in (top, top - 1, wy + 1):
+        c = cell(t_w - 1, 0, y)
+        if free(c) and y > wy:
+            sensor(c, dn, 2.5 * 3, "Neck Door")
+            break
+    else:
+        rep["warnings"].append("dock %s: no cell for the neck door's sensor" % tag)
+    # the pod: its inside emptied, its walls, doors, connector, chamber and room
+    pin_u = range(-(PU - 1), PU)
+    pin_rows = list(range(int(round(py0)) + 1, pt))
+    for t in range(t_p0, t_p1 + 1):
+        for u in pin_u:
+            for y in pin_rows:
+                clear(cell(t, u, y))
+    t_in = t_p1 - 2 - n_ch
+    dr = door_at(t_p0, "Waiting Room Door")
+    di = door_at(t_in, "Airlock Door")
+    for t in (t_p0, t_in):
+        for u in pin_u:
+            for y in pin_rows:
+                c = cell(t, u, y)
+                if c != cell(t, 0, wy):
+                    place(WALL, c, "Forward", "Up")
+    for t in (t_p1 - 1, t_p1):                                     # around the connector: wall
+        for u in pin_u:
+            for y in pin_rows:
+                if not (abs(u) <= 1 and wy <= y <= wy + 2):
+                    place(WALL, cell(t, u, y), "Forward", "Up")
+    for u in (-1, 0, 1):                                           # the connector reaches the roof at 1:8
+        for t in (t_p1 - 1, t_p1):
+            c = cell(t, u, wy + 2)
+            if c in hull.at or g.at(c) is not None:
+                clear(c)
+    lo = tuple(min(p, q) for p, q in zip(cell(t_p1 - 1, -1, wy), cell(t_p1, 1, wy)))
+    con = place(CONNECTOR, lo, OUT, "Up", name="%s Airlock Connector" % tag)
+    # the room's and the chamber's flags and vents, the doors' locks (in the walls: timers and controllers are
+    # airtight)
+
+    def wall_block(t, kind_, name, props=None):
+        c = wall_slot(t, list(pin_u), pin_rows, {cell(t, 0, wy)})
+        if c is None:
+            return None
+        return place(kind_, c, OUT if t == t_in else IN, "Up", name="%s %s" % (tag, name), props=props)
+    f_room = wall_block(t_in, TIMER, "Waiting Room Pressure")
+    f_ch = wall_block(t_in, TIMER, "Airlock Pressure")
+    vent("Waiting Room", cell(t_p0 + 1, 0, pt), "Down", OUT, f_room)
+    v_ch = vent("Airlock", cell(t_in + 1, 0, pt), "Down", OUT, f_ch)
+    c1, c2 = wall_slot(t_in, list(pin_u), pin_rows, {cell(t_in, 0, wy)}), \
+        wall_slot(t_in, list(pin_u), pin_rows, {cell(t_in, 0, wy)})
+    if c1 and c2:
+        lock(di, f_room, f_ch, (c1, OUT, "Up"), (c2, OUT, "Up"), name="Airlock Door")
+    c1, c2 = wall_slot(t_p0, list(pin_u), pin_rows, {cell(t_p0, 0, wy)}), \
+        wall_slot(t_p0, list(pin_u), pin_rows, {cell(t_p0, 0, wy)})
+    if c1 and c2:
+        lock(dr, flags[-1], f_room, (c1, IN, "Up"), (c2, IN, "Up"), name="Waiting Room Door")
+    # cycling the airlock: close the door, then draw the air out (a timer waits for the door)
+    t2 = wall_block(t_p0, TIMER, "Airlock Cycle Vent", props=[("Delay", 2000)])
+    t1 = wall_block(t_p0, TIMER, "Airlock Cycle Out")
+    if t1 is not None and t2 is not None:
+        t2.xml = sebp.toolbar([{"index": 0, "action": "Depressurize_On", "block": v_ch}])
+        t1.xml = sebp.toolbar([{"index": 0, "action": "Open_Off", "block": di},
+                               {"index": 1, "action": "Start", "block": t2}])
+    up_row = pin_rows[-1]
+    sensor(cell(t_p0 + 1, PU - 1, up_row), dr, 2.5 * 2.5, "Waiting Room Door")
+    sensor(cell(t_in - 1, -(PU - 1), up_row), di, 2.5 * 1.5, "Airlock Door")
+    for t, u in ((t_in - 1, PU - 1), (t_in + 1, PU - 1)):          # buttons: in the room by the door, in the chamber
+        bp_ = place(BUTTONS, cell(t, u, wy), NAME[tuple(-v for v in acr)] if u > 0 else NAME[acr], "Up",
+                    name="%s Airlock Controls" % tag)
+        if t1 is not None:
+            bp_.xml = sebp.toolbar([{"index": 0, "action": "Depressurize_Off", "block": v_ch},
+                                    {"index": 1, "action": "TriggerNow", "block": t1}])
+    # the room: seats along the sides facing the aisle, a departures panel, lights
+    for t in range(t_p0 + 1, t_in):
+        for u in [v for v in pin_u if v != 0 and (abs(v) == PU - 1 or (PU > 2 and abs(v) == 1))]:
+            c = cell(t, u, wy)
+            if not free(c):
+                continue
+            face = tuple(-int(np.sign(u)) * v for v in acr) if abs(u) == PU - 1 else tuple(int(np.sign(u)) * v
+                                                                                           for v in acr)
+            if put(SEAT, c, NAME[face], "Up", name="%s Waiting Room Seat" % tag):
+                rep["seats"] += 1
+    c = cell(t_in - 1, 0, up_row)
+    if free(c):
+        b = place(LCD, c, IN, "Up", name="%s Departures" % tag)
+    for t in range(t_p0 + 2, t_in, 3):
+        put(LIGHT, cell(t, 0, up_row), "Down", OUT, name="%s Waiting Room Light" % tag,
+            props=light([255, 244, 230], 2, 5))
+    put(LIGHT, cell(t_in + 1, -(PU - 1), up_row), "Down", OUT, name="%s Airlock Light" % tag,
+        props=light([255, 244, 230], 1.5, 3))
