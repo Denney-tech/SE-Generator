@@ -4306,3 +4306,19 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
 - **2e** `Ladder2/LadderShaft` (a wall block with a ladder, open at its Forward face) in place of plain ladders,
   open toward the walkway.
 - 64,885 blocks, check-bp clean.
+
+### Palette and lighting: research and the owner's choices (2026-11-06)
+- Research (KDY first, then Star Wars, then real-world): no official KDY palette or logo colours found; Imperial-era
+  KDY hulls muted blue-grey ("Imperial grey"), the Republic-era Venator white with red markings. Imperial interiors:
+  cold steel, hard angles, thin white wall "luma panels"; red for alerts, emergencies and cell bays; the Death Star
+  hangar's floor lights yellow-orange. Real-world landing areas: green pad perimeter, blue taxiway edges, white
+  approach lights. In game: neon tubes (`EmissiveBlock/LargeNeonTubes*`, Sparks of the Future, coloured by paint),
+  the 3 x 3 LCD (`TextPanel/LargeLCDPanel3x3`, same DLC); no custom-image block, so a logo is LCD text-art.
+- **The owner's choices:** exterior Imperial grey (muted blue-grey hull, mid-grey panels, gunmetal machinery) with
+  KDY-red accent stripes (docking arms, hangar mouths); exits and emergency lighting all red (Star Wars style); the
+  KDY logo from an image the owner gives, converted to coloured LCD text (no mod); next: the palette and lighting
+  pass (paint, skins and lights everywhere: interior luma, zone lighting, city neon at perpetual night, hangar guide
+  arms), then furnishing the other sections.
+- Standing rules from the owner: palettes per zone may differ (engineering, maintenance, bridge, hangars, cargo);
+  room colour-coding is an accent (a corner LCD sign over a door), never a whole building; skins with the palettes;
+  lighting off-white (warm to cool) by default; the city dark, as at night.
