@@ -64,11 +64,29 @@ WINDOW = "CubeBlock/LargeWindowSquare"              # a vertical pane at its For
 ARMOUR = "CubeBlock/LargeBlockArmorBlock"
 LADDER = "Ladder2/LadderShaft"
 DESK = "Cockpit/LargeBlockDesk"                     # mounts on its Forward face: its back to the window
+HALF = "CubeBlock/LargeHalfArmorBlock"
+HALF_POSE = ("Up", "Forward")                       # the half block in its cell's top half (its mesh)
+PANEL = "CubeBlock/LargeArmorPanelLight"
+PANEL_POSE = ("Left", "Forward")                    # the plate lying flat in its cell's bottom (its mesh)
+# the control room's corners for the +x, +z corner, read from the meshes (the best of every 1 x 1 window in every
+# pose against the shapes: a cone from the inner bottom corner for the domed lower corner, a quarter cylinder for
+# the rounded upper one); the other corners turned about Up (_turn)
+DOME_CORNER = ("CubeBlock/BridgeWindow1x1FaceInverted", "Down", "Backward")     # Warfare 2
+ROUND_CORNER = ("CubeBlock/WindowRound", "Down", "Backward")
+QUAD_TURNS = {(1, 1): 0, (-1, 1): 1, (-1, -1): 2, (1, -1): 3}   # quarter turns about Up from the +x, +z corner
+_TURN = {"Right": "Backward", "Backward": "Left", "Left": "Forward", "Forward": "Right", "Up": "Up", "Down": "Down"}
+
+
+def _turn(name, k):
+    """A direction turned k quarter turns about Up, (x, z) -> (-z, x): the +x, +z corner to the -x, +z one."""
+    for _ in range(k):
+        name = _TURN[name]
+    return name
 DEFAULTS = {
     "aisle_half": 2, "apron": 2, "ring_width": 2,
     "dock": {"depth": 6, "door_width": 0.65, "rows": 3},
     "pad": {"margin": 3},
-    "yard": {"depth": 2, "gap": 2, "keys": list(CONTAINERS)},
+    "yard": {"depth": 1, "gap": 2, "keys": list(CONTAINERS)},
     "racks": {"period": 4, "run": 6, "rows": 3, "shelves": list(SHELVES), "pallets": list(PALLETS),
               "pallet_share": 0.3, "pallet_rows": 2},
     "mezzanine": {"width": 3, "shelf_rows": 2},
@@ -79,6 +97,7 @@ DEFAULTS = {
     "floor": {"aisle": [72, 74, 78], "store": [46, 48, 52], "dock": [86, 88, 92], "stripe": [200, 160, 30],
               "stripe_skin": "Hazard_Armor", "skin": "Weldless"},
     "room": {"colour": [56, 60, 68], "skin": "SciFi_Armor"},
+    "mezzanine_paint": {"colour": [62, 64, 70], "skin": "Weldless"},
 }
 
 
@@ -183,6 +202,7 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
     stripe |= {c for c in pad if cheb[c] == P}
     # the mezzanine band: within `width` of the hall's edge (the hull, the stairwells)
     mz = kn["mezzanine"]
+    mz_paint = kn["mezzanine_paint"]
     band, dist = set(), {}
     if landings:
         q = collections.deque()
@@ -287,28 +307,45 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
             if nb in free and nb not in seen:
                 seen.add(nb)
                 q.append(nb)
+    # dead pockets (a row's break against the wall, boxed in by its neighbours): pallets stacked in them
+    for c in sorted(free - seen):
+        if c in pad or c in dock_cells or c in near:
+            continue
+        x, z = c
+        h = min(clear(x, z), under + 2) if c in band else clear(x, z)
+        n = max(0, min(int(rk["pallet_rows"]), h - 2))
+        for y in range(n):
+            out["items"].append((rk["pallets"][_h(c, y) % len(rk["pallets"])], (x, f + 1 + y, z), "Forward", "Up", {}))
+        if n:
+            taken.add(c)
+            free.discard(c)
+            out["report"]["pallets"] += n
     out["report"]["unreachable"] = len(free - seen)
+    out["unreached"] = sorted(free - seen)
     walkway = set()                                                # (x, z) at the top landing that people walk
-    # the mezzanines: a catwalk band at each landing, shelves on its wall side
+    # the mezzanines (the owner, 2026-11-09, pass 3): half blocks in the top half of the cell under each landing,
+    # so the walkway is level with the stairwells' landings and shelves stand on it; railings on its open edges
     if landings:
-        from .city import CATWALKS, _pick
+        from .city import CATWALKS, RAILS, _pick
         bh = int(kn["control"]["bridge_half_tall" if tall else "bridge_half"])
         bridge = {c for c in cells if (abs(c[0]) <= bh or abs(c[1]) <= bh) and cheb[c] > R and c not in band}
         room = {c for c in cells if cheb[c] <= R}
         for L in landings:
-            deck = set(band) | (bridge if L == top_l else set())
-            for c in sorted(deck):
+            span = set(band) | (bridge if L == top_l else set())
+            for c in sorted(band):
                 x, z = c
                 if clear(x, z) < L - f + 1:                         # the hull lower than the walkway's head room
                     continue
-                want = frozenset(d for d in DIRS4 if (x + d[0], z + d[1]) in cells and (x + d[0], z + d[1])
-                                 not in deck and not (L == top_l and (x + d[0], z + d[1]) in room))
-                key, fw = _pick(CATWALKS, want)
-                out["items"].append((key, (x, L - 1, z), fw, "Up", {}))
-                out["report"]["catwalks"] += 1
+                out["items"].append((HALF, (x, L - 1, z), HALF_POSE[0], HALF_POSE[1], dict(mz_paint)))
+                out["report"]["mezzanine"] += 1
                 if L == top_l:
                     walkway.add(c)
-                if c in band and dist.get(c) == 1 and c not in near:  # shelves on the wall side
+                want = frozenset(d for d in DIRS4 if (x + d[0], z + d[1]) in cells and (x + d[0], z + d[1]) not in span)
+                if want:                                           # the open edge: a railing
+                    key, fw = _pick(RAILS, want)
+                    out["items"].append((key, (x, L, z), fw, "Up", {}))
+                    out["report"]["railings"] += 1
+                elif dist.get(c) == 1 and c not in near:           # shelves on the wall side, standing on it
                     wall_d = next(((dx, dz) for dx, dz in DIRS4 if (x + dx, z + dz) not in cells), None)
                     if wall_d:
                         top = f + clear(x, z)                      # the ceiling or the next mezzanine's floor
@@ -317,6 +354,15 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
                         for y in range(L, min(L + int(mz["shelf_rows"]), top + 1)):
                             out["items"].append((SHELVES[_h(c, y) % 3], (x, y, z), NAME_OF[wall_d], "Up", {}))
                             out["report"]["shelves"] += 1
+            # the bridges: catwalks a cell up from the old ones, their grating level with the half blocks' tops
+            for c in sorted(bridge if L == top_l else ()):
+                x, z = c
+                want = frozenset(d for d in DIRS4 if (x + d[0], z + d[1]) in cells and (x + d[0], z + d[1])
+                                 not in span and (x + d[0], z + d[1]) not in room)
+                key, fw = _pick(CATWALKS, want)
+                out["items"].append((key, (x, L, z), fw, "Up", {}))
+                out["report"]["catwalks"] += 1
+                walkway.add(c)
             for c in sorted(band):                                 # lights along it, hanging from what's over it
                 x, z = c
                 if dist.get(c) != 2 or (x + z) % 4:
@@ -329,48 +375,49 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
                                          {"name": "Mezzanine Light",
                                           "props": _light_props(L_["colour"], max(1, L_["intensity"] - 1), 6)}))
                     out["report"]["lights"] += 1
-        # the control room: hanging from the ceiling's middle at the top landing
-        y0 = top_l - 1                                             # its floor row
+        # the control room (pass 3): hanging from the ceiling's middle, its floor light armour panels lying in the
+        # bottom of the landing's row (more room under it than a floor of blocks); round its floor the sloped
+        # windows facing down and out, straight along its sides, domed at its corners; over them straight windows,
+        # their corners rounded
+        y0 = top_l                                                 # the row it stands in (the bridges' row)
         ceil = f + min(clear(*c) for c in room)                    # its top row (the ceiling over it)
-        rc = kn["room"]
-        col, skin = rc["colour"], rc["skin"]
-        ex = {"colour": col, "skin": skin}
-        for x in range(-R, R + 1):
-            for z in range(-R, R + 1):
-                edge = max(abs(x), abs(z)) == R
-                corner_ = abs(x) == R and abs(z) == R
-                if not edge:
-                    out["items"].append((ARMOUR, (x, y0, z), "Forward", "Up", ex))
-                    continue
-                out_v = (1 if x == R else -1, 0) if abs(x) == R and not corner_ else (0, 1 if z == R else -1)
-                if corner_:
-                    for y in range(y0, ceil + 1):
-                        out["items"].append((ARMOUR, (x, y, z), "Forward", "Up", ex))
-                    continue
-                inward = NAME_OF[(-out_v[0], -out_v[1])]
-                out["items"].append((SLOPE_WINDOW, (x, y0, z), inward, "Up", {"skin": None}))   # down and out
-                door = (x == 0 or z == 0)
-                for y in range(y0 + 1, ceil + 1):
-                    if door and y == y0 + 1:
-                        out["items"].append((DOOR, (x, y, z), NAME_OF[out_v], "Up",
-                                             {"name": "Warehouse Control Door %s" % NAME_OF[out_v]}))
-                    elif y == y0 + 1 or (y < ceil and ceil - y0 > 2):
-                        out["items"].append((WINDOW, (x, y, z), NAME_OF[out_v], "Up", {}))
-                    else:
-                        out["items"].append((ARMOUR, (x, y, z), "Forward", "Up", ex))
-        # inside: desks at the windows, a light, the hatch up into the deck above
-        for (x, z), ov in (((R - 1, -(R - 2)), (1, 0)), ((R - 2, R - 1), (0, 1)), ((-(R - 1), R - 2), (-1, 0)),
-                           ((-(R - 2), -(R - 1)), (0, -1))):
-            out["items"].append((DESK, (x, y0 + 1, z), NAME_OF[ov], "Up", {"name": "Warehouse Control Desk"}))
-        out["items"].append((CEILING_LIGHT, (0, ceil, 0), "Down", "Forward",
-                             {"name": "Warehouse Control Light", "props": _light_props([255, 244, 230], 2, 5)}))
         hx, hz = -(R - 2), -(R - 2)
+        desks = {(R - 1, -(R - 2)): (1, 0), (R - 2, R - 1): (0, 1), (-(R - 1), R - 2): (-1, 0),
+                 (-(R - 2), -(R - 1)): (0, -1)}
+        for (x, z), ov in desks.items():                           # desks at the windows (no panel under them)
+            out["items"].append((DESK, (x, y0, z), NAME_OF[ov], "Up", {"name": "Warehouse Control Desk"}))
         up_to = hall.get("up_to")
-        if up_to:
-            for y in range(y0 + 1, up_to + 1):                     # through the ceiling into the deck above
+        if up_to:                                                  # the hatch: through the ceiling into the deck above
+            for y in range(y0, up_to + 1):
                 out["items"].append((LADDER, (hx, y, hz), NAME_OF[(1, 0)], "Up", {"name": None}))
             out["open"].add((hx, up_to - 1, hz))
             out["exclude"][up_to - 1].add((hx, hz))
+        rc = kn["room"]
+        ex = {"colour": rc["colour"], "skin": rc["skin"]}
+        for x in range(-R, R + 1):
+            for z in range(-R, R + 1):
+                if max(abs(x), abs(z)) < R:
+                    if (x, z) not in desks and (x, z) != (hx, hz):
+                        out["items"].append((PANEL, (x, y0, z), PANEL_POSE[0], PANEL_POSE[1], ex))
+                    continue
+                if abs(x) == R and abs(z) == R:                    # a corner: domed, then rounded
+                    k = QUAD_TURNS[(1 if x > 0 else -1, 1 if z > 0 else -1)]
+                    for y in range(y0, ceil + 1):
+                        key, fw, up = DOME_CORNER if y == y0 else ROUND_CORNER
+                        out["items"].append((key, (x, y, z), _turn(fw, k), _turn(up, k), {}))
+                    continue
+                out_v = (1 if x == R else -1, 0) if abs(x) == R else (0, 1 if z == R else -1)
+                inward = NAME_OF[(-out_v[0], -out_v[1])]
+                for y in range(y0, ceil + 1):
+                    if y == y0 and (x == 0 or z == 0):
+                        out["items"].append((DOOR, (x, y, z), NAME_OF[out_v], "Up",
+                                             {"name": "Warehouse Control Door %s" % NAME_OF[out_v]}))
+                    elif y == y0:
+                        out["items"].append((SLOPE_WINDOW, (x, y, z), inward, "Up", {}))   # down and out
+                    else:
+                        out["items"].append((WINDOW, (x, y, z), NAME_OF[out_v], "Up", {}))
+        out["items"].append((CEILING_LIGHT, (0, ceil, 0), "Down", "Forward",
+                             {"name": "Warehouse Control Light", "props": _light_props([255, 244, 230], 2, 5)}))
         out["report"]["control_room"] = 2 * R + 1
         walkway |= room
     # gantries: beams along x at the top row across the hall, clear of walkways, lights and the room

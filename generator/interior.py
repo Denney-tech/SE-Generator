@@ -60,8 +60,9 @@ PALETTE = [[196, 120, 64], [86, 140, 196], [120, 172, 92], [200, 176, 80], [160,
 TERMINAL_FREE = ("CubeBlock/",)
 NAME_OF4 = {(1, 0): "Right", (-1, 0): "Left", (0, 1): "Backward", (0, -1): "Forward"}
 CEILING_LIGHT = "InteriorLight/SmallLight"      # mounts on its Backward face: Forward down, it hangs from the ceiling
-LOGO_TURN = 90                                  # degrees clockwise the picture is turned first: the 3 x 3 panel
-                                                # shows text a quarter turn anticlockwise (the owner's test, 2026-11-09)
+LOGO_TURN = 0                                   # degrees clockwise the picture is turned first: the game draws a
+                                                # panel's text upright with the block; the viewer shows the panel's
+                                                # mesh texture, not its text (the owner, 2026-11-09: what looked turned)
 LOGO_PANEL = "TextPanel/LargeLCDPanel3x3"       # Sparks of the Future; its screen on its Backward face (it mounts on
                                                 # its Forward face, as the game's wall panels and signs do)
 
@@ -106,10 +107,17 @@ def _logos(lay, f, g, hull, placed, report):
         c1 = cell(wall + s, mid + 1)
         mn = (min(c0[0], c1[0]), y0, min(c0[1], c1[1]))
         fwd = NAME_OF4[cell(-s, 0)]                                # Forward against the wall, the screen outward
-        if not g.fits(LOGO_PANEL, mn, fwd, "Up"):
+        # its screen's top is the model's -X (the default picture's arrows point that way: the owner, 2026-11-09,
+        # in the viewer), so it stands turned on the wall: Up chosen so that its local X points down
+        import numpy as np
+        from .lib import sebp
+        up = next(u for u in ("Up", "Down", "Forward", "Backward", "Left", "Right")
+                  if u not in (fwd,) and abs(np.dot(sebp.DIRS[fwd], sebp.DIRS[u])) < 0.5
+                  and tuple(int(round(v)) for v in sebp.basis(fwd, u)[:, 0]) == (0, -1, 0))
+        if not g.fits(LOGO_PANEL, mn, fwd, up):
             report["warnings"].append("logo: hangar %d's panel cells are taken" % (k + 1))
             continue
-        g.place(LOGO_PANEL, mn, fwd, "Up", color=None, name="Hangar %d Logo" % (k + 1), xml=xml)
+        g.place(LOGO_PANEL, mn, fwd, up, color=None, name="Hangar %d Logo" % (k + 1), xml=xml)
         placed[LOGO_PANEL] += 1
         n_ += 1
     return n_
@@ -441,8 +449,8 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
             report.setdefault("warehouses", []).append(dict(rep, section=s["name"], level=f + 1,
                                                             height=int(hall["up_to"]) - (f + 1) - 1))
             if rep.get("unreachable"):
-                report["warnings"].append("%s, level %d warehouse: %d free cells not reached from the docks"
-                                          % (s["name"], f + 1, rep["unreachable"]))
+                report["warnings"].append("%s, level %d warehouse: %d free cells not reached from the docks, e.g. %s"
+                                          % (s["name"], f + 1, rep["unreachable"], lay["unreached"][:8]))
             sec_rep[s["name"]]["decks"].append({"floor": f, "level": f + 1, "walk_cells": int(walk.sum()),
                                                 "warehouse": rep})
             sec_rep[s["name"]]["rooms"]["warehouse"] += 1

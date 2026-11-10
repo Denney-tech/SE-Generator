@@ -4424,3 +4424,26 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
     beacons off), group "Hangar N Beacons".
   - At 1:8: 48 containers, 756 shelves, 140 pallet stacks, 740 catwalks, 152 beams, 110 lights, none unreachable.
 - "Warehouse (template 2)" (34,538 blocks) and "Lormar (sketch 10, 1-8)" (65,575 blocks), check-bp clean.
+
+### Sketch 11 and warehouse pass 3 (2026-11-09)
+- **The owner's review of sketch 10 (in the viewer):**
+  - **The logo panels.** The viewer showed the 3 x 3 panel's default picture with its arrows pointing sideways
+    (in game they point to the screen's top). The game's code: the panel has four screen areas (ScreenArea,
+    ScreenArea90, ...), the surface's SelectedRotationIndex picking one, so the screen's top is the model's, not
+    the block's Up. The panels now stand turned on the wall, Up chosen so that the model's -X (the arrows' way)
+    points up, and the picture is no longer turned (`LOGO_TURN` 0). The viewer shows the default picture only
+    (no LCD text); whether its arrows now point up tells whether it follows the panel's orientation.
+  - **The mezzanine.** A catwalk's grating is at the bottom of its cell (its mesh), so the old mezzanine was half a
+    cell under the stairwells' landings and its shelves stood a cell over the grating. Now half armour blocks in
+    the top half of the cell under each landing (`LargeHalfArmorBlock` Up/Forward, its mesh), level with the
+    landings, railings on the open edges (picked from the meshes), shelves standing on the half blocks at the wall.
+  - **The bridges and the control room** a cell up: catwalks in the landing's row (their grating level with the
+    half blocks' tops). The room's floor is light armour panels lying in the bottom of that row (Left/Forward, their
+    mesh): 3 cells clear under it at 1:8. Its sides straight: sloped windows facing down and out round the floor,
+    upright windows over them; its corners from the meshes: every 1 x 1 window in every pose scored against a cone
+    from the inner bottom corner (domed: `BridgeWindow1x1FaceInverted`, Warfare 2) and a quarter cylinder (rounded:
+    `WindowRound`); doors on the four sides, desks and the hatch where no panel goes.
+  - **The containers** were 12 a cluster (pass 2's band two deep), more than wanted: now one L of five a quadrant,
+    still face to face (20 at 1:8, as in sketch 9, now connected).
+- Dead pockets (a shelving row's break boxed in against the wall) are filled with pallets: every free cell reached.
+- "Warehouse (template 3)" 34,900 blocks, "Lormar (sketch 11, 1-8)" 65,937 blocks, check-bp clean.
