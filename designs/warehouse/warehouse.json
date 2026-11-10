@@ -1,8 +1,7 @@
 {
- "note": "The warehouse template (the owner, 2026-11-09: the Lormar's decks that share the hangars' height become one large room, the cargo warehouse, reached from the four hangars by secondary inner hangar doors, with lots of cargo-related greebling; a dedicated template iterated in short passes before it goes into the Lormar). Read by generator/warehouse.py; the Lormar's programme (designs/lormar/interior.json, the drum's hall) and the template build (template.json) both use this file, so a pass here is a pass on both. Pass 1: docks, aisles, a container yard, shelving rows and pallets, ceiling lights, floor paint. Pass 2: corner stairwells, landing pad, containers in touching clusters, mezzanine, bridges, a hanging control room, gantries, beacon automation. Pass 3 (the owner's review): containers halved (one L of 5 a quadrant, still face to face), the mezzanine half blocks (level with the landings, shelves standing on them) with railings, the bridges and control room a cell up, the room's floor light armour panels, its corners domed.",
+ "note": "The warehouse template (the owner, 2026-11-09: the Lormar's decks that share the hangars' height become one large room, the cargo warehouse, reached from the four hangars by secondary inner hangar doors, with lots of cargo-related greebling; a dedicated template iterated in short passes before it goes into the Lormar). Read by generator/warehouse.py; the Lormar's programme (designs/lormar/interior.json, the drum's hall) and the template build (template.json) both use this file, so a pass here is a pass on both. Pass 1: docks, aisles, a container yard, shelving rows and pallets, ceiling lights, floor paint. Pass 2: corner stairwells, landing pad, containers in touching clusters, mezzanine, bridges, a hanging control room, gantries, beacon automation. Pass 3 (the owner's review): containers halved (one L of 5 a quadrant, still face to face), the mezzanine half blocks (level with the landings, shelves standing on them) with railings, the bridges and control room a cell up, the room's floor light armour panels, its corners domed. Pass 4 (the owner's review): the space the halved containers freed left open; shelves only in the shelving rows (at most 3 on the floor); crates, freight, barrels and bins one high, at the aisles' dead ends and in dead pockets, never in a row of shelves; the mezzanine's shelves in short groups; the control room's floor panels a row down at their cells' tops, its upper ring bridge sloped windows a cell further out in line with the lower slopes, triangle corners.",
  "aisle_half": 2,
  "apron": 2,
- "ring_at": 0.45,
  "ring_width": 2,
  "dock": {
   "depth": 6,
@@ -14,7 +13,9 @@
   "keys": [
    "CargoContainer/LargeBlockLargeContainer",
    "CargoContainer/LargeBlockLargeIndustrialContainer"
-  ]
+  ],
+  "depth": 1,
+  "zone_depth": 2
  },
  "racks": {
   "period": 4,
@@ -35,8 +36,7 @@
    "CubeBlock/LargeStorageBin3",
    "CubeBlock/LargeStorageBin2"
   ],
-  "pallet_share": 0.3,
-  "pallet_rows": 2
+  "pallet_share": 0.6
  },
  "lights": {
   "every": 4,
@@ -78,5 +78,11 @@
   ],
   "stripe_skin": "Hazard_Armor",
   "skin": "Weldless"
+ },
+ "mezzanine": {
+  "width": 3,
+  "shelf_rows": 2,
+  "group": 3,
+  "group_every": 10
  }
 }

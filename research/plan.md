@@ -4447,3 +4447,20 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
     still face to face (20 at 1:8, as in sketch 9, now connected).
 - Dead pockets (a shelving row's break boxed in against the wall) are filled with pallets: every free cell reached.
 - "Warehouse (template 3)" 34,900 blocks, "Lormar (sketch 11, 1-8)" 65,937 blocks, check-bp clean.
+
+### Sketch 12 and warehouse pass 4 (2026-11-10)
+- **The owner's review of template 3:** the turned logo panel confirmed (the viewer follows a panel's orientation:
+  its green default picture's arrows point to the screen's top, as in game). The space the halved containers freed
+  had filled with shelves and pallets (pass 3 drew the ring aisle in by the yard's depth): the yard's band keeps two
+  containers' depth (`zone_depth`), open where there's no container. Crates, freight, barrels and bins never stacked
+  and never in a line of shelves: one high at the dead ends of the aisles between rows (against the wall) and in
+  dead pockets; shelving rows only shelves, at most 3 high on the floor. The mezzanine's shelves in short groups
+  (3 cells every 10 along the wall), not the whole wall.
+- **The control room:** its floor light armour panels lying in the top of the cell under the landing's row
+  (Forward/Left, their mesh), level with the bridges, so desks, doors and the hatch stand on them (the owner's
+  marked "floorless" spots). The louvred vertical windows ("shutters") replaced: the upper ring is bridge sloped
+  windows (`BridgeWindow1x1Slope`, Warfare 2) a cell further out, in the plane of the lower ring's slopes (the room
+  a cell wider at the top). Corners: triangles fitted to y = u + w (the slopes' meeting face), from the meshes:
+  `Window1x1Inv` below, `BridgeWindow1x1Face` above; a panel caps each lower corner's top where the wider ring
+  above leaves it open.
+- "Warehouse (template 4)" 34,457 blocks, "Lormar (sketch 12, 1-8)" 65,494 blocks, check-bp clean.
