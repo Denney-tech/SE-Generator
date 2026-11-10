@@ -4322,3 +4322,14 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
 - Standing rules from the owner: palettes per zone may differ (engineering, maintenance, bridge, hangars, cargo);
   room colour-coding is an accent (a corner LCD sign over a door), never a whole building; skins with the palettes;
   lighting off-white (warm to cool) by default; the city dark, as at night.
+- **The owner's references (2026-11-09):** the KDY logo (a two-tone emblem: a triangle of triangles in a disc, in
+  a jagged sunburst), kept in `build/sources/lormar/kdy-logo.png` (not committed); and a KDY orbital-array image,
+  pasted only (no file), read for the palette: the hull a weathered mid-to-dark gunmetal grey with near-black
+  recesses (darker than a pale "Imperial grey": the image is the authority for the shade), long blue-white light
+  strips glowing along the hangar slots, small amber and white specks along the hull, and the KDY logo in red on a
+  grey hull panel.
+- **`generator/lcdart.py`:** an image as LCD text (the Monospace font's colour characters from U+E100, 3 bits a
+  channel; no mod): two-tone images in ink and paper colours (the logo red on hull grey), 170 characters square at
+  FontSize 0.1 for a 3 x 3 LCD's 512-pixel screen; `panel_xml` writes the surface as the game saves it
+  (ComponentContainer > MyLcdSurfaceComponent > TextPanelContent, read from the corpus); `preview` decodes it back
+  to a picture. The logo's placement on the hull comes with the palette pass.
