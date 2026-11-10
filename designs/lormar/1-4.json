@@ -1,7 +1,7 @@
 {
-  "base": "sketch7.json",
+  "base": "sketch9.json",
   "scale": 2,
-  "name": "Lormar (sketch 7, 1-4)",
+  "name": "Lormar (sketch 9, 1-4)",
   "note": "The Lormar at 1:4 (500 m), built in parallel with the 1:8 (the owner, 2026-11-05: small changes are made at 1:8 and batched to 1:4 now and then). It is the 1:8 sketch named in base, scaled twice (sketch.scaled: heights doubled, distances out from the axis doubled with cell edges kept on edges; the interior's positions scale, its room sizes don't); a batch points base at the latest 1:8 sketch, renames it and rebuilds. Keys here are the 1:4's own, in 1:4 cells: the docking arms are hollow at 1:4 (walking levels 109 and 141), so the neck's decks start at 109 to meet both (4 apart), not the scaled 110",
   "interior_merge": {
     "sections": {
