@@ -376,6 +376,12 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
                 out["items"].append((key, (x, L, z), fw, "Up", {}))
                 out["report"]["catwalks"] += 1
                 walkway.add(c)
+                # a catwalk mounts by its bottom only (and thin strips at its sides and ends, which hold the next
+                # catwalk): its ends sit on a half block like the mezzanine's, or the bridge isn't fixed to anything
+                # (the owner's paste of template 5, 2026-11-10: every bridge fell off)
+                if any((x + dx, z + dz) in band or (x + dx, z + dz) in room for dx, dz in DIRS4):
+                    out["items"].append((HALF, (x, L - 1, z), HALF_POSE[0], HALF_POSE[1], dict(mz_paint)))
+                    out["report"]["mezzanine"] += 1
             for c in sorted(band):                                 # lights along it, hanging from what's over it
                 x, z = c
                 if dist.get(c) != 2 or (x + z) % 4:

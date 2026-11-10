@@ -387,6 +387,49 @@ def _arm_boxes(arm):
     return out
 
 
+def _chamfers(profile, run=2.0):
+    """(points, chamfers): a lathe profile with its sloped stretches as chamfers between flat rings (the owner's
+    hand-built edge on the warehouse template's top, 2026-11-10): each chamfer drops one row across `run` units
+    of every plan face's own measure (a d = a x + b z face counts its lines through cell corners), so on the axis
+    faces it is run cells wide (2: the Slope2 pieces), on the 1:2 faces the Corner2 and InvCorner2 pieces, on the 45
+    degree faces the SlopedCorner pieces: one plane a face, no teeth. A stretch of rows takes as many chamfers as
+    its radius change holds (one a row at most, spread evenly, centred where the old bevels were), its other rows
+    upright and the rest of the radius as flat rings between them.
+    chamfers: {edge index (points[i] to points[i + 1]): (narrow radius, narrow y, wide y)}."""
+    pts = [tuple(map(float, p)) for p in profile]
+    out, ch = [], {}
+    for (r0, y0), (r1, y1) in zip(pts, pts[1:] + pts[:1]):
+        out.append((r0, y0))
+        dr, dy = r1 - r0, y1 - y0
+        rows = int(round(abs(dy)))
+        n = min(rows, int(abs(dr) / run + 1e-9)) if rows else 0
+        if not rows or abs(dr) < 1e-9 or abs(y0 - round(y0)) > 1e-6 or abs(y1 - round(y1)) > 1e-6:
+            continue
+        if n < 1:                                                  # too little for a chamfer: upright rows with the
+            ym = round(y0) + (1 if dy > 0 else -1) * (rows // 2)   # change a flat ring half way (a cone that steep
+            out += [(r0, ym), (r1, ym)]                            # crosses cells part-way: teeth)
+            continue
+        sy, sr = (1 if dy > 0 else -1), (1.0 if dr > 0 else -1.0)
+        which = {int((k + 0.5) * rows / n): k for k in range(n)}
+        r, y = r0, round(y0)
+        for j in range(rows):
+            if j in which:
+                rc = r0 + dr * (which[j] + 0.5) / n
+                a = rc - sr * run / 2.0                            # the chamfer's start, flat ring before it
+                if abs(a - r) > 1e-9:
+                    out.append((a, y))
+                b = a + sr * run
+                ch[len(out) - 1] = (min(a, b), y if a < b else y + sy, y + sy if a < b else y)
+                r, y = b, y + sy
+                out.append((r, y))
+            else:                                                  # an upright row
+                y += sy
+                out.append((r, y))
+        if abs(out[-1][0] - r1) < 1e-9 and abs(out[-1][1] - y1) < 1e-9:
+            out.pop()                                              # the next stretch starts there
+    return out, ch
+
+
 def _terraces(profile):
     """A lathe profile with its shallow stretches (flatter than 1:1) as terraces: whole-cell steps, each a 45-degree
     bevel one cell wide between flat rings, the steps spread evenly along the stretch. A shallow cone turned smooth
@@ -422,7 +465,15 @@ def lathe(spec):
       an arm's "pod_tip": the pod's outer end pointed over that many cells
     The field is sparse (Field): samples only in the cells the surface crosses."""
     L = spec["lathe"]
-    poly = np.array(_terraces(L["profile"]) if L.get("terraces", True) else L["profile"], float)
+    run = float(L.get("chamfer", 2.0))                              # 0: the old one-cell 45-degree bevels
+    chamfers = {}
+    if not L.get("terraces", True):
+        poly = np.array(L["profile"], float)
+    elif run > 0:
+        pl, chamfers = _chamfers(L["profile"], run)
+        poly = np.array(pl, float)
+    else:
+        poly = np.array(_terraces(L["profile"]), float)
     boxes = [np.array(b, float) for b in L.get("boxes", [])]
     pods = []
     for arm in L.get("arms", []):
@@ -465,11 +516,15 @@ def lathe(spec):
         return 16 if faceted else "round"
 
     def inside_plan(R, sides=16):
+        """R: a radius, or a chamfer's (narrow radius, t 0..1 from its narrow end to its wide end)."""
         if sides == "round":
-            return Rr <= R
+            return Rr <= (R if not isinstance(R, tuple) else R[0] + run * R[1])
         m = np.ones(X.shape, bool)
         for d, length, off in faces(sides):
-            c = np.round(R * length - off) + off                   # the face's line through cell corners
+            if isinstance(R, tuple):                               # a chamfer: one plane a face, from its narrow
+                c = np.floor(R[0] * length - off + 0.5) + off + run * R[1]   # end's corner line out run units
+            else:
+                c = np.round(R * length - off) + off               # the face's line through cell corners
             m &= d <= c + 1e-9
         return m
     domes = [np.array(d["at"] + [d["r"]], float) for d in L.get("domes", [])]   # [x, y, z, radius], cells
@@ -494,16 +549,22 @@ def lathe(spec):
         layer = np.zeros((n * N, N, n * N), bool)
         for j in range(N):
             yv = cy + (j + 0.5) / N
-            cross = sorted(a[0] + (yv - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
-                           for a, b in edges if (a[1] > yv) != (b[1] > yv))
+            cross = []
+            for ei, (a, b) in enumerate(edges):
+                if (a[1] > yv) != (b[1] > yv):
+                    r = a[0] + (yv - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+                    c = chamfers.get(ei)
+                    cross.append((r, (c[0], round(abs(yv - c[1]) / abs(c[2] - c[1]), 4)) if c else r))
+            cross.sort(key=lambda v: v[0])
             sides = sides_at(yv)
             for k in range(0, len(cross) - 1, 2):                  # inside between pairs of crossings (r_in, r_out)
-                r_in, r_out = cross[k], cross[k + 1]
-                key = (round(r_in, 3), round(r_out, 3), sides)
+                (ri, r_in), (ro, r_out) = cross[k], cross[k + 1]
+                key = (r_in if isinstance(r_in, tuple) else round(r_in, 3),
+                       r_out if isinstance(r_out, tuple) else round(r_out, 3), sides)
                 if key not in plans:                               # the last few only (walls repeat them)
                     if len(plans) > 4:
                         plans.clear()
-                    plans[key] = inside_plan(r_out, sides) & ~(inside_plan(r_in, sides) if r_in > 1e-6
+                    plans[key] = inside_plan(r_out, sides) & ~(inside_plan(r_in, sides) if ri > 1e-6
                                                                else np.zeros(X.shape, bool))
                 layer[:, j, :] |= plans[key]
             for d in domes:                                        # a sphere's slice at this height

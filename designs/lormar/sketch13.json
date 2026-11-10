@@ -1,0 +1,5 @@
+{
+  "base": "sketch12.json",
+  "name": "Lormar (sketch 13, 1-8)",
+  "note": "Hull edges (the owner's hand edit of warehouse template 5's top ring, 2026-11-10): every terrace edge of the lathe a chamfer one row down across two units of each plan face's measure (Slope2, Corner2 and InvCorner2, SlopedCorner and SlopeTransition pieces), centred where the profile from the reference puts the edge, instead of one-cell 45-degree bevels that the 16-sided plan broke into teeth. Warehouse pass 5 (template 5's corner caps) and 6 (bridges fixed on half blocks at their ends)."
+}

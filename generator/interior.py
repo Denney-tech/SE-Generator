@@ -757,9 +757,12 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
             cx, cz = e["centre"]
             sx, sz = e["corner"]
             y = e["base_row"]
-            while _inside(interior, W, (cx, y + 1, cz)) and not floor3[cx + W, y + 1, cz + W] and y + 1 < e["stops"][0] - 1:
-                y += 1
-            if put(CEILING_LIGHT, (cx - sx, y, cz - sz), "Down", "Forward", name="Elevator %d Machinery Light" % e["no"],
+            lx, lz = cx - sx, cz - sz                              # the light's column (the pit's corner): it hangs
+            while _inside(interior, W, (lx, y + 1, lz)) and not floor3[lx + W, y + 1, lz + W] and y + 1 < e["stops"][0] - 1:
+                y += 1                                             # from what is over it there (the owner's paste,
+            if g.at((lx, y + 1, lz)) is None:                      # 2026-11-10: one hung from the open shaft and fell)
+                continue
+            if put(CEILING_LIGHT, (lx, y, lz), "Down", "Forward", name="Elevator %d Machinery Light" % e["no"],
                    props=light_props(M["colour"], M.get("intensity", 1), M.get("radius", 4))):
                 lights["maintenance"] += 1
     lights["exit"] = exits

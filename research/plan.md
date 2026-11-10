@@ -4469,3 +4469,32 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   cell's floor, from the meshes), in the windows' colour. "Warehouse (template 5)" installed for the owner to edit
   in game; the build as installed is kept at `build/generator/sketch/baselines/Warehouse (template 5).sbc` to
   diff the owner's edits against.
+
+### Sketch 13 and warehouse pass 6: chamfered hull edges (2026-11-10)
+- **The owner's hand edit of template 5** (saved as "Warehouse (template 5)_1"): the drum's top ring (the edge
+  before the neck) rebuilt without teeth. Diffed block by block against the baseline: 936 changes elsewhere were the
+  same symmetric blocks saved in an equivalent pose, 65 blocks fell off in the paste (all 56 bridge catwalks, 8
+  loose Corner2Tips on the drum's underside, an elevator machinery light hung from an open shaft); the edit itself
+  replaced half blocks and AQD split corners at the edge with one plane a plan face: `Slope2Base`/`Tip` on the axis
+  faces, `InvCorner2Base`/`Tip` + `Corner2Base`/`Tip` on the 1:2 faces, `SlopedCornerBase`/`SlopedCorner`/
+  `SlopedCornerTip` on the 45-degree faces, `SlopeTransition` pieces where an axis face meets a 1:2 face.
+- **Measured from the pieces' meshes:** every face's plane drops one row across two units of that face's own
+  measure (d = a x + b z, whose lines through cell corners are one unit apart): 2 cells on the axis faces, 1.41 on
+  the 45-degree faces, 0.89 on the 1:2 faces, starting from the face's corner line at the narrow end.
+- **The cause of the teeth:** the lathe drew a terrace's bevel as a one-cell 45-degree cone and snapped the 16-sided
+  plan to cell corners in every thin slice of it, so the bevel became a staircase the fitter covered with half
+  blocks and split corners.
+- **The fix (`sketch._chamfers`, lathe knob `chamfer`, default 2; 0 = the old bevels):** sloped profile stretches
+  become chamfers between flat rings and upright rows, each chamfer one plane a face (its narrow end's corner line,
+  out `chamfer` units), centred where the old bevel was, so edges stay where the profile (the Lormar's reference)
+  puts them. A stretch too steep for a chamfer is upright rows with a flat ring half way. The fitter then picks the
+  owner's pieces unaided (the axis faces line up with the owner's; the diagonal faces sit half a cell further in,
+  which the owner accepted: it only has to look good).
+- **Sphere tests** (a lathe sphere, radius 16, all slopes on a 16-sided plan): the old bevels are covered in
+  pyramids; chamfer 2 (vanilla) and 3 (the AQD 3:1 slopes) are clean bands everywhere; chamfer 1 (45 degrees) puts
+  pyramids on every 1:2 face (no piece makes that plane): a 16-sided plan takes chamfers of 2 or 3 only.
+- **Bridges:** a catwalk mounts by its bottom (and thin strips at its sides and ends): the bridge catwalks touching
+  the mezzanine or the control room stand on a half block, so the bridges are fixed to the grid.
+- Known: the chamfers trim the edge cells of the decks under the sloped top and bottom, and four more workshops
+  there can't fit their furniture (warnings, as before for other small rooms).
+- "Warehouse (template 6)" 34,587 blocks, "Lormar (sketch 13, 1-8)" 66,475 blocks, check-bp clean.
