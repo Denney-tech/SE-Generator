@@ -387,6 +387,66 @@ def _arm_boxes(arm):
     return out
 
 
+FAMILY = {(1, 0): "0", (2, 1): "26", (1, 1): "45"}   # a plan face's family (its normal folded into 0..45 degrees)
+DROPS = {"0": (5, 4, 3, 2, 1), "26": (3, 2), "45": (3, 2, 1)}   # the chamfer drops each family's pieces make (units
+                                                              # of the face's own measure; AQD's 3:1 and shallower)
+_RINGS = {}
+
+
+def _octant_lengths(ps):
+    """The face lengths of a ring symmetric about x, z and the diagonals: ps [(unit normal, distance)] for its faces
+    from 0 to 45 degrees, in order. None if a face vanishes."""
+    vs = []
+    for (u, p), (w, q) in zip(ps, ps[1:]):
+        A = np.array([u, w], float)
+        if abs(np.linalg.det(A)) < 1e-9:
+            return None
+        vs.append(np.linalg.solve(A, [p, q]))
+    last = ps[-1]
+    if last[0][0] == last[0][1]:                                   # ends on the diagonal face: its middle there
+        end = np.array([last[1] / np.sqrt(2)] * 2)
+    else:
+        end = None
+    first = 2 * vs[0][1] if vs else None
+    out = [first] + [float(np.hypot(*(b - a))) for a, b in zip(vs, vs[1:])]
+    if end is not None and vs:
+        out.append(2 * float(np.hypot(*(end - vs[-1]))))
+    if any(v is None or v <= 0.05 for v in out):
+        return None
+    return out
+
+
+def _ring(R, fams):
+    """{family: c}: a ring's face lines (d = a x + b z <= c, through cell corners) for radius R, the faces' distances
+    chosen near R so the ring's faces come out as nearly the same length as the corner lines allow (the owner,
+    2026-11-10: the hull symmetric about x, z and the diagonals, its 16 faces of a layer roughly congruent).
+    fams: the octant's face normals, (1, 0) first, in angle order."""
+    key = (round(float(R), 4), fams)
+    if key in _RINGS:
+        return _RINGS[key]
+    opts = []
+    for a, b in fams:
+        ln, off = float(np.hypot(a, b)), (a + b) / 2.0
+        base = np.round(R * ln - off) + off
+        opts.append([base + k for k in (-1, 0, 1)])
+    best, best_s = None, None
+    import itertools
+    for cs in itertools.product(*opts):
+        ps = [((a / np.hypot(a, b), b / np.hypot(a, b)), c / np.hypot(a, b)) for (a, b), c in zip(fams, cs)]
+        ls = _octant_lengths(ps) if len(fams) > 1 else [1.0]
+        if ls is None:
+            continue
+        rs = [p for _, p in ps]
+        s = (max(ls) - min(ls)) + 2.0 * abs(np.mean(rs) - R) + 0.5 * sum(abs(r - R) for r in rs)
+        if best_s is None or s < best_s - 1e-9:
+            best, best_s = cs, s
+    if best is None:                                               # too small to even out: plain rounding
+        best = [o[1] for o in opts]
+    out = {FAMILY[f]: float(c) for f, c in zip(fams, best)}
+    _RINGS[key] = out
+    return out
+
+
 def _chamfers(profile, run=2.0):
     """(points, chamfers): a lathe profile with its sloped stretches as chamfers between flat rings (the owner's
     hand-built edge on the warehouse template's top, 2026-11-10): each chamfer drops one row across `run` units
@@ -465,7 +525,10 @@ def lathe(spec):
       an arm's "pod_tip": the pod's outer end pointed over that many cells
     The field is sparse (Field): samples only in the cells the surface crosses."""
     L = spec["lathe"]
-    run = float(L.get("chamfer", 2.0))                              # 0: the old one-cell 45-degree bevels
+    ch_knob = L.get("chamfer", 2.0)                                # 0: the old one-cell 45-degree bevels
+    drop = ({k: float(ch_knob.get(k, 2.0)) for k in ("0", "26", "45")} if isinstance(ch_knob, dict)
+            else {k: float(ch_knob) for k in ("0", "26", "45")})  # each face family's drop a chamfer row
+    run = drop["0"]                                                # the radius a chamfer crosses (the axis faces)
     chamfers = {}
     if not L.get("terraces", True):
         poly = np.array(L["profile"], float)
@@ -504,9 +567,19 @@ def lathe(spec):
     def faces(sides):                                              # made on first use (a 1:4 hull's are ~400 MB)
         if sides not in dots:
             normals = sorted({(a * sx, b * sz) for a, b in face_sets[sides] for sx in (1, -1) for sz in (1, -1)})
-            dots[sides] = [((a * X + b * Z).astype(np.float32), np.hypot(a, b), (abs(a) + abs(b)) / 2.0)
-                           for a, b in normals]
+            dots[sides] = [((a * X + b * Z).astype(np.float32), np.hypot(a, b), (abs(a) + abs(b)) / 2.0,
+                            FAMILY[(max(abs(a), abs(b)), min(abs(a), abs(b)))]) for a, b in normals]
         return dots[sides]
+
+    def octant(sides):
+        return tuple(sorted({(max(a, b), min(a, b)) for a, b in face_sets[sides]}, key=lambda v: np.arctan2(v[1], v[0])))
+
+    def lines(R, sides):
+        """{family: c} of a ring of radius R: evened out (chamfered hulls), else each face rounded on its own."""
+        if run > 0 and L.get("even", True):
+            return _ring(R, octant(sides))
+        return {FAMILY[f]: float(np.round(R * np.hypot(*f) - (f[0] + f[1]) / 2.0) + (f[0] + f[1]) / 2.0)
+                for f in octant(sides)}
     zones = L.get("plan_zones", [])                                # [{y: [y0, y1], sides: 8 | 16 | 4 | "round"}]
 
     def sides_at(yv):
@@ -516,17 +589,59 @@ def lathe(spec):
         return 16 if faceted else "round"
 
     def inside_plan(R, sides=16):
-        """R: a radius, or a chamfer's (narrow radius, t 0..1 from its narrow end to its wide end)."""
+        """R: a radius, or a chamfer's (edge index, t 0..1 from its wide end to its narrow end)."""
         if sides == "round":
-            return Rr <= (R if not isinstance(R, tuple) else R[0] + run * R[1])
+            if isinstance(R, tuple):
+                ch = chamfers[R[0]]
+                return Rr <= ch[0] - run * R[1]
+            return Rr <= R
+        if isinstance(R, tuple):                                   # a chamfer: one plane a face between its ends'
+            cw, cn = chamfer_lines(R[0], sides)                     # lines
+            cs = {k: cw[k] + (cn[k] - cw[k]) * R[1] for k in cw}
+        else:
+            cs = lines(R, sides)
         m = np.ones(X.shape, bool)
-        for d, length, off in faces(sides):
-            if isinstance(R, tuple):                               # a chamfer: one plane a face, from its narrow
-                c = np.floor(R[0] * length - off + 0.5) + off + run * R[1]   # end's corner line out run units
-            else:
-                c = np.round(R * length - off) + off               # the face's line through cell corners
-            m &= d <= c + 1e-9
+        for d, length, off, fam in faces(sides):
+            m &= d <= cs[fam] + 1e-9
         return m
+
+    def outline_at(yv, near):
+        """The profile's crossing at height yv nearest radius `near` (a chamfer's neighbour row), or None."""
+        rs = [a[0] + (yv - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) for a, b in edges if (a[1] > yv) != (b[1] > yv)]
+        return min(rs, key=lambda r: abs(r - near)) if rs else None
+    ch_lines = {}
+
+    def chamfer_lines(ei, sides):
+        """({family: c} at the wide end, at the narrow end) of chamfer ei: the wide end on the ring's lines there,
+        the narrow end its family's drop in, then held between its neighbour rows on every face (the owner,
+        2026-11-10: never past the row beyond its wide end, never inside the row beyond its narrow end, which made
+        overhangs at the saucers' rims); a face with no room for its drop takes a smaller one its pieces make, or
+        none."""
+        k = (ei, sides)
+        if k in ch_lines:
+            return ch_lines[k]
+        r_n, y_n, y_w = chamfers[ei]
+        r_w = r_n + run
+        sgn = 1 if y_w > y_n else -1                               # from the narrow end to the wide end
+        rb = outline_at(y_w + 0.5 * sgn, r_w)                      # the row beyond the wide end
+        rn = outline_at(y_n - 0.5 * sgn, r_n)                      # the row beyond the narrow end
+        W = lines(rb, sides) if rb is not None and rb >= r_w - 1e-6 else None
+        Nn = lines(rn, sides) if rn is not None and rn <= r_n + 1e-6 else None
+        cw0 = lines(r_w, sides)
+        cw, cn = {}, {}
+        for fam in cw0:
+            dd = drop[fam]
+            hi = W[fam] if W else np.inf
+            lo = Nn[fam] if Nn else -np.inf
+            c = min(cw0[fam], hi)
+            if c - dd < lo:                                        # the narrow end inside the row beyond it
+                c = min(lo + dd, hi)
+            if c - dd < lo - 1e-9:                                 # no room: a smaller drop, or none
+                room = c - lo
+                dd = next((v for v in DROPS[fam] if v <= room + 1e-9), 0.0)
+            cw[fam], cn[fam] = c, c - dd
+        ch_lines[k] = (cw, cn)
+        return ch_lines[k]
     domes = [np.array(d["at"] + [d["r"]], float) for d in L.get("domes", [])]   # [x, y, z, radius], cells
     cuts = [np.array(b, float) for b in L.get("cuts", [])]
     webs = []                                                      # (polygon edges in (r, y), half thickness)
@@ -554,7 +669,7 @@ def lathe(spec):
                 if (a[1] > yv) != (b[1] > yv):
                     r = a[0] + (yv - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
                     c = chamfers.get(ei)
-                    cross.append((r, (c[0], round(abs(yv - c[1]) / abs(c[2] - c[1]), 4)) if c else r))
+                    cross.append((r, (ei, round(abs(yv - c[2]) / abs(c[2] - c[1]), 4)) if c else r))
             cross.sort(key=lambda v: v[0])
             sides = sides_at(yv)
             for k in range(0, len(cross) - 1, 2):                  # inside between pairs of crossings (r_in, r_out)

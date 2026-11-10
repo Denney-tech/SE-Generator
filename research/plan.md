@@ -4498,3 +4498,22 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
 - Known: the chamfers trim the edge cells of the decks under the sloped top and bottom, and four more workshops
   there can't fit their furniture (warnings, as before for other small rooms).
 - "Warehouse (template 6)" 34,587 blocks, "Lormar (sketch 13, 1-8)" 66,475 blocks, check-bp clean.
+
+### Sketch 14 and warehouse template 7: even rings, no overhangs (2026-11-10)
+- **The owner's review of sketch 13:** the 1:2 chamfers stood past the top saucer's rim and under the drum saucer's
+  lip (overhangs), where the chamfer met an upright rim directly. Cause: the chamfer's lines were laid from its
+  narrow end with one rounding, the rim's with another, and each face family's chamfer is a different radial width
+  (2 cells on the axis faces, 0.89 on the 1:2 faces), so on some faces its wide edge passed the rim.
+- **The owner's rule:** the hull symmetric about x, z and the diagonals (radial symmetry about y); the reference
+  places the edges, but a ring's 16 faces should be roughly congruent. Greebles and furnishings are exempt.
+- **One ring function (`sketch._ring`)** for walls and chamfers: each face family's corner line picked near the
+  radius so the octant's face lengths come out nearly equal (e.g. radius 31: 17 / 11.2 / 9.9 cells for the axis,
+  1:2 and 45-degree faces before, 11 / 13.4 / 11.3 now). Lathe knob `even` (default on).
+- **Chamfers:** the wide end on its ring's lines, the narrow end the family's drop in, then held per face between the
+  neighbour rows (never past the row beyond the wide end, never inside the row beyond the narrow end); a face
+  without room takes a smaller drop its pieces make (`DROPS`), or none. The knob `chamfer` takes a number or a
+  drop per family ({"0": .., "26": .., "45": ..}).
+- **The owner's 1:1 suggestion tried** (sphere tests): a 45-degree Slope on the axis faces with 2-unit chamfers on
+  the diagonals is clean where a chamfer stands alone, but where chamfer rows stack the 1:2 faces can't keep pace
+  and pyramids come back; 2 units on every face stays the default.
+- "Lormar (sketch 14, 1-8)", "Warehouse (template 7)" built, check-bp clean.

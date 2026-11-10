@@ -1,0 +1,5 @@
+{
+  "base": "sketch13.json",
+  "name": "Lormar (sketch 14, 1-8)",
+  "note": "Hull symmetry (the owner's review of sketch 13, 2026-11-10): the 1:2 chamfers on the saucers' rims stood past the rim (overhangs at the top saucer's edge and under the drum saucer's lip). Every ring's 16 faces now come from one function that evens out their lengths (symmetric about x, z and the diagonals, the corner lines picked near the radius so the faces are nearly congruent), walls and chamfers alike; a chamfer's wide end sits on its ring's lines and is held between its neighbour rows on every face (never past the row beyond its wide end, never inside the row beyond its narrow end), a face without room taking a smaller drop its pieces make."
+}
