@@ -60,6 +60,8 @@ PALETTE = [[196, 120, 64], [86, 140, 196], [120, 172, 92], [200, 176, 80], [160,
 TERMINAL_FREE = ("CubeBlock/",)
 NAME_OF4 = {(1, 0): "Right", (-1, 0): "Left", (0, 1): "Backward", (0, -1): "Forward"}
 CEILING_LIGHT = "InteriorLight/SmallLight"      # mounts on its Backward face: Forward down, it hangs from the ceiling
+LOGO_TURN = 90                                  # degrees clockwise the picture is turned first: the 3 x 3 panel
+                                                # shows text a quarter turn anticlockwise (the owner's test, 2026-11-09)
 LOGO_PANEL = "TextPanel/LargeLCDPanel3x3"       # Sparks of the Future; its screen on its Backward face (it mounts on
                                                 # its Forward face, as the game's wall panels and signs do)
 
@@ -81,13 +83,21 @@ def _logos(lay, f, g, hull, placed, report):
     if not os.path.exists(lg["image"]):
         report["warnings"].append("logo: no image at %s (the owner's source images aren't committed)" % lg["image"])
         return 0
-    art = lcdart.text(lg["image"], ink=tuple(lg.get("ink", (170, 30, 36))), paper=tuple(lg.get("paper", (92, 94, 98))))
+    art = lcdart.text(lg["image"], ink=tuple(lg.get("ink", (170, 30, 36))), paper=tuple(lg.get("paper", (92, 94, 98))),
+                      turn=lg.get("turn", LOGO_TURN))
     xml = lcdart.panel_xml(art, background=tuple(lg.get("paper", (92, 94, 98))))
     n_ = 0
     for k, d in enumerate(lay["docks"]):
         s, cell, wall, mid = d["sign"], d["cell"], d["wall"], d["centre"]
         top = f + 1 + d["rows"]                                    # the wall over the door
-        rows = [y for y in range(top, top + 12) if (cell(wall, mid)[0], y, cell(wall, mid)[1]) in hull.at]
+        # the back wall's rows over the door that are open on the hangar side (the owner's test, 2026-11-09: a
+        # panel centred on every wall row ran up into the hangar's ceiling, where the hull is thicker)
+        rows = []
+        for y in range(top, top + 12):
+            w_, fr = cell(wall, mid), cell(wall + s, mid)
+            if (w_[0], y, w_[1]) not in hull.at or (fr[0], y, fr[1]) in hull.at:
+                break
+            rows.append(y)
         if len(rows) < 3:
             report["warnings"].append("logo: no 3 x 3 of wall over hangar %d's inner door" % (k + 1))
             continue
@@ -414,9 +424,13 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
         if use == "warehouse":                                     # one hall (warehouse.py): no rooms, no corridors
             from . import warehouse
             cells = {(int(X[a, b]), int(Z[a, b])) for a, b in zip(*np.nonzero(walk))}
+            hs = next((e for e in circ.get("hall_stairs", []) if e["section"] == i and e["level"] == f + 1), None)
             lay = warehouse.plan(hall.get("template") or {}, cells, f,
                                  lambda x, z, f=f: _clear(interior, floor3, W, (x, f + 1, z)), kept, core,
-                                 recesses, hull.at)
+                                 recesses, hull.at, hall=dict(hs or {}, up_to=int(hall["up_to"])))
+            circ["open"] |= lay["open"]                            # the control room's hatch through the ceiling
+            for row, cs in lay["exclude"].items():
+                circ["exclude"][row] |= cs
             lay["logo"] = hall.get("logo")
             halls_built.append((f, lay))
             for c, what in lay["label"].items():
@@ -447,6 +461,33 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
                 rings = [{"r": r, "width": rw} for r in range(core + 1 + step, reach - 2, step)]
             for rg in rings:
                 corr |= walk & (cheb >= rg["r"]) & (cheb < rg["r"] + rg.get("width", 1))
+        # spurs: a corridor from each door of a hall's corner stairwell on this deck to the nearest corridor (the
+        # owner, 2026-11-09: the levels above and below the warehouse take its stairwells' entrances), found for the
+        # x > 0, z > 0 door and mirrored, so the rooms are still cut the same in the four quadrants
+        for seed in sorted(c for c in circ.get("spur", {}).get(f, ()) if c[0] > 0 and c[1] > 0):
+            if use == "corridor" or not (0 <= seed[0] + W < n and 0 <= seed[1] + W < n) or not walk[seed[0] + W, seed[1] + W]:
+                continue
+            prev, q_ = {seed: None}, collections.deque([seed])
+            hit = None
+            while q_ and hit is None:
+                c = q_.popleft()
+                if corr[c[0] + W, c[1] + W]:
+                    hit = c
+                    break
+                for dx, dz in DIRS4:
+                    nb = (c[0] + dx, c[1] + dz)
+                    if nb not in prev and 0 <= nb[0] + W < n and 0 <= nb[1] + W < n and walk[nb[0] + W, nb[1] + W]:
+                        prev[nb] = c
+                        q_.append(nb)
+            c = hit
+            while c is not None:
+                for (mx, mz) in _mirror4(c):
+                    if 0 <= mx + W < n and 0 <= mz + W < n and walk[mx + W, mz + W]:
+                        corr[mx + W, mz + W] = True
+                c = prev[c]
+            if hit is None:
+                report["warnings"].append("%s, level %d: no corridor reaches the hall stairwell's door at %s"
+                                          % (s["name"], f + 1, seed))
         # the quadrant x > half, z > half, cut into rooms
         q = walk & ~corr & (X > half) & (Z > half)
         cells = {(int(X[a, b]), int(Z[a, b])) for a, b in zip(*np.nonzero(q))}
@@ -756,7 +797,8 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None):
     report["_colours"] = {k: kd.get("colour", PALETTE[j % len(PALETTE)]) for j, (k, kd) in enumerate(sorted(kinds.items()))}
     report["_colours"].update(corridor=prog.get("corridor_colour", [70, 74, 80]), wall=[40, 40, 44], door=[255, 255, 255],
                               stairs=[230, 230, 120], ladder=[200, 200, 60], elevator=[240, 120, 240],
-                              warehouse=[96, 100, 108], storage=[150, 120, 80], **{"loading dock": [220, 180, 40]})
+                              warehouse=[96, 100, 108], storage=[150, 120, 80], **{"loading dock": [220, 180, 40],
+                                                                                      "landing pad": [130, 140, 150]})
     report["rooms"] = dict(report["rooms"])
     report["room_cells"] = dict(report["room_cells"])
     report["elevators"] = [{k: v for k, v in e.items() if k != "pit_walls"} for e in circ["elevators"]]

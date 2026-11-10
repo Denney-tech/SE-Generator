@@ -4386,3 +4386,41 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   consoles in customs, desks, weapon racks and lockers in security, assemblers and lockers in workshops, beds in the
   hangar crew's rooms, the captain's desk, consoles and control seats on the bridge, server racks in comms.
 - Sketch 9 (1:8): 64,120 blocks, 255 references, check-bp clean.
+
+### Sketch 10 and warehouse pass 2 (2026-11-09)
+- **The owner's test of sketch 9:** the blue sci-fi glow on the hangar ceilings unwanted (now near black like the
+  linings); the logo panel ran into the hangar's ceiling (it was centred on every back-wall row over the door, and
+  the hull is thicker above the cut: now only rows open on the hangar side count) and showed turned a quarter
+  anticlockwise (the picture is now turned a quarter clockwise first, `lcdart.text(turn=)`).
+- **The owner's choices for pass 2:** mezzanine catwalks; overhead gantries; a control room hanging from the
+  ceiling's middle, windows on all four sides angled downward, reached by catwalk bridges from the stairwells'
+  landings and a hatch from the deck above; no elevators in the hangar and cargo levels; the hall's stairwells in
+  its corners, the decks above and below taking their entrances; containers in tight clusters so their conveyor
+  ports join (no mess of conveyors later); the middle clear for ships to land; beacons spinning while their door is
+  open; exterior lights next, after the owner's test. The 1:8 control room 2 tall with 2 cells clear under it.
+- **Circulation** (`circulation.py`): a hall breaks its section's chain (`chains`): the core's stairs and elevators
+  serve the runs below and above it; an elevator whose pit or shaft would reach into a hall's rows is not built
+  (`hall_rows`; the drum above the hall has none now: a pit from 50 needs 5 rows). The hall's own stairwells: the
+  scissor stair (now `lay_stairs`, any inner-rim offset) placed as far into the corners as it fits on every row from
+  the deck below to the deck above, landings every pitch in between, open at both ends at the landings too (onto the
+  mezzanine). Their doors on the decks above and below are reached by spur corridors (`interior.fill`: the shortest
+  way to a corridor, found for one quadrant and mirrored, before the rooms are cut).
+- **`warehouse.py` pass 2:**
+  - a landing pad in the middle (the control room's half size + 3), its edge striped;
+  - the yard: Large and Large Industrial containers on a 3-cell lattice from the cross's edge, a band two deep round
+    the pad: in each quadrant one L of containers face to face (ports at their faces' middles meet; the Industrial
+    ones have none top and bottom);
+  - the mezzanine at each landing: a catwalk band 3 cells from every wall and round the stairwells (railings picked
+    from the meshes as in the city), shelves 2 high on its wall side, lights along it; racks under it 2 high;
+  - the control room at the top landing: half size 3 (5 where the hall is 8+ tall), its floor ring of sloped windows
+    (`Window1x1Slope` Forward inward: the pane from the inner bottom edge to the outer top edge faces down and out),
+    a row of vertical windows over it, armour above and at the corners, a door on each side, four desks at the
+    windows, a light; bridges along the axes from the mezzanine to its doors (1 wide, 3 where the hall is tall); a
+    ladder shaft from it up through the ceiling into the deck above (kept free there);
+  - gantries: beam blocks (Heavy Industry, along their Forward axis) on the top row every 8 cells, clear of
+    walkways, lights and the room;
+  - beacons on the hangar side of the back wall over the inner door; an event controller per door on its middle
+    segment (EventDoorOpened, id 9: slot 0 as the door is told to open, beacons on; slot 1 as it's told to close,
+    beacons off), group "Hangar N Beacons".
+  - At 1:8: 48 containers, 756 shelves, 140 pallet stacks, 740 catwalks, 152 beams, 110 lights, none unreachable.
+- "Warehouse (template 2)" (34,538 blocks) and "Lormar (sketch 10, 1-8)" (65,575 blocks), check-bp clean.

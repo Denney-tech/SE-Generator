@@ -4,27 +4,39 @@ of cargo-related greebling"; built first as a template, designs/warehouse, itera
 the Lormar's programme as it is).
 
 A hall is a section's deck that rises to a later level (interior.py, a section's "halls"), its decks between
-dropped; "use": "warehouse" lays it out from a template (designs/warehouse/warehouse.json, its knobs below).
+dropped; "use": "warehouse" lays it out from a template (designs/warehouse/warehouse.json, its knobs below). The
+hall's stairwells stand in its corners, from the deck below to the deck above, with a landing every pitch between
+(circulation.py); no elevator enters it (the owner, 2026-11-09).
 
-  plan(tpl, ctx)    the layout of one hall deck, by plan cell: docks at the hangars, aisles, a container yard round
-                    the core, shelving rows and pallet stacks beyond a ring aisle, ceiling lights, floor paint
-  build(lay, ...)   its blocks, after the deck's floors and walls
+  plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall)   the layout of one hall deck, by plan cell
+  build(lay, f, g, hull, put, placed, report)                       its blocks, after the deck's floors and walls
 
 Layout (each knob in the template):
   docks       at each recess (a hangar mouth) the hall's floor reaches: the back wall opened for a row of airtight
               hangar door segments (door_width of the mouth's width, 3 cells tall: the segments fold up into their
               top cells) and a personnel door either side; inside, a loading zone `depth` cells deep kept clear,
               its border floor striped (Hazard skin); cargo terminals either side of the door, rotating amber lights
-              over it, warning signs by the personnel doors
-  aisles      the cross through the axis (aisle_half each side: hangar to core), an apron round everything the
-              circulation stands in (stairwells, elevator shafts), and a ring aisle (ring_at of the way out from the
-              core apron to the walls)
-  yard        inside the ring: 3 x 3 x 3 cargo containers (working cargo) on a lattice `gap` apart, mirrored
+              over it that spin while the door is open (an event controller on the door, the owner 2026-11-09),
+              warning signs by the personnel doors
+  pad         the middle kept clear for ships to land (pass 2: the core's stairs and elevators no longer stand in
+              the hall), its edge striped
+  aisles      the cross through the axis (aisle_half each side: hangar to pad), an apron round the stairwells,
+              a ring aisle outside the yard
+  yard        3 x 3 x 3 cargo containers in a band two containers deep round the pad, on a 3-cell lattice so that
+              each touches its neighbours face to face: their conveyor ports meet, one connected cluster a quadrant
+              (the owner, 2026-11-09: tight clusters, no mess of conveyors to join them later)
   racks       outside the ring: rows running out toward the walls, back to back, `period` cells a pair and its
-              aisle, broken every `run` cells; shelves `rows` high, their open side to the aisle; some places pallet
-              stacks instead (freight, crates, barrels, bins: `pallet_share`)
-  lights      ceiling lights on a lattice `every` cells, off-white (the palette's warehouse light)
-Every free cell is checked reachable from the docks; the report counts what isn't.
+              aisle, broken every `run` cells; shelves `rows` high (lower under a mezzanine), their open side to the
+              aisle; some places pallet stacks instead (freight, crates, barrels, bins: `pallet_share`)
+  mezzanine   at each of the stairwells' landings: a catwalk band `width` cells along every wall (and round the
+              stairwells, so their landing doors open onto it), shelves along the wall side, railings on the open
+              edge (the owner, 2026-11-09)
+  control     at the top landing: a room hanging from the ceiling's middle, half size `half`, its floor ring of
+              sloped windows facing down and out and a row of windows over it, a door on each side; bridges from
+              the mezzanine along the axes to its doors; a hatch (a ladder shaft) up into the deck above
+  gantries    beams along the top row every `every` cells across the hall, clear of the walkways
+  lights      ceiling lights on a lattice `every` cells (the palette's warehouse light), and along the mezzanines
+Every free floor cell is checked reachable from the docks; the report counts what isn't.
 """
 import collections
 import zlib
@@ -40,19 +52,33 @@ PALLETS = ("CubeBlock/Freight1", "CubeBlock/Freight2", "CubeBlock/Freight3", "Te
            "CubeBlock/LargeStorageBin2")
 TERMINAL = "CargoContainer/LargeBlockCargoTerminal"
 BEACON_LIGHT = "ReflectorLight/RotatingLightLarge"   # mounts on its Backward face
-SIGN = "CubeBlock/LargeWarningSign4"                # "Storage"; mounts on its Forward face
-SIGN_DOOR = "CubeBlock/LargeWarningSign2"           # "Access"
+EVENTS = "EventControllerBlock/EventControllerLarge"
+DOOR_EVENT = 9                                  # EventDoorOpened's UniqueSelectionId (EntityComponents.sbc): a
+                                                # boolean event, raised as a door is told to open (slot 0) or close
+SIGN_DOOR = "CubeBlock/LargeWarningSign2"           # "Access"; mounts on its Forward face
 CEILING_LIGHT = "InteriorLight/SmallLight"          # mounts on its Backward face: Forward down, it hangs
+BEAM = "CubeBlock/LargeGridBeamBlock"               # Heavy Industry; runs along its Forward axis (its mesh)
+SLOPE_WINDOW = "CubeBlock/Window1x1Slope"           # its pane from its Forward face's bottom to its Backward face's
+                                                    # top (its mesh): Forward inward, the glass faces down and out
+WINDOW = "CubeBlock/LargeWindowSquare"              # a vertical pane at its Forward face
+ARMOUR = "CubeBlock/LargeBlockArmorBlock"
+LADDER = "Ladder2/LadderShaft"
+DESK = "Cockpit/LargeBlockDesk"                     # mounts on its Forward face: its back to the window
 DEFAULTS = {
-    "aisle_half": 2, "apron": 2, "ring_at": 0.45, "ring_width": 2,
+    "aisle_half": 2, "apron": 2, "ring_width": 2,
     "dock": {"depth": 6, "door_width": 0.65, "rows": 3},
-    "yard": {"gap": 2, "keys": list(CONTAINERS)},
+    "pad": {"margin": 3},
+    "yard": {"depth": 2, "gap": 2, "keys": list(CONTAINERS)},
     "racks": {"period": 4, "run": 6, "rows": 3, "shelves": list(SHELVES), "pallets": list(PALLETS),
               "pallet_share": 0.3, "pallet_rows": 2},
+    "mezzanine": {"width": 3, "shelf_rows": 2},
+    "control": {"half": 3, "half_tall": 5, "tall_from": 8, "bridge_half": 0, "bridge_half_tall": 1},
+    "gantries": {"every": 8},
     "lights": {"every": 4, "colour": [235, 240, 255], "intensity": 3, "radius": 12},
     "beacon": {"colour": [255, 150, 20]},
     "floor": {"aisle": [72, 74, 78], "store": [46, 48, 52], "dock": [86, 88, 92], "stripe": [200, 160, 30],
               "stripe_skin": "Hazard_Armor", "skin": "Weldless"},
+    "room": {"colour": [56, 60, 68], "skin": "SciFi_Armor"},
 }
 
 
@@ -74,9 +100,15 @@ def _light_props(colour, intensity, radius):
             ("Intensity", intensity)]
 
 
+def _hsv(rgb):
+    import colorsys
+    h, s, v = colorsys.rgb_to_hsv(*(c / 255.0 for c in rgb))
+    return (h, s - 0.8, v - 0.45)
+
+
 def docks(cells, f, recesses, hull_at, kn):
-    """The hangar docks the hall's floor reaches: [{wall: x or z of the back wall, axis, sign, centre, half (door
-    half width), mouth (half width of the mouth), inward}]."""
+    """The hangar docks the hall's floor reaches: [{axis, sign, wall (x or z of the back wall), centre, half (the
+    door's half width), mouth (the mouth's half width), cell(a, t) -> (x, z), rows}]."""
     out = []
     y = f + 1
     for b in recesses:
@@ -106,27 +138,33 @@ def docks(cells, f, recesses, hull_at, kn):
     return out
 
 
-def plan(tpl, cells, f, clear, keep, core, recesses, hull_at):
+def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
     """One hall deck's layout. cells: its walk cells (x, z), every quadrant; clear(x, z): clear rows over the
-    floor; keep: cells the circulation needs kept clear; core: the plaza's half size; recesses: the hull's cuts;
-    hull_at: the hull's cells. Returns {items: [(key, (x, y, z), fwd, up, extra)], floor: {(x, z): (rgb, skin)},
-    label: {(x, z): what}, docks, report}."""
+    floor; keep: the cells the circulation stands in; core: the plaza's half size; recesses: the hull's cuts;
+    hull_at: the hull's cells; hall: circulation's entry for it ({landings, up_to, openings}). Returns {items:
+    [(key, (x, y, z), fwd, up, extra)], floor: {(x, z): (rgb, skin)}, label, docks, open: cells kept free of floors,
+    exclude: {floor row: plan cells kept out of the deck above}, report}."""
     kn = _knobs(tpl)
     a = int(kn["aisle_half"])
-    out = {"items": [], "floor": {}, "label": {}, "docks": [], "walls_open": [], "report": collections.Counter()}
+    out = {"items": [], "floor": {}, "label": {}, "docks": [], "open": set(), "exclude": collections.defaultdict(set),
+           "beams": [], "report": collections.Counter()}
     if not cells:
         return out
+    hall = hall or {}
     cheb = {c: max(abs(c[0]), abs(c[1])) for c in cells}
-    R = max(cheb.values())
+    height = max(clear(*c) for c in cells)
+    tall = height >= int(kn["control"]["tall_from"])
+    landings = sorted(L for L in hall.get("landings", []) if f + 1 < L < f + 1 + height)
+    top_l = landings[-1] if landings else None
     apron = int(kn["apron"])
     near = set()
     for (x, z) in keep:
         for dx in range(-apron, apron + 1):
             for dz in range(-apron, apron + 1):
                 near.add((x + dx, z + dz))
-    ring0 = int(round(core + apron + 1 + (R - core - apron - 1) * kn["ring_at"]))
-    ring1 = ring0 + int(kn["ring_width"])
-    # docks first: their zones are clear
+    R = int(kn["control"]["half_tall" if tall else "half"]) if top_l else 0
+    P = max(R + int(kn["pad"]["margin"]), a + 2)                  # the pad's half size
+    # docks: their zones are clear
     dk = docks(cells, f, recesses, hull_at, kn)
     dock_cells, stripe = set(), set()
     for d in dk:
@@ -141,10 +179,38 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at):
                     if i == depth or abs(t - d["centre"]) == w:
                         stripe.add(c)
         out["docks"].append(d)
+    pad = {c for c in cells if cheb[c] <= P}
+    stripe |= {c for c in pad if cheb[c] == P}
+    # the mezzanine band: within `width` of the hall's edge (the hull, the stairwells)
+    mz = kn["mezzanine"]
+    band, dist = set(), {}
+    if landings:
+        q = collections.deque()
+        for c in cells:
+            if any((c[0] + dx, c[1] + dz) not in cells for dx, dz in DIRS4):
+                dist[c] = 1
+                q.append(c)
+        while q:
+            c = q.popleft()
+            if dist[c] >= int(mz["width"]):
+                continue
+            for dx, dz in DIRS4:
+                nb = (c[0] + dx, c[1] + dz)
+                if nb in cells and nb not in dist:
+                    dist[nb] = dist[c] + 1
+                    q.append(nb)
+        band = set(dist)
+    under = (min(landings) - 1) - (f + 1) if landings else 10 ** 6   # rows clear under the lowest mezzanine
+    # zones
+    yd = kn["yard"]
+    m0 = -(-(P + int(yd["gap"]) - (a + 1)) // 3)                   # the yard's first lattice step past the pad
+    m1 = m0 + int(yd["depth"])
+    ring0 = a + 1 + 3 * m1
+    ring1 = ring0 + int(kn["ring_width"])
     zone = {}
     for c in cells:
         x, z = c
-        if c in near or c in dock_cells or abs(x) <= a or abs(z) <= a or cheb[c] <= core + apron:
+        if c in pad or c in near or c in dock_cells or abs(x) <= a or abs(z) <= a:
             zone[c] = "aisle"
         elif ring0 <= cheb[c] < ring1:
             zone[c] = "aisle"
@@ -153,29 +219,27 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at):
         else:
             zone[c] = "racks"
     taken = set()
-    # the yard: 3 x 3 containers packed from the core out, each `gap` cells clear of the next (an aisle round
-    # every one), the same in the four quadrants (each quadrant packed from its own corner of the cross)
-    gap = int(kn["yard"]["gap"])
-    keys = kn["yard"]["keys"]
-    boxes = set()
-    order = sorted((c for c in cells if c[0] > 0 and c[1] > 0 and zone.get(c) == "yard"),
-                   key=lambda c: (cheb[c], c))
-    for c in [m for c0 in order for m in ((c0[0], c0[1]), (-c0[0], c0[1]), (c0[0], -c0[1]), (-c0[0], -c0[1]))]:
-        x, z = c
-        sx, sz = (1 if x > 0 else -1), (1 if z > 0 else -1)
-        foot = [(x + sx * i, z + sz * j) for i in range(3) for j in range(3)]
-        if not all(zone.get(p) == "yard" and p not in taken for p in foot):
-            continue
-        if any((p[0] + i, p[1] + j) in boxes for p in foot for i in range(-gap, gap + 1) for j in range(-gap, gap + 1)):
-            continue
-        if min(clear(*p) for p in foot) < 3:
-            continue
-        mn = (min(p[0] for p in foot), f + 1, min(p[1] for p in foot))
-        key = keys[_h(mn) % len(keys)]
-        out["items"].append((key, mn, "Forward", "Up", {}))
-        taken |= set(foot)
-        boxes |= set(foot)
-        out["report"]["containers"] += 1
+    # the yard: containers on a lattice anchored at the cross's edge, two deep round the pad, face to face
+    keys = yd["keys"]
+    for i in range(0, m1 + 1):
+        for j in range(0, m1 + 1):
+            if not m0 <= max(i, j) < m1:
+                continue
+            for sx in (1, -1):
+                for sz in (1, -1):
+                    u0, v0 = a + 1 + 3 * i, a + 1 + 3 * j
+                    foot = [(sx * (u0 + p), sz * (v0 + q_)) for p in range(3) for q_ in range(3)]
+                    if not all(zone.get(p) == "yard" and p not in band for p in foot):
+                        continue
+                    if min(clear(*p) for p in foot) < 3:
+                        continue
+                    mn = (min(p[0] for p in foot), f + 1, min(p[1] for p in foot))
+                    out["items"].append((keys[_h(i, j, sx, sz) % len(keys)], mn, "Forward", "Up", {}))
+                    taken |= set(foot)
+                    out["report"]["containers"] += 1
+    for c in cells:                                                # lattice places no container took: aisle
+        if zone[c] == "yard" and c not in taken:
+            zone[c] = "aisle"
     # racks: rows running out toward the walls, back to back
     rk = kn["racks"]
     per, run = int(rk["period"]), int(rk["run"])
@@ -197,13 +261,12 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at):
         sgn = (1 if (z if along_x else x) > 0 else -1)
         f_ = sgn if t % per == 0 else -sgn                         # Forward: toward the partner row
         fwd_v = (0, f_) if along_x else (f_, 0)
-        h = clear(x, z)
+        h = min(clear(x, z), under + 2) if c in band else clear(x, z)
         if _h(c, "p") % 100 < rk["pallet_share"] * 100:
             n = max(0, min(int(rk["pallet_rows"]), h - 2))
             pal = rk["pallets"]
             for y in range(n):
-                key = pal[_h(c, y) % len(pal)]
-                out["items"].append((key, (x, f + 1 + y, z), NAME_OF[fwd_v], "Up", {}))
+                out["items"].append((pal[_h(c, y) % len(pal)], (x, f + 1 + y, z), NAME_OF[fwd_v], "Up", {}))
             out["report"]["pallets"] += n
         else:
             n = max(0, min(int(rk["rows"]), h - 2))
@@ -211,10 +274,11 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at):
             for y in range(n):
                 out["items"].append((sh[_h(c, y) % len(sh)], (x, f + 1 + y, z), NAME_OF[fwd_v], "Up", {}))
             out["report"]["shelves"] += n
-        taken.add(c)
-    # reachable from the docks (or the core's apron if there are none)
+        if n:
+            taken.add(c)
+    # reachable from the docks (or the pad if there are none)
     free = {c for c in cells if c not in taken}
-    start = [c for c in dock_cells if c in free] or [c for c in free if cheb[c] <= core + apron + 1]
+    start = [c for c in dock_cells if c in free] or [c for c in free if c in pad]
     seen, q = set(start), collections.deque(start)
     while q:
         c = q.popleft()
@@ -224,38 +288,138 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at):
                 seen.add(nb)
                 q.append(nb)
     out["report"]["unreachable"] = len(free - seen)
-    # ceiling lights on a lattice, over free cells, hanging from the ceiling
+    walkway = set()                                                # (x, z) at the top landing that people walk
+    # the mezzanines: a catwalk band at each landing, shelves on its wall side
+    if landings:
+        from .city import CATWALKS, _pick
+        bh = int(kn["control"]["bridge_half_tall" if tall else "bridge_half"])
+        bridge = {c for c in cells if (abs(c[0]) <= bh or abs(c[1]) <= bh) and cheb[c] > R and c not in band}
+        room = {c for c in cells if cheb[c] <= R}
+        for L in landings:
+            deck = set(band) | (bridge if L == top_l else set())
+            for c in sorted(deck):
+                x, z = c
+                if clear(x, z) < L - f + 1:                         # the hull lower than the walkway's head room
+                    continue
+                want = frozenset(d for d in DIRS4 if (x + d[0], z + d[1]) in cells and (x + d[0], z + d[1])
+                                 not in deck and not (L == top_l and (x + d[0], z + d[1]) in room))
+                key, fw = _pick(CATWALKS, want)
+                out["items"].append((key, (x, L - 1, z), fw, "Up", {}))
+                out["report"]["catwalks"] += 1
+                if L == top_l:
+                    walkway.add(c)
+                if c in band and dist.get(c) == 1 and c not in near:  # shelves on the wall side
+                    wall_d = next(((dx, dz) for dx, dz in DIRS4 if (x + dx, z + dz) not in cells), None)
+                    if wall_d:
+                        top = f + clear(x, z)                      # the ceiling or the next mezzanine's floor
+                        nxt = [M - 1 for M in landings if M > L]
+                        top = min([top] + [y - 1 for y in nxt]) if nxt else top
+                        for y in range(L, min(L + int(mz["shelf_rows"]), top + 1)):
+                            out["items"].append((SHELVES[_h(c, y) % 3], (x, y, z), NAME_OF[wall_d], "Up", {}))
+                            out["report"]["shelves"] += 1
+            for c in sorted(band):                                 # lights along it, hanging from what's over it
+                x, z = c
+                if dist.get(c) != 2 or (x + z) % 4:
+                    continue
+                nxt = [M - 1 for M in landings if M > L]
+                top = (min(nxt) - 1) if nxt else f + clear(x, z)
+                if top > L:
+                    L_ = kn["lights"]
+                    out["items"].append((CEILING_LIGHT, (x, top, z), "Down", "Forward",
+                                         {"name": "Mezzanine Light",
+                                          "props": _light_props(L_["colour"], max(1, L_["intensity"] - 1), 6)}))
+                    out["report"]["lights"] += 1
+        # the control room: hanging from the ceiling's middle at the top landing
+        y0 = top_l - 1                                             # its floor row
+        ceil = f + min(clear(*c) for c in room)                    # its top row (the ceiling over it)
+        rc = kn["room"]
+        col, skin = rc["colour"], rc["skin"]
+        ex = {"colour": col, "skin": skin}
+        for x in range(-R, R + 1):
+            for z in range(-R, R + 1):
+                edge = max(abs(x), abs(z)) == R
+                corner_ = abs(x) == R and abs(z) == R
+                if not edge:
+                    out["items"].append((ARMOUR, (x, y0, z), "Forward", "Up", ex))
+                    continue
+                out_v = (1 if x == R else -1, 0) if abs(x) == R and not corner_ else (0, 1 if z == R else -1)
+                if corner_:
+                    for y in range(y0, ceil + 1):
+                        out["items"].append((ARMOUR, (x, y, z), "Forward", "Up", ex))
+                    continue
+                inward = NAME_OF[(-out_v[0], -out_v[1])]
+                out["items"].append((SLOPE_WINDOW, (x, y0, z), inward, "Up", {"skin": None}))   # down and out
+                door = (x == 0 or z == 0)
+                for y in range(y0 + 1, ceil + 1):
+                    if door and y == y0 + 1:
+                        out["items"].append((DOOR, (x, y, z), NAME_OF[out_v], "Up",
+                                             {"name": "Warehouse Control Door %s" % NAME_OF[out_v]}))
+                    elif y == y0 + 1 or (y < ceil and ceil - y0 > 2):
+                        out["items"].append((WINDOW, (x, y, z), NAME_OF[out_v], "Up", {}))
+                    else:
+                        out["items"].append((ARMOUR, (x, y, z), "Forward", "Up", ex))
+        # inside: desks at the windows, a light, the hatch up into the deck above
+        for (x, z), ov in (((R - 1, -(R - 2)), (1, 0)), ((R - 2, R - 1), (0, 1)), ((-(R - 1), R - 2), (-1, 0)),
+                           ((-(R - 2), -(R - 1)), (0, -1))):
+            out["items"].append((DESK, (x, y0 + 1, z), NAME_OF[ov], "Up", {"name": "Warehouse Control Desk"}))
+        out["items"].append((CEILING_LIGHT, (0, ceil, 0), "Down", "Forward",
+                             {"name": "Warehouse Control Light", "props": _light_props([255, 244, 230], 2, 5)}))
+        hx, hz = -(R - 2), -(R - 2)
+        up_to = hall.get("up_to")
+        if up_to:
+            for y in range(y0 + 1, up_to + 1):                     # through the ceiling into the deck above
+                out["items"].append((LADDER, (hx, y, hz), NAME_OF[(1, 0)], "Up", {"name": None}))
+            out["open"].add((hx, up_to - 1, hz))
+            out["exclude"][up_to - 1].add((hx, hz))
+        out["report"]["control_room"] = 2 * R + 1
+        walkway |= room
+    # gantries: beams along x at the top row across the hall, clear of walkways, lights and the room
+    gt = kn["gantries"]
+    ev = int(gt["every"])
     L = kn["lights"]
-    ev = int(L["every"])
+    le = int(L["every"])
+    lit = set()
     for c in sorted(free):
         x, z = c
-        if (x - ev // 2) % ev or (z - ev // 2) % ev:
+        if (x - le // 2) % le or (z - le // 2) % le:
+            continue
+        h = clear(x, z)
+        if h < 4 or c in walkway or (landings and c in band):
+            continue
+        out["items"].append((CEILING_LIGHT, (x, f + h, z), "Down", "Forward",
+                             {"name": "Warehouse Light", "props": _light_props(L["colour"], L["intensity"], L["radius"])}))
+        lit.add(c)
+        out["report"]["lights"] += 1
+    for c in sorted(cells):
+        x, z = c
+        if abs(z) <= R + 1 or (abs(z) - (R + 2)) % ev or c in lit or c in walkway or c in band:
             continue
         h = clear(x, z)
         if h < 4:
             continue
-        out["items"].append((CEILING_LIGHT, (x, f + h, z), "Down", "Forward",
-                             {"name": "Warehouse Light", "props": _light_props(L["colour"], L["intensity"], L["radius"])}))
-        out["report"]["lights"] += 1
+        out["items"].append((BEAM, (x, f + h, z), "Right", "Up", {}))
+        out["report"]["beams"] += 1
     # floor paint and the plan's labels
     fl = kn["floor"]
     for c in cells:
         if c in stripe:
             out["floor"][c] = (fl["stripe"], fl["stripe_skin"])
-        elif c in dock_cells:
+        elif c in dock_cells or c in pad:
             out["floor"][c] = (fl["dock"], fl["skin"])
         elif c in taken:
             out["floor"][c] = (fl["store"], fl["skin"])
         else:
             out["floor"][c] = (fl["aisle"], fl["skin"])
-        out["label"][c] = "loading dock" if c in dock_cells else ("warehouse" if c not in taken else "storage")
+        out["label"][c] = ("loading dock" if c in dock_cells else "landing pad" if c in pad else
+                           "warehouse" if c not in taken else "storage")
     out["kn"] = kn
     return out
 
 
 def build(lay, f, g, hull, put, placed, report, no0=0):
-    """The hall's blocks: the inner hangar doors (the back wall's cells taken out of the hull), the dock fittings,
-    then the layout's items."""
+    """The hall's blocks: the inner hangar doors (the back wall's cells taken out of the hull), the dock fittings
+    and their beacons' automation, then the layout's items."""
+    from .lib import sebp
     kn = lay.get("kn") or _knobs({})
     y0 = f + 1
     beacon = _light_props(kn["beacon"]["colour"], 2, 6)
@@ -265,14 +429,16 @@ def build(lay, f, g, hull, put, placed, report, no0=0):
         fwd = NAME_OF[inward]
         no = no0 + k + 1
         group = "Hangar %d Inner Door" % no
+        segs = []
         for t in range(mid - d["half"], mid + d["half"] + 1):     # the hangar door: segments side by side
             for y in range(y0, y0 + d["rows"]):
                 c = cell(wall, t)
                 hull.pop((c[0], y, c[1]))
             c = cell(wall, t)
-            b = g.place(HANGAR_DOOR, (c[0], y0, c[1]), fwd, "Up", color=None, name="%s %d" % (group, t - mid + d["half"] + 1),
-                        group=group)
+            segs.append(g.place(HANGAR_DOOR, (c[0], y0, c[1]), fwd, "Up", color=None,
+                                name="%s %d" % (group, t - mid + d["half"] + 1), group=group))
             placed[HANGAR_DOOR] += 1
+        beacons = []
         for side in (-1, 1):                                       # personnel doors either side
             t = mid + side * (d["half"] + 2)
             if abs(t - mid) > d["mouth"]:
@@ -286,8 +452,29 @@ def build(lay, f, g, hull, put, placed, report, no0=0):
                 % (no, "AB"[side > 0]))
             sg = cell(wall - s, t)                                 # a sign by the personnel door, on the wall
             put(SIGN_DOOR, (sg[0], y0 + 1, sg[1]), NAME_OF[cell(s, 0)], "Up")
-            bl = cell(wall - s, mid + side * (d["half"] + 1))      # rotating amber lights over the door
-            put(BEACON_LIGHT, (bl[0], y0 + d["rows"], bl[1]), fwd, "Up",
-                name="Hangar %d Door Beacon %s" % (no, "AB"[side > 0]), props=beacon + [("Enabled", "false")])
+            # rotating amber lights over the door, on the hangar's side of the back wall (they warn the pilots; the
+            # warehouse side over the door is the mezzanine's walkway)
+            bl = cell(wall + s, mid + side * (d["half"] + 1))
+            at = (bl[0], y0 + d["rows"], bl[1])
+            if put(BEACON_LIGHT, at, NAME_OF[cell(s, 0)], "Up", name="Hangar %d Door Beacon %s" % (no, "AB"[side > 0]),
+                   props=beacon + [("Enabled", "false")]):
+                beacons.append(g.at(at))
+        # the beacons spin while the door is open (the owner, 2026-11-09): an event controller on the door's
+        # middle segment, its slot 0 (the door told to open) the beacons on, slot 1 (told to close) off
+        ec = cell(wall - s, mid + (d["half"] + 1))
+        at = (ec[0], y0 + 1, ec[1])
+        if beacons and segs and g.at(at) is None:
+            bg = "Hangar %d Beacons" % no
+            g.groups[bg] = list(beacons)
+            ev = g.place(EVENTS, at, NAME_OF[cell(s, 0)], "Up", name="Hangar %d Beacon Events" % no)
+            placed[EVENTS] += 1
+            ev.xml = "\n".join([sebp.toolbar([{"index": 0, "action": "OnOff_On", "group": bg, "owner": ev},
+                                              {"index": 1, "action": "OnOff_Off", "group": bg, "owner": ev}]),
+                                "<Threshold>0</Threshold>", "<ANDGate>false</ANDGate>",
+                                "<SelectedEvent>%d</SelectedEvent>" % DOOR_EVENT,
+                                "<SelectedBlocks>", "  <long>%d</long>" % segs[len(segs) // 2].eid, "</SelectedBlocks>",
+                                "<ConditionInvert>false</ConditionInvert>"])
     for key, at, fwd, up, extra in lay["items"]:
-        put(key, at, fwd, up, name=extra.get("name"), props=extra.get("props"))
+        col = extra.get("colour")
+        put(key, at, fwd, up, name=extra.get("name"), props=extra.get("props"),
+            colour=_hsv(col) if col else None, skin=extra.get("skin"))

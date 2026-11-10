@@ -17,9 +17,12 @@ def _char(rgb):
     return chr(0xE100 + (r << 6) + (g << 3) + b)
 
 
-def text(path, cols=COLS, ink=(170, 30, 36), paper=(92, 94, 98), two_tone=True):
+def text(path, cols=COLS, ink=(170, 30, 36), paper=(92, 94, 98), two_tone=True, turn=0):
+    """turn: degrees clockwise the picture is turned first (a panel whose screen shows text turned)."""
     from PIL import Image
     im = Image.open(path).convert("RGBA")
+    if turn:
+        im = im.rotate(-turn, expand=True)
     bg = Image.new("RGBA", im.size, (255, 255, 255, 255))           # transparent counts as light
     im = Image.alpha_composite(bg, im).convert("RGB")
     w, h = im.size

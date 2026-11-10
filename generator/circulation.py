@@ -59,7 +59,11 @@ LIGHT = "InteriorLight/LargeBlockInsetWallLight"   # Signal: a wall block lit on
 
 
 def chains(prog, decks):
-    """Each rooms section's walking rows, bottom up, and the first walking row of the rooms section above it."""
+    """Each rooms section's walking rows, bottom up, and the first walking row of the rooms section above it:
+    [(section, rows, above, hall)]. A section's hall (interior.py, a deck rising to a later level's floor) breaks
+    its rows: the core's stairs and elevators serve the runs below and above it, never the hall (the owner,
+    2026-11-09: no elevators in the hangar and cargo levels, the hall's stairwells in its corners); the hall's own
+    entry, hall = {level, up_to}, rows = [the deck below it, its level, the level it rises to]."""
     by_sec = collections.defaultdict(list)
     for i, f in decks:
         if prog["sections"][i].get("use", "rooms") in ("rooms", "city"):
@@ -69,7 +73,29 @@ def chains(prog, decks):
     for k, i in enumerate(order):
         rows = sorted(by_sec[i])
         above = next((min(by_sec[j]) for j in order[k + 1:] if min(by_sec[j]) > rows[-1]), None)
-        out.append((i, rows, above))
+        halls = {int(lv): int(h["up_to"]) for lv, h in (prog["sections"][i].get("halls") or {}).items()}
+        segs, cur = [], []
+        for r in rows:
+            if r in halls:
+                if cur:
+                    segs.append((cur, None))
+                segs.append(((cur[-1:] if cur else []) + [r, halls[r]], {"level": r, "up_to": halls[r]}))
+                cur = []
+            else:
+                cur.append(r)
+        if cur:
+            segs.append((cur, None))
+        last = max(j for j, (sg, hl) in enumerate(segs) if hl is None) if any(hl is None for _sg, hl in segs) else -1
+        for j, (sg, hl) in enumerate(segs):
+            out.append((i, sg, above if (hl is None and j == last) else None, hl))
+    return out
+
+
+def hall_rows(s):
+    """The rows a section's halls fill (their floors up to under the level each rises to): no elevator there."""
+    out = set()
+    for lv, h in (s.get("halls") or {}).items():
+        out |= set(range(int(lv) - 1, int(h["up_to"]) - 1))
     return out
 
 
@@ -100,9 +126,119 @@ def plan(prog, decks, interior, floor3, W, report):
     def floor_at(x, y, z):
         return 0 <= x + W < n and 0 <= y < H and 0 <= z + W < n and bool(floor3[x + W, y, z + W])
     corner = 0
-    for k, (i, rows, above) in enumerate(chains(prog, decks)):
+
+    def lay_stairs(xz, axis, u0, vr, levels, real, opens, sec, beside):
+        """A scissor stairwell (the docstring): its inner rim at v = vr (open there at both ends at each of
+        `opens`, the side it is reached from), lanes at vr + 1 and vr + 2, its outer rim at vr + 3; mirrored four
+        ways. Levels not in `real` are landings inside it (their floor laid here). Returns the openings [(the
+        cell outside, level)]."""
+        rise = max(b - a for a, b in zip(levels, levels[1:]))
+        u_end = u0 + rise + 1
+        lo_row, hi_row = levels[0] - 1, levels[-1]
+        foot = [(u, v) for u in range(u0 - 1, u_end + 2) for v in range(vr, vr + 4)]
+        out["stairwells"].append({"section": sec, "beside": beside, "levels": sorted(real),
+                                  "landings": sorted(set(levels) - set(real))})
+        openings = []
+        for su in (1, -1):
+            for sv in (1, -1):
+                for (u, v) in foot:
+                    x, z = xz(u, v, su, sv)
+                    rim = u in (u0 - 1, u_end + 1) or v in (vr, vr + 3)
+                    for L in levels:
+                        if L in real:
+                            out["exclude"][L - 1].add((x, z))
+                            out["label"][(x, L - 1, z)] = "stairs"
+                        elif not rim:                              # a landing inside the stairwell: its floor
+                            out["landing"].add((x, L - 1, z))
+                    if not rim:
+                        continue
+                    for y in range(lo_row, hi_row + 1):            # walled, open at both ends on its inner side
+                        if not (v == vr and u in (u0, u_end) and y in opens) and ok(x, y, z):
+                            out["wall"].add((x, y, z))
+                    if v == vr and u in (u0, u_end):
+                        cx_, cz_ = xz(u, vr - 1, su, sv)
+                        for L in sorted(opens):
+                            openings.append(((cx_, cz_), L))
+                        for L in sorted(real):                     # a red exit light over each opening (3d)
+                            if ok(x, L + 1, z) and not floor_at(x, L + 1, z) and L + 1 <= hi_row:
+                                out["exits"].append(((x, L + 1, z), (cx_ - x, cz_ - z)))
+                    y = hi_row + 1                                 # a row over the top landing, below a floor
+                    while y <= hi_row + 1 and ok(x, y, z) and not floor_at(x, y, z):
+                        out["wall"].add((x, y, z))
+                        y += 1
+                for fl, (a, b) in enumerate(zip(levels, levels[1:])):
+                    r = b - a
+                    lane = vr + 1 if fl % 2 == 0 else vr + 2
+                    for j in range(1, r + 1):
+                        u = u0 + j if fl % 2 == 0 else u_end - j
+                        x, z = xz(u, lane, su, sv)
+                        climb = su if fl % 2 == 0 else -su
+                        cv = (climb, 0) if axis == 0 else (0, climb)
+                        out["block"][(x, a + j - 1, z)] = (STAIR, NAME_OF[(-cv[0], -cv[1])], "Up")
+                        if j == r - 1:                             # headroom: the floor over it open
+                            out["open"].add((x, b - 1, z))
+        return openings
+
+    def fits_at(xz, u0, vr, lv, opens, reach=()):
+        """The flights' lanes inside on every row, its openings inside at every open level, and the cell outside
+        each opening inside and clear at the `reach` levels; the walls round them may fall in the hull's skin."""
+        rise = max(b - a for a, b in zip(lv, lv[1:]))
+        lanes = [(u, v) for u in range(u0, u0 + rise + 2) for v in (vr + 1, vr + 2)]
+        q = [(1, 1), (1, -1), (-1, 1), (-1, -1)]
+        return (all(ok(xz(u, v, su, sv)[0], y, xz(u, v, su, sv)[1]) for (u, v) in lanes for su, sv in q
+                    for y in range(lv[0] - 1, lv[-1] + 1))
+                and all(ok(xz(u, vr, su, sv)[0], y, xz(u, vr, su, sv)[1]) for u in (u0, u0 + rise + 1)
+                        for su, sv in q for y in opens)
+                and all(ok(xz(u, vr - 1, su, sv)[0], y, xz(u, vr - 1, su, sv)[1]) and
+                        not floor_at(xz(u, vr - 1, su, sv)[0], y, xz(u, vr - 1, su, sv)[1])
+                        for u in (u0, u0 + rise + 1) for su, sv in q for y in reach))
+
+    def landed(lv, pitch):
+        """A gap taller than the pitch (a hall's height) with landings inside the stairwell, the pitch apart, so
+        every flight is one pitch long (the owner: stairs in most places)."""
+        out_ = lv[:1]
+        for b_ in lv[1:]:
+            while b_ - out_[-1] > pitch and b_ - out_[-1] - pitch >= 2:
+                out_.append(out_[-1] + pitch)
+            out_.append(b_)
+        return out_
+    out["hall_stairs"] = []
+    out["spur"] = collections.defaultdict(set)
+    for k, (i, rows, above, hall) in enumerate(chains(prog, decks)):
         s = prog["sections"][i]
         h = int(s.get("cross", 3)) // 2
+        pitch = int(s.get("pitch", prog.get("pitch", 3)))
+        if hall:
+            # ---- a hall's stairwells, in its corners (the owner, 2026-11-09): from the deck under it, through
+            # its landings (each a door onto the mezzanine) to the level it rises to; the decks above and below
+            # reach their doors by spur corridors (interior.py)
+            levels = landed(rows, pitch)
+            real, opens = set(rows), set(levels)
+            ends = [r for r in rows if r != hall["level"]]
+            rise = max(b - a for a, b in zip(levels, levels[1:]))
+            best = None
+            for axis in (0, 1):
+                def xz(u, v, su, sv, axis=axis):
+                    return (su * u, sv * v) if axis == 0 else (sv * v, su * u)
+                for vr in range(W, h + 2, -1):
+                    for u0 in range(W, h + 2, -1):
+                        score = vr + u0 + rise
+                        if best and score <= best[0]:
+                            continue
+                        if fits_at(xz, u0, vr, levels, opens, reach=ends):
+                            best = (score, axis, xz, u0, vr)
+            if not best:
+                report["warnings"].append("%s: no corner stairwell fits the hall at level %d"
+                                          % (s["name"], hall["level"]))
+                continue
+            _sc, axis, xz, u0, vr = best
+            ops = lay_stairs(xz, axis, u0, vr, levels, real, opens, s["name"], "corners of the hall")
+            out["hall_stairs"].append({"section": i, "level": hall["level"], "up_to": hall["up_to"],
+                                       "landings": sorted(opens - real), "openings": ops})
+            for (c, L) in ops:
+                if L in ends:
+                    out["spur"][L - 1].add(c)
+            continue
         C = plaza(prog, i, rows)
         out["core"][i] = C
         if s.get("use") == "city":                                 # one street level: its buildings climb (city.py)
@@ -115,106 +251,47 @@ def plan(prog, decks, interior, floor3, W, report):
         u0 = C + 2
 
         def stair_fits(lv):
-            """The flights' lanes inside on every row, and the openings to the corridor at every level; the walls
-            round them may fall in the hull's skin (an inside cell's neighbours are inside or skin)."""
-            rise = max(b - a for a, b in zip(lv, lv[1:]))
-            lanes = [(u, v) for u in range(u0, u0 + rise + 2) for v in (h + 2, h + 3)]
-            return (all(ok(xz(u, v, su, sv)[0], y, xz(u, v, su, sv)[1]) for (u, v) in lanes for su in (1, -1)
-                        for sv in (1, -1) for y in range(lv[0] - 1, lv[-1] + 1))
-                    and all(ok(xz(u, h + 1, su, sv)[0], y, xz(u, h + 1, su, sv)[1]) for u in (u0, u0 + rise + 1)
-                            for su in (1, -1) for sv in (1, -1) for y in lv))
+            return fits_at(xz, u0, h + 1, lv, lv)
         # stairs up to the section above; else stairs within the section and a ladder up into the next; else ladders
         full = rows + ([above] if above else [])
-        pitch = int(s.get("pitch", prog.get("pitch", 3)))
-
-        def landed(lv):
-            """A gap taller than the section's pitch (a hall's height) with landings inside the stairwell, the
-            pitch apart, so every flight is one pitch long (the owner: stairs in most places)."""
-            out_ = lv[:1]
-            for b_ in lv[1:]:
-                while b_ - out_[-1] > pitch and b_ - out_[-1] - pitch >= 2:
-                    out_.append(out_[-1] + pitch)
-                out_.append(b_)
-            return out_
-        levels, ladder_hop = landed(full), None
-        if len(full) >= 2 and not stair_fits(levels) and above and len(rows) >= 2 and stair_fits(landed(rows)):
-            levels, ladder_hop = landed(rows), [rows[-1], above]
+        levels, ladder_hop = landed(full, pitch), None
+        if len(full) >= 2 and not stair_fits(levels) and above and len(rows) >= 2 and stair_fits(landed(rows, pitch)):
+            levels, ladder_hop = landed(rows, pitch), [rows[-1], above]
         real = set(full if ladder_hop is None else rows)
+        fits = False
         if len(levels) >= 2 and s.get("stairs", True):
-            rise = max(b - a for a, b in zip(levels, levels[1:]))
-            u_end = u0 + rise + 1
-            lo_row, hi_row = levels[0] - 1, levels[-1]
-            foot = [(u, v) for u in range(u0 - 1, u_end + 2) for v in range(h + 1, h + 5)]
             fits = stair_fits(levels)
-            if not fits:
-                levels, ladder_hop = full, None
-                real = set(full)
-                lo_row, hi_row = levels[0] - 1, levels[-1]
             if fits:
+                lay_stairs(xz, axis, u0, h + 1, levels, real, real, s["name"], "xz"[axis] + " corridor")
+            else:
+                levels, ladder_hop = full, None
+        if len(levels) >= 2 and (ladder_hop or not fits):
+            lo_row, hi_row = (ladder_hop[0] - 1, ladder_hop[1]) if ladder_hop else (levels[0] - 1, levels[-1])
+            x0, z0 = xz(u0 - 2 if ladder_hop else u0, h + 1, 1, 1)   # a hop: at the plaza's edge, by the stairwell
+            levels_l = ladder_hop or levels
+            if all(ok(sx * x0, y, sz * z0) for sx in (1, -1) for sz in (1, -1) for y in range(lo_row + 1, hi_row + 1)):
                 out["stairwells"].append({"section": s["name"], "beside": "xz"[axis] + " corridor",
-                                          "levels": sorted(real)})
-                for su in (1, -1):
-                    for sv in (1, -1):
-                        for (u, v) in foot:
-                            x, z = xz(u, v, su, sv)
-                            rim = u in (u0 - 1, u_end + 1) or v in (h + 1, h + 4)
-                            for L in levels:
-                                if L in real:
-                                    out["exclude"][L - 1].add((x, z))
-                                    out["label"][(x, L - 1, z)] = "stairs"
-                                elif not rim:                      # a landing inside the stairwell: its floor
-                                    out["landing"].add((x, L - 1, z))
-                            if not rim:
-                                continue
-                            for y in range(lo_row, hi_row + 1):    # walled, open at both ends to the corridor
-                                if not (v == h + 1 and u in (u0, u_end) and y in real) and ok(x, y, z):
-                                    out["wall"].add((x, y, z))
-                            if v == h + 1 and u in (u0, u_end):    # a red exit light over each opening (3d)
-                                cx_, cz_ = xz(u, h, su, sv)
-                                for L in sorted(real):
-                                    if ok(x, L + 1, z) and not floor_at(x, L + 1, z) and L + 1 <= hi_row:
-                                        out["exits"].append(((x, L + 1, z), (cx_ - x, cz_ - z)))
-                            y = hi_row + 1                         # a row over the top landing, below a floor
-                            while y <= hi_row + 1 and ok(x, y, z) and not floor_at(x, y, z):
-                                out["wall"].add((x, y, z))
-                                y += 1
-                        for fl, (a, b) in enumerate(zip(levels, levels[1:])):
-                            r = b - a
-                            lane = h + 2 if fl % 2 == 0 else h + 3
-                            for j in range(1, r + 1):
-                                u = u0 + j if fl % 2 == 0 else u_end - j
-                                x, z = xz(u, lane, su, sv)
-                                climb = su if fl % 2 == 0 else -su
-                                cv = (climb, 0) if axis == 0 else (0, climb)
-                                out["block"][(x, a + j - 1, z)] = (STAIR, NAME_OF[(-cv[0], -cv[1])], "Up")
-                                if j == r - 1:                     # headroom: the floor over it open
-                                    out["open"].add((x, b - 1, z))
-            if ladder_hop or not fits:
-                if ladder_hop:                                     # the climb into the section above
-                    lo_row, hi_row = ladder_hop[0] - 1, ladder_hop[1]
-                x0, z0 = xz(u0 - 2 if ladder_hop else u0, h + 1, 1, 1)   # a hop: at the plaza's edge, by the stairwell
-                levels_l = ladder_hop or levels
-                if all(ok(sx * x0, y, sz * z0) for sx in (1, -1) for sz in (1, -1) for y in range(lo_row + 1, hi_row + 1)):
-                    out["stairwells"].append({"section": s["name"], "beside": "xz"[axis] + " corridor",
-                                              "levels": levels_l, "ladder": True})
-                    for sx in (1, -1):
-                        for sz in (1, -1):
-                            x, z = sx * x0, sz * z0
-                            for L in levels_l:
-                                out["exclude"][L - 1].add((x, z))
-                                out["label"][(x, L - 1, z)] = "ladder"
-                            face = (0, -sz) if axis == 0 else (-sx, 0)   # its open side toward the corridor
-                            for y in range(lo_row + 1, hi_row + 1):
-                                out["block"][(x, y, z)] = (prog.get("ladder", LADDER), NAME_OF[face], "Up")
-                else:
-                    report["warnings"].append("%s: neither a stairwell nor a ladder fits beside its corridor"
-                                              % s["name"])
+                                          "levels": levels_l, "ladder": True})
+                for sx in (1, -1):
+                    for sz in (1, -1):
+                        x, z = sx * x0, sz * z0
+                        for L in levels_l:
+                            out["exclude"][L - 1].add((x, z))
+                            out["label"][(x, L - 1, z)] = "ladder"
+                        face = (0, -sz) if axis == 0 else (-sx, 0)   # its open side toward the corridor
+                        for y in range(lo_row + 1, hi_row + 1):
+                            out["block"][(x, y, z)] = (prog.get("ladder", LADDER), NAME_OF[face], "Up")
+            else:
+                report["warnings"].append("%s: neither a stairwell nor a ladder fits beside its corridor"
+                                          % s["name"])
         # ---- elevators -------------------------------------------------------------------------------------
         if C < ELEVATOR_PLAZA:
             continue
         a = 0
+        banned = hall_rows(s)
         while a < len(rows) - 1:
             best = None
+            hall_hit = False
             cx_, cz_ = SHAFT * QUADS[corner % 4][0], SHAFT * QUADS[corner % 4][1]
             for b in range(a + 1, min(len(rows), a + MAX_STOPS)):
                 f_low, f_top = rows[a] - 1, rows[b] - 1
@@ -223,6 +300,9 @@ def plan(prog, decks, interior, floor3, W, report):
                     base = f_low - 2 * np_ - 1
                     while base > 0 and ok(cx_, base - 1, cz_) and not floor_at(cx_, base - 1, cz_):
                         base -= 1                                  # down to a floor (or the hull): it stands on it
+                    if banned & set(range(base, rows[b])):         # never in a hall (the owner, 2026-11-09)
+                        hall_hit = True
+                        continue
                     e_low = (f_low - base - 2 * np_ - np_ * PISTON_LIFT) * 2.5
                     e_top = e_low + (f_top - f_low) * 2.5
                     if e_top <= np_ * PISTON_REACH + 1e-6:
@@ -232,8 +312,10 @@ def plan(prog, decks, interior, floor3, W, report):
                     break
                 best = got
             if best is None:
-                report["warnings"].append("%s: no piston stack of %d reaches from level %d to %d"
-                                          % (s["name"], MAX_PISTONS, rows[a], rows[a + 1]))
+                report["warnings"].append(("%s: no elevator from level %d to %d: its pit would reach into the hall"
+                                           % (s["name"], rows[a], rows[a + 1])) if hall_hit else
+                                          ("%s: no piston stack of %d reaches from level %d to %d"
+                                           % (s["name"], MAX_PISTONS, rows[a], rows[a + 1])))
                 a += 1
                 continue
             b, np_, base, e_low = best

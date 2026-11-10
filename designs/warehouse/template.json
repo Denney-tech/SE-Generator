@@ -1,13 +1,175 @@
 {
-  "name": "Warehouse (template 1)",
-  "note": "The warehouse template's test build (the owner, 2026-11-09: iterate the warehouse in short passes before integrating it into the Lormar): the Lormar's drum alone at 1:8, its profile, hangar mouths and programme (the drum section only, with its circulation core and the hall at levels 41 to 47), so the template is laid exactly as it will be in the station. A stub of the lower section under it holds the elevator's machinery; the neck's stub over it closes the top.",
+  "name": "Warehouse (template 2)",
+  "note": "The warehouse template's test build (the owner, 2026-11-09: iterate the warehouse in short passes before integrating it into the Lormar): the Lormar's drum alone at 1:8, its profile, hangar mouths and programme (the drum section only, with its circulation core and the hall at levels 41 to 47), so the template is laid exactly as it will be in the station. A stub of the lower section under it holds the elevator's machinery; the neck's stub over it closes the top. Pass 2 (2026-11-09): the hull painted as the Lormar's sketch 10.",
   "grid": "Large",
-  "mods": ["1939935505"],
+  "mods": [
+    "1939935505"
+  ],
   "lip_weight": 2.0,
   "lathe": {
-    "profile": [[0, 20], [16, 20], [16, 33], [24, 35], [28, 38], [29, 40], [29, 50], [31, 51], [31, 52], [26, 53], [14, 54], [14, 57], [0, 57]],
-    "cuts": [[21.5, 41, -5.5, 33, 47, 5.5], [-33, 41, -5.5, -21.5, 47, 5.5], [-5.5, 41, 21.5, 5.5, 47, 33], [-5.5, 41, -33, 5.5, 47, -21.5]]
+    "profile": [
+      [
+        0,
+        20
+      ],
+      [
+        16,
+        20
+      ],
+      [
+        16,
+        33
+      ],
+      [
+        24,
+        35
+      ],
+      [
+        28,
+        38
+      ],
+      [
+        29,
+        40
+      ],
+      [
+        29,
+        50
+      ],
+      [
+        31,
+        51
+      ],
+      [
+        31,
+        52
+      ],
+      [
+        26,
+        53
+      ],
+      [
+        14,
+        54
+      ],
+      [
+        14,
+        57
+      ],
+      [
+        0,
+        57
+      ]
+    ],
+    "cuts": [
+      [
+        21.5,
+        41,
+        -5.5,
+        33,
+        47,
+        5.5
+      ],
+      [
+        -33,
+        41,
+        -5.5,
+        -21.5,
+        47,
+        5.5
+      ],
+      [
+        -5.5,
+        41,
+        21.5,
+        5.5,
+        47,
+        33
+      ],
+      [
+        -5.5,
+        41,
+        -33,
+        5.5,
+        47,
+        -21.5
+      ]
+    ]
   },
   "interior": "../lormar/interior.json",
-  "interior_only": ["drum"]
+  "interior_only": [
+    "drum"
+  ],
+  "paint": {
+    "default": {
+      "colour": [
+        82,
+        86,
+        92
+      ],
+      "skin": "SciFi_Armor"
+    },
+    "zones": [
+      {
+        "name": "the neck between the drum and the saucer, in shadow",
+        "y": [
+          54,
+          71
+        ],
+        "r": [
+          0,
+          15
+        ],
+        "colour": [
+          52,
+          54,
+          58
+        ],
+        "skin": "SciFi_Armor"
+      },
+      {
+        "name": "the docking arms' pods: KDY red",
+        "r": [
+          49,
+          60
+        ],
+        "colour": [
+          150,
+          28,
+          32
+        ],
+        "skin": "Clean_Armor"
+      },
+      {
+        "name": "the hangar mouths' frames: KDY red",
+        "cut": "frame",
+        "colour": [
+          150,
+          28,
+          32
+        ],
+        "skin": "Clean_Armor"
+      },
+      {
+        "name": "the hangar mouths' linings: near black",
+        "cut": "lining",
+        "colour": [
+          34,
+          36,
+          40
+        ],
+        "skin": "Weldless"
+      },
+      {
+        "name": "the hangar slots' ceilings: near black like their linings (the owner, 2026-11-09: no blue sci-fi glow)",
+        "cut": "ceiling",
+        "colour": [
+          34,
+          36,
+          40
+        ],
+        "skin": "Weldless"
+      }
+    ]
+  }
 }

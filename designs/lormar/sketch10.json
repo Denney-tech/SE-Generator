@@ -1,0 +1,77 @@
+{
+  "base": "sketch9.json",
+  "name": "Lormar (sketch 10, 1-8)",
+  "note": "The owner's in-game notes on sketch 9 and the warehouse's pass 2 (2026-11-09): the hangar ceilings near black (no blue sci-fi glow); the logo panel kept off the hangar's ceiling and turned to read upright; the warehouse with no elevators or core stairs in it, its stairwells in its corners (the decks above and below reached by spur corridors), a clear landing pad in the middle, containers in touching clusters (their conveyor ports joined), a mezzanine at the stairwells' landings, bridges to a control room hanging from the ceiling's middle (sloped windows facing down and out, a hatch up to level 47), gantry beams, and beacons that spin while their hangar door is open",
+  "paint": {
+    "default": {
+      "colour": [
+        82,
+        86,
+        92
+      ],
+      "skin": "SciFi_Armor"
+    },
+    "zones": [
+      {
+        "name": "the neck between the drum and the saucer, in shadow",
+        "y": [
+          54,
+          71
+        ],
+        "r": [
+          0,
+          15
+        ],
+        "colour": [
+          52,
+          54,
+          58
+        ],
+        "skin": "SciFi_Armor"
+      },
+      {
+        "name": "the docking arms' pods: KDY red",
+        "r": [
+          49,
+          60
+        ],
+        "colour": [
+          150,
+          28,
+          32
+        ],
+        "skin": "Clean_Armor"
+      },
+      {
+        "name": "the hangar mouths' frames: KDY red",
+        "cut": "frame",
+        "colour": [
+          150,
+          28,
+          32
+        ],
+        "skin": "Clean_Armor"
+      },
+      {
+        "name": "the hangar mouths' linings: near black",
+        "cut": "lining",
+        "colour": [
+          34,
+          36,
+          40
+        ],
+        "skin": "Weldless"
+      },
+      {
+        "name": "the hangar slots' ceilings: near black like their linings (the owner, 2026-11-09: no blue sci-fi glow)",
+        "cut": "ceiling",
+        "colour": [
+          34,
+          36,
+          40
+        ],
+        "skin": "Weldless"
+      }
+    ]
+  }
+}
