@@ -75,6 +75,9 @@ LOW_CORNER = ("CubeBlock/Window1x1Inv", "Forward", "Left")          # a triangle
 HIGH_SLOPE = ("CubeBlock/BridgeWindow1x1Slope", "Left", "Up")       # Warfare 2, the +x side: Forward inward
 HIGH_CORNER = ("CubeBlock/BridgeWindow1x1Face", "Forward", "Up")    # Warfare 2, a triangle: y = u + w
 PANEL_TOP = ("Forward", "Left")                                      # the plate lying flat in its cell's top
+# the triangle a lower corner window leaves open under the wider ring above (the outer half of the cell's floor,
+# u + w >= 9 for the +x, +z corner): a triangle plate lying flat at the bottom of the cell over it (its mesh, exact)
+CORNER_CAP = ("CubeBlock/LargeArmorSlopedSidePanelLight", "Backward", "Left")
 QUAD_TURNS = {(1, 1): 0, (-1, 1): 1, (-1, -1): 2, (1, -1): 3}   # quarter turns about Up from the +x, +z corner
 _TURN = {"Right": "Backward", "Backward": "Left", "Left": "Forward", "Forward": "Right", "Up": "Up", "Down": "Down"}
 
@@ -391,7 +394,7 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
         # glass sloping down and in: in the landing's row sloped windows round half size R, over them bridge sloped
         # windows a cell further out (R + 1), so the panes line up; the corners triangles fitted to the slopes (base
         # corner windows below, bridge corner windows above, every piece and pose from the meshes), a panel capping
-        # each lower corner's top where the wider ring above leaves it open.
+        # each lower corner's top where the wider ring above leaves it open (pass 5: a triangle plate, the owner).
         y0 = top_l                                                 # the row it stands in (the bridges' row)
         ceil = f + min(clear(*c) for c in cells if cheb[c] <= R + 1)   # its top row (the ceiling over it)
         hx, hz = -(R - 2), -(R - 2)
@@ -432,9 +435,11 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
         for y in range(y0 + 1, ceil + 1):
             if y == y0 + 1:
                 ring(R + 1, y, HIGH_SLOPE[0], HIGH_CORNER)         # the same plane, a cell further out
-                for sx in (1, -1):                                 # caps over the lower corners
-                    for sz in (1, -1):
-                        out["items"].append((PANEL, (sx * R, y, sz * R), PANEL_POSE[0], PANEL_POSE[1], ex))
+                for sx in (1, -1):                                 # caps over the lower corners' gaps: a
+                    for sz in (1, -1):                             # triangle plate, the windows' colour
+                        k = QUAD_TURNS[(sx, sz)]
+                        out["items"].append((CORNER_CAP[0], (sx * R, y, sz * R), _turn(CORNER_CAP[1], k),
+                                             _turn(CORNER_CAP[2], k), {}))
             else:                                                  # (a taller hall's room: armour over the glass)
                 for x in range(-(R + 1), R + 2):
                     for z in range(-(R + 1), R + 2):

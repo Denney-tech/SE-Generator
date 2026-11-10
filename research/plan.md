@@ -4464,3 +4464,8 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   `Window1x1Inv` below, `BridgeWindow1x1Face` above; a panel caps each lower corner's top where the wider ring
   above leaves it open.
 - "Warehouse (template 4)" 34,457 blocks, "Lormar (sketch 12, 1-8)" 65,494 blocks, check-bp clean.
+- **Pass 5 (2026-11-10):** the square caps over the lower corners replaced by triangle plates covering only the gap
+  (`LargeArmorSlopedSidePanelLight` Backward/Left for the +x, +z corner, an exact fit to the outer half of the
+  cell's floor, from the meshes), in the windows' colour. "Warehouse (template 5)" installed for the owner to edit
+  in game; the build as installed is kept at `build/generator/sketch/baselines/Warehouse (template 5).sbc` to
+  diff the owner's edits against.
