@@ -4333,3 +4333,14 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   FontSize 0.1 for a 3 x 3 LCD's 512-pixel screen; `panel_xml` writes the surface as the game saves it
   (ComponentContainer > MyLcdSurfaceComponent > TextPanelContent, read from the corpus); `preview` decodes it back
   to a picture. The logo's placement on the hull comes with the palette pass.
+- **2d, found and fixed (the owner's test, 2026-11-09: the doors were automated but inconsistent).** The game's
+  code: an Event Controller switched on re-checks its condition against the trigger state it last knew
+  (`MyEventControllerGenericEvent.NotifyValuesChanged`) and fires if that changed, but the state isn't updated
+  while it's off (`TriggerAction` returns before storing it when the block isn't working). So switching a stop's
+  arrival controllers on at the call, with the piston at rest at 0 or 1 from an earlier trip, could open that stop's
+  door at once, depending on which way the last trip went. Now a trip is three timers a stop: Call (stops any
+  sequence under way, every arrival controller off, the other stops' doors closed, starts Move), Move (after 1.5 s,
+  the doors shut first: each piston SetAndMove to the stop, starts Arm), Arm (1 s into the trip, the piston
+  mid-travel so the re-check fires nothing: this stop's two controllers on). Groups: Doors not N, Arrivals,
+  Sequence. Sketch 8 rebuilt in place (not edited in game since it was installed): 48 timers, 256 references,
+  check-bp clean.

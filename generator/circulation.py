@@ -47,6 +47,9 @@ PISTON_LIFT = 0.157 / 2.5                       # cells a retracted piston's top
 MAX_PISTONS = 4                                 # the owner, 2026-11-06: short stacks, every piston sharing inertia
 MAX_STOPS = 4                                   # the platform panel's buttons
 SPEED = 1.5                                     # m/s, each piston (the stack moves at pistons x this)
+DOOR_CLOSE = 1500                               # ms from a call to the platform moving: the doors shut first
+ARM_AFTER = 1000                                # ms into a trip before the stop's arrival controllers go on (the
+                                                # shortest trip, a 3-cell gap on 4 pistons, takes 1.25 s)
 ELEVATOR_PLAZA = 7                              # the plaza's Chebyshev half size where a section has elevators
 SHAFT = 5                                       # the shaft's middle, cells from the axis on both x and z
 NAME_OF = {(1, 0): "Right", (-1, 0): "Left", (0, 1): "Backward", (0, -1): "Forward"}
@@ -344,7 +347,7 @@ def _elevator(bp, g, e, put, placed, sebp):
             if g.at(c) is not None:
                 g.remove(g.at(c))
             ev = g.place(EVENTS, c, "Forward", "Up", name="%s Arrive Level %d (%s)" % (tag, r, mode),
-                         props=[("Enabled", "true" if k == 0 else "false")])
+                         props=[("Enabled", "false")])
             placed[EVENTS] += 1
             pair.append((ev, thr, inv))
         arrive.append(pair)
@@ -355,28 +358,47 @@ def _elevator(bp, g, e, put, placed, sebp):
                                 "<SelectedEvent>%d</SelectedEvent>" % PISTON_EVENT,
                                 "<SelectedBlocks>", "  <long>%d</long>" % pistons[0].eid, "</SelectedBlocks>",
                                 "<ConditionInvert>%s</ConditionInvert>" % inv])
-    for k, r in enumerate(stops):                                  # groups: the other stops' doors and controllers
+    for k, r in enumerate(stops):                                  # groups: the other stops' doors
         for j in range(len(stops)):
             if j != k:
                 g.groups.setdefault("%s Doors not %d" % (tag, r), []).append(doors[j])
-                for ev, _t, _i in arrive[j]:
-                    g.groups.setdefault("%s Arrivals not %d" % (tag, r), []).append(ev)
-    timers = []
-    for k, r in enumerate(stops):
-        c = slots.pop(0)
-        if g.at(c) is not None:
-            g.remove(g.at(c))
-        t = g.place(TIMER, c, "Forward", "Up", name="%s To Level %d" % (tag, r),
-                    props=[("Delay", "1000"), ("Silent", "true")])
+    # a trip in three timers (the owner's test, 2026-11-09: doors opened inconsistently). An Event Controller
+    # switched on re-checks its condition against the state it last knew (MyEventControllerGenericEvent.
+    # NotifyValuesChanged), and that state isn't kept while it is off (TriggerAction returns first), so switching a
+    # stop's controllers on with the piston at rest could open that stop's door at once. So:
+    #   Call   stop any trip under way, every arrival controller off, the other stops' doors closed, Move started
+    #   Move   (after DOOR_CLOSE, the doors shut before the platform moves) each piston to the stop, Arm started
+    #   Arm    (ARM_AFTER into the trip, the piston mid-travel: the re-check finds nothing to fire) this stop's two
+    #          arrival controllers on; they open its door on arrival only
+    def timer(c_, name, delay):
+        if g.at(c_) is not None:
+            g.remove(g.at(c_))
+        tb = g.place(TIMER, c_, "Forward", "Up", name=name, props=[("Delay", str(delay)), ("Silent", "true")])
         placed[TIMER] += 1
-        items = [{"index": 0, "action": "Open_Off", "group": "%s Doors not %d" % (tag, r), "owner": t},
-                 {"index": 1, "action": "OnOff_Off", "group": "%s Arrivals not %d" % (tag, r), "owner": t},
-                 {"index": 2, "action": "OnOff_On", "block": arrive[k][0][0]},
-                 {"index": 3, "action": "OnOff_On", "block": arrive[k][1][0]}]
-        for p, pb in enumerate(pistons):
-            items.append({"index": 4 + p, "action": "SetAndMove", "block": pb, "params": [pos[k], SPEED]})
-        t.xml = sebp.toolbar(items)
-        timers.append(t)
+        return tb
+    calls, moves, arms = [], [], []
+    for k, r in enumerate(stops):
+        calls.append(timer(slots.pop(0), "%s To Level %d" % (tag, r), 1000))
+        moves.append(timer(slots.pop(0), "%s To Level %d, Move" % (tag, r), DOOR_CLOSE))
+        arms.append(timer(slots.pop(0), "%s To Level %d, Arm" % (tag, r), ARM_AFTER))
+    for k in range(len(stops)):
+        for tb in (moves[k], arms[k]):
+            g.groups.setdefault("%s Sequence" % tag, []).append(tb)
+        for ev, _t, _i in arrive[k]:
+            g.groups.setdefault("%s Arrivals" % tag, []).append(ev)
+    for k, r in enumerate(stops):
+        calls[k].xml = sebp.toolbar([
+            {"index": 0, "action": "Stop", "group": "%s Sequence" % tag, "owner": calls[k]},
+            {"index": 1, "action": "OnOff_Off", "group": "%s Arrivals" % tag, "owner": calls[k]},
+            {"index": 2, "action": "Open_Off", "group": "%s Doors not %d" % (tag, r), "owner": calls[k]},
+            {"index": 3, "action": "Start", "block": moves[k]}])
+        items = [{"index": p, "action": "SetAndMove", "block": pb, "params": [pos[k], SPEED]}
+                 for p, pb in enumerate(pistons)]
+        items.append({"index": len(pistons), "action": "Start", "block": arms[k]})
+        moves[k].xml = sebp.toolbar(items)
+        arms[k].xml = sebp.toolbar([{"index": 0, "action": "OnOff_On", "block": arrive[k][0][0]},
+                                    {"index": 1, "action": "OnOff_On", "block": arrive[k][1][0]}])
+    timers = calls
     for k, r in enumerate(stops):                                  # call panels beside the doors
         p_at = (cx - 3 * sx, r, cz - sz)
         if g.at(p_at) is not None:
