@@ -15,6 +15,7 @@ owner's words, the decisions taken (cards), and the work. Counts are sketch 16 a
 | Gyros and jump drive | **Neck engineering**, with the reactors and battery banks |
 | Propulsion | **Repulsors plus a jump drive**; no forward main thrust (repulsors stop adding speed past 25 m/s; jumps cover travel) |
 | Gyros | **AQD Upgradeable Gyroscopes** (mod `2621169600`, the brief's choice) |
+| Shelf stock levels | **40% full, 40% partly stocked, 20% empty**, never the bare frame; per shelf, fuller on the low rows (item 13) |
 
 ## 1. DLC variants for the vanilla functional blocks placed
 
@@ -162,6 +163,38 @@ variant first, unless it doesn't fit (size, airtightness, another constraint) or
   crown. Support ribs are armour.
 - **Air:** the green room is pressurised, with a vent.
 
+## 13. Shelves at mixed stock levels (added 2026-11-10)
+
+The owner: the warehouse's shelves have build stages that show different amounts of stock; randomise them so they
+aren't all 100% built.
+
+- **The stages** (`CubeBlocks_ScrapRacePack.sbc`, models checked in a contact sheet). Every `StorageShelf1/2/3`
+  shows one of four models, picked by its build ratio (`MySlimBlock.CalculateCurrentModel`):
+
+  | Build | Model | Looks like |
+  |---|---|---|
+  | up to 10% | `Shelf_1Construction_1` (shared) | Bare frame, no shelf boards |
+  | up to 60% (50% for shelf 3) | `Shelf_1Construction_2` (shared) | Empty shelves |
+  | below 100% | `Shelf_<n>Construction_3` | About half stocked, per shelf type |
+  | 100% | `Shelf_<n>` | Fully stocked |
+
+- **The game keeps it:** a blueprint's `BuildPercent` and `IntegrityPercent` go straight into the block's component
+  stack on load (`MyComponentStack(def, integrity, build)`); pasting doesn't reset them. The viewer already draws
+  construction stages (`appearance.py`).
+- **Decisions (card):**
+  - **Mix:** 40% full, 40% partly stocked, 20% empty. The bare frame is never used.
+  - **Pattern:** per shelf, but fuller low. Bottom rows lean full and top rows lean empty, about 55/35/10 at the
+    bottom, 40/40/20 in the middle and 25/45/30 on top, averaging the mix above.
+- **The work:**
+  - Both placements in `warehouse.py` (floor racks, mezzanine wall shelves) pick a stage from a hash of the cell and
+    row (`_h`), so rebuilds are stable.
+  - They write `BuildPercent` and `IntegrityPercent` together: 0.3 for empty and 0.8 for partly stocked (both
+    inside every shelf's band); full writes neither (the default is 1).
+  - The weights are knobs in `racks`/`mezzanine` (`stock`), the defaults above.
+  - The survey counts shelves by stage.
+- **Side effects, accepted:** a part-built shelf holds fewer components (less back when ground), has less integrity,
+  and a welder or projector nearby would finish it to full stock.
+
 ## E. Engineering and the power budget (from the battery card)
 
 - **The blocks:**
@@ -182,7 +215,8 @@ variant first, unless it doesn't fit (size, airtightness, another constraint) or
 1. **The survey's audits:** DLC, storage by section, functional blocks in floors or walls, reachability, and the power
    budget. Every later step is then measured.
 2. **The variants table and the palette pass** (items 1, 2).
-3. **Storage:** drum only, bulk containers, the vault, the 1:4 corners, weapon racks, the beams (items 4, 5, 6).
+3. **Storage:** drum only, bulk containers, the vault, the 1:4 corners, weapon racks, the beams, shelf stock levels
+   (items 4, 5, 6, 13).
 4. **Production:** level heights, industrial machines, upgrade modules, nothing in floors or walls (items 3, 8).
 5. **Engineering:** repulsors, gyros and jump drive, then the power budget, then the battery racks (item E, item 9).
 6. **Buttons and wall-mounted blocks** (item 7).
