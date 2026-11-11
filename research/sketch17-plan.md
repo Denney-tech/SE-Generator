@@ -1,0 +1,192 @@
+# Lormar sketch 17: plan (not built)
+
+The owner's list of 2026-11-10, after sketch 16. **Don't build until the owner says build.** Each item gives the
+owner's words, the decisions taken (cards), and the work. Counts are sketch 16 at 1:8 unless noted.
+
+## Decisions (cards, 2026-11-10)
+
+| Question | Decision |
+|---|---|
+| Colour of non-armour blocks | A **zone fixture shade**: a new palette role per zone, machines a darker shade of the zone's wall grey; doors and hangar doors take the zone's accent (KDY red by default) |
+| Battery banks | **Racks with aisles, sized by a power budget.** Not every battery needs an aisle face. The power budget waits for the engineering blocks (repulsors, gyros, jump drive) |
+| Lockers and weapon racks outside the drum | **Furniture stays.** Only cargo containers (small, large, industrial, bulk) are drum-only. Weapon racks only in security work areas, and security a small share of the station (80 racks today is too many) |
+| H2 tank array | **Vertical columns in a ring** under the lower section |
+| Command tower | **On a diagonal, halfway out** to the saucer's rim; the green-room dome opposite (as in the drawing) |
+| Gyros and jump drive | **Neck engineering**, with the reactors and battery banks |
+| Propulsion | **Repulsors plus a jump drive**; no forward main thrust (repulsors stop adding speed past 25 m/s; jumps cover travel) |
+| Gyros | **AQD Upgradeable Gyroscopes** (mod `2621169600`, the brief's choice) |
+
+## 1. DLC variants for the vanilla functional blocks placed
+
+The owner owns every DLC (memory `se-blueprint-process`). The rule (memory `se-prefer-dlc-variants`): the DLC
+variant first, unless it doesn't fit (size, airtightness, another constraint) or a mod block is meant.
+
+| Placed (sketch 16) | Count | DLC replacement | Notes |
+|---|---:|---|---|
+| `BatteryBlock/LargeBlockBatteryBlock` | 1,020 | `LargeBlockBatteryBlockWarfare2` (Warfare Battery) | 1x1x1; count set by the power budget (item E) |
+| `InteriorLight/SmallLight` | 891 | per zone: `LargeLightPanel` (Warfare 2) in corridors and rooms, `LargeBlockTrofferLight` (CoreSystems) over desks, `LargeBlockConduitLight` (Apex Survival) in maintenance | ceiling-hung; mesh check for which face mounts (the button lesson, item 7) |
+| `Door/` | 503 | `LargeBlockCentredDoor` (CoreSystems) where centred (rooms, arms); `LargeBlockNarrowDoor` (Signal) in narrow passages | 1x1x1, odd-width and centred (the owner's door rule) |
+| `TimerBlock/TimerBlockLarge` | 214 | `TimerBlockReskinLarge` (Automatons) | check airtightness: the arms' shells hold timers |
+| `EventControllerBlock/EventControllerLarge` | 104 | none | stays |
+| `Refinery/LargeRefinery` | 64 | `LargeRefineryIndustrial` (HeavyIndustry) | same 2x4x2 |
+| `Cockpit/PassengerSeatLarge` | 40 | `LargeBlockCouch` / `LargeBlockCouchCorner` (DecorativeBlocks) in waiting rooms | a couch seats one: same function |
+| `OxygenTank/` (small O2) | 40 | `LargeBlockOxygenTankLab` (Fieldwork, 2x1x1) | life support re-laid for its shape |
+| `ButtonPanel/ButtonPanelLarge` | 30 | `LargeSciFiButtonPanel` (Sparks of the Future) | the console on its model's Forward face: Forward into the wall (item 7) |
+| `SensorBlock/LargeBlockSensor` | 24 | `LargeBlockSensorReskin` (Automatons) | |
+| `Assembler/LargeAssembler` | 24 | `LargeAssemblerIndustrial` (HeavyIndustry, 1x2x2) | bigger: production levels grow (item 3) |
+| `OxygenGenerator/` | 20 | `LargeBlockOxygenGeneratorLab` (Fieldwork, 1x2x2) | |
+| `Cockpit/OpenCockpitLarge` | 16 | `LargeBlockStandingCockpit` (Helm, Warfare 2) or `LargeBlockModularBridgeCockpit` (Contact) at the bridge | |
+| `ExtendedPistonBase/LargePistonBase`, `PistonTop/LargePistonTop` | 10 + 10 | `LargePistonBaseReskin` / `LargePistonTopReskin` (Contact) | the elevators |
+| `TextPanel/LargeTextPanel` | 8 | `LargeFullBlockLCDPanel` (Inset LCD, DecorativeBlocks3) | |
+| `Reactor/LargeBlockLargeGenerator` (1:4) | 120 | `LargeBlockLargeGeneratorWarfare2` | count set by the power budget |
+| `CargoContainer/LargeBlockSmallContainer`, `LargeBlockLargeContainer` | 1,144 + 13 | the drum's storage (item 5) | |
+| `Ladder2/LadderShaft` | 352 | stays (`TrussLadder` is scaffolding, not a match) | |
+| new: jump drive | | `LargeJumpDriveReskin` (Type II, CoreSystems, 3x2x3) | |
+
+- **Work:** a key table, `generator/variants.py`: base-game key to DLC key, with the reason when a spot rules it out.
+- Every placer looks keys up there.
+- The survey gains a **DLC audit**: placed base-game blocks that have a DLC variant, so nothing slips back.
+
+## 2. The palette on non-armour blocks
+
+- **Today:** every non-armour block keeps the game's default mask (`(0, -0.8, 0.4)`). Only floors, walls, the
+  warehouse floor paint and the lintels are painted.
+- **Palette roles, per zone (`palette.default` and `palette.sections`):**
+  - `fixture`: a darker shade of the zone's wall, with its skin;
+  - `door`: the zone's accent, KDY red by default;
+  - exits stay red, and lights keep their light colours.
+- **Work:** a palette pass at the end of `interior.fill`. Every non-armour block placed without a colour takes its
+  zone's role. The dock, hangar and warehouse placers go through the same pass.
+- **Exempt:**
+  - windows (glass keeps the default);
+  - LCD faces;
+  - blocks given an explicit colour (logos, signs, lintels).
+
+## 3. Production: levels as tall as their machines, nothing in floors or walls
+
+- **The lower section:** pitch 6 today, refinery halls only, with 2 refineries and 2 small containers each.
+  - Its deck pitch becomes "as tall as the tallest machine plus clearance".
+  - The Industrial Refinery is 4 tall; upgrade modules sit on its sides or top.
+- **The rule, for every placer:** no functional block's cells in a floor row, a wall cell or between decks.
+  - A validation in the survey reports any that are.
+- **Assemblers:** they move to the production levels as Industrial Assemblers, beside the refineries. The workshops
+  in the drum keep a small one, or a desk only, because they lose their containers (item 4).
+
+## 4. Storage only in the drum
+
+- **Remove:** the 96 small containers in the lower section, and the refinery hall's 2 containers.
+- **Cargo containers live only in the drum:** small, large, industrial and bulk.
+- **Cargo terminals and other conveyor-networked blocks may sit anywhere** for access.
+- **Weapon racks:** only in security work areas.
+  - The security office's share drops: today it's 0.1 of the drum's rooms and 0.3 on level 47.
+  - Racks are capped per office.
+
+## 5. The drum's storage: bulk containers in the mix
+
+- **Bulk containers:** add `LargeBlockBulkContainerA`, `B` and `C` (Economy2, 6x3x3) to the warehouse yard's keys.
+  - They're two large containers side by side, with their conveyor ports in different places.
+  - The yard's clusters choose poses so the ports of neighbouring containers meet. That uses each variant's port
+    positions from its definition; the ports aren't the same across A, B and C.
+- **The cargo vault** (drum rooms, filled solid with small containers today: 702 of the drum's cargo blocks
+  buried) becomes large, industrial and bulk containers with an aisle to every container's face.
+- **1:4:** large containers in the drum's corners, even if only one fits without crowding the shelves.
+
+## 6. No beams on the warehouse ceiling
+
+- Drop the gantries (`LargeGridBeamBlock` rows, `gantries.every`): the knob goes to 0 and the template's notes are
+  updated.
+- The lights that hung from the gantries move to the ceiling.
+
+## 7. Buttons against walls
+
+- **The cause:** `ButtonPanelLarge`'s console is on its model's Forward face (`z -1.25..-0.9`). The pods faced it
+  into the aisle, so it stood in the chamber's walkway.
+- **The general rule:** a wall-mounted block's back is read from its mesh, and it's posed with that side against the
+  nearest wall.
+  - It never blocks a walking line. The chamber and the room keep a clear line from door to door.
+  - This covers button panels, LCDs, sensors and wall lights.
+- `fitout.wall_backed` already does this for blocks that mount on Forward; it's widened to read the mesh.
+
+## 8. Upgrade modules on the refineries and assemblers
+
+- **The modules:** Speed, Yield and Power Efficiency, each 1x1x2.
+- **Where they go:** on each machine's upgrade mount points, read from the definition. A wall cell is never replaced.
+  - A machine is placed with room for its modules (the production levels are sized for it).
+  - Otherwise the module is skipped, with a warning.
+- **The mix per machine:** a refinery gets Yield, Speed and Power Efficiency; an assembler gets Speed and Power
+  Efficiency.
+
+## 9. Functional blocks reachable or visible
+
+- **The audit:** the survey adds a reachability check. It flood-fills the open interior from the walkable cells,
+  jetpack included (any open cell reachable from a walkway). It counts functional blocks with no face on that space,
+  by type and section.
+- **Today:** 755 of 1,020 batteries (the neck's banks) and 702 cargo blocks (the drum vault) are buried. Small
+  clusters of elevator timers and controllers are too.
+- **Fixes:** racks with aisles for batteries (item E), the vault re-laid (item 5), and the elevator machinery
+  clustered so that at least some blocks face an open space. The owner's exception is dense timer and controller
+  packs, as long as some are visible.
+
+## 10. The H2 tank ring under the lower section
+
+- **1:8:** 8 columns in a ring around the spindle, below the lower section. Each column is a regular hydrogen tank
+  (3x3x3) capped by an Industrial Hydrogen Tank (HeavyIndustry) at its lower end.
+- **Small tanks:** small hydrogen tanks (1x2x1) between the large ones on the same layers. They're placed only
+  where they bring the ring closer to a circle; the gaps aren't filled.
+- **1:4:** the ring grows in rings outward and in tanks per column downward.
+- **Conveyors and mounting:** the tanks join the hull's conveyor network at the lower section's floor (a
+  conveyor-networked block, allowed outside the drum). They mount to the lower section's underside, so they don't
+  float.
+- **The hull:** the spindle's profile may need a flat ring under the lower section for the columns to hang from.
+
+## 11. Oxygen and algae farms on the drum's top, between the arms
+
+- **The blocks:**
+  - Oxygen Farm and Algae Farm, as greebles, in the Apex Survival half versions where they fit (DLC first);
+  - Lab Small Oxygen Tanks (Fieldwork) beside them.
+- **Where:** on the drum's top surface on the four diagonals, between the lower docking arms.
+- **Caveat:** the saucer (radius 35) overhangs the drum's top (radius about 31). The farms will be shaded from
+  above and lit only from the side, so they'll produce less. They're mainly for looks, as greebles.
+
+## 12. The tower moves; a glass dome for a green room
+
+- **The tower:** the command tower and the administration building under it move off the axis, onto a diagonal
+  about halfway to the saucer's rim (about r = 17 at 1:8), as in the drawing.
+  - The hub and mast stop being part of the lathe. They become a turned shape of their own at that point.
+  - The city's buildings re-lay around the new spot.
+  - The hull symmetry rule doesn't cover the tower; the owner asked for it.
+- **The dome:** a glass dome opposite, over a "green room", with farm plots (Farm Plot) and planters (DLC).
+  - It supplements the algae farms for food, and gets lights.
+- **New capability: glass on a curved surface.** A dome's cells fitted with window pieces, the pose of each from its
+  mesh, like the arms' rounded windows: `WindowRound`, `BridgeWindow` pieces, Signal's `ExtendedWindowDome` at the
+  crown. Support ribs are armour.
+- **Air:** the green room is pressurised, with a vent.
+
+## E. Engineering and the power budget (from the battery card)
+
+- **The blocks:**
+  - Repulsors (GFA Repulsorlift Engines, mod `3015328630`, `Thrust/GFA_LG_RepulsorSmall` 1x1x2) on the hull,
+    facing all six directions, for station-keeping and local moves.
+  - AQD Upgradeable Gyroscopes (mod `2621169600`) in the neck's engineering.
+  - At least one jump drive (Type II, CoreSystems) in the neck.
+- **The power budget** (a new report, beside the survey): the load against supply.
+  - Load: refineries, assemblers, modules, O2/H2 generators, vents, lights, the jump drive's charge, repulsors and
+    gyros at their working rate.
+  - Supply: reactors (Warfare 2 large reactors) carry the steady load. Batteries carry the peaks and the jump
+    drive's charge, sized in hours of reserve.
+  - The battery count comes from the budget, in racks with aisles. Not every battery needs an aisle face.
+- **Mods to fetch:** the repulsor and gyroscope mods, downloaded without subscribing, for their definitions.
+
+## Order of work
+
+1. **The survey's audits:** DLC, storage by section, functional blocks in floors or walls, reachability, and the power
+   budget. Every later step is then measured.
+2. **The variants table and the palette pass** (items 1, 2).
+3. **Storage:** drum only, bulk containers, the vault, the 1:4 corners, weapon racks, the beams (items 4, 5, 6).
+4. **Production:** level heights, industrial machines, upgrade modules, nothing in floors or walls (items 3, 8).
+5. **Engineering:** repulsors, gyros and jump drive, then the power budget, then the battery racks (item E, item 9).
+6. **Buttons and wall-mounted blocks** (item 7).
+7. **The exterior:** the H2 ring, the drum-top farms, then the tower and the dome (items 10, 11, 12). The dome's
+   glass is the largest new piece.
+
+Each step is checked with the survey and screenshots, and nothing is built for the owner until they say build.
