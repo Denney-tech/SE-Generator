@@ -3,6 +3,29 @@
 The owner overturned the "no main thrust" decision: main thrusters go on the station's **bottom only, mixed in around
 the H2 tanks**. Placement waits until the thruster is chosen. Repulsors stay inside engineering.
 
+## Decisions (cards, 2026-11-10)
+
+- **Centre:** one large engine inside the H2 ring, the Gladiator M (KDY, 9x9x8) at 1:8, where an 11x11 one would
+  stick past the cone's tip, and the Procursator (11x11x10) at 1:4.
+- **Outer:** smaller engines outside the H2 ring, in groups of 8 (symmetric about x, z and the diagonals), of mixed
+  KDY sizes. They're never buried or hidden by the tanks; flush is fine.
+- **Target:** 1 g, with the downward repulsors, at the station's **actual cargo capacity** (its containers full of
+  ore at the 1x inventory setting). The owner: the cargo capacity may shrink if that lets the thrusters fit, but
+  **appearance wins over function**. If the minimum thrust doesn't fit nicely, build for looks and report the
+  thrust-to-weight reached.
+- **Effective thrust:** the NiteOwl engines' influence window (3.5-3.8 to 5.5-5.8) is above any air density, so the
+  game always applies their EffectivenessAtMinInfluence, 4.0-4.8, in space and in air alike. That is 4-4.8x the
+  listed force (a Vigil makes 146 MN, not 36.6).
+- **The mass (sketch 16, and the 1:4 test build of sketch 15):**
+
+  | Scale | Cargo | Ore when full | Loaded | 1 g needs |
+  |---|---:|---:|---:|---:|
+  | 1:8 | 27,300 m³ | 73,800 t | 112,000 t | 1,100 MN |
+  | 1:4 | 323,000 m³ | 872,000 t | 1.15 Mt | 11,300 MN |
+
+  At 1:8 the Gladiator M and 8 Raider V2s (3x3x5) give about 1,580 MN. At 1:4, 24 large engines give about
+  4,600 MN: about 0.4 g fully loaded, or 1 g with about 35% of the cargo.
+
 ## Lore (local Wookieepedia mirror; text CC BY-SA 3.0, Wookieepedia)
 
 - **Lormar-class Refinery Station:** Kuat Drive Yards, 2,000 m. A Class 10 hyperdrive with a Class 20 backup,
