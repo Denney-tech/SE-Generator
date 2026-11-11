@@ -230,8 +230,14 @@ aren't all 100% built.
 
 - **The blocks:**
   - Repulsors (GFA Repulsorlift Engines, mod `3015328630`, `Thrust/GFA_LG_RepulsorSmall` 1x1x2, a full box).
-    **Inside engineering, not on the hull** (the owner, 2026-11-10): they push in every direction and don't
-    damage armour as thrusters do. When the neck runs out of room, an **auxiliary engineering zone** goes in the
+    **Inside engineering, not on the hull** (the owner, 2026-11-10): they don't damage armour (the game makes
+    flames, and flame damage, only from `thruster_flame` dummies; the repulsor's model has none).
+    - **Fact check (the mod's definition, its script, the game code):** a plain thruster pushing along its Forward
+      axis, so each direction needs its own set. Effectiveness 0.667 at zero planetary influence and 1.0 at full,
+      the influence being the air density at the grid (`MyEntityThrustComponent`, `GetAirDensity`): 12 MN in
+      space or on an airless moon, 18 MN at sea level. The mod's script cuts it to 1% past 25 m/s along its axis.
+    - **Estimate (empty mass, per direction):** 1:8 (38,100 t) 2 for 0.5 m/s² in space, 4 for 1 m/s², 21 to
+      hover in 1 g at sea level, 32 on an airless 1 g moon. 1:4 (277,500 t) 12, 24, 152, 227. 2.5 MW each. When the neck runs out of room, an **auxiliary engineering zone** goes in the
     lower production area: production needn't scale nearly as much as thrust and power.
   - AQD Upgradeable Gyroscopes (mod `2621169600`) in the neck's engineering.
   - At least one jump drive (Type II, CoreSystems) in the neck.
