@@ -60,8 +60,11 @@ def hangar_pattern(n):
     lo = (n - m) // 2
     return [HANGAR_END if i in (0, n - 1) else HANGAR_WINDOWED if lo <= i < lo + m else HANGAR_FILL
             for i in range(n)]
-DOOR = "Door/"
+DOOR = "Door/LargeBlockOffsetDoor"                  # the hangars' personnel doors: industrial (the owner's door themes)
+CONTROL_DOOR = "Door/LargeBlockCentredDoorGlass"    # the control room: an office
 CONTAINERS = ("CargoContainer/LargeBlockLargeContainer", "CargoContainer/LargeBlockLargeIndustrialContainer")
+BULK = ("CargoContainer/LargeBlockBulkContainerA", "CargoContainer/LargeBlockBulkContainerB",
+        "CargoContainer/LargeBlockBulkContainerC")     # Economy, 6 x 3 x 3, long along X
 SHELVES = ("CubeBlock/StorageShelf1", "CubeBlock/StorageShelf2", "CubeBlock/StorageShelf3")   # open at Backward
 PALLETS = ("CubeBlock/Freight1", "CubeBlock/Freight2", "CubeBlock/Freight3", "TerminalBlock/LargeCrate",
            "CubeBlock/LargeBarrelStack", "CubeBlock/LargeBarrelThree", "CubeBlock/LargeStorageBin3",
@@ -107,12 +110,16 @@ DEFAULTS = {
     "aisle_half": 2, "apron": 2, "ring_width": 2,
     "dock": {"depth": 6, "door_width": 0.65, "rows": 3},
     "pad": {"margin": 3},
-    "yard": {"depth": 1, "zone_depth": 2, "gap": 2, "keys": list(CONTAINERS)},
+    "yard": {"depth": 1, "zone_depth": 2, "gap": 2, "keys": list(CONTAINERS), "bulk": list(BULK), "bulk_share": 0.4,
+             "corners": False},
     "racks": {"period": 4, "run": 6, "rows": 3, "shelves": list(SHELVES), "pallets": list(PALLETS),
               "pallet_share": 0.6},
     "mezzanine": {"width": 3, "shelf_rows": 2, "group": 3, "group_every": 10},
+    # shelf stock levels (the owner, 2026-11-10): the share of full, half-stocked and empty shelves on the bottom,
+    # middle and top rows (fuller low; overall about 40/40/20), never the bare frame
+    "stock": {"bottom": [55, 35, 10], "middle": [40, 40, 20], "top": [25, 45, 30]},
     "control": {"half": 3, "half_tall": 5, "tall_from": 8, "bridge_half": 0, "bridge_half_tall": 1},
-    "gantries": {"every": 8},
+    "gantries": {"every": 0},                 # no ceiling beams (the owner, 2026-11-10); every N cells to bring them back
     "lights": {"every": 4, "colour": [235, 240, 255], "intensity": 3, "radius": 12},
     "beacon": {"colour": [255, 150, 20]},
     "floor": {"aisle": [72, 74, 78], "store": [46, 48, 52], "dock": [86, 88, 92], "stripe": [200, 160, 30],
@@ -132,6 +139,21 @@ def _knobs(tpl):
 def _h(*a):
     """A stable hash of a cell (the layout's variety, the same every build)."""
     return zlib.crc32(repr(a).encode()) & 0xFFFF
+
+
+# a shelf's build ratio picks its model (MySlimBlock.CalculateCurrentModel; CubeBlocks_ScrapRacePack.sbc): up to 0.1
+# the bare frame, up to 0.6 (0.5 for shelf 3) empty shelves, below 1 half stocked, 1 full
+STOCK = {"full": None, "half": 0.8, "empty": 0.3}
+
+
+def stock(kn, c, row, rows):
+    """A shelf's props for its stock level: row 0 the bottom of `rows` (the knob's weights by row, a stable pick
+    by cell and row)."""
+    w = kn["stock"]["bottom" if row == 0 else "top" if row == rows - 1 else "middle"]
+    pick = _h(c, row, "stock") % max(1, sum(w))
+    level = "full" if pick < w[0] else "half" if pick < w[0] + w[1] else "empty"
+    b = STOCK[level]
+    return {"props": [("BuildPercent", b), ("IntegrityPercent", b)], "stock": level} if b else {"stock": level}
 
 
 def _light_props(colour, intensity, radius):
@@ -262,6 +284,8 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
     taken = set()
     # the yard: containers on a lattice anchored at the cross's edge, two deep round the pad, face to face
     keys = yd["keys"]
+    bulk = yd.get("bulk") or []
+    spots = {}                                                     # (i, j, sx, sz) -> its 3 x 3 footprint
     for i in range(0, m1 + 1):
         for j in range(0, m1 + 1):
             if not m0 <= max(i, j) < m1:
@@ -274,10 +298,53 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
                         continue
                     if min(clear(*p) for p in foot) < 3:
                         continue
-                    mn = (min(p[0] for p in foot), f + 1, min(p[1] for p in foot))
-                    out["items"].append((keys[_h(i, j, sx, sz) % len(keys)], mn, "Forward", "Up", {}))
-                    taken |= set(foot)
-                    out["report"]["containers"] += 1
+                    spots[(i, j, sx, sz)] = foot
+    # bulk containers (Economy, 6 x 3 x 3: two lattice places end to end, the owner 2026-11-10): their conveyor
+    # ports are at their end faces' middles, as a large container's are, so a cluster still joins up along the
+    # bulk container's length; a pair is chosen by the hash, `bulk_share` of the places
+    used = set()
+    for sp in sorted(spots):
+        if sp in used or not bulk or _h(sp, "bulk") % 100 >= float(yd.get("bulk_share", 0.4)) * 100:
+            continue
+        i, j, sx, sz = sp
+        for nb, along_x in (((i + 1, j, sx, sz), True), ((i, j + 1, sx, sz), False)):
+            if nb in spots and nb not in used:
+                foot = spots[sp] + spots[nb]
+                mn = (min(p[0] for p in foot), f + 1, min(p[1] for p in foot))
+                out["items"].append((bulk[_h(sp, "b") % len(bulk)], mn, "Forward" if along_x else "Right", "Up", {}))
+                taken |= set(foot)
+                used |= {sp, nb}
+                out["report"]["bulk containers"] += 1
+                break
+    for sp, foot in sorted(spots.items()):
+        if sp in used:
+            continue
+        i, j, sx, sz = sp
+        mn = (min(p[0] for p in foot), f + 1, min(p[1] for p in foot))
+        out["items"].append((keys[_h(i, j, sx, sz) % len(keys)], mn, "Forward", "Up", {}))
+        taken |= set(foot)
+        out["report"]["containers"] += 1
+    # the hall's corners at a large scale (the owner, 2026-11-10: at 1:4, large containers in the drum's corners,
+    # even if only one fits without crowding the shelves): on each diagonal, the outermost 3 x 3 of the rack zone
+    # with a free ring round it
+    if yd.get("corners"):
+        for sx in (1, -1):
+            for sz in (1, -1):
+                reach = max(cheb[c] for c in cells)
+                for r0 in range(reach, ring1, -1):
+                    foot = [(sx * (r0 - 3 + p), sz * (r0 - 3 + q_)) for p in range(3) for q_ in range(3)]
+                    ring_ = {(c[0] + dx, c[1] + dz) for c in foot for dx in (-1, 0, 1) for dz in (-1, 0, 1)} - set(foot)
+                    if all(zone.get(c) == "racks" and c not in taken and c not in band for c in foot) and                             all(c in cells and zone.get(c) in ("racks", "aisle") and c not in taken for c in ring_) and                             min(clear(*p) for p in foot) >= 3:
+                        mn = (min(p[0] for p in foot), f + 1, min(p[1] for p in foot))
+                        out["items"].append((keys[0], mn, "Forward", "Up", {}))
+                        taken |= set(foot)
+                        for c in ring_:
+                            zone[c] = "aisle"
+                            taken.discard(c)
+                        out["report"]["corner containers"] += 1
+                        corner_ring = ring_
+                        out.setdefault("corner_rings", set()).update(ring_)
+                        break
     for c in cells:                                                # lattice places no container took: aisle
         if zone[c] == "yard" and c not in taken:
             zone[c] = "aisle"
@@ -285,7 +352,7 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
     rk = kn["racks"]
     per, run = int(rk["period"]), int(rk["run"])
     for c in sorted(cells):
-        if zone[c] != "racks" or c in taken:
+        if zone[c] != "racks" or c in taken or c in out.get("corner_rings", ()):
             continue
         x, z = c
         if abs(abs(x) - abs(z)) <= 1:                              # the seam where the two row directions meet
@@ -306,7 +373,9 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
         n = max(0, min(int(rk["rows"]), h - 2))                    # at most 3 on the floor (the owner, pass 4)
         sh = rk["shelves"]
         for y in range(n):
-            out["items"].append((sh[_h(c, y) % len(sh)], (x, f + 1 + y, z), NAME_OF[fwd_v], "Up", {}))
+            st = stock(kn, c, y, n)
+            out["items"].append((sh[_h(c, y) % len(sh)], (x, f + 1 + y, z), NAME_OF[fwd_v], "Up", st))
+            out["report"]["shelves " + st["stock"]] += 1
         out["report"]["shelves"] += n
         if n:
             taken.add(c)
@@ -380,9 +449,12 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
                         top = f + clear(x, z)                      # the ceiling or the next mezzanine's floor
                         nxt = [M - 1 for M in landings if M > L]
                         top = min([top] + [y - 1 for y in nxt]) if nxt else top
-                        for y in range(L, min(L + int(mz["shelf_rows"]), top + 1)):
-                            out["items"].append((SHELVES[_h(c, y) % 3], (x, y, z), NAME_OF[wall_d], "Up", {}))
+                        ys = list(range(L, min(L + int(mz["shelf_rows"]), top + 1)))
+                        for i, y in enumerate(ys):
+                            st = stock(kn, c, i, len(ys))
+                            out["items"].append((SHELVES[_h(c, y) % 3], (x, y, z), NAME_OF[wall_d], "Up", st))
                             out["report"]["shelves"] += 1
+                            out["report"]["shelves " + st["stock"]] += 1
             # the bridges: catwalks a cell up from the old ones, their grating level with the half blocks' tops
             for c in sorted(bridge if L == top_l else ()):
                 x, z = c
@@ -449,7 +521,7 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
                         continue
                     out_v = (1 if x == r_ else -1, 0) if abs(x) == r_ else (0, 1 if z == r_ else -1)
                     if (x, z) in doors and y == y0:
-                        out["items"].append((DOOR, (x, y, z), NAME_OF[out_v], "Up",
+                        out["items"].append((CONTROL_DOOR, (x, y, z), NAME_OF[out_v], "Up",
                                              {"name": "Warehouse Control Door %s" % NAME_OF[out_v]}))
                         continue
                     out["items"].append((side, (x, y, z), NAME_OF[(-out_v[0], -out_v[1])], "Up", {}))
@@ -491,7 +563,7 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
         out["report"]["lights"] += 1
     for c in sorted(cells):
         x, z = c
-        if abs(z) <= R + 1 or (abs(z) - (R + 2)) % ev or c in lit or c in walkway or c in band:
+        if not ev or abs(z) <= R + 1 or (abs(z) - (R + 2)) % ev or c in lit or c in walkway or c in band:
             continue
         h = clear(x, z)
         if h < 4:

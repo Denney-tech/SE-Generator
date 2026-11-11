@@ -141,6 +141,8 @@ def scaled(prog, k):
             s["level"] = s["level"] * k
         if s.get("deck_rooms"):
             s["deck_rooms"] = {str(int(round(float(lv) * k))): v for lv, v in s["deck_rooms"].items()}
+        if s.get("engineering_decks"):
+            s["engineering_decks"] = [v * k for v in s["engineering_decks"]]
         if s.get("halls"):
             s["halls"] = {str(int(round(float(lv) * k))): dict(h, up_to=int(round(h["up_to"] * k)))
                           for lv, h in s["halls"].items()}
@@ -366,6 +368,7 @@ def _mirror4(c):
 def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
     """Lay the programme into the hull (the docstring). Returns the layout report."""
     from .lib import sebp
+    from . import variants
     n, H, _ = interior.shape
     pitch0 = prog.get("pitch", 3)
     kinds = dict(prog.get("kinds", {}))
@@ -429,11 +432,31 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
         core = int(circ["core"].get(i, s.get("core", 1)))
         ax, az = np.abs(X), np.abs(Z)
         cheb = np.maximum(ax, az)
+        if f + 1 in [int(round(v)) for v in s.get("engineering_decks", [])]:
+            # an engineering hall (the owner, 2026-11-10: an auxiliary engineering zone in the lower section; at 1:8
+            # the plazas leave the rooms too shallow for reactors, gyros and the jump drive): the whole deck one
+            # room, fitted with an aisle beside everything, entered from the plaza's middle
+            cells = {(int(X[a, b]), int(Z[a, b])) for a, b in zip(*np.nonzero(walk))}
+            if cells:
+                entr = min(cells, key=lambda c: (max(abs(c[0]), abs(c[1])), c))
+                kind_h = s.get("engineering_kind", "engineering hall")
+                room_list.append({"kind": kind_h, "cells": cells, "door": entr, "facing": (0, 0), "floor": f,
+                                  "name": "Engineering Hall %d" % (f + 1)})
+                for (x, z) in cells:
+                    plan_label[(x, f, z)] = kind_h
+                report["rooms"][kind_h] += 1
+                sec_rep[s["name"]]["rooms"][kind_h] += 1
+                sec_rep[s["name"]]["decks"].append({"floor": f, "level": f + 1, "walk_cells": len(cells),
+                                                    "engineering hall": True})
+            continue
         if use == "warehouse":                                     # one hall (warehouse.py): no rooms, no corridors
             from . import warehouse
             cells = {(int(X[a, b]), int(Z[a, b])) for a, b in zip(*np.nonzero(walk))}
             hs = next((e for e in circ.get("hall_stairs", []) if e["section"] == i and e["level"] == f + 1), None)
-            lay = warehouse.plan(hall.get("template") or {}, cells, f,
+            tpl = dict(hall.get("template") or {})
+            if prog.get("scale", 1) >= 2:                          # large containers in the corners (the owner)
+                tpl["yard"] = dict(tpl.get("yard") or {}, corners=True)
+            lay = warehouse.plan(tpl, cells, f,
                                  lambda x, z, f=f: _clear(interior, floor3, W, (x, f + 1, z)), kept, core,
                                  recesses, hull.at, hall=dict(hs or {}, up_to=int(hall["up_to"])))
             circ["open"] |= lay["open"]                            # the control room's hatch through the ceiling
@@ -644,8 +667,23 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
         for c, (key, fwd, up, col) in sorted(built["block"].items()):
             if c not in circ["open"] and c not in built["open"]:
                 put(key, c, fwd, up, colour=col, skin=built.get("skin", {}).get(c))
-        for cell, fwd, name in built["door"]:
-            put(door_key, cell, fwd, "Up", name=name)
+        for cell, fwd, name, kind, fc in built["door"]:
+            key = variants.door_for(kind, seed=cell[0] * 7 + cell[2])
+            if key in variants.ANGLED:                             # the slope to the street, armour to match
+                fwd_a = NAME_OF4[(-fc[0], -fc[1])]
+                put(key, cell, fwd_a, "Up", name=name)
+                sf, su = variants.angled_side(key, fwd_a)
+                for t in (-1, 1):
+                    side = (cell[0] + t * fc[1], cell[1], cell[2] + t * fc[0])
+                    b_ = g.at(side)
+                    if b_ is not None and b_.key == "CubeBlock/LargeBlockArmorBlock":
+                        col_, skin_ = b_.color, getattr(b_, "skin", None)
+                        g.remove(b_)
+                        placed["CubeBlock/LargeBlockArmorBlock"] -= 1
+                        put(variants.SLOPE_SIDE, side, sf, su, colour=col_, skin=skin_)
+                        report["angled_sides"] = report.get("angled_sides", 0) + 1
+            else:
+                put(key, cell, fwd, "Up", name=name)
     for a, y, b in zip(*np.nonzero(floor3)):
         x, z = int(a) - W, int(b) - W
         y = int(y)
@@ -666,6 +704,28 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
     # walls: from the walking row up to the next floor or the hull; over a room's door its lintel in the room
     # kind's colour (the owner, 2026-11-06: colour-coding an accent only)
     door_at = {d[0]: d for d in doors}
+    # the industrial rooms' wide gates (the owner, 2026-11-10: any of the wide gates where they fit, the offset door
+    # elsewhere): the Frostbite gate, 5 wide and 2 tall, centred on the door, where the wall runs straight 5 cells
+    # with the room behind and the corridor in front of each, and the room is at least 2 tall
+    gates = 0
+    for r in room_list:
+        if r["kind"] not in variants.INDUSTRIAL:
+            continue
+        dc, fc, f = r["door"], r["facing"], r["floor"]
+        along = (fc[1], fc[0])
+        cols = [(dc[0] + t * along[0], dc[1] + t * along[1]) for t in range(-2, 3)]
+        ok = all((x, f, z) in walls3 and (x - fc[0], z - fc[1]) in r["cells"]
+                 and plan_label.get((x + fc[0], f, z + fc[1])) == "corridor"
+                 and all(_inside(interior, W, (x, y, z)) and not floor3[x + W, y, z + W] for y in (f + 1, f + 2))
+                 for (x, z) in cols)
+        if not ok:
+            continue
+        mn = (min(c[0] for c in cols), f + 1, min(c[1] for c in cols))
+        fwd = VEC2NAME[(fc[0], 0, fc[1])]
+        if put(variants.GATE, mn, fwd, "Up", name="%s Gate" % r["name"]):
+            door_at.pop((dc[0], f + 1, dc[1]), None)
+            gates += 1
+    report["gates"] = gates
     for (x, f, z) in walls3:
         y = f + 1
         wc, ws = paint(deck_of.get(f), "wall", wall_col)
@@ -673,7 +733,10 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
             if (x, y, z) in door_at:
                 at, fv, name = door_at[(x, y, z)]
                 fwd = VEC2NAME[tuple(int(v) for v in fv)]
-                if not put(door_key, at, fwd, "Up", name=name):
+                key = variants.door_for(door_kind.get(at), seed=at[0] * 7 + at[2]) if door_key == "Door/" else door_key
+                if key in variants.ANGLED:                         # (a shop in a rooms section: plain centred)
+                    key = variants.CENTRED_GLASS
+                if not put(key, at, fwd, "Up", name=name):
                     report["warnings"].append("no door for %s: its cell is taken" % name)
             elif pal and (x, y - 1, z) in door_kind:
                 ac = zone(deck_of.get(f), "accent")
@@ -720,15 +783,67 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
         from . import hangars
         from .lib import armorfit
         hangars.build(recesses, g, hull, placed, report, N=armorfit.N)
-    # fitting out (fitout.py): each room kind's blocks, engineering first (the owner, 2026-11-06)
-    from . import fitout
+    # the underside (underside.py): the hydrogen tank ring and the engines under the lower section
+    if prog.get("underside"):
+        from . import underside
+        underside.build(prog, g, hull, put, placed, report, W)
+    if prog.get("drum_top"):                                       # farms and tanks on the drum's top (greebles)
+        from . import underside
+        underside.topside(prog, g, hull, put, placed, report)
+    # fitting out (fitout.py): each room kind's blocks, engineering first (the owner, 2026-11-06); the items sized
+    # by the budget (reactors, batteries, repulsors: the owner, 2026-11-10) after everything else, from what was
+    # placed (power.py)
+    from . import fitout, power
     fitted = collections.Counter()
+
+    def fit_room(r, fit):
+        hgt = min(_clear(interior, floor3, W, (x, r["floor"] + 1, z)) for (x, z) in r["cells"])
+        n_ = fitout.room(r, fit, hgt, put, report, g=g)
+        fitted[r["kind"]] += n_
+        return n_
+    deferred = collections.defaultdict(list)
     for r in room_list:
         fit = kinds.get(r["kind"], {}).get("fit")
         if not fit:
             continue
-        hgt = min(_clear(interior, floor3, W, (x, r["floor"] + 1, z)) for (x, z) in r["cells"])
-        fitted[r["kind"]] += fitout.room(r, fit, hgt, put, report)
+        fit_room(r, [it for it in fit if not it.get("budget")])
+        for it in fit:
+            if it.get("budget"):
+                deferred[it["budget"]].append((r, it))
+    grids = bp.grids if bp is not None else [g]
+    pk = prog.get("power") or {}
+    got_b = collections.Counter()
+    need = {"jump drives": int(pk.get("jump_drives", 1)), "gyros": int(pk.get("gyros", 2))}
+
+    def spread(what):
+        """`need[what]` of an item over the rooms that take it: the regular rooms evenly first, then the overflow
+        ("greedy": the engineering hall) whatever is left."""
+        lst = sorted(deferred.get(what, []), key=lambda ri: bool(ri[1].get("greedy")))
+        left = need.get(what, 0)
+        regular = sum(1 for _r, it in lst if not it.get("greedy"))
+        for i, (r, it) in enumerate(lst):
+            if left <= 0:
+                break
+            share = left if it.get("greedy") else -(-left // max(1, regular - i))
+            n_ = fit_room(r, [dict(it, count=share, fill=False)])
+            got_b[what] += n_
+            left -= n_
+    for what in ("jump drives", "gyros"):                          # first: the jump drive's charge is in the budget
+        spread(what)
+    pw = power.budget(grids, pk)
+    m_kg = power.mass(grids, ["CubeBlock/" + v[0] for v in hull.blocks.values()])
+    per_dir = power.repulsors(m_kg, pk.get("repulsors"))
+    need.update({"reactors": pw["reactors"], "batteries": pw["batteries"], "repulsors": 6 * per_dir})
+    for what in ("reactors", "batteries", "repulsors"):
+        spread(what)
+    pw["mass_t"] = round(m_kg / 1000.0)
+    pw["repulsors_per_direction"] = per_dir
+    pw["need"], pw["placed"] = need, dict(got_b)
+    for what, n_ in need.items():
+        if got_b.get(what, 0) < n_:
+            report["warnings"].append("power: %d of %d %s placed (room for the rest: the auxiliary engineering zone)"
+                                      % (got_b.get(what, 0), n_, what))
+    report["power"] = pw
     report["fitted"] = dict(fitted)
     # lights (the palette's, by zone; off-white by default, the owner 2026-11-06): hanging from the ceiling over
     # corridors and rooms, spaced `every` cells; elevator machinery rooms dim (maintenance)
@@ -778,7 +893,7 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
     lights["exit"] = exits
     report["lights"] = dict(lights)
     for at, fv, name in doors:
-        if g.at(at) is None:
+        if g.at(at) is None and not name.endswith("Gate"):
             report["warnings"].append("%s has no door: its wall cell isn't inside the hull" % name)
     # recesses: a corridor that ends at the hull with a recess beyond (a hangar mouth) opens into it with a door
     recess_doors = 0
@@ -797,6 +912,11 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
                 put(door_key, hc, fwd, "Up", name="Recess Door %d" % (recess_doors + 1))
                 recess_doors += 1
     report["recess_doors"] = recess_doors
+    # DLC variants first (variants.py, the owner 2026-11-10), then the palette on the non-armour blocks: each zone's
+    # fixture shade (a darker shade of its wall) for machines and fittings, its accent (KDY red by default) for
+    # doors; windows, LCDs and blocks given a colour keep theirs (the owner's card, 2026-11-10)
+    variants.apply(bp if bp is not None else type("B", (), {"grids": [g]})(), report)
+    report["painted"] = _palette_pass(bp.grids if bp is not None else [g], zone, sec_at, wall_col, pal)
     report["placed"] = dict(placed)
     report["blocks"] = sum(placed.values())
     report["sections"] = [{"name": k, "decks": v["decks"], "rooms": dict(v["rooms"])} for k, v in sec_rep.items()]
@@ -836,6 +956,45 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
     report["dead_by_section"] = {s["name"]: int((dead & (owner == i)).sum()) for i, s in enumerate(prog["sections"])}
     report["dead_by_section"]["(no section)"] = int((dead & (owner < 0)).sum())
     return report
+
+
+DOOR_TYPES = ("Door", "AirtightHangarDoor", "AirtightSlideDoor")
+KDY_RED = [150, 28, 32]
+
+
+def _palette_pass(grids, zone, sec_at, wall_col, pal):
+    """Paint every unpainted (the game's default mask) non-armour block by its zone: doors the zone's "door"
+    colour (its accent, KDY red by default), the rest the zone's "fixture" colour (a darker shade of its wall by
+    default). Windows, LCD faces and armour are left alone."""
+    from .lib import sebp
+    if not pal:
+        return {}
+    done = collections.Counter()
+    cache = {}
+    for gr in grids:
+        for b in gr.blocks:
+            if b.color is None or tuple(b.color) != tuple(sebp.WHITE):
+                continue
+            sub = b.subtype
+            if b.type in ("TextPanel", "LCDPanelsBlock") or "Window" in sub or "Armor" in sub or "Glass" in sub:
+                continue
+            si = sec_at(tuple(int(v) for v in b.min)) if gr is grids[0] else -1
+            part = "door" if b.type in DOOR_TYPES else "fixture"
+            if (si, part) not in cache:
+                zd = zone(si, part)
+                if "colour" in zd:
+                    cache[(si, part)] = (_hsv(zd["colour"]), zd.get("skin"))
+                elif part == "door":
+                    cache[(si, part)] = (_hsv(KDY_RED), None)
+                else:
+                    wd = zone(si, "wall")
+                    rgb = [int(c * 0.55) for c in wd.get("colour", [150, 152, 156])]
+                    cache[(si, part)] = (_hsv(rgb), None)
+            b.color, skin = cache[(si, part)]
+            if skin:
+                b.skin = skin
+            done[part] += 1
+    return dict(done)
 
 
 def _clear(interior, floor3, W, c):

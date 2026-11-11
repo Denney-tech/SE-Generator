@@ -4570,3 +4570,56 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
   the large ones only 20 / 28), refineries 2.5x, gas tanks 2.8x, life support 2.9x, against 8x the volume.
 - "Lormar (sketch 16, 1-8)" 68,539 blocks, "Warehouse (template 8)" 34,902, check-bp clean (with the force field
   mod).
+
+### Sketch 17 (2026-11-10)
+The owner's twelve changes and what followed. Plan: `research/sketch17-plan.md`; thrusters:
+`research/lormar-thrusters.md`.
+- **DLC first** (`generator/variants.py`):
+  - Same-pose swaps on every grid after the fill: battery, timer, sensor, refinery, reactor, pistons, light panel,
+    four-button panel, couch, Helm. Each pair was measured to sit on the same face of its cell.
+  - Doors by room theme (the owner's cards):
+
+    | Rooms | Door |
+    |---|---|
+    | Clinic | Lab |
+    | Farm, offices, customs, luxury homes | Centred glass |
+    | Shops | Angled, with 2:1 slope bases either side matched to the door's mesh |
+    | Industrial rooms | Offset, or the Frostbite 5x2 gate on a straight 5-cell frontage |
+    | Studios | Signal narrow |
+    | Everything else, the arms at 1:8 included | Centred |
+- **Palette:** the unpainted non-armour blocks take their zone's fixture shade (a darker shade of its wall), and doors
+  its accent (KDY red by default).
+- **Storage only in the drum:**
+  - Bulk containers paired into the yard's lattice; large containers in the hall's corners at 1:4.
+  - Weapon racks 1 an office, security 5% of the drum's rooms; no warehouse ceiling beams.
+  - Shelves at mixed stock levels through BuildPercent: 41 / 38 / 21% full / half / empty, fuller low.
+- **Fit-out (`fitout.py`):**
+  - Racks with aisles: nothing placed loses its last free side, and a later pass respects what an earlier one
+    placed.
+  - Upgrade modules matched to each machine's own mount points (dummies), on free room cells only. A machine with
+    no room goes in without them, with a warning.
+- **Engineering and the power budget (`power.py`):**
+  - Reactors for the peak (steady and the larger of full thrust and the jump drive's charge) with a 1.5 margin;
+    batteries for 2 hours and a jump; repulsors (GFA, inside, never on the hull) at 0.5 m/s2 a direction at empty
+    mass.
+  - The 1:8 needs 3 reactors, 51 batteries (from 1,020) and 12 repulsors, plus 1 Type II jump drive and 2 AQD
+    upgradeable gyros, all in the neck.
+- **No plazas off communal levels (the owner):** elevator shafts sit beside the crossing corridor (`circulation.shaft_x`).
+  The neck has its own rooms each deck: life support and batteries on 55, engineering on 59 and 63, reactors and
+  batteries on 67, life support and reactors on 71.
+- **The underside (`underside.py`):**
+  - 8 H2 columns (regular tank capped by an industrial one) round the main engine, a NiteOwl Gladiator M (KDY),
+    with 8 Raider V2s outside the ring. Armour collars hang them flush from the cone.
+  - Lift 1,577 MN (the pack's thrusters run at 4-4.8x their listed force everywhere); about 1.4 g with the
+    containers full of ore.
+  - The spindle's 1-cell stub is gone: the main engine hangs there.
+- **The drum's top:** oxygen and algae farms (Apex reskins) with Fieldwork lab tanks on the four diagonals.
+- **Audits in the survey:** a DLC audit, shelves by stock, storage by section, and reachability (no face on open
+  space a walk or a jetpack reaches). Sketch 16 had 795 batteries and 723 cargo blocks buried; sketch 17 has 2
+  event controllers, inside the owner's dense-pack exception.
+- **Buttons, the departures LCD and the room-door sensor in the pods:** posed so the face their model sits on goes
+  against the wall.
+- **Not in sketch 17: the tower's move and the glass dome (item 12).** The lathe has no off-axis body, and the hub's
+  programme and the city assume the tower is on the axis.
+- "Lormar (sketch 17, 1-8)": 68,605 blocks, check-bp clean with its 7 mods (AQD armour, airlock connectors, force
+  fields, repulsors, gyroscopes, the NiteOwl thruster pack and its prop pack).

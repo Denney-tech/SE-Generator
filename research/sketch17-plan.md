@@ -263,3 +263,36 @@ aren't all 100% built.
    glass is the largest new piece.
 
 Each step is checked with the survey and screenshots, and nothing is built for the owner until they say build.
+
+## Build status (2026-11-10, in progress)
+
+The owner said "build". Done in code:
+- **Items 1 and 2:**
+  - `generator/variants.py`: same-pose DLC swaps applied to every grid after the fill, doors by room theme, and
+    the slope beside an angled shop door matched to the door's mesh.
+  - The palette pass: fixture and door shades by zone.
+- **Items 4, 5, 6 and 13:**
+  - Bulk containers paired in the warehouse yard, and corner containers at 1:4.
+  - No ceiling beams; shelves at mixed stock levels.
+  - The vault's fill keeps an aisle to every container (fitout: nothing placed loses its last free side).
+  - Weapon racks: 1 an office, and security is 5% of the drum and 15% of level 47.
+- **Items 3 and 8:**
+  - Industrial refineries and assemblers with upgrade modules on their own mount points (fitout).
+  - A machine with no room for its modules goes in without them, with a warning.
+  - **The cargo vault stays small containers** in racks: its rooms are 2 cells tall, too low for 3 x 3 x 3
+    containers.
+- **Item E:**
+  - `generator/power.py`: the budget, mass and repulsor counts.
+  - Reactors, batteries and repulsors are fitted from the budget, after everything else.
+  - Engineering in the neck, and an auxiliary engineering zone in the lower section.
+- **Item 7:** the pods' buttons, departures LCD and room-door sensor turned so the face their model sits on goes
+  against the wall.
+- **Item 9:** the survey's audits (DLC, shelves by stock, storage by section, reachability).
+- **Items 10 and 11:** `generator/underside.py`: the H2 ring and the engines (research/lormar-thrusters.md), and the
+  drum-top farms.
+- **Item 12 (the tower's move and the glass dome) is not in sketch 17.**
+  - The lathe has no off-axis body, and the hub's programme and the city both assume the tower is on the axis
+    (the administration building, the crossing corridors).
+  - It is the next sketch's work: an off-axis turned body, an off-centre hub programme, the city laid round the
+    new administration site so it still reaches the tower (the owner, 2026-11-10), and windows fitted to the
+    dome's curve.

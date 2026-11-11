@@ -28,12 +28,21 @@
    ],
    "fit": [
     {
-     "key": "Refinery/LargeRefinery",
-     "count": 2
+     "key": "Refinery/LargeRefineryIndustrial",
+     "count": 2,
+     "modules": [
+      "UpgradeModule/LargeEffectivenessModule",
+      "UpgradeModule/LargeProductivityModule",
+      "UpgradeModule/LargeEnergyModule"
+     ]
     },
     {
-     "key": "CargoContainer/LargeBlockSmallContainer",
-     "count": 2
+     "key": "Assembler/LargeAssemblerIndustrial",
+     "count": 1,
+     "modules": [
+      "UpgradeModule/LargeProductivityModule",
+      "UpgradeModule/LargeEnergyModule"
+     ]
     }
    ]
   },
@@ -138,7 +147,7 @@
    ],
    "fit": [
     {
-     "key": "Assembler/LargeAssembler",
+     "key": "Assembler/LargeAssemblerIndustrial",
      "count": 1
     },
     {
@@ -172,7 +181,7 @@
     },
     {
      "key": "CargoContainer/LargeBlockWeaponRack",
-     "count": 2
+     "count": 1
     },
     {
      "key": "CargoContainer/LargeBlockLockers",
@@ -192,8 +201,8 @@
    ],
    "fit": [
     {
-     "key": "Reactor/LargeBlockLargeGenerator",
-     "count": 2
+     "key": "Reactor/LargeBlockLargeGeneratorWarfare2",
+     "budget": "reactors"
     }
    ]
   },
@@ -209,9 +218,8 @@
    ],
    "fit": [
     {
-     "key": "BatteryBlock/LargeBlockBatteryBlock",
-     "fill": true,
-     "stack": true,
+     "key": "BatteryBlock/LargeBlockBatteryBlockWarfare2",
+     "budget": "batteries",
      "props": [
       [
        "CurrentStoredPower",
@@ -233,11 +241,11 @@
    ],
    "fit": [
     {
-     "key": "OxygenTank/",
+     "key": "OxygenTank/LargeBlockOxygenTankLab",
      "count": 2
     },
     {
-     "key": "OxygenGenerator/",
+     "key": "OxygenGenerator/LargeBlockOxygenGeneratorLab",
      "count": 2
     },
     {
@@ -455,6 +463,175 @@
     5,
     5
    ]
+  },
+  "engineering": {
+   "colour": [
+    230,
+    140,
+    40
+   ],
+   "size_m": [
+    10,
+    10
+   ],
+   "min_cells": 9,
+   "fit": [
+    {
+     "key": "JumpDrive/LargeJumpDriveReskin",
+     "budget": "jump drives"
+    },
+    {
+     "key": "Gyro/AQD_LG_LargeGyro",
+     "budget": "gyros"
+    },
+    {
+     "key": "Reactor/LargeBlockLargeGeneratorWarfare2",
+     "budget": "reactors"
+    },
+    {
+     "key": "Thrust/GFA_LG_RepulsorSmall",
+     "budget": "repulsors",
+     "poses": [
+      [
+       "Forward",
+       "Up"
+      ],
+      [
+       "Backward",
+       "Up"
+      ],
+      [
+       "Left",
+       "Up"
+      ],
+      [
+       "Right",
+       "Up"
+      ],
+      [
+       "Up",
+       "Forward"
+      ],
+      [
+       "Down",
+       "Forward"
+      ]
+     ]
+    }
+   ]
+  },
+  "auxiliary engineering": {
+   "colour": [
+    210,
+    120,
+    30
+   ],
+   "size_m": [
+    25,
+    25
+   ],
+   "fit": [
+    {
+     "key": "Thrust/GFA_LG_RepulsorSmall",
+     "budget": "repulsors",
+     "poses": [
+      [
+       "Forward",
+       "Up"
+      ],
+      [
+       "Backward",
+       "Up"
+      ],
+      [
+       "Left",
+       "Up"
+      ],
+      [
+       "Right",
+       "Up"
+      ],
+      [
+       "Up",
+       "Forward"
+      ],
+      [
+       "Down",
+       "Forward"
+      ]
+     ],
+     "greedy": true
+    },
+    {
+     "key": "BatteryBlock/LargeBlockBatteryBlockWarfare2",
+     "budget": "batteries",
+     "props": [
+      [
+       "CurrentStoredPower",
+       "3"
+      ]
+     ]
+    }
+   ]
+  },
+  "engineering hall": {
+   "colour": [
+    240,
+    150,
+    40
+   ],
+   "size_m": [
+    25,
+    25
+   ],
+   "fit": [
+    {
+     "key": "JumpDrive/LargeJumpDriveReskin",
+     "budget": "jump drives",
+     "greedy": true
+    },
+    {
+     "key": "Gyro/AQD_LG_LargeGyro",
+     "budget": "gyros",
+     "greedy": true
+    },
+    {
+     "key": "Reactor/LargeBlockLargeGeneratorWarfare2",
+     "budget": "reactors",
+     "greedy": true
+    },
+    {
+     "key": "Thrust/GFA_LG_RepulsorSmall",
+     "budget": "repulsors",
+     "greedy": true,
+     "poses": [
+      [
+       "Forward",
+       "Up"
+      ],
+      [
+       "Backward",
+       "Up"
+      ],
+      [
+       "Left",
+       "Up"
+      ],
+      [
+       "Right",
+       "Up"
+      ],
+      [
+       "Up",
+       "Forward"
+      ],
+      [
+       "Down",
+       "Forward"
+      ]
+     ]
+    }
+   ]
   }
  },
  "sections": [
@@ -480,7 +657,11 @@
    "rooms": [
     {
      "kind": "refinery hall",
-     "share": 1
+     "share": 0.6
+    },
+    {
+     "kind": "auxiliary engineering",
+     "share": 0.4
     }
    ]
   },
@@ -525,26 +706,26 @@
     },
     {
      "kind": "security office",
-     "share": 0.1
+     "share": 0.05
     },
     {
      "kind": "customs",
-     "share": 0.15
+     "share": 0.2
     }
    ],
    "deck_rooms": {
     "47": [
      {
       "kind": "customs",
-      "share": 0.4
+      "share": 0.5
      },
      {
       "kind": "hangar crew",
-      "share": 0.3
+      "share": 0.35
      },
      {
       "kind": "security office",
-      "share": 0.3
+      "share": 0.15
      }
     ]
    },
@@ -597,17 +778,66 @@
    "rooms": [
     {
      "kind": "power bank",
-     "share": 0.5
+     "share": 0.2
     },
     {
      "kind": "battery bank",
-     "share": 0.3
+     "share": 0.2
     },
     {
      "kind": "life support",
      "share": 0.2
+    },
+    {
+     "kind": "engineering",
+     "share": 0.4
     }
-   ]
+   ],
+   "deck_rooms": {
+    "55": [
+     {
+      "kind": "life support",
+      "share": 0.5
+     },
+     {
+      "kind": "battery bank",
+      "share": 0.5
+     }
+    ],
+    "59": [
+     {
+      "kind": "engineering",
+      "share": 1
+     }
+    ],
+    "63": [
+     {
+      "kind": "engineering",
+      "share": 1
+     }
+    ],
+    "67": [
+     {
+      "kind": "power bank",
+      "share": 0.5
+     },
+     {
+      "kind": "battery bank",
+      "share": 0.5
+     }
+    ],
+    "71": [
+     {
+      "kind": "life support",
+      "share": 0.5
+     },
+     {
+      "kind": "power bank",
+      "share": 0.5
+     }
+    ]
+   },
+   "note_decks": "Each neck deck its own rooms (2026-11-10): with no plaza the neck has two rooms a quadrant, so one share list for every deck left out life support and engineering"
   },
   {
    "name": "saucer",
@@ -931,5 +1161,118 @@
  "hangar_fields": {
   "mod": "3680348514",
   "note": "GFA Hangar Force Fields at every hangar mouth (the owner, 2026-11-10): the fields on the mouth's floor, an armour lintel above, a vent in each hangar (hangars.py)"
+ },
+ "power": {
+  "note": "The power budget (power.py; the owner, 2026-11-10): reactors for the peak load (steady and the larger of the jump drive's charge and full thrust) with a margin, batteries for reserve_hours of the steady load and a jump; repulsors a direction for `accel` m/s2 at the station's empty mass in space (research/lormar-thrusters.md)",
+  "reserve_hours": 2,
+  "margin": 1.5,
+  "min_reactors": 2,
+  "min_batteries": 8,
+  "repulsors": {
+   "accel": 0.5,
+   "min": 2
+  },
+  "jump_drives": 1,
+  "gyros": 2
+ },
+ "underside": {
+  "note": "The owner, 2026-11-10: a ring of hydrogen tank columns under the lower section (a regular tank capped by an industrial one, small tanks between for roundness), one large main engine at the centre inside the ring, smaller engines outside it in groups of 8, KDY classes from the NiteOwl Imperial Thruster Pack (2979073692); exhaust down, never hidden by the tanks; looks before 1 g (research/lormar-thrusters.md). Radii in 1:8 cells",
+  "centre": {
+   "key": "Thrust/IMP_Gladiator_M_Thruster"
+  },
+  "rings": [
+   {
+    "r": 9.5,
+    "count": 8,
+    "phase": 0,
+    "column": [
+     "OxygenTank/LargeHydrogenTank",
+     "OxygenTank/LargeHydrogenTankIndustrial"
+    ],
+    "small": "OxygenTank/LargeHydrogenTankSmallLab"
+   }
+  ],
+  "engines": [
+   {
+    "key": "Thrust/IMP_Raider_V2_Thruster",
+    "r": 13.5,
+    "count": 8,
+    "phase": 22.5
+   }
+  ],
+  "at_scale": {
+   "2": {
+    "centre": {
+     "key": "Thrust/IMP_Procurstor_Main"
+    },
+    "rings": [
+     {
+      "r": 17,
+      "count": 8,
+      "phase": 0,
+      "column": [
+       "OxygenTank/LargeHydrogenTank",
+       "OxygenTank/LargeHydrogenTank",
+       "OxygenTank/LargeHydrogenTankIndustrial"
+      ],
+      "small": "OxygenTank/LargeHydrogenTankSmallLab"
+     },
+     {
+      "r": 21.5,
+      "count": 8,
+      "phase": 22.5,
+      "column": [
+       "OxygenTank/LargeHydrogenTank",
+       "OxygenTank/LargeHydrogenTankIndustrial"
+      ]
+     }
+    ],
+    "engines": [
+     {
+      "key": "Thrust/IMP_Gladiator_M_Thruster",
+      "r": 27.5,
+      "count": 8,
+      "phase": 0
+     },
+     {
+      "key": "Thrust/IMP_Raider_V2_Thruster",
+      "r": 27.5,
+      "count": 8,
+      "phase": 22.5
+     }
+    ]
+   }
+  }
+ },
+ "drum_top": {
+  "note": "The owner, 2026-11-10: oxygen and algae farms with DLC oxygen tanks on the drum's top between the docking arms, as greebles (the saucer overhangs: lit from the side). Radius in 1:8 cells; y the rows the drum's top lies in",
+  "r": 19,
+  "y": [
+   50,
+   56
+  ],
+  "farms": [
+   "OxygenFarm/LargeBlockOxygenFarmReskin",
+   "FunctionalBlock/LargeBlockAlgaeFarmReskin",
+   "OxygenFarm/LargeBlockOxygenFarmReskin"
+  ],
+  "tank": "OxygenTank/LargeBlockOxygenTankLab",
+  "at_scale": {
+   "2": {
+    "r": 38,
+    "y": [
+     100,
+     112
+    ],
+    "rows": 5,
+    "farms": [
+     "OxygenFarm/LargeBlockOxygenFarmReskin",
+     "FunctionalBlock/LargeBlockAlgaeFarmReskin",
+     "OxygenFarm/LargeBlockOxygenFarmReskin",
+     "FunctionalBlock/LargeBlockAlgaeFarmReskin",
+     "OxygenFarm/LargeBlockOxygenFarmReskin"
+    ]
+   }
+  }
  }
 }

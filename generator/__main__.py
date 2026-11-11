@@ -339,7 +339,14 @@ def main():
         from . import survey                                       # the block survey beside the blueprint
         sp = os.path.join(a.out, "survey.md")
         with open(sp, "w", encoding="utf-8") as fh:
-            fh.write(survey.survey([os.path.join(a.out, "bp.sbc")], [spec["name"]]) + "\n")
+            md = survey.survey([os.path.join(a.out, "bp.sbc")], [spec["name"]])
+            secs = [(x["name"], x["y"][0], x["y"][1], (x.get("r") or [0, 1e9])[0], (x.get("r") or [0, 1e9])[1])
+                    for x in (spec.get("interior") or {}).get("sections", [])]
+            try:
+                md += "\n" + survey.audits(os.path.join(a.out, "bp.sbc"), secs)
+            except Exception as e:                                 # the audits never stop a build's survey
+                md += "\n\n(audits failed: %s: %s)" % (type(e).__name__, e)
+            fh.write(md + "\n")
         print("block survey: " + sp)
     elif a.cmd == "analyse":
         from . import report

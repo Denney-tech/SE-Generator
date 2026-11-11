@@ -100,15 +100,25 @@ def hall_rows(s):
 
 
 def plaza(prog, i, rows):
-    """A section's plaza half size: wider where it has elevators."""
+    """A section's plaza half size: the city's round its administration building, and a plaza only where the section
+    is a communal one ("plaza": true, a cafeteria or a recreation deck: the owner, 2026-11-10: "plazas should only
+    exist in a communal/recreational level ... the rest of the neck and lower levels do not need a plaza")."""
     s = prog["sections"][i]
     core = int(s.get("core", 1))
     if s.get("use") == "city":
         from . import city
         return max(core, city.admin_half(prog, s) + 3)
-    if s.get("elevators", True) and s.get("use", "rooms") == "rooms" and len(rows) >= 2:
+    if s.get("plaza") and s.get("use", "rooms") == "rooms":
         return max(core, ELEVATOR_PLAZA)
     return core
+
+
+def shaft_x(s, C):
+    """An elevator shaft's middle across the z corridor: in a plaza at SHAFT; with no plaza, beside the corridor (its
+    door, on the axis side, opening straight onto it)."""
+    if C >= ELEVATOR_PLAZA:
+        return SHAFT
+    return int(s.get("cross", 1)) // 2 + 3
 
 
 def plan(prog, decks, interior, floor3, W, report):
@@ -285,14 +295,15 @@ def plan(prog, decks, interior, floor3, W, report):
                 report["warnings"].append("%s: neither a stairwell nor a ladder fits beside its corridor"
                                           % s["name"])
         # ---- elevators -------------------------------------------------------------------------------------
-        if C < ELEVATOR_PLAZA:
+        if not (s.get("elevators", True) and s.get("use", "rooms") == "rooms" and len(rows) >= 2):
             continue
+        SX = shaft_x(s, C)
         a = 0
         banned = hall_rows(s)
         while a < len(rows) - 1:
             best = None
             hall_hit = False
-            cx_, cz_ = SHAFT * QUADS[corner % 4][0], SHAFT * QUADS[corner % 4][1]
+            cx_, cz_ = SX * QUADS[corner % 4][0], SHAFT * QUADS[corner % 4][1]
             for b in range(a + 1, min(len(rows), a + MAX_STOPS)):
                 f_low, f_top = rows[a] - 1, rows[b] - 1
                 got = None
@@ -321,7 +332,7 @@ def plan(prog, decks, interior, floor3, W, report):
             b, np_, base, e_low = best
             f_low = rows[a] - 1
             sx, sz = QUADS[corner % 4]
-            cx, cz = SHAFT * sx, SHAFT * sz
+            cx, cz = SX * sx, SHAFT * sz
             if not all(ok(cx + dx, y, cz + dz) for y in range(base, f_low) for dx in (-1, 0, 1) for dz in (-1, 0, 1)):
                 report["warnings"].append("%s: the elevator from level %d has no room for its pit" % (s["name"], rows[a]))
                 a = b

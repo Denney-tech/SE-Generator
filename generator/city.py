@@ -78,7 +78,7 @@ def size(prog, s):
 
 def lay(prog, s, f, rooms, walls, corr, interior, floor3, W, circ, admin_half, colour_of, wall_col, report, style=None):
     """Every building on one city deck (the docstring), from the quadrant's plots (rooms) mirrored four ways.
-    Returns {block: {cell: (key, fwd, up, colour)}, door: [(cell, fwd, name)], label: {(x, z): what},
+    Returns {block: {cell: (key, fwd, up, colour)}, door: [(cell, fwd, name, kind, facing)], label: {(x, z): what},
     open: cells kept empty, buildings: [...]}."""
     n, H, _ = interior.shape
     G = f + 1
@@ -169,7 +169,7 @@ def lay(prog, s, f, rooms, walls, corr, interior, floor3, W, circ, admin_half, c
         for d, fc in (b.get("doors") or [(b["door"], b["facing"])]):
             cell = (d[0], G, d[1])
             out["block"].pop(cell, None)
-            out["door"].append((cell, NAME_OF[fc], name))
+            out["door"].append((cell, NAME_OF[fc], name, kind, fc))
             over = (d[0], G + 1, d[1])
             if style and over in out["block"] and over[1] < roof_at.get(d, -1) + 1:
                 k_, fw_, up_, _c = out["block"][over]
@@ -266,7 +266,8 @@ def _tower_exit(prog, b, lane, out, circ, inside, is_floor, wall_col):
             out["block"].setdefault((x, y, z), ("CubeBlock/LargeBlockArmorBlock", "Forward", "Up", wall_col))
             y += 1
     out["block"].pop((door[0], T, door[1]), None)
-    out["door"].append(((door[0], T, door[1]), NAME_OF[(0, -1)], "Administration Stair, Tower"))
+    out["door"].append(((door[0], T, door[1]), NAME_OF[(0, -1)], "Administration Stair, Tower", "administration",
+                        (0, -1)))
     lx, lz = min(xs) - 1, zl                                       # the far end wall, lit toward the stair
     ly = T + 1 if inside(lx, T + 1, lz) and not is_floor(lx, T + 1, lz) else T
     out["block"][(lx, ly, lz)] = (LIGHT, NAME_OF[(1, 0)], "Up", None)

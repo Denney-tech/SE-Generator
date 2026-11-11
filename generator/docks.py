@@ -75,6 +75,9 @@ def _flat_pose(out):
 
 def _reach(key, fw, up, mn, c, f):
     """How far a block's model reaches across cell c from the side opposite f toward f (0..1), from its mesh."""
+    from .sketch import _defs
+    d = _defs(key)                                                 # a mod's armour piece: its definition first,
+    walkmodel.sebp.DEFS.setdefault(key, d)                         # in walkmodel's own copy of sebp too
     v = walkmodel.shape(key, fw, up)
     off = (np.array(c) - np.array(mn)) * walkmodel.N
     v = v[np.all((v >= off) & (v < off + walkmodel.N), axis=1)] - off
@@ -95,8 +98,15 @@ def vent_for(c, facing, hull, g):
             continue
         n = tuple(int(a + b) for a, b in zip(c, d))
         if n in hull.at:
-            sub, fw, up, cells, _ = hull.blocks[hull.at[n]]
-            reach.append(_reach("CubeBlock/" + sub, fw, up, hull.at[n], n, f))
+            sub, fw, up, cells, occs = hull.blocks[hull.at[n]]
+            if walkmodel.points("CubeBlock/" + sub) is None and occs:   # no mesh (a mod's piece): the fitter's
+                N_ = int(round(len(np.ravel(occs[0])) ** (1 / 3.0)))      # occupancy of that cell (grid axes)
+                o = np.asarray(occs[cells.index(n)], bool).reshape(N_, N_, N_)
+                ax_ = int(np.flatnonzero(f)[0])
+                idx = np.flatnonzero(o.any(axis=tuple(i for i in range(3) if i != ax_)))
+                reach.append(0.0 if not len(idx) else float((idx.max() + 1) / N_ if f[ax_] > 0 else (N_ - idx.min()) / N_))
+            else:
+                reach.append(_reach("CubeBlock/" + sub, fw, up, hull.at[n], n, f))
         elif g.at(n) is not None:
             b = g.at(n)
             if b.key.startswith("AirVent/"):
@@ -298,8 +308,10 @@ def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props):
                             "<SelectedBlocks>", "  <long>%d</long>" % fa.eid, "  <long>%d</long>" % fb.eid,
                             "</SelectedBlocks>", "<ConditionInvert>false</ConditionInvert>"])
 
-    def sensor(c, door, along, name):
-        s = place(SENSOR, c, IN, "Up", name="%s %s Sensor" % (tag, name))
+    def sensor(c, door, along, name, fwd=None):
+        # the sensor's model sits on its Backward face: Backward against the wall it hangs on (the owner,
+        # 2026-11-10: wall-mounted blocks back to the wall, read from the mesh)
+        s = place(SENSOR, c, fwd or IN, "Up", name="%s %s Sensor" % (tag, name))
         a, h = 1.25 * (2 * max(U, 1) - 1) / 2 + 0.5, 2.5
         s.xml = "\n".join(['<FieldMin x="%s" y="%s" z="%s" />' % (-a, -h, -along),
                            '<FieldMax x="%s" y="%s" z="%s" />' % (a, h, along),
@@ -491,10 +503,12 @@ def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props):
         t1.xml = sebp.toolbar([{"index": 0, "action": "Open_Off", "block": di},
                                {"index": 1, "action": "Start", "block": t2}])
     up_row = pin_rows[-1]
-    sensor(cell(t_p0 + 1, PU - 1, up_row), dr, 2.5 * 2.5, "Waiting Room Door")
+    sensor(cell(t_p0 + 1, PU - 1, up_row), dr, 2.5 * 2.5, "Waiting Room Door", fwd=OUT)  # on the door's wall
     sensor(cell(t_in - 1, -(PU - 1), up_row), di, 2.5 * 1.5, "Airlock Door")
-    for t, u in ((t_in - 1, PU - 1), (t_in + 1, PU - 1)):          # buttons: in the room by the door, in the chamber
-        bp_ = place(BUTTONS, cell(t, u, wy), NAME[tuple(-v for v in acr)] if u > 0 else NAME[acr], "Up",
+    # buttons: in the room by the door, in the chamber, against the side wall: the console is on the model's
+    # Forward face, so Forward goes into the wall (the owner, 2026-11-10: they stood in the airlock's walkway)
+    for t, u in ((t_in - 1, PU - 1), (t_in + 1, PU - 1)):
+        bp_ = place(BUTTONS, cell(t, u, wy), NAME[acr] if u > 0 else NAME[tuple(-v for v in acr)], "Up",
                     name="%s Airlock Controls" % tag)
         if t1 is not None:
             bp_.xml = sebp.toolbar([{"index": 0, "action": "Depressurize_Off", "block": v_ch},
@@ -511,7 +525,7 @@ def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props):
                 rep["seats"] += 1
     c = cell(t_in - 1, 0, up_row)
     if free(c):
-        b = place(LCD, c, IN, "Up", name="%s Departures" % tag)
+        b = place(LCD, c, OUT, "Up", name="%s Departures" % tag)   # its screen's back on the airlock wall
     for t in range(t_p0 + 2, t_in, 3):
         put(LIGHT, cell(t, 0, up_row), "Down", OUT, name="%s Waiting Room Light" % tag,
             props=light([255, 244, 230], 2, 5))
