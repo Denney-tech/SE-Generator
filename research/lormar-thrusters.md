@@ -65,4 +65,18 @@ the H2 tanks**. Placement waits until the thruster is chosen. Repulsors stay ins
   with Space Engineers" banner. The Steam client's API reports the item as not banned, and the download worked. The
   banners may be hidden page templates. This isn't settled.
 
-Contact sheets (scratchpad, not committed): `gfa_imperial.png`, `niteowl_kdy.png`, `doors.png`.
+- **The whole pack:** 28 large-grid and 16 small-grid thrusters.
+  - The small-grid set is Sienar's TIE, Lambda and Sentinel engines, at 0.18-0.75 MN each. They're fighter and
+    shuttle engines, so they would only serve as greebles, on small-grid sub-grids.
+  - The smaller large-grid thrusters:
+
+    | Thruster | Size | Thrust |
+    |---|---|---:|
+    | Lancer (KDY) | 1x1x1 | 35 MN |
+    | Acclamator 3 (Rothana/KDY) | 3x3x4 | 16 MN |
+    | Vigil (KDY) | 3x3x5 | 36.6 MN |
+    | Raider V2 (KDY) | 3x3x5 | 38.5 MN |
+    | Arquitens MB (KDY) | 5x5x2 | 35 MN |
+    | Gozanti Center (Corellian) | 3x3x12 | 37 MN |
+
+Contact sheets (scratchpad, not committed): `niteowl_large.png`, `niteowl_small.png`, `gfa_imperial.png`, `niteowl_kdy.png`, `doors.png`.
