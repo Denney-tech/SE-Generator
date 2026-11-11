@@ -26,7 +26,7 @@ variant first, unless it doesn't fit (size, airtightness, another constraint) or
 |---|---:|---|---|
 | `BatteryBlock/LargeBlockBatteryBlock` | 1,020 | `LargeBlockBatteryBlockWarfare2` (Warfare Battery) | 1x1x1; count set by the power budget (item E) |
 | `InteriorLight/SmallLight` | 891 | per zone: `LargeLightPanel` (Warfare 2) in corridors and rooms, `LargeBlockTrofferLight` (CoreSystems) over desks, `LargeBlockConduitLight` (Apex Survival) in maintenance | ceiling-hung; mesh check for which face mounts (the button lesson, item 7) |
-| `Door/` | 503 | `LargeBlockCentredDoor` (CoreSystems) where centred (rooms, arms); `LargeBlockNarrowDoor` (Signal) in narrow passages | 1x1x1, odd-width and centred (the owner's door rule) |
+| `Door/` | 503 | **by the room's theme** (below); `LargeBlockCentredDoor` (CoreSystems) where no theme fits | odd-width and centred (the owner's door rule) |
 | `TimerBlock/TimerBlockLarge` | 214 | `TimerBlockReskinLarge` (Automatons) | check airtightness: the arms' shells hold timers |
 | `EventControllerBlock/EventControllerLarge` | 104 | none | stays |
 | `Refinery/LargeRefinery` | 64 | `LargeRefineryIndustrial` (HeavyIndustry) | same 2x4x2 |
@@ -44,6 +44,27 @@ variant first, unless it doesn't fit (size, airtightness, another constraint) or
 | `Ladder2/LadderShaft` | 352 | stays (`TrussLadder` is scaffolding, not a match) | |
 | new: jump drive | | `LargeJumpDriveReskin` (Type II, CoreSystems, 3x2x3) | |
 
+- **Doors by theme (the owner's correction, 2026-11-10):** every DLC door, the larger ones included, is a candidate
+  wherever its theme matches the room; the theme wins over a generic variant.
+  - `LargeBlockNarrowDoor` / `Half` (Signal) matches the Signal corridor blocks and lines up with
+    `CorridorNarrowStowage` (the storage corridor). It is reserved for corridor passages, and for secure rooms
+    without a better security door.
+  - **Studio apartments:** narrow door + storage corridor + `LargeBlockInsetBed` (DecorativeBlocks3). Never the
+    narrow door or corridor blocks in larger homes.
+  - The candidates, large grid:
+
+    | DLC | Doors |
+    |---|---|
+    | CoreSystems | `LargeBlockCentredDoor`, `…Glass`, `LargeBlockHalfCentredDoor`, `…Glass` (1x1) |
+    | Economy2 | `LargeBlockAngledDoorA`, `B` (1x1) |
+    | Fieldwork | `LargeBlockLabDoor`, `Inv` (1x1); `CorridorRoundDoor`, `Inv` (2x1, with the round corridors) |
+    | Frostbite | `LargeBlockOffsetDoor` (1x1); `LargeBlockGate` (5x2) |
+    | Signal | `LargeBlockNarrowDoor`, `Half` (1x1) |
+    | Warfare 2 | `SlidingHatchDoor`, `Half` (2x1) |
+    | Contact | `LargeBlockEvenWideDoor` (4x1, even: only where an opening is even); `LargeBlockSmallGate` (2x2, rejected for the arms) |
+
+  - **Before implementing:** a contact sheet of every door, so each one's theme is read from its model. Then a card
+    to settle which room kinds take which door.
 - **Work:** a key table, `generator/variants.py`: base-game key to DLC key, with the reason when a spot rules it out.
 - Every placer looks keys up there.
 - The survey gains a **DLC audit**: placed base-game blocks that have a DLC variant, so nothing slips back.
