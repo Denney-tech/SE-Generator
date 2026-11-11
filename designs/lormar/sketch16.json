@@ -1,0 +1,15 @@
+{
+  "base": "sketch15.json",
+  "name": "Lormar (sketch 16, 1-8)",
+  "note": "The owner's review of sketch 15 (2026-11-10): the hangar mouths closed by GFA Hangar Force Fields (mod 3680348514; one 13 x 4 at 1:8, 6 + 13 + 6 at 1:4, on the mouth's floor, an armour lintel above, a vent in each hangar; hangars.py). The waiting-room pods two cells shorter, their outer end flat, the airlock connector standing out past it (armour flush round it would block a docking ship) and a cell lower (its platform level with the floor); the arms run a cell into their pods so the pod's end face meets the arm with full blocks and inverted corners instead of curving away.",
+  "mods": ["1939935505", "3437815208", "3680348514"],
+  "lathe_merge": {
+    "arms": [
+      {"name": "upper docking arms, under the saucer", "y": [70, 73], "half_width": 1.5, "reach": 47.5,
+       "pod": [2.5, 70, 74, 47.5, 53.5], "round": 1, "pod_flat_end": true,
+       "at_scale": {"2": {"y": [140, 144], "half_width": 2.5, "reach": 95.5, "pod": [4.5, 140, 146, 95.5, 109.5]}}},
+      {"name": "lower docking arms, on the drum", "y": [54, 57], "half_width": 1.5, "reach": 47.5,
+       "pod": [2.5, 54, 58, 47.5, 53.5], "round": 1, "pod_flat_end": true,
+       "at_scale": {"2": {"y": [108, 112], "half_width": 2.5, "reach": 95.5, "pod": [4.5, 108, 114, 95.5, 109.5]}}}]
+  }
+}

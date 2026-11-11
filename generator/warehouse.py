@@ -44,6 +44,22 @@ import zlib
 DIRS4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 NAME_OF = {(1, 0): "Right", (-1, 0): "Left", (0, 1): "Backward", (0, -1): "Forward"}
 HANGAR_DOOR = "AirtightHangarDoor/"             # 1 wide, 3 tall: the door folds up into its top cell
+# the Warfare 2 hangar doors (the owner, 2026-11-10: DLC variants first): the plain one at a row's ends, the windowed
+# one over the middle third, "Warfare Hangar Door 2" between
+HANGAR_END = "AirtightHangarDoor/AirtightHangarDoorWarfare2A"
+HANGAR_WINDOWED = "AirtightHangarDoor/AirtightHangarDoorWarfare2B"
+HANGAR_FILL = "AirtightHangarDoor/AirtightHangarDoorWarfare2C"
+
+
+def hangar_pattern(n):
+    """[key] for a row of n hangar door segments: ends, a centred middle third windowed (odd, so it stays
+    centred in an odd row), the rest filler."""
+    m = max(1, n // 3)
+    if (n - m) % 2:
+        m += 1
+    lo = (n - m) // 2
+    return [HANGAR_END if i in (0, n - 1) else HANGAR_WINDOWED if lo <= i < lo + m else HANGAR_FILL
+            for i in range(n)]
 DOOR = "Door/"
 CONTAINERS = ("CargoContainer/LargeBlockLargeContainer", "CargoContainer/LargeBlockLargeIndustrialContainer")
 SHELVES = ("CubeBlock/StorageShelf1", "CubeBlock/StorageShelf2", "CubeBlock/StorageShelf3")   # open at Backward
@@ -513,14 +529,16 @@ def build(lay, f, g, hull, put, placed, report, no0=0):
         no = no0 + k + 1
         group = "Hangar %d Inner Door" % no
         segs = []
+        pattern = hangar_pattern(2 * d["half"] + 1)
         for t in range(mid - d["half"], mid + d["half"] + 1):     # the hangar door: segments side by side
             for y in range(y0, y0 + d["rows"]):
                 c = cell(wall, t)
                 hull.pop((c[0], y, c[1]))
             c = cell(wall, t)
-            segs.append(g.place(HANGAR_DOOR, (c[0], y0, c[1]), fwd, "Up", color=None,
+            key_ = pattern[t - mid + d["half"]]
+            segs.append(g.place(key_, (c[0], y0, c[1]), fwd, "Up", color=None,
                                 name="%s %d" % (group, t - mid + d["half"] + 1), group=group))
-            placed[HANGAR_DOOR] += 1
+            placed[key_] += 1
         beacons = []
         for side in (-1, 1):                                       # personnel doors either side
             t = mid + side * (d["half"] + 2)

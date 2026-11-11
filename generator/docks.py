@@ -30,9 +30,11 @@ NAME = {(1, 0, 0): "Right", (-1, 0, 0): "Left", (0, 1, 0): "Up", (0, -1, 0): "Do
         (0, 0, -1): "Forward"}
 DIRS = list(NAME)
 ROUND_WINDOW = "CubeBlock/WindowRound"
+INV_CORNER = "LargeRoundArmor_CornerInv"            # where the arm's rounded floor edges meet the pod's end face
 FLAT_WINDOW = "CubeBlock/Window1x1Flat"
 GATE5 = "Door/LargeBlockGate"
-VENT = "AirVent/"
+VENT_FULL = "AirVent/AirVentFanFull"   # Automatons (the owner, 2026-11-10: DLC variants first): a full cube
+VENT_HALF = "AirVent/AirVentFan"       # Automatons: half depth (its cell's back half), like the base game's vent
 TIMER = "TimerBlock/TimerBlockLarge"
 EVENTS = "EventControllerBlock/EventControllerLarge"
 SENSOR = "SensorBlock/LargeBlockSensor"
@@ -47,15 +49,16 @@ POSES = [(NAME[f], NAME[u]) for f in DIRS for u in DIRS if np.dot(f, u) == 0]
 _WIN = {}
 
 
-def _round_pose(sub, fw, up):
-    """The rounded window's pose whose mesh best matches a rounded armour piece's (both sampled, voxel sets)."""
-    k = (sub, fw, up)
+def _round_pose(sub, fw, up, new=None):
+    """The pose of `new` (the rounded window) whose mesh best matches a piece's (both sampled, voxel sets)."""
+    new = new or ROUND_WINDOW
+    k = (sub, fw, up, new)
     if k not in _WIN:
         a = walkmodel.shape("CubeBlock/" + sub, fw, up).astype(float)
         ta = cKDTree(a)
         best = None
         for f2, u2 in POSES:
-            w = walkmodel.shape(ROUND_WINDOW, f2, u2).astype(float)
+            w = walkmodel.shape(new, f2, u2).astype(float)
             d = ta.query(w)[0].mean() + cKDTree(w).query(a)[0].mean()
             if best is None or d < best[0]:
                 best = (d, f2, u2)
@@ -70,6 +73,38 @@ def _flat_pose(out):
             return f2, u2
 
 
+def _reach(key, fw, up, mn, c, f):
+    """How far a block's model reaches across cell c from the side opposite f toward f (0..1), from its mesh."""
+    v = walkmodel.shape(key, fw, up)
+    off = (np.array(c) - np.array(mn)) * walkmodel.N
+    v = v[np.all((v >= off) & (v < off + walkmodel.N), axis=1)] - off
+    if not len(v):
+        return 0.0
+    a = int(np.flatnonzero(f)[0])
+    return float((v[:, a].max() + 1) / walkmodel.N if f[a] > 0 else (walkmodel.N - v[:, a].min()) / walkmodel.N)
+
+
+def vent_for(c, facing, hull, g):
+    """The DLC air vent for cell c facing `facing` (a unit vector into its room), sized to the blocks beside it in
+    its wall (the owner, 2026-11-10: full-size next to full-size, half next to half, the best fit by transitions):
+    each neighbour's reach across its cell toward the room, averaged; the full vent from three quarters."""
+    f = np.array(facing)
+    reach = []
+    for d in DIRS:
+        if abs(np.dot(d, f)):
+            continue
+        n = tuple(int(a + b) for a, b in zip(c, d))
+        if n in hull.at:
+            sub, fw, up, cells, _ = hull.blocks[hull.at[n]]
+            reach.append(_reach("CubeBlock/" + sub, fw, up, hull.at[n], n, f))
+        elif g.at(n) is not None:
+            b = g.at(n)
+            if b.key.startswith("AirVent/"):
+                continue
+            reach.append(_reach(b.key, b.fwd, b.up, tuple(b.min), n, f))
+    return VENT_FULL if not reach or np.mean(reach) >= 0.75 else VENT_HALF
+
+
 def _xml_fields(**kw):
     return "\n".join("<%s>%s</%s>" % (k, v, k) for k, v in kw.items())
 
@@ -78,7 +113,7 @@ def build(arms, g, hull, put, placed, report, door_key="Door/", light_props=None
     """Fit out every docking arm of the lathe spec's `arms` (already scaled). Returns a report."""
     rep = {"arms": 0, "windows": 0, "gates": 0, "doors": 0, "vents": 0, "seats": 0, "warnings": []}
     from .sketch import _defs
-    for key in (CONNECTOR, GATE5, ROUND_WINDOW, FLAT_WINDOW, SEAT, SENSOR, BUTTONS, LCD, VENT):
+    for key in (CONNECTOR, GATE5, ROUND_WINDOW, FLAT_WINDOW, SEAT, SENSOR, BUTTONS, LCD, VENT_FULL, VENT_HALF):
         _defs(key)                                                 # the mod's connector registered with the rest
     for spec in arms or []:
         if not spec.get("round") or not spec.get("pod"):
@@ -239,7 +274,8 @@ def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props):
         return place(TIMER, c, fw, up, name="%s %s Pressure" % (tag, name))
 
     def vent(name, c, fw, up, fl):
-        b = place(VENT, c, fw, up, name="%s %s Vent" % (tag, name))
+        key = vent_for(c, sebp.basis(fw, up) @ np.array([0, 0, -1]), hull, g)
+        b = place(key, c, fw, up, name="%s %s Vent" % (tag, name))
         b.xml = "\n".join([sebp.toolbar([{"index": 0, "action": "OnOff_On", "block": fl},
                                          {"index": 1, "action": "OnOff_Off", "block": fl}]),
                            "<IsDepressurizing>false</IsDepressurizing>"])
@@ -368,14 +404,55 @@ def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props):
             break
     else:
         rep["warnings"].append("dock %s: no cell for the neck door's sensor" % tag)
-    # the pod: its inside emptied, its walls, doors, connector, chamber and room
+    # where the arm meets the pod's end face: its bottom corners inverted round corners (the owner, 2026-11-10: the
+    # pod's rounded end curved away from the arm). The cell's shape is the union of the pod's rounded end edge and
+    # the arm's rounded floor edge; both inverted corners in every pose are scored against it, the best placed
+    from .sketch import pieces, N as SN
+    ps = pieces("Large")
+    hw, ay0, ay1 = spec["half_width"], spec["y"][0], spec["y"][1]
+    for u in (-U, U):
+        c = cell(t_p0, u, yf)
+        if c not in hull.at or len(hull.blocks[hull.at[c]][3]) != 1:
+            continue
+        g_ = (np.indices((SN, SN, SN)).reshape(3, -1).T + 0.5) / SN - 0.5 + np.array(c, float)   # world x, y, z
+        g_[:, 1] = c[1] + (g_[:, 1] - c[1] + 0.5)                  # rows run y .. y + 1
+        tt = sg * (g_[:, 0] if ax == 0 else g_[:, 2])
+        uu = g_[:, 2] if ax == 0 else g_[:, 0]
+        yy = g_[:, 1]
+        d_t = np.maximum(pr0 + 1 - tt, 0)
+        d_u = np.maximum(np.abs(uu) - (pw - 1), 0)
+        d_y = np.maximum(np.maximum(py0 + 1 - yy, yy - (py1 - 1)), 0)
+        pod_in = d_t ** 2 + d_u ** 2 + d_y ** 2 <= 1
+        a_u = np.maximum(np.abs(uu) - (hw - 1), 0)
+        a_y = np.maximum(np.maximum(ay0 + 1 - yy, yy - (ay1 - 1)), 0)
+        arm_in = (np.abs(uu) <= hw) & (a_u ** 2 + a_y ** 2 <= 1)
+        target = (pod_in | arm_in).reshape(SN, SN, SN).reshape(-1)
+        best = None
+        for sub in (INV_CORNER, "LargeBlockArmorRoundCornerInv"):
+            for f2, u2 in POSES:
+                o = ps.occ(sub, f2, u2)
+                if o is None:
+                    continue
+                m = float((np.asarray(o).reshape(-1) ^ target).mean())
+                if best is None or m < best[0]:
+                    best = (m, sub, f2, u2)
+        if best:
+            hull.put(c, (best[1], best[2], best[3], [c], [np.ones((SN, SN, SN), bool)]))
+            rep.setdefault("junction", []).append("%s %.3f" % (best[1], best[0]))
+    # the pod: its inside emptied, its walls, doors, connector, chamber and room. The connector stands out past the
+    # pod's flat outer end (the owner, 2026-11-10: armour flush round it would block a docking ship), a cell down so
+    # its inner platform is level with the floor; the chamber is the pod's end slice, opened over the connector's
+    # footprint, and the cell behind it
     pin_u = range(-(PU - 1), PU)
     pin_rows = list(range(int(round(py0)) + 1, pt))
-    for t in range(t_p0, t_p1 + 1):
+    for t in range(t_p0, t_p1):
         for u in pin_u:
             for y in pin_rows:
                 clear(cell(t, u, y))
-    t_in = t_p1 - 2 - n_ch
+    for u in (-1, 0, 1):                                           # the end slice's opening to the connector
+        for y in (wy, wy + 1):
+            clear(cell(t_p1, u, y))
+    t_in = t_p1 - n_ch
     dr = door_at(t_p0, "Waiting Room Door")
     di = door_at(t_in, "Airlock Door")
     for t in (t_p0, t_in):
@@ -384,17 +461,7 @@ def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props):
                 c = cell(t, u, y)
                 if c != cell(t, 0, wy):
                     place(WALL, c, "Forward", "Up")
-    for t in (t_p1 - 1, t_p1):                                     # around the connector: wall
-        for u in pin_u:
-            for y in pin_rows:
-                if not (abs(u) <= 1 and wy <= y <= wy + 2):
-                    place(WALL, cell(t, u, y), "Forward", "Up")
-    for u in (-1, 0, 1):                                           # the connector reaches the roof at 1:8
-        for t in (t_p1 - 1, t_p1):
-            c = cell(t, u, wy + 2)
-            if c in hull.at or g.at(c) is not None:
-                clear(c)
-    lo = tuple(min(p, q) for p, q in zip(cell(t_p1 - 1, -1, wy), cell(t_p1, 1, wy)))
+    lo = tuple(min(p, q) for p, q in zip(cell(t_p1 + 1, -1, wy - 1), cell(t_p1 + 2, 1, wy - 1)))
     con = place(CONNECTOR, lo, OUT, "Up", name="%s Airlock Connector" % tag)
     # the room's and the chamber's flags and vents, the doors' locks (in the walls: timers and controllers are
     # airtight)

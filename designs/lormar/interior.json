@@ -241,7 +241,7 @@
      "count": 2
     },
     {
-     "key": "AirVent/",
+     "key": "AirVent/AirVentFanFull",
      "count": 1
     }
    ]
@@ -927,5 +927,9 @@
     }
    }
   }
+ },
+ "hangar_fields": {
+  "mod": "3680348514",
+  "note": "GFA Hangar Force Fields at every hangar mouth (the owner, 2026-11-10): the fields on the mouth's floor, an armour lintel above, a vent in each hangar (hangars.py)"
  }
 }

@@ -539,14 +539,25 @@ def lathe(spec):
         poly = np.array(_terraces(L["profile"]), float)
     boxes = [np.array(b, float) for b in L.get("boxes", [])]
     pods = []
-    rboxes = []                                                    # (box, rounded axes, radius): rounded armour
+    rboxes = []                                                    # (box, {axis: (round low, round high)}, radius)
     for arm in L.get("arms", []):
         if arm.get("round"):                                       # the owner, 2026-11-10: rounded armour along the
             r_ = float(arm["round"])                                # arms' edges, the pods rounded on every edge
-            for bi, b in enumerate(_arm_boxes(arm)):
+            # the arm a cell into its pod, so their union joins the arm's rounded edges to the pod's end face
+            # (the owner, 2026-11-10: the pod's rounded end curved away from the arm; full blocks and inverted
+            # corners where they meet); the pod's outer end flat behind its connector ("pod_flat_end")
+            reach_in = dict(arm, reach=arm["reach"] + 1) if arm.get("pod") else arm
+            for bi, (b, b_in) in enumerate(zip(_arm_boxes(arm), _arm_boxes(reach_in))):
                 ax = 0 if b[3] - b[0] > b[5] - b[2] else 2         # the arm's length axis
                 pod = bool(arm.get("pod")) and bi % 2 == 1
-                rboxes.append((np.array(b, float), (0, 1, 2) if pod else tuple(a for a in (0, 1, 2) if a != ax), r_))
+                if not pod:
+                    rboxes.append((np.array(b_in, float), {a: (True, True) for a in (0, 1, 2) if a != ax}, r_))
+                    continue
+                sides = {a: (True, True) for a in (0, 1, 2)}
+                if arm.get("pod_flat_end"):
+                    outer_hi = (b[ax] + b[ax + 3]) > 0             # the pod's outer end: its far side from the axis
+                    sides[ax] = (outer_hi, not outer_hi)           # (rounded low side, rounded high side)
+                rboxes.append((np.array(b, float), sides, r_))
             continue
         boxes += [np.array(b, float) for b in _arm_boxes(dict(arm, pod=None) if arm.get("pod_tip") else arm)]
         if arm.get("pod_tip"):                                     # a pod with a pointed outer end
@@ -719,10 +730,14 @@ def lathe(spec):
                 Xs, Zs = X[i0:i1, k0:k1], Z[i0:i1, k0:k1]
                 d2 = np.zeros(Xs.shape)
                 for a_, V in ((0, Xs), (2, Zs)):
-                    if a_ in axes:
-                        d2 = d2 + np.maximum(np.maximum(b[a_] + r_ - V, V - (b[a_ + 3] - r_)), 0) ** 2
-                if 1 in axes:
-                    d2 = d2 + max(b[1] + r_ - yv, yv - (b[4] - r_), 0.0) ** 2
+                    lo_r, hi_r = axes.get(a_, (False, False))
+                    if lo_r or hi_r:
+                        d2 = d2 + np.maximum(np.maximum(b[a_] + r_ - V if lo_r else -np.inf,
+                                                        V - (b[a_ + 3] - r_) if hi_r else -np.inf), 0) ** 2
+                lo_r, hi_r = axes.get(1, (False, False))
+                if lo_r or hi_r:
+                    d2 = d2 + max(b[1] + r_ - yv if lo_r else -np.inf, yv - (b[4] - r_) if hi_r else -np.inf,
+                                  0.0) ** 2
                 m_ = (Xs >= b[0]) & (Xs <= b[3]) & (Zs >= b[2]) & (Zs <= b[5]) & (d2 <= r_ * r_ + 1e-9)
                 layer[i0:i1, j, k0:k1] |= m_
             for b in boxes:

@@ -4546,3 +4546,27 @@ owner) is untouched; sketch 3 is `designs/action-vi/sketch3.json`, installed as 
 - 1:4 check (a throwaway spec on sketch 15, not committed; the 1:4 batch still tracks sketch 9): 64 five-wide gates,
   24 sensor doors, 96 vents, 312 seats, check-bp clean; the gate adds the Frostbite DLC. The arm's tube starts
   where open space lies beside its walls (at 1:4 the neck's own 3-wide corridor runs out along the arm's axis).
+
+### Sketch 16 and warehouse template 8 (2026-11-10)
+- **Pods (the owner's review of sketch 15):** two cells shorter with a flat outer end; the AQD connector stands
+  out past it (armour flush round it would block a docking ship) and a cell lower, so its inner platform is level
+  with the floor; the airlock chamber is the pod's end slice opened over the connector's footprint. Each arm runs a
+  cell into its pod (`sketch.lathe`: rounded boxes take per-side rounding; `pod_flat_end`), so the pod's end face
+  meets the arm with a full block under the walkway; the two bottom corners are inverted round corners, the piece
+  and pose scored against the cell's real shape (the union of the two rounded edges): the classic
+  `LargeBlockArmorRoundCornerInv` fits it (3.7 % mismatch), `LargeRoundArmor_CornerInv` doesn't.
+- **Hangar force fields** (`generator/hangars.py`, the programme's `hangar_fields`): GFA Hangar Force Fields
+  (mod 3680348514, needs Animation Engine 2880317963 in the world). Each field is framed on all four sides (a cell
+  post at each end, rails about 0.37 m deep top and bottom, corner brackets), so fields don't merge; clear opening
+  of the 13 x 4 about 26.8 x 9.3 m. One 13 x 4 at 1:8 (mouth 11 wide), 6 + 13 + 6 at 1:4 (23 wide), on the mouth's
+  floor, an armour lintel above, a vent in each hangar.
+- **DLC variants first (the owner's rule):** air vents are Automatons' `AirVentFanFull` / `AirVentFan`, sized by
+  the blocks beside them in their wall (each neighbour's reach across its cell toward the room, from its mesh; full
+  from three quarters); the inner hangar doors are Warfare 2: the plain one at a row's ends, the windowed one over
+  the middle third, "Warfare Hangar Door 2" between.
+- **Block survey** (`generator/survey.py`; `python -m generator survey A [B]`, and `survey.md` beside every sketch
+  build): functional blocks by category, cargo props, terminal groups, two blueprints side by side with their
+  ratio. Sketch 16 against the 1:4 probe of sketch 15: cargo containers 1,440 / 21,584 (small containers 16.9x,
+  the large ones only 20 / 28), refineries 2.5x, gas tanks 2.8x, life support 2.9x, against 8x the volume.
+- "Lormar (sketch 16, 1-8)" 68,539 blocks, "Warehouse (template 8)" 34,902, check-bp clean (with the force field
+  mod).

@@ -715,6 +715,11 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
     if arms:
         from . import docks
         docks.build(arms, g, hull, put, placed, report, door_key=door_key, light_props=light_props)
+    # the hangar mouths closed by force fields (hangars.py; the programme's "hangar_fields")
+    if prog.get("hangar_fields") and recesses:
+        from . import hangars
+        from .lib import armorfit
+        hangars.build(recesses, g, hull, placed, report, N=armorfit.N)
     # fitting out (fitout.py): each room kind's blocks, engineering first (the owner, 2026-11-06)
     from . import fitout
     fitted = collections.Counter()

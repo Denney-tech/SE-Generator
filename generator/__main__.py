@@ -227,6 +227,9 @@ def main():
                                        "(sketch.py); shown as local:<out> when written to the local blueprints")
     sk.add_argument("spec")
     sk.add_argument("out", help="the output folder (bp.sbc is written there)")
+    if len(sys.argv) > 2 and sys.argv[1] == "survey":            # counts of functional blocks by category
+        from . import survey
+        return survey.main(sys.argv[2:])
     if len(sys.argv) > 2 and sys.argv[1] == "mods":
         from . import mods
         if sys.argv[2] == "fetch" and len(sys.argv) > 3:
@@ -333,6 +336,11 @@ def main():
             print("layout report: " + rp)
             if pp:
                 print("deck plans: " + pp)
+        from . import survey                                       # the block survey beside the blueprint
+        sp = os.path.join(a.out, "survey.md")
+        with open(sp, "w", encoding="utf-8") as fh:
+            fh.write(survey.survey([os.path.join(a.out, "bp.sbc")], [spec["name"]]) + "\n")
+        print("block survey: " + sp)
     elif a.cmd == "analyse":
         from . import report
         if a.roomless:
