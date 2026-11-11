@@ -63,8 +63,18 @@ variant first, unless it doesn't fit (size, airtightness, another constraint) or
     | Warfare 2 | `SlidingHatchDoor`, `Half` (2x1) |
     | Contact | `LargeBlockEvenWideDoor` (4x1, even: only where an opening is even); `LargeBlockSmallGate` (2x2, rejected for the arms) |
 
-  - **Before implementing:** a contact sheet of every door, so each one's theme is read from its model. Then a card
-    to settle which room kinds take which door.
+  - **Decided (cards, 2026-11-10, after the contact sheet):**
+
+    | Rooms | Door |
+    |---|---|
+    | Medical and science (clinic) | Fieldwork lab door |
+    | Farm | CoreSystems centred glass |
+    | Industrial (refinery hall, power, batteries, workshop, life support, cargo bay and vault, hangar crew) | A wide gate where it fits (the Frostbite 5x2), the Frostbite offset door elsewhere |
+    | Shops (store, restaurant) | Economy angled doors, with angled armour (2:1 slope bases) either side to match |
+    | Offices (lounge, city office, customs) | CoreSystems centred glass |
+    | Secure (security office, bridge, comms) | CoreSystems centred, the narrow door where it opens onto a corridor passage |
+    | Homes | Studio: the narrow door; apartment and family home: centred; luxury: centred glass |
+    | Docking arms | Unchanged: centred at 1:8, the 5x2 gate at 1:4 (the arms aren't corridor blocks) |
 - **Work:** a key table, `generator/variants.py`: base-game key to DLC key, with the reason when a spot rules it out.
 - Every placer looks keys up there.
 - The survey gains a **DLC audit**: placed base-game blocks that have a DLC variant, so nothing slips back.
@@ -219,8 +229,10 @@ aren't all 100% built.
 ## E. Engineering and the power budget (from the battery card)
 
 - **The blocks:**
-  - Repulsors (GFA Repulsorlift Engines, mod `3015328630`, `Thrust/GFA_LG_RepulsorSmall` 1x1x2) on the hull,
-    facing all six directions, for station-keeping and local moves.
+  - Repulsors (GFA Repulsorlift Engines, mod `3015328630`, `Thrust/GFA_LG_RepulsorSmall` 1x1x2, a full box).
+    **Inside engineering, not on the hull** (the owner, 2026-11-10): they push in every direction and don't
+    damage armour as thrusters do. When the neck runs out of room, an **auxiliary engineering zone** goes in the
+    lower production area: production needn't scale nearly as much as thrust and power.
   - AQD Upgradeable Gyroscopes (mod `2621169600`) in the neck's engineering.
   - At least one jump drive (Type II, CoreSystems) in the neck.
 - **The power budget** (a new report, beside the survey): the load against supply.
