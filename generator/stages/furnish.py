@@ -47,7 +47,8 @@ from ..lib import armorfit, symmetry
 from .skin import cells_of
 
 FAMILIES = {"kitchens": {"kitchen"}, "food processors": {"food processors"}, "farms": {"farms"},
-            "irrigation": {"irrigation"}, "beds": {"beds and cryo"}, "bathrooms": {"bathrooms"},
+            "irrigation": {"irrigation"}, "beds": {"beds and cryo"}, "cryo pods": {"beds and cryo"},
+            "bathrooms": {"bathrooms"},
             "farm plots": {"farms"}, "planters": {"planters"},
             # sun blocks: they work in sunlight (the game's solar logic), so they stand on the hull's outside (add_sun)
             "algae farms": {"farms"}, "oxygen farms": {"farms"}, "solar panels": {"solar"},
@@ -60,6 +61,7 @@ FAMILIES = {"kitchens": {"kitchen"}, "food processors": {"food processors"}, "fa
             # an airlock's vent: it fills and empties the room (on the ship's conveyors, or its own tank: AIRLOCK_TANK)
             "air vents": {"air"}}
 ZONE = {"kitchens": "galley", "food processors": "galley", "farms": "farm", "irrigation": "farm", "beds": "quarters",
+        "cryo pods": "quarters",
         "bathrooms": "bathroom", "farm plots": "farm", "planters": "lounge", "algae farms": "farm",
         "oxygen farms": "farm", "solar panels": "farm",
         "medical rooms": "medbay", "refill stations": "medbay", "survival kits": "medbay", "desks": "office",
@@ -88,7 +90,7 @@ ZONE_KITS = {"galley": [("food processors", 1), ("kitchens", 0), ("food dispense
              "locker room": [("lockers", 2), ("bathrooms", 1)],
              "cargo hold": [], "engineering": [], "spare": []}
 # a target narrower than its family: the blocks whose key holds this
-KEY_HAS = {"farm plots": "FarmPlot", "planters": "Planter", "algae farms": "AlgaeFarm", "oxygen farms": "OxygenFarm",
+KEY_HAS = {"beds": "Bed", "cryo pods": "BlockCryo", "farm plots": "FarmPlot", "planters": "Planter", "algae farms": "AlgaeFarm", "oxygen farms": "OxygenFarm",
            "medical rooms": "MedicalRoom/LargeMedicalRoom", "refill stations": "RefillStation", "lockers": "Locker",
            "lab equipment": "Lab"}
 SUN = ("algae farms", "oxygen farms", "solar panels")
@@ -110,7 +112,7 @@ FALLBACK_KEYS = {"farm plots": "FunctionalBlock/LargeBlockFarmPlot", "planters":
                  "solar panels": "SolarPanel/LargeBlockColorableSolarPanel",
                  "kitchens": "Kitchen/LargeBlockKitchen", "food processors": "Assembler/FoodProcessor",
                  "farms": "FunctionalBlock/LargeBlockFarmPlot", "irrigation": "OxygenGenerator/IrrigationSystem",
-                 "beds": "CryoChamber/LargeBlockInsetBed", "bathrooms": "Cockpit/LargeBlockBathroom",
+                 "beds": "CryoChamber/LargeBlockInsetBed", "cryo pods": "CryoChamber/LargeBlockCryoChamber", "bathrooms": "Cockpit/LargeBlockBathroom",
                  "medical rooms": "MedicalRoom/LargeMedicalRoom", "refill stations": "MedicalRoom/LargeRefillStation",
                  "survival kits": "SurvivalKit/SurvivalKitLarge", "desks": "Cockpit/LargeBlockDesk",
                  "couches": "Cockpit/LargeBlockCouch", "entertainment": "Jukebox/Jukebox",

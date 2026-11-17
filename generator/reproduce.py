@@ -14,6 +14,7 @@ instead. The game's check-bp runs when asked (problems the source has too are th
 Result: {status: built | paused | cant, name, bp, log [(stage, text)], targets [{target, source, wanted, built}],
 verify {category: [matched, total]}, check {ok, text}, report (paused: lines, options)}.
 """
+import collections
 import hashlib
 import json
 import os
@@ -173,6 +174,62 @@ def mirror_arg(items):
         out.append("mirror:%s=%s%s" % (ax, mode, ("@" + at) if at else ""))
     return tuple(out)
 
+
+def complement_arg(crew=None, passengers=None):
+    """--crew N[:TIER] and --passengers N[:TIER] -> auto entries "crew:N:TIER", "passengers:N:TIER" (complement_targets).
+    Tiers: passes/berthing.TIERS (crew: cockpit only, cryo, standard, cabins; passengers: none, cryo transport, basic
+    transport, luxury)."""
+    from .analyze.passes import berthing
+    out = []
+    for who, v in (("crew", crew), ("passengers", passengers)):
+        if not v:
+            continue
+        n, _, tier = str(v).partition(":")
+        tier = tier.strip() or ("standard" if who == "crew" else "basic transport")
+        if not n.strip().isdigit() or tier not in berthing.TIERS[who]:
+            raise SystemExit("--%s takes N[:TIER], TIER one of %s (got %r)" % (who, ", ".join(berthing.TIERS[who]), v))
+        out.append("%s:%d:%s" % (who, int(n), tier))
+    return tuple(out)
+
+
+def complement_targets(design, auto=(), targets=None):
+    """The complement's facility targets (the owner's berthing tiers, passes/berthing.TIERS): for the crew and the
+    passengers asked for ("crew:N:TIER", "passengers:N:TIER" in auto), each facility the tiers name, at least its ratio
+    times the people (a flat "1": one at least), over what the design has: {target: "=N"} for those that rise, and the
+    tiers' rooms the targets can't make (cabins, en-suite bathrooms, seats) as notes. The request's own targets win."""
+    import math
+    from .analyze.passes import berthing
+    from .stages import systems
+    asked = {}
+    for x in auto or ():
+        who, _, rest = x.partition(":")
+        if who in ("crew", "passengers") and rest:
+            n, _, tier = rest.partition(":")
+            asked[who] = (int(n), tier)
+    if not asked:
+        return {}, []
+    have = systems.measure(design, design["anchors"])
+    want, notes = collections.Counter(), []
+    if "crew" not in asked:                               # the crew as the design houses it: passengers come on top
+        for fac in {f for t in berthing.TIERS["passengers"].values() for f in t}:
+            want[fac] += int(have.get(fac, 0) or 0)
+    for who, (n, tier) in asked.items():
+        for fac, r in berthing.TIERS[who][tier].items():
+            need = (1 if n else 0) if r == "1" else int(math.ceil(float(r) * n))
+            if fac in ("cabins", "en-suite", "seats"):
+                if need:
+                    notes.append("%s %d %s: %d %s wanted; rooms aren't generated from the complement yet (a stretch's "
+                                 "zones, build mode)" % (who, n, tier, need, fac))
+                continue
+            if r == "1":
+                want[fac] = max(want[fac], need)          # a shared service: one on board serves crew and passengers
+            else:
+                want[fac] += need
+    out = {}
+    for fac, n in want.items():
+        if (targets or {}).get(fac) is None and n > have.get(fac, 0):
+            out[fac] = "=%d" % n
+    return out, notes
 
 def machinery_hosts_arg(value):
     """--machinery-hosts a,b,c -> an auto entry (adjust.machine_hosts)."""
@@ -513,6 +570,12 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     d, out_dir = design_mod.cached(src)
     res = {"name": d["name"], "src": src, "design_seconds": round(time.time() - t, 1), "stages": d["stages"],
            "anchors": len(d["anchors"])}
+    comp, comp_notes = complement_targets(d, auto, targets)      # the crew and passengers asked for: facility targets
+    if comp:
+        targets = dict(comp, **(targets or {}))
+    if comp or comp_notes:
+        parts = (["targets from it: " + ", ".join("%s %s" % kv for kv in sorted(comp.items()))] if comp else []) + comp_notes
+        res["complement"] = "; ".join(parts)
     if sorted_ is not None:
         res["layout"] = {k: sorted_[k] for k in ("moved", "left", "before", "after")}
     if note:
@@ -707,6 +770,8 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
         print("  shared     shown in the shared instance's pages")
     if r.get("stretch"):
         print("  stretch    " + r["stretch"])
+    if r.get("complement"):
+        print("  complement " + r["complement"])
     if r.get("grow"):
         print("  grow       " + r["grow"])
     if r.get("keep"):

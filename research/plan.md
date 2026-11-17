@@ -5235,7 +5235,20 @@ OFSV III fleet variant with larger crew and potentially luxury berthing options 
   - services counted: bathrooms, galley (processors, kitchens, dispensers), medbay, lounge (couches, entertainment).
   - Readings: the III crew 2 standard, no passengers (as the plan has it); the Red Team frigate crew 5 standard; the
     Gallant Cruiser crew 9 standard, 8 passenger seats; the Hestia above; Vesta-family fighters cockpit only.
-- **Next:** the knobs that turn a complement and tiers into facility targets (zone targets), then the viewer.
+- **The knobs** (built the same day): `--crew N[:TIER]` (default standard) and `--passengers N[:TIER]` (default
+  basic transport), auto entries "crew:N:TIER", "passengers:N:TIER". Before the build they become facility targets
+  (`reproduce.complement_targets`): each facility a tier names at least its ratio times the people (a flat "1" is a
+  shared service: one on board serves crew and passengers), the passengers' on top of the crew's (the crew as the
+  design houses it when no crew is asked for); only rises, and the request's own targets win. Cabins, en-suite
+  bathrooms and seats can't be targets yet: noted ("rooms aren't generated from the complement yet").
+- **Beds and cryo pods are targets apart** ("beds": a bed; "cryo pods": a pod or cryo room, `BlockCryo` in the key's
+  subtype: every bed's type is CryoChamber), counted and furnished apart.
+- **Built on the III:** `--crew 4` with a quarters zone: beds 4, cryo pods 4 (cryo rooms), a food processor; one
+  network, check-bp clean. `--passengers 4:luxury` with quarters, lounge and galley zones: 6 beds, a couch, a jukebox,
+  a kitchen and a food dispenser (the medbay shared), cabins and en-suite noted.
+- **Not yet:** cabins and en-suite bathrooms as generated rooms (each a walled side room with a bed: the stretch's
+  side rooms), passenger seats as a target, the viewer's knobs (crew, passengers, tiers), the tiers' ratios as knobs.
+- **Tests:** `complement_test.py`; the III 2381/2381, both side-room variants (one asks for a bed) as before.
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),

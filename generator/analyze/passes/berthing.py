@@ -34,15 +34,15 @@ from . import analysis_pass, hyp
 
 TIERS = {
     "crew": {
-        "cockpit only": {"beds": 0, "cryo": 0},
-        "cryo": {"cryo": 1.0},
-        "standard": {"beds": 1.0, "cryo": 1.0, "bathrooms": 1 / 4, "food processors": 1 / 8, "medical rooms": "1"},
-        "cabins": {"beds": 1.0, "cryo": 1.0, "cabins": 1.0, "bathrooms": 1 / 2, "food processors": 1 / 8,
+        "cockpit only": {"beds": 0, "cryo pods": 0},
+        "cryo": {"cryo pods": 1.0},
+        "standard": {"beds": 1.0, "cryo pods": 1.0, "bathrooms": 1 / 4, "food processors": 1 / 8, "medical rooms": "1"},
+        "cabins": {"beds": 1.0, "cryo pods": 1.0, "cabins": 1.0, "bathrooms": 1 / 2, "food processors": 1 / 8,
                    "medical rooms": "1"},
     },
     "passengers": {
         "none": {},
-        "cryo transport": {"cryo": 1.0, "bathrooms": 1 / 10},
+        "cryo transport": {"cryo pods": 1.0, "bathrooms": 1 / 10},
         "basic transport": {"beds": 1.0, "seats": 1.0, "bathrooms": 1 / 6, "food dispensers": 1 / 10},
         "luxury": {"beds": 1.0, "cabins": 1.0, "en-suite": 1.0, "couches": 1 / 6, "entertainment": 1 / 6,
                    "kitchens": "1", "food dispensers": "1", "medical rooms": "1"},

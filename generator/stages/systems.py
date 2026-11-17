@@ -44,7 +44,9 @@ COUNTS = {"turrets": lambda k, t, e: e.get("family") in ("turrets", "interior tu
           "food processors": lambda k, t, e: e.get("family") == "food processors",
           "farms": lambda k, t, e: e.get("family") == "farms",                 # planters are decor, not farms
           "irrigation": lambda k, t, e: e.get("family") == "irrigation",
-          "beds": lambda k, t, e: e.get("family") == "beds and cryo",
+          # beds and cryo pods apart (the complement's tiers weigh them apart: a bed and a pod each, or pods only)
+          "beds": lambda k, t, e: e.get("family") == "beds and cryo" and "Bed" in k,
+          "cryo pods": lambda k, t, e: e.get("family") == "beds and cryo" and "Bed" not in k,
           "bathrooms": lambda k, t, e: e.get("family") == "bathrooms",
           "farm plots": lambda k, t, e: "FarmPlot" in k, "planters": lambda k, t, e: e.get("family") == "planters",
           "algae farms": lambda k, t, e: "AlgaeFarm" in k, "oxygen farms": lambda k, t, e: t == "OxygenFarm",

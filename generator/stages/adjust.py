@@ -49,7 +49,7 @@ from .skin import _volume, cells_of
 
 # (irrigation isn't one: conveyor-fed machinery nobody works by hand, it goes where machinery goes, engineering or
 # hidden in the hull: KINDS; the owner, 2026-11-17: "Irrigation can go in maintenance/engineering or hidden inside")
-FACILITIES = ("kitchens", "food processors", "farms", "beds", "bathrooms", "farm plots", "planters",
+FACILITIES = ("kitchens", "food processors", "farms", "beds", "cryo pods", "bathrooms", "farm plots", "planters",
               "algae farms", "oxygen farms", "solar panels",
               "medical rooms", "refill stations", "survival kits", "desks", "couches", "entertainment", "consoles", "lab benches", "lab equipment", "food dispensers", "lockers", "interior turrets", "air vents")
 TOLERANCE = 0.02                   # a target counts as met within 2 %
@@ -66,7 +66,7 @@ OWNER = {"accel": "placement", "thrust": "placement", "cargo": "placement", "pow
          "weapons": "placement", "drills": "modules", "welders": "modules", "grinders": "modules",
          "refineries": "placement", "assemblers": "placement", "crew": "placement",
          "kitchens": "zoning", "food processors": "zoning", "farms": "zoning", "irrigation": "placement",
-         "beds": "zoning", "bathrooms": "zoning", "farm plots": "zoning", "planters": "zoning",
+         "beds": "zoning", "cryo pods": "zoning", "bathrooms": "zoning", "farm plots": "zoning", "planters": "zoning",
          "medical rooms": "zoning", "refill stations": "zoning", "survival kits": "zoning", "desks": "zoning", "couches": "zoning", "entertainment": "zoning", "consoles": "zoning", "lab benches": "zoning", "lab equipment": "zoning", "food dispensers": "zoning", "lockers": "zoning", "interior turrets": "zoning", "air vents": "zoning",
          # sun blocks only add to the hull's outside, moving nothing: placement, allowed at its keep tier
          "algae farms": "placement", "oxygen farms": "placement", "solar panels": "placement"}
