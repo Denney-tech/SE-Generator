@@ -74,6 +74,8 @@ TANK_ROUTE = 8                       # the longest conveyor from an airlock's ve
 ZONE_KITS = {"galley": [("kitchens", 1), ("food processors", 1), ("food dispensers", 0)],
              "farm": [("farm plots", 2), ("irrigation", 1)],
              "quarters": [("beds", 2)], "bathroom": [("bathrooms", 1)],
+             # a captain's suite: a bed and a desk in one room (the IIId's suite, as a zone of its own)
+             "suite": [("beds", 1), ("desks", 1)],
              "medbay": [("medical rooms", 1), ("survival kits", 0), ("refill stations", 0)],
              "office": [("desks", 1)], "lounge": [("couches", 2), ("entertainment", 0), ("planters", 0)],
              "lab": [("lab benches", 1), ("lab equipment", 1)],
@@ -727,10 +729,18 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             if f in sun_cells:
                 return False
             if b is None:
-                # a feed junction on the deck at the port: it must turn straight into the hull
-                if not site.free_out(f) or not any(
-                        (x := site.occ.get((f[0] + n[0], f[1] + n[1], f[2] + n[2]))) is not None
-                        and x.get("stage") == "skin" and len(cells_of(x)) == 1 for n in NEIGH):
+                # a feed junction on the deck at the port: it must turn straight into the hull, or meet a port beside
+                # it (another farm's feed junction: the 6-cell III variant's algae farms lie beside the oxygen farms'
+                # feeds, and were sent off the rows when only plating counted)
+                def joins_at(n):
+                    q = (f[0] + n[0], f[1] + n[1], f[2] + n[2])
+                    x = site.occ.get(q)
+                    if x is None:
+                        return False
+                    if x.get("stage") == "skin" and len(cells_of(x)) == 1:
+                        return True
+                    return any(pc == q and pv == (-n[0], -n[1], -n[2]) for pc, pv, _ in routing_mod.ports_of(x))
+                if not site.free_out(f) or not any(joins_at(n) for n in NEIGH):
                     return False
                 continue
             meets = any(pc == f and pv == (-v[0], -v[1], -v[2]) for pc, pv, _ in routing_mod.ports_of(b))
@@ -1217,6 +1227,10 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
             return 0
         return 1 + HOSTS.index(lab) if lab in HOSTS else None
 
+    def zone_id(c):                                       # the zone a cell is in: a grown compartment's, else its room
+        g = grown.get(c)
+        return ("zone", g.get("zone"), g.get("use")) if g is not None else ("room", room_of.get(c))
+
     def options(c, taken):
         """(fwd, up, min) placements of the piece standing on walk cell c that face the walk left after `taken`, back
         to a wall first. A piece bigger than a cell has c in its lowest layer, that layer on floor (walk cells) and the
@@ -1250,8 +1264,12 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                     continue
                 back = tuple(-x for x in armorfit.DIRS["Forward"])
                 bv = tuple(int(x) for x in np.rint(R @ np.array(back, float)))
-                # a usable port first (worth two), then the back to a wall: one score, the room's rank before it
-                out.append((2 * ported(f, u, mn) + (0 if bv in walls else 1), f, u, mn))
+                # a piece kept to one zone first: a cell of it in another zone (a stretch's or grown compartment's) is
+                # worth ten, more than any port or wall (the III variant's irrigation, two cells, hung from the farm
+                # into the office); then a usable port (worth two), then the back to a wall: one score, the room's
+                # rank before it
+                spill = sum(1 for x in cells if zone_id(x) != zone_id(c))
+                out.append((10 * spill + 2 * ported(f, u, mn) + (0 if bv in walls else 1), f, u, mn))
         return sorted(out)
 
     def ported(f, u, mn):
@@ -1397,7 +1415,10 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                 taken.update(cells_of(a))
                 near.append(cell)
             pending.append(grp)
-            off_room += sum(1 for g in group if (rank(g[0]) or 0) > 0)
+            # off its room: outside its zone's room, or hanging across into another zone (stretch-to-fit then
+            # tries a longer section, whose zones are deeper)
+            off_room += sum(1 for g in group if (rank(g[0]) or 0) > 0 or any(
+                zone_id(x) != zone_id(g[0]) for x in cells_of({"key": key, "min": list(g[3]), "fwd": g[1], "up": g[2]})))
             added += len(grp)
             placed = True
             break
@@ -1428,7 +1449,7 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
     site.notes.append("furnished %d %s (%s) in %s" % (added, target, key.split("/", 1)[1], ", ".join(sorted(where))))
     from .adjust import count_fix, fit_fix, grow_fix, zone_fix
     site.warn_off(min(off_room, added), added, "%s (%s)" % (target, key.split("/", 1)[1]),
-                  "in a %s room, or a compartment grown for it" % zone,
+                  "in a %s room, or a compartment grown for it, all of it in that zone" % zone,
                   ["make a moulded stretch's new section the %s (--stretch AT:CELLS:moulded:zone=%s)" % (zone, zone),
                    "grow a compartment for it (--grow FLOOR::::%s)" % zone] + (
                       ["a longer stretch gives its room more floor (--stretch AT:CELLS:moulded, :fit tries longer)"]

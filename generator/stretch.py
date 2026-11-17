@@ -335,6 +335,10 @@ def make(src, spec, out_root=None):
             cands.sort(key=lambda c: (round(abs(c["fraction"] - f), 2), -c["score"]))
         else:
             cands.sort(key=lambda c: (abs(c["station"] - int(a)), -c["score"]))
+    zones = spec.get("zone") or []
+    walled = _walled(spec)
+    if zones:
+        _split(zones, walled, by)                        # (a ValueError: too short for its zones and bulkheads)
     from . import verify
     tried = []
     from . import trace
@@ -367,7 +371,7 @@ def make(src, spec, out_root=None):
         if ok:
             if not pick["strict"]:
                 note += "; a relaxed cut (%s), checked: rooms sealed, walk and networks whole" % "; ".join(pick["issues"])
-            note += _zone(out, pick["station"], by, k, sign, spec.get("zone") or [])
+            note += _zone(out, pick["station"], by, k, sign, zones, walled)
             if spec.get("zone") and spec.get("rooms") == "enclosed":
                 n_rooms, n_note = _enclose(out, path, k, model.main.large, spec.get("enclose"))
                 note += n_note
@@ -382,7 +386,57 @@ def make(src, spec, out_root=None):
                      "keep (%s)" % (model.name, len(tried), " | ".join(tried)))
 
 
-def _zone(out, t, by, k, sign, zones):
+def _walled(spec):
+    """The zones a stretch walls in: rooms "enclosed" walls them all, or only those named (spec "enclose")."""
+    zones = spec.get("zone") or []
+    if not zones or spec.get("rooms") != "enclosed":
+        return set()
+    return set(spec.get("enclose") or zones)
+
+
+def _bulkheads(zones, walled):
+    """The bulkhead stations each zone takes (_split): a walled zone one at each end facing open air."""
+    out = []
+    for j, z in enumerate(zones):
+        if z not in walled:
+            out.append(0)
+            continue
+        out.append((0 if j > 0 and zones[j - 1] in walled else 1) + 1)
+    return out
+
+
+def min_cells(spec):
+    """The shortest moulded stretch its zones fit (a station of floor each, and a walled zone's bulkheads): 0
+    without zones. Stretch-to-fit (reproduce._build_fit) starts there."""
+    zones = spec.get("zone") or []
+    return len(zones) + sum(_bulkheads(zones, _walled(spec))) if zones else 0
+
+
+def _split(zones, walled, by):
+    """The new section's stations for each zone, bow to stern: [[station index 0..by-1, ...] a zone]. A walled zone
+    takes a bulkhead station at each end that faces open air (the ship either side of the section, an open zone;
+    between two walled zones the first one's bulkhead serves both, as _enclose walls them), its own floor between;
+    the stations left are shared between the zones as evenly as they go, the earlier zones taking the odd ones.
+    ValueError when the section is shorter than the zones and their bulkheads need (each zone a station of floor):
+    a zone two stations deep walled in at both ends has no floor left (the III's 5-cell corridor)."""
+    n = len(zones)
+    walls = _bulkheads(zones, walled)
+    need = n + sum(walls)
+    if by < need:
+        raise ValueError("a stretch of %d cells is too short for its zones (%s): %s walled in, each takes a bulkhead "
+                         "station at each end facing open air besides a station of floor, so it needs %d cells or "
+                         "more" % (by, ", ".join(zones), ", ".join(z for z in zones if z in walled), need))
+    free = by - sum(walls)
+    floor = [free // n + (1 if j < free % n else 0) for j in range(n)]
+    out, i = [], 0
+    for j in range(n):
+        w = walls[j] + floor[j]
+        out.append(list(range(i, i + w)))
+        i += w
+    return out
+
+
+def _zone(out, t, by, k, sign, zones, walled=()):
     """The new section's room space zoned (spec "zone": [galley, farm ...]): grow.json beside the stretched blueprint,
     one requested compartment a zone, the copied stations split between them bow to stern, so furnishing puts each
     zone's pieces there first (stages/furnish.py), as in a grown compartment. Without zones the file is removed (a
@@ -397,8 +451,8 @@ def _zone(out, t, by, k, sign, zones):
     rooms = air.analyse(m)["rooms"]
     stations = [t + sign * i for i in range(1, by + 1)]
     comps = []
-    for j, z in enumerate(zones):
-        mine = {s for i, s in enumerate(stations) if i * len(zones) // max(len(stations), 1) == j}
+    for j, (z, idx) in enumerate(zip(zones, _split(zones, set(walled), by))):
+        mine = {stations[i] for i in idx}
         cells = sorted({c for r in rooms for c in r if c[k] in mine})
         if cells:
             comps.append({"use": "requested", "zone": z, "suggested": False, "side": "moulded", "door": None,
@@ -460,12 +514,17 @@ def _enclose(out, src_path, k, large, only=None):
     cb = main.find("CubeBlocks")
     elems = list(cb)
     # the templates: the design's most-used one-cell upright door, and its light armour cube
-    door_t, cube_t = None, None
+    # (the wall: the ship's own interior wall piece when it has one, as build mode's walls.enclose: interior armour
+    # is filler; else its light armour cube)
+    door_t, cube_t, inner_t = None, None, None
     for b, e in zip(m.main.blocks, elems):
         if door_t is None and b.type in DOOR_TYPES and len(b.cells()) == 1 and b.up == VEC2DIR[u]:
             door_t = e
         if cube_t is None and b.subtype in ("LargeBlockArmorBlock", "SmallBlockArmorBlock"):
             cube_t = e
+        if inner_t is None and (b.subtype or "").endswith("InteriorWall") and len(b.cells()) == 1:
+            inner_t = e
+    cube_t = inner_t if inner_t is not None else cube_t
     used = {e.text for e in tree.getroot().iter("EntityId") if e.text}
     rng = random.Random(len(used))
 

@@ -4925,6 +4925,34 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
   side's cells, as build mode's `walls.enclose` does (not done: those cells are the walkway). An office as a grown
   compartment doesn't work on the III either: cut into the hull is airlocks only, and bolted on, no face of the
   stretched III takes a 4-cell room.
+- **Enclosed zones get bulkhead stations** (the same day). The III's new section is a corridor 5 cells in cross-section
+  (3 wide on the deck, 2 on the catwalk above), so a zone's walls can only be bulkheads across it. A walled zone now
+  takes a bulkhead station at each end that faces open air, as well as its floor; two walled zones side by side share
+  one (`stretch._split`). A stretch too short for its zones and bulkheads is refused with the length it needs
+  (`zone=galley+farm+office:rooms=office` needs 5 cells), and `:fit` starts at that length (`stretch.min_cells`).
+  `_enclose` walls with the ship's own `InteriorWall` piece when it has one (the III has none: light armour).
+- **A piece kept to one zone:** furnishing ranks a place with a cell in another zone after every place within one
+  (`furnish.add`, `zone_id`), and counts a piece hanging across into another zone as off its room, so `:fit` grows
+  the section until the zone is deep enough (the irrigation, 2 cells, needs a farm zone 2 stations deep).
+- **The algae farms' rows: fixed.** The flange rows had room, but `plugged` let a farm's feed on the deck turn only
+  into hull plating; there the port faced a cell beside an oxygen farm's feed junction, so every row place scored as
+  unpluggable and the farms went off the rows. A port cell beside a block with a port facing it now counts too.
+- **A suite zone kind** (`ZONE_KITS["suite"]`: a bed and a desk, the IIId's captain's suite).
+- **The III variant now** (each with `--target "food processors=+1" --target "farm plots=+1" --target irrigation=+1
+  --target "algae farms=+4" --target "oxygen farms=+4" --stage zoning=0.9 --stage networks=0.7 --auto most`; no
+  warnings, one network, variant check ok, check-bp clean):
+  - open office: `--stretch 4:4:moulded:fit:zone=galley+farm+office --target desks=+1`: fitted to 5 cells, sealed
+    share 0.891;
+  - enclosed office (IIIe): `--stretch 4:4:moulded:fit:zone=galley+farm+office:rooms=office --target desks=+1`:
+    starts at 5, fitted to 7 cells, the office between two bulkheads with doors, sealed share 0.895;
+  - suite (IIId): `--stretch 4:4:moulded:fit:zone=galley+farm+suite:rooms=suite --target desks=+1 --target beds=+1`:
+    7 cells, bed and desk in the suite, sealed share 0.894.
+- **Open: walk-through rooms.** In a corridor section an enclosed zone is a room the walk passes through (a door each
+  end), so the suite's bed and the office lie on the ship's through-route. The IIIe's office is off the walkway; that
+  needs a section wider than the corridor (the hull widened at the stretch, or a room grown beside the section),
+  which the generator doesn't do yet. Not seen by the owner or in game.
+- **Regressions after these changes:** the III 2381/2381; the fore and aft stretches with solar and side thrust, the
+  moulded airlock and the frigate's bolted airlock all as recorded (the frigate: interlock placed, sealed share 0.95).
 - **Step 2 is built.** Next: Step 3, rooms that move (and with it the generator acting on painted zones, pasting
   onto machines, and marks surviving a stretch). The mirror planes as design knobs shared with the generator come
   with the mirroring knobs.

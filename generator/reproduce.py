@@ -210,7 +210,10 @@ def stretch_arg(text):
     """--stretch AT:CELLS[:moulded[:fit[=N]]] -> {"at", "by", "moulded", "fit"} (None without it). With :fit a
     moulded stretch grows by up to N (FIT) more stations while any placement warns that it's off its preferred place
     (the owner, 2026-10-02: the hull may stretch so the farms sit on the flanges; without it, the build warns and
-    names the knobs)."""
+    names the knobs). zone=A+B splits the new section between zones bow to stern; rooms=enclosed walls them all in,
+    rooms=A only those named. A walled zone takes a bulkhead station at each end facing open air as well as its floor
+    (stretch._split), so the section must be long enough (stretch.min_cells): too short is refused, and :fit starts
+    there."""
     if not text:
         return None
     fit = None
@@ -297,6 +300,12 @@ def _build_fit(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, sym
         return _build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks,
                       placement, stretch, grow, keep)
     best, tried, stale = None, [], 0
+    from . import stretch as stretch_mod
+    lo = stretch_mod.min_cells(stretch)
+    raised = lo > stretch["by"]
+    if raised:                               # its zones and their bulkheads need more: start there
+        tried.append("started at %d cells: its zones and their bulkheads need them" % lo)
+        stretch = dict(stretch, by=lo)
     for extra in range(stretch["fit"] + 1):
         s = dict(stretch, by=stretch["by"] + extra)
         from . import trace
@@ -320,7 +329,7 @@ def _build_fit(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, sym
             tried.append("stopped: %d longer tries in a row no better" % stale)
             break
     off, r, by = best
-    if by != stretch["by"] or len(tried) > 1:
+    if by != stretch["by"] or len(tried) > 1 or raised:
         r["stretch"] = (r.get("stretch") or "") + "; fitted to the preferred places: %d cells (%s)%s" % (
             by, ", ".join(tried), "" if off == 0 else ", still %d off at the most it may grow" % off)
     return r
