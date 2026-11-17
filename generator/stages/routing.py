@@ -11,7 +11,8 @@ the wanted network, through cells that cost:
   hull armour, swapped for an armoured duct                1.5   (from the swap tier, fidelity 0.7, down)
   open space outside the hull                              20    (allowed, at very low priority)
   a turn                                                   0.5
-Never: rooms and walkways (entrances never obstruct pathing), other blocks, other grids, flame paths. A route
+Never: rooms and walkways (entrances never obstruct pathing), other blocks, other grids, flame paths. The search is A* (the fewest cells to a goal, at the cheapest cost, as its estimate),
+kept within MARGIN cells of the hull, and never farther from a goal than the length it has left. A route
 longer than MAX_LEN (a share of the design's length, at least MIN_LEN cells) isn't taken: the build pauses
 instead of filling a volume with conveyor.
 Pieces are the source's own style: per kind of cell (inside, hull, outside), the straight, bend and
@@ -32,6 +33,7 @@ NEIGH = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 COST = {"inside": 1.0, "hull": 1.5, "outside": 20.0}
 TURN = 0.5
 MIN_LEN, LEN_SHARE = 6, 0.6
+MARGIN = 3                     # cells: how far off the hull a route over the outside may stand
 JUNCTION = {"Large": "Conveyor/LargeBlockConveyor", "Small": "Conveyor/SmallBlockConveyor"}
 DUCT = {"Large": ("ConveyorConnector/ConveyorTubeDuct", "ConveyorConnector/ConveyorTubeDuctCurved"),
         "Small": ("ConveyorConnector/ConveyorTubeDuctSmall", "ConveyorConnector/ConveyorTubeDuctSmallCurved")}
@@ -116,6 +118,8 @@ def _kind(site, c, tier, rooms, outside=True):
         return None
     a = site.occ.get(c)
     if a is not None:
+        if c in getattr(site, "no_swap", ()):              # a swap here unsealed a room (adjust.Site._connect)
+            return None
         if (tier != "keep" and a.get("stage") == "skin" and len(cells_of(a)) == 1) or _filler(site, c, a):
             return "hull"                                  # plating a duct may take (a stretch's filler: any tier)
         return None
@@ -133,15 +137,25 @@ def route(site, starts, goals, tier, rooms=frozenset(), max_len=None, outside=Tr
     cost_of = dict(COST, **({"outside": outside_cost} if outside_cost is not None else {}))
     if not goals:
         return None
-    L = max(MIN_LEN, int(LEN_SHARE * max(np.ptp(np.array(list(site.occ)), axis=0)))) if max_len is None else max_len
+    pts = np.array(list(site.occ))
+    L = max(MIN_LEN, int(LEN_SHARE * max(np.ptp(pts, axis=0)))) if max_len is None else max_len
+    lo, hi = pts.min(0) - MARGIN, pts.max(0) + MARGIN       # outside the hull, no farther than MARGIN cells off it
+    gl = np.array(list(goals))
+    least = min(cost_of.values())
+
+    def h(c):                                              # A*: the fewest cells to the nearest goal, at the least cost
+        return least * float(np.abs(gl - np.array(c)).sum(1).min())
+
+    def boxed(c):
+        return all(lo[i] <= c[i] <= hi[i] for i in range(3))
     heap, best = [], {}
     for cell, d in starts:
         k = _kind(site, cell, tier, rooms, outside or feed)
         if k is None:
             continue
-        heapq.heappush(heap, (cost_of[k], 1, cell, d, ((cell, d, k),)))
+        heapq.heappush(heap, (cost_of[k] + h(cell), cost_of[k], 1, cell, d, ((cell, d, k),)))
     while heap:
-        cost, n, c, din, path = heapq.heappop(heap)
+        _f, cost, n, c, din, path = heapq.heappop(heap)
         if best.get((c, din), 1e18) <= cost:
             continue
         best[(c, din)] = cost
@@ -159,10 +173,15 @@ def route(site, starts, goals, tier, rooms=frozenset(), max_len=None, outside=Tr
             if dout == (-din[0], -din[1], -din[2]):
                 continue
             m = (c[0] + dout[0], c[1] + dout[1], c[2] + dout[2])
-            k = _kind(site, m, tier, rooms, outside)
-            if k is None or any(p[0] == m for p in path):
+            if not boxed(m):
                 continue
-            heapq.heappush(heap, (cost + cost_of[k] + (TURN if dout != din else 0), n + 1, m, dout, path + ((m, dout, k),)))
+            k = _kind(site, m, tier, rooms, outside)
+            if k is None or n + 1 + h(m) / least > L + 1 or any(p[0] == m for p in path):
+                continue                                   # (a goal farther than the length left: no way there)
+            c2 = cost + cost_of[k] + (TURN if dout != din else 0)
+            if best.get((m, dout), 1e18) <= c2:
+                continue
+            heapq.heappush(heap, (c2 + h(m), c2, n + 1, m, dout, path + ((m, dout, k),)))
     return None
 
 

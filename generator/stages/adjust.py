@@ -573,6 +573,13 @@ class Site:
         return [p for p in pieces if any(not self.inside(c) and c not in self.feeds for c in cells_of(p))]
 
     def _connect(self, a, joins, t, outside, max_len, feed, outside_cost=None):
+        if t == "keep":                                    # a route is the networks stage's: it may swap hull plating
+            try:                                           # for ducts when that stage's tier allows, whatever stage
+                t = tier(self.fid("networks"))             # owns the block being joined
+            except (TypeError, KeyError):
+                pass
+            if t not in ("swap", "shift", "re-place"):
+                t = "keep"
         net = routing.Networks(self)
         nets = net.members(lambda b: b is not a and joins(b))
         if not nets:
@@ -589,13 +596,37 @@ class Site:
                 continue
             if f not in self.rooms and f not in self.others:
                 starts.append((f, v))
-        r = routing.route(self, starts, net.open_ports(nets, self, t), t, frozenset(self.rooms),
-                          max_len=max_len, outside=outside, feed=feed, outside_cost=outside_cost)
-        if r is None:
-            return None
         if self.pal is None:
             self.pal = routing.style(self, self.size)
-        return routing.build_pieces(self, r, self.pal, self.size, self.new_eid)
+        if not hasattr(self, "no_swap"):
+            self.no_swap = set()
+        for _try in range(4):
+            starts_ = [(c, v) for c, v in starts if c not in self.no_swap]
+            r = routing.route(self, starts_, net.open_ports(nets, self, t), t, frozenset(self.rooms),
+                              max_len=max_len, outside=outside, feed=feed, outside_cost=outside_cost)
+            if r is None:
+                return None
+            built = routing.build_pieces(self, r, self.pal, self.size, self.new_eid)
+            if not built[1] or not self._unseals(built):
+                return built
+            self.no_swap |= set(built[1])                  # a duct there lets a room's air out: route round it
+            self.notes.append("a conveyor route through the hull at %s would unseal a room (a duct seals fewer faces "
+                              "than the armour it replaces): routed round it" % (sorted(built[1])[0],))
+        return None
+
+    def _unseals(self, built):
+        """Whether swapping hull cells for the route's ducts leaves fewer sealed rooms (or less sealed air)."""
+        def state():
+            cells, rooms = _air_state(self)
+            return sum(n for n, sealed in rooms if sealed)
+        snap = self.snapshot()
+        before = state()
+        try:
+            self.apply_route(built, [])
+            after = state()
+        finally:
+            self.restore(snap)
+        return after < before
 
     def apply_route(self, route_, changes):
         pieces, replaced = route_

@@ -1250,8 +1250,30 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                     continue
                 back = tuple(-x for x in armorfit.DIRS["Forward"])
                 bv = tuple(int(x) for x in np.rint(R @ np.array(back, float)))
-                out.append((0 if bv in walls else 1, f, u, mn))
+                # a usable port first (worth two), then the back to a wall: one score, the room's rank before it
+                out.append((2 * ported(f, u, mn) + (0 if bv in walls else 1), f, u, mn))
         return sorted(out)
+
+    def ported(f, u, mn):
+        """A piece with conveyor ports: 0 when one faces a conveyor port or single-cell plating inside the hull (a
+        duct may replace it), 1 when only the hull's outer skin (a duct there seals fewer faces than the plating, so
+        a route through it often unseals a room), 2 when nothing a route can start from (worked by hand)."""
+        if not d.get("conveyor_ports"):
+            return 0
+        best = 2
+        from . import routing
+        for cell, v, _small in routing.ports_of({"key": key, "min": list(mn), "fwd": f, "up": u}):
+            fc = (cell[0] + v[0], cell[1] + v[1], cell[2] + v[2])
+            b = site.occ.get(fc)
+            if b is None:
+                continue
+            if any(pc == fc and pv == (-v[0], -v[1], -v[2]) for pc, pv, _ in routing.ports_of(b)):
+                return 0
+            if b.get("stage") == "skin" and len(cells_of(b)) == 1:
+                outer = any((fc[0] + n[0], fc[1] + n[1], fc[2] + n[2]) not in site.occ and not
+                            site.inside((fc[0] + n[0], fc[1] + n[1], fc[2] + n[2])) for n in routing.NEIGH)
+                best = min(best, 1 if outer else 0)
+        return best
 
 
     base_walk, base_blocked = _walk_state(site)

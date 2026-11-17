@@ -4864,6 +4864,35 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
     reroutes conveyors; the place is the first that fits, not the best; a room's kind follows its blocks, so a
     moved room can raise another kind's rule (the test allows cargo holds anywhere for the closet's chest); not
     run on a real ship or seen in game; not wired into a build (`reproduce`) yet.
+### Step 4: the III variant as one build (picked up 2026-11-17)
+- **The build:** `reproduce corpus:3360816659 --stretch 4:4:moulded --target "food processors=+1" --target "farm
+  plots=+1" --target irrigation=+1 --target "algae farms=+4" --target "oxygen farms=+4" --stage zoning=0.9 --auto
+  most` (about 30 s).
+- **Found and fixed: a conveyor route unsealed the hull.** With all three indoor food pieces together (any two
+  were fine) the variant check failed: sealed share 0.304 against the source's 0.839. A route had swapped hull
+  armour, a slope on the skin among it, for armoured ducts, and a duct seals only three of its faces. The router
+  now tries a route that swaps hull cells against the air (`adjust.Site._unseals`: sealed air before and after);
+  a route that loses sealed air has those cells barred (`site.no_swap`) and is routed again, up to four times,
+  and the build log says so. After it: variant check ok, sealed share 0.878, check-bp clean.
+- **Found and fixed: the farms had no conveyor route.** A route is the networks stage's work, but it ran at the
+  tier of the stage owning the block it joins (placement, kept at fidelity 1), so it could never swap hull
+  plating for a duct, and the III has no dead space to route through. `Site._connect` now takes the networks
+  stage's tier when that is the more permissive. With `--stage networks=0.7` all eight farms join the network.
+- **Found and fixed: the router's search was unbounded outside the hull** (477 s for four algae farms with
+  `--conveyor-outside allow`, all in `routing.route`). It is now A* (the fewest cells to a goal as its estimate),
+  kept within 3 cells of the hull (`MARGIN`), and never farther from a goal than its length left: 57 s.
+- **Found and fixed: indoor pieces placed where their port faces nothing.** Furnishing ranks a piece with ports by
+  what its ports face (a conveyor port or interior plating best, the outer skin next, nothing last) before
+  "back to a wall" (`furnish.ported`).
+- **The build now:** `... --stage zoning=0.9 --stage networks=0.7 --auto most` (15 s): variant check ok, sealed
+  share 0.884, one network with machines (114 blocks), check-bp clean. Warnings: the food processor, farm plot and
+  irrigation off their preferred room (no galley or farm room: the fixes offered are a stretch zoned galley or
+  farm, or a grown compartment); one algae farm off the flange rows. Office or suite: not tried yet.
+- **Regressions after these changes:** the III 2381/2381; the fore stretch with solar and side thrust (as
+  recorded); the aft stretch (sealed share 0.865, was 0.853); the moulded airlock (as recorded); Auto-sort and its
+  conveyor test. **The frigate's bolted airlock fails** ("no compartment checks out ... rooms 25 (source 23)"),
+  already at the commit this session began from (a2132b9) and with the Workshop item unchanged since June: an
+  earlier code regression, being bisected.
 - **Step 2 is built.** Next: Step 3, rooms that move (and with it the generator acting on painted zones, pasting
   onto machines, and marks surviving a stretch). The mirror planes as design knobs shared with the generator come
   with the mirroring knobs.
