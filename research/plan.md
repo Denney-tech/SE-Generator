@@ -4902,8 +4902,22 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
   a short tag (`mould-4-4-e311e2`), so stretches differing only in those no longer overwrite each other's builds.
 - **The variant with a galley and a farm:** `--stretch 4:4:moulded:zone=galley+farm` (the new section split
   between them): the food processor in the galley, the farm plot and irrigation in the farm, every machine on one
-  network, variant check ok (sealed share 0.878), check-bp clean, 27 s. Left: 2 of the 4 algae farms off the
-  flange rows (the fix offered: `--sun-wings 2`); the office or suite.
+  network, variant check ok (sealed share 0.878), check-bp clean, 27 s.
+- **The algae farms' rows:** `--sun-wings 2` and `4` left 2 of 4 off the flange rows; `:fit` (the stretch grows
+  until they take their place) went to +5 cells with 1 of 4 off (sealed share 0.89). The fixes offered go round in
+  a circle (wings, then a longer stretch, then wings): the flange rows are short, and the IIIc's answer (the
+  flanges carried 3 cells forward, the oxygen farms fore of the solar panels) isn't something the generator does.
+- **The office:** a third zone, `zone=galley+farm+office` with `--target desks=+1`: the captain's desk in the
+  office, everything else as before, one network, sealed, check-bp clean (48 s). The irrigation system (two cells)
+  straddles the farm and the office. Not enclosed: `rooms=enclosed` walls every zone, which in 4 cells leaves no
+  floor for any piece, and in 6 cells sends the food processor to the office and finds no floor for the
+  irrigation. An enclosure per zone (the office only) isn't built.
+- **The III variant as one build, as it stands** (Step 4's first item):
+  `reproduce corpus:3360816659 --stretch 4:4:moulded:fit:zone=galley+farm+office --target "food processors=+1"
+  --target "farm plots=+1" --target irrigation=+1 --target desks=+1 --target "algae farms=+4" --target "oxygen
+  farms=+4" --stage zoning=0.9 --stage networks=0.7 --auto most`. Not seen by the owner or in game (Step 4's second
+  item). Open: the office enclosed (per-zone enclosure), the farms' rows (flanges carried forward), a piece kept to
+  one zone, and the suite (a bed in the office: the IIId) not tried.
 - **Step 2 is built.** Next: Step 3, rooms that move (and with it the generator acting on painted zones, pasting
   onto machines, and marks surviving a stretch). The mirror planes as design knobs shared with the generator come
   with the mirroring knobs.
