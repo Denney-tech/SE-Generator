@@ -125,6 +125,19 @@ def _subgrid_clashes(path):
     return n
 
 
+def _filler(b):
+    """A plain armour cube with solid blocks on all six sides (no room air, no outside, no dead space beside it): the
+    hull's filler, which a stretch's void interior leaves out of its copies."""
+    if b.subtype not in PLAIN or len(b.cells()) != 1:
+        return False
+    c = b.cells()[0]
+    for d in NEIGH:
+        n = b.grid.occ.get((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
+        if n is None or not air._solid(n):
+            return False
+    return True
+
+
 def _sig(b, k):
     """A block's identity across a slice: its key, facing and its cells with the forward coordinate dropped."""
     return (b.key, b.fwd, b.up, tuple(sorted(tuple(c[i] for i in range(3) if i != k) for c in b.cells())))
@@ -494,12 +507,26 @@ def _make_one(src, spec, out_root=None, exact=False):
     import json as _json
     extra = {k: spec[k] for k in ("zone", "floor", "runs", "rooms", "enclose", "sun", "walls", "axis", "mirror")
              if spec.get(k)}
+    # the new section's interior (the owner, 2026-11-17: "the stretch filled the interior with armor block that it
+    # could have left as a void"): "void" (moulded's default) leaves the filler armour out of the copies, and walls
+    # only the cells of a parted run that face a room or the outside, so the rest is dead space machinery and
+    # conveyors can use; "fill" repeats it as before
+    # (side rooms are made of the same interior beside the corridor: with walled zones walled "side", the interior
+    # is theirs, filled as before, unless the spec says void)
+    side_rooms = bool(_walled(spec)) and not _across(spec)
+    interior = spec.get("interior") or ("fill" if side_rooms else "void")
+    if interior not in ("void", "fill"):
+        raise ValueError("a stretch's interior is void or fill (got %r)" % interior)
+    void = moulded and interior == "void"
+    if spec.get("interior"):
+        extra["interior"] = interior
     if spec.get("widen") is not None and int(spec["widen"]) != 1:
         extra["widen"] = int(spec["widen"])
     tag = "-" + hashlib.sha1(_json.dumps(extra, sort_keys=True).encode()).hexdigest()[:6] if extra else ""
     for pick in cands[:TRIES]:
         trace.t(1, "stretch", "cut at station %d, %d cells%s", pick["station"], by, " (moulded)" if moulded else "")
-        out, note = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, ahead_runs=ahead_runs, tag=tag)
+        out, note = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, ahead_runs=ahead_runs, tag=tag,
+                           void=void)
         clash = _overlaps(out)
         if clash:                                        # (a block moved aside onto another, a wall in a block)
             tried.append("station %d: %d cells claimed twice (%s)" % (pick["station"], len(clash), clash[:3]))
@@ -517,7 +544,7 @@ def _make_one(src, spec, out_root=None, exact=False):
                                                          # joints: rejoined at build, checked there)
         ok, lines = verify.variant_check(out, path, grow=True, networks=nets)
         if not ok and moulded:                             # a shaped wall may leak where a cube sealed: cubes then
-            out2, note2 = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, shaped=False,
+            out2, note2 = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, shaped=False, void=void,
                                  ahead_runs=ahead_runs, tag=tag)
             ok2, lines2 = verify.variant_check(out2, path, grow=True, networks=nets)
             if ok2:
@@ -586,6 +613,12 @@ def _carry_marks(src, out, t, by, k, sign, main_index):
         return ""
     return "; its marks carried through (%d painted zone%s, %d hand-placed block%s; %d moved on with the cut)" % (
         len(zones), "" if len(zones) == 1 else "s", len(manual), "" if len(manual) == 1 else "s", shifted)
+
+
+def _lived(rooms, walk):
+    """The rooms people walk (some walk cell in them): sealed air nobody can reach, a stretch's void interior, is dead
+    space."""
+    return [r for r in rooms if any(c in walk for c in r)] if walk else list(rooms)
 
 
 def _walled(spec):
@@ -722,7 +755,7 @@ def _enclose(out, src_path, k, large, only=None, mode="across", widen=1):
     m = Model("file:" + out)
     airres = air.analyse(m)
     walk = set(tuple(c) for c in (walk_mod.analyse(m, frame.analyse(m), airres).get("_cells") or ()))
-    rooms = airres["rooms"]
+    rooms = _lived(airres["rooms"], walk)                 # (sealed air nobody walks, the void interior: no room)
     room_cells = {c for r in rooms for c in r}
     u = tuple(int(x) for x in ship_axes(frame.analyse(m))[1])
     tree = ET.parse(out)
@@ -792,13 +825,15 @@ def _enclose(out, src_path, k, large, only=None, mode="across", widen=1):
         removed = set()
         for comp in comps:
             stations = sorted({int(x[k]) for x in comp["cells"]})
-            got = _side_room(m, stations, k, u, rvec, room_cells, removed)
+            got = _side_room(m, stations, k, u, rvec, room_cells, removed, airres.get("space"))
             if got is None:
                 raise ValueError("the %s zone has no room beside the corridor (a side room is made of the section's "
                                  "own interior armour beside the walk, the corridor at least 3 cells wide at its "
                                  "floor; walls=across walls the corridor itself, a door each end)" % comp["zone"])
             room, wall_at, sv = got
             for c in room:
+                if c not in m.main.occ:
+                    continue                              # already empty (the void interior's dead space)
                 e = elem_of.get(id(m.main.occ[c]))
                 if e is not None and e in list(cb):
                     cb.remove(e)
@@ -859,7 +894,10 @@ def _enclose(out, src_path, k, large, only=None, mode="across", widen=1):
     json.dump(info, open(gpath, "w", encoding="utf-8"), indent=1)
     side = os.path.join(os.path.dirname(out), "stretch.json")
     sinfo = json.load(open(side, encoding="utf-8")) if os.path.exists(side) else {}
-    made = len(air.analyse(Model("file:" + out))["rooms"]) - len(rooms)
+    m2 = Model("file:" + out)
+    a2 = air.analyse(m2)
+    w2 = set(tuple(c) for c in (walk_mod.analyse(m2, frame.analyse(m2), a2).get("_cells") or ()))
+    made = len(_lived(a2["rooms"], w2)) - len(rooms)
     sinfo["rooms_added"] = made
     json.dump(sinfo, open(side, "w", encoding="utf-8"), indent=1)
     if sides:
@@ -872,7 +910,7 @@ def _enclose(out, src_path, k, large, only=None, mode="across", widen=1):
 PLAIN = ("LargeBlockArmorBlock", "LargeHeavyBlockArmorBlock", "SmallBlockArmorBlock", "SmallHeavyBlockArmorBlock")
 
 
-def _side_room(m, stations, k, u, rvec, room_cells, taken=frozenset()):
+def _side_room(m, stations, k, u, rvec, room_cells, taken=frozenset(), space=None):
     """A room beside the corridor in a moulded stretch's stations (walls "side"): on one side of the walk, the
     section's own interior armour cubes at or above the corridor's floor (never the skin: a cube with open air beside
     it) taken out, each station's
@@ -886,7 +924,9 @@ def _side_room(m, stations, k, u, rvec, room_cells, taken=frozenset()):
     def add(c, v):
         return tuple(int(c[i] + v[i]) for i in range(3))
 
-    def outside(c):
+    def outside(c):                                      # the open space outside (the air model's), not dead space
+        if space is not None:
+            return c not in occ and c in space
         return c not in occ and c not in room_cells and c not in taken
     best = None
     for s in (1, -1):
@@ -909,8 +949,9 @@ def _side_room(m, stations, k, u, rvec, room_cells, taken=frozenset()):
                     continue
                 seen.add(c)
                 b = occ.get(c)
-                if (c[k] != t or b is None or b.subtype not in PLAIN or len(b.cells()) != 1 or c in taken
-                        or int(np.dot(c, u_)) < fl or any(outside(add(c, v)) for v in NEIGH)):
+                dead = b is None and c not in room_cells and c not in taken and not outside(c)   # the void interior
+                if (c[k] != t or (not dead and (b is None or b.subtype not in PLAIN or len(b.cells()) != 1))
+                        or c in taken or int(np.dot(c, u_)) < fl or any(outside(add(c, v)) for v in NEIGH)):
                     continue                               # (never below the corridor's floor: the door stays level)
                 cand.add(c)
                 stack.extend(add(c, v) for v in NEIGH)
@@ -924,6 +965,8 @@ def _side_room(m, stations, k, u, rvec, room_cells, taken=frozenset()):
                     if n in cand or n in walls_:
                         continue
                     b = occ.get(n)
+                    if b is None and space is not None and n not in space and n not in room_cells and n not in taken:
+                        continue                           # enclosed dead space (the void interior): it holds
                     if b is None or n in taken or not air.seals(b, n, tuple(-x for x in v)):
                         drop.add(c)
                         break
@@ -958,7 +1001,10 @@ def _widen(out, comps, k):
     m = Model("file:" + out)
     _f, u, r = ship_axes(frame.analyse(m))
     u_, r_ = np.array([int(x) for x in u]), np.array([int(x) for x in r])
-    room_cells = {c for rr in air.analyse(m)["rooms"] for c in rr}
+    from .analyze import walk as walk_mod
+    a_ = air.analyse(m)
+    w_ = set(tuple(c) for c in (walk_mod.analyse(m, frame.analyse(m), a_).get("_cells") or ()))
+    room_cells = {c for rr in _lived(a_["rooms"], w_) for c in rr}
     occ = m.main.occ
     tree = ET.parse(out)
     main = list(tree.getroot().iter("CubeGrid"))[m.main.index]
@@ -1009,7 +1055,8 @@ def _widen(out, comps, k):
     return filled
 
 
-def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", shaped=True, ahead_runs=False, tag=""):
+def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", shaped=True, ahead_runs=False, tag="",
+           void=False):
     """One stretch written: (path, note). floor "fill": the slice's conveyor blocks aren't repeated, nor the lines
     the cut crosses bridged; their cells take the design's floor block (_floor_template), and stretch.json beside
     the blueprint lists them (fill: the router may swap them for ducts at any tier) and the lines to rejoin, which
@@ -1139,6 +1186,7 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
                 moved_c = list(ahead_c)
                 moved_c[k] += by * sign
                 rejoin.append([list(int(x) for x in cell), [int(x) for x in moved_c]])
+    voided = 0
     for b, e in zip(model.main.blocks, blocks_x):
         mn = _min(e)
         cells = b.cells()
@@ -1147,6 +1195,9 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
         if ahead(b):
             _shift_vec(mn, k, by * sign)
             moved += 1
+        elif void and span[id(b)] == (t, t) and _filler(b):
+            voided += 1                                   # left out: dead space in the copies (its cells are holes the
+            continue                                      # moulding leaves empty: no air touches them)
         elif span[id(b)] == (t, t) and b.type not in NEVER_COPY and _structure(b) and (
                 _sig(b, k) in sigs.get(t - 1, ()) or _sig(b, k) in sigs.get(t + 1, ()) or _tiles(b, k)):
             fill = floor == "fill" and b.lib.get("family") == "conveyors" and floor_b is not None
@@ -1194,6 +1245,7 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
     walled = bridged = 0
     if moulded:
         fill_stats = {}
+        fill_stats["voided"] = voided
         # blocks crossing the cut moved aside whole (ahead() decides which side: most of their cells): the cells they
         # fill after it are kept clear of walls, and the cells their stretched shape would have filled and they don't
         # (behind the cut when they went ahead; ahead, moved on, when they stayed) take the moulding's decision
@@ -1227,7 +1279,7 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
                     rejoin.append(pair)
         extra, walled, bridged = _mould(model, t, k, sign, by, copied, new_id, blocks_x,
                                         bridge=floor != "fill", fill_out=fill_cells, shaped=shaped, stats=fill_stats,
-                                        body=body, gaps=[c for c in gaps if c not in body])
+                                        body=body, gaps=[c for c in gaps if c not in body], void=void)
         copies.extend(extra)
     cb = main.find("CubeBlocks")
     for c in copies:
@@ -1302,7 +1354,9 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
                          bridged, len(carried))) + (
             "; of the walled cells %d take the shape of the hull beside them along the stretch and %d its paint" % (
                 fill_stats.get("shaped", 0), fill_stats.get("painted", 0))
-            if fill_stats.get("shaped") or fill_stats.get("painted") else "") + tail
+            if fill_stats.get("shaped") or fill_stats.get("painted") else "") + (
+            "; %d filler armour cube%s left out of the copies (dead space for machinery and conveyors)" % (
+                voided, "" if voided == 1 else "s") if voided else "") + tail
     note = ("stretched +%d cells at station %d (%.0f %% from the bow): %d blocks copied (%d of them armour fitted to the "
             "hull's profile), %d moved forward, %d grids moved; the slice crosses %d room cells, %d blocks left out of "
             "the copies (where only one kind of air meets them)" % (
@@ -1311,7 +1365,7 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
 
 
 def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_out=None, shaped=True, stats=None,
-           body=(), gaps=()):
+           body=(), gaps=(), void=False):
     """The moulded stretch's repairs in the copies (the docstring): ([new block elements], cells walled, conveyor blocks
     bridging)."""
     g = model.main
@@ -1341,6 +1395,16 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
     # a left-out cell that's room air already (a block a character stands among: a locker, a sensor in a corridor)
     # stays room air in the copies; only solid ones are holes whose air is decided
     holes = {plane(c) for c, b in g.occ.items() if c[k] == t and c not in copied and c not in room_of}
+    voids = set()                                         # cells of walled planes left empty (void interior)
+
+    def skin_face(pp):
+        """A hole's cell beside the real outside in its plane (an empty cell the outside's air reaches), where the hull's
+        surface must go on; one behind other holes (air passes the thrusters there) is enclosed once that's walled."""
+        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = at((pp[0] + d[0], pp[1] + d[1]), t)
+            if q not in g.occ and (q in open_ or q in space) and q not in room_of:
+                return True
+        return False
     # the slice's empty cells keep their air in the copies; a hole run takes one kind of air, or is walled
     walls = set()
     seen = set()
@@ -1367,7 +1431,31 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
                 x = kind(at(q, t))
                 if x:
                     sides.add(x)
-        if len(sides) > 1:
+        if len(sides) > 1 and void:
+            # only the cells facing a room's air or the outside are wall: across the section (a neighbour in its plane),
+            # the first station facing the slice behind, the last the slice ahead; the rest stays empty, dead space
+            # behind them (no air of either reaches it)
+            def airy(x):
+                return bool(x) and x[0] in ("room", "open")
+            for pp in run:
+                across = False
+                for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    q = (pp[0] + d[0], pp[1] + d[1])
+                    if q in holes or (at(q, t) in copied and air._solid(copied[at(q, t)])):
+                        continue
+                    if at(q, t) in g.occ and at(q, t) not in room_of:
+                        continue                          # a block (a skin slope air "passes"): the hull is there
+                    if airy(kind(at(q, t))):
+                        across = True
+                        break
+                behind, ahead_ = airy(kind(at(pp, t))), airy(kind(at(pp, t + sign)))
+                if across or behind or ahead_:
+                    walls.add(pp)
+                    if not across:                        # only its end stations are wall
+                        for i in range(1, by + 1):
+                            if not ((i == 1 and behind) or (i == by and ahead_)):
+                                voids.add(at(pp, t + sign * i))
+        elif len(sides) > 1:
             walls.update(run)
         elif sides == {("open",)}:
             # a hole in the hull's skin (a roof duct, an inset light: nothing but the outside touches it): the hull's
@@ -1377,6 +1465,8 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
             for pp in run:
                 if any((nb := g.occ.get(at(pp, t + s_))) is not None and len(nb.cells()) == 1
                        and nb.lib.get("family") in RUNNY for s_ in (sign, -sign)):
+                    if void and not skin_face(pp):
+                        continue                          # deep in the run (behind thrusters air passes): left empty
                     walls.add(pp)
     # a block left out standing in room air whose face toward the copies is sealed (an inset bed's back against the
     # hull, a door with a cryo room or a kitchen ahead of it): the copies behind that face aren't its room's air; they're
@@ -1424,6 +1514,8 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
         for cell in cells_here:
             if cell in body:
                 continue                                  # a block moved aside stands there
+            if cell in voids and pp not in bridges and pp not in bridges_skipped:
+                continue                                  # the void interior: dead space, no wall
             if pp in bridges_skipped and pp not in walls:
                 # the bridge's cell takes armour (the floor), listed as fill for the rejoin to route through
                 e = copy.deepcopy(elem[id(like)]) if like is not None else ET.Element("MyObjectBuilder_CubeBlock")

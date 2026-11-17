@@ -5124,6 +5124,32 @@ decoration."
   passage cell that isn't walked.
 - **The walk check** no longer counts algae farms as used in person (they work unattended, as the oxygen farm; the
   Apex ones were listed as blocked on the hull).
+- **The void interior** (the owner, on the card about the algae feeds: "it looks like the stretch filled the interior
+  with armor block that it could have left as a void/empty space. Rearranging the interior should allow you to run
+  conveyor through the floor to the farm plots and irrigation system ... Try to fix this with generation tweaks"):
+  - a moulded stretch's `interior=void` (the default; `interior=fill` as before): a parted run of the slice's
+    left-out blocks is wall only where a cell faces a room's air or the real outside (across the section; along it,
+    the first station facing the slice behind and the last the slice ahead); the rest is left empty. A skin slope
+    beside it isn't "outside" (air passes a slope's cell, but the hull is there). Filler armour cubes with solid
+    blocks all round are left out of the copies too (`_filler`; none on the III's cut).
+  - the variant check doesn't count sealed air the walk never reaches as rooms (both sides), and the route seal
+    checks (`Site._unseals`, the sun blocks' `sealed_cells`) count only rooms people walk (`Site.lived`): a duct
+    beside a void is fine.
+  - irrigation pairs as furnishings do (one-sided by default), and a fallback machine stands near what it serves
+    (`KINDS near`: the farm plots).
+  - On the III at 4 cells: 75 cells walled (was 90), the rest dead space: a column under the deck each side (x=±2,
+    y=-1) and one on the port catwalk level. The build fits to 6 cells: the irrigation hidden in the port column under
+    the deck, on the network; the farm plot on the farm section's deck (mid-corridor, passed on both sides); the food
+    processor on the galley section's deck at the corridor's edge; the 4 oxygen farms on the flange rows, 2 of 4
+    algae farms (the other two on the roof); one network, sealed share 0.895, nothing used in person blocked,
+    check-bp clean. Not seen by the owner or in game.
+  - Side rooms are made of the same interior beside the corridor, so with walled zones walled "side" the interior
+    defaults to "fill" (an explicit `interior=void` still applies): the void columns cut the office's floor to one
+    station and the compartments miscounted. The side-room and widening code reads only rooms people walk
+    (`_lived`: the air model counts any sealed region with an empty cell as a room, voids included), and a side room
+    treats enclosed dead space beside it as sealed (`_side_room`'s outside is the air model's open space).
+  - Regressions: the III 2381/2381; every stretch, both airlocks and both side-room variants pass; the fore and aft
+    stretches' sealed shares rise (0.885, 0.889) with their sealed voids.
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),

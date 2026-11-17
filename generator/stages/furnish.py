@@ -853,7 +853,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         """Cells of sealed rooms as the site stands: a conveyor route that swaps hull plating for a duct air passes
         opens a room to space, and this drops."""
         a_ = air_mod.analyse(_model(site))
-        return sum(len(r_) for r_, s_ in zip(a_["rooms"], a_["sealed"]) if s_)
+        lived = getattr(site, "lived", None)              # (people's rooms: a void's seal doesn't matter)
+        return sum(len(r_) for r_, s_ in zip(a_["rooms"], a_["sealed"]) if s_ and (lived is None or r_ & lived))
     sealed_before = sealed_cells()
     import time as _time
     from .. import trace

@@ -73,8 +73,11 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0, 
         rows = a.get("rooms") or []
         leak = {"leaking": sum(1 for x in rows if not x.get("sealed")),
                 "sealed cells": sum(x.get("cells", 0) for x in rows if x.get("sealed"))}
-        return {"_leak": leak, "rooms": len(a.get("rooms") or []),
-                "compartments": a.get("compartments", len(a.get("rooms") or [])), "sealed share": a.get("sealed_share"), "room cells": a.get("room_cells"),
+        # sealed air nobody can walk into is dead space, not a room (a stretch's void interior: the owner, 2026-11-17)
+        reach = w.get("rooms_reached") or []
+        voids = sum(1 for i, x in enumerate(rows) if x.get("sealed") and i < len(reach) and not reach[i])
+        return {"_leak": leak, "rooms": len(a.get("rooms") or []) - voids,
+                "compartments": a.get("compartments", len(a.get("rooms") or [])) - voids, "sealed share": a.get("sealed_share"), "room cells": a.get("room_cells"),
                 "walk cells": w.get("reached_cells"), "usable in person": w.get("usable"),
                 "networks with machines": len(working), "largest network": max((n["blocks"] for n in working), default=0)}
     got, want = facts(generated), facts(reference)

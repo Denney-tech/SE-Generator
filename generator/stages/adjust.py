@@ -326,7 +326,7 @@ def symmetry_group(target):
     from .furnish import SUN
     if target in SUN:
         return "sun"
-    if target in FACILITIES:
+    if target in FACILITIES or target == "irrigation":      # (hidden irrigation needn't come in pairs)
         return "rooms"
     if target.split(".")[0] in ("accel", "thrust", "thrusters"):
         return "thrust"
@@ -447,6 +447,9 @@ class Site:
                                  {cell(w) for w in walk} if walk is not None else None,
                                  ctx.get("ceiling"), tier(fid("zoning")))
         self.walk = self.space.walk
+        # where people are: the walk; sealed air nobody walks (a stretch's void interior, dead space) is no room whose
+        # seal a route must keep
+        self.lived = set(self.walk or ())
         self.seen = self.space.open
         self.rooms = self.space.kept          # never a conveyor, a container or a machine
         if tier(fid("zoning")) == "keep":     # every room stays as the source built it: unwalked ones too (a nook
@@ -667,8 +670,10 @@ class Site:
     def _unseals(self, built):
         """Whether swapping hull cells for the route's ducts leaves fewer sealed rooms (or less sealed air)."""
         def state():
-            cells, rooms = _air_state(self)
-            return sum(n for n, sealed in rooms if sealed)
+            from ..analyze import air as air_mod
+            from .furnish import _model
+            a = air_mod.analyse(_model(self))
+            return sum(len(r) for r, sl in zip(a["rooms"], a["sealed"]) if sl and r & self.lived)
         snap = self.snapshot()
         before = state()
         try:
@@ -1216,7 +1221,8 @@ KINDS = {
     # the farm plots' irrigation system: machinery (conveyor-fed, nothing to work by hand), so in the hull's dead space
     # or a machinery room; the design's own when it has one, else the game's (fallback)
     "irrigation": dict(test=lambda a: a["key"].startswith("OxygenGenerator/") and "Irrigation" in a["key"],
-                       value=lambda k: 1, place="inside", join="main", unit="", fallback="OxygenGenerator/IrrigationSystem"),
+                       value=lambda k: 1, place="inside", join="main", unit="", fallback="OxygenGenerator/IrrigationSystem",
+                       near=("farms",)),
     "turrets": dict(test=lambda a: lib_family(a) in ("turrets",), value=lambda k: 1, place="mount", join="main", unit=""),
     "weapons": dict(test=lambda a: lib_family(a) in ("fixed guns", "launchers"), value=lambda k: 1, place="fire",
                     join="main", unit=""),
@@ -1277,6 +1283,14 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
     near = np.array([c for a in have_blocks for c in cells_of(a)], float)
     occ = np.array(list(site.occ), float)
     lo, hi = occ.min(0), occ.max(0)
+    if not len(near):
+        # none of its own to stand near (a fallback block): what it serves (k "near": the irrigation, the farm
+        # plots it waters), else the hull's middle
+        fams = k.get("near") or ()
+        near = np.array([c for a in site.anchors if a["grid"] == site.gi and lib_family(a) in fams
+                         for c in cells_of(a)], float).reshape(-1, 3)
+        if not len(near):
+            near = ((lo + hi) / 2.0).reshape(1, 3)
     side = _mount_side(site, tmpl) if k["place"] in ("mount", "fire") else None
 
     def local(fwd, up, name):
