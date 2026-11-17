@@ -71,7 +71,8 @@ TANK_VENT = "AirVent/AirVentFull"    # the vent beside its tank: ports on its si
 TANK_ROUTE = 8                       # the longest conveyor from an airlock's vent to its tank, in cells
 # what a room of each kind is furnished with by default (the Add zone dialog's kit: target, count); machinery rooms
 # take their machines (targets of adjust.KINDS); a kind with no kit is an empty room of that zone
-ZONE_KITS = {"galley": [("kitchens", 1), ("food processors", 1), ("food dispensers", 0)],
+# (a galley is its food processor; any other kitchen block is decoration: the owner, 2026-11-17)
+ZONE_KITS = {"galley": [("food processors", 1), ("kitchens", 0), ("food dispensers", 0)],
              "farm": [("farm plots", 2), ("irrigation", 1)],
              "quarters": [("beds", 2)], "bathroom": [("bathrooms", 1)],
              # a captain's suite: a bed and a desk in one room (the IIId's suite, as a zone of its own)
@@ -137,7 +138,18 @@ def counts_as(a, target):
 
 
 def _key_for(site, target):
-    """The block to place: the design's own most-used one of the family, else the zone kit's, else a fallback."""
+    """The block to place: the design's own most-used one of the family, else the zone kit's, else a fallback; in the
+    build's preferred style (the owner's Apex farms: --style-at family:farms=ApexSurvival)."""
+    key, like = _key_own(site, target)
+    prefs = site.ctx.get("prefs")
+    if prefs is not None:                                 # the build's block style (blockstyle: --style, --style-at)
+        k2 = prefs.choose(key, site.gi)
+        if k2:
+            key = k2
+    return key, like
+
+
+def _key_own(site, target):
     from .. import kits
     fams = FAMILIES[target]
     own = collections.Counter(a["key"] for a in site.anchors if a["grid"] == site.gi and counts_as(a, target))
@@ -747,14 +759,14 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                     x = site.occ.get(q)
                     if x is None:
                         return False
-                    if x.get("stage") == "skin" and len(cells_of(x)) == 1:
+                    if routing_mod.plating(site, x, q):
                         return True
                     return any(pc == q and pv == (-n[0], -n[1], -n[2]) for pc, pv, _ in routing_mod.ports_of(x))
                 if not site.free_out(f) or not any(joins_at(n) for n in NEIGH):
                     return False
                 continue
             meets = any(pc == f and pv == (-v[0], -v[1], -v[2]) for pc, pv, _ in routing_mod.ports_of(b))
-            if not meets and not (b.get("stage") == "skin" and len(cells_of(b)) == 1):
+            if not meets and not routing_mod.plating(site, b, f):
                 return False                              # neither a port nor plating a duct can replace
         return True
 
@@ -941,6 +953,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             # with the owner's other mirror axes: the group with its images first, then without them at the same
             # place (an image may find no route: the III's lower inside isn't its upper's mirror), then the next place
             tries_ = [extra_group, group] if extra_group is not None else [group]
+            if len(group) > 1:                            # a pair that can't be fed as one: the one block alone
+                tries_.append(group[:1])
             ok_here = False
             for group in tries_:
                 state, mark = site.snapshot(), len(changes)

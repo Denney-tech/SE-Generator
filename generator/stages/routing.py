@@ -113,6 +113,24 @@ def _filler(site, c, a):
     return c in getattr(site, "fill", ()) and a.get("stage") != "networks"
 
 
+WALL_PLATING = ("walls and pillars", "corridors and passages", "passages")
+
+
+def plating(site, a, c):
+    """A block a duct may take the place of: one-cell skin plating, or a one-cell wall or passage piece on the hull's
+    outside (the III's flange walls: the IIIc's farms fed through a junction in one; the owner's Apex farms have their
+    port under them)."""
+    if len(cells_of(a)) != 1:
+        return False
+    if a.get("stage") == "skin":
+        return True
+    from ..analyze.model import lib
+    if lib().get(a["key"], {}).get("family") not in WALL_PLATING:
+        return False
+    return any(site.free_out((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
+               for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)))
+
+
 def _kind(site, c, tier, rooms, outside=True):
     if c in rooms or c in site.others or c in site.flame:
         return None
@@ -120,7 +138,7 @@ def _kind(site, c, tier, rooms, outside=True):
     if a is not None:
         if c in getattr(site, "no_swap", ()):              # a swap here unsealed a room (adjust.Site._connect)
             return None
-        if (tier != "keep" and a.get("stage") == "skin" and len(cells_of(a)) == 1) or _filler(site, c, a):
+        if (tier != "keep" and plating(site, a, c)) or _filler(site, c, a):
             return "hull"                                  # plating a duct may take (a stretch's filler: any tier)
         return None
     if site.inside(c):

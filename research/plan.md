@@ -5096,6 +5096,34 @@ The design's mirroring as settings, one place shown in both build mode and the g
   carried grid meeting the hull: `_subgrid_clashes` sees it now). Widen the III moulded.
 - **Regressions:** the III 2381/2381; every stretch, both airlocks and both variants as recorded above;
   `stretch_axis_test.py` (both sides, one side, the centre and the flanks moulded, the plain one refused, bad axes).
+
+### The III's food variant, the owner's rules (2026-11-17)
+The owner: "Try using the half-block DLC variants of the O2/Algae farms, add a galley and farm room (farm plot +
+irrigation system). Irrigation can go in maintenance/engineering or hidden inside the ship. The farm plots must be
+accessible for the player to plant seeds. The farm and galley rooms can both be open to the ship interior like the
+office/medbay for OFSV III." And: "The galley must have the food processor block. Any other kitchen block is
+decoration."
+- **Galley:** its kit is the food processor; kitchens and dispensers are decoration (count 0 in `ZONE_KITS`).
+- **Irrigation as machinery:** a machinery kind (`adjust.KINDS["irrigation"]`, placement stage), in the hull's dead
+  space or a machinery room, the game's IrrigationSystem when the design has none (a kind's `fallback`). The III has
+  neither space left, so it falls back to its zone's floor (the farm), said in a note.
+- **Apex farms:** `--style-at family:farms=ApexSurvival` gives the Apex Survival reskins (3x1x1 half-height, the
+  conveyor port under the middle cell); furnishing now chooses its block through the build's style preferences
+  (`furnish._key_for`), so sun blocks and furnishings follow `--style` / `--style-at`.
+- **Found with them:** a reskin's port faces the deck under it. `plugged` and the router let a duct take a one-cell
+  wall or passage piece on the hull's outside as well as skin plating (`routing.plating`); the reskins pair left-right
+  (their mirrored pose fits), and a pair that can't be fed as one is tried alone at the same place.
+- **The build:** `--stretch 4:4:moulded:fit:zone=galley+farm --target "food processors=+1" --target "farm plots=+1"
+  --target irrigation=+1 --target "algae farms=+4" --target "oxygen farms=+4" --stage zoning=0.9 --stage
+  networks=0.7 --style-at family:farms=ApexSurvival --auto most`: fitted to 6 cells, galley and farm open, food
+  processor in the galley, farm plot in the farm and usable in person (the walk reaches it), irrigation in the farm
+  (fallback), the 4 oxygen farms on the flange rows, one network, sealed share 0.903, check-bp clean.
+- **Open:** 3 of 4 algae farms off the rows. The free row places are over the flange's Passage2Walls (x = ±4), and a
+  passage piece is room air (a character stands in it), which the router never takes; so the reskin's under-port has
+  no route there. Ways: conveyors over the outside (`--conveyor-outside allow`), wings, or letting a route take a
+  passage cell that isn't walked.
+- **The walk check** no longer counts algae farms as used in person (they work unattended, as the oxygen farm; the
+  Apex ones were listed as blocked on the hull).
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),

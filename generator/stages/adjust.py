@@ -47,7 +47,9 @@ from . import exposure, furnish, routing, space, systems
 from .. import trace
 from .skin import _volume, cells_of
 
-FACILITIES = ("kitchens", "food processors", "farms", "irrigation", "beds", "bathrooms", "farm plots", "planters",
+# (irrigation isn't one: conveyor-fed machinery nobody works by hand, it goes where machinery goes, engineering or
+# hidden in the hull: KINDS; the owner, 2026-11-17: "Irrigation can go in maintenance/engineering or hidden inside")
+FACILITIES = ("kitchens", "food processors", "farms", "beds", "bathrooms", "farm plots", "planters",
               "algae farms", "oxygen farms", "solar panels",
               "medical rooms", "refill stations", "survival kits", "desks", "couches", "entertainment", "consoles", "lab benches", "lab equipment", "food dispensers", "lockers", "interior turrets", "air vents")
 TOLERANCE = 0.02                   # a target counts as met within 2 %
@@ -63,7 +65,7 @@ OWNER = {"accel": "placement", "thrust": "placement", "cargo": "placement", "pow
          "storage": "placement", "h2": "placement", "o2": "placement", "turrets": "placement",
          "weapons": "placement", "drills": "modules", "welders": "modules", "grinders": "modules",
          "refineries": "placement", "assemblers": "placement", "crew": "placement",
-         "kitchens": "zoning", "food processors": "zoning", "farms": "zoning", "irrigation": "zoning",
+         "kitchens": "zoning", "food processors": "zoning", "farms": "zoning", "irrigation": "placement",
          "beds": "zoning", "bathrooms": "zoning", "farm plots": "zoning", "planters": "zoning",
          "medical rooms": "zoning", "refill stations": "zoning", "survival kits": "zoning", "desks": "zoning", "couches": "zoning", "entertainment": "zoning", "consoles": "zoning", "lab benches": "zoning", "lab equipment": "zoning", "food dispensers": "zoning", "lockers": "zoning", "interior turrets": "zoning", "air vents": "zoning",
          # sun blocks only add to the hull's outside, moving nothing: placement, allowed at its keep tier
@@ -1211,6 +1213,10 @@ KINDS = {
     "refineries": dict(test=lambda a: a["key"].startswith("Refinery/"), value=lambda k: 1, place="inside", join="main", unit=""),
     "assemblers": dict(test=lambda a: a["key"].startswith("Assembler/") and "Food" not in a["key"], value=lambda k: 1,
                        place="inside", join="main", unit=""),
+    # the farm plots' irrigation system: machinery (conveyor-fed, nothing to work by hand), so in the hull's dead space
+    # or a machinery room; the design's own when it has one, else the game's (fallback)
+    "irrigation": dict(test=lambda a: a["key"].startswith("OxygenGenerator/") and "Irrigation" in a["key"],
+                       value=lambda k: 1, place="inside", join="main", unit="", fallback="OxygenGenerator/IrrigationSystem"),
     "turrets": dict(test=lambda a: lib_family(a) in ("turrets",), value=lambda k: 1, place="mount", join="main", unit=""),
     "weapons": dict(test=lambda a: lib_family(a) in ("fixed guns", "launchers"), value=lambda k: 1, place="fire",
                     join="main", unit=""),
@@ -1251,10 +1257,18 @@ def _mount_side(site, a):
 def _add_kind(site, target, want, now, symmetric, t, changes):
     k = KINDS[target]
     have_blocks = [a for a in site.anchors if a["grid"] == site.gi and k["test"](a)]
-    if not have_blocks:
+    if not have_blocks and k.get("fallback"):
+        # none to copy: the game's block, painted as the design's machinery (else its first block)
+        like = next((a for a in site.anchors if a["grid"] == site.gi and lib_family(a) in
+                     ("refineries", "assemblers", "oxygen", "gas generators", "batteries", "reactors")), None)
+        like = like or next((a for a in site.anchors if a["grid"] == site.gi), None)
+        tmpl = _styled(site, furnish._template(site, k["fallback"], like))
+        key = k["fallback"]
+    elif not have_blocks:
         return "the design has no %s to copy (a new kind of block is the systems stage's choice below fidelity 0.5)" % target
-    key = collections.Counter(a["key"] for a in have_blocks).most_common(1)[0][0]
-    tmpl = _styled(site, next(a for a in have_blocks if a["key"] == key))
+    else:
+        key = collections.Counter(a["key"] for a in have_blocks).most_common(1)[0][0]
+        tmpl = _styled(site, next(a for a in have_blocks if a["key"] == key))
     if tmpl is None:
         return "the design's %s (%s) need %s, which the DLC filter excludes, and come in no allowed style" % (
             target, key.split("/")[1], ", ".join(blockstyle.dlcs_of(key)))
@@ -1960,6 +1974,15 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             why = _thrust(site, dname, want_accel, now, sym, auto, t, changes, kinds=fill_kinds(auto, dname))
         elif target in KINDS:
             why = _add_kind(site, target, wanted, now, sym, t, changes)
+            if why and target == "irrigation":
+                # no machinery place (no dead space, the machinery rooms full): its zone's floor, the farm, as a
+                # furnishing (the owner allows engineering or hidden; the farm room is where it stood before)
+                have2 = sum(1 for a in site.anchors if a["grid"] == site.gi and KINDS[target]["test"](a))
+                why2 = furnish.add(site, target, wanted, have2, False, tier(fidelity_of("zoning")), changes)
+                if why2 is None:
+                    site.notes.append("irrigation: no place for it as machinery (%s); placed in its zone instead "
+                                      "(the farm)" % why.split(" after ")[0])
+                    why = None
         else:
             why = "adjusting %s isn't built yet (it needs %s)" % (
                 target, "room layout: crew places go in rooms with walkways" if target == "crew"

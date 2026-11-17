@@ -160,6 +160,9 @@ def analyse(model, fr, airres):
             continue
         if not interior.interactive(b) and b.type in NOT_IN_PERSON:
             continue
+        if "AlgaeFarm" in (b.subtype or ""):
+            continue                                      # a sun block working unattended, as the oxygen farm (its type,
+                                                          # FunctionalBlock, is the farm plot's too)
         if b.type in interior.REACH_BESIDE:
             dirs = [(1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1)]
         else:
