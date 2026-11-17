@@ -30,10 +30,13 @@ check("a crew of 4, standard: a bed and a pod each, a galley", t("crew:4:standar
       {"beds": "=4", "cryo pods": "=4", "food processors": "=1"}, t("crew:4:standard"))
 check("a crew of 1 in a cockpit: nothing to add", t("crew:1:cockpit only")[0] == {}, t("crew:1:cockpit only"))
 lux, notes = t("passengers:4:luxury")
-check("4 luxury passengers on top of the crew's: 6 beds, a lounge, a kitchen and dispenser (the medbay shared)",
-      lux == {"beds": "=6", "couches": "=1", "entertainment": "=1", "kitchens": "=1", "food dispensers": "=1"}, lux)
-check("their cabins and en-suite bathrooms are noted, not generated yet", any("cabins" in n for n in notes)
-      and any("en-suite" in n for n in notes), notes)
+check("4 luxury passengers on top of the crew's: 6 beds, 4 en-suite bathrooms more, a lounge, a kitchen and dispenser "
+      "(the medbay shared)", lux == {"beds": "=6", "bathrooms": "=5", "couches": "=1", "entertainment": "=1",
+                                     "kitchens": "=1", "food dispensers": "=1"}, lux)
+st, note = reproduce.with_cabins({"at": "4", "by": 4, "moulded": True, "zone": ["lounge"]}, ("passengers:4:luxury",))
+check("their cabins: 4 cabin zones walled in a moulded stretch, the lounge left open",
+      st["zone"] == ["lounge"] + ["cabin"] * 4 and st["enclose"] == ["cabin"] and st["rooms"] == "enclosed", [st, note])
+check("without a moulded stretch the cabins are noted", "moulded stretch" in (reproduce.with_cabins(None, ("passengers:4:luxury",))[1] or ""))
 cryo, _ = t("crew:3:standard", "passengers:6:cryo transport")
 check("cryo transport: a pod each on top of the crew's, a toilet per 10 with the crew's per 4",
       cryo == {"beds": "=3", "cryo pods": "=9", "bathrooms": "=2", "food processors": "=1"}, cryo)

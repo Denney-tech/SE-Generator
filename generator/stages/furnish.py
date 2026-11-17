@@ -79,6 +79,8 @@ ZONE_KITS = {"galley": [("food processors", 1), ("kitchens", 0), ("food dispense
              "quarters": [("beds", 2)], "bathroom": [("bathrooms", 1)],
              # a captain's suite: a bed and a desk in one room (the IIId's suite, as a zone of its own)
              "suite": [("beds", 1), ("desks", 1)],
+             # a private cabin (the complement's cabins tier, luxury passengers): one bed, its own bathroom when en-suite
+             "cabin": [("beds", 1), ("bathrooms", 0)],
              "medbay": [("medical rooms", 1), ("survival kits", 0), ("refill stations", 0)],
              "office": [("desks", 1)], "lounge": [("couches", 2), ("entertainment", 0), ("planters", 0)],
              "lab": [("lab benches", 1), ("lab equipment", 1)],
@@ -1275,6 +1277,14 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
 
     grown = grown_compartments(site.design)
 
+    cabin_full = set()                                    # cabins (compartments) holding this target already
+    for a_ in site.anchors:
+        if a_["grid"] == site.gi and counts_as(a_, target):
+            for c_ in cells_of(a_):
+                g_ = grown.get(tuple(c_))
+                if g_ is not None and g_.get("zone") == "cabin":
+                    cabin_full.add(id(g_))
+
     def kit_of(z):                                        # a room kind whose kit holds this target takes it too
         return any(t == target for t, _ in ZONE_KITS.get(z, ()))
 
@@ -1282,6 +1292,8 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
         if rooms is not None:                             # asked for given rooms: those, nowhere else
             return 0 if room_of.get(c) in rooms else None
         g = grown.get(c)
+        if g is not None and g.get("zone") == "cabin" and id(g) in cabin_full:
+            return None                                   # a cabin holds one bed (one bathroom): this one has it
         # the food processor in the farm plot's room when there's space (the owner, 2026-11-17), else its galley
         if target == "food processors" and ((g is not None and g.get("zone") == "farm")
                                             or (g is None and c in room_of and labels[room_of[c]] == "farm")):
@@ -1490,6 +1502,10 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                 site.add(a, changes)
                 grp.append(a)
                 taken.update(cells_of(a))
+                for c_ in cells_of(a):                    # a cabin that took its bed (bathroom) takes no other
+                    g_ = grown.get(tuple(c_))
+                    if g_ is not None and g_.get("zone") == "cabin":
+                        cabin_full.add(id(g_))
                 near.append(cell)
             pending.append(grp)
             # off its room: outside its zone's room, or hanging across into another zone (stretch-to-fit then

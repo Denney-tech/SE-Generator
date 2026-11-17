@@ -5249,6 +5249,16 @@ OFSV III fleet variant with larger crew and potentially luxury berthing options 
 - **Not yet:** cabins and en-suite bathrooms as generated rooms (each a walled side room with a bed: the stretch's
   side rooms), passenger seats as a target, the viewer's knobs (crew, passengers, tiers), the tiers' ratios as knobs.
 - **Tests:** `complement_test.py`; the III 2381/2381, both side-room variants (one asks for a bed) as before.
+- **Cabins as rooms** (the owner's pick, built the same day): the complement's cabins (the crew's cabins tier, luxury
+  passengers: one each) are added to a moulded stretch's zones as "cabin" zones, each walled beside the corridor (a
+  side room; `reproduce.with_cabins`), with stretch-to-fit starting long enough for them. The cabin kit is a bed and,
+  en-suite, a bathroom (the complement's en-suite is bathrooms on top); a cabin that holds its bed (its bathroom)
+  takes no second one. Without a moulded stretch the cabins are noted.
+- **Stretch-to-fit counts short targets** too (a cabin's bathroom with no room): a longer section may give room.
+- **Built on the III:** `--stretch 4:4:moulded:fit:zone=lounge+galley --passengers 2:luxury`: fitted to 5 cells; 2
+  cabins walled beside the corridor with a bed each, a couch and a jukebox in the lounge, a kitchen and a food
+  dispenser in the galley; bathrooms 2 of 3 (one cabin's en-suite has no room: the side rooms are one cell wide);
+  one network, check-bp clean. Not seen by the owner or in game.
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),

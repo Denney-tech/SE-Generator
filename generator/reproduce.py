@@ -175,6 +175,32 @@ def mirror_arg(items):
     return tuple(out)
 
 
+def complement_cabins(auto=()):
+    """The private cabins the complement asks for (the crew's cabins tier, luxury passengers): one each."""
+    from .analyze.passes import berthing
+    n = 0
+    for x in auto or ():
+        who, _, rest = x.partition(":")
+        if who in ("crew", "passengers") and rest:
+            k, _, tier = rest.partition(":")
+            if berthing.TIERS[who].get(tier, {}).get("cabins"):
+                n += int(k)
+    return n
+
+
+def with_cabins(stretch, auto=()):
+    """A moulded stretch's zones with a cabin for each the complement asks for, each walled beside the corridor (a side
+    room: stretch._side_room), so the cabins tier and luxury passengers get private rooms: (stretch, note)."""
+    n = complement_cabins(auto)
+    if not n or not stretch or not stretch.get("moulded"):
+        return stretch, ("%d cabin%s wanted: a moulded stretch makes them (--stretch AT:CELLS:moulded:fit)" % (
+            n, "" if n == 1 else "s") if n else None)
+    zones = list(stretch.get("zone") or [])
+    walled = list(stretch.get("enclose") or (zones if stretch.get("rooms") == "enclosed" else []))
+    out = dict(stretch, zone=zones + ["cabin"] * n, rooms="enclosed", enclose=sorted(set(walled) | {"cabin"}))
+    return out, "%d cabin%s walled in the stretch beside the corridor" % (n, "" if n == 1 else "s")
+
+
 def complement_arg(crew=None, passengers=None):
     """--crew N[:TIER] and --passengers N[:TIER] -> auto entries "crew:N:TIER", "passengers:N:TIER" (complement_targets).
     Tiers: passes/berthing.TIERS (crew: cockpit only, cryo, standard, cabins; passengers: none, cryo transport, basic
@@ -216,10 +242,12 @@ def complement_targets(design, auto=(), targets=None):
     for who, (n, tier) in asked.items():
         for fac, r in berthing.TIERS[who][tier].items():
             need = (1 if n else 0) if r == "1" else int(math.ceil(float(r) * n))
-            if fac in ("cabins", "en-suite", "seats"):
-                if need:
-                    notes.append("%s %d %s: %d %s wanted; rooms aren't generated from the complement yet (a stretch's "
-                                 "zones, build mode)" % (who, n, tier, need, fac))
+            if fac == "en-suite":                         # each cabin's own bathroom
+                want["bathrooms"] += need
+                continue
+            if fac in ("cabins", "seats"):
+                if need and fac == "seats":
+                    notes.append("%s %d %s: %d seats wanted; seats aren't a target yet" % (who, n, tier, need))
                 continue
             if r == "1":
                 want[fac] = max(want[fac], need)          # a shared service: one on board serves crew and passengers
@@ -371,7 +399,7 @@ def stretch_arg(text):
 
 def _off_rows(res):
     """Pieces a build placed off their preferred place where a longer hull may help (Site.warn_off warnings that
-    name :fit), and machines no conveyor route reached (worked by hand)."""
+    name :fit), machines no conveyor route reached (worked by hand), and targets left short."""
     import re
     n = 0
     for stage, what in res.get("log") or []:
@@ -380,6 +408,10 @@ def _off_rows(res):
         if stage == "note" and ("no conveyor route to the main network" in what
                                 or "no conveyor route through the hull's inside" in what):
             n += 1
+            continue
+        m = re.match(r"target .*: source [0-9.]+, wanted ([0-9.]+), built ([0-9.]+)$", what) if stage == "note" else None
+        if m and float(m.group(2)) < float(m.group(1)):    # a target short (a cabin's bathroom with no room): a longer
+            n += int(round(float(m.group(1)) - float(m.group(2))))   # section may give it room
             continue
         if stage != "warning" or ":fit" not in what:
             continue                                      # only what a longer hull can help
@@ -414,7 +446,7 @@ def _build_fit(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, sym
                       placement, stretch, grow, keep)
     best, tried, stale = None, [], 0
     from . import stretch as stretch_mod
-    lo = stretch_mod.min_cells(stretch)
+    lo = stretch_mod.min_cells(with_cabins(stretch, auto)[0])     # (with the complement's cabins)
     raised = lo > stretch["by"]
     if raised:                               # its zones and their bulkheads need more: start there
         tried.append("started at %d cells: its zones and their bulkheads need them" % lo)
@@ -495,6 +527,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
            compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=()):
     t = time.time()
     original, note = src, None
+    stretch, cabin_note = with_cabins(stretch, auto)   # the complement's cabins: walled side rooms in the stretch
     bay_skipped, rooms_stretch = [], 0
     if stretch:
         from . import stretch as stretch_mod
@@ -573,6 +606,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     comp, comp_notes = complement_targets(d, auto, targets)      # the crew and passengers asked for: facility targets
     if comp:
         targets = dict(comp, **(targets or {}))
+    comp_notes += [cabin_note] if cabin_note else []
     if comp or comp_notes:
         parts = (["targets from it: " + ", ".join("%s %s" % kv for kv in sorted(comp.items()))] if comp else []) + comp_notes
         res["complement"] = "; ".join(parts)
