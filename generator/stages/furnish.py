@@ -549,6 +549,16 @@ def grown_compartments(design):
     return {tuple(c): comp for comp in info.get("compartments") or [] for c in comp.get("cells") or []}
 
 
+def _reflect_pose(fwd, up, axis):
+    """A pose reflected across a plane normal to axis (0..2): the forward and up directions with that component
+    negated; the block itself isn't mirrored (no mirrored subtype), it faces as its mirror image would."""
+    def refl(name):
+        v = [int(x) for x in armorfit.DIRS[name]]
+        v[axis] = -v[axis]
+        return VEC2DIR[tuple(v)]
+    return refl(fwd), refl(up)
+
+
 def add_sun(site, target, want, have, symmetric, t, changes):
     """Sun blocks (SUN: algae farms, oxygen farms, solar panels) on the hull's outside. They can face any way; how
     they do is style (research/sun-blocks.md, the calibration survey: builders lay them flush on a surface, facing
@@ -904,48 +914,86 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                     m_min = tuple(min(c[i] for c in m_cells) for i in range(3))
                     if place_ok(m_min, mf, mu, taken | set(cells)) is not None:
                         group.append((m_min, mf, mu))
-            state, mark = site.snapshot(), len(changes)
-            placed_now = []
-            for mn_, f_, u_ in group:
-                a = _place(tmpl, key, mn_, f_, u_, site, fresh_id=True)
-                a["order"] = 2_600_000 + len(changes)
-                site.add(a, changes)
-                placed_now.append(a)
-            if len(air_mod.analyse(_model(site))["rooms"]) > rooms_before:
-                site.restore(state)                       # it sealed off a pocket of air
-                del changes[mark:]
-                why["would seal off a pocket of air"] += 1
-                continue
-            # a piece with conveyor ports: joined through the hull's inside, a short way, or this place isn't it
-            # (no conveyors sprawling over the outside: the owner)
-            if d.get("conveyor_ports"):
-                from .adjust import _joins
-                joins = _joins(site, "main", key)
-                inside_only = site.conveyor_outside != "allow"
-                routes = [site.connect(a, joins, t, outside=not inside_only, max_len=SUN_ROUTE, feed=True)
-                          if joins else None for a in placed_now]
-                if any(r is None for r in routes):
-                    if fallback is None:
-                        fallback = group
-                    site.restore(state)
+            extra_group = None
+            for ax_, pl_ in (getattr(site, "extra_mirrors", ()) if symmetric else ()):
+                # the owner's other mirror axes (the III's top and bottom): the group's image across each, where it
+                # is the same block, fits, and the target takes them all
+                grown_ = list(extra_group or group)
+                held = {c for mn_, f_, u_ in grown_ for c in cells_of({"key": key, "min": list(mn_), "fwd": f_, "up": u_})}
+                for mn_, f_, u_ in list(grown_):
+                    cs = cells_of({"key": key, "min": list(mn_), "fwd": f_, "up": u_})
+                    im = [site.mirror_cell(c, ax_, pl_) for c in cs]
+                    if set(im) & held:
+                        continue
+                    i_min = tuple(min(c[i] for c in im) for i in range(3))
+                    # the game's mirror of the pose first (its symmetry tool's); where that doesn't fit (a farm's
+                    # definition turns it to face the hull), the pose reflected: the same block, facing out of the
+                    # mirrored surface (a top deck's farm facing down from the bottom deck)
+                    ik, if_, iu_, _ = symmetry.mirror_orientation(key, f_, u_, "XYZ"[ax_])
+                    poses = ([(if_, iu_)] if ik == key else []) + [_reflect_pose(f_, u_, ax_)]
+                    for pf, pu in poses:
+                        if place_ok(i_min, pf, pu, taken | held) is not None:
+                            grown_.append((i_min, pf, pu))
+                            held |= set(im)
+                            break
+                if len(grown_) > len(extra_group or group) and have + added + len(grown_) <= want:
+                    extra_group = grown_
+            # with the owner's other mirror axes: the group with its images first, then without them at the same
+            # place (an image may find no route: the III's lower inside isn't its upper's mirror), then the next place
+            tries_ = [extra_group, group] if extra_group is not None else [group]
+            ok_here = False
+            for group in tries_:
+                state, mark = site.snapshot(), len(changes)
+                placed_now = []
+                for mn_, f_, u_ in group:
+                    a = _place(tmpl, key, mn_, f_, u_, site, fresh_id=True)
+                    a["order"] = 2_600_000 + len(changes)
+                    site.add(a, changes)
+                    placed_now.append(a)
+                if len(air_mod.analyse(_model(site))["rooms"]) > rooms_before:
+                    site.restore(state)                       # it sealed off a pocket of air
                     del changes[mark:]
-                    why["no short conveyor route through the inside"] += 1
+                    why["would seal off a pocket of air"] += 1
                     continue
-                feeds0 = set(site.feeds)
-                for r in routes:
-                    if r:
+                # a piece with conveyor ports: joined through the hull's inside, a short way, or this place isn't it
+                # (no conveyors sprawling over the outside: the owner)
+                if d.get("conveyor_ports"):
+                    from .adjust import _joins
+                    joins = _joins(site, "main", key)
+                    inside_only = site.conveyor_outside != "allow"
+                    # each in turn, its route laid before the next is routed (a mirror twin may join its twin's feed)
+                    feeds0 = set(site.feeds)
+                    routes = []
+                    for i_, a in enumerate(placed_now):
+                        if i_:                                # (what the first one's route laid joins the network too)
+                            joins = _joins(site, "main", key)
+                        r = site.connect(a, joins, t, outside=not inside_only, max_len=SUN_ROUTE, feed=True) if joins else None
+                        routes.append(r)
+                        if r is None:
+                            break
                         site.feeds.update(c for p in r[0] for c in cells_of(p) if not site.inside(c))
                         site.apply_route(r, changes)
-                if any(routes) and sealed_cells() < sealed_before:
-                    if fallback is None:
-                        fallback = group
-                    site.restore(state)
-                    del changes[mark:]
-                    site.feeds = feeds0
-                    why["its conveyor route opened a room to space"] += 1
-                    continue
-            done = True
-            break
+                    if any(r is None for r in routes):
+                        if fallback is None:
+                            fallback = group
+                        site.restore(state)
+                        del changes[mark:]
+                        site.feeds = feeds0
+                        why["no short conveyor route through the inside"] += 1
+                        continue
+                    if any(routes) and sealed_cells() < sealed_before:
+                        if fallback is None:
+                            fallback = group
+                        site.restore(state)
+                        del changes[mark:]
+                        site.feeds = feeds0
+                        why["its conveyor route opened a room to space"] += 1
+                        continue
+                ok_here = True
+                break
+            if ok_here:
+                done = True
+                break
         if not done:
             if fallback is None:
                 short = ("no place for %s in the sun after adding %d: %d of %d (every place either sealed off a pocket "

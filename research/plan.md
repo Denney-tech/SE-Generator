@@ -5031,9 +5031,19 @@ The design's mirroring as settings, one place shown in both build mode and the g
   "source", a build's new `source.json`, zones.json / manual.json "from"), nearest last; so a setting saved in build
   mode (where the viewer's source is the latest generation) holds for the next generation. One taken back on a
   generation is marked "cleared" there.
-- **Not yet:** pairs across a second axis (the III's top and bottom: sun blocks, thrusters), the stretch honouring
-  mirroring (the queued manual cuts), the panel's planes for a main grid turned in the scene (it assumes the grid's
-  axes are the scene's, as the analysis button did).
+- **A second axis (built the same day, sun blocks):** an axis other than left-right that the owner switched on
+  (saved, or `--mirror y=on@0` for one build; the analysis alone never turns one on) is `Site.extra_mirrors`. A sun
+  block's group is mirrored across it too, where the image is the same block, fits and the target takes it: the
+  game's mirrored pose first, else the pose reflected (`furnish._reflect_pose`: the game's own mirror of a farm turns
+  it to face down across X and into the hull across Y). The group with its images is tried first, then without them
+  at the same place, then the next place.
+- **Found with it:** on the III the top farm's mirror on the bottom deck finds no route (its port faces the same way
+  along the ship, and the lower inside isn't the upper's mirror: 47 %), so a group of all images moved every farm off
+  the rows; hence the fallback, and the build with `--mirror y=on@0` places as the default does. A group is now routed
+  one block at a time, each route laid before the next is found and the network's joins read again.
+- **Not yet:** a second axis for thrusters and machinery, the stretch honouring mirroring (the queued manual cuts),
+  the panel's planes for a main grid turned in the scene (it assumes the grid's axes are the scene's, as the analysis
+  button did).
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all
   passed, no browser left). The III 2381/2381, the frigate's airlock as recorded.

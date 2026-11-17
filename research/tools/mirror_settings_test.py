@@ -52,6 +52,16 @@ try:
           (s1.mirror_on, s1.plane))
     s2 = site_of(d, ("mirror:%s=on@%s" % (lr, p0),))
     check("--mirror over it for one build: on, at the plane given", s2.mirror_on and s2.plane == p0, (s2.mirror_on, s2.plane))
+    up_ax = "xyz".replace(lr, "")[0] if lr != "y" else "x"
+    check("the analysis alone turns no other axis on", s0.extra_mirrors == [], s0.extra_mirrors)
+    s3 = site_of(d, ("mirror:%s=on@0" % up_ax,))
+    check("--mirror turns another axis on for one build", s3.extra_mirrors == [("xyz".index(up_ax), 0.0)], s3.extra_mirrors)
+    corrections.put(SRC, {"kind": "mirror", "subject": up_ax, "value": {"plane": 0, "on": True}})
+    d = design_mod.extract(SRC)[0]
+    check("the owner's setting turns it on", site_of(d).extra_mirrors == [("xyz".index(up_ax), 0.0)], site_of(d).extra_mirrors)
+    from generator.stages.furnish import _reflect_pose
+    check("a pose reflected across y: up-facing becomes down-facing, along the ship unchanged",
+          _reflect_pose("Up", "Forward", 1) == ("Down", "Forward"), _reflect_pose("Up", "Forward", 1))
     from generator import analyze
     rep = analyze.analyse(SRC)
     own = [h for h in rep["hypotheses"] if h["kind"] == "mirror" and h["subject"] == lr and h["by"] == "owner"]

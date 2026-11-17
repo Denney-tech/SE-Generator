@@ -463,12 +463,28 @@ class Site:
             if s.get("plane") is not None:
                 self.plane = float(s["plane"])
             self.mirror_on = bool(s.get("on", True))
-        k = mirror_knobs(ctx.get("auto")).get(lr)
+        knobs = mirror_knobs(ctx.get("auto"))
+        k = knobs.get(lr)
         if k:
             if k.get("plane") is not None:
                 self.plane = float(k["plane"])
             if k.get("on") is not None:
                 self.mirror_on = bool(k["on"])
+        # the other axes the owner switched on (the III's top and bottom): additions outside rooms are mirrored across
+        # them too (furnish.add_sun); only an owner's setting or a build's knob turns one on, never the analysis alone
+        self.extra_mirrors = []
+        for ax in "xyz":
+            if ax == lr:
+                continue
+            s2 = dict(((design.get("plan") or {}).get("mirror") or {}).get(ax) or {})
+            on = bool(s2.get("owner") and s2.get("on"))
+            plane = s2.get("plane")
+            k2 = knobs.get(ax)
+            if k2:
+                on = bool(k2["on"]) if k2.get("on") is not None else on
+                plane = k2["plane"] if k2.get("plane") is not None else plane
+            if on and plane is not None:
+                self.extra_mirrors.append(("xyz".index(ax), float(plane)))
         self.flame = set()
         for a in self.anchors:
             if a["grid"] == self.gi and a["key"].startswith("Thrust/"):
@@ -515,9 +531,12 @@ class Site:
         machinery (the open air doesn't reach it), or open air above a zone's ceiling once rooms may change."""
         return c not in self.occ and c not in self.others and self.inside(c) and c not in self.rooms and c not in self.flame
 
-    def mirror_cell(self, c):
+    def mirror_cell(self, c, axis=None, plane=None):
+        """c's mirror cell across the left-right plane (or a given axis and plane: Site.extra_mirrors)."""
+        a = self.axis if axis is None else axis
+        p = self.plane if plane is None else plane
         m = list(c)
-        m[self.axis] = int(round(2 * self.plane - c[self.axis]))
+        m[a] = int(round(2 * p - c[a]))
         return tuple(m)
 
     def ship(self, v):
