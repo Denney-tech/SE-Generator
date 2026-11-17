@@ -302,7 +302,10 @@ def scene():
     if used:
         from . import appearance
         skins = {k: v for k, v in appearance.skins().items() if k in used}
-    out = {"name": model["name"], "author": model["author"], "grids": len(model["grids"]),
+    from . import screens                                # LCD and console screens, as the game draws them
+    mat_of = {id(r[5]): r[0] for rows in inst.values() for r in rows}
+    scr = screens.listing(model, sdefs, lambda b: mat_of.get(id(b)))
+    out = {"name": model["name"], "author": model["author"], "grids": len(model["grids"]), "screens": scr,
            "blocks": sum(len(g["blocks"]) for g in model["grids"]), "keys": keys,
            "types": len({b["key"] for g in model["grids"] for b in g["blocks"]}),
            "frame": fr["scene"], "frames": {str(k): v for k, v in fr["grids"].items()}, "skins": skins}
@@ -419,6 +422,24 @@ def texture():
         import sys
         print("texture %s: %s: %s" % (request.args.get("path"), type(e).__name__, e), file=sys.stderr)
         abort(404)
+    if f is None:
+        abort(404)
+    r = send_from_directory(os.path.dirname(f), os.path.basename(f), mimetype="image/png")
+    r.headers["Cache-Control"] = "max-age=86400"
+    return r
+
+
+@app.route("/api/screen")
+def screen():
+    """A screen's texture (screens.py), by the id its scene listed."""
+    from . import screens
+    try:
+        f = screens.image(request.args.get("id", ""))
+    except Exception as e:                           # noqa: BLE001 - a screen that can't be drawn: the viewer goes without
+        import sys
+        import traceback
+        traceback.print_exc(file=sys.stderr)
+        abort(500)
     if f is None:
         abort(404)
     r = send_from_directory(os.path.dirname(f), os.path.basename(f), mimetype="image/png")
@@ -868,6 +889,89 @@ def api_blocks():
         return jsonify(edit.blocks(request.args.get("src", "")))
     except (OSError, ValueError, KeyError, StopIteration) as e:
         return jsonify({"error": str(e)}), 400
+
+
+_layout_reports = {}
+
+
+def _report(src):
+    """A source's analysis with its overlay, kept while its file and the edits beside it stand."""
+    from . import analyze
+    path = blueprint.find(src).split("#")[0]
+    d = os.path.dirname(path)
+    key = (src, os.path.getmtime(path)) + tuple(os.path.getmtime(os.path.join(d, n)) if os.path.exists(os.path.join(d, n))
+                                                else 0 for n in ("edits.json", "zones.json"))
+    if key not in _layout_reports:
+        _layout_reports[key] = analyze.analyse(src, keep_overlay=True)
+        while len(_layout_reports) > 12:
+            _layout_reports.pop(next(iter(_layout_reports)))
+    return _layout_reports[key]
+
+
+@app.route("/api/layout")
+def api_layout():
+    """Build mode's layout check: the ship shown (src, as edited) against the layout rules of the design it came
+    from (base: each kind and its decks, widened by the knobs `allow` = kind=deck or kind=any, comma separated)."""
+    from . import layout
+    report_of = _report
+    src = request.args.get("src", "")
+    try:
+        allow = [x for x in request.args.get("allow", "").split(",") if x]
+        base_rep = report_of(request.args.get("base") or src)
+        rules_ = layout.rules(base_rep, allow)
+        warnings = layout.check(report_of(src), rules_, base_rep)
+    except (OSError, StopIteration, ValueError, KeyError) as e:
+        return jsonify({"error": "could not check the layout of %s: %s" % (src, e)}), 400
+    return jsonify({"rules": rules_, "warnings": warnings, "allow": allow})
+
+
+@app.route("/api/autosort", methods=["POST"])
+def api_autosort():
+    """Build mode's Auto-sort layout: {src (the ship as edited), base, allow: [knobs]} -> the slide edits that move
+    each room standing against the layout to a deck its rule allows, and what moved and what was left (autosort.py)."""
+    from . import autosort
+    b = request.get_json(force=True) or {}
+    try:
+        return jsonify(autosort.plan(b.get("src", ""), b.get("base") or None, b.get("allow") or ()))
+    except (OSError, StopIteration, ValueError, KeyError) as e:
+        return jsonify({"error": "could not sort the layout: %s" % e}), 400
+
+
+@app.route("/api/room")
+def api_room():
+    """Build mode's room select: the room holding an open cell (walls.room), with the zones painted in it."""
+    import collections as _c
+    from . import edit, walls
+    try:
+        path = blueprint.find(request.args.get("src", ""))
+        gi = request.args.get("grid", 0, type=int)
+        cell = [int(v) for v in request.args.get("cell", "").split(",")]
+        r = walls.room(edit._grids(edit._read(path).getroot())[gi], cell)
+    except (OSError, ValueError, KeyError, IndexError, StopIteration) as e:
+        return jsonify({"error": str(e)}), 400
+    mine = {tuple(c) for c in r["cells"]}
+    zones = _c.Counter()
+    for z in edit.zones_of(path):
+        if int(z.get("grid", 0)) == gi:
+            zones[z["label"]] += sum(1 for c in z["cells"] if tuple(c) in mine)
+    r["zones"] = {k: v for k, v in zones.items() if v}
+    r["grid"], r["seed"] = gi, cell
+    if request.args.get("analysis"):                       # what the analysis reads there: its rooms over these cells
+        try:
+            rep = _report(request.args.get("src", ""))
+            size = edit.blocks(request.args.get("src", ""))["grids"][gi]["size"]
+            at = {}
+            for x in (rep.get("overlay") or {}).get("rooms") or []:
+                if x.get("grid") is None:
+                    for c in x["cells"]:
+                        at[tuple(int(round(v / size)) for v in c)] = (x.get("label"), x.get("kind"), x.get("room"), x.get("deck"), len(x["cells"]))
+            reads = _c.Counter(at[c] for c in mine if c in at)
+            r["reads"] = [{"label": k[0], "kind": k[1], "room": k[2], "deck": k[3], "of": k[4], "cells": n}
+                          for k, n in reads.most_common()]
+            r["unread"] = len(mine) - sum(reads.values())
+        except (OSError, StopIteration, ValueError, KeyError) as e:
+            r["reads_error"] = str(e)
+    return jsonify(r)
 
 
 @app.route("/api/edit", methods=["POST"])

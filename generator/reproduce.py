@@ -1,6 +1,8 @@
 """Reproduction and target builds (plan, phase 2): a source's design extracted (once), built, and checked.
 
   python -m generator reproduce <source> [--fidelity F] [--stage S=F] [--target T=SPEC] [--no-symmetry] [--auto OPT]
+      (--auto layout:sort moves rooms standing against the layout before the build: autosort.py; --auto
+       layout:KIND=DECK or layout:KIND=any widens a layout rule)
                                         [--dlcs all|none|ID,..] [--style S] [--style-family FAMILY=S]
   build(src, ...) -> result dict            the same, for the viewer (/api/build)
 
@@ -64,6 +66,13 @@ def _carry_sidecars(src, dest):
     g = os.path.join(d, "grow.json")
     if os.path.exists(g):
         shutil.copyfile(g, os.path.join(dest, "grow.json"))
+    from . import edit                                     # zones painted on the parent (build mode): kept by a build
+    zones = edit.zones_of(os.path.join(d, "bp.sbc"))       # from it, as a chain keeps its steps (the owner, 2026-11-15)
+    if zones:
+        json.dump({"zones": zones, "from": src}, open(os.path.join(dest, "zones.json"), "w", encoding="utf-8"), indent=1)
+    manual = edit.manual_of(os.path.join(d, "bp.sbc"))     # and its hand-placed blocks, the same way
+    if manual:
+        json.dump({"manual": manual, "from": src}, open(os.path.join(dest, "manual.json"), "w", encoding="utf-8"), indent=1)
     s = os.path.join(d, "stretch.json")
     if os.path.exists(s):
         try:
@@ -412,6 +421,13 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             rooms_added += added
             src = "file:" + path
         grown = "; then ".join(notes_g)
+    sorted_ = None
+    if "layout:sort" in (auto or ()):                      # Auto-sort layout (autosort.py): rooms standing against the
+        from . import autosort, edit                       # layout of the design this ship came from are moved first
+        knobs = [x.split(":", 1)[1] for x in auto if x.startswith("layout:") and "=" in x]
+        sorted_ = autosort.plan(src, base=autosort.root_of(src), allow=knobs)
+        if sorted_["edits"]:
+            src = "file:" + edit.apply(src, sorted_["edits"])[0]
     kept = None
     if keep and src != original:
         extra, ratio = keep_targets(original, src, keep)
@@ -421,6 +437,8 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     d, out_dir = design_mod.cached(src)
     res = {"name": d["name"], "src": src, "design_seconds": round(time.time() - t, 1), "stages": d["stages"],
            "anchors": len(d["anchors"])}
+    if sorted_ is not None:
+        res["layout"] = {k: sorted_[k] for k in ("moved", "left", "before", "after")}
     if note:
         res["stretch"] = note
     if grown:
@@ -458,6 +476,11 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         warnings = list(warnings) + [{"what": "machinery bay", "text": text, "note": None, "fixes": [
             {"label": "Drop the machinery bay", "patch": {"bay": 0, "bay_set": True}, "cli": "--bay 0",
              "recommended": True}]}]
+    if sorted_ is not None:
+        log = list(log) + [("layout", "auto-sort: %d against the layout, %d after" % (sorted_["before"], sorted_["after"]))] + [
+            ("layout", t) for t in sorted_["moved"]] + [("warning", "layout: not moved: " + t) for t in sorted_["left"]]
+        warnings = list(warnings) + [{"what": "layout", "text": "not moved: " + t, "note": None, "fixes": []}
+                                     for t in sorted_["left"]]
     res.update(status="built", bp=bp, log=log, warnings=warnings, room_taken=info.get("room_taken", 0))
     if targets:
         want = systems.targets(d, targets)

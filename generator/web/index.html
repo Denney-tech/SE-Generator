@@ -177,6 +177,21 @@
   #block-pop[hidden], #build-settings[hidden], #build-report[hidden], #build-view[hidden] { display: none; }
   #build-view { position: absolute; right: 324px; top: 52px; width: 350px; max-height: 80%; overflow-y: auto;
     background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; z-index: 6; }
+  #build-zones, #build-mirror, #build-paint, #build-room { position: absolute; left: 284px; top: 52px; width: 320px; max-height: 80%;
+    overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; z-index: 6; }
+  #build-mirror { left: 616px; }
+  #build-zones[hidden], #build-mirror[hidden], #build-paint[hidden], #build-room[hidden] { display: none; }
+  #build-room { left: auto; right: 12px; top: auto; bottom: 30px; }
+  #br2-body p { margin: 4px 0; font-size: 12px; }
+  #build-paint h3 { font-size: 12px; margin: 8px 0 4px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  #bz-list .sw, #bc-sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: middle;
+    margin-right: 6px; border: 1px solid var(--line); }
+  #bc-sw { width: 28px; height: 28px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 4px; }
+  .swatches button { width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 4px;
+    position: relative; font-size: 9px; line-height: 1; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+  .swatches button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .swatches .note { margin: 0; }
   #build-view h3 { font-size: 12px; margin: 8px 0 4px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .movable { cursor: grab; touch-action: none; }
   .movable.dragging { cursor: grabbing; user-select: none; }
@@ -274,10 +289,15 @@
     </div>
     <div class="tab" id="tab-view" role="tabpanel">
     <h2>Render</h2>
+    <div class="knob"><label for="quality">Graphics quality (sets the model detail, textures and screens below)</label>
+      <select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option><option value="custom">Custom</option></select></div>
     <div class="knob"><label for="detail">Model detail (the game's levels of detail)</label>
       <select id="detail"><option value="0">Full</option><option value="2">Medium</option><option value="3">Low</option></select></div>
     <div class="knob"><label for="tex-size">Textures, from the game install (pixels a side)</label>
       <select id="tex-size"><option value="0">Off</option><option value="256">256</option><option value="512">512</option><option value="1024">1024</option><option value="2048">2048</option></select></div>
+    <div class="knob"><label for="screens">Screens (LCDs, cockpit and console displays, drawn as the game draws them)</label>
+      <select id="screens"><option value="off">Off (the models' placeholder)</option><option value="auto">As in game (offline if unpowered)</option><option value="on">All powered</option><option value="offline">All offline</option></select></div>
+    <p class="note" id="screens-note"></p>
     <div class="knob"><label for="surround">Surroundings (what shows behind, and what metal reflects)</label>
       <select id="surround"><option value="studio">Studio</option><option value="space">Space (the game's sky)</option></select></div>
     <h2>Cutaway</h2>
@@ -310,13 +330,17 @@
     <h2>Analysis</h2>
     <div id="analysis-box">
       <div class="row"><button id="analyse" disabled>Analyse</button><span class="note" id="analysis-status"></span></div>
+      <div class="knob"><label for="auto-analyse">Analyse when a blueprint loads</label>
+        <select id="auto-analyse"><option value="always">Always</option><option value="limit">Up to a block count</option><option value="never">Never (press Analyse)</option></select></div>
+      <div class="knob" id="auto-limit-row"><label for="auto-limit">Largest blueprint analysed on load (blocks)</label>
+        <input type="number" id="auto-limit" min="0" step="1000" value="20000"></div>
       <div class="knob"><label for="show-rooms">Show rooms (through the hull)</label>
         <input type="checkbox" id="show-rooms" checked></div>
       <div class="knob"><label for="show-frame">Show forward, up and the mirror plane</label>
         <input type="checkbox" id="show-frame" checked></div>
       <div class="knob"><label for="zone-cut">Cut away everything outside the selected areas (else outside every area)</label>
         <input type="checkbox" id="zone-cut"></div>
-      <p class="note">The source and the generated ship are analysed when they load; switching between them keeps
+      <p class="note">The source and the generated ship are analysed when they load (by the setting above); switching between them keeps
         each one's analysis and these settings. Click an area in the view, or a label here, to select it (several
         at once); only the selection is highlighted. Analyse re-runs the shown view's.</p>
       <div id="room-legend"></div>
@@ -479,6 +503,8 @@
         <div class="knob"><label for="mach-rooms" title="Machinery (batteries, tanks, reactors, cargo) with no dead space left in the hull: dead keeps it out of rooms; walls stands it against an engineering, production or cargo room's walls, off the walk; hidden walls it into a closet there; both tries walls, then hidden. Each piece in a room warns.">Machinery in rooms</label>
           <select id="mach-rooms"><option value="">both (default)</option><option value="walls">against the walls</option>
             <option value="hidden">behind a false wall</option><option value="dead">never (dead space only)</option></select></div>
+        <div class="knob"><label for="layout-sort" title="Auto-sort layout: before the build, each room or painted zone standing on a deck the design's layout doesn't keep its kind on is moved to a deck that does (the room's own walls, doors and contents; the deck stays). What couldn't be moved comes back as a warning. The layout is the design this ship came from; the knobs you set with Check the layout in build mode (allow a kind on a deck) apply.">Auto-sort layout (rooms against the layout are moved)</label>
+          <input type="checkbox" id="layout-sort"></div>
         <div class="knob"><label for="vents-rooms" title="Air vents keep rooms pressurised (life support). As the design: its own vents, nothing added or taken (the OFSV III: one in its main room, one in its airlock). Every room: each room takes a vent if it has none; rooms of N cells or more: only those; main room: the largest only; none: no vents outside the airlocks. Rooms without one lose pressure slowly while occupants breathe with helmets off.">Air vents in rooms</label>
           <select id="vents-rooms"><option value="">as the design</option><option value="every">every room</option>
             <option value="min">rooms of a minimum size</option><option value="main">the main room only</option>
@@ -572,6 +598,10 @@
         <button id="build-undo" title="Undo the last edit (Ctrl+Z)" disabled>Undo</button>
         <button id="build-validate" class="primary" title="Check and repair the build after hand edits: air (holes plugged), conveyors (blocks rejoined), pathing (reported); the repairs are edits, so Undo takes them back" hidden>Validate build</button>
         <button id="build-view-btn" title="The cutaway and the analysis (rooms, uses, overlay) for the ship as edited, without leaving build mode">View</button>
+        <button id="build-zones-btn" aria-pressed="false" title="The zone painter: paint cells, or the selected blocks, as a use (a galley, a hangar ...); the analysis reads them, and they are to bind a regeneration">Zones</button>
+        <button id="build-room-btn" aria-pressed="false" title="Room select: then click inside a room to select it (its open air, the blocks standing in it, its doors and walls)">Rooms</button>
+        <button id="build-paint-btn" aria-pressed="false" title="The palette painter: paint blocks, or the selection, with a colour and skin from the ship's palette (or one you add); the picker takes them from a block in the view">Paint</button>
+        <button id="build-mirror-btn" aria-pressed="false" title="Mirrored editing: an edit on one side is made on its mirror too, across the planes switched on">Mirror</button>
         <button id="build-settings-btn" title="Movement keys, movement relative to the camera or the grid, ghost colours">Settings</button>
         <button id="build-save-as" title="Save the ship as edited to the game's local blueprints, under a name">Save as ...</button>
         <span class="note" id="build-status"></span>
@@ -583,14 +613,24 @@
       </div>
       <div id="build-help" class="note">Choose a block in the build menu to place it: the ghost shows where (its colour:
         valid or not, Settings), click to place, the rotation keys turn it, Esc or a right-click puts it away.
-        With none chosen, click a block to select it. W/A/S/D move it forward/left/back/right, Space up, Shift down
-        (relative to the camera: Settings). Page Up/Down, Home/End, Insert/Delete rotate it. Esc clears the selection.
-        Moving onto another block swaps the two.</div>
+        With none chosen, click a block to select it; Ctrl+click adds or removes one, Shift+click takes every block
+        in the box from the last one picked to this one (a line, a plane or a block of cells). W/A/S/D move the
+        selection forward/left/back/right, Space up, Shift down (relative to the camera: Settings). Page Up/Down,
+        Home/End, Insert/Delete turn it (a group turns about its middle). Esc clears the selection. Moving onto other
+        blocks swaps them into the place left behind. G (or Move to ...) picks the selection up: click a face to put it
+        there, Shift+click to put it into the block clicked (armour, walls and floors are replaced; where it came
+        from is backfilled). Ctrl+C copies the selection, Ctrl+X cuts it, Ctrl+V picks the copy up to put down the
+        same way (a paste isn't mirrored). Paint opens the palette painter and its colour picker. With a wall piece or a door selected, Push
+        away and Pull closer move its whole wall a cell (the room on your side of it grows or shrinks). Mirror repeats
+        each edit across the planes switched on.</div>
       <div id="block-pop" hidden>
         <div class="pop-head"><b id="pop-title"></b><button id="pop-close" type="button" aria-label="Close">×</button></div>
         <div class="note" id="pop-key"></div>
         <div id="pop-fields"></div>
-        <div class="row"><button id="pop-apply" class="primary">Apply settings</button><button id="pop-remove">Remove block</button></div>
+        <div class="row"><button id="pop-apply" class="primary">Apply settings</button><button id="pop-place" title="Pick and place (G): then click where it goes. It may land on open space, or replace armour, walls and floors; where it came from is backfilled">Move to ...</button><button id="pop-remove">Remove block</button></div>
+        <div class="row" id="pop-wall" hidden><span class="note" style="margin:0">Its wall:</span>
+          <button id="pop-wall-out" title="The whole wall this piece is part of moves one cell away from you: the room on your side of it grows. Doors and what's mounted on the wall go with it; what it lands on is replaced (wall pieces) or shifted along (machines); refused if it would open a room">Push away</button>
+          <button id="pop-wall-in" title="The whole wall moves one cell toward you: the room on your side of it shrinks">Pull closer</button></div>
       </div>
       <div id="build-view" hidden>
         <div class="pop-head"><b>View</b><button id="bv-close" type="button" aria-label="Close">×</button></div>
@@ -599,6 +639,74 @@
           panel by its background to move it.</p>
         <h3>Cutaway</h3><div id="bv-cut"></div>
         <h3>Analysis</h3><div id="bv-ana"></div>
+      </div>
+      <div id="build-zones" hidden>
+        <div class="pop-head"><b>Zone painter</b><button id="bz-close" type="button" aria-label="Close">×</button></div>
+        <p class="note">A painted zone is a use on exactly its cells, over what the analysis reads there. It's kept
+          with the hand edits (Undo takes a stroke back) and the analysis of the edited ship shows it. It will bind a
+          regeneration once hand edits are replayed there.</p>
+        <div class="knob"><label for="bz-label">Paint as</label><select id="bz-label"></select></div>
+        <div class="row"><button id="bz-paint" type="button" aria-pressed="false" title="Then click or drag over faces in the view: the open cell in front of each is painted. Right-drag still orbits.">Paint cells</button>
+          <button id="bz-erase" type="button" aria-pressed="false" title="Then click or drag over painted cells to release them">Erase</button>
+          <button id="bz-selection" type="button" title="The selected blocks' cells take the zone">Paint the selection</button></div>
+        <div id="bz-list"></div>
+        <p class="note" id="bz-note"></p>
+      </div>
+      <div id="build-room" hidden>
+        <div class="pop-head"><b id="br2-title">Room</b><button id="br2-close" type="button" aria-label="Close">×</button></div>
+        <div id="br2-body"><p class="note">Click a floor, wall or block face inside a room.</p></div>
+        <div class="row"><button id="br2-blocks" type="button" disabled title="Select every block standing in the room as a group: move, turn, copy or paint them together">Select its blocks</button>
+          <button id="br2-doors" type="button" disabled title="Select the room's doors">Select its doors</button></div>
+        <div class="knob"><label for="br2-label">Zone</label><select id="br2-label"></select></div>
+        <div class="row"><button id="br2-zone" type="button" disabled title="Paint every open cell of the room as that zone (the zone painter's edit: Undo takes it back)">Paint the room</button>
+          <button id="br2-release" type="button" disabled title="Release the zones painted on the room's cells">Release its zones</button></div>
+        <div class="row" id="br2-slide"><span class="note" style="margin:0" title="The room slides a cell through the open air of the bigger room it stands in or beside, with its own walls, doors and contents; walls it shares (the deck, the hull) stay. Refused when anything but wall is in its way. Directions follow the movement setting (the camera or the grid).">Slide it:</span>
+          <button type="button" data-dir="F" disabled>Forward</button><button type="button" data-dir="B" disabled>Back</button>
+          <button type="button" data-dir="L" disabled>Left</button><button type="button" data-dir="R" disabled>Right</button>
+          <button type="button" data-dir="U" disabled>Up</button><button type="button" data-dir="D" disabled>Down</button></div>
+        <div class="row"><button id="br2-anchor" type="button" disabled title="The blocks standing in the room and its doors become hand-placed anchors: a regeneration keeps them as they are">Anchor it</button>
+          <button id="br2-unanchor" type="button" disabled title="Release the room's anchors: a regeneration may move, restyle or regenerate its blocks again">Release it</button>
+          <button id="br2-reads" type="button" disabled title="Analyse the ship as edited and say what the analysis reads this room as (its label, deck and how much of it)">Ask the analysis</button></div>
+        <div class="row"><button id="br2-layout" type="button" title="Analyse the ship as edited and compare it with the layout of the design it came from: each kind of room and use, and the decks that design keeps it on. A room or painted zone on another deck is listed, with the knob that would allow it. Nothing is blocked: this reports.">Check the layout</button>
+          <button id="br2-autosort" type="button" title="Move each room that stands against the layout to a deck its rule allows: the room's own walls, doors and contents go, the deck stays, its painted zone travels with it. The moves are edits (Undo takes them back). A zone that is only part of a larger room is reported, not moved.">Auto-sort layout</button>
+          <span class="note" id="br2-layout-note" style="margin:0"></span></div>
+        <div id="br2-layout-list"></div>
+        <p class="note">To move a wall, select one of its pieces and use Push away or Pull closer. A room here is
+          open air closed in by blocks: rooms made of corridor or catwalk blocks aren't seen.</p>
+      </div>
+      <div id="build-paint" hidden>
+        <div class="pop-head"><b>Palette painter</b><button id="bc-close" type="button" aria-label="Close">×</button></div>
+        <p class="note">Choose a colour and skin, then paint blocks or the selection. Each stroke is one edit (Undo
+          takes it back) and Mirror repeats it. Colours you add are kept in this browser for every ship.</p>
+        <div class="row"><span id="bc-sw"></span><span id="bc-name">no colour chosen</span></div>
+        <h3>The ship's palette</h3><div id="bc-ship" class="swatches"></div>
+        <h3>Added colours</h3><div id="bc-mine" class="swatches"></div>
+        <div class="knob"><label for="bc-new">Another colour</label><input type="color" id="bc-new" value="#808080"></div>
+        <div class="knob"><label for="bc-skin">Skin</label><select id="bc-skin"></select></div>
+        <div class="knob"><label for="bc-what">Paint with</label><select id="bc-what">
+          <option value="both">the colour and the skin</option><option value="colour">the colour only</option>
+          <option value="skin">the skin only</option></select></div>
+        <div class="row"><button id="bc-add" type="button" title="Keep the colour and skin chosen as one of your added colours">Add to the palette</button>
+          <button id="bc-forget" type="button" title="Take the chosen colour out of your added colours">Remove</button></div>
+        <div class="row"><button id="bc-pick" type="button" aria-pressed="false" title="Then click a block in the view: its colour and skin are chosen (while painting, Alt+click does the same)">Pick from a block</button>
+          <button id="bc-paint" type="button" aria-pressed="false" title="Then click or drag over blocks in the view. Right-drag still orbits.">Paint blocks</button>
+          <button id="bc-selection" type="button" title="The selected blocks take the colour and skin">Paint the selection</button></div>
+        <p class="note" id="bc-note"></p>
+      </div>
+      <div id="build-mirror" hidden>
+        <div class="pop-head"><b>Mirrored editing</b><button id="bmi-close" type="button" aria-label="Close">×</button></div>
+        <p class="note">An edit on one side is made on its mirror too, with the game's own mirrored block and pose.
+          A plane's place is a cell of the main grid along that axis: a whole number is the middle of a row of
+          cells, a half lies between two rows.</p>
+        <div class="cut"><input type="checkbox" id="bmi-on-x"><label for="bmi-on-x">X</label>
+          <input type="number" id="bmi-at-x" step="0.5" aria-label="X mirror plane (cells)"></div>
+        <div class="cut"><input type="checkbox" id="bmi-on-y"><label for="bmi-on-y">Y</label>
+          <input type="number" id="bmi-at-y" step="0.5" aria-label="Y mirror plane (cells)"></div>
+        <div class="cut"><input type="checkbox" id="bmi-on-z"><label for="bmi-on-z">Z</label>
+          <input type="number" id="bmi-at-z" step="0.5" aria-label="Z mirror plane (cells)"></div>
+        <div class="row"><button id="bmi-analysis" type="button" title="The planes the analysis found the hull mirrors best across">Planes from the analysis</button>
+          <button id="bmi-middle" type="button" title="Each plane through the middle of the grid">Middle of the grid</button></div>
+        <p class="note" id="bmi-note"></p>
       </div>
       <div id="build-report" hidden>
         <div class="pop-head"><b>Validate build</b><button id="br-close" type="button" aria-label="Close">×</button></div>

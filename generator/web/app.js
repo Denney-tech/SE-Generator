@@ -29,6 +29,72 @@ let gridHelper = null;
 const meshCache = new Map();          // key -> BufferGeometry
 const meshMaterials = {};             // material id -> {name, technique, textures} (complete models)
 
+// Screens as the game draws them: each screen area is its model's faces with that material, drawn once a screen
+// with the texture the server made for it (/api/screen: text in the game's fonts, images, Online and Offline). The
+// models' own screen materials are hidden meanwhile (gameMaterial), as the game hides a text panel's other quarter
+// turns. Unlit, as a lit display is.
+function screenTexture(id) {
+  if (screenTex.has(id)) return screenTex.get(id);
+  const t = new THREE.Texture();
+  t.flipY = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  fetch("/api/screen?id=" + id).then(r => r.ok ? r.blob() : null)
+    .then(b => b && createImageBitmap(b, { colorSpaceConversion: "none" }))
+    .then(img => { if (img) { t.image = img; t.needsUpdate = true; wakeRender(); } })
+    .catch(() => {});
+  screenTex.set(id, t);
+  return t;
+}
+function drawScreens() {
+  if (screenGroup) { design.remove(screenGroup); screenGroup.traverse(o => { if (o.isMesh) o.material.forEach(m => m.dispose()); }); screenGroup = null; }
+  const note = document.getElementById("screens-note");
+  if (!sceneScreens || screensMode === "off") { if (note) note.textContent = ""; return; }
+  screenGroup = new THREE.Group();
+  const geos = new Map(), mats = new Map(), m4 = new THREE.Matrix4();
+  let drawn = 0, off = 0;
+  for (const sc of sceneScreens.screens) {
+    const gk = sc.model + "|" + sc.material;
+    if (!geos.has(gk)) {
+      const src = meshCache.get(sc.model + "|" + detail);
+      let g = null;
+      if (src && src.userData.matIds) {
+        const idx = src.userData.matIds.findIndex(id => (meshMaterials[id] || {}).name === sc.material);
+        const groups = src.groups.filter(gr => gr.materialIndex === idx);
+        if (idx >= 0 && groups.length) {
+          g = new THREE.BufferGeometry();
+          for (const [name, a] of Object.entries(src.attributes)) g.setAttribute(name, a);
+          g.setIndex(src.index);
+          for (const gr of groups) g.addGroup(gr.start, gr.count, 0);
+        }
+      }
+      geos.set(gk, g);
+    }
+    const geo = geos.get(gk);
+    if (!geo) continue;
+    const live = screensMode === "on" || (screensMode === "auto" && sceneScreens.powered && sc.able);
+    const id = live ? sc.on : sc.off;
+    if (!live) off++;
+    if (!mats.has(id)) {
+      const mat = new THREE.MeshBasicMaterial({ map: screenTexture(id), side: THREE.DoubleSide, toneMapped: false,
+        clippingPlanes: solidPlanes, transparent: !!sc.transparent, opacity: sc.transparent ? 0.85 : 1 });
+      mats.set(id, mat);
+    }
+    const mesh = new THREE.Mesh(geo, [mats.get(id)]);
+    const m = sc.m;
+    mesh.matrixAutoUpdate = false;
+    mesh.matrix.copy(m4.set(m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11], 0, 0, 0, 1));
+    mesh.userData.screen = true;
+    screenGroup.add(mesh);
+    drawn++;
+  }
+  design.add(screenGroup);
+  if (note) note.textContent = drawn ? `${drawn} screen${drawn === 1 ? "" : "s"} drawn, ${off} offline. ` +
+    (screensMode === "auto" ? (sceneScreens.powered ? "The blueprint has a working power source." : "The blueprint has no working power source: every screen is offline.") : "") +
+    " Built-in scripts show a labelled placeholder." : "";
+  wakeRender();
+}
+
 // ---- the game's look: complete models (their materials) shaded as the game's own shader does
 // (Content/Shaders/Geometry/Materials/PixelUtilsMaterials.hlsli), with textures read from the game install by
 // the server (/api/texture). Settings are this browser's.
@@ -36,6 +102,14 @@ function stored(k, d) { try { return localStorage.getItem(k) ?? d; } catch { ret
 function store(k, v) { try { localStorage.setItem(k, v); } catch { /* private window: not kept */ } }
 let detail = +(link.get("detail") ?? stored("se-detail", "0"));   // the game's LOD: 0 full, 2 medium, 3 low
 let texSize = +(link.get("tex") ?? stored("se-tex", "512"));     // 0: no textures
+// screens (LCDs, cockpit and console displays) as the game draws them (screens.py): off (the models' placeholder
+// material), auto (offline where the blueprint has no power or the block is switched off), on, offline
+let screensMode = link.get("screens") ?? stored("se-screens", "auto");
+let sceneScreens = null;                  // the shown scene's {screens, materials, powered}
+let screenGroup = null;
+const screenTex = new Map();              // texture id -> texture
+// analysis on load: always, never, or only blueprints up to a block count (the owner, 2026-11-15)
+let autoAnalyse = stored("se-auto-analyse", "limit"), autoLimit = +stored("se-auto-limit", "20000");
 const texCache = new Map();
 const pmrem = new THREE.PMREMGenerator(renderer);
 let surround = link.get("surround") || stored("se-surround", "studio");   // studio, or space: the game's sky
@@ -159,6 +233,7 @@ function gameMaterial(id, faded, pattern = false, skin = "") {
   const cm = tx.ColorMetalTexture || tx.DiffuseTexture, ng = tx.NormalGlossTexture || tx.NormalTexture;
   const add = tx.AddMapsTexture, am = tx.AlphamaskTexture, tech = md.technique;
   const glass = tech === "GLASS", holo = tech === "HOLO", decal = tech.startsWith("DECAL");
+  const screen = screensMode !== "off" && !!sceneScreens && sceneScreens.materials.includes(md.name);
   const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.55, metalness: 0.1,
     clippingPlanes: faded ? fadedPlanes : solidPlanes });
   if (faded) Object.assign(mat, { transparent: true, opacity: fadeOpacity, depthWrite: true, clipIntersection: true });
@@ -172,6 +247,7 @@ function gameMaterial(id, faded, pattern = false, skin = "") {
   if (decal) Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   const f = { textured: !!cm, metal: !!tx.ColorMetalTexture, gloss: !!tx.NormalGlossTexture, add: !!add,
     mask: am ? gameTexture(am, false) : null, pattern, metalPaint: !!sk?.metal };
+  if (screen) mat.visible = false;                    // a screen area: drawn apart, with its own texture (drawScreens)
   mat.onBeforeCompile = shader => gameShader(shader, f);
   mat.customProgramCacheKey = () => ["se", f.textured, f.metal, f.gloss, f.add, !!f.mask, f.pattern, f.metalPaint].join();
   (faded ? fadedMats : solidMats).push(mat);
@@ -416,8 +492,8 @@ function frame() {
   if (off.lengthSq() < 1e-6) off.copy(right).multiplyScalar(1.2).addScaledVector(designUp, 0.8).addScaledVector(designFwd, -1.6);
   off.setLength(r * Math.hypot(1.2, 0.8, 1.6));
   camera.position.copy(c).add(off);
-  const zoom = +new URLSearchParams(location.search).get("zoom");   // a link closer in (&zoom=N: N times nearer)
-  if (zoom > 1) camera.position.lerp(c, 1 - 1 / zoom);
+  const zoom = +new URLSearchParams(location.search).get("zoom");   // &zoom=N: N times nearer (below 1: farther)
+  if (zoom > 0 && zoom !== 1) camera.position.lerp(c, 1 - 1 / zoom);
   camera.near = Math.max(r / 500, 0.05);
   camera.far = r * 50;
   camera.updateProjectionMatrix();
@@ -1716,6 +1792,7 @@ async function load(src, opts = {}) {
   const s = await res.json();
   if (s.error) { status.textContent = s.error; return; }
   sceneSkins = s.skins || {};
+  sceneScreens = s.screens || null;
   await fetchMeshes([...new Set(Object.entries(s.keys).filter(([, v]) => v.mesh).map(([k, v]) => v.model ?? k))]);
   clearDesign();
   const m4 = new THREE.Matrix4(), col = new THREE.Color();
@@ -1807,8 +1884,12 @@ async function load(src, opts = {}) {
   status.textContent = `${s.blocks} blocks drawn. Drag to orbit, right-drag to pan, wheel to zoom.`;
   const turned = setDesignFrame(s.frame);
   if (!opts.keepCamera || turned) frame();
+  drawScreens();
   rangeCutaway(sameDesign);
-  analyse();                                          // automatic: kept per view (analysisCache)
+  // automatic, by the setting (kept per view: analysisCache); a kept analysis shows again whatever the setting
+  if (autoAnalyse === "always" || (autoAnalyse === "limit" && s.blocks <= autoLimit) || analysisCache.has(viewKey || currentSrc)) analyse();
+  else document.getElementById("analysis-status").textContent = autoAnalyse === "never" ? "not analysed (automatic analysis is off)"
+    : `not analysed (${s.blocks} blocks, over the limit of ${autoLimit})`;
   sharePublish("design"); sharePublish("view");
 }
 
@@ -2608,7 +2689,7 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
     fidelity: parseFloat(document.getElementById("fid").value), stages, targets,
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
     auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : []),
-      ...(mach ? ["machinery:" + mach] : []), ...ventsRequest(), ...hostsRequest(), ...symRequest(), ...sunRequest(),
+      ...(mach ? ["machinery:" + mach] : []), ...layoutRequest(), ...ventsRequest(), ...hostsRequest(), ...symRequest(), ...sunRequest(),
       ...(parseInt(document.getElementById("sun-wings").value) > 0 ? ["sunwings:" + parseInt(document.getElementById("sun-wings").value)] : [])])],
     blocks: blocksRequest(),
     placement: rulesRequest(),
@@ -2822,6 +2903,14 @@ function thrustTable(counts) {
     tb.appendChild(tr);
   }
   thrustSummary();
+}
+function layoutRequest() {                 // ["layout:sort", "layout:<kind>=<deck|any>", ...] when Auto-sort layout is on
+  if (!document.getElementById("layout-sort").checked) return [];
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem("se-gen-layout-allow") || "{}"); } catch (e) { all = {}; }
+  const knobs = new Set();                   // the knobs set in build mode for this design, or for the ship edited from it
+  for (const [k, v] of Object.entries(all)) if (k === designSrc || k === currentSrc || k === (typeof bm !== "undefined" && bm.base)) for (const x of v) knobs.add(x);
+  return ["layout:sort", ...[...knobs].map(x => "layout:" + x)];
 }
 function thrustRequest() {                 // {targets: {thrusters.<dir>.<type>: "=N"}, auto: ["fill:<dir>=<types>"]}
   const targets = {}, auto = [];
@@ -3288,14 +3377,46 @@ function reportBuild(req, r) {
   el.value = surround;
   el.addEventListener("change", () => { surround = el.value; store("se-surround", surround); setSurroundings(); });
 }
-for (const [id, key, set] of [["detail", "se-detail", v => { detail = v; }], ["tex-size", "se-tex", v => { texSize = v; }]]) {
+// Graphics quality: a preset sets the model detail, the texture size and the screens together; changing any of
+// them by hand makes it Custom. Each device keeps its own.
+const QUALITY = { low: { detail: 3, tex: 0, screens: "off" }, medium: { detail: 2, tex: 512, screens: "auto" },
+  high: { detail: 0, tex: 1024, screens: "auto" }, ultra: { detail: 0, tex: 2048, screens: "auto" } };
+function qualityNow() {
+  return Object.keys(QUALITY).find(k => QUALITY[k].detail === detail && QUALITY[k].tex === texSize && QUALITY[k].screens === screensMode) || "custom";
+}
+function reloadView() { if (currentSrc) load(currentSrc, { asBuild: true, keepCamera: true, analysisKey: viewKey, label: "the view" }); }
+function showGraphics() {
+  document.getElementById("detail").value = String(detail);
+  document.getElementById("tex-size").value = String(texSize);
+  document.getElementById("screens").value = screensMode;
+  document.getElementById("quality").value = qualityNow();
+}
+for (const [id, key, set] of [["detail", "se-detail", v => { detail = +v; }], ["tex-size", "se-tex", v => { texSize = +v; }],
+  ["screens", "se-screens", v => { screensMode = v; }]]) {
   const el = document.getElementById(id);
-  el.value = String(id === "detail" ? detail : texSize);
   el.addEventListener("change", () => {
-    set(+el.value);
+    set(el.value);
     store(key, el.value);
-    if (currentSrc) load(currentSrc, { asBuild: true, keepCamera: true, analysisKey: viewKey, label: "the view" });
+    showGraphics();
+    reloadView();
   });
+}
+document.getElementById("quality").addEventListener("change", e => {
+  const q = QUALITY[e.target.value];
+  if (!q) { showGraphics(); return; }                 // Custom: as the three settings stand
+  detail = q.detail; texSize = q.tex; screensMode = q.screens;
+  store("se-detail", String(detail)); store("se-tex", String(texSize)); store("se-screens", screensMode);
+  showGraphics();
+  reloadView();
+});
+if (!["off", "auto", "on", "offline"].includes(screensMode)) screensMode = "auto";
+showGraphics();
+{
+  const sel = document.getElementById("auto-analyse"), lim = document.getElementById("auto-limit"), row = document.getElementById("auto-limit-row");
+  if (!["always", "limit", "never"].includes(autoAnalyse)) autoAnalyse = "limit";
+  sel.value = autoAnalyse; lim.value = String(autoLimit); row.hidden = autoAnalyse !== "limit";
+  sel.addEventListener("change", () => { autoAnalyse = sel.value; store("se-auto-analyse", autoAnalyse); row.hidden = autoAnalyse !== "limit"; });
+  lim.addEventListener("change", () => { autoLimit = Math.max(0, +lim.value || 0); store("se-auto-limit", String(autoLimit)); });
 }
 
 function genOf(src) {                        // the chain's generation a blueprint is, or 0
@@ -3531,7 +3652,10 @@ const ROT_KEYS = { PageUp: ["right", 1], PageDown: ["right", -1], Home: ["up", 1
 let buildSet = { relative: "camera", palette: "default", keys: Object.fromEntries(KEY_ACTIONS.map(([a, , k]) => [a, k])) };
 try { buildSet = Object.assign(buildSet, JSON.parse(localStorage.getItem(BUILD_KEY) || "{}")); } catch (e) { /* defaults */ }
 function saveBuildSet() { try { localStorage.setItem(BUILD_KEY, JSON.stringify(buildSet)); } catch (e) { /* not kept */ } }
-const bm = { on: false, base: null, src: null, edits: [], grids: [], cellOf: [], sel: null, hl: null, busy: false };
+// sel: the block picked last (its settings show); sels: the whole selection (a group moves, turns and goes as
+// one); mirror: mirrored editing's planes, each a cell coordinate of the main grid's axis
+const bm = { on: false, base: null, src: null, edits: [], grids: [], cellOf: [], sel: null, sels: [], hl: null, busy: false,
+  mirror: { x: { on: false, at: null }, y: { on: false, at: null }, z: { on: false, at: null } }, mirrorHl: null };
 
 function gridMat(g) {                       // a grid's cell -> scene: R (columns: its axes), pos, size
   const R = g.R;
@@ -3542,6 +3666,12 @@ async function bmLoadBlocks() {
   const r = await (await fetch("/api/blocks?src=" + encodeURIComponent(bm.src))).json();
   if (r.error) { document.getElementById("build-status").textContent = r.error; return; }
   bm.grids = r.grids;
+  bm.palette = r.palette || [];            // the colour and skin pairs in use, most used first; every skin there is
+  bm.skins = r.skins || [];
+  try { cpDraw(); } catch (e) { /* (before the palette painter is set up) */ }
+  bm.manual = new Set((r.manual || []).map(m => (m.grid || 0) + ":" + m.min.join(",")));   // the hand-placed anchors
+  bm.zones = r.zones || [];
+  try { if (rm.sel) rmFetch(rm.sel.grid, rm.sel.seed, false, true); } catch (e) { /* (before room select is set up) */ }                 // the zones painted on the ship shown (its own and its parents': edit.py)
   bm.cellOf = r.grids.map(g => {
     const m = new Map();
     for (const b of g.blocks) for (const c of b.cells) m.set(c.join(","), b);
@@ -3617,7 +3747,7 @@ function movable(el) {
   new MutationObserver(() => requestAnimationFrame(() => clampPop(el))).observe(el, { attributes: true, attributeFilter: ["hidden"] });
   new ResizeObserver(() => clampPop(el)).observe(el);          // its content grew (a long settings list): still inside
 }
-const MOVABLE = ["comp-pop", "block-pop", "build-settings", "build-report", "build-view", "build-menu", "build-help"];
+const MOVABLE = ["comp-pop", "block-pop", "build-settings", "build-report", "build-view", "build-menu", "build-help", "build-mirror", "build-zones", "build-paint", "build-room"];
 for (const id of MOVABLE) movable(document.getElementById(id));
 window.addEventListener("resize", () => { for (const id of MOVABLE) clampPop(document.getElementById(id)); });
 document.getElementById("build-view-btn").addEventListener("click", () => {
@@ -3640,10 +3770,19 @@ async function enterBuild(from) {            // from: another page's build mode 
   document.getElementById("build-validate").hidden = !bm.edits.length;
   bmUndoState();
   bmMenu();
+  zpDraw();                                  // zones painted before (a chain's, a shared page's)
   sharePublish("build");
 }
 function exitBuild() {
   bm.on = false;
+  if (zp.mode) zpMode(zp.mode);
+  document.getElementById("build-zones").hidden = true;
+  zpDraw();
+  if (cp.mode) cpMode(cp.mode);
+  document.getElementById("build-paint").hidden = true;
+  rmSet(false);
+  document.getElementById("build-mirror").hidden = true;
+  bmMirrorDraw();
   bmSelect(null);
   bmChoose(null);
   document.body.classList.remove("building");
@@ -3705,26 +3844,70 @@ function bmPick(e) {                         // the block under the pointer: {g,
   }
   return null;
 }
-function bmSelect(s) {
+// The selection: bmSelect(s) picks one block (or none); how "toggle" adds or removes it (Ctrl+click), "box" takes
+// every block in the box of cells from the last one picked to it (Shift+click: a line, a plane, a block of cells);
+// bmSelectMany(list) sets a group. One grid at a time: a group is edited as one edit on its grid.
+function bmSelect(s, how) {
+  let list = s ? [s] : [];
+  if (s && how === "toggle") {
+    const same = bm.sels.filter(x => x.g === s.g);
+    list = same.some(x => x.b === s.b) ? same.filter(x => x.b !== s.b) : [...same, s];
+  } else if (s && how === "box" && bm.sel && bm.sel.g === s.g) {
+    const cs = [...bm.sel.b.cells, ...s.b.cells];
+    const lo = [0, 1, 2].map(i => Math.min(...cs.map(c => c[i]))), hi = [0, 1, 2].map(i => Math.max(...cs.map(c => c[i])));
+    const got = new Set(bm.sels.filter(x => x.g === s.g).map(x => x.b));
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
+      const b = bm.cellOf[s.g].get(x + "," + y + "," + z);
+      if (b) got.add(b);
+    }
+    got.delete(s.b);
+    list = [...[...got].map(b => ({ g: s.g, b })), s];        // the one clicked last: the next box starts from it
+  }
+  bmSelectMany(list);
+}
+function bmSelectMany(list) {
+  try { if (pp.on) ppSet(false); } catch (e) { /* (before pick and place is set up) */ }   // a new selection puts the old one down
   if (bm.hl) { scene.remove(bm.hl); bm.hl.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); bm.hl = null; }
-  bm.sel = s;
+  bm.sels = list;
+  const s = bm.sel = list.length ? list[list.length - 1] : null;
   const pop = document.getElementById("block-pop");
   sharePublish("build");
   if (!s) { pop.hidden = true; return; }
-  const g = bm.grids[s.g], cells = s.b.cells;
-  const mn = [0, 1, 2].map(i => Math.min(...cells.map(c => c[i]))), mx = [0, 1, 2].map(i => Math.max(...cells.map(c => c[i])));
-  const S = g.size, size = mx.map((v, i) => (v - mn[i] + 1) * S * 1.03);
-  const geo = new THREE.BoxGeometry(...size);
   const grp = new THREE.Group();
-  grp.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false })));
-  grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xffffff })));
-  const centre = new THREE.Vector3(...mn.map((v, i) => (v + mx[i]) / 2 * S));
-  grp.matrixAutoUpdate = false;
-  const M = gridMat(g);
-  grp.matrix.copy(M).multiply(new THREE.Matrix4().makeTranslation(centre.x, centre.y, centre.z));
-  grp.renderOrder = 5;
+  const fill = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false });
+  const line = new THREE.LineBasicMaterial({ color: 0xffffff });
+  for (const x of list) {
+    const g = bm.grids[x.g], cells = x.b.cells;
+    const mn = [0, 1, 2].map(i => Math.min(...cells.map(c => c[i]))), mx = [0, 1, 2].map(i => Math.max(...cells.map(c => c[i])));
+    const S = g.size, size = mx.map((v, i) => (v - mn[i] + 1) * S * 1.03);
+    const geo = new THREE.BoxGeometry(...size);
+    const one = new THREE.Group();
+    one.add(new THREE.Mesh(geo, fill));
+    one.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), line));
+    const centre = new THREE.Vector3(...mn.map((v, i) => (v + mx[i]) / 2 * S));
+    one.matrixAutoUpdate = false;
+    one.matrix.copy(gridMat(g)).multiply(new THREE.Matrix4().makeTranslation(centre.x, centre.y, centre.z));
+    one.renderOrder = 5;
+    grp.add(one);
+  }
   scene.add(grp);
   bm.hl = grp;
+  wakeRender();
+  if (list.length > 1) {                                       // a group: what it holds; it moves, turns and goes as one
+    const kinds = new Map();
+    for (const x of list) kinds.set(x.b.key.split("/")[1], (kinds.get(x.b.key.split("/")[1]) || 0) + 1);
+    document.getElementById("pop-title").textContent = `${list.length} blocks selected`;
+    document.getElementById("pop-key").textContent = [...kinds].sort((a, b) => b[1] - a[1]).slice(0, 8)
+      .map(([k, n]) => (n > 1 ? n + " × " : "") + k).join(", ") + (kinds.size > 8 ? ", ..." : "") + (s.g ? ` · sub-grid ${s.g}` : "");
+    document.getElementById("pop-fields").innerHTML = '<p class="note">The movement and rotation keys act on the whole group; Remove takes all of it. One edit, one Undo.</p>';
+    document.getElementById("pop-apply").hidden = true;
+    document.getElementById("pop-remove").textContent = "Remove blocks";
+    document.getElementById("pop-wall").hidden = true;
+    pop.hidden = false;
+    return;
+  }
+  document.getElementById("pop-remove").textContent = "Remove block";
+  document.getElementById("pop-wall").hidden = !isWallPiece(s.b.key);
   // the settings popup beside the view
   document.getElementById("pop-title").textContent = s.b.name || s.b.key.split("/")[1];
   document.getElementById("pop-key").textContent = `${s.b.key} · at ${s.b.min.join(", ")} · facing ${s.b.fwd}, up ${s.b.up}` +
@@ -3753,13 +3936,20 @@ async function bmApply(edit, reselect) {     // one edit more: the server rebuil
   bm.busy = true; bmUndoState();
   const st = document.getElementById("build-status");
   st.textContent = "applying ...";
+  if (edit && !Array.isArray(edit) && !edit.grid && edit.op !== "paste") {   // mirrored editing: the planes switched on (the main grid's)
+    const mir = {};
+    for (const a of "xyz") if (bm.mirror[a].on && bm.mirror[a].at !== null) mir[a] = bm.mirror[a].at;
+    if (Object.keys(mir).length) edit = Object.assign({}, edit, { mirror: mir });
+  }
   const edits = Array.isArray(edit) ? [...bm.edits, ...edit] : edit ? [...bm.edits, edit] : bm.edits;
   try {
     const r = await (await fetch("/api/edit", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ src: bm.base, edits }) })).json();
     if (r.error) { st.textContent = r.error; return; }
-    const refused = (r.notes || []).filter(n => n.startsWith(`edit ${edits.length} `));
-    if (edit && !Array.isArray(edit) && refused.length) {   // refused: not kept, said so
+    // this edit's notes: its own (refused: not kept, said so) and its mirror images' (kept, said so)
+    const mine = (r.notes || []).filter(n => n.startsWith(`edit ${edits.length} `));
+    const refused = mine.filter(n => !/^edit \d+ \([a-z]+, the /.test(n)), images = mine.filter(n => /^edit \d+ \([a-z]+, the /.test(n));
+    if (edit && !Array.isArray(edit) && refused.length) {
       st.textContent = refused[0].replace(/^edit \d+ /, "");
       return;
     }
@@ -3769,9 +3959,16 @@ async function bmApply(edit, reselect) {     // one edit more: the server rebuil
     await load(bm.src, { asBuild: true, keepCamera: true, label: "the edited ship" });
     await bmLoadBlocks();
     if (analysed) document.getElementById("analysis-status").textContent = "edited since: Analyse runs it on the ship as it is now";
-    st.textContent = edits.length ? `${edits.length} edit${edits.length > 1 ? "s" : ""}; ${r.manual.length} hand-placed block${r.manual.length === 1 ? "" : "s"} anchored` : "no edits";
+    st.textContent = (edits.length ? `${edits.length} edit${edits.length > 1 ? "s" : ""}; ${r.manual.length} hand-placed block${r.manual.length === 1 ? "" : "s"} anchored` : "no edits") +
+      (edit && !Array.isArray(edit) && images.length ? " · not mirrored: " + images.map(n => n.replace(/^edit \d+ \([a-z]+, /, "").replace(/\)/, "")).join("; ") : "");
+    const told = (r.notes || []).filter(n => n.startsWith(`note ${edits.length} `));     // what the edit did, in its words
+    if (edit && !Array.isArray(edit) && told.length) st.textContent += " · " + told.map(n => n.replace(/^note \d+ \([^)]*\): /, "")).join("; ");
     document.getElementById("build-validate").hidden = !edits.length;
-    if (reselect) {
+    if (reselect && reselect.ats) {                        // a group, at its new cells
+      const g = reselect.g, seen = new Set();
+      const list = reselect.ats.map(at => bm.cellOf[g]?.get(at.join(","))).filter(b => b && !seen.has(b) && seen.add(b)).map(b => ({ g, b }));
+      bmSelectMany(list);
+    } else if (reselect) {
       const g = reselect.g, b = bm.cellOf[g]?.get(reselect.at.join(","));
       bmSelect(b ? { g, b } : null);
     } else bmSelect(null);
@@ -3779,6 +3976,7 @@ async function bmApply(edit, reselect) {     // one edit more: the server rebuil
     st.textContent = "failed: " + err.message;
   } finally {
     bm.busy = false; bmUndoState();
+    try { zpDraw(); } catch (e) { /* (before the zone painter is set up) */ }
     sharePublish("build");
   }
 }
@@ -3885,7 +4083,8 @@ document.getElementById("pop-apply").addEventListener("click", () => {
 });
 document.getElementById("pop-remove").addEventListener("click", () => {
   const s = bm.sel;
-  if (s) bmApply({ op: "remove", grid: s.g, at: s.b.min }, null);
+  if (s && bm.sels.length > 1) bmApply({ op: "remove", grid: s.g, ats: bm.sels.map(x => x.b.min) }, null);
+  else if (s) bmApply({ op: "remove", grid: s.g, at: s.b.min }, null);
 });
 {                                            // a click (not a drag) in build mode selects a block
   let down = null;
@@ -3893,6 +4092,11 @@ document.getElementById("pop-remove").addEventListener("click", () => {
   canvas.addEventListener("pointerup", e => {
     if (!bm.on || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || bm.busy) return;
     down = null;
+    if (zp.mode) return;                     // painting zones: the stroke did it
+    if (rm.on) { const t = zpCell(e); if (t) rmFetch(t.g, t.cell); else document.getElementById("build-status").textContent = "no open cell there"; return; }
+    if (cp.mode === "pick") { cpTake(bmPick(e)); return; }   // the colour picker: this block's colour and skin
+    if (cp.mode) return;                     // painting blocks: the stroke did it
+    if (pp.on) { ppDrop(e); return; }        // pick and place: the selection goes where the click is
     if (bp.key) {                            // placing: the ghost's place, when it's valid
       const t = bmTarget(e);
       if (!t) return;
@@ -3901,12 +4105,16 @@ document.getElementById("pop-remove").addEventListener("click", () => {
       bmApply({ op: "add", grid: t.g, key: bp.key, min: t.min, fwd: bp.fwd, up: bp.up, like: t.like }, null);
       return;
     }
-    bmSelect(bmPick(e));
+    const hit = bmPick(e);
+    if (hit && (e.ctrlKey || e.metaKey)) bmSelect(hit, "toggle");
+    else if (hit && e.shiftKey && bm.sel) bmSelect(hit, "box");
+    else bmSelect(hit);
   });
 }
 window.addEventListener("keydown", e => {
   if (!bm.on || e.target.closest("input, select, textarea")) return;
-  if (e.key === "Escape") { if (bp.key) bmChoose(null); else bmSelect(null); return; }
+  if (e.key === "Escape") { if (rm.on) rmSet(false); else if (cp.mode) cpMode(cp.mode); else if (pp.on) ppSet(false); else if (bp.key) bmChoose(null); else bmSelect(null); return; }
+  if (e.code === "KeyG" && !e.ctrlKey && !e.metaKey && bm.sels.length && !bp.key) { e.preventDefault(); ppSet(!pp.on); return; }
   if (bp.key && (ROT_KEYS[e.code] || ROT_KEYS[e.key])) {       // turning the ghost
     e.preventDefault();
     const [axisName, turns] = ROT_KEYS[e.code] || ROT_KEYS[e.key];
@@ -3923,6 +4131,8 @@ window.addEventListener("keydown", e => {
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") { e.preventDefault(); document.getElementById("build-undo").click(); return; }
+  if ((e.ctrlKey || e.metaKey) && (e.code === "KeyC" || e.code === "KeyX") && bm.sels.length && !bm.busy) { e.preventDefault(); ppCopy(e.code === "KeyX"); return; }
+  if ((e.ctrlKey || e.metaKey) && e.code === "KeyV" && !bm.busy) { e.preventDefault(); ppPaste(); return; }
   const s = bm.sel;
   if (!s || bm.busy) return;
   const g = bm.grids[s.g];
@@ -3933,6 +4143,11 @@ window.addEventListener("keydown", e => {
     const v = { forward: ax.forward, back: ax.forward.map(x => -x), up: ax.up, down: ax.up.map(x => -x),
       right: ax.right, left: ax.right.map(x => -x) }[act];
     const at = s.b.min.map((x, i) => x + v[i]);
+    if (bm.sels.length > 1) {                              // the group as one: every cell of it, a step on
+      bmApply({ op: "move", grid: s.g, ats: bm.sels.map(x => x.b.min), by: v },
+        { g: s.g, ats: bm.sels.map(x => x.b.cells[0].map((c, i) => c + v[i])) });
+      return;
+    }
     bmApply({ op: "move", grid: s.g, at: s.b.min, by: v }, { g: s.g, at });
     return;
   }
@@ -3940,10 +4155,411 @@ window.addEventListener("keydown", e => {
     e.preventDefault();
     const [axisName, turns] = ROT_KEYS[e.code] || ROT_KEYS[e.key];
     const axis = bmAxes(g)[axisName];
+    if (bm.sels.length > 1) {                              // the group about its box's middle (as edit.py turns it)
+      const cells = bm.sels.flatMap(x => x.b.cells);
+      const mid = [0, 1, 2].map(i => (Math.min(...cells.map(c => c[i])) + Math.max(...cells.map(c => c[i]))) / 2);
+      const tn = [0, 1, 2].filter(i => !axis[i]);
+      if ((mid[tn[0]] % 1 === 0) !== (mid[tn[1]] % 1 === 0)) for (const i of tn) mid[i] = Math.trunc(mid[i]);
+      const turn = c => {
+        let v = c.map((x, i) => x - mid[i]);
+        for (let t = 0; t < ((turns % 4) + 4) % 4; t++) {
+          const d = axis[0] * v[0] + axis[1] * v[1] + axis[2] * v[2];
+          v = [axis[1] * v[2] - axis[2] * v[1] + d * axis[0], axis[2] * v[0] - axis[0] * v[2] + d * axis[1], axis[0] * v[1] - axis[1] * v[0] + d * axis[2]];
+        }
+        return v.map((x, i) => Math.round(x + mid[i]));
+      };
+      bmApply({ op: "turn", grid: s.g, ats: bm.sels.map(x => x.b.min), axis, turns: ((turns % 4) + 4) % 4 },
+        { g: s.g, ats: bm.sels.map(x => turn(x.b.cells[0])) });
+      return;
+    }
     bmApply({ op: "rotate", grid: s.g, at: s.b.min, fwd: rotated(s.b.fwd, axis, turns), up: rotated(s.b.up, axis, turns) },
       { g: s.g, at: s.b.min });
   }
 });
+// ---- the zone painter (the owner, 2026-10-03; decided 2026-11-15): a painted zone is a use on exactly its cells.
+// Paint cells: a click or a drag over faces paints the open cell in front of each (one stroke, one "zone" edit);
+// Erase releases painted cells the same way; Paint the selection gives the selected blocks' cells the zone. The
+// painted cells are read from the edits (so Undo and a shared page show the same) and drawn as tinted cells.
+const zp = { mode: null, stroke: null, hl: null };
+function zpPainted() {                       // "g:x,y,z" -> label: the ship's painted zones, as the server keeps them
+  const m = new Map();
+  for (const z of bm.zones || []) for (const c of z.cells) m.set((z.grid || 0) + ":" + c.join(","), z.label);
+  return m;
+}
+function zpDraw() {
+  if (zp.hl) { scene.remove(zp.hl); zp.hl.traverse(o => { if (o.isInstancedMesh || o.isMesh) { o.geometry?.dispose(); o.material?.dispose(); } }); zp.hl = null; }
+  const list = document.getElementById("bz-list");
+  list.innerHTML = "";
+  const painted = bm.on ? zpPainted() : new Map();
+  const stroke = zp.stroke ? zp.stroke.cells : new Map();
+  const byLabel = new Map();
+  for (const [k, label] of painted) { if (!byLabel.has(label)) byLabel.set(label, []); byLabel.get(label).push(k); }
+  for (const [label, ks] of [...byLabel].sort()) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<span class="sw" style="background:${roomColour(label)}"></span><span>${label}: ${ks.length} cell${ks.length === 1 ? "" : "s"}</span><button type="button">Release</button>`;
+    row.querySelector("button").addEventListener("click", () => zpRelease(ks));
+    list.appendChild(row);
+  }
+  document.getElementById("build-zones-btn").textContent = painted.size ? `Zones (${byLabel.size})` : "Zones";
+  if (!bm.on || (!painted.size && !stroke.size)) { wakeRender(); return; }
+  const grp = new THREE.Group();
+  const cells = new Map(painted);
+  for (const [k, v] of stroke) cells.set(k, v);              // the stroke in hand: as it will be (null: released)
+  const groups = new Map();
+  for (const [k, label] of cells) {
+    if (!label) continue;
+    const [g, c] = k.split(":");
+    const gk = g + "|" + label;
+    if (!groups.has(gk)) groups.set(gk, []);
+    groups.get(gk).push(c.split(",").map(Number));
+  }
+  const m4 = new THREE.Matrix4();
+  for (const [gk, cs] of groups) {
+    const [gi, label] = gk.split("|"), g = bm.grids[+gi];
+    if (!g) continue;
+    const S = g.size;
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(S * 0.94, S * 0.94, S * 0.94),
+      new THREE.MeshBasicMaterial({ color: ROOM_COLOURS[label] ?? 0xbbbbbb, transparent: true, opacity: 0.32, depthWrite: false }), cs.length);
+    const M = gridMat(g);
+    cs.forEach((c, i) => im.setMatrixAt(i, m4.copy(M).multiply(new THREE.Matrix4().makeTranslation(c[0] * S, c[1] * S, c[2] * S))));
+    im.instanceMatrix.needsUpdate = true;
+    im.renderOrder = 4;
+    grp.add(im);
+  }
+  scene.add(grp);
+  zp.hl = grp;
+  wakeRender();
+}
+function zpMode(mode) {
+  zp.mode = zp.mode === mode ? null : mode;
+  zp.stroke = null;
+  if (zp.mode) { if (bp.key) bmChoose(null); if (pp.on) ppSet(false); if (cp.mode) cpMode(cp.mode); }
+  document.getElementById("bz-paint").setAttribute("aria-pressed", String(zp.mode === "paint"));
+  document.getElementById("bz-erase").setAttribute("aria-pressed", String(zp.mode === "erase"));
+  document.getElementById("build-zones-btn").setAttribute("aria-pressed", String(!!zp.mode));
+  document.getElementById("bz-note").textContent = zp.mode === "paint" ? "painting: click or drag over faces (right-drag orbits); click Paint cells again to stop"
+    : zp.mode === "erase" ? "erasing: click or drag over painted cells" : "";
+  canvas.style.cursor = zp.mode ? "crosshair" : "";
+}
+function zpCell(e) {                         // the cell the pointer paints: {g, cell} (the open cell before the face;
+  const r = canvas.getBoundingClientRect();  // erasing: that cell, or the block's own when it's the painted one)
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const meshes = design.children.filter(o => o.isInstancedMesh && o.visible && !o.userData.faded);
+  const hit = seenHit(ray, meshes);
+  if (!hit) return null;
+  for (let gi = 0; gi < bm.grids.length; gi++) {
+    const g = bm.grids[gi], inv = gridMat(g).invert();
+    const cellAt = d => {
+      const p = hit.point.clone().addScaledVector(ray.ray.direction, d * g.size).applyMatrix4(inv).divideScalar(g.size);
+      return [Math.round(p.x), Math.round(p.y), Math.round(p.z)];
+    };
+    const inC = cellAt(0.3);
+    if (!bm.cellOf[gi].has(inC.join(","))) continue;
+    let outC = cellAt(-0.3);
+    const n = outC.map((v, i) => v - inC[i]);
+    if (Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2]) !== 1) outC = inC.map((v, i) => v - gridAxisOf(g, ray.ray.direction)[i]);
+    if (zp.mode === "erase" && !zpPainted().has(gi + ":" + outC.join(",")) && zpPainted().has(gi + ":" + inC.join(","))) return { g: gi, cell: inC };
+    return bm.cellOf[gi].has(outC.join(",")) ? null : { g: gi, cell: outC };
+  }
+  return null;
+}
+function zpStroke(e, start) {
+  const t = zpCell(e);
+  if (start) zp.stroke = { g: t ? t.g : 0, cells: new Map(), label: zp.mode === "paint" ? document.getElementById("bz-label").value : null };
+  if (!t || !zp.stroke || t.g !== zp.stroke.g) return;
+  const k = t.g + ":" + t.cell.join(",");
+  if (zp.stroke.cells.has(k)) return;
+  zp.stroke.cells.set(k, zp.stroke.label);
+  zpDraw();
+}
+function zpEnd() {
+  const st = zp.stroke;
+  zp.stroke = null;
+  if (!st || !st.cells.size) { zpDraw(); return; }
+  const cells = [...st.cells.keys()].map(k => k.split(":")[1].split(",").map(Number));
+  bmApply({ op: "zone", grid: st.g, cells, label: st.label }, null).then(zpDraw);
+}
+function zpRelease(keys) {                   // a painted zone's cells released (one edit a grid)
+  const by = new Map();
+  for (const k of keys) { const [g, c] = k.split(":"); if (!by.has(g)) by.set(g, []); by.get(g).push(c.split(",").map(Number)); }
+  const [g, cells] = [...by][0];
+  bmApply({ op: "zone", grid: +g, cells, label: null }, null).then(zpDraw);
+}
+document.getElementById("build-zones-btn").addEventListener("click", () => {
+  const p = document.getElementById("build-zones");
+  p.hidden = !p.hidden;
+  if (!p.hidden) { document.getElementById("build-paint").hidden = true; if (cp.mode) cpMode(cp.mode); }   // one painter at a time
+  const sel = document.getElementById("bz-label");
+  if (!sel.options.length) for (const k of Object.keys(ROOM_COLOURS).sort()) sel.appendChild(Object.assign(document.createElement("option"), { value: k, textContent: k }));
+  if (p.hidden && zp.mode) zpMode(zp.mode);
+  zpDraw();
+});
+document.getElementById("bz-close").addEventListener("click", () => { document.getElementById("build-zones").hidden = true; if (zp.mode) zpMode(zp.mode); });
+document.getElementById("bz-paint").addEventListener("click", () => zpMode("paint"));
+document.getElementById("bz-erase").addEventListener("click", () => zpMode("erase"));
+document.getElementById("bz-selection").addEventListener("click", () => {
+  if (!bm.sels.length) { document.getElementById("bz-note").textContent = "nothing is selected"; return; }
+  const g = bm.sels[0].g;
+  bmApply({ op: "zone", grid: g, cells: bm.sels.flatMap(x => x.b.cells), label: document.getElementById("bz-label").value }, null).then(zpDraw);
+});
+{                                            // a stroke: left button down over the view, in a paint mode
+  let painting = false;
+  canvas.addEventListener("pointerdown", e => {
+    if (!bm.on || !zp.mode || e.button !== 0 || bm.busy) return;
+    painting = true;
+    controls.enabled = false;                // the drag paints; it doesn't orbit
+    zpStroke(e, true);
+  }, true);
+  canvas.addEventListener("pointermove", e => { if (painting) zpStroke(e, false); });
+  window.addEventListener("pointerup", () => {
+    if (!painting) return;
+    painting = false;
+    controls.enabled = true;
+    zpEnd();
+  });
+}
+window.__bm.zones = { state: zp, mode: zpMode, painted: zpPainted, cell: zpCell, draw: zpDraw };
+
+// The palette painter and colour picker (the owner, 2026-10-03): a brush (a colour as the game's ColorMaskHSV, and a
+// skin) from the ship's palette or the colours added (kept in this browser); it paints the blocks stroked, or the
+// selection, as one "paint" edit. The picker takes the brush from a block in the view.
+const CP_KEY = "se-gen-added-colours";
+const cp = { mode: null, brush: null, stroke: null, hl: null, mine: [] };
+try { cp.mine = JSON.parse(localStorage.getItem(CP_KEY) || "[]"); } catch (e) { cp.mine = []; }
+function cpMask(hex) {                       // a display colour as the game's ColorMaskHSV (paint.py's inverse)
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const rd = v => Math.round(v * 10000) / 10000;
+  return [rd(h / 6), rd((mx ? d / mx : 0) - 0.8), rd(mx - 0.45)];
+}
+function cpSame(a, b) { return !!a && !!b && a.skin === b.skin && a.hsv.every((v, i) => Math.abs(v - b.hsv[i]) < 0.002); }
+function cpSet(brush) {                      // the brush: {hsv, hex, skin}
+  cp.brush = brush ? { hsv: brush.hsv.slice(), hex: brush.hex, skin: brush.skin || "" } : null;
+  cpDraw();
+}
+function cpTake(hit) {                       // the picker: a block's colour and skin become the brush
+  const note = document.getElementById("bc-note");
+  if (!hit) { note.textContent = "no block there"; return; }
+  const b = hit.b;
+  if (!b.colour) { note.textContent = (b.name || b.key.split("/")[1]) + " is unpainted: nothing to pick"; return; }
+  const p = bm.palette.find(x => cpSame(x, { hsv: b.colour, skin: b.skin || "" }));
+  cpSet({ hsv: b.colour, hex: p ? p.hex : "#808080", skin: b.skin || "" });
+  note.textContent = "picked from " + (b.name || b.key.split("/")[1]);
+  if (cp.mode === "pick") cpMode("pick");    // one pick, then the picker is put away
+}
+function cpDraw() {
+  const sel = document.getElementById("bc-skin");
+  if (sel.options.length !== bm.skins.length + 1) {
+    sel.innerHTML = "";
+    sel.appendChild(Object.assign(document.createElement("option"), { value: "", textContent: "(no skin)" }));
+    for (const k of bm.skins) sel.appendChild(Object.assign(document.createElement("option"), { value: k, textContent: k.replace(/_/g, " ") }));
+  }
+  const fill = (id, list, none) => {
+    const host = document.getElementById(id);
+    host.innerHTML = "";
+    if (!list.length) { host.innerHTML = `<p class="note">${none}</p>`; return; }
+    for (const p of list) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.style.background = p.hex;
+      b.textContent = p.skin ? "s" : "";
+      b.title = p.hex + (p.skin ? ", " + p.skin.replace(/_/g, " ") : "") + (p.n ? `: ${p.n} block${p.n === 1 ? "" : "s"}` : "");
+      b.setAttribute("aria-label", b.title);
+      b.setAttribute("aria-pressed", String(cpSame(p, cp.brush)));
+      b.addEventListener("click", () => cpSet(p));
+      host.appendChild(b);
+    }
+  };
+  fill("bc-ship", bm.palette || [], "no painted blocks");
+  fill("bc-mine", cp.mine, "none yet: choose a colour and Add to the palette");
+  const br = cp.brush;
+  document.getElementById("bc-sw").style.background = br ? br.hex : "none";
+  document.getElementById("bc-name").textContent = br ? br.hex + (br.skin ? ", " + br.skin.replace(/_/g, " ") : ", no skin") : "no colour chosen";
+  if (br) { sel.value = br.skin; document.getElementById("bc-new").value = br.hex; }
+  document.getElementById("bc-forget").disabled = !cp.mine.some(p => cpSame(p, br));
+  if (cp.hl) { scene.remove(cp.hl); cp.hl.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); cp.hl = null; }
+  if (bm.on && cp.stroke && cp.stroke.blocks.size && br) {   // the stroke in hand, in the brush's colour
+    const g = bm.grids[cp.stroke.g], S = g.size, M = gridMat(g);
+    const grp = new THREE.Group();
+    for (const b of cp.stroke.blocks) {
+      const mn = [0, 1, 2].map(i => Math.min(...b.cells.map(c => c[i]))), mx = [0, 1, 2].map(i => Math.max(...b.cells.map(c => c[i])));
+      const m = new THREE.Mesh(new THREE.BoxGeometry(...[0, 1, 2].map(i => (mx[i] - mn[i] + 1.04) * S)),
+        new THREE.MeshBasicMaterial({ color: br.hex, transparent: true, opacity: 0.6, depthWrite: false }));
+      m.applyMatrix4(new THREE.Matrix4().copy(M).multiply(new THREE.Matrix4().makeTranslation(...[0, 1, 2].map(i => (mn[i] + mx[i]) / 2 * S))));
+      m.renderOrder = 4;
+      grp.add(m);
+    }
+    scene.add(grp);
+    cp.hl = grp;
+  }
+  wakeRender();
+}
+function cpMode(mode) {                      // "brush" (strokes paint), "pick" (a click takes a block's colour), or off
+  cp.mode = cp.mode === mode ? null : mode;
+  cp.stroke = null;
+  if (cp.mode) { if (zp.mode) zpMode(zp.mode); if (bp.key) bmChoose(null); if (pp.on) ppSet(false); }
+  document.getElementById("bc-paint").setAttribute("aria-pressed", String(cp.mode === "brush"));
+  document.getElementById("bc-pick").setAttribute("aria-pressed", String(cp.mode === "pick"));
+  document.getElementById("build-paint-btn").setAttribute("aria-pressed", String(!!cp.mode));
+  document.getElementById("bc-note").textContent = cp.mode === "brush" ? "painting: click or drag over blocks (Alt+click picks a colour; right-drag orbits); click Paint blocks again to stop"
+    : cp.mode === "pick" ? "click a block to take its colour and skin" : "";
+  canvas.style.cursor = cp.mode ? "crosshair" : "";
+  cpDraw();
+}
+function cpEdit(g, ats) {                    // the paint edit for those blocks, by what "Paint with" says; null: no brush
+  const what = document.getElementById("bc-what").value, br = cp.brush;
+  if (!br) { document.getElementById("bc-note").textContent = "choose a colour first"; return null; }
+  const ed = { op: "paint", grid: g };
+  if (ats.length > 1) ed.ats = ats; else ed.at = ats[0];
+  if (what !== "skin") ed.colour = br.hsv;
+  if (what !== "colour") ed.skin = br.skin;
+  return ed;
+}
+function cpStroke(e, start) {
+  const t = bmPick(e);
+  if (start) cp.stroke = { g: t ? t.g : 0, blocks: new Set() };
+  if (!t || !cp.stroke || t.g !== cp.stroke.g || cp.stroke.blocks.has(t.b)) return;
+  cp.stroke.blocks.add(t.b);
+  cpDraw();
+}
+function cpEnd() {
+  const st = cp.stroke;
+  cp.stroke = null;
+  const ed = st && st.blocks.size ? cpEdit(st.g, [...st.blocks].map(b => b.min)) : null;
+  if (!ed) { cpDraw(); return; }
+  bmApply(ed, null).then(cpDraw);
+}
+function cpSaveMine() { try { localStorage.setItem(CP_KEY, JSON.stringify(cp.mine)); } catch (e) { /* not kept */ } }
+document.getElementById("build-paint-btn").addEventListener("click", () => {
+  const p = document.getElementById("build-paint");
+  p.hidden = !p.hidden;
+  if (!p.hidden) { document.getElementById("build-zones").hidden = true; if (zp.mode) zpMode(zp.mode); }   // one painter at a time
+  if (p.hidden && cp.mode) cpMode(cp.mode);
+  cpDraw();
+});
+document.getElementById("bc-close").addEventListener("click", () => { document.getElementById("build-paint").hidden = true; if (cp.mode) cpMode(cp.mode); });
+document.getElementById("bc-new").addEventListener("input", e => cpSet({ hsv: cpMask(e.target.value), hex: e.target.value, skin: document.getElementById("bc-skin").value }));
+document.getElementById("bc-skin").addEventListener("change", e => {
+  const br = cp.brush || { hsv: cpMask(document.getElementById("bc-new").value), hex: document.getElementById("bc-new").value };
+  cpSet({ hsv: br.hsv, hex: br.hex, skin: e.target.value });
+});
+document.getElementById("bc-add").addEventListener("click", () => {
+  if (!cp.brush) { document.getElementById("bc-note").textContent = "choose a colour first"; return; }
+  if (!cp.mine.some(p => cpSame(p, cp.brush))) { cp.mine.push({ hsv: cp.brush.hsv, hex: cp.brush.hex, skin: cp.brush.skin }); cpSaveMine(); }
+  cpDraw();
+});
+document.getElementById("bc-forget").addEventListener("click", () => { cp.mine = cp.mine.filter(p => !cpSame(p, cp.brush)); cpSaveMine(); cpDraw(); });
+document.getElementById("bc-pick").addEventListener("click", () => cpMode("pick"));
+document.getElementById("bc-paint").addEventListener("click", () => {
+  if (!cp.brush && cp.mode !== "brush") { document.getElementById("bc-note").textContent = "choose a colour first"; return; }
+  cpMode("brush");
+});
+document.getElementById("bc-selection").addEventListener("click", () => {
+  if (!bm.sels.length) { document.getElementById("bc-note").textContent = "nothing is selected"; return; }
+  const ed = cpEdit(bm.sels[0].g, bm.sels.map(x => x.b.min));
+  if (ed) bmApply(ed, { g: bm.sels[0].g, ats: bm.sels.map(x => x.b.min) }).then(cpDraw);
+});
+{                                            // a stroke: left button down over the view, with the brush out
+  let painting = false;
+  canvas.addEventListener("pointerdown", e => {
+    if (!bm.on || cp.mode !== "brush" || e.button !== 0 || bm.busy) return;
+    if (e.altKey) { cpTake(bmPick(e)); return; }
+    painting = true;
+    controls.enabled = false;                // the drag paints; it doesn't orbit
+    cpStroke(e, true);
+  }, true);
+  canvas.addEventListener("pointermove", e => { if (painting) cpStroke(e, false); });
+  window.addEventListener("pointerup", () => {
+    if (!painting) return;
+    painting = false;
+    controls.enabled = true;
+    cpEnd();
+  });
+}
+window.__bm.paint = { state: cp, mode: cpMode, set: cpSet, take: cpTake, mask: cpMask, edit: cpEdit, draw: cpDraw };
+
+// ---- mirrored editing (the owner, 2026-10-04): planes switched on and off and moved here; each edit made on the
+// main grid is then made on its mirror images too (edit.py). The planes are drawn while the panel's switched on.
+function bmMirrorDraw() {
+  if (bm.mirrorHl) { scene.remove(bm.mirrorHl); bm.mirrorHl.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); bm.mirrorHl = null; }
+  const g = bm.grids[0];
+  const on = "xyz".split("").filter(a => bm.mirror[a].on && bm.mirror[a].at !== null);
+  document.getElementById("build-mirror-btn").setAttribute("aria-pressed", String(on.length > 0));
+  document.getElementById("build-mirror-btn").textContent = on.length ? "Mirror: " + on.join("").toUpperCase() : "Mirror";
+  if (!bm.on || !g || !on.length) { wakeRender(); return; }
+  const cells = g.blocks.flatMap(b => b.cells);
+  const lo = [0, 1, 2].map(i => Math.min(...cells.map(c => c[i])) - 1.5), hi = [0, 1, 2].map(i => Math.max(...cells.map(c => c[i])) + 1.5);
+  const grp = new THREE.Group();
+  const col = { x: 0xff6a5a, y: 0x6fcf6f, z: 0x6fa6e6 };
+  for (const a of on) {
+    const i = "xyz".indexOf(a), [j, k] = [0, 1, 2].filter(n => n !== i);
+    const at = bm.mirror[a].at;
+    const pt = (u, v) => { const p = [0, 0, 0]; p[i] = at; p[j] = u; p[k] = v; return new THREE.Vector3(p[0] * g.size, p[1] * g.size, p[2] * g.size); };
+    const ps = [pt(lo[j], lo[k]), pt(hi[j], lo[k]), pt(hi[j], hi[k]), pt(lo[j], hi[k])];
+    const geo = new THREE.BufferGeometry().setFromPoints([ps[0], ps[1], ps[2], ps[0], ps[2], ps[3]]);
+    grp.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col[a], transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false })));
+    grp.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ps), new THREE.LineBasicMaterial({ color: col[a] })));
+  }
+  grp.matrixAutoUpdate = false;
+  grp.matrix.copy(gridMat(Object.assign({}, g, { size: 1 })));
+  grp.renderOrder = 4;
+  scene.add(grp);
+  bm.mirrorHl = grp;
+  wakeRender();
+}
+function bmMirrorMiddle(only) {              // each plane (or those not placed yet) through the middle of the main grid
+  const g = bm.grids[0];
+  if (!g) return;
+  const cells = g.blocks.flatMap(b => b.cells);
+  "xyz".split("").forEach((a, i) => {
+    if (only && bm.mirror[a].at !== null) return;
+    bm.mirror[a].at = (Math.min(...cells.map(c => c[i])) + Math.max(...cells.map(c => c[i]))) / 2;
+  });
+}
+function bmMirrorUI() {
+  for (const a of "xyz") {
+    document.getElementById("bmi-on-" + a).checked = bm.mirror[a].on;
+    document.getElementById("bmi-at-" + a).value = bm.mirror[a].at === null ? "" : String(bm.mirror[a].at);
+  }
+  bmMirrorDraw();
+}
+document.getElementById("build-mirror-btn").addEventListener("click", () => {
+  const p = document.getElementById("build-mirror");
+  p.hidden = !p.hidden;
+  if (!p.hidden) { bmMirrorMiddle(true); bmMirrorUI(); }
+});
+document.getElementById("bmi-close").addEventListener("click", () => { document.getElementById("build-mirror").hidden = true; });
+for (const a of "xyz") {
+  document.getElementById("bmi-on-" + a).addEventListener("change", e => { bm.mirror[a].on = e.target.checked; bmMirrorDraw(); });
+  document.getElementById("bmi-at-" + a).addEventListener("change", e => {
+    const v = Math.round(+e.target.value * 2) / 2;       // a whole cell or between two
+    bm.mirror[a].at = Number.isFinite(v) ? v : null;
+    bmMirrorUI();
+  });
+}
+document.getElementById("bmi-middle").addEventListener("click", () => { bmMirrorMiddle(false); bmMirrorUI(); document.getElementById("bmi-note").textContent = "each plane through the middle of the grid"; });
+document.getElementById("bmi-analysis").addEventListener("click", () => {
+  // the analysis's mirroring pass: per axis, the plane the hull's skin mirrors best across (metres in the scene's
+  // frame, which is the main grid's)
+  const note = document.getElementById("bmi-note"), g = bm.grids[0];
+  const hs = ((shownAnalysis && shownAnalysis.report && shownAnalysis.report.hypotheses) || []).filter(h => h.kind === "mirror" && h.value && h.value.view);
+  if (!hs.length || !g) { note.textContent = "no mirror planes: analyse the ship first (View)"; return; }
+  const got = [];
+  for (const h of hs) {
+    const a = h.value.view.axis;
+    if (!"xyz".includes(a)) continue;
+    bm.mirror[a].at = Math.round(h.value.view.at / g.size * 2) / 2;
+    bm.mirror[a].on = h.confidence >= 0.8;
+    got.push(`${a.toUpperCase()} at ${bm.mirror[a].at} (${Math.round(h.confidence * 100)}% mirrored${bm.mirror[a].on ? ", on" : ", off"})`);
+  }
+  note.textContent = "from the analysis: " + got.join("; ");
+  bmMirrorUI();
+});
+
 // build settings: movement relative to, ghost colours, key bindings
 function bmSettingsUI() {
   document.getElementById("bs-relative").value = buildSet.relative;
@@ -4079,16 +4695,45 @@ function bmTarget(e) {                       // where the chosen block would go:
   }
   return null;
 }
+// A ghost as the block's own model (the owner's carry-over: block-model ghosts): its mesh in the ghost's colour,
+// turned as the block would stand (columns Right, Up, Backward: blueprint.block_basis), to add to a group placed at
+// the block's centre. null while the mesh isn't loaded: it's fetched, and `again` redraws the ghost when it's in
+// (the box stands in meanwhile, and for a block with no model).
+const ghostAsked = new Set();
+function ghostModel(key, fwd, up, colour, again) {
+  const geo = meshCache.get(key + "|" + detail);
+  if (!geo) {
+    if (!ghostAsked.has(key + "|" + detail)) {
+      ghostAsked.add(key + "|" + detail);
+      fetchMeshes([key]).then(() => { if (meshCache.has(key + "|" + detail)) again(); }).catch(() => { /* the box stays */ });
+    }
+    return null;
+  }
+  const f = DIRV[fwd] || DIRV.Forward, u = DIRV[up] || DIRV.Up;
+  const r = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]];
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: colour, emissive: colour, emissiveIntensity: 0.45, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
+  m.userData.shared = true;                  // the geometry is the scene's own: not disposed with the ghost
+  m.matrixAutoUpdate = false;
+  m.matrix.makeBasis(new THREE.Vector3(...r), new THREE.Vector3(...u), new THREE.Vector3(-f[0], -f[1], -f[2]));
+  return m;
+}
+function ghostDrop(grp) {
+  scene.remove(grp);
+  grp.traverse(o => { if (!o.userData.shared) o.geometry?.dispose(); o.material?.dispose(); });
+}
 function bmGhost(t) {
-  if (bp.ghost) { scene.remove(bp.ghost); bp.ghost.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); bp.ghost = null; }
+  if (bp.ghost) { ghostDrop(bp.ghost); bp.ghost = null; }
   bp.target = t;
+  wakeRender();
   if (!t) return;
   const g = bm.grids[t.g], S = g.size;
   const colour = (GHOST[buildSet.palette] || GHOST.default)[t.ok ? 0 : 1];
   const geo = new THREE.BoxGeometry(...t.ext.map(v => v * S * 0.98));
   const grp = new THREE.Group();
-  grp.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.4, depthWrite: false })));
-  grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: colour })));
+  const model = ghostModel(bp.key, bp.fwd, bp.up, colour, () => { if (bp.target === t) bmGhost(t); });
+  if (model) grp.add(model);                 // the block itself; its cells' box in outline
+  else grp.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.4, depthWrite: false })));
+  grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: model ? 0.5 : 1 })));
   // its facing: a short line out of its front face (Forward)
   const f = DIRV[bp.fwd];
   const centre = t.min.map((v, i) => (v + (t.ext[i] - 1) / 2) * S);
@@ -4101,10 +4746,335 @@ function bmGhost(t) {
   scene.add(grp);
   bp.ghost = grp;
 }
+// Room select (plan Step 3): with Rooms on, a click inside a room selects it: the open air reached from the cell
+// before the face clicked (walls.room on the server, as the wall mover reads a room), drawn over the view, with what
+// stands in it, its doors, its walls a side and the zones painted in it. From there: its blocks or doors as a group
+// selection, the room painted as a zone, its zones released.
+const rm = { on: false, sel: null, hl: null };
+function rmDraw() {
+  if (rm.hl) { scene.remove(rm.hl); rm.hl.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); rm.hl = null; }
+  const r = rm.sel, body = document.getElementById("br2-body");
+  for (const id of ["br2-blocks", "br2-doors", "br2-zone", "br2-release", "br2-anchor", "br2-unanchor", "br2-reads"]) document.getElementById(id).disabled = !r;
+  for (const b of document.querySelectorAll("#br2-slide button")) b.disabled = !r;
+  document.getElementById("build-room-btn").setAttribute("aria-pressed", String(rm.on));
+  canvas.style.cursor = rm.on ? "crosshair" : (zp.mode || cp.mode ? "crosshair" : "");
+  if (!r || !bm.on || !bm.grids[r.grid]) {
+    document.getElementById("br2-title").textContent = "Room";
+    body.innerHTML = '<p class="note">Click a floor, wall or block face inside a room.</p>';
+    wakeRender();
+    return;
+  }
+  const g = bm.grids[r.grid], S = g.size, zones = Object.entries(r.zones || {});
+  document.getElementById("br2-title").textContent = zones.length === 1 ? "Room: " + zones[0][0] : "Room";
+  const kinds = new Map();
+  for (const b of r.blocks) { const k = b.key.split("/")[1] || b.key.split("/")[0]; kinds.set(k, (kinds.get(k) || 0) + 1); }
+  const esc = t => String(t).replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
+  body.innerHTML = `<p>${r.cells.length} open cell${r.cells.length === 1 ? "" : "s"}, ${r.size.join(" × ")} cells across (${r.size.map(v => (v * S).toFixed(1)).join(" × ")} m)</p>` +
+    `<p>${r.blocks.length} block${r.blocks.length === 1 ? "" : "s"} standing in it` + (kinds.size ? ": " + esc([...kinds].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => (n > 1 ? n + " × " : "") + k).join(", ")) + (kinds.size > 8 ? ", ..." : "") : "") + `</p>` +
+    `<p>${r.doors.length} door${r.doors.length === 1 ? "" : "s"}` + (r.doors.length ? ": " + esc(r.doors.map(d => d.name || d.key.split("/")[1] || "Door").slice(0, 6).join(", ")) : " (closed off: no way in)") + `</p>` +
+    `<p>Wall faces: ${esc(Object.entries(r.walls).map(([k, n]) => k + " " + n).join(", "))}</p>` +
+    (() => {
+      const mine = [...r.blocks, ...r.doors], held = mine.filter(b => bm.manual && bm.manual.has(r.grid + ":" + b.min.join(","))).length;
+      return `<p>Anchors: ${held} of its ${mine.length} blocks and doors are hand-placed anchors` + (held ? " (a regeneration keeps them)" : "") + `</p>`;
+    })() +
+    (r.reads ? `<p>The analysis reads it as: ${r.reads.length ? esc(r.reads.map(x => `${x.label} (room ${x.room}, deck ${x.deck}): ${x.cells} of its ${x.of} cells`).join("; ")) : "nothing"}` +
+      (r.unread ? `; ${r.unread} cell${r.unread === 1 ? "" : "s"} in no room of its` : "") + `</p>` : r.reads_error ? `<p>The analysis failed: ${esc(r.reads_error)}</p>` : "") +
+    `<p>${zones.length ? "Painted: " + esc(zones.map(([k, n]) => `${k} ${n}`).join(", ")) + (zones.reduce((t, z) => t + z[1], 0) < r.cells.length ? " (part of it)" : "") : "No zone painted on it"}</p>`;
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(S * 0.9, S * 0.9, S * 0.9),
+    new THREE.MeshBasicMaterial({ color: 0x4aa3ff, transparent: true, opacity: 0.22, depthWrite: false }), r.cells.length);
+  const M = gridMat(g), m4 = new THREE.Matrix4();
+  r.cells.forEach((c, i) => im.setMatrixAt(i, m4.copy(M).multiply(new THREE.Matrix4().makeTranslation(c[0] * S, c[1] * S, c[2] * S))));
+  im.instanceMatrix.needsUpdate = true;
+  im.renderOrder = 4;
+  rm.hl = new THREE.Group().add(im);
+  scene.add(rm.hl);
+  wakeRender();
+}
+async function rmFetch(g, cell, analysis, quiet) {   // quiet: a re-read after an edit (the edit's own words stay in the status)
+  const st = document.getElementById("build-status");
+  try {
+    if (analysis) st.textContent = "analysing ...";
+    const r = await (await fetch(`/api/room?src=${encodeURIComponent(bm.src)}&grid=${g}&cell=${cell.join(",")}${analysis ? "&analysis=1" : ""}`)).json();
+    if (r.error) { rm.sel = null; st.textContent = "no room there: " + r.error; }
+    else { rm.sel = r; if (!quiet) st.textContent = `room selected: ${r.cells.length} cells`; }
+  } catch (err) { rm.sel = null; st.textContent = "failed: " + err.message; }
+  rmDraw();
+  return rm.sel;
+}
+function rmSet(on) {
+  rm.on = !!on;
+  if (rm.on) { if (zp.mode) zpMode(zp.mode); if (cp.mode) cpMode(cp.mode); if (bp.key) bmChoose(null); if (pp.on) ppSet(false); }
+  else rm.sel = null;
+  const p = document.getElementById("build-room");
+  p.hidden = !rm.on;
+  const sel = document.getElementById("br2-label");
+  if (!sel.options.length) for (const k of Object.keys(ROOM_COLOURS).sort()) sel.appendChild(Object.assign(document.createElement("option"), { value: k, textContent: k }));
+  rmDraw();
+}
+function rmPick(rows) {                      // those blocks as the selection (the room's tool is put down: clicks select again)
+  const g = rm.sel.grid, seen = new Set();
+  const list = rows.map(r => bm.cellOf[g].get(r.min.join(","))).filter(b => b && !seen.has(b) && seen.add(b)).map(b => ({ g, b }));
+  rm.on = false;
+  rmDraw();
+  bmSelectMany(list);
+}
+document.getElementById("build-room-btn").addEventListener("click", () => rmSet(!rm.on));
+document.getElementById("br2-close").addEventListener("click", () => rmSet(false));
+document.getElementById("br2-blocks").addEventListener("click", () => { if (rm.sel && rm.sel.blocks.length) rmPick(rm.sel.blocks); });
+document.getElementById("br2-doors").addEventListener("click", () => { if (rm.sel && rm.sel.doors.length) rmPick(rm.sel.doors); });
+document.getElementById("br2-zone").addEventListener("click", () => {
+  if (rm.sel) bmApply({ op: "zone", grid: rm.sel.grid, cells: rm.sel.cells, label: document.getElementById("br2-label").value }, null).then(zpDraw);
+});
+document.getElementById("br2-release").addEventListener("click", () => {
+  if (rm.sel) bmApply({ op: "zone", grid: rm.sel.grid, cells: rm.sel.cells, label: null }, null).then(zpDraw);
+});
+function rmSlide(dir) {                      // the room slid a cell: forward, back, left, right, up or down
+  const r = rm.sel;
+  if (!r || bm.busy) return;
+  const { forward: F, up: U, right: Rt } = bmAxes(bm.grids[r.grid]);
+  const by = { F, B: F.map(x => -x), R: Rt, L: Rt.map(x => -x), U, D: U.map(x => -x) }[dir];
+  const was = r.seed, n = bm.edits.length;
+  r.seed = was.map((x, i) => x + by[i]);     // (the selection follows the room: bmLoadBlocks reads it again)
+  return bmApply({ op: "slide", grid: r.grid, room: was, by }, null).then(() => {
+    if (bm.edits.length === n && rm.sel) { rm.sel.seed = was; }     // refused: it's where it was
+  });
+}
+for (const b of document.querySelectorAll("#br2-slide button")) b.addEventListener("click", () => rmSlide(b.dataset.dir));
+// Layout rules as knobs (plan Step 3): the ship as edited checked against its source's layout (layout.py: each kind
+// and the decks the design keeps it on). A warning's fix is a knob (kind=deck, kind=any), kept in this browser for
+// that source; nothing is blocked.
+const LAYOUT_KEY = "se-gen-layout-allow";
+function layoutAllow(set) {
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "{}"); } catch (e) { all = {}; }
+  if (set) { all[bm.base] = set; try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(all)); } catch (e) { /* not kept */ } }
+  return all[bm.base] || [];
+}
+async function layoutCheck() {
+  const note = document.getElementById("br2-layout-note"), list = document.getElementById("br2-layout-list");
+  note.textContent = "analysing ...";
+  list.innerHTML = "";
+  let r;
+  try {
+    r = await (await fetch(`/api/layout?src=${encodeURIComponent(bm.src)}&base=${encodeURIComponent(bm.base)}&allow=${encodeURIComponent(layoutAllow().join(","))}`)).json();
+  } catch (err) { note.textContent = "failed: " + err.message; return null; }
+  if (r.error) { note.textContent = r.error; return null; }
+  const kinds = Object.keys(r.rules).length, knobs = layoutAllow();
+  note.textContent = r.warnings.length ? `${r.warnings.length} against the layout` : `fits the layout (${kinds} kind${kinds === 1 ? "" : "s"} with a rule)`;
+  for (const w of r.warnings) {
+    const row = document.createElement("div");
+    row.className = "note";
+    row.style.margin = "4px 0";
+    row.textContent = "⚠ " + w.text + " ";
+    for (const f of w.fixes) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = f.label;
+      b.addEventListener("click", () => { layoutAllow([...new Set([...layoutAllow(), f.allow])]); layoutCheck(); });
+      row.appendChild(b);
+    }
+    list.appendChild(row);
+  }
+  if (knobs.length) {
+    const row = document.createElement("div");
+    row.className = "note";
+    row.style.margin = "4px 0";
+    row.textContent = "Your knobs: " + knobs.join(", ") + " ";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "Reset";
+    b.addEventListener("click", () => { layoutAllow([]); layoutCheck(); });
+    row.appendChild(b);
+    list.appendChild(row);
+  }
+  return r;
+}
+document.getElementById("br2-layout").addEventListener("click", layoutCheck);
+async function layoutSort() {                // Auto-sort layout: the moves come back as edits, applied as one step each
+  const note = document.getElementById("br2-layout-note"), list = document.getElementById("br2-layout-list");
+  if (bm.busy) return null;
+  note.textContent = "sorting ...";
+  list.innerHTML = "";
+  let r;
+  try {
+    r = await (await fetch("/api/autosort", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ src: bm.src, base: bm.base, allow: layoutAllow() }) })).json();
+  } catch (err) { note.textContent = "failed: " + err.message; return null; }
+  if (r.error) { note.textContent = r.error; return null; }
+  if (r.edits.length) await bmApply(r.edits, null);
+  await layoutCheck();
+  const say = (t, mark) => { const d = document.createElement("div"); d.className = "note"; d.style.margin = "4px 0"; d.textContent = mark + " " + t; list.insertBefore(d, list.firstChild); };
+  for (const t of r.left.slice().reverse()) say(t, "✗ not moved:");
+  for (const t of r.moved.slice().reverse()) say(t, "✓");
+  if (!r.before) note.textContent = "nothing stands against the layout";
+  return r;
+}
+document.getElementById("br2-autosort").addEventListener("click", layoutSort);
+function rmAnchor(on) {
+  const r = rm.sel;
+  if (!r) return;
+  const ats = [...r.blocks, ...r.doors].map(b => b.min);
+  if (!ats.length) { document.getElementById("build-status").textContent = "the room has no blocks or doors to anchor"; return; }
+  return bmApply({ op: "anchor", grid: r.grid, ats, on }, null);
+}
+document.getElementById("br2-anchor").addEventListener("click", () => rmAnchor(true));
+document.getElementById("br2-unanchor").addEventListener("click", () => rmAnchor(false));
+document.getElementById("br2-reads").addEventListener("click", () => { if (rm.sel) rmFetch(rm.sel.grid, rm.sel.seed, true); });
+window.__bm.layout = { check: layoutCheck, allow: layoutAllow, sort: () => layoutSort(), request: layoutRequest };
+window.__bm.room = { state: rm, set: rmSet, fetch: rmFetch, slide: rmSlide };
+// Rooms that move, the first slice (the owner, 2026-11-16): the selected wall piece's whole wall moved a cell, away
+// from the camera or toward it. The room is the open cell beside the piece on the camera's side (the grid axis the
+// view runs along most, then the others); edit.py "wall" and walls.py do the rest.
+function isWallPiece(key) {
+  const [t, sub] = key.split("/");
+  return isFill(key) || (t === "CubeBlock" && sub.includes("Window")) || ["Door", "AdvancedDoor", "AirtightSlideDoor", "AirtightHangarDoor"].includes(t);
+}
+function bmWallEdit(by) {                    // the wall edit for the selection: {edit, to} or {why}
+  const s = bm.sel;
+  if (!s || bm.sels.length !== 1) return { why: "select one piece of the wall" };
+  const g = bm.grids[s.g], R = g.R;
+  const v = new THREE.Vector3();
+  camera.getWorldDirection(v);
+  const loc = [0, 1, 2].map(j => R[0][j] * v.x + R[1][j] * v.y + R[2][j] * v.z);
+  const order = [0, 1, 2].sort((a, b) => Math.abs(loc[b]) - Math.abs(loc[a]));
+  for (const cell of s.b.cells) for (const k of order) for (const sg of [-(Math.sign(loc[k]) || 1), Math.sign(loc[k]) || 1]) {
+    const room = cell.slice();
+    room[k] += sg;                           // the camera's side first
+    if (bm.cellOf[s.g].has(room.join(","))) continue;
+    const to = s.b.min.slice();
+    to[k] -= sg * by;
+    return { edit: { op: "wall", grid: s.g, room, at: cell, by }, to };
+  }
+  return { why: "no open cell beside that piece: it isn't a room's wall" };
+}
+function bmWall(by) {
+  const w = bmWallEdit(by);
+  if (w.why) { document.getElementById("build-status").textContent = w.why; return; }
+  return bmApply(w.edit, { g: w.edit.grid, at: w.to });
+}
+document.getElementById("pop-wall-out").addEventListener("click", () => bmWall(1));
+document.getElementById("pop-wall-in").addEventListener("click", () => bmWall(-1));
+window.__bm.wall = { edit: bmWallEdit, move: bmWall };
+window.__bm.ghost = { bp, choose: bmChoose, target: bmTarget, draw: bmGhost };
 canvas.addEventListener("pointermove", e => {
+  if (bm.on && pp.on && !bm.busy && !e.buttons) { ppGhost(ppTarget(e)); return; }
   if (!bm.on || !bp.key || bm.busy || e.buttons) return;
   bmGhost(bmTarget(e));
 });
+
+// ---- pick and place (the owner, 2026-10-04): the selection picked up (G, or Move to ...), then a click where it
+// goes: onto the face under the pointer, or with Shift into the block clicked. It may land on open space and on fill
+// (armour, interior walls and floors: replaced); landing on a machine waits for rooms that move. edit.py "place"
+// backfills where it came from.
+// clip: the copied blocks (Ctrl+C, Ctrl+X: {src, g, ats, cells per block, keys}); paste: the pick-up is of the clip
+const pp = { on: false, ghost: null, target: null, clip: null, paste: false };
+function ppCopy(cut) {
+  if (!bm.sels.length) return;
+  const g = bm.sels[0].g;
+  pp.clip = { src: bm.src, g, ats: bm.sels.map(x => x.b.min), blocks: bm.sels.map(x => ({ cells: x.b.cells, key: x.b.key, fwd: x.b.fwd, up: x.b.up })) };
+  const n = bm.sels.length;
+  document.getElementById("build-status").textContent = `${n} block${n === 1 ? "" : "s"} ${cut ? "cut" : "copied"}: Ctrl+V to paste`;
+  if (cut) bmApply(n > 1 ? { op: "remove", grid: g, ats: pp.clip.ats } : { op: "remove", grid: g, at: pp.clip.ats[0] }, null);
+}
+function ppPaste() {
+  if (!pp.clip || bp.key) return;
+  if (pp.clip.g >= bm.grids.length) { document.getElementById("build-status").textContent = "the copy is from a sub-grid this ship doesn't have"; return; }
+  pp.on = true; pp.paste = true;
+  ppGhost(null);
+  document.getElementById("build-status").textContent = "paste: click a face to put the copy there (Shift: into the block clicked), Esc to cancel";
+}
+const isFill = key => { const [t, sub] = key.split("/"); return t === "CubeBlock" && (/Armor|InteriorWall/.test(sub) || /^(Large|Small)BlockFloor/.test(sub)); };
+function ppSet(on) {
+  pp.paste = false;
+  pp.on = !!on && bm.sels.length > 0 && !bp.key;
+  ppGhost(null);
+  document.getElementById("pop-place").setAttribute("aria-pressed", String(pp.on));
+  if (pp.on) document.getElementById("build-status").textContent = "pick and place: click a face to put the selection there (Shift: into the block clicked), Esc to cancel";
+}
+function ppTarget(e) {                       // where the selection would land: {g, by, boxes, ok, why}
+  const s = bm.sel;
+  if (!s && !pp.paste) return null;
+  const r = canvas.getBoundingClientRect();
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const meshes = design.children.filter(o => o.isInstancedMesh && o.visible && !o.userData.faded);
+  const hit = seenHit(ray, meshes);
+  if (!hit) return null;
+  const gi = pp.paste ? pp.clip.g : s.g, g = bm.grids[gi], inv = gridMat(g).invert();
+  const group = pp.paste ? pp.clip.blocks : bm.sels.map(x => x.b);       // what's carried: the copy, or the selection
+  const cellAt = d => {
+    const p = hit.point.clone().addScaledVector(ray.ray.direction, d * g.size).applyMatrix4(inv).divideScalar(g.size);
+    return [Math.round(p.x), Math.round(p.y), Math.round(p.z)];
+  };
+  const inC = cellAt(0.3), outC = cellAt(-0.3);
+  if (!bm.cellOf[gi].has(inC.join(","))) return null;
+  let n = outC.map((v, i) => v - inC[i]);
+  if (Math.abs(n[0]) + Math.abs(n[1]) + Math.abs(n[2]) !== 1) n = gridAxisOf(g, ray.ray.direction).map(x => -x);
+  const mine = new Set(pp.paste ? [] : bm.sels.map(x => x.b));
+  const cells = group.flatMap(b => b.cells);
+  const lo = [0, 1, 2].map(i => Math.min(...cells.map(c => c[i]))), hi = [0, 1, 2].map(i => Math.max(...cells.map(c => c[i])));
+  const ext = hi.map((v, i) => v - lo[i] + 1);
+  // onto the face: the group's box grows away from it; into the block (Shift): it grows inward from the cell clicked
+  const into = e.shiftKey;
+  const t = into ? inC : inC.map((v, i) => v + n[i]);
+  const min = t.map((v, i) => (into ? n[i] > 0 : n[i] < 0) ? v - (ext[i] - 1) : v);
+  const by = min.map((v, i) => v - lo[i]);
+  let why = "";
+  if (!pp.paste && !by.some(v => v)) why = "it's there already";
+  for (const c of cells) {
+    const o = bm.cellOf[gi].get(c.map((v, i) => v + by[i]).join(","));
+    if (o && !mine.has(o) && !isFill(o.key)) { why = (o.name || o.key.split("/")[1]) + " is there: landing on a machine needs rooms that move"; break; }
+  }
+  return { g: gi, by, ok: !why, why, blocks: group, boxes: group.map(b => {
+    const mn = [0, 1, 2].map(i => Math.min(...b.cells.map(c => c[i])) + by[i]), mx = [0, 1, 2].map(i => Math.max(...b.cells.map(c => c[i])) + by[i]);
+    return [mn, mx];
+  }) };
+}
+function ppGhost(t) {
+  if (pp.ghost) { ghostDrop(pp.ghost); pp.ghost = null; }
+  pp.target = t;
+  wakeRender();
+  if (!t) return;
+  const g = bm.grids[t.g], S = g.size;
+  const colour = (GHOST[buildSet.palette] || GHOST.default)[t.ok ? 0 : 1];
+  const grp = new THREE.Group();
+  const fill = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.4, depthWrite: false });
+  const line = new THREE.LineBasicMaterial({ color: colour });
+  const many = t.boxes.length > 400;         // a very big group: boxes only
+  t.boxes.forEach(([mn, mx], bi) => {
+    const geo = new THREE.BoxGeometry(...mx.map((v, i) => (v - mn[i] + 1) * S * 0.98));
+    const one = new THREE.Group();
+    const b = (t.blocks || [])[bi];
+    const model = b && b.fwd && !many ? ghostModel(b.key, b.fwd, b.up, colour, () => { if (pp.target === t) ppGhost(t); }) : null;
+    if (model) one.add(model);
+    else one.add(new THREE.Mesh(geo, fill));
+    if (!model || t.boxes.length <= 40) one.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), line));
+    one.matrixAutoUpdate = false;
+    one.matrix.copy(gridMat(g)).multiply(new THREE.Matrix4().makeTranslation(...mn.map((v, i) => (v + mx[i]) / 2 * S)));
+    grp.add(one);
+  });
+  grp.renderOrder = 6;
+  scene.add(grp);
+  pp.ghost = grp;
+}
+function ppDrop(e) {                         // a click while picked up: the place edit, the selection kept at its new cells
+  const t = ppTarget(e);
+  if (!t) return;
+  if (!t.ok) { document.getElementById("build-status").textContent = "can't put it there: " + t.why; return; }
+  if (pp.paste) {                            // the copy put down: selected, ready to move or turn
+    const c = pp.clip;
+    ppSet(false);
+    bmApply({ op: "paste", grid: t.g, src: c.src, from: c.g, ats: c.ats, by: t.by },
+      { g: t.g, ats: c.blocks.map(b => b.cells[0].map((v, i) => v + t.by[i])) });
+    return;
+  }
+  const sels = bm.sels.slice();
+  ppSet(false);
+  const edit = sels.length > 1 ? { op: "place", grid: t.g, ats: sels.map(x => x.b.min), by: t.by } : { op: "place", grid: t.g, at: sels[0].b.min, by: t.by };
+  bmApply(edit, { g: t.g, ats: sels.map(x => x.b.cells[0].map((c, i) => c + t.by[i])) });
+}
+document.getElementById("pop-place").addEventListener("click", () => ppSet(!pp.on));
+window.__bm.place = { state: pp, set: ppSet, target: ppTarget, drop: ppDrop, copy: ppCopy, paste: ppPaste };
 canvas.addEventListener("contextmenu", e => { if (bm.on && bp.key) { e.preventDefault(); bmChoose(null); } });
 
 

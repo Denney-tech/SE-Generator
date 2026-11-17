@@ -135,6 +135,11 @@ def analyse(src, keep_overlay=False):
         run("layout", lambda: layout.analyse(m, fr, a, res["networks"], (res.get("walk") or {}).get("_cells"), forced))
     if res.get("layout"):
         corrections_mod.apply_layout(owner_rows, a, res["layout"])     # signage, areas
+        try:                                                           # zones painted in build mode (edit.py)
+            from .. import blueprint as _bp, edit as _edit
+            corrections_mod.apply_painted(_edit.zones_of(_bp.find(src)), a, res["layout"])
+        except (OSError, ValueError, StopIteration):
+            pass
     ctx = passes.Context(m, res, corr)
     ctx.owner_rows = owner_rows
     run("passes", lambda: passes.run(ctx))

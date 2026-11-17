@@ -77,6 +77,10 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     by_stage = {}
     for a in design["anchors"]:
         by_stage.setdefault(a["stage"], []).append(a)
+    n_hand = sum(1 for a in design["anchors"] if a.get("manual"))
+    if n_hand and min([fidelity] + list(stage_fidelity.values())) < 1.0:
+        log.append(("note", "%d hand-placed block%s kept as placed: not regenerated, moved, restyled or removed to "
+                            "meet a target" % (n_hand, "" if n_hand == 1 else "s")))
     regen = []
     from . import trace
     for stage in ORDER:
@@ -110,11 +114,14 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                 continue
             raise NotReleasable("the %s stage can't regenerate its %d blocks yet (fidelity %.2f releases it below %.2f)"
                                 % (stage, len(mine), fid(stage), RELEASE[stage]))
+        hand = [a for a in mine if a.get("manual")]         # hand-placed (build mode): kept as they are, their
+        mine = [a for a in mine if not a.get("manual")]     # cells left out of what's regenerated
         try:
-            placed[stage] = gen(design, mine, ctx)
+            placed[stage] = gen(design, mine, ctx) + hand
         except _stage_errors as e:
             raise NotReleasable(str(e))
-        log.append((stage, "generated %d blocks (released %d anchors)" % (len(placed[stage]), len(mine))))
+        log.append((stage, "generated %d blocks (released %d anchors%s)" % (
+            len(placed[stage]) - len(hand), len(mine), "; kept %d hand-placed" % len(hand) if hand else "")))
     from .stages import adjust
     if regen:
         trace.t(1, "placement", "regenerating (moving released blocks)")

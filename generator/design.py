@@ -84,6 +84,9 @@ def extract(src, out_dir=None):
     m = model_mod.Model(path)                       # the same grids and blocks, in the same order
     assert len(m.grids) == len(xml_grids), "grid order differs between the reader and the XML"
     anchors, grids = [], []
+    from . import edit                                      # the hand-placed blocks (build mode): anchors no stage
+    manual = {(int(x.get("grid", 0)), tuple(int(v) for v in x["min"])): x.get("how", "manual")     # regenerates
+              for x in edit.manual_of(path)}
     for gi, (ge, g) in enumerate(zip(xml_grids, m.grids)):
         cb = ge.find("CubeBlocks")
         elems = list(cb) if cb is not None else []
@@ -92,6 +95,8 @@ def extract(src, out_dir=None):
             anchors.append({"grid": gi, "order": bi, "stage": stage_of(b, g, m), "key": b.key,
                             "min": [int(v) for v in b.min], "fwd": b.fwd, "up": b.up,
                             "xml": ET.tostring(be, encoding="unicode")})
+            if (gi, tuple(anchors[-1]["min"])) in manual:
+                anchors[-1]["manual"] = manual[(gi, tuple(anchors[-1]["min"]))]
         children = list(ge)
         at = children.index(cb) if cb is not None else len(children)
         head = ET.Element(ge.tag, ge.attrib)
@@ -189,6 +194,8 @@ def cached(src):
                                                     if f.endswith(".py")]
         from . import corrections                           # the owner's corrections change what the design is
         code += [f for f in [corrections.path(src)] if os.path.exists(f)]
+        code += [f for f in [os.path.join(os.path.dirname(src_path), n) for n in ("edits.json", "manual.json")]
+                 if os.path.exists(f)]                      # the hand-placed blocks marked in it
         newest = max([os.path.getmtime(src_path)] + [os.path.getmtime(f) for f in code]) if os.path.exists(src_path) else 0
         if os.path.getmtime(path) >= newest:
             return load(path), out_dir

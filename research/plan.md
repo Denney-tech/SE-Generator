@@ -4623,3 +4623,218 @@ The owner's twelve changes and what followed. Plan: `research/sketch17-plan.md`;
   programme and the city assume the tower is on the axis.
 - "Lormar (sketch 17, 1-8)": 68,605 blocks, check-bp clean with its 7 mods (AQD armour, airlock connectors, force
   fields, repulsors, gyroscopes, the NiteOwl thruster pack and its prop pack).
+
+### Viewer: graphics quality, analysis on load, screens as the game draws them (the owner, 2026-11-15)
+- **Graphics quality** (View): Low, Medium, High, Ultra or Custom over the model detail, the texture size and the
+  screens; each device keeps its own.
+- **Analyse when a blueprint loads** (Analysis): always, up to a block count (default 20,000), or never.
+- **Screens** (`generator/screens.py`, `/api/screen`): LCDs, cockpit, console and keyboard surfaces drawn from the
+  game's own rules (MyTextPanelComponent, MyLcdSurfaceComponent, MyRenderFont): the saved panel's text in the game's
+  fonts (scale, spacing, kerning, alignment, padding), its images, Online and Offline (wide where the area is over
+  four times wider than tall). Off, as in game (offline where the block is off or the blueprint has no working power
+  source), all powered, all offline. Built-in scripts are a labelled placeholder (not run). `shot(..., screens=)`.
+- **Found with it:** an LCD model carries four screen materials on one face, a quarter turn apart; the game shows
+  the saved rotation's only. The viewer drew all four placeholders, which is where "the 3x3 LCD's top is its -X"
+  came from. At rotation 0 the top is the model's +Y (the model's UVs): the Lormar's hangar logos up to sketch 18
+  lie on their side. `hangars.py` fixed for the next build.
+- **Not yet:** scripts run through SE Offline; a text panel's image rotation over time; part-built screens.
+
+### Step 2, build mode tools: groups and mirrored editing (2026-11-15)
+The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. Built now:
+- **Multi-cell select:** Ctrl+click adds or removes a block; Shift+click takes every block in the box of cells from
+  the last one picked to the clicked one (a line, a plane or a block of cells; the drag of the plan is this click
+  pair, since a drag orbits the view). One grid at a time. The pop-up lists what the group holds.
+- **Group edits, each one edit and one Undo** (`edit.py`): "move" and "remove" take `ats`; "turn" turns the group
+  about its box's middle, every block's pose with it. A group moved onto other blocks swaps as a whole: those
+  blocks slide back along the move into the cells the group leaves, else the move is refused.
+- **Mirrored editing** (the owner, 2026-10-04): the Mirror panel switches planes on per axis, each at a cell
+  coordinate of the main grid (a whole cell or between two), from the middle of the grid or from the analysis's
+  mirror planes; the planes are drawn. An edit on the main grid carries `mirror` and is repeated on its images
+  (each plane and their combinations) with the game's mirrored block and pose (`lib/symmetry.py`). An existing
+  block's image must be its true counterpart (the same or the mirrored block on exactly the mirrored cells); a
+  missing one is said in the status and the edit is kept.
+- **Tests:** `research/tools/bm_test.py` drives the viewer in a headless browser (its own server and browser, both
+  killed by process and profile folder): select, box, group move, turn, undo, mirrored remove on two planes, a
+  missing image, group remove. All pass. The III reproduces 2381/2381 at fidelity 1.
+- **Pick and place** (built 2026-11-15, the simple case): G or "Move to ..." picks the selection up; a click puts it
+  onto the face under the pointer, Shift+click into the block clicked; a ghost of the group shows where, valid or
+  not. `edit.py` "place": it lands on open space and on fill (armour, interior walls, floors: replaced); where it
+  came from is backfilled with the commonest full fill block beside it wherever the cell was embedded (four or more
+  of its six neighbours fill), left open otherwise. Landing on a machine is refused until rooms move (Step 3).
+- **Cut, copy and paste** (built 2026-11-15): Ctrl+C, Ctrl+X, Ctrl+V; the copy is picked up and put down like a
+  pick and place, then stays selected (to move or turn). `edit.py` "paste" copies the blocks from the blueprint as
+  it stood when they were copied (settings, paint, new entity ids); it lands on open space and on fill, must touch
+  the grid, and is refused on a machine: the plan's "rearrange, else refuse" does the refusing half only, until
+  rooms move. A paste isn't mirrored, and the ghost can't be turned before it's put down.
+- **The zone painter** (built 2026-11-15; the owner's decisions the same day: a painted zone is a use area on
+  exactly its cells; open cells and the selected blocks can be painted; the analysis's own labels; the painter
+  now, binding later):
+  - The Zones panel: a label, Paint cells (a click or a left-drag over faces paints the open cell before each; one
+    stroke is one edit), Erase, Paint the selection, and the painted zones listed with Release. Painted cells are
+    drawn tinted in their label's colour.
+  - `edit.py` "zone" (cells, label, or none to release); the zones are written to `edits.json` beside the edited
+    blueprint, so they travel with a generation chain's sidecars; a mirrored stroke paints its images.
+  - The analysis of an edited blueprint applies them (`corrections.apply_painted`): the cells leave the areas they
+    were in, the painted area takes the room most of its cells lie in, the rooms' uses are counted again, and the
+    plan marks it "painted in build mode". On the III, three hall cells painted galley give a galley area of 3
+    cells in that room and a smaller hall.
+  - **Painted zones persist as a generation chain does** (the owner, 2026-11-15): a build made from a painted
+    ship carries its zones (`zones.json` beside the built blueprint: `reproduce._carry_sidecars`; a chain's
+    generation keeps it), so a later step of a kept chain still has them, its analysis shows them, and painting
+    there starts from them. A build from the source has none, as the source has none. Tested on the III: painted,
+    built from it, built again from that build (the galley area in both), a chain generation, and a build from the
+    source (none). The zones are by cell: a build that moves those cells (a stretch, rooms moved) leaves the zone
+    where its cells were.
+  - **Not yet:** the generator acting on a painted zone (furnishing, room and layout rules: with hand edits
+    replayed there and rooms that move); a fast stroke skips cells
+    between pointer events (no line filled in between); each stroke reloads the view (slow on a big ship).
+- **The palette painter and colour picker** (built 2026-11-16; `edit.py` op `paint`, the viewer's Paint panel):
+  - A brush is a colour (the game's ColorMaskHSV) and a skin. The ship's palette (each colour and skin pair in use,
+    most used first: `edit.blocks` "palette") and the colours added (kept in the browser, for every ship) offer
+    it; "Another colour" takes any colour, and the skin list is every skin the game has.
+  - Paint blocks (click or drag: one `paint` edit a stroke), Paint the selection, and "Paint with" the colour and
+    skin, the colour only or the skin only. Mirror repeats a stroke. Painted blocks are manual anchors ("painted").
+  - The picker (Pick from a block, or Alt+click while painting) takes a block's colour and skin as the brush.
+  - The Paint and Zones panels are one at a time; the Zones, Mirror and Paint panels had no placement styles and
+    now sit beside the build menu.
+  - Tested on the test wall (`bm_test.py`: the brush, a dragged stroke, the picker, colour only, Undo; the mirror
+    in `edit.apply`); the III regression 2381/2381 after.
+  - **Not yet:** the painted colour as the Finish stage's most granular palette layer (it's an anchor on the block
+    for now, used once hand edits are replayed); added colours kept with the ship rather than the browser; an
+    unpainted block can't be picked from; each stroke reloads the view.
+  - **Seen once in tests, not chased:** the paste check failed in one run of five (the copy wasn't the selection
+    when checked); the next three runs passed.
+- **Hand edits kept through a regeneration** (built 2026-11-16):
+  - The blocks an edit touched (moved, placed, pasted, set, painted: edits.json "manual") persist as painted zones
+    do: a build from an edited generation carries them (`manual.json`: `reproduce._carry_sidecars`,
+    `edit.manual_of`; an edit session starts from its source's), and a build from the source has none.
+  - `design.extract` marks those anchors `manual`; the engine keeps them as placed: the skin leaves their cells
+    out of what it regenerates, placement doesn't move them, the block styles don't restyle or re-skin them, and
+    a target's removals never take one. The build log says how many were kept.
+  - Tested on the III: three armour blocks painted, built at 0.9 and 0.6 and again from each build (the paint
+    kept; the skin log "kept 3 hand-placed"), from the source (the III's own gold); the one machine the 0.6 shift
+    turns from the source stays as it was once it has a hand-set field. The III regression 2381/2381.
+  - **Not yet:** a stretch or a grown compartment in the same build drops the hand-placed marks and the painted
+    zones (the build goes through a stretched copy that carries neither, and their cells would have moved); a
+    hand-placed wall or plating can still be displaced by a block a target adds (thrusters, furnishing); a
+    removal by hand isn't an anchor (a regenerated skin may fill the cell again); edits made in game aren't
+    imported.
+- **Block-model ghosts** (built 2026-11-16; `ghostModel` in app.js): the ghost of a block being placed, picked up
+  or pasted is its own mesh in the ghost's colour, turned as it would stand, with its cells' box in outline. The
+  box alone stands in until the mesh is loaded, for a block with no model, and for groups over 400 blocks.
+  Tested on the test wall (`bm_test.py`: placing, pick and place). Not yet: a construction-stage or skinned look.
+- **Step 3, first slice: move one wall** (the owner's choice, 2026-11-16; `generator/walls.py`, edit op `wall`,
+  build mode's "Push away" / "Pull closer" on a selected wall piece or door):
+  - The room is the open air reached from a cell beside the wall piece; the wall is the wall pieces (armour,
+    interior walls and floors, windows) and doors in that plane facing the room. It moves n cells along its normal.
+  - Doors and what's mounted only on the wall go with it. Where it lands, wall pieces are replaced and a machine is
+    shifted up to 3 cells along (else refused, named). Pieces between are carved. The gained strip's open sides are
+    sealed with the wall's own plain piece.
+  - Refused: landing in or passing the hull's skin or outside it, opening the room to space or to the space beside
+    it, filling the whole room, landing on another wall's door, and landing on stairs, ladders or ramps (so a
+    deck's floor doesn't move through its stairs).
+  - Mirror: a wall across the mirror plane moves once. The moved and added pieces are manual anchors.
+  - Tested: `research/tools/wall_test.py` (a two-room box: grow, shrink, door, screen, battery, refusals, mirror),
+    `bm_wall_test.py` (the buttons in the viewer). On Warehouse (template 10): 15,166 wall faces between inside
+    air, a sample of 30 gave 18 distinct moves; two applied (29 and 36 pieces), a deck refused at its stairs; the
+    game's check reports the same problems before and after (all unknown mod blocks: the check ran without that
+    template's turret and Imperial mods).
+  - **Limits:** rooms are read from open cells, so a ship whose rooms are corridor and catwalk blocks (the III)
+    has nothing to move (one inside open cell); the room labels of the analysis aren't used yet; furniture isn't
+    rearranged beyond the shift; the Imperial hangar floor isn't a wall piece; floors and ceilings move like walls;
+    about 0.6 s a move on 35,000 blocks; not seen in game.
+- **Step 3: room select** (built 2026-11-16; `walls.room`, `/api/room`, build mode's Rooms button):
+  - With Rooms on, a click inside a room selects it (the open air from the cell before the face clicked), drawn
+    over the view. The panel gives its open cells and size, the blocks standing in it by kind, its doors, its wall
+    faces a side and the zones painted on it.
+  - From the panel: its blocks or its doors become the group selection (then moved, turned, copied or painted as
+    any group); the room painted as a zone or its zones released (the zone painter's edit).
+  - Tested in `bm_wall_test.py` (the box's room A: 59 cells, the screen, one door; painted, selected, Undo; no room
+    outside the hull).
+  - **Not yet, of the plan's pop-up:** the analysis's description and labels, release anchor, split zones, open or
+    closed (a room here is always closed air), each zone a closed room, and Auto-sort layout (it needs rooms
+    relocated).
+- **Step 3, second slice: a room slid within a bigger room** (the owner's choice, 2026-11-16; `walls.slide`,
+  edit op `slide`, the room panel's Slide it buttons: forward, back, left, right, up, down by the movement setting):
+  - What moves: the room's own walls and doors (far side: the air it slides through), the walls joined to them
+    whose far side is solid (its roof under a ceiling), the corner pieces between them, the blocks standing in it,
+    and what's mounted only on what moves.
+  - What stays: walls it shares (the deck under it, the hull, another room). A copy travels and is dropped where a
+    wall piece already stands, so a room slid along a deck keeps the deck, one pushed against a wall uses that
+    wall, and one lifted off the deck gets a floor of its own. A shared door stays; the room gets a wall piece.
+  - Where it was is left open to the bigger room. Refused: anything but wall in its way (nothing is shifted aside
+    in this slice), a block standing in it that runs on out of the room, leaving the hull, and a moved room that
+    wouldn't be the same closed air.
+  - Tested: `wall_test.py` (a closet in a hall: slid along x and z, against the hull's wall, into it, onto a
+    battery, lifted, and the hall itself), `bm_slide_test.py` (the buttons; slid until refused).
+  - **Limits:** one cell a press in the viewer (the edit takes any distance); the way between isn't checked, only
+    where it lands; not tried on a real ship or in game; a sign on its outer wall blocks it once that sign also
+    touches another wall.
+  - **Added the same day:** a block of the bigger room where the room lands is shifted on along the slide (as a
+    moved wall shifts one; a straight slide only), and a shifted block keeps its footing (`walls._stands`: a floor
+    under its own Up before means one after, so nothing is pushed up off its floor; the wall mover too). Wall
+    pieces now include other sets' floors, walls, ceilings and windows (the Imperial hangar floor). On Warehouse
+    (template 10), 12 small rooms sampled: 15 slides possible before the footing rule (not counted again after
+    it), 1.2 to 2 s each; none applied to a saved blueprint or seen in game.
+  - **Test flake, not chased:** `bm_test.py` failed once in about eight runs at a select just after an edit (the
+    paste check before, a select this time); the rerun passed.
+- **Step 3: layout rules as knobs** (built 2026-11-16; `generator/layout.py`, `/api/layout`, the room panel's
+  Check the layout):
+  - The defaults are read off the source design's analysis: each room and use kind and the decks that design keeps
+    it on (`plan.decks`). A knob (`kind=deck`, `kind=any`) only widens a rule; a kind the design doesn't have has
+    no rule.
+  - The check analyses the ship as edited and lists each room or use area (painted zones included) standing on a
+    deck its kind's rule doesn't name, with the two knobs that would allow it as buttons. Nothing is blocked. The
+    knobs are kept in the browser per source.
+  - Tested: `research/tools/layout_test.py` (made-up reports; the two-deck TTD UT-75 Mole MKII, Workshop
+    3574379110: it fits its own layout, a bridge painted on deck 2 warns, the knob allows it), and the button in
+    `bm_wall_test.py`.
+  - **Not yet:** rules by deck role or section (the analysis's `role_rules`) rather than deck number; relationships
+    between rooms; the generator placing or warning by these rules in a build (it doesn't relocate rooms yet); the
+    knobs kept with the design rather than the browser. The III has one deck, so its rules can't be broken.
+- **Step 3: more of the room pop-up** (built 2026-11-16):
+  - **Anchor it / Release it** (edit op `anchor`, `ats`, `on`): the blocks standing in the room and its doors
+    become hand-placed anchors (a regeneration keeps them: the engine's `manual` rule) or are released. The panel
+    counts them (`/api/blocks` gives the ship's `manual` list).
+  - **Ask the analysis:** the ship as edited is analysed (kept per file: `server._report`) and the panel says which
+    of the analysis's rooms cover the selected room: label, room, deck, cells.
+  - Tested in `bm_wall_test.py` (anchor, release, the reading "galley (room 0, deck 1): 59 of its 59 cells").
+  - **Not yet:** split zones and modify one zone (the zone painter does it by hand), make a room open or closed,
+    each zone its own closed room, the room's walls as anchors, and Auto-sort.
+- **Step 3: Auto-sort layout, the first version** (the owner's choice, 2026-11-16: fix layout warnings;
+  `generator/autosort.py`, `/api/autosort`, the room panel's Auto-sort layout):
+  - Each room or painted zone standing against the layout is moved to a deck its rule allows, with the room slide:
+    the allowed deck nearest in height first, from straight above or below outward (10 cells aside), the first
+    place the slide accepts. The moves are slide edits (Undo takes them back); what moved and what was left is
+    reported. A zone that is only part of a larger room is reported, not moved.
+  - What it needed: a relocated room takes its own walls with it (`walls.slide`: its home is the air its walls
+    face most; a surface that runs on past the room, the deck or a long partition, is shared and stays, whatever
+    is behind it, since a stair well makes two decks one air); the zones painted on a room travel with it; a label
+    painted in two places is two areas (`corrections.apply_painted`); the check puts rooms and areas on the source
+    design's decks by height (an edited ship analysed afresh may stop counting a deck that lost its rooms).
+  - Tested: `research/tools/autosort_test.py` and `bm_autosort_test.py` on the two-deck test ship
+    (`autosort_ship.py`): a closet painted galley on the upper deck goes down a deck with its door, chest and zone,
+    the deck left whole; a galley painted on the open deck is reported. The III regression 2381/2381.
+  - **In a build** (the same day): `reproduce --auto layout:sort` (and `--auto layout:KIND=DECK|any` for the knobs)
+    runs it before the engine, against the layout of the design the ship came from (`autosort.root_of`: back through
+    edits.json and the carried zones.json and manual.json). The moves, and what wasn't moved (as warnings), are in
+    the build's log and `res["layout"]`. Tested in `autosort_test.py`: the painted two-deck ship built with it has
+    the closet on the lower deck and its zone carried; without it the closet stays. Not in the viewer's build panel.
+  - **On a real ship:** the two-deck TTD UT-75 Mole MKII (Workshop 3574379110), a bridge painted on each of six
+    small deck-2 rooms: 1 to 2.6 s each, none moved ("no place found on deck 1 within 10 cells, 0 tried"): a
+    compact small-grid ship has no open air for a room to land in. No real ship with a successful move yet.
+  - **In the viewer's build panel:** "Auto-sort layout" (a checkbox by Machinery in rooms): the build asks for
+    `layout:sort` with the knobs set in build mode for that design (`layoutRequest`; tested in
+    `bm_autosort_test.py`: off by default, on with the knob).
+  - **Doors** (`walls.slide`): a moved room's door that would open onto a block is said so in the edit's note
+    (`blocked`); Auto-sort keeps such a place in hand and takes it only when the first 40 places give none where
+    the doors open. A shared door stays, and the room gets a door like it when that opens onto open floor at the
+    new place (else a wall piece, and "the moved room has no door"). Tested in `wall_test.py` (the closet slid to
+    face the hall's battery); the shared-door copy has no test.
+  - **Limits:** only closed rooms of their own move; nothing grows the hull, retailors a room, adds a door or
+    reroutes conveyors; the place is the first that fits, not the best; a room's kind follows its blocks, so a
+    moved room can raise another kind's rule (the test allows cargo holds anywhere for the closet's chest); not
+    run on a real ship or seen in game; not wired into a build (`reproduce`) yet.
+- **Step 2 is built.** Next: Step 3, rooms that move (and with it the generator acting on painted zones, pasting
+  onto machines, and marks surviving a stretch). The mirror planes as design knobs shared with the generator come
+  with the mirroring knobs.

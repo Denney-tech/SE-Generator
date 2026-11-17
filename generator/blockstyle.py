@@ -402,7 +402,7 @@ def apply(design, placed, ctx, prefs, fidelity_of, generated=frozenset(), auto=(
     fits = []                                        # (anchor, new key): swaps that change the geometry
     for stage, blocks in placed.items():
         for i, a in enumerate(blocks):
-            free = id(a) in generated or tier(fidelity_of(a.get("stage", stage))) != "keep"
+            free = (id(a) in generated or tier(fidelity_of(a.get("stage", stage))) != "keep") and not a.get("manual")
             key, xml = a["key"], a["xml"]
             m = SKIN.search(xml)
             if m and not prefs.skin_ok(m.group(1)):

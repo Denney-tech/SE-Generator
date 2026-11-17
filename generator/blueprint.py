@@ -260,6 +260,17 @@ def read(path):
                                  "types": [x.text for x in b.find("DefinitionTypes") or []]}
             if t == "MotorSuspension":                         # a wheel's settings, read as the game reads them
                 blk["wheel"] = _wheel(b)
+            from . import screens                              # its saved screens (LCDs, cockpits, consoles)
+            sc = screens.saved(b, t)
+            if sc:
+                blk["screen"] = sc
+            if t == "BatteryBlock":                            # charge held, and its mode (1: recharge only)
+                try:
+                    blk["stored"] = float(b.findtext("CurrentStoredPower") or 0)
+                except ValueError:
+                    blk["stored"] = 0.0
+                cm = (b.findtext("ChargeMode") or "0").strip()
+                blk["charge_mode"] = {"Auto": 0, "Recharge": 1, "Discharge": 2}.get(cm, int(cm) if cm.isdigit() else 0)
             if t == "AirVent":                                 # set to draw the air out of its room
                 blk["depressurize"] = b.findtext("IsDepressurizing") == "true"
             if b.findtext("IsMainCockpit") == "true":          # the seat the builder set to fly the grid

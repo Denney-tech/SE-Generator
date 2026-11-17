@@ -192,6 +192,9 @@ def build(ctx):
         zz["_cells"] = cells
         zz["cell"] = [int(v) for v in min(cells)] if cells else None    # a cell of it: the owner's area correction names it
         zz["was"] = z.get("was")
+        if z.get("painted"):                               # painted in build mode (the zone painter): the owner's
+            zz["painted"] = True
+            zz["why"] = "painted in build mode"
         zz["_src"] = z                                     # the overlay's zone: it takes the deck read below
 
     # scheme zones: the room, what works it from wherever it stands, and its own supply

@@ -1651,7 +1651,7 @@ def _remove(site, blocks, value_of_block, have, want, symmetric, changes, value_
     centre = np.array([c for a in blocks for c in cells_of(a)], float).mean(0)
     mass = site.mass
     removed = 0
-    left = list(blocks)
+    left = [a for a in blocks if not a.get("manual")]      # never a hand-placed block (build mode)
     blocked = False                    # a closer step existed, but its blocks couldn't go
     while True:
         now_v = value_of(have, mass)

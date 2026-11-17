@@ -282,7 +282,8 @@ def regenerate(design, placed, ctx, fidelity_of, symmetric=True):
         return out
 
     machines = [a for a in s.anchors if a["grid"] == s.gi and a.get("stage") == "placement"
-                and a["key"].split("/")[0] in MOVABLE and all(s.inside(c) for c in cells_of(a)) and not in_person(a)]
+                and a["key"].split("/")[0] in MOVABLE and all(s.inside(c) for c in cells_of(a)) and not in_person(a)
+                and not a.get("manual")]                    # a hand-placed machine stays where it was put
     # one move a mirrored pair: the representative is the twin on the lower side of the plane
     twins = {}
     if symmetric:

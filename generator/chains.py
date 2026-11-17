@@ -26,7 +26,7 @@ import time
 from .paths import BUILD
 
 ROOT = os.path.join(BUILD, "chains")
-SIDECARS = ("grow.json", "stretch.json", "edits.json")
+SIDECARS = ("grow.json", "stretch.json", "edits.json", "zones.json", "manual.json")
 
 
 def _dir(chain):

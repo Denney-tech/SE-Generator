@@ -121,6 +121,63 @@ def apply_layout(rows, airres, lay):
                     break
 
 
+def apply_painted(zones, airres, lay):
+    """Painted zones (build mode's zone painter, edit.py) on the layout: each is a use area on exactly its cells of
+    the main grid, over what the analysis read there. The cells leave the areas they were in (an area left empty
+    goes); the painted area takes the room most of its cells lie in (none: painted outside any room), and each
+    room's uses are counted again. Returns how many areas were added."""
+    if not lay or not zones:
+        return 0
+    from .analyze.layout import parent
+    room_of = airres.get("room_of") or {}
+    zs = lay.setdefault("_zones", [])
+    added, touched = 0, set()
+    parts = []                                             # a label painted in two places is two areas: its cells
+    for pz in zones:                                       # split where they don't touch
+        if pz.get("grid", 0) != 0 or not pz.get("cells"):
+            continue
+        left = {tuple(int(v) for v in c) for c in pz["cells"]}
+        while left:
+            seed = left.pop()
+            part, todo = {seed}, [seed]
+            while todo:
+                c = todo.pop()
+                for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+                    n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+                    if n in left:
+                        left.discard(n)
+                        part.add(n)
+                        todo.append(n)
+            parts.append((min(part), pz["label"], part))
+    for _first, label_, cells in sorted(parts):
+        pz = {"label": label_}
+        was = {}
+        for z in zs:
+            hit = [c for c in z["cells"] if tuple(c) in cells]
+            if hit:
+                was[z["label"]] = was.get(z["label"], 0) + len(hit)
+                z["cells"] = [c for c in z["cells"] if tuple(c) not in cells]
+                touched.add(z.get("room"))
+        zs[:] = [z for z in zs if z["cells"]]
+        rooms = [room_of[c] for c in cells if c in room_of]
+        room = max(set(rooms), key=rooms.count) if rooms else None
+        zs.append({"room": room, "label": pz["label"], "kind": parent(pz["label"]), "cells": sorted(cells),
+                   "painted": True, "was": max(was, key=was.get) if was else None})
+        touched.add(room)
+        added += 1
+    for i in touched:
+        if i is None or i >= len(lay["rooms"]):
+            continue
+        counts = {}
+        for o in zs:
+            if o.get("room") == i:
+                counts[o["label"]] = counts.get(o["label"], 0) + len(o["cells"])
+        if counts:
+            lay["rooms"][i]["zones"] = dict(sorted(counts.items(), key=lambda kv: -kv[1]))
+    lay["painted"] = added
+    return added
+
+
 def apply_sections(rows, sections):
     """Section and level corrections on the plan's sections (their readings kept as "was")."""
     for r in rows:

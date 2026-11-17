@@ -12,9 +12,56 @@ edits apply in order, each on the result of the ones before:
   {"op": "remove", "grid": g, "at": [...]}
   {"op": "add", "grid": g, "key": "Type/Subtype", "min": [...], "fwd": "...", "up": "...", "like": [x, y, z] | None}
         a new block; "like": a block whose paint and skin it takes (else the grid's most used paint)
+Groups (the owner's multi-cell select, 2026-10-03: a selection moved, turned and deleted as one, one edit, one Undo):
+  "move" and "remove" take "ats": [[x, y, z], ...] in place of "at": the blocks move as a rigid group; blocks in
+        their way (not in the group) slide back along the move into the cells the group leaves (a swap as a whole),
+        else the move is refused
+  {"op": "turn", "grid": g, "ats": [...], "axis": [0, 1, 0], "turns": 1}   the group turned a quarter turn (or more)
+        about its box's middle, each block's pose turned with it; refused when it would overlap another block
+Pick and place (the owner, 2026-10-04: pick the block, then its destination; what was there is displaced):
+  {"op": "place", "grid": g, "ats": [...] | "at": [...], "by": [dx, dy, dz]}   the block or group lands `by` away.
+        The simple case only: it may land on open space and on fill (armour, interior walls and floors), which it
+        replaces; where it came from is backfilled with a matching full block wherever the cell was embedded (four
+        or more of its six neighbours fill), and left open otherwise (a room's space). Landing on a machine is
+        refused: that needs rooms that move (Step 3).
+Paste (the owner, 2026-10-03: cut, copy and paste):
+  {"op": "paste", "grid": g, "src": <the blueprint copied from>, "from": g0, "ats": [...], "by": [dx, dy, dz]}
+        copies of those blocks of `src` (the ship as it stood when they were copied; a cut is this and a "remove"),
+        `by` away from where they were, with their settings and paint and new entity ids. They may land on open
+        space and on fill (replaced), and must touch the grid. Landing on a machine is refused: shifting blocks
+        aside to make room (the plan's "rearrange, else refuse") needs rooms that move (Step 3).
+Painted zones (the owner, 2026-10-03, the zone painter; decided 2026-11-15):
+  {"op": "zone", "grid": g, "cells": [[x, y, z], ...], "label": "galley" | None}   those cells are that use (None:
+        released). A painted zone is a use area on exactly its cells, over what the analysis reads there; it's kept
+        in edits.json ("zones": [{grid, label, cells}]) beside the edited blueprint, so it travels with a
+        generation chain, and the analysis of that blueprint applies it (corrections.apply_painted). It is to bind a
+        regeneration as an anchor once hand edits are replayed there (not built yet).
+Paint (the owner, 2026-10-03, the palette painter and colour picker):
+  {"op": "paint", "grid": g, "ats": [...] | "at": [...], "colour": [h, s, v], "skin": "Name" | ""}
+        those blocks take the colour (the game's ColorMaskHSV) and the skin ("": none); either may be left out, and
+        is then left as it is. blocks() gives the ship's palette (each colour and skin pair in use, most used
+        first) and every skin the game has, for the painter to offer.
+Rooms that move, the first slice (the owner, 2026-11-16: move one wall; walls.py has the rules):
+  {"op": "wall", "grid": g, "room": [x, y, z], "at": [x, y, z], "by": n}   the wall of the room holding the open cell
+        `room`, in the plane of the wall cell `at` beside it, moved n cells: positive out of the room (it grows),
+        negative into it. Doors and what's mounted on the wall go with it; what it lands on is replaced (wall
+        pieces) or shifted along (machines); the gained strip's sides are sealed. Refused when it would open the
+        room to space or to the room beside it.
+  {"op": "slide", "grid": g, "room": [x, y, z], "by": [dx, dy, dz]}   the room holding the open cell `room` slid
+        `by` through the open air it stands in or beside, with its own walls, doors and contents (walls.slide: shared
+        walls stay and are copied where the room needs them; refused when anything but wall is in the way).
+Anchors (the plan's "release or restore its anchor", for a room's blocks or any selection):
+  {"op": "anchor", "grid": g, "ats": [...], "on": true | false}   those blocks are hand-placed anchors (on: a
+        regeneration keeps them as they are) or are released (off: it may regenerate, move or restyle them again).
+Mirroring (the owner, 2026-10-04: an edit on one side is made on its mirror too): any edit may carry
+  "mirror": {"x": 4.5, "z": 16}   the planes switched on, each at a cell coordinate of its grid axis (a whole cell
+        or between two); the edit is repeated on its mirror images (each plane, and their combinations), with the
+        game's own mirrored block and pose (lib/symmetry.py: the block definitions' mirroring). An image that is the
+        edit itself (a block on the plane) is left out; an image that can't be made is said so in the notes.
 Blocks the edits touched are listed in the output's edits.json as manual anchors (phase 7: a regeneration keeps them).
 A refused edit is skipped and said so in the notes; the rest still apply.
 """
+import collections
 import copy
 import hashlib
 import json
@@ -88,10 +135,21 @@ def blocks(src):
         for i, (b, e) in enumerate(zip(g["blocks"], elems)):
             rows.append({"i": i, "key": b["key"], "name": b.get("name"), "min": list(b["min"]), "fwd": b["fwd"],
                          "up": b["up"], "cells": [list(c) for c in _cells(b["key"], b["min"], b["fwd"], b["up"])],
-                         "settings": _settings(e)})
+                         "settings": _settings(e),
+                         "colour": [round(float(v), 4) for v in b["colour"]] if b.get("colour") is not None else None,
+                         "skin": b.get("skin") or ""})
         out.append({"index": gi, "size": g["size"], "R": np.asarray(g["R"]).tolist(),
                     "pos": [float(v) for v in g["pos"]], "blocks": rows})
-    return {"grids": out}
+    from . import appearance, paint
+    cnt = collections.Counter((tuple(b["colour"]), b["skin"]) for g in out for b in g["blocks"] if b["colour"] is not None)
+    palette = [{"hsv": list(c), "skin": sk, "n": n,
+                "hex": "#%02x%02x%02x" % tuple(int(v * 255) for v in paint.hsv_to_rgb(c))}
+               for (c, sk), n in cnt.most_common()]
+    try:
+        skins = sorted(appearance.skins())
+    except OSError:
+        skins = sorted({p["skin"] for p in palette if p["skin"]})
+    return {"grids": out, "zones": zones_of(path), "palette": palette, "skins": skins, "manual": manual_of(path)}
 
 
 def _occ(gx):
@@ -114,6 +172,37 @@ def _at(gx, at):
     return _occ(gx).get(at)
 
 
+def blueprint_vec(name):
+    return {"Forward": (0, 0, -1), "Backward": (0, 0, 1), "Left": (-1, 0, 0), "Right": (1, 0, 0), "Up": (0, 1, 0),
+            "Down": (0, -1, 0)}[name]
+
+
+def blueprint_name(v):
+    return {(0, 0, -1): "Forward", (0, 0, 1): "Backward", (-1, 0, 0): "Left", (1, 0, 0): "Right", (0, 1, 0): "Up",
+            (0, -1, 0): "Down"}[tuple(int(x) for x in v)]
+
+
+def _turn_f(v, axis, turns):
+    """A vector turned about a unit grid axis by quarter turns (v' = a x v + (a . v) a); halves allowed."""
+    v = [float(x) for x in v]
+    a = [int(x) for x in axis]
+    for _ in range(turns % 4):
+        d = a[0] * v[0] + a[1] * v[1] + a[2] * v[2]
+        v = [a[1] * v[2] - a[2] * v[1] + d * a[0], a[2] * v[0] - a[0] * v[2] + d * a[1], a[0] * v[1] - a[1] * v[0] + d * a[2]]
+    return v
+
+
+def is_fill(key):
+    """A block a moved block may replace and backfill with: armour, and the interior's walls and floors."""
+    t, _, sub = key.partition("/")
+    return t == "CubeBlock" and ("Armor" in sub or "InteriorWall" in sub or sub.startswith(("LargeBlockFloor", "SmallBlockFloor")))
+
+
+def is_full_fill(key):
+    """A fill block that is a whole cube (what a backfill copies)."""
+    return is_fill(key) and (key.endswith("ArmorBlock") or key.endswith("InteriorWall"))
+
+
 def _set_min(e, mn):
     m = e.find("Min")
     if m is None:
@@ -129,6 +218,173 @@ def _set_orient(e, f, u):
         o = ET.SubElement(e, "BlockOrientation")
     o.set("Forward", f)
     o.set("Up", u)
+
+
+def zones_of(path):
+    """The zones painted on a blueprint: [{grid, label, cells}]. Those beside it in edits.json (painted on it in build
+    mode: the whole set, apply() starts from its source's), else those carried to it in zones.json (a build made from
+    a painted parent: reproduce._carry_sidecars). The owner, 2026-11-15: painted zones persist like a generation
+    chain: a build from a painted generation keeps them, and so does a later step of a kept chain; a build from the
+    source has none, as the source has none."""
+    d = os.path.dirname(path.split("#")[0])
+    for name in ("edits.json", "zones.json"):
+        try:
+            z = json.load(open(os.path.join(d, name), encoding="utf-8")).get("zones")
+        except (OSError, ValueError):
+            continue
+        if z is not None:
+            return z
+    return []
+
+
+def manual_of(path):
+    """The hand-placed blocks of a blueprint: [{grid, min, how}] (how: moved, pasted, painted, set ...). Those beside
+    it in edits.json (edited in build mode: the whole set, apply() starts from its source's), else those carried to
+    it in manual.json (a build made from an edited parent). They persist as painted zones do (zones_of): a build
+    from an edited generation keeps them as anchors no stage regenerates (design.extract marks them; engine.py), and
+    a build from the source has none."""
+    d = os.path.dirname(path.split("#")[0])
+    for name in ("edits.json", "manual.json"):
+        try:
+            z = json.load(open(os.path.join(d, name), encoding="utf-8")).get("manual")
+        except (OSError, ValueError):
+            continue
+        if z is not None:
+            return z
+    return []
+
+
+def _turn(v, axis, turns):
+    """An integer vector turned about a unit grid axis by quarter turns (v' = a x v + (a . v) a)."""
+    return tuple(int(round(x)) for x in _turn_f(v, axis, turns))
+
+
+def _images(gx, ed):
+    """The edit's mirror images (the docstring), as edits without "mirror": [(edit or None, label)]."""
+    from .lib import symmetry
+    planes = {k: float(v) for k, v in (ed.get("mirror") or {}).items() if k in "xyz" and v is not None}
+    if not planes:
+        return []
+    names = sorted(planes)
+    subsets = [[n for i, n in enumerate(names) if m >> i & 1] for m in range(1, 1 << len(names))]
+
+    def cell(c, a):
+        c = [int(v) for v in c]
+        i = "xyz".index(a)
+        c[i] = int(round(2 * planes[a] - c[i]))
+        return c
+
+    def block(at, a):                                   # a block's image: its Min there, or None
+        e = _at(gx, at)
+        if e is None:
+            return None
+        key, mn, f, u = _block_of(e)
+        cs = [cell(c, a) for c in _cells(key, mn, f, u)]
+        m2 = [min(c[i] for c in cs) for i in range(3)]
+        o = _at(gx, m2)                                 # its counterpart: the same block (or the game's mirrored
+        if o is None:                                   # one) on exactly the mirrored cells
+            return None
+        okey, omn, of_, ou = _block_of(o)
+        k2 = symmetry.mirror_orientation(key, f, u, a.upper())[0]
+        if okey not in (key, k2) or set(_cells(okey, omn, of_, ou)) != {tuple(c) for c in cs}:
+            return None
+        return m2
+
+    def image(e0, a):
+        e1 = {k: v for k, v in e0.items() if k != "mirror"}
+        i = "xyz".index(a)
+        op = e1.get("op")
+        if op == "paste":                               # (a pasted group isn't mirrored: its blocks are copies as they
+            return None                                 # stood; mirror them by hand, or paste with the mirror off)
+        if op == "wall":
+            e1["room"], e1["at"] = cell(e1["room"], a), cell(e1["at"], a)
+            return e1
+        if op == "slide":
+            by = [int(v) for v in e1.get("by", (0, 0, 0))]
+            by[i] = -by[i]
+            e1["room"], e1["by"] = cell(e1["room"], a), by
+            return e1
+        if op == "zone":
+            cs = [e1.get("cells") or []][0]
+            for a_ in [a]:
+                cs = [cell(c, a_) for c in cs]
+            e1["cells"] = cs
+            return e1
+        if op == "add":
+            f, u = e1.get("fwd", "Forward"), e1.get("up", "Up")
+            cs = [cell(c, a) for c in _cells(e1["key"], tuple(int(v) for v in e1["min"]), f, u)]
+            k2, f2, u2, _ = symmetry.mirror_orientation(e1["key"], f, u, a.upper())
+            if k2 not in defs():
+                k2 = e1["key"]
+            e1.update(key=k2, fwd=f2, up=u2, min=[min(c[j] for c in cs) for j in range(3)])
+            if e1.get("like") is not None:
+                e1["like"] = cell(e1["like"], a)
+            return e1
+        ats = e1.get("ats") if e1.get("ats") is not None else [e1.get("at", (0, 0, 0))]
+        imgs = [block(at, a) for at in ats]
+        if any(b is None for b in imgs):
+            return None
+        if op == "rotate":                              # the turned pose, mirrored as the game mirrors that block
+            key = _block_of(_at(gx, ats[0]))[0]
+            _, f2, u2, _ = symmetry.mirror_orientation(key, e1.get("fwd", "Forward"), e1.get("up", "Up"), a.upper())
+            e1.update(fwd=f2, up=u2)
+        elif op in ("move", "place"):
+            by = [int(v) for v in e1.get("by", (0, 0, 0))]
+            by[i] = -by[i]
+            e1["by"] = by
+        elif op == "turn":                              # a mirrored turn runs the other way round a mirrored axis
+            ax = [int(v) for v in e1.get("axis", (0, 1, 0))]
+            e1["axis"] = [(v if j == i else -v) for j, v in enumerate(ax)]
+        if e1.get("ats") is not None:
+            e1["ats"] = imgs
+        else:
+            e1["at"] = imgs[0]
+        return e1
+
+    def ident(e):
+        if e.get("op") == "add":
+            return json.dumps(["add", [int(v) for v in e["min"]]])
+        if e.get("op") == "paste":
+            return json.dumps(["paste", e.get("by"), e.get("ats")])
+        if e.get("op") == "zone":
+            return json.dumps(["zone", sorted([int(v) for v in c] for c in e.get("cells") or [])])
+        if e.get("op") == "slide":                      # the room it slides (its image may be the same room)
+            from . import walls
+            try:
+                cells_ = set(walls._air(_occ(gx), tuple(int(v) for v in e["room"]), walls._outside(_occ(gx))))
+                return json.dumps(["slide", sorted(cells_)])
+            except (ValueError, KeyError):
+                return json.dumps(["slide", [int(v) for v in e.get("room", ())]])
+        if e.get("op") == "wall":                       # the wall it moves (its image may be the same wall)
+            from . import walls
+            try:
+                return json.dumps(["wall", walls.plan(gx, e["room"], e["at"], e.get("by", 0))["cells"]])
+            except (ValueError, KeyError):
+                at_, room_ = [int(v) for v in e.get("at", ())], [int(v) for v in e.get("room", ())]
+                try:                                    # (its room cell holds a block: the same wall when its
+                    mine = walls.plan(gx, ed["room"], ed["at"], ed.get("by", 0))["cells"]     # cell is the edit's)
+                    same_way = [at_[j] - room_[j] for j in range(3)] == [int(ed["at"][j]) - int(ed["room"][j]) for j in range(3)]
+                    if same_way and tuple(at_) in {tuple(c) for c in mine}:
+                        return json.dumps(["wall", mine])
+                except (ValueError, KeyError):
+                    pass
+                return json.dumps(["wall", room_, at_])
+        ats = e.get("ats") if e.get("ats") is not None else [e.get("at", (0, 0, 0))]
+        return json.dumps([e.get("op"), sorted([int(v) for v in a] for a in ats)])
+    out, seen = [], {ident(ed)}
+    for sub in subsets:
+        e1 = ed
+        for a in sub:
+            e1 = image(e1, a) if e1 is not None else None
+        label = "the %s mirror" % "".join(sub).upper()
+        if e1 is None:
+            out.append((None, label))
+            continue
+        if ident(e1) in seen:                           # on the plane: the edit itself
+            continue
+        seen.add(ident(e1))
+        out.append((e1, label))
+    return out
 
 
 def apply(src, edits):
@@ -147,7 +403,18 @@ def apply(src, edits):
             if x not in used:
                 used.add(x)
                 return x
-    for n, ed in enumerate(edits):
+    for m in manual_of(path):                               # its source's hand-placed blocks (an edited parent's)
+        manual[(int(m.get("grid", 0)), tuple(int(v) for v in m["min"]))] = m.get("how", "manual")
+    clips = {}                                              # a paste's source blueprint -> its grids
+    painted = {}                                            # (grid, cell) -> the zone painted on it
+    for z in zones_of(path):                                # what its source carries already (a painted parent's)
+        for c in z.get("cells") or []:
+            painted[(int(z.get("grid", 0)), tuple(int(v) for v in c))] = z["label"]
+    queue = [(n, ed, "") for n, ed in enumerate(edits)]
+    qi = 0
+    while qi < len(queue):
+        n, ed, label = queue[qi]
+        qi += 1
         op = ed.get("op")
         gi = int(ed.get("grid", 0))
         if not 0 <= gi < len(grids):
@@ -155,20 +422,294 @@ def apply(src, edits):
             continue
         gx = grids[gi]
         cb = gx.find("CubeBlocks")
+        if ed.get("mirror"):                                # its mirror images, read before the edit changes anything
+            more = []
+            for img, lab in _images(gx, ed):
+                if img is None:
+                    notes.append("edit %d (%s, %s): no matching block there to mirror it on" % (n + 1, op, lab))
+                else:
+                    more.append((n, img, ", " + lab))
+            queue[qi:qi] = more
+        tag = "edit %d (%s%s)" % (n + 1, op, label)
+        if op == "place" and ed.get("ats") is None:
+            ed = dict(ed, ats=[ed.get("at", (0, 0, 0))])
+        if op in ("move", "remove", "turn", "place") and ed.get("ats") is not None:
+            els = []
+            for at in ed["ats"]:
+                x = _at(gx, at)
+                if x is not None and all(x is not y for y in els):
+                    els.append(x)
+            if not els:
+                notes.append("%s: none of the group's blocks are there" % tag)
+                continue
+            if op == "remove":
+                for x in els:
+                    manual.pop((gi, _block_of(x)[1]), None)
+                    cb.remove(x)
+                continue
+            info = [(x,) + _block_of(x) for x in els]
+            mine = {id(x) for x in els}
+            rest = {c: x for c, x in _occ(gx).items() if id(x) not in mine}
+            src_cells = {c for x, key, mn, f, u in info for c in _cells(key, mn, f, u)}
+            if op == "turn":
+                axis = tuple(int(v) for v in ed.get("axis", (0, 1, 0)))
+                turns = int(ed.get("turns", 1)) % 4
+                lo = [min(c[i] for c in src_cells) for i in range(3)]
+                hi = [max(c[i] for c in src_cells) for i in range(3)]
+                mid = [(lo[i] + hi[i]) / 2.0 for i in range(3)]
+                turning = [i for i in range(3) if not axis[i]]
+                if (mid[turning[0]] % 1 == 0) != (mid[turning[1]] % 1 == 0):   # cells must land on cells
+                    for i in turning:
+                        mid[i] = float(int(mid[i]))
+
+                def tcell(c):
+                    v = _turn_f([c[i] - mid[i] for i in range(3)], axis, turns)
+                    return tuple(int(round(v[i] + mid[i])) for i in range(3))
+                plan, dst = [], set()
+                for x, key, mn, f, u in info:
+                    cs = [tcell(c) for c in _cells(key, mn, f, u)]
+                    nf = blueprint_name(_turn(blueprint_vec(f), axis, turns))
+                    nu = blueprint_name(_turn(blueprint_vec(u), axis, turns))
+                    plan.append((x, mn, tuple(min(c[i] for c in cs) for i in range(3)), nf, nu))
+                    dst |= set(cs)
+                if any(c in rest for c in dst):
+                    notes.append("%s: the group turned would overlap a block" % tag)
+                    continue
+                for x, mn, to, nf, nu in plan:
+                    _set_min(x, to)
+                    _set_orient(x, nf, nu)
+                    manual.pop((gi, mn), None)
+                for x, mn, to, nf, nu in plan:
+                    manual[(gi, to)] = "turned"
+                continue
+            by = tuple(int(v) for v in ed.get("by", (0, 0, 0)))
+            if not sum(abs(v) for v in by):
+                continue
+            dst = {tuple(c[i] + by[i] for i in range(3)) for c in src_cells}
+            if op == "place":
+                there = {id(rest[c]): rest[c] for c in dst if c in rest}
+                machine = next((_block_of(o)[0] for o in there.values() if not is_fill(_block_of(o)[0])), None)
+                if machine:
+                    notes.append("%s: %s is there; moving onto a machine needs rooms that move (not built yet)" % (
+                        tag, machine.split("/")[1]))
+                    continue
+                sample = next((o for o in there.values() if is_full_fill(_block_of(o)[0])), None)
+                for o in there.values():                                     # the fill it lands on: replaced
+                    manual.pop((gi, _block_of(o)[1]), None)
+                    cb.remove(o)
+                for x, key, mn, f, u in info:
+                    manual.pop((gi, mn), None)
+                for x, key, mn, f, u in info:
+                    to = tuple(mn[i] + by[i] for i in range(3))
+                    _set_min(x, to)
+                    manual[(gi, to)] = "placed"
+                occ = _occ(gx)                                               # where it came from: backfilled where
+                filled = 0                                                   # the cell was embedded in fill
+                for c in sorted(src_cells - dst):
+                    nbs = [occ.get((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
+                           for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+                    fills = [o for o in nbs if o is not None and is_fill(_block_of(o)[0])]
+                    if len(fills) < 4:
+                        continue
+                    full = [o for o in fills if is_full_fill(_block_of(o)[0])]
+                    tpl = max(full, key=lambda o: sum(_block_of(o)[0] == _block_of(p)[0] for p in full)) if full else sample
+                    if tpl is None:
+                        continue
+                    e2 = copy.deepcopy(tpl)
+                    _set_min(e2, c)
+                    cb.append(e2)
+                    occ[c] = e2
+                    manual[(gi, c)] = "backfilled"
+                    filled += 1
+                if filled:
+                    notes.append("%s: %d cell%s backfilled where it came from" % (tag.replace("edit", "note", 1), filled,
+                                                                              "" if filled == 1 else "s"))
+                continue
+            away = {id(rest[c]): rest[c] for c in dst if c in rest}          # the blocks in the group's way
+            freed = src_cells - dst                                          # what the group leaves behind
+            taken, plan, stuck = set(), [], None
+            for o in away.values():
+                okey, omn, of_, ou = _block_of(o)
+                for k in range(1, 65):                                       # back along the move, into the gap
+                    to = tuple(omn[i] - by[i] * k for i in range(3))
+                    cs = set(_cells(okey, to, of_, ou))
+                    if cs <= freed and not cs & taken:
+                        plan.append((o, omn, to))
+                        taken |= cs
+                        break
+                else:
+                    stuck = okey
+                    break
+            if stuck:
+                notes.append("%s: %s is in the way and doesn't fit the place the group leaves (a swap as a whole)" % (
+                    tag, stuck.split("/")[1]))
+                continue
+            for x, key, mn, f, u in info:
+                manual.pop((gi, mn), None)
+            for x, key, mn, f, u in info:
+                to = tuple(mn[i] + by[i] for i in range(3))
+                _set_min(x, to)
+                manual[(gi, to)] = "moved"
+            for o, omn, to in plan:
+                _set_min(o, to)
+                manual.pop((gi, omn), None)
+                manual[(gi, to)] = "swapped"
+            continue
+        if op == "zone":
+            cells = [tuple(int(v) for v in c) for c in ed.get("cells") or []]
+            if not cells:
+                notes.append("%s: no cells" % tag)
+                continue
+            for c in cells:
+                if ed.get("label"):
+                    painted[(gi, c)] = str(ed["label"])
+                else:
+                    painted.pop((gi, c), None)
+            continue
+        if op == "wall":
+            from . import walls
+            try:
+                pl = walls.plan(gx, ed.get("room", (0, 0, 0)), ed.get("at", (0, 0, 0)), ed.get("by", 0))
+            except ValueError as err:
+                notes.append("%s: %s" % (tag, err))
+                continue
+            for x in pl["removes"]:
+                manual.pop((gi, _block_of(x)[1]), None)
+            for x, _to in pl["moves"]:
+                manual.pop((gi, _block_of(x)[1]), None)
+            for mn_, how in walls.apply(gx, pl, new_id):
+                manual[(gi, mn_)] = how
+            notes.append("note %d (wall%s): %d wall block%s moved %+d (%d mounted with it), the room %s %d cell%s%s" % (
+                n + 1, label, pl["wall"], "" if pl["wall"] == 1 else "s", int(ed.get("by", 0)), pl["mounted"],
+                "gained" if pl["gained"] >= 0 else "lost", abs(pl["gained"]), "" if abs(pl["gained"]) == 1 else "s",
+                "".join("; " + x for x in pl["notes"])))
+            continue
+        if op == "anchor":
+            ats = ed.get("ats") if ed.get("ats") is not None else [ed.get("at", (0, 0, 0))]
+            n_ = 0
+            for at in ats:
+                x = _at(gx, at)
+                if x is None:
+                    continue
+                n_ += 1
+                if ed.get("on", True):
+                    manual.setdefault((gi, _block_of(x)[1]), "anchored")
+                else:
+                    manual.pop((gi, _block_of(x)[1]), None)
+            if not n_:
+                notes.append("%s: none of those blocks are there" % tag)
+            continue
+        if op == "slide":
+            from . import walls
+            try:
+                pl = walls.slide(gx, ed.get("room", (0, 0, 0)), ed.get("by", (0, 0, 0)))
+            except ValueError as err:
+                notes.append("%s: %s" % (tag, err))
+                continue
+            for x in pl["removes"]:
+                manual.pop((gi, _block_of(x)[1]), None)
+            for x, _to in pl["moves"]:
+                manual.pop((gi, _block_of(x)[1]), None)
+            for mn_, how in walls.apply(gx, dict(pl, how="room moved"), new_id):
+                manual[(gi, mn_)] = how
+            by_ = tuple(int(v) for v in ed.get("by", (0, 0, 0)))                # the zones painted on it go with it
+            went = {tuple(c): painted.pop((gi, tuple(c))) for c in pl["cells"] if (gi, tuple(c)) in painted}
+            for c, lab in went.items():
+                painted[(gi, (c[0] + by_[0], c[1] + by_[1], c[2] + by_[2]))] = lab
+            notes.append("note %d (slide%s): the room of %d cells moved %s: %d of its walls and doors, %d blocks; %d "
+                         "shared wall piece%s stayed%s" % (
+                             n + 1, label, len(pl["cells"]), list(ed.get("by", ())), pl["walls"], pl["blocks"],
+                             pl["stay"], "" if pl["stay"] == 1 else "s", "".join("; " + x for x in pl["notes"])))
+            continue
+        if op == "paint":
+            ats = ed.get("ats") if ed.get("ats") is not None else [ed.get("at", (0, 0, 0))]
+            els = []
+            for at in ats:
+                x = _at(gx, at)
+                if x is not None and all(x is not y for y in els):
+                    els.append(x)
+            if not els:
+                notes.append("%s: none of those blocks are there" % tag)
+                continue
+            if ed.get("colour") is None and ed.get("skin") is None:
+                notes.append("%s: no colour and no skin given" % tag)
+                continue
+            for x in els:
+                if ed.get("colour") is not None:
+                    c = x.find("ColorMaskHSV")
+                    if c is None:
+                        c = ET.SubElement(x, "ColorMaskHSV")
+                    for k, v in zip("xyz", ed["colour"]):
+                        c.set(k, repr(float(v)))
+                if ed.get("skin") is not None:
+                    s = x.find("SkinSubtypeId")
+                    if ed["skin"]:
+                        if s is None:
+                            s = ET.SubElement(x, "SkinSubtypeId")
+                        s.text = str(ed["skin"])
+                    elif s is not None:
+                        x.remove(s)
+                manual.setdefault((gi, _block_of(x)[1]), "painted")
+            continue
+        if op == "paste":
+            try:
+                if ed.get("src") not in clips:
+                    clips[ed.get("src")] = _grids(_read(blueprint.find(ed.get("src", ""))).getroot())
+                sx = clips[ed["src"]][int(ed.get("from", 0))]
+            except (OSError, IndexError, ValueError, StopIteration) as err:
+                notes.append("%s: the copied blocks' blueprint can't be read (%s)" % (tag, err))
+                continue
+            by = tuple(int(v) for v in ed.get("by", (0, 0, 0)))
+            els = []
+            for at in ed.get("ats") or []:
+                x = _at(sx, at)
+                if x is not None and all(x is not y for y in els):
+                    els.append(x)
+            if not els:
+                notes.append("%s: none of the copied blocks are in the blueprint they came from" % tag)
+                continue
+            occ = _occ(gx)
+            plan, dst = [], set()
+            for x in els:
+                key, mn, f, u = _block_of(x)
+                to = tuple(mn[i] + by[i] for i in range(3))
+                plan.append((x, to))
+                dst |= set(_cells(key, to, f, u))
+            there = {id(occ[c]): occ[c] for c in dst if c in occ}
+            machine = next((_block_of(o)[0] for o in there.values() if not is_fill(_block_of(o)[0])), None)
+            if machine:
+                notes.append("%s: %s is there; pasting onto a machine needs rooms that move (not built yet)" % (
+                    tag, machine.split("/")[1]))
+                continue
+            if not any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in occ and (c[0] + d[0], c[1] + d[1], c[2] + d[2]) not in dst
+                       for c in dst for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))):
+                notes.append("%s: the pasted blocks wouldn't touch the grid" % tag)
+                continue
+            for o in there.values():
+                manual.pop((gi, _block_of(o)[1]), None)
+                cb.remove(o)
+            for x, to in plan:
+                e2 = copy.deepcopy(x)
+                for ent in e2.iter("EntityId"):
+                    ent.text = new_id()
+                _set_min(e2, to)
+                cb.append(e2)
+                manual[(gi, to)] = "pasted"
+            continue
         if op == "add":
             key, mn = ed["key"], tuple(int(v) for v in ed["min"])
             f, u = ed.get("fwd", "Forward"), ed.get("up", "Up")
             if key not in defs():
-                notes.append("edit %d (add): %s isn't a block the catalogue knows" % (n + 1, key))
+                notes.append("edit %d (add%s): %s isn't a block the catalogue knows" % (n + 1, label, key))
                 continue
             occ = _occ(gx)
             cells = _cells(key, mn, f, u)
             if any(c in occ for c in cells):
-                notes.append("edit %d (add): %s at %s overlaps a block" % (n + 1, key.split("/")[1], mn))
+                notes.append("edit %d (add%s): %s at %s overlaps a block" % (n + 1, label, key.split("/")[1], mn))
                 continue
             if not any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in occ for c in cells
                        for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))):
-                notes.append("edit %d (add): %s at %s doesn't touch the grid" % (n + 1, key.split("/")[1], mn))
+                notes.append("edit %d (add%s): %s at %s doesn't touch the grid" % (n + 1, label, key.split("/")[1], mn))
                 continue
             like = _at(gx, ed["like"]) if ed.get("like") is not None else None
             t, sub = key.split("/", 1)
@@ -215,7 +756,7 @@ def apply(src, edits):
             occ = {c: x for c, x in _occ(gx).items() if x is not e}
             cells = _cells(key, mn, nf, nu)
             if any(c in occ for c in cells):
-                notes.append("edit %d (rotate): %s turned would overlap a block" % (n + 1, key.split("/")[1]))
+                notes.append("%s: %s turned would overlap a block" % (tag, key.split("/")[1]))
                 continue
             _set_orient(e, nf, nu)
             manual[(gi, mn)] = "rotated"
@@ -232,15 +773,15 @@ def apply(src, edits):
                 manual[(gi, to)] = "moved"
                 continue
             if len(others) > 1:
-                notes.append("edit %d (move): %s would land on %d blocks (a swap takes one)" % (
-                    n + 1, key.split("/")[1], len(others)))
+                notes.append("%s: %s would land on %d blocks (a swap takes one)" % (
+                    tag, key.split("/")[1], len(others)))
                 continue
             o = next(iter(others.values()))                # a swap: the other block takes the moved one's place
             okey, omn, of, ou = _block_of(o)
             rest = {c: x for c, x in occ.items() if x is not o}
             if any(c in rest for c in _cells(okey, mn, of, ou)) or any(c in rest for c in cells):
-                notes.append("edit %d (move): %s and %s can't swap: one doesn't fit the other's place" % (
-                    n + 1, key.split("/")[1], okey.split("/")[1]))
+                notes.append("%s: %s and %s can't swap: one doesn't fit the other's place" % (
+                    tag, key.split("/")[1], okey.split("/")[1]))
                 continue
             _set_min(e, to)
             _set_min(o, mn)
@@ -254,7 +795,13 @@ def apply(src, edits):
     os.makedirs(dest, exist_ok=True)
     out = os.path.join(dest, "bp.sbc")
     tree.write(out, encoding="utf-8", xml_declaration=True)
-    anchors = [{"grid": g, "min": list(m), "how": how} for (g, m), how in sorted(manual.items())]
-    json.dump({"source": src, "edits": edits, "notes": notes, "manual": anchors},
+    there = [{_block_of(e)[1] for e in (gx.find("CubeBlocks") if gx.find("CubeBlocks") is not None else [])}
+             for gx in grids]                               # (a carried one whose block has since gone is dropped)
+    anchors = [{"grid": g, "min": list(m), "how": how} for (g, m), how in sorted(manual.items()) if m in there[g]]
+    by_zone = {}
+    for (g_, c), lab in sorted(painted.items()):
+        by_zone.setdefault((g_, lab), []).append(list(c))
+    zones = [{"grid": g_, "label": lab, "cells": cs} for (g_, lab), cs in sorted(by_zone.items())]
+    json.dump({"source": src, "edits": edits, "notes": notes, "manual": anchors, "zones": zones},
               open(os.path.join(dest, "edits.json"), "w", encoding="utf-8"), indent=1)
     return out, notes, anchors
