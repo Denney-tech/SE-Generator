@@ -2152,10 +2152,93 @@ function fillDesign(d, orig) {
       tip();
       sr.appendChild(div);
     }
+    sfGrids(d);
     fillBlocks(d.blocks);
     fillRules(d.placement);
     fillCeilings(d.placement.ceiling);
   }
+}
+
+
+// ---- per-grid fidelity (the owner, 2026-10-01: "fidelity is set at three levels"): the stage rows show the selected
+// grid's settings ("" every grid: the stage overrides over the master); each grid's own fidelity and stage overrides
+// go over those, sent as "grid:G" and "grid:G:STAGE" in the request's stages (engine.run)
+const fidModel = { "": { master: null, stages: {} } };
+let sfGridSel = "";
+function sfSave() {
+  const m = fidModel[sfGridSel] || (fidModel[sfGridSel] = { master: null, stages: {} });
+  m.stages = {};
+  for (const stage of (designInfo?.stage_order || [])) {
+    const cb = document.getElementById("sfo-" + stage);
+    if (cb && cb.checked) m.stages[stage] = parseFloat(document.getElementById("sf-" + stage).value);
+  }
+  if (sfGridSel !== "") m.master = document.getElementById("sfgo").checked ? parseFloat(document.getElementById("sfg").value) : null;
+}
+function sfLoad() {
+  const m = fidModel[sfGridSel] || { master: null, stages: {} };
+  for (const stage of (designInfo?.stage_order || [])) {
+    const cb = document.getElementById("sfo-" + stage);
+    if (!cb) continue;
+    const v = m.stages[stage];
+    cb.checked = v !== undefined; cb.dispatchEvent(new Event("change"));
+    const rg = document.getElementById("sf-" + stage);
+    rg.value = v !== undefined ? v : 1; rg.dispatchEvent(new Event("input"));
+  }
+  const row = document.getElementById("sf-gridmaster"), go = document.getElementById("sfgo");
+  row.hidden = sfGridSel === "";
+  go.checked = m.master !== null && m.master !== undefined;
+  document.getElementById("sfg").disabled = document.getElementById("sfgv").disabled = !go.checked;
+  document.getElementById("sfg").value = go.checked ? m.master : 1;
+  document.getElementById("sfgv").value = parseFloat(document.getElementById("sfg").value).toFixed(2);
+  const set = Object.keys(fidModel).filter(k => k !== "" && (fidModel[k].master != null || Object.keys(fidModel[k].stages).length));
+  document.getElementById("sf-grid-note").textContent = set.length ? "grids with their own settings: " + set.map(k => "grid " + k).join(", ") : "";
+}
+function sfGrids(d) {                     // the picker: the design's grid tree, the main grid first, each under its parent
+  const sel = document.getElementById("sf-grid");
+  sel.innerHTML = '<option value="">every grid</option>';
+  const tree = d.grid_tree || [], kids = new Map();
+  for (const g of tree) { const p = g.parent ?? (g.role === "main" ? -1 : (tree.find(x => x.role === "main") || {}).index); if (!kids.has(p)) kids.set(p, []); kids.get(p).push(g); }
+  const add = (g, depth) => {
+    const o = document.createElement("option");
+    o.value = String(g.index);
+    o.textContent = "\u00a0\u00a0".repeat(depth) + `${g.index}: ${g.name || "grid"} (${g.role}, ${g.size}, ${g.blocks} blocks)`;
+    sel.appendChild(o);
+    for (const c of kids.get(g.index) || []) add(c, depth + 1);
+  };
+  for (const g of kids.get(-1) || []) add(g, 0);
+  for (const g of tree) if (![...sel.options].some(o => o.value === String(g.index))) add(g, 0);   // anything unparented
+  for (const k of Object.keys(fidModel)) delete fidModel[k];
+  fidModel[""] = { master: null, stages: {} };
+  sfGridSel = "";
+  sel.value = "";
+  sfLoad();
+}
+document.getElementById("sf-grid").addEventListener("change", e => { sfSave(); sfGridSel = e.target.value; sfLoad(); });
+document.getElementById("sfgo").addEventListener("change", e => {
+  document.getElementById("sfg").disabled = document.getElementById("sfgv").disabled = !e.target.checked; sfSave(); sfLoad();
+});
+document.getElementById("sfg").addEventListener("input", e => { document.getElementById("sfgv").value = parseFloat(e.target.value).toFixed(2); sfSave(); });
+document.getElementById("sfgv").addEventListener("input", e => { const v = parseFloat(e.target.value); if (!isNaN(v)) document.getElementById("sfg").value = Math.min(1, Math.max(0, v)); sfSave(); });
+function sfRequest() {                    // the request's stages: every grid's overrides, then each grid's own
+  sfSave();
+  const out = Object.assign({}, fidModel[""].stages);
+  for (const [k, m] of Object.entries(fidModel)) {
+    if (k === "") continue;
+    if (m.master !== null && m.master !== undefined) out["grid:" + k] = m.master;
+    for (const [s, v] of Object.entries(m.stages)) out[`grid:${k}:${s}`] = v;
+  }
+  return out;
+}
+function sfApply(stages) {                // a request's stages back into the model and the rows
+  for (const k of Object.keys(fidModel)) delete fidModel[k];
+  fidModel[""] = { master: null, stages: {} };
+  for (const [k, v] of Object.entries(stages || {})) {
+    const m = /^grid:(\d+)(?::(.+))?$/.exec(k);
+    if (!m) { fidModel[""].stages[k] = v; continue; }
+    const g = fidModel[m[1]] || (fidModel[m[1]] = { master: null, stages: {} });
+    if (m[2]) g.stages[m[2]] = v; else g.master = v;
+  }
+  sfLoad();
 }
 
 
@@ -2179,11 +2262,7 @@ function applySettings(req) {
   set("stretch-mirror", st.mirror === "one" ? "one" : "");
   if (st.at) { stretchWant = String(st.at); }
   loadStretchCuts();
-  for (const cb of document.querySelectorAll("#stage-rows input[type=checkbox]")) {
-    const stage = cb.id.slice(4), v = (req.stages || {})[stage];
-    cb.checked = v !== undefined; cb.dispatchEvent(new Event("change"));
-    if (v !== undefined) { const rg = document.getElementById("sf-" + stage); rg.value = v; rg.dispatchEvent(new Event("input")); }
-  }
+  sfApply(req.stages);                       // every grid's stage overrides, and each grid's own (per-grid fidelity)
   for (const tr of document.querySelectorAll("#targets tbody tr")) {   // every target: the request's, else unchanged
     const spec = (req.targets || {})[tr.dataset.target];
     const m = spec && /^(x|\+|-|=)?([0-9.]+)(%)?$/.exec(spec);
@@ -2679,10 +2758,7 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
     const mode = tr.querySelector("select").value, n = parseFloat(tr.querySelector("input").value);
     if (rowChanged(mode, n)) targets[tr.dataset.target] = specOf(mode, n);
   }
-  const stages = {};
-  for (const stage of (designInfo?.stage_order || [])) {
-    if (document.getElementById("sfo-" + stage).checked) stages[stage] = parseFloat(document.getElementById("sf-" + stage).value);
-  }
+  const stages = sfRequest();               // (per-grid fidelity: "grid:G" and "grid:G:STAGE" beside the stages)
   Object.assign(stages, stageOverride);
   const thr = thrustRequest(), conv = document.getElementById("conv-out").value;
   const mach = document.getElementById("mach-rooms").value;

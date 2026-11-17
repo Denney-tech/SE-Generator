@@ -441,7 +441,14 @@
         <div class="row" style="margin:6px 0"><label for="fid" style="color:var(--muted);width:64px">Fidelity</label>
           <input type="range" id="fid" min="0" max="1" step="0.05" value="1" style="flex:1">
           <input type="number" id="fid-val" min="0" max="1" step="0.05" value="1.00" style="width:62px" aria-label="Fidelity value"></div>
-        <details id="stage-fid"><summary>Per-stage fidelity</summary><div id="stage-rows"></div></details>
+        <details id="stage-fid"><summary>Per-stage fidelity</summary>
+          <div class="knob" style="grid-template-columns: auto 1fr"><label for="sf-grid" title="The grid these settings are for: every grid (the master and the stage overrides), or one grid of the design's tree (its own fidelity and stage overrides, over those). The most specific setting wins: the grid and stage, then the grid, then the stage, then the master.">Grid</label>
+            <select id="sf-grid"><option value="">every grid</option></select></div>
+          <div class="knob" id="sf-gridmaster" hidden><label for="sfg" title="This grid's own fidelity, over the master (its stage overrides below go over this)">this grid</label><input type="checkbox" id="sfgo" aria-label="Override this grid's fidelity">
+            <input type="range" id="sfg" min="0" max="1" step="0.05" value="1" disabled>
+            <input type="number" id="sfgv" min="0" max="1" step="0.05" value="1.00" disabled aria-label="this grid's fidelity value"></div>
+          <div id="stage-rows"></div>
+          <p class="note" id="sf-grid-note"></p></details>
         <div class="knob"><label for="seed" title="Below fidelity 0.75 machines move; each seed is another variant">Variant seed</label>
           <input type="number" id="seed" min="1" step="1" value="1" style="width:70px"></div>
         <div class="knob"><label for="stretch-by" title="Lengthen the hull by repeating one of its own cross-sections (0: off)">Stretch (cells)</label>

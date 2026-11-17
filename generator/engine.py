@@ -16,6 +16,7 @@ swaps and the targets.
 
 Stock (inventories), toolbars and settings travel inside each block's anchor; they are released with it.
 """
+import collections
 import xml.etree.ElementTree as ET
 
 from . import blockstyle, convert  # noqa: F401  (convert registers the xsi and xsd prefixes for writing)
@@ -71,9 +72,19 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     ctx = {"seed": seed, "fidelity": fidelity, "placed": placed, "prefs": prefs, "rules": rules,
            "ceiling": rules.ceiling, "auto": tuple(auto or ())}
     stage_fidelity = stage_fidelity or {}
+    # per-grid fidelity (the owner, 2026-10-01: "fidelity is set at three levels"): "grid:G" a grid's own master,
+    # "grid:G:STAGE" a stage within it, beside the stage overrides and the master. The most specific wins: grid and
+    # stage, then grid, then stage, then master. No grid named: the main grid's (the targets work on it)
+    main_gi = next((g["index"] for g in design.get("grids") or () if g.get("role") == "main"), 0)
+    stage_only = {k: v for k, v in stage_fidelity.items() if not str(k).startswith("grid:")}
 
-    def fid(stage):
-        return stage_fidelity.get(stage, fidelity)
+    def fid(stage, grid=None):
+        g = main_gi if grid is None else int(grid)
+        for key in ("grid:%d:%s" % (g, stage), "grid:%d" % g):
+            if key in stage_fidelity:
+                return float(stage_fidelity[key])
+        return float(stage_only.get(stage, fidelity))
+    ctx["fidelity_of"] = fid
     by_stage = {}
     for a in design["anchors"]:
         by_stage.setdefault(a["stage"], []).append(a)
@@ -85,43 +96,74 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     from . import trace
     for stage in ORDER:
         mine = by_stage.get(stage, [])
-        trace.t(1, stage, "stage: %d anchors, fidelity %.2f", len(mine), fid(stage))
-        if stage == "placement" and not keeps(stage, fid(stage)) and fid(stage) >= 0.3:
-            placed[stage] = list(mine)                     # moved once every stage has placed (below)
-            regen.append(stage)
-            continue
-        if stage == "networks" and not keeps(stage, fid(stage)) and fid(stage) >= 0.3:
-            placed[stage] = list(mine)                     # its pieces stay; what moves is rerouted at its tier
-            log.append((stage, "kept %d pieces; moved blocks are rerouted at the %s tier" % (
-                len(mine), _tier(fid(stage)))))
-            continue
-        if keeps(stage, fid(stage)):
-            if stage == "envelope" and design.get("envelope"):
-                ctx["envelope"] = design["envelope"]          # the hull's surface, for the skin
-            placed[stage] = list(mine)
-            log.append((stage, "kept %d anchors" % len(mine)))
-            continue
-        gen = GENERATORS.get(stage)
-        if gen is None:
-            if not mine:
-                placed[stage] = []
-                log.append((stage, "nothing to place"))
+        # the grids other than the main one, each at its own fidelity (a docked craft regenerated while the carrier
+        # is kept, or the reverse); the main grid's anchors go on as below
+        others = collections.defaultdict(list)
+        for a in mine:
+            if a["grid"] != main_gi:
+                others[a["grid"]].append(a)
+        mine = [a for a in mine if a["grid"] == main_gi]
+        kept_others = []
+        for gi, theirs in sorted(others.items()):
+            f = fid(stage, gi)
+            gen = GENERATORS.get(stage)
+            if keeps(stage, f) or stage in ("placement", "networks"):
+                kept_others += theirs                     # (placement and networks move the main grid's blocks only)
                 continue
-            if stage not in stage_fidelity:
-                placed[stage] = list(mine)
-                log.append((stage, "kept %d anchors: the master fidelity %.2f releases it below %.2f, but it can't "
-                                   "regenerate yet" % (len(mine), fidelity, RELEASE[stage])))
+            if gen is None:
+                kept_others += theirs
+                if any(k.startswith("grid:%d" % gi) for k in stage_fidelity):
+                    log.append((stage, "grid %d: kept %d anchors: its fidelity %.2f releases it below %.2f, but it "
+                                       "can't regenerate yet" % (gi, len(theirs), f, RELEASE[stage])))
                 continue
-            raise NotReleasable("the %s stage can't regenerate its %d blocks yet (fidelity %.2f releases it below %.2f)"
-                                % (stage, len(mine), fid(stage), RELEASE[stage]))
-        hand = [a for a in mine if a.get("manual")]         # hand-placed (build mode): kept as they are, their
-        mine = [a for a in mine if not a.get("manual")]     # cells left out of what's regenerated
+            hand = [a for a in theirs if a.get("manual")]
+            try:
+                kept_others += gen(design, [a for a in theirs if not a.get("manual")], ctx) + hand
+            except _stage_errors as e:
+                raise NotReleasable("grid %d: %s" % (gi, e))
+            log.append((stage, "grid %d: generated at fidelity %.2f (released %d anchors)" % (gi, f, len(theirs))))
+        trace.t(1, stage, "stage: %d anchors on the main grid, %d on %d other grid%s", len(mine), len(kept_others),
+                len(others), "" if len(others) == 1 else "s")
         try:
-            placed[stage] = gen(design, mine, ctx) + hand
-        except _stage_errors as e:
-            raise NotReleasable(str(e))
-        log.append((stage, "generated %d blocks (released %d anchors%s)" % (
-            len(placed[stage]) - len(hand), len(mine), "; kept %d hand-placed" % len(hand) if hand else "")))
+            trace.t(1, stage, "stage: %d anchors, fidelity %.2f", len(mine), fid(stage))
+            if stage == "placement" and not keeps(stage, fid(stage)) and fid(stage) >= 0.3:
+                placed[stage] = list(mine)                     # moved once every stage has placed (below)
+                regen.append(stage)
+                continue
+            if stage == "networks" and not keeps(stage, fid(stage)) and fid(stage) >= 0.3:
+                placed[stage] = list(mine)                     # its pieces stay; what moves is rerouted at its tier
+                log.append((stage, "kept %d pieces; moved blocks are rerouted at the %s tier" % (
+                    len(mine), _tier(fid(stage)))))
+                continue
+            if keeps(stage, fid(stage)):
+                if stage == "envelope" and design.get("envelope"):
+                    ctx["envelope"] = design["envelope"]          # the hull's surface, for the skin
+                placed[stage] = list(mine)
+                log.append((stage, "kept %d anchors" % len(mine)))
+                continue
+            gen = GENERATORS.get(stage)
+            if gen is None:
+                if not mine:
+                    placed[stage] = []
+                    log.append((stage, "nothing to place"))
+                    continue
+                if stage not in stage_fidelity:
+                    placed[stage] = list(mine)
+                    log.append((stage, "kept %d anchors: the master fidelity %.2f releases it below %.2f, but it can't "
+                                       "regenerate yet" % (len(mine), fidelity, RELEASE[stage])))
+                    continue
+                raise NotReleasable("the %s stage can't regenerate its %d blocks yet (fidelity %.2f releases it below %.2f)"
+                                    % (stage, len(mine), fid(stage), RELEASE[stage]))
+            hand = [a for a in mine if a.get("manual")]         # hand-placed (build mode): kept as they are, their
+            mine = [a for a in mine if not a.get("manual")]     # cells left out of what's regenerated
+            try:
+                placed[stage] = gen(design, mine, ctx) + hand
+            except _stage_errors as e:
+                raise NotReleasable(str(e))
+            log.append((stage, "generated %d blocks (released %d anchors%s)" % (
+                len(placed[stage]) - len(hand), len(mine), "; kept %d hand-placed" % len(hand) if hand else "")))
+        finally:                                          # the other grids' anchors, kept or regenerated above
+            placed.setdefault(stage, []).extend(kept_others)
     from .stages import adjust
     if regen:
         trace.t(1, "placement", "regenerating (moving released blocks)")

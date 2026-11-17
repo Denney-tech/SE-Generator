@@ -120,6 +120,7 @@ def extract(src, out_dir=None):
                 head.append(c)
         role = "main" if g is m.main else ("module" if g.parent is not None else "docked")
         grids.append({"index": gi, "role": role, "name": g.name, "size": "large" if g.large else "small",
+                      "parent": g.parent.index if g.parent is not None else None,     # the grid tree (a joint's)
                       "blocks_at": at, "xml": ET.tostring(head, encoding="unicode")})
     bp_head = ET.Element(bp.tag, bp.attrib)
     grids_at = 0

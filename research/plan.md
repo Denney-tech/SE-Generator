@@ -5190,6 +5190,28 @@ decoration."
   starboard edge of the farm section (x=2, y=-1), both farm plots on top of it beside the walkway, the food processor
   in the farm room at the port side; the corridor's middle clear; one network, sealed share 0.911, check-bp clean.
   Open: all 4 Apex algae farms on the roof, not the flange rows.
+
+### Phase 3: the selected grid and per-grid fidelity (the owner's pick, built 2026-11-17)
+The owner: "It isn't perfect, but let's not get hung up on perfecting that yet. Let's continue onward in the plan."
+Phase 3's three unbuilt parts were the selected grid with per-grid fidelity, the crew complement and the ship
+complement (read-only); the owner picked the first.
+- **Per-grid fidelity in the engine:** the request's stages take "grid:G" (a grid's own master) and "grid:G:STAGE"
+  beside the stage overrides; the most specific wins (grid and stage, grid, stage, master; `engine.run`'s `fid`,
+  also `ctx["fidelity_of"]`). With no grid named it's the main grid's, so a "grid:0" setting covers what the targets
+  do. Each stage runs the main grid as before and every other grid at its own fidelity: kept, or handed to the
+  stage's generator by itself (the skin generator works one grid at a time); placement and networks move the main
+  grid's blocks only. Block styling judges each block at its own grid's fidelity, so a docked craft can be restyled
+  while the carrier is kept exactly.
+- **What it can't do yet:** another grid's blocks are all in the modules or docked stage, which has no generator; a
+  grid's fidelity below its release keeps them and says so ("grid 1: kept 6 anchors ... can't regenerate yet").
+- **The viewer:** Per-stage fidelity has a Grid picker over the design's grid tree (each grid under the one whose
+  joint carries it: `/api/design`'s `grid_tree`, the design's grids now record their parent): every grid edits the
+  stage overrides, a grid its own fidelity and stage overrides; the request carries them as grid keys, saved settings
+  bring them back. The CLI takes them as `--stage grid:1=0.5`, `--stage grid:0:finish=0.9`.
+- **Not yet:** the selected grid for knobs and targets (they act on the main grid), a highlight of the selected grid
+  in the 3D view, edits to one grid reshaping the grids joined to it.
+- **Tests:** `bm_test.py` (the picker lists the grid, its own row, the request's grid keys, back to every grid; all
+  passed, no browser left); the III 2381/2381 with grid keys set.
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),

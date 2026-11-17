@@ -274,6 +274,18 @@ try:
     js("(() => { const cv = document.querySelector('canvas'), r = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent('pointermove', {clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true})); })()")
     check("pick and place: the ghost is the picked block's model", until("%s(window.__bm.place.state.ghost) === 1" % shared, 20))
     key("Escape")
+    # per-grid fidelity: the picker lists the grid; its own fidelity and a stage override go out as grid keys
+    ok = until("document.querySelectorAll('#sf-grid option').length > 1", 120)
+    check("the grid picker lists the design's grids", ok, js("[...document.querySelectorAll('#sf-grid option')].map(o => o.textContent)"))
+    js("(() => { const s = document.getElementById('sf-grid'); s.value = s.options[1].value; s.dispatchEvent(new Event('change')); })()")
+    check("a grid selected: its own fidelity row shows", js("!document.getElementById('sf-gridmaster').hidden"))
+    js("(() => { const go = document.getElementById('sfgo'); go.checked = true; go.dispatchEvent(new Event('change')); const g = document.getElementById('sfg'); g.value = 0.8; g.dispatchEvent(new Event('input')); const cb = document.getElementById('sfo-skin'); cb.checked = true; cb.dispatchEvent(new Event('change')); const r = document.getElementById('sf-skin'); r.value = 0.9; r.dispatchEvent(new Event('input')); })()")
+    gid = js("document.getElementById('sf-grid').value")
+    st = json.loads(js("JSON.stringify(window.__request().stages)"))
+    check("the request carries the grid's fidelity and its stage override", st.get("grid:%s" % gid) == 0.8 and st.get("grid:%s:skin" % gid) == 0.9, st)
+    js("(() => { const s = document.getElementById('sf-grid'); s.value = ''; s.dispatchEvent(new Event('change')); })()")
+    check("back to every grid: its rows are its own (skin not overridden there)", js("!document.getElementById('sfo-skin').checked") and js("document.getElementById('sf-gridmaster').hidden"))
+    js("window.__request && 0")
     # the design's mirroring: the Mirror panel saved as the design's (corrections "mirror"), then taken back
     from generator import corrections as corr_mod
     note = "document.getElementById('bmi-note').textContent"

@@ -24,6 +24,7 @@ API
                                      build it: built (scene_src, targets, verify, check, log), paused (report,
                                      options) or cant (message)
 """
+import collections
 import json
 import os
 import sys
@@ -519,6 +520,11 @@ def api_design():
             "thrusters": {dn: {t: m["thrusters.%s.%s" % (dn, t)] for t in systems.THRUST_TYPES} for dn in systems.DIRS6},
             "release": engine.RELEASE, "tiers": adjust.TIERS,
             "stage_order": ["envelope", "zoning", "placement", "networks", "skin", "finish", "modules", "docked"]}
+    # the grid tree, for the selected-grid picker and per-grid fidelity: each grid's role, name, size, block count and
+    # the grid whose joint carries it (docked craft have none: they hang off the main grid in the picker)
+    count = collections.Counter(a["grid"] for a in d["anchors"])
+    body["grid_tree"] = [{"index": g["index"], "role": g["role"], "name": g["name"], "size": g["size"],
+                          "blocks": count.get(g["index"], 0), "parent": g.get("parent")} for g in d["grids"]]
     body["blocks"] = block_options(d)
     body["placement"] = placement_options(d)
     from . import report
