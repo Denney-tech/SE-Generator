@@ -4,7 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
-from generator.stretch import _split, _walled  # noqa: E402
+from generator.stretch import _split, _walled, min_cells  # noqa: E402
 
 fails = []
 
@@ -31,5 +31,10 @@ except ValueError as e:
 check("rooms=office walls only the office", _walled({"zone": Z, "rooms": "enclosed", "enclose": ["office"]}) == {"office"})
 check("rooms=enclosed walls every zone", _walled({"zone": Z, "rooms": "enclosed"}) == set(Z))
 check("open rooms wall none", _walled({"zone": Z}) == set())
+check("a side room takes no bulkheads (4 cells: 2, 1, 1)", _split(Z, {"office"}, 4, across=False) == [[0, 1], [2], [3]],
+      _split(Z, {"office"}, 4, across=False))
+check("min_cells: side rooms 3, across 5",
+      min_cells({"zone": Z, "rooms": "enclosed", "enclose": ["office"]}) == 3
+      and min_cells({"zone": Z, "rooms": "enclosed", "enclose": ["office"], "walls": "across"}) == 5)
 print("FAILED: %s" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

@@ -337,8 +337,9 @@ def make(src, spec, out_root=None):
             cands.sort(key=lambda c: (abs(c["station"] - int(a)), -c["score"]))
     zones = spec.get("zone") or []
     walled = _walled(spec)
+    across = _across(spec)
     if zones:
-        _split(zones, walled, by)                        # (a ValueError: too short for its zones and bulkheads)
+        _split(zones, walled, by, across)                # (a ValueError: too short for its zones and bulkheads)
     from . import verify
     tried = []
     from . import trace
@@ -355,7 +356,9 @@ def make(src, spec, out_root=None):
     # the runs, enclosed rooms, sun rows) add a short tag, so two such stretches don't overwrite each other's builds
     import hashlib
     import json as _json
-    extra = {k: spec[k] for k in ("zone", "floor", "runs", "rooms", "enclose", "sun") if spec.get(k)}
+    extra = {k: spec[k] for k in ("zone", "floor", "runs", "rooms", "enclose", "sun", "walls") if spec.get(k)}
+    if spec.get("widen") is not None and int(spec["widen"]) != 1:
+        extra["widen"] = int(spec["widen"])
     tag = "-" + hashlib.sha1(_json.dumps(extra, sort_keys=True).encode()).hexdigest()[:6] if extra else ""
     for pick in cands[:TRIES]:
         trace.t(1, "stretch", "cut at station %d, %d cells%s", pick["station"], by, " (moulded)" if moulded else "")
@@ -371,9 +374,10 @@ def make(src, spec, out_root=None):
         if ok:
             if not pick["strict"]:
                 note += "; a relaxed cut (%s), checked: rooms sealed, walk and networks whole" % "; ".join(pick["issues"])
-            note += _zone(out, pick["station"], by, k, sign, zones, walled)
+            note += _zone(out, pick["station"], by, k, sign, zones, walled, across)
             if spec.get("zone") and spec.get("rooms") == "enclosed":
-                n_rooms, n_note = _enclose(out, path, k, model.main.large, spec.get("enclose"))
+                n_rooms, n_note = _enclose(out, path, k, model.main.large, spec.get("enclose"),
+                                           "across" if across else "side", int(spec.get("widen", 1)))
                 note += n_note
                 ok, lines = verify.variant_check(out, path, grow=True, networks=floor != "fill", rooms_added=n_rooms)
                 if not ok:
@@ -394,11 +398,22 @@ def _walled(spec):
     return set(spec.get("enclose") or zones)
 
 
-def _bulkheads(zones, walled):
-    """The bulkhead stations each zone takes (_split): a walled zone one at each end facing open air."""
+def _across(spec):
+    """How a walled zone is walled (spec "walls"): "side" (the default; the owner, 2026-11-17) a room beside the
+    corridor, made of the section's own interior armour, the corridor's edge its wall and door, so the walk runs on
+    past it; "across" bulkheads across the whole section, a door each end (a room the walk passes through)."""
+    w = spec.get("walls") or "side"
+    if w not in ("side", "across"):
+        raise ValueError("walls is side or across (got %r)" % w)
+    return w == "across"
+
+
+def _bulkheads(zones, walled, across=True):
+    """The bulkhead stations each zone takes (_split): walled across, one at each end facing open air (a side room
+    takes none: the corridor runs on beside it)."""
     out = []
     for j, z in enumerate(zones):
-        if z not in walled:
+        if z not in walled or not across:
             out.append(0)
             continue
         out.append((0 if j > 0 and zones[j - 1] in walled else 1) + 1)
@@ -409,10 +424,10 @@ def min_cells(spec):
     """The shortest moulded stretch its zones fit (a station of floor each, and a walled zone's bulkheads): 0
     without zones. Stretch-to-fit (reproduce._build_fit) starts there."""
     zones = spec.get("zone") or []
-    return len(zones) + sum(_bulkheads(zones, _walled(spec))) if zones else 0
+    return len(zones) + sum(_bulkheads(zones, _walled(spec), _across(spec))) if zones else 0
 
 
-def _split(zones, walled, by):
+def _split(zones, walled, by, across=True):
     """The new section's stations for each zone, bow to stern: [[station index 0..by-1, ...] a zone]. A walled zone
     takes a bulkhead station at each end that faces open air (the ship either side of the section, an open zone;
     between two walled zones the first one's bulkhead serves both, as _enclose walls them), its own floor between;
@@ -420,7 +435,7 @@ def _split(zones, walled, by):
     ValueError when the section is shorter than the zones and their bulkheads need (each zone a station of floor):
     a zone two stations deep walled in at both ends has no floor left (the III's 5-cell corridor)."""
     n = len(zones)
-    walls = _bulkheads(zones, walled)
+    walls = _bulkheads(zones, walled, across)
     need = n + sum(walls)
     if by < need:
         raise ValueError("a stretch of %d cells is too short for its zones (%s): %s walled in, each takes a bulkhead "
@@ -436,7 +451,7 @@ def _split(zones, walled, by):
     return out
 
 
-def _zone(out, t, by, k, sign, zones, walled=()):
+def _zone(out, t, by, k, sign, zones, walled=(), across=True):
     """The new section's room space zoned (spec "zone": [galley, farm ...]): grow.json beside the stretched blueprint,
     one requested compartment a zone, the copied stations split between them bow to stern, so furnishing puts each
     zone's pieces there first (stages/furnish.py), as in a grown compartment. Without zones the file is removed (a
@@ -451,7 +466,7 @@ def _zone(out, t, by, k, sign, zones, walled=()):
     rooms = air.analyse(m)["rooms"]
     stations = [t + sign * i for i in range(1, by + 1)]
     comps = []
-    for j, (z, idx) in enumerate(zip(zones, _split(zones, set(walled), by))):
+    for j, (z, idx) in enumerate(zip(zones, _split(zones, set(walled), by, across))):
         mine = {stations[i] for i in idx}
         cells = sorted({c for r in rooms for c in r if c[k] in mine})
         if cells:
@@ -488,11 +503,13 @@ def _floor_template(model):
 DOOR_TYPES = ("AirtightSlideDoor", "Door")
 
 
-def _enclose(out, src_path, k, large, only=None):
+def _enclose(out, src_path, k, large, only=None, mode="across", widen=1):
     """The new section's zones walled in (rooms "enclosed"): every zone cell beside another room's air (the rest of the
     hall) becomes wall, the design's light armour cube, except where the walk crosses: there the design's own upright
     one-cell door (else the game's sliding door), facing across. grow.json marks the zones enclosed, stretch.json
-    counts the rooms they make. (rooms made, a note's tail)."""
+    counts the rooms they make. (rooms made, a note's tail). mode "side": each zone a room beside the corridor
+    instead (_side_room), its wall and door in the corridor's edge; ValueError when a zone's section has none.
+    widen (side rooms): the hull's notches beside them filled first (_widen), so the rooms are a cell wider."""
     import json
     from .analyze.model import VEC2DIR
     from .analyze.shell import ship_axes
@@ -502,6 +519,7 @@ def _enclose(out, src_path, k, large, only=None):
              and (not only or c.get("zone") in only)]       # only: the zones to wall (the rest stay open)
     if not comps:
         return 0, ""
+    widened = _widen(out, comps, k) if mode == "side" and widen else []
     from .analyze import walk as walk_mod
     m = Model("file:" + out)
     airres = air.analyse(m)
@@ -570,7 +588,43 @@ def _enclose(out, src_path, k, large, only=None):
             return True
         return False
     order = {c["zone"]: i for i, c in enumerate(comps)}
-    for comp in comps:
+    sides = []
+    if mode == "side":
+        rvec = tuple(int(x) for x in ship_axes(frame.analyse(m))[2])
+        removed = set()
+        for comp in comps:
+            stations = sorted({int(x[k]) for x in comp["cells"]})
+            got = _side_room(m, stations, k, u, rvec, room_cells, removed)
+            if got is None:
+                raise ValueError("the %s zone has no room beside the corridor (a side room is made of the section's "
+                                 "own interior armour beside the walk, the corridor at least 3 cells wide at its "
+                                 "floor; walls=across walls the corridor itself, a door each end)" % comp["zone"])
+            room, wall_at, sv = got
+            for c in room:
+                e = elem_of.get(id(m.main.occ[c]))
+                if e is not None and e in list(cb):
+                    cb.remove(e)
+            mid = (stations[0] + stations[-1]) / 2.0
+            door_at = min(wall_at, key=lambda t: (abs(t - mid), t))
+            for t, c in sorted(wall_at.items()):
+                if not clear(c):
+                    raise ValueError("the %s zone's side room: the corridor's edge at %s holds a block"
+                                     % (comp["zone"], c))
+                if t == door_at:
+                    place(door_t, "AirtightSlideDoor", "LargeBlockSlideDoor" if large else "SmallBlockSlideDoor", c,
+                          VEC2DIR[sv], VEC2DIR[u])
+                    doors += 1
+                else:
+                    place(cube_t, "CubeBlock", "LargeBlockArmorBlock" if large else "SmallBlockArmorBlock", c,
+                          "Forward", "Up")
+                    walls += 1
+            removed |= room
+            comp["cells"] = [list(x) for x in sorted(room)]
+            comp["enclosed"] = True
+            comp["side_room"] = "starboard" if sv == rvec else "port"
+            sides.append("%s %s (%d cells along %d stations)" % (comp["zone"], comp["side_room"], len(room),
+                                                                  len(wall_at)))
+    for comp in (comps if mode != "side" else ()):
         mine = {tuple(x) for x in comp["cells"]}
         bulk = collections.defaultdict(list)               # (direction, plane) -> the zone's cells on that face
         for c in mine:
@@ -610,8 +664,151 @@ def _enclose(out, src_path, k, large, only=None):
     made = len(air.analyse(Model("file:" + out))["rooms"]) - len(rooms)
     sinfo["rooms_added"] = made
     json.dump(sinfo, open(side, "w", encoding="utf-8"), indent=1)
+    if sides:
+        return made, "; its zones enclosed beside the corridor: %s; %d wall blocks and %d doors, %d room%s made%s" % (
+            ", ".join(sides), walls, doors, made, "" if made == 1 else "s",
+            ", the hull widened a cell beside them (%d notch cells filled, both sides)" % len(widened) if widened else "")
     return made, "; its zones enclosed: %d wall blocks and %d doors (one a walk level a bulkhead), %d room%s made" % (
         walls, doors, made, "" if made == 1 else "s")
+
+PLAIN = ("LargeBlockArmorBlock", "LargeHeavyBlockArmorBlock", "SmallBlockArmorBlock", "SmallHeavyBlockArmorBlock")
+
+
+def _side_room(m, stations, k, u, rvec, room_cells, taken=frozenset()):
+    """A room beside the corridor in a moulded stretch's stations (walls "side"): on one side of the walk, the
+    section's own interior armour cubes at or above the corridor's floor (never the skin: a cube with open air beside
+    it) taken out, each station's
+    corridor edge at floor level the room's wall (one of them its door), so the corridor narrows by a cell and runs
+    on. A cell stays armour unless every face it shows is sealed (another room cell, the new wall, a block sealing
+    that face), so the room holds air; the room is what joins a station's floor cell. The side with more floor wins,
+    starboard on a tie. (room cells, {station: wall cell}, side vector) or None. taken: cells already opened."""
+    occ = m.main.occ
+    u_, r_ = np.array(u), np.array(rvec)
+
+    def add(c, v):
+        return tuple(int(c[i] + v[i]) for i in range(3))
+
+    def outside(c):
+        return c not in occ and c not in room_cells and c not in taken
+    best = None
+    for s in (1, -1):
+        sv = tuple(int(x) for x in s * r_)
+        cand, edge = set(), {}
+        for t in stations:
+            sl = [c for c in room_cells if c[k] == t]
+            if not sl:
+                continue
+            fl = min(int(np.dot(c, u_)) for c in sl)
+            floor = [c for c in sl if int(np.dot(c, u_)) == fl]
+            if len(floor) < 3:
+                continue                                   # a narrow corridor keeps its width here
+            e = max(floor, key=lambda c: (s * int(np.dot(c, r_)), c))
+            edge[t] = e
+            stack, seen = [add(e, sv)], set()
+            while stack:
+                c = stack.pop()
+                if c in seen:
+                    continue
+                seen.add(c)
+                b = occ.get(c)
+                if (c[k] != t or b is None or b.subtype not in PLAIN or len(b.cells()) != 1 or c in taken
+                        or int(np.dot(c, u_)) < fl or any(outside(add(c, v)) for v in NEIGH)):
+                    continue                               # (never below the corridor's floor: the door stays level)
+                cand.add(c)
+                stack.extend(add(c, v) for v in NEIGH)
+        while True:
+            active = {t: e for t, e in edge.items() if add(e, sv) in cand}
+            walls_ = set(active.values())
+            drop = set()
+            for c in cand:
+                for v in NEIGH:
+                    n = add(c, v)
+                    if n in cand or n in walls_:
+                        continue
+                    b = occ.get(n)
+                    if b is None or n in taken or not air.seals(b, n, tuple(-x for x in v)):
+                        drop.add(c)
+                        break
+            # what doesn't join a station's floor cell isn't the room
+            floors = [add(e, sv) for e in active.values() if add(e, sv) not in drop]
+            keep, stack = set(), list(floors)
+            while stack:
+                c = stack.pop()
+                if c in keep or c not in cand or c in drop:
+                    continue
+                keep.add(c)
+                stack.extend(add(c, v) for v in NEIGH)
+            if keep == cand:
+                break
+            cand = keep
+        active = {t: e for t, e in edge.items() if add(e, sv) in cand}
+        if not active:
+            continue
+        key = (len(active), len(cand), s)
+        if best is None or key > best[0]:
+            best = (key, (set(cand), active, sv))
+    return best[1] if best else None
+
+def _widen(out, comps, k):
+    """The hull widened slightly beside side rooms (spec "widen", the owner, 2026-11-17: "You can also widen
+    slightly"): along each side-room zone's stations, on both sides (the profile stays symmetric), the first outside
+    cell beyond the hull's skin at the corridor's floor level takes a copy of that skin block (its paint and all)
+    where the hull lies above and below it (a notch, as between the III's upper and lower flange walls), so the skin
+    cell behind it is interior and the room beside the corridor a cell wider. Never a cell that would stick out on
+    its own. Writes the blueprint; the cells filled."""
+    from .analyze.shell import ship_axes
+    m = Model("file:" + out)
+    _f, u, r = ship_axes(frame.analyse(m))
+    u_, r_ = np.array([int(x) for x in u]), np.array([int(x) for x in r])
+    room_cells = {c for rr in air.analyse(m)["rooms"] for c in rr}
+    occ = m.main.occ
+    tree = ET.parse(out)
+    main = list(tree.getroot().iter("CubeGrid"))[m.main.index]
+    cb = main.find("CubeBlocks")
+    elem_of = {id(b): e for b, e in zip(m.main.blocks, list(cb))}
+    used = {e.text for e in tree.getroot().iter("EntityId") if e.text}
+    rng = random.Random(len(used) + 7)
+
+    def add(c, v):
+        return tuple(int(c[i] + v[i]) for i in range(3))
+    filled = []
+    for comp in comps:
+        stations = sorted({int(x[k]) for x in comp["cells"]})
+        for s in (1, -1):
+            sv = tuple(int(x) for x in s * r_)
+            for t in stations:
+                sl = [c for c in room_cells if c[k] == t]
+                if not sl:
+                    continue
+                fl = min(int(np.dot(c, u_)) for c in sl)
+                e = max((c for c in sl if int(np.dot(c, u_)) == fl), key=lambda c: (s * int(np.dot(c, r_)), c))
+                q = add(e, sv)
+                while q in occ and occ[q].subtype in PLAIN and len(occ[q].cells()) == 1:
+                    q = add(q, sv)
+                skin = add(q, tuple(-x for x in sv))
+                if (q in occ or q in room_cells or q in filled or skin == e or add(q, sv) in occ
+                        or add(q, tuple(u_)) not in occ or add(q, tuple(-u_)) not in occ):
+                    continue                               # not a notch beside plain armour: left as it is
+                src = elem_of.get(id(occ[skin]))
+                if src is None:
+                    continue
+                e2 = copy.deepcopy(src)
+                mn = _min(e2)
+                for a, v in zip("xyz", q):
+                    mn.set(a, str(int(v)))
+                eid = e2.find("EntityId")
+                if eid is not None:
+                    while True:
+                        x = str(rng.randrange(72057594037927936, 144115188075855872))
+                        if x not in used:
+                            used.add(x)
+                            break
+                    eid.text = x
+                cb.append(e2)
+                filled.append(q)
+    if filled:
+        tree.write(out, encoding="utf-8", xml_declaration=True)
+    return filled
 
 
 def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", shaped=True, ahead_runs=False, tag=""):

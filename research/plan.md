@@ -4947,10 +4947,33 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
     starts at 5, fitted to 7 cells, the office between two bulkheads with doors, sealed share 0.895;
   - suite (IIId): `--stretch 4:4:moulded:fit:zone=galley+farm+suite:rooms=suite --target desks=+1 --target beds=+1`:
     7 cells, bed and desk in the suite, sealed share 0.894.
-- **Open: walk-through rooms.** In a corridor section an enclosed zone is a room the walk passes through (a door each
-  end), so the suite's bed and the office lie on the ship's through-route. The IIIe's office is off the walkway; that
-  needs a section wider than the corridor (the hull widened at the stretch, or a room grown beside the section),
-  which the generator doesn't do yet. Not seen by the owner or in game.
+- **Walk-through rooms** (found the same day): in a corridor section an enclosed zone walled across is a room the
+  walk passes through (a door each end), so the suite's bed and the office lay on the ship's through-route. The
+  owner's choice (card, 2026-11-17): rooms beside the walk, made of the stretch's own fill; and "You can also widen
+  slightly".
+- **Side rooms (built):** `walls=side`, now the default for a walled zone (`walls=across` keeps the bulkheads). Along
+  the zone's stations, on one side of the corridor, the section's own interior armour cubes at or above the
+  corridor's floor become the room (never the skin, never below the floor, so the door stays level); each station's
+  corridor edge at floor level is its wall, the middle one its door, so the corridor narrows from 3 cells to 2 and
+  runs on. A cell stays armour unless every face it shows is sealed (`stretch._side_room`); the side with more floor
+  wins. No bulkhead stations, so `zone=galley+farm+office:rooms=office` needs 3 cells again.
+- **Widened slightly (built):** `widen=1`, the default with side rooms (`widen=0` keeps the outline). Along the side
+  room's stations, both sides (the profile stays symmetric), the first outside cell beyond the floor-level skin takes
+  a copy of that skin block where hull lies above and below it: on the III the notch between the upper and lower
+  flange walls at deck level, so the skin cell behind it turns interior and the room is 2 cells wide
+  (`stretch._widen`).
+- **Stretch-to-fit counts machines off the network:** a machine no route reached ("works by hand") counts like a
+  piece off its place (`reproduce._off_rows`), so `:fit` tries longer (the office build's irrigation at 5 cells).
+- **The III variant with side rooms** (the same targets as above; no warnings, one network, variant check ok,
+  check-bp clean):
+  - office (IIIe): `--stretch 4:4:moulded:fit:zone=galley+farm+office:rooms=office --target desks=+1`: fitted to
+    6 cells, the office port-side along 2 stations (6 cells, 2 wide at the floor), its door off the corridor, the
+    desk at its far end, 4 notch cells filled, sealed share 0.901;
+  - suite (IIId): `--stretch 4:4:moulded:fit:zone=galley+farm+suite:rooms=suite --target desks=+1 --target beds=+1`:
+    6 cells, bed and desk in the suite, sealed share 0.901;
+  - walled across: `...:rooms=office:walls=across`: 7 cells, as before.
+- The viewer's "New section's rooms are" (and the Add zone dialog's) offers open, enclosed beside the walk, and
+  enclosed across the section. `widen` is command-line only. Not seen by the owner or in game.
 - **Regressions after these changes:** the III 2381/2381; the fore and aft stretches with solar and side thrust, the
   moulded airlock and the frigate's bolted airlock all as recorded (the frigate: interlock placed, sealed share 0.95).
 - **Step 2 is built.** Next: Step 3, rooms that move (and with it the generator acting on painted zones, pasting

@@ -211,9 +211,11 @@ def stretch_arg(text):
     moulded stretch grows by up to N (FIT) more stations while any placement warns that it's off its preferred place
     (the owner, 2026-10-02: the hull may stretch so the farms sit on the flanges; without it, the build warns and
     names the knobs). zone=A+B splits the new section between zones bow to stern; rooms=enclosed walls them all in,
-    rooms=A only those named. A walled zone takes a bulkhead station at each end facing open air as well as its floor
-    (stretch._split), so the section must be long enough (stretch.min_cells): too short is refused, and :fit starts
-    there."""
+    rooms=A only those named. walls=side (the default) makes a walled zone a room beside the corridor
+    (stretch._side_room), the hull's notch beside it filled to make it a cell wider (widen=1, the default; widen=0
+    keeps the outline); walls=across walls the corridor itself, and such a zone takes a bulkhead station at each end
+    facing open air as well as its floor (stretch._split), so the section must be long enough (stretch.min_cells):
+    too short is refused, and :fit starts there."""
     if not text:
         return None
     fit = None
@@ -222,7 +224,9 @@ def stretch_arg(text):
     floors = [p[6:] for p in parts if p.startswith("floor=")]
     enclosure = [p[6:] for p in parts if p.startswith("rooms=")]
     runs = [p[5:] for p in parts if p.startswith("runs=")]
-    parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs="))]
+    walls = [p[6:] for p in parts if p.startswith("walls=")]
+    widen = [p[6:] for p in parts if p.startswith("widen=")]
+    parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs=", "walls=", "widen="))]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
         p = parts.pop()
         fit = 0 if p == "fixed" else int(p.partition("=")[2] or FIT)
@@ -252,6 +256,16 @@ def stretch_arg(text):
                 raise SystemExit("--stretch ...:rooms= takes open (the new section's zones open to the hall), "
                                  "enclosed (each walled, a door where the walk crosses) or zone names joined by + "
                                  "(only those walled), e.g. zone=galley+farm+office:rooms=office")
+        if walls:
+            if walls[-1] not in ("side", "across"):
+                raise SystemExit("--stretch ...:walls= takes side (a walled zone is a room beside the corridor, the "
+                                 "default) or across (bulkheads across the section, a door each end)")
+            out["walls"] = walls[-1]
+        if widen:
+            if widen[-1] not in ("0", "1"):
+                raise SystemExit("--stretch ...:widen= takes 1 (side rooms fill the hull's notch beside them, both "
+                                 "sides: the default) or 0 (the outline kept)")
+            out["widen"] = int(widen[-1])
         if zones:
             if not moulded:
                 raise SystemExit("--stretch ...:zone=Z needs :moulded (the new section's rooms are zoned)")
@@ -264,10 +278,16 @@ def stretch_arg(text):
 
 def _off_rows(res):
     """Pieces a build placed off their preferred place where a longer hull may help (Site.warn_off warnings that
-    name :fit)."""
+    name :fit), and machines no conveyor route reached (worked by hand)."""
     import re
     n = 0
     for stage, what in res.get("log") or []:
+        # a machine a conveyor route didn't reach (worked by hand) counts too: a longer section gives the router
+        # other ways round (the III variant's irrigation at 5 cells, on the network at 6)
+        if stage == "note" and ("no conveyor route to the main network" in what
+                                or "no conveyor route through the hull's inside" in what):
+            n += 1
+            continue
         if stage != "warning" or ":fit" not in what:
             continue                                      # only what a longer hull can help
         m = re.search(r": (\d+) of \d+ off their preferred place", what)

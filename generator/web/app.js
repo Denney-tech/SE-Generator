@@ -2174,7 +2174,7 @@ function applySettings(req) {
   for (const i of document.querySelectorAll("#stretch-zones input")) i.checked = (st.zone || []).includes(i.value);
   set("stretch-floor", st.floor === "copy" ? "copy" : "");
   set("stretch-runs", st.runs === "carry" || st.runs === "profile" ? st.runs : "");
-  set("stretch-rooms", st.rooms === "enclosed" ? "enclosed" : "");
+  set("stretch-rooms", st.rooms === "enclosed" ? (st.walls === "across" ? "across" : "enclosed") : "");
   if (st.at) { stretchWant = String(st.at); }
   loadStretchCuts();
   for (const cb of document.querySelectorAll("#stage-rows input[type=checkbox]")) {
@@ -3037,10 +3037,12 @@ function stretchRequest() {               // {at, by, moulded, fit, bay}, or nul
   const zone = moulded ? stretchZones() : [];
   const floor = moulded ? document.getElementById("stretch-floor").value : "";
   const runs = moulded ? document.getElementById("stretch-runs").value : "";
+  // enclosed: beside the walk (side rooms, walls "side", the default) or across the section (bulkheads)
   const rooms = moulded && zone.length ? document.getElementById("stretch-rooms").value : "";
   return Object.assign({ at: document.getElementById("stretch-at").value || "auto", by, moulded, bay,
     fit: moulded ? Math.max(0, parseInt(document.getElementById("stretch-fit").value) || 0) : 0 }, zone.length ? { zone } : {},
-    floor ? { floor } : {}, rooms ? { rooms } : {}, runs ? { runs } : {});
+    floor ? { floor } : {}, rooms ? { rooms: "enclosed" } : {}, rooms === "across" ? { walls: "across" } : {},
+    runs ? { runs } : {});
 }
 
 // the stretch's cut: this design's stations (stretch.cuts), auto first; moulded changes which cuts are open
@@ -5332,7 +5334,8 @@ zd.addEventListener("close", () => {
   } else if (moulded) {
     const cells = Math.max(1, parseInt(document.getElementById("zd-cells").value) || 4);
     const rooms = document.getElementById("zd-rooms").value;
-    step.stretch = Object.assign({ at: "auto", by: cells, moulded: true, zone: [kind], fit: 0 }, rooms ? { rooms } : {});
+    step.stretch = Object.assign({ at: "auto", by: cells, moulded: true, zone: [kind], fit: 0 }, rooms ? { rooms: "enclosed" } : {},
+      rooms === "across" ? { walls: "across" } : {});
     const by = document.getElementById("stretch-by");                    // the panel: that much longer, zoned
     by.value = (parseInt(by.value) || 0) + cells;
     by.dispatchEvent(new Event("input"));

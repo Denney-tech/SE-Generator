@@ -460,8 +460,8 @@
             <select id="stretch-floor"><option value="">fill (default)</option><option value="copy">copy the cut's conveyors</option></select></div>
           <div class="knob"><label for="stretch-runs" title="Moulded only. Where a run of the hull (a flange, a row of walls) ends at the cut from ahead of it, as at an aft cut. auto: the run continues through the new section when the build adds sun blocks (solar panels, farms: their rows lie on it), else the cut face's armour is repeated. continue the runs: always. repeat the cut's armour: never (the hull's own section in the new cells).">New section's sides</label>
             <select id="stretch-runs"><option value="">auto (runs continue with sun blocks)</option><option value="carry">continue the runs (flanges)</option><option value="profile">repeat the cut's armour</option></select></div>
-          <div class="knob"><label for="stretch-rooms" title="Moulded, with uses: open (the uses are part of the hall, no walls) or enclosed (walled where they meet the rest of the ship's air, a door where the walk crosses)">New section's rooms are</label>
-            <select id="stretch-rooms"><option value="">open (default)</option><option value="enclosed">enclosed</option></select></div>
+          <div class="knob"><label for="stretch-rooms" title="Moulded, with uses: open (the uses are part of the hall, no walls), enclosed beside the walk (each a room off the corridor, made of the section's own interior armour) or enclosed across the section (bulkheads, a door each end: the walk passes through)">New section's rooms are</label>
+            <select id="stretch-rooms"><option value="">open (default)</option><option value="enclosed" title="Each a room beside the corridor, made of the section's own interior armour, its door in the corridor's edge: the walk runs on past it">enclosed beside the walk</option><option value="across" title="Bulkheads across the whole section, a door each end: a room the walk passes through (each takes a bulkhead station at each open end)">enclosed across the section</option></select></div>
           <div style="margin:6px 0"><span class="note" title="Moulded only: the new section's room space takes these uses (bow to stern), so their pieces (kitchens, farm plots ...) go there first, as in the IIIc">New section's rooms</span>
             <div id="stretch-zones" style="display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px"></div></div>
           <p class="note" id="stretch-note"></p>
@@ -747,7 +747,7 @@
           <div class="knob"><label for="zd-cells" title="How many cells longer the hull gets: the room's length">Length (cells)</label>
             <input type="number" id="zd-cells" min="1" max="12" value="4"></div>
           <div class="knob"><label for="zd-rooms" title="Open: part of the hall, no walls. Enclosed: walled where it meets the rest of the ship, a door where the walk crosses.">The room is</label>
-            <select id="zd-rooms"><option value="">open</option><option value="enclosed">enclosed</option></select></div>
+            <select id="zd-rooms"><option value="">open</option><option value="enclosed" title="Each a room beside the corridor, made of the section's own interior armour, its door in the corridor's edge: the walk runs on past it">enclosed beside the walk</option><option value="across" title="Bulkheads across the whole section, a door each end: a room the walk passes through (each takes a bulkhead station at each open end)">enclosed across the section</option></select></div>
         </div>
         <div id="zd-bolted" hidden>
           <div class="knob"><label for="zd-floor">Floor (cells)</label><input type="number" id="zd-floor" min="1" max="64" value="6"></div>
