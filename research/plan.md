@@ -4988,6 +4988,17 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
   another room's zone (the plan's room reshaped to hold both), groups displacing groups.
 - Tests: `wall_test.py` (a battery placed onto another swaps; pasted onto one, it moves one cell), `bm_test.py`
   (all passed, no browser left).
+
+### Step 3 carry-over: marks surviving a stretch (built 2026-11-17)
+- A stretch of a painted or hand-edited ship kept neither: the build's source became the stretched copy in its own
+  folder, without the parent's zones.json or manual.json. `stretch._carry_marks` writes them beside the stretched
+  blueprint: on the main grid, what lies forward of the cut moves on with it (a zone cell by cell, a hand-placed
+  block by its min cell); other grids move whole and keep their cells. A stretch of an unpainted source removes
+  stale ones. The note says so ("its marks carried through (1 painted zone, 0 hand-placed blocks; 1 moved on with
+  the cut)"); the design cache now also watches zones.json.
+- Tests: `stretch_marks_test.py` (two zones at the ends of the III, stretched 2 cells: the forward one moved 2 cells
+  along the length, both still on room cells; the unpainted source carries none). A build from a painted parent with
+  `--stretch 4:2:moulded` kept the zone, moved, in the built blueprint's zones.json; variant check ok, check-bp clean.
 - **Regressions after these changes:** the III 2381/2381; the fore and aft stretches with solar and side thrust, the
   moulded airlock and the frigate's bolted airlock all as recorded (the frigate: interlock placed, sealed share 0.95).
 - **Step 2 is built.** Next: Step 3, rooms that move (and with it the generator acting on painted zones, pasting

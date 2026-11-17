@@ -384,10 +384,57 @@ def make(src, spec, out_root=None):
                     tried.append("station %d enclosed: %s" % (pick["station"], "; ".join(
                         l.strip() for l in lines if "(source" in l)))
                     continue
+            note += _carry_marks(src, out, pick["station"], by, k, sign, model.main.index)
             return out, note
         tried.append("station %d: %s" % (pick["station"], "; ".join(l.strip() for l in lines if "(source" in l)))
     raise ValueError("no cut of %s stretches cleanly: the %d best were built and each changed what a stretch must "
                      "keep (%s)" % (model.name, len(tried), " | ".join(tried)))
+
+
+def _carry_marks(src, out, t, by, k, sign, main_index):
+    """The source's marks carried through the stretch (the plan's "marks surviving a stretch"): the zones painted on it
+    and its hand-placed blocks (edit.zones_of, edit.manual_of: a build mode generation, or a build from one), written
+    beside the stretched blueprint (zones.json, manual.json) so the build from it keeps them as it keeps them from any
+    painted parent (reproduce._carry_sidecars). On the main grid what lies forward of the cut moves on with it (a
+    zone's cells one by one; a hand-placed block by its min cell); the other grids move whole, their own cells
+    unchanged. Without marks the files are removed (a stretch of an unpainted source in the same folder). A note's
+    tail."""
+    import json
+    from . import blueprint, edit
+    d = os.path.dirname(out)
+    try:
+        parent = blueprint.find(src).split("#")[0]
+    except (OSError, ValueError, StopIteration):
+        parent = None
+    zones = edit.zones_of(parent) if parent else []
+    manual = edit.manual_of(parent) if parent else []
+
+    def moved(c):
+        c = [int(v) for v in c]
+        if (c[k] - t) * sign > 0:
+            c[k] += by * sign
+        return c
+    shifted = 0
+    for z in zones:
+        if int(z.get("grid", 0)) == main_index:
+            new = [moved(c) for c in z.get("cells") or []]
+            shifted += sum(1 for a, b in zip(z.get("cells") or [], new) if list(a) != b)
+            z["cells"] = new
+    for m_ in manual:
+        if int(m_.get("grid", 0)) == main_index:
+            new = moved(m_["min"])
+            shifted += list(m_["min"]) != new
+            m_["min"] = new
+    for name, key, val in (("zones.json", "zones", zones), ("manual.json", "manual", manual)):
+        f = os.path.join(d, name)
+        if val:
+            json.dump({key: val, "from": src}, open(f, "w", encoding="utf-8"), indent=1)
+        elif os.path.exists(f):
+            os.remove(f)
+    if not zones and not manual:
+        return ""
+    return "; its marks carried through (%d painted zone%s, %d hand-placed block%s; %d moved on with the cut)" % (
+        len(zones), "" if len(zones) == 1 else "s", len(manual), "" if len(manual) == 1 else "s", shifted)
 
 
 def _walled(spec):

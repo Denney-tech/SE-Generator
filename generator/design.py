@@ -194,7 +194,7 @@ def cached(src):
                                                     if f.endswith(".py")]
         from . import corrections                           # the owner's corrections change what the design is
         code += [f for f in [corrections.path(src)] if os.path.exists(f)]
-        code += [f for f in [os.path.join(os.path.dirname(src_path), n) for n in ("edits.json", "manual.json")]
+        code += [f for f in [os.path.join(os.path.dirname(src_path), n) for n in ("edits.json", "manual.json", "zones.json")]
                  if os.path.exists(f)]                      # the hand-placed blocks marked in it
         newest = max([os.path.getmtime(src_path)] + [os.path.getmtime(f) for f in code]) if os.path.exists(src_path) else 0
         if os.path.getmtime(path) >= newest:
