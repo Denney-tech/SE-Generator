@@ -85,6 +85,27 @@ def _axis(fr, axis=None):
     return k, int(v[k])
 
 
+MECHANICAL = ("Piston", "Motor", "Stator", "Hinge", "Suspension", "Rotor", "Wheel")
+
+
+def _mechanical(b):
+    """A mechanical base (a piston, a rotor, a hinge): a grid hangs off it, so it isn't moved aside for a moulded cut."""
+    return any(m in (b.type or "") or m in (b.subtype or "") for m in MECHANICAL)
+
+
+def _overlaps(path, index=None):
+    """Cells of the main grid that two blocks claim in a written blueprint: a stretch that made them failed."""
+    m = Model("file:" + path)
+    g = m.main if index is None else m.grids[index]
+    seen, twice = set(), set()
+    for b in g.blocks:
+        for c in b.cells():
+            if c in seen:
+                twice.add(c)
+            seen.add(c)
+    return sorted(twice)
+
+
 def _sig(b, k):
     """A block's identity across a slice: its key, facing and its cells with the forward coordinate dropped."""
     return (b.key, b.fwd, b.up, tuple(sorted(tuple(c[i] for i in range(3) if i != k) for c in b.cells())))
@@ -258,6 +279,7 @@ def candidates(model, fr, airres=None, why=None, purpose="room", axis=None):
         out.append({"station": t, "score": round(score, 2), "room": room, "bay": bay, "copies": len(copies),
                     "holes": len(holes),
                     "fitted": len(synth), "strict": strict, "straddlers": len(strad), "issues": issues,
+                    "fixed": sorted({b.subtype or b.type for b in strad if _mechanical(b)}),
                     "fraction": _fraction(t, lo_t, hi_t, sign)})
     out.sort(key=lambda x: -x["score"])
     return out
@@ -267,10 +289,11 @@ def _ranked(model, fr, moulded, purpose="room", axis=None):
     """The cuts make() chooses from, best first: a moulded stretch drops straddled cuts and doesn't count what it
     repairs against a cut."""
     cands = candidates(model, fr, purpose=purpose, axis=axis)
-    if moulded:                                          # a straddler would leave a gap outside the copies
-        cands = [c for c in cands if not c["straddlers"]]
+    if moulded:                                          # a straddler is moved aside whole (_write), its gaps moulded;
+        cands = [c for c in cands if not c["fixed"]]     # a mechanical base isn't (what it carries)
         for c in cands:                                  # what moulding repairs doesn't count against a cut
-            c["score"] = c[purpose] - 0.5 * abs(c["fraction"] - 0.5) * 20 - 0.25 * c["holes"]
+            # (a block crossing the cut, moved aside, is a last resort: a cut no block crosses first, as before)
+            c["score"] = c[purpose] - 0.5 * abs(c["fraction"] - 0.5) * 20 - 0.25 * c["holes"] - 3 * c["straddlers"]
         cands.sort(key=lambda c: -c["score"])
     return cands
 
@@ -328,7 +351,33 @@ def make(src, spec, out_root=None):
     spec2.update(at=str(t2), axis="xyz"[k] + ("-" if sign > 0 else "+"), mirror="one")
     out2, note2, _t = _make_one("file:" + out, spec2, out_root, exact=True)
     note2 = _axis_words(note2, spec2)
+    _merge_side(out, out2, t2, int(spec.get("by", 1)), k, -sign)
     return out2, note + "; mirrored across the %s plane at %s: %s" % ("xyz"[k], plane, note2)
+
+
+def _merge_side(first, second, t, by, k, sign):
+    """The first cut's stretch.json (its floor's fill cells, the lines to rejoin) carried into the second's, its cells
+    moved where the second cut moved them (forward of t along sign: by cells on): both are rejoined at build."""
+    import json
+    f1 = os.path.join(os.path.dirname(first), "stretch.json")
+    f2 = os.path.join(os.path.dirname(second), "stretch.json")
+    try:
+        one = json.load(open(f1, encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    try:
+        two = json.load(open(f2, encoding="utf-8"))
+    except (OSError, ValueError):
+        two = {"fill": [], "rejoin": []}
+
+    def moved(c):
+        c = [int(v) for v in c]
+        if (c[k] - t) * sign > 0:
+            c[k] += by * sign
+        return c
+    two["fill"] = (two.get("fill") or []) + [moved(c) for c in one.get("fill") or []]
+    two["rejoin"] = (two.get("rejoin") or []) + [[moved(a), moved(b)] for a, b in one.get("rejoin") or []]
+    json.dump(two, open(f2, "w", encoding="utf-8"), indent=1)
 
 
 def _axis_words(note, spec):
@@ -432,12 +481,18 @@ def _make_one(src, spec, out_root=None, exact=False):
     for pick in cands[:TRIES]:
         trace.t(1, "stretch", "cut at station %d, %d cells%s", pick["station"], by, " (moulded)" if moulded else "")
         out, note = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, ahead_runs=ahead_runs, tag=tag)
+        clash = _overlaps(out)
+        if clash:                                        # (a block moved aside onto another, a wall in a block)
+            tried.append("station %d: %d cells claimed twice (%s)" % (pick["station"], len(clash), clash[:3]))
+            continue
         # filled floors part conveyor lines on purpose: the build rejoins them (adjust._rejoin)
-        ok, lines = verify.variant_check(out, path, grow=True, networks=floor != "fill")
+        nets = floor != "fill"                           # (the filled floor's parted lines, a moved-aside block's
+                                                         # joints: rejoined at build, checked there)
+        ok, lines = verify.variant_check(out, path, grow=True, networks=nets)
         if not ok and moulded:                             # a shaped wall may leak where a cube sealed: cubes then
             out2, note2 = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, shaped=False,
                                  ahead_runs=ahead_runs, tag=tag)
-            ok2, lines2 = verify.variant_check(out2, path, grow=True, networks=floor != "fill")
+            ok2, lines2 = verify.variant_check(out2, path, grow=True, networks=nets)
             if ok2:
                 out, note, ok, lines = out2, note2 + "; walled with cubes (shaped walls didn't seal here)", ok2, lines2
         if ok:
@@ -448,7 +503,7 @@ def _make_one(src, spec, out_root=None, exact=False):
                 n_rooms, n_note = _enclose(out, path, k, model.main.large, spec.get("enclose"),
                                            "across" if across else "side", int(spec.get("widen", 1)))
                 note += n_note
-                ok, lines = verify.variant_check(out, path, grow=True, networks=floor != "fill", rooms_added=n_rooms)
+                ok, lines = verify.variant_check(out, path, grow=True, networks=nets, rooms_added=n_rooms)
                 if not ok:
                     tried.append("station %d enclosed: %s" % (pick["station"], "; ".join(
                         l.strip() for l in lines if "(source" in l)))
@@ -1096,8 +1151,40 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
     walled = bridged = 0
     if moulded:
         fill_stats = {}
+        # blocks crossing the cut moved aside whole (ahead() decides which side: most of their cells): the cells they
+        # fill after it are kept clear of walls, and the cells their stretched shape would have filled and they don't
+        # (behind the cut when they went ahead; ahead, moved on, when they stayed) take the moulding's decision
+        def shifted(c):
+            c = list(c)
+            c[k] += by * sign
+            return tuple(c)
+        body, gaps = set(), []
+        for b in model.main.blocks:
+            cs = b.cells()
+            if not (any((c[k] - t) * sign > 0 for c in cs) and any((c[k] - t) * sign <= 0 for c in cs)):
+                continue
+            if ahead(b):
+                body |= {shifted(c) for c in cs}
+                gaps += [c for c in cs if (c[k] - t) * sign <= 0]
+            else:
+                body |= set(cs)
+                gaps += [shifted(c) for c in cs if (c[k] - t) * sign > 0]
+            # its conveyor joints with blocks that went the other way are parted by the stretch: rejoined at build
+            # (stretch.json "rejoin", as the filled floor's lines)
+            for cell, v, small in b.ports():
+                n_ = tuple(cell[i] + v[i] for i in range(3))
+                nb = model.main.occ.get(n_)
+                if nb is None or nb is b or ahead(nb) == ahead(b) or not any(
+                        c2 == n_ and tuple(-x for x in v2) == tuple(v) for c2, v2, _ in nb.ports()):
+                    continue
+                here = shifted(cell) if ahead(b) else tuple(cell)
+                there = shifted(n_) if ahead(nb) else tuple(n_)
+                pair = sorted([[int(x) for x in here], [int(x) for x in there]])
+                if pair not in rejoin:
+                    rejoin.append(pair)
         extra, walled, bridged = _mould(model, t, k, sign, by, copied, new_id, blocks_x,
-                                        bridge=floor != "fill", fill_out=fill_cells, shaped=shaped, stats=fill_stats)
+                                        bridge=floor != "fill", fill_out=fill_cells, shaped=shaped, stats=fill_stats,
+                                        body=body, gaps=[c for c in gaps if c not in body])
         copies.extend(extra)
     cb = main.find("CubeBlocks")
     for c in copies:
@@ -1180,7 +1267,8 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
     return out, note
 
 
-def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_out=None, shaped=True, stats=None):
+def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_out=None, shaped=True, stats=None,
+           body=(), gaps=()):
     """The moulded stretch's repairs in the copies (the docstring): ([new block elements], cells walled, conveyor blocks
     bridging)."""
     g = model.main
@@ -1247,6 +1335,16 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
                 if any((nb := g.occ.get(at(pp, t + s_))) is not None and len(nb.cells()) == 1
                        and nb.lib.get("family") in RUNNY for s_ in (sign, -sign)):
                     walls.add(pp)
+    # a block left out standing in room air whose face toward the copies is sealed (an inset bed's back against the
+    # hull, a door with a cryo room or a kitchen ahead of it): the copies behind that face aren't its room's air; they're
+    # walled, continuing it (else a pocket behind the bed, leaking where the hull beside it seals only some faces, or
+    # the air let round a door: the III cut across). Not a block with conveyor ports (a vent): its line goes on through
+    # the copies and is rejoined there
+    toward = [0, 0, 0]
+    toward[k] = sign
+    for c, b in g.occ.items():
+        if c[k] == t and c not in copied and c in room_of and air.seals(b, c, tuple(toward))                 and not (b.d and b.d.get("conveyor_ports")):
+            walls.add(plane(c))
     # conveyor lines crossing the cut: a port in slice t facing one in the slice ahead
     bridges, bridges_skipped = {}, set()
     for b in g.blocks:
@@ -1273,11 +1371,16 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
     from .analyze.model import VEC2DIR
     fwd_name = VEC2DIR[tuple(along)]
     up_name = VEC2DIR[tuple(1 if i == (k + 1) % 3 else 0 for i in range(3))]
+    gaps_at = collections.defaultdict(list)               # a moved-aside block's gaps outside the new section
+    for c in gaps:
+        gaps_at[plane(c)].append(c)
     for pp in sorted(walls | set(bridges) | bridges_skipped):
         cell_t = at(pp, t)
         like = min(armour, key=lambda a: sum((np.array(a.cells()[0]) - np.array(cell_t)) ** 2)) if armour else None
-        for i in range(1, by + 1):
-            cell = at(pp, t + sign * i)
+        cells_here = [at(pp, t + sign * i) for i in range(1, by + 1)] + (gaps_at.get(pp, []) if pp in walls else [])
+        for cell in cells_here:
+            if cell in body:
+                continue                                  # a block moved aside stands there
             if pp in bridges_skipped and pp not in walls:
                 # the bridge's cell takes armour (the floor), listed as fill for the rejoin to route through
                 e = copy.deepcopy(elem[id(like)]) if like is not None else ET.Element("MyObjectBuilder_CubeBlock")

@@ -5062,6 +5062,32 @@ The design's mirroring as settings, one place shown in both build mode and the g
   shows the station's share along the axis), moving straddlers aside so a moulded cut can cross them.
 - **Tests:** `stretch_axis_test.py` (both sides, one side, the length unchanged, bad axes refused); `bm_test.py`.
 
+### Moulded sideways cuts (the owner's pick, built 2026-11-17)
+- **Blocks crossing a moulded cut are moved aside** instead of the cut being dropped: each goes whole with the side
+  holding most of it (as the plain stretch's `ahead`); the moulding keeps its cells clear of walls and gives the cells
+  its stretched shape would have filled (behind the cut when it went ahead, moved on when it stayed) the same wall or
+  air decision as the new section's holes. Its conveyor joints with blocks that went the other way are listed to
+  rejoin at build (`stretch.json` "rejoin"; a mirrored pair's second cut carries the first's, moved: `_merge_side`).
+  Mechanical bases (pistons, rotors, hinges) aren't moved aside: a cut they cross stays out. A cut no block crosses
+  still ranks first (3 points a crossing block, as `candidates` scores it), so length stretches pick as before.
+- **Found and fixed: blocks in room air sealing toward the copies.** A cut across the III runs past an inset bed's
+  sealed back and doors facing a cryo room or a kitchen; their copies were room air cut off from the room (leaking
+  through the flange's passage walls) or air letting the rooms round a door. The copies behind a left-out block in room
+  air whose face toward them is sealed are now walled, continuing it; not a block with conveyor ports (the aft cut's
+  vent: its line goes on and is rejoined there).
+- **Found and fixed: the cube retry skipped the check's networks rule** it shares now (`nets`), and a stretch that
+  makes two blocks claim one cell fails (`_overlaps`, checked after every write).
+- **The variant check's seal rule for grown hulls:** the share may drop when a room that already leaked grows (the
+  III's open aft room, widened: 10 to 18 cells) as long as no more rooms leak and the sealed air didn't shrink.
+- **The III widened, moulded:** `--stretch auto:1:moulded:axis=x+ --stage networks=0.7`: stations 0 and its mirror
+  (the centre, a cell each way), 51 cells walled where the cut parted rooms, 9 of 9 parted lines rejoined (the last two
+  need the networks swap tier), variant check ok (6 rooms, as the source), check-bp clean. Not seen in game.
+- **Not yet:** a moulded cut through a mechanical base; the outer stations (±3) for the III, which its pistons cross.
+- **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
+  The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
+  0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),
+  the suite at 6 as before.
+
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all
   passed, no browser left). The III 2381/2381, the frigate's airlock as recorded.

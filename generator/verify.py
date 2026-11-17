@@ -70,11 +70,15 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0, 
         a, w = r.get("air") or {}, r.get("walk") or {}
         nets = ((r.get("networks") or {}).get("conveyors") or {}).get("networks") or []
         working = [n for n in nets if n.get("contents")]
-        return {"rooms": len(a.get("rooms") or []),
+        rows = a.get("rooms") or []
+        leak = {"leaking": sum(1 for x in rows if not x.get("sealed")),
+                "sealed cells": sum(x.get("cells", 0) for x in rows if x.get("sealed"))}
+        return {"_leak": leak, "rooms": len(a.get("rooms") or []),
                 "compartments": a.get("compartments", len(a.get("rooms") or [])), "sealed share": a.get("sealed_share"), "room cells": a.get("room_cells"),
                 "walk cells": w.get("reached_cells"), "usable in person": w.get("usable"),
                 "networks with machines": len(working), "largest network": max((n["blocks"] for n in working), default=0)}
     got, want = facts(generated), facts(reference)
+    gl, wl = got.pop("_leak"), want.pop("_leak")
     lines, ok = [], True
     for k, v in want.items():
         if not networks and k in ("networks with machines", "largest network"):
@@ -91,7 +95,11 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0, 
         elif k == "usable in person":
             same = g is not None and v is not None and g >= v          # more usable is fine; fewer never
         elif grow and k == "sealed share":
-            same = g is not None and v is not None and g >= v - 0.03     # more sealed is fine; leaking never
+            # more sealed is fine; leaking never. A grown hull may also grow a room that was open already (the III's
+            # aft room, widened): its share drops with nothing new leaking, so no more rooms leak than before and the
+            # sealed air didn't shrink passes too
+            same = g is not None and v is not None and (g >= v - 0.03 or (
+                gl["leaking"] <= wl["leaking"] and gl["sealed cells"] >= wl["sealed cells"]))
         elif furnished and k == "networks with machines":
             # a furnished piece with ports that found no route stands alone (worked by hand): no more networks than that
             same = g is not None and v is not None and v <= g <= v + furnished
