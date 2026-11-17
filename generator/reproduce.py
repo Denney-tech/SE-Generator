@@ -240,10 +240,15 @@ def stretch_arg(text):
                                  "are added), carry or profile (repeat the cut face's armour)")
             out["runs"] = runs[-1]
         if enclosure:
-            if enclosure[-1] not in ("open", "enclosed"):
-                raise SystemExit("--stretch ...:rooms= takes open (the new section's zones open to the hall) or "
-                                 "enclosed (walled, a door where the walk crosses)")
-            out["rooms"] = enclosure[-1]
+            only = [z for z in enclosure[-1].split("+") if z]
+            if enclosure[-1] in ("open", "enclosed"):
+                out["rooms"] = enclosure[-1]
+            elif only and all(z in zones for z in only):   # rooms=office: only those zones walled (the rest open)
+                out["rooms"], out["enclose"] = "enclosed", only
+            else:
+                raise SystemExit("--stretch ...:rooms= takes open (the new section's zones open to the hall), "
+                                 "enclosed (each walled, a door where the walk crosses) or zone names joined by + "
+                                 "(only those walled), e.g. zone=galley+farm+office:rooms=office")
         if zones:
             if not moulded:
                 raise SystemExit("--stretch ...:zone=Z needs :moulded (the new section's rooms are zoned)")

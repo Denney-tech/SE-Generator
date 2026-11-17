@@ -351,7 +351,7 @@ def make(src, spec, out_root=None):
     # the runs, enclosed rooms, sun rows) add a short tag, so two such stretches don't overwrite each other's builds
     import hashlib
     import json as _json
-    extra = {k: spec[k] for k in ("zone", "floor", "runs", "rooms", "sun") if spec.get(k)}
+    extra = {k: spec[k] for k in ("zone", "floor", "runs", "rooms", "enclose", "sun") if spec.get(k)}
     tag = "-" + hashlib.sha1(_json.dumps(extra, sort_keys=True).encode()).hexdigest()[:6] if extra else ""
     for pick in cands[:TRIES]:
         trace.t(1, "stretch", "cut at station %d, %d cells%s", pick["station"], by, " (moulded)" if moulded else "")
@@ -369,7 +369,7 @@ def make(src, spec, out_root=None):
                 note += "; a relaxed cut (%s), checked: rooms sealed, walk and networks whole" % "; ".join(pick["issues"])
             note += _zone(out, pick["station"], by, k, sign, spec.get("zone") or [])
             if spec.get("zone") and spec.get("rooms") == "enclosed":
-                n_rooms, n_note = _enclose(out, path, k, model.main.large)
+                n_rooms, n_note = _enclose(out, path, k, model.main.large, spec.get("enclose"))
                 note += n_note
                 ok, lines = verify.variant_check(out, path, grow=True, networks=floor != "fill", rooms_added=n_rooms)
                 if not ok:
@@ -434,7 +434,7 @@ def _floor_template(model):
 DOOR_TYPES = ("AirtightSlideDoor", "Door")
 
 
-def _enclose(out, src_path, k, large):
+def _enclose(out, src_path, k, large, only=None):
     """The new section's zones walled in (rooms "enclosed"): every zone cell beside another room's air (the rest of the
     hall) becomes wall, the design's light armour cube, except where the walk crosses: there the design's own upright
     one-cell door (else the game's sliding door), facing across. grow.json marks the zones enclosed, stretch.json
@@ -444,7 +444,8 @@ def _enclose(out, src_path, k, large):
     from .analyze.shell import ship_axes
     gpath = os.path.join(os.path.dirname(out), "grow.json")
     info = json.load(open(gpath, encoding="utf-8"))
-    comps = [c for c in info.get("compartments") or [] if c.get("side") == "moulded"]
+    comps = [c for c in info.get("compartments") or [] if c.get("side") == "moulded"
+             and (not only or c.get("zone") in only)]       # only: the zones to wall (the rest stay open)
     if not comps:
         return 0, ""
     from .analyze import walk as walk_mod

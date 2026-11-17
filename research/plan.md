@@ -4918,6 +4918,13 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
   farms=+4" --stage zoning=0.9 --stage networks=0.7 --auto most`. Not seen by the owner or in game (Step 4's second
   item). Open: the office enclosed (per-zone enclosure), the farms' rows (flanges carried forward), a piece kept to
   one zone, and the suite (a bed in the office: the IIId) not tried.
+- **Per-zone enclosure** (built the same day): `rooms=` also takes zone names, `zone=galley+farm+office:rooms=office`,
+  walling only those (the open zones count as the hall). Found with it: the enclosure's walls go in the zone's own
+  boundary cells, so a zone two stations deep (4 or 6 cells split three ways) is all wall (the office: 10 cells, 0
+  left) and the desk goes to the galley. An enclosed zone needs three stations or more, or walls set in the hall
+  side's cells, as build mode's `walls.enclose` does (not done: those cells are the walkway). An office as a grown
+  compartment doesn't work on the III either: cut into the hull is airlocks only, and bolted on, no face of the
+  stretched III takes a 4-cell room.
 - **Step 2 is built.** Next: Step 3, rooms that move (and with it the generator acting on painted zones, pasting
   onto machines, and marks surviving a stretch). The mirror planes as design knobs shared with the generator come
   with the mirroring knobs.
