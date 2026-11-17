@@ -22,14 +22,15 @@ Pick and place (the owner, 2026-10-04: pick the block, then its destination; wha
   {"op": "place", "grid": g, "ats": [...] | "at": [...], "by": [dx, dy, dz]}   the block or group lands `by` away.
         The simple case only: it may land on open space and on fill (armour, interior walls and floors), which it
         replaces; where it came from is backfilled with a matching full block wherever the cell was embedded (four
-        or more of its six neighbours fill), and left open otherwise (a room's space). Landing on a machine is
-        refused: that needs rooms that move (Step 3).
+        or more of its six neighbours fill), and left open otherwise (a room's space). A machine where it lands
+        is displaced to a place of its own (_displace: the place the group leaves, else the nearest open place
+        inside the hull on a floor, within DISPLACE_REACH cells); refused when it finds none.
 Paste (the owner, 2026-10-03: cut, copy and paste):
   {"op": "paste", "grid": g, "src": <the blueprint copied from>, "from": g0, "ats": [...], "by": [dx, dy, dz]}
         copies of those blocks of `src` (the ship as it stood when they were copied; a cut is this and a "remove"),
         `by` away from where they were, with their settings and paint and new entity ids. They may land on open
-        space and on fill (replaced), and must touch the grid. Landing on a machine is refused: shifting blocks
-        aside to make room (the plan's "rearrange, else refuse") needs rooms that move (Step 3).
+        space and on fill (replaced), and must touch the grid. A machine where they land is displaced to the
+        nearest open place of its own (_displace; the plan's "rearrange, else refuse").
 Painted zones (the owner, 2026-10-03, the zone painter; decided 2026-11-15):
   {"op": "zone", "grid": g, "cells": [[x, y, z], ...], "label": "galley" | None}   those cells are that use (None:
         released). A painted zone is a use area on exactly its cells, over what the analysis reads there; it's kept
@@ -202,6 +203,60 @@ def is_fill(key):
     t, _, sub = key.partition("/")
     return t == "CubeBlock" and ("Armor" in sub or "InteriorWall" in sub or sub.startswith(("LargeBlockFloor", "SmallBlockFloor")))
 
+
+DISPLACE_REACH = 8                    # cells (along the axes, in all) a displaced machine may go to find its place
+
+
+def _displace(gx, displaced, after, freed=(), by=None):
+    """Places for machines a group lands on (pick and place, paste; the owner, 2026-10-04: "the displaced block moves to
+    a valid place of its own"), the ship as it will stand (after: {cell: element}, without the displaced). Each, in
+    turn: first the place the group leaves (freed), back along the move as a step move swaps, else the nearest open
+    place within DISPLACE_REACH cells, in the same pose, inside the hull (never open to space), keeping its footing
+    (walls._stands: furniture stays on a floor). ([(element, old min, new min, how)], None) or (None, the block that
+    found no place)."""
+    from . import walls
+    info = {}
+    for e in gx.find("CubeBlocks"):
+        info[id(e)] = (e, _block_of(e)[0])
+    occ0 = _occ(gx)
+    taken = dict(after)
+    outside = walls._outside(taken)
+    out = []
+    for o in displaced:
+        key, mn, f, u = _block_of(o)
+        mine = _cells(key, mn, f, u)
+        found = None
+        if by is not None and any(by):
+            for k in range(1, 65):                        # back along the move, into the gap (a swap)
+                to = tuple(mn[i] - by[i] * k for i in range(3))
+                cs = _cells(key, to, f, u)
+                if set(cs) <= set(freed) and not any(c in taken for c in cs):
+                    found = (to, "the place the moved blocks left")
+                    break
+        if found is None:
+            real = {c: x for c, x in taken.items() if x is not None}     # (the landing group's cells: no floor yet)
+            moves = sorted(((dx, dy, dz) for dx in range(-DISPLACE_REACH, DISPLACE_REACH + 1)
+                            for dy in range(-DISPLACE_REACH, DISPLACE_REACH + 1)
+                            for dz in range(-DISPLACE_REACH, DISPLACE_REACH + 1)
+                            if 0 < abs(dx) + abs(dy) + abs(dz) <= DISPLACE_REACH),
+                           key=lambda v: (abs(v[0]) + abs(v[1]) + abs(v[2]), v))
+            for v in moves:
+                to = tuple(mn[i] + v[i] for i in range(3))
+                cs = _cells(key, to, f, u)
+                if any(c in taken or outside(c) for c in cs):
+                    continue
+                if not walls._stands(o, mine, cs, occ0, real, info):
+                    continue
+                found = (to, "the nearest open place, %d cell%s away" % (sum(abs(x) for x in v),
+                                                                          "" if sum(abs(x) for x in v) == 1 else "s"))
+                break
+        if found is None:
+            return None, key
+        to, how = found
+        for c in _cells(key, to, f, u):
+            taken[c] = o
+        out.append((o, mn, to, how))
+    return out, None
 
 def is_full_fill(key):
     """A fill block that is a whole cube (what a backfill copies)."""
@@ -501,15 +556,31 @@ def apply(src, edits):
             dst = {tuple(c[i] + by[i] for i in range(3)) for c in src_cells}
             if op == "place":
                 there = {id(rest[c]): rest[c] for c in dst if c in rest}
-                machine = next((_block_of(o)[0] for o in there.values() if not is_fill(_block_of(o)[0])), None)
-                if machine:
-                    notes.append("%s: %s is there; moving onto a machine needs rooms that move (not built yet)" % (
-                        tag, machine.split("/")[1]))
-                    continue
+                # machines where it lands move to a place of their own (the place the group leaves first)
+                machines = [o for o in there.values() if not is_fill(_block_of(o)[0])]
+                moved_off = []
+                if machines:
+                    after = {c: x for c, x in rest.items() if id(x) not in there}
+                    for c in dst:
+                        after[c] = None
+                    moved_off, stuck = _displace(gx, machines, after, src_cells - dst, by)
+                    if stuck:
+                        notes.append("%s: %s is there and finds no place of its own (the place the group leaves, or "
+                                     "an open place within %d cells inside the hull, on a floor)" % (
+                                         tag, stuck.split("/")[1], DISPLACE_REACH))
+                        continue
                 sample = next((o for o in there.values() if is_full_fill(_block_of(o)[0])), None)
                 for o in there.values():                                     # the fill it lands on: replaced
+                    if not is_fill(_block_of(o)[0]):
+                        continue
                     manual.pop((gi, _block_of(o)[1]), None)
                     cb.remove(o)
+                for o, omn, to, how in moved_off:
+                    manual.pop((gi, omn), None)
+                    _set_min(o, to)
+                    manual[(gi, to)] = "displaced"
+                    notes.append("%s: %s displaced to %s, %s" % (tag.replace("edit", "note", 1),
+                                                                 _block_of(o)[0].split("/")[1], list(to), how))
                 for x, key, mn, f, u in info:
                     manual.pop((gi, mn), None)
                 for x, key, mn, f, u in info:
@@ -519,6 +590,8 @@ def apply(src, edits):
                 occ = _occ(gx)                                               # where it came from: backfilled where
                 filled = 0                                                   # the cell was embedded in fill
                 for c in sorted(src_cells - dst):
+                    if c in occ:
+                        continue                                             # a displaced machine took it
                     nbs = [occ.get((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
                            for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
                     fills = [o for o in nbs if o is not None and is_fill(_block_of(o)[0])]
@@ -714,18 +787,32 @@ def apply(src, edits):
                 plan.append((x, to))
                 dst |= set(_cells(key, to, f, u))
             there = {id(occ[c]): occ[c] for c in dst if c in occ}
-            machine = next((_block_of(o)[0] for o in there.values() if not is_fill(_block_of(o)[0])), None)
-            if machine:
-                notes.append("%s: %s is there; pasting onto a machine needs rooms that move (not built yet)" % (
-                    tag, machine.split("/")[1]))
-                continue
+            machines = [o for o in there.values() if not is_fill(_block_of(o)[0])]
+            moved_off = []
+            if machines:                                  # they move to a place of their own (nothing is left behind)
+                after = {c: x for c, x in occ.items() if id(x) not in there}
+                for c in dst:
+                    after[c] = None
+                moved_off, stuck = _displace(gx, machines, after)
+                if stuck:
+                    notes.append("%s: %s is there and finds no place of its own (an open place within %d cells "
+                                 "inside the hull, on a floor)" % (tag, stuck.split("/")[1], DISPLACE_REACH))
+                    continue
             if not any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in occ and (c[0] + d[0], c[1] + d[1], c[2] + d[2]) not in dst
                        for c in dst for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))):
                 notes.append("%s: the pasted blocks wouldn't touch the grid" % tag)
                 continue
             for o in there.values():
+                if not is_fill(_block_of(o)[0]):
+                    continue
                 manual.pop((gi, _block_of(o)[1]), None)
                 cb.remove(o)
+            for o, omn, to_, how in moved_off:
+                manual.pop((gi, omn), None)
+                _set_min(o, to_)
+                manual[(gi, to_)] = "displaced"
+                notes.append("%s: %s displaced to %s, %s" % (tag.replace("edit", "note", 1),
+                                                             _block_of(o)[0].split("/")[1], list(to_), how))
             for x, to in plan:
                 e2 = copy.deepcopy(x)
                 for ent in e2.iter("EntityId"):

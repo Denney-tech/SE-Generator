@@ -5057,11 +5057,14 @@ function ppTarget(e) {                       // where the selection would land: 
   const by = min.map((v, i) => v - lo[i]);
   let why = "";
   if (!pp.paste && !by.some(v => v)) why = "it's there already";
+  // a machine where it lands is displaced to a place of its own (edit.py _displace; the server refuses, saying why,
+  // when it finds none), so it doesn't make the place invalid
+  let displaces = "";
   for (const c of cells) {
     const o = bm.cellOf[gi].get(c.map((v, i) => v + by[i]).join(","));
-    if (o && !mine.has(o) && !isFill(o.key)) { why = (o.name || o.key.split("/")[1]) + " is there: landing on a machine needs rooms that move"; break; }
+    if (o && !mine.has(o) && !isFill(o.key)) { displaces = (o.name || o.key.split("/")[1]) + " moves to a place of its own"; break; }
   }
-  return { g: gi, by, ok: !why, why, blocks: group, boxes: group.map(b => {
+  return { g: gi, by, ok: !why, why, displaces, blocks: group, boxes: group.map(b => {
     const mn = [0, 1, 2].map(i => Math.min(...b.cells.map(c => c[i])) + by[i]), mx = [0, 1, 2].map(i => Math.max(...b.cells.map(c => c[i])) + by[i]);
     return [mn, mx];
   }) };
@@ -5071,6 +5074,7 @@ function ppGhost(t) {
   pp.target = t;
   wakeRender();
   if (!t) return;
+  if (t.displaces) document.getElementById("build-status").textContent = "put down here: " + t.displaces;
   const g = bm.grids[t.g], S = g.size;
   const colour = (GHOST[buildSet.palette] || GHOST.default)[t.ok ? 0 : 1];
   const grp = new THREE.Group();

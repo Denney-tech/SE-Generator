@@ -175,4 +175,18 @@ check("opened: its walls, roof and door are gone, the chest and the deck stay",
 check("the count is right (40 pieces away)", len(b) == n0 - 40, [n0 - len(b), notes])
 path, notes, _ = edit.apply(SRC2, [{"op": "open", "grid": 0, "room": [1, 1, 1]}])
 check("the hall: nothing of its own to take away, refused", any(n.startswith("edit 1") for n in notes), notes)
+
+# ---- landing on a machine (edit.py _displace): it moves to a place of its own
+second = {"op": "add", "key": BAT, "min": [8, 1, 1], "fwd": "Forward", "up": "Up", "grid": 0}
+path, notes, _ = edit.apply(SRC, [second, {"op": "place", "grid": 0, "ats": [[6, 1, 1]], "by": [2, 0, 0]}])
+b = at(path)
+check("place onto a battery: the moved one at (8, 1, 1), the other swapped into (6, 1, 1)",
+      b.get((8, 1, 1), {}).get("name") == "Battery" and b.get((6, 1, 1), {}).get("key") == BAT
+      and any("displaced to [6, 1, 1]" in n for n in notes), notes)
+path, notes, _ = edit.apply(SRC, [second, {"op": "paste", "grid": 0, "src": SRC, "from": 0, "ats": [[6, 1, 1]],
+                                           "by": [2, 0, 0]}])
+b = at(path)
+bats = sorted(c for c, v in b.items() if v["key"] == BAT)
+check("paste onto a battery: three batteries, the one that was there moved one cell to open floor",
+      len(bats) == 3 and (8, 1, 1) in bats and any("displaced" in n and "1 cell away" in n for n in notes), [bats, notes])
 print("FAILED: %s" % fails if fails else "all passed")

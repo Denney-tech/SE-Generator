@@ -4974,6 +4974,20 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
   - walled across: `...:rooms=office:walls=across`: 7 cells, as before.
 - The viewer's "New section's rooms are" (and the Add zone dialog's) offers open, enclosed beside the walk, and
   enclosed across the section. `widen` is command-line only. Not seen by the owner or in game.
+- **Step 4's build items are done.** Left: the owner's look and in-game test, when the owner chooses.
+
+### Step 3 carry-over: landing on a machine (built 2026-11-17)
+- Pick and place and paste no longer refuse a machine where they land: it is displaced to a place of its own
+  (`edit._displace`, the plan's "the displaced block moves to a valid place of its own"). First the place the moved
+  group leaves (back along the move, as a step move swaps), else the nearest open place within 8 cells, in the same
+  pose, inside the hull (never open to space) and keeping its footing (`walls._stands`: furniture stays on a floor).
+  None: refused, naming the block. Each move is a note ("Battery displaced to [7, 1, 1], the nearest open place, 1
+  cell away") and the block a manual anchor ("displaced"). A cell a displaced machine took isn't backfilled.
+- The viewer's ghost no longer marks a machine's place invalid; hovering says which block will move.
+- Not yet: the displaced block's conveyor joints (a build's networks stage rejoins it), a machine moved into
+  another room's zone (the plan's room reshaped to hold both), groups displacing groups.
+- Tests: `wall_test.py` (a battery placed onto another swaps; pasted onto one, it moves one cell), `bm_test.py`
+  (all passed, no browser left).
 - **Regressions after these changes:** the III 2381/2381; the fore and aft stretches with solar and side thrust, the
   moulded airlock and the frigate's bolted airlock all as recorded (the frigate: interlock placed, sealed share 0.95).
 - **Step 2 is built.** Next: Step 3, rooms that move (and with it the generator acting on painted zones, pasting
