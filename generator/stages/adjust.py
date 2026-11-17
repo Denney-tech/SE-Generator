@@ -1288,7 +1288,20 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
         # plots it waters), else the hull's middle
         fams = k.get("near") or ()
         near = np.array([c for a in site.anchors if a["grid"] == site.gi and lib_family(a) in fams
-                         for c in cells_of(a)], float).reshape(-1, 3)
+                         and site.inside(tuple(cells_of(a)[0])) for c in cells_of(a)], float).reshape(-1, 3)
+        if not len(near) and k.get("floor"):
+            # none yet: the floor of their zone's room at the walk's edge, where a plot will stand on it (the farm)
+            from . import furnish as fm
+            zone = fm.ZONE.get(target)
+            grown = fm.grown_compartments(site.design)
+            sides_ = [v for v in NEIGH if not np.dot(v, site.u)]
+            def wall_at(n):                               # the ship's own armour or wall beside it (not stairs)
+                b_ = site.occ.get(n)
+                return n in site.original and b_ is not None and lib_family(b_) in (
+                    "light armour", "heavy armour", "armour panels", "walls and pillars")
+            near = np.array([c for c, g in grown.items() if g.get("zone") == zone and c in (site.walk or ())
+                             and any(wall_at((c[0] + v[0], c[1] + v[1], c[2] + v[2])) for v in sides_)],
+                            float).reshape(-1, 3)
         if not len(near):
             near = ((lo + hi) / 2.0).reshape(1, 3)
     side = _mount_side(site, tmpl) if k["place"] in ("mount", "fire") else None
@@ -1924,7 +1937,9 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     # solar first: its rows (and wings) fill the decks; tried farms first, it left panels short and farms no better
     order = {"solar panels": 0, "oxygen farms": 1, "algae farms": 2}
     # acceleration last: it's thrust over the mass, and every block added before it (reactors, tanks) is mass
-    late = {"power": 5, "storage": 5, "h2": 5, "o2": 5, "thrusters": 5.5, "accel": 6, "thrust": 6}
+    # irrigation before the farm plots: it takes the floor at the farm's edge, and a plot stands on it (a plot first
+    # routes its own feed through the floor under it, and the irrigation can't go there)
+    late = {"irrigation": -2, "power": 5, "storage": 5, "h2": 5, "o2": 5, "thrusters": 5.5, "accel": 6, "thrust": 6}
     items = sorted(want.items(), key=lambda kv: order.get(kv[0], late.get(kv[0].split(".")[0], -1)))
     # a second pass over acceleration: each direction's thrusters are mass the directions sized before them carry
     items += [kv for kv in items if kv[0].split(".")[0] in ("accel", "thrust")]

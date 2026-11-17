@@ -1434,6 +1434,22 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
                 x = kind(at(q, t))
                 if x:
                     sides.add(x)
+        if void:
+            # under the room's floor: floor, as the design's floors are, listed as filler (conveyors run through it,
+            # machinery may take it: the owner, "run conveyor through the floor"), never a pit in the open space;
+            # whatever kinds of air the run meets
+            fl = None
+            for pp in run:
+                for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    q = at((pp[0] + d[0], pp[1] + d[1]), t)
+                    x = kind(q)
+                    if x and x[0] == "room":                  # (its cell may hold stairs, a seat ...)
+                        h = int(np.dot(q, upv))
+                        fl = h if fl is None else min(fl, h)
+            for pp in run:
+                if fl is not None and int(np.dot(at(pp, t), upv)) < fl:
+                    floors.add(pp)
+                    walls.add(pp)
         if len(sides) > 1 and void:
             # open space by default (the owner, 2026-11-17: "void should fill with air/empty blocks by default, not
             # with armor blocks. It only needs a block to fill in case there is an air leak. Open space leaves room
@@ -1442,19 +1458,6 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
             # its plane), the first station facing the slice behind, the last the slice ahead
             rooms_ = sorted(x for x in sides if x[0] == "room")
             keep = rooms_[0] if rooms_ else None
-            # under the room's floor: floor, as the design's floors are, listed as filler (conveyors run through it,
-            # machinery may take it: the owner, "run conveyor through the floor"), never a pit in the open space
-            fl = None
-            for pp in run:
-                for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    q = at((pp[0] + d[0], pp[1] + d[1]), t)
-                    x = kind(q)
-                    if x and x[0] == "room" and q not in g.occ:
-                        h = int(np.dot(q, upv))
-                        fl = h if fl is None else min(fl, h)
-            for pp in run:
-                if fl is not None and int(np.dot(at(pp, t), upv)) < fl:
-                    floors.add(pp)
 
             def airy(x, keep=keep):
                 return bool(x) and (x[0] == "open" or (x[0] == "room" and x != keep))

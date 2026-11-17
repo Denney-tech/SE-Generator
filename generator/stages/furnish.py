@@ -1332,11 +1332,16 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                 back = tuple(-x for x in armorfit.DIRS["Forward"])
                 bv = tuple(int(x) for x in np.rint(R @ np.array(back, float)))
                 # a piece kept to one zone first: a cell of it in another zone (a stretch's or grown compartment's) is
-                # worth ten, more than any port or wall (the III variant's irrigation, two cells, hung from the farm
-                # into the office); then a usable port (worth two), then the back to a wall: one score, the room's
-                # rank before it
+                # worth ten, more than anything else (the III variant's irrigation, two cells, hung from the farm into
+                # the office); then beside the walkway (six); then a usable port (worth two), then the back to a wall:
+                # one score, the room's rank before it
                 spill = sum(1 for x in cells if zone_id(x) != zone_id(c))
-                out.append((10 * spill + 2 * ported(f, u, mn) + (0 if bv in walls else 1), f, u, mn))
+                # beside the walkway, not in its middle (the owner, 2026-11-17): a piece against the ship's own
+                # blocks (not one just placed: a row of pieces down a corridor's middle isn't beside it)
+                edge = any((x[0] + v[0], x[1] + v[1], x[2] + v[2]) in site.original and
+                           (x[0] + v[0], x[1] + v[1], x[2] + v[2]) not in cells for x in cells for v in sides)
+                out.append((10 * spill + (0 if edge else 6) + 2 * ported(f, u, mn) + (0 if bv in walls else 1),
+                            f, u, mn))
         return sorted(out)
 
     def ported(f, u, mn):

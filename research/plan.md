@@ -5176,6 +5176,20 @@ decoration."
   routes used before is now room. And the plots and processor stand mid-corridor, not beside it.
 - **Regressions:** the III 2381/2381; the stretches, both airlocks (the moulded one with the filled interior) and both
   side-room variants pass.
+- **The owner's picks (cards, 2026-11-17): airtight junctions, food blocks beside the walkway.**
+  - A route piece swapped into the hull beside a room's air is the full conveyor junction (airtight on all six faces)
+    where an armoured duct would seal three (`routing.build_pieces`).
+  - Furnishing prefers a place against the ship's own blocks (beside the walkway, not mid-corridor; a piece just
+    placed doesn't count as the wall), weighted after keeping to one zone, before ports.
+  - The open interior's floor rule applies to every run (a run touching only the room left a pit under the floor),
+    with the floor height from any room cell beside it (the III's cut has stairs and small generators there).
+  - The irrigation goes first (before the farm plots, which route their own feed down through the floor under them),
+    near the farm zone's floor cells beside the ship's armour or walls; a plot stands on it first (its bottom port on
+    the irrigation's top port).
+- **The variant now:** `... --target "farm plots=+2" ...` (as above): fitted to 6 cells; the irrigation under the
+  starboard edge of the farm section (x=2, y=-1), both farm plots on top of it beside the walkway, the food processor
+  in the farm room at the port side; the corridor's middle clear; one network, sealed share 0.911, check-bp clean.
+  Open: all 4 Apex algae farms on the roof, not the flange rows.
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),

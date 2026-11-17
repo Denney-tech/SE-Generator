@@ -273,6 +273,11 @@ def build_pieces(site, route_, pal, size, new_eid):
     for cell, din, dout, kind in route_.cells:
         dirs = {(-din[0], -din[1], -din[2]), dout}
         key = pal[kind]["straight" if dout == din else "bend"]
+        if kind == "hull" and any((cell[0] + d[0], cell[1] + d[1], cell[2] + d[2]) in getattr(site, "rooms", ())
+                                  for d in NEIGH):
+            # beside a room's air (the stretch's open interior): the full junction, airtight on every face, where an
+            # armoured duct seals only three and would let the room's air out (the owner's choice, 2026-11-17)
+            key = prefer(site, JUNCTION[size])
         o = _orient(key, dirs)
         if o is None:                                             # the style's piece can't: a junction can
             key = prefer(site, JUNCTION[size])
