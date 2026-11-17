@@ -5259,6 +5259,21 @@ OFSV III fleet variant with larger crew and potentially luxury berthing options 
   cabins walled beside the corridor with a bed each, a couch and a jukebox in the lounge, a kitchen and a food
   dispenser in the galley; bathrooms 2 of 3 (one cabin's en-suite has no room: the side rooms are one cell wide);
   one network, check-bp clean. Not seen by the owner or in game.
+- **The research applies** (the owner: "We researched berthing layouts before, so we should check notes on it."):
+  `research/berthing.md` (2026-11-05): rank decides privacy, size the scheme; a berthing scheme per rank (private,
+  shared 2-4, racks, hot bunk 1.5-3 sleepers a bed); vanilla beds only; a bunk is two beds stacked (rack rooms 2+
+  cells tall); the inset bed is the rack pan (inventory, a wall). The owner's cards: per-rank schemes, "We still need
+  to be open minded about the fact that in Space Engineers, many grids may have no place for a character to sit or
+  operate the grid locally (perhaps remotely instead, or it could be AI-controlled/automated like a drone). So the
+  analysis needs to understand when traditional berthing rules apply, and when it doesn't."; cryo pods per scheme.
+- **Crewing** (built the same day; the berthing pass, hypothesis "complement"/"crewing"): live-aboard (walk-in space
+  and berths: the berthing rules apply), day crew (walk-in, no berths: they sleep elsewhere), cockpit (a seat that
+  flies it, no walk-in space), uncrewed (neither: remote-controlled, AI-automated or nothing), with remote control
+  and AI automation aboard noted. The crew tier is the crewing's where berthing doesn't apply.
+- **Beds by room** (the per-rank picture): private (one bed in a private room), open (a lone bed in a common room),
+  shared (2-4), racks (more). The III: private 1, open 1; the Red Team frigate: private 1, shared 4 (a captain's
+  cabin, the crew shared); the Gallant Cruiser: private 7, shared 2. Corpus sample: fighters cockpit, the Vesta
+  exploration ship and the Heavy Cruiser Vesta day crew, the survival ship and patrol boat live-aboard on cryo.
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),

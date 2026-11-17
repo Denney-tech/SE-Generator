@@ -51,6 +51,9 @@ TIERS = {
 CREW_ROOMS = {"galley", "lounge", "bridge", "office", "mess"}
 CABIN_ROOMS = {"quarters", "suite", "office", "cabin", "bedroom"}
 CABIN_SEATS = 4                    # passenger seats in one room that make a passenger cabin
+SHARED_MAX = 4                     # beds in a room up to this many: a shared room; more: a berthing compartment (racks)
+AI_TYPES = {"BasicMissionBlock", "FlightMovementBlock", "DefensiveCombatBlock", "OffensiveCombatBlock",
+            "PathRecorderBlock"}
 CREW_SHARE = 2                     # berths up to this many per work station (and one more) are the crew's     # a private room (the hall's one bed isn't a cabin)
 
 
@@ -99,6 +102,19 @@ def measure(model, airres, layout):
                     else:
                         seats_in[room] += 1
     cabins = [r for r, n in beds_in.items() if r is not None and n == 1 and labels.get(r) in CABIN_ROOMS]
+    # how the beds are arranged, room by room (research/berthing.md: rank decides privacy, size the scheme): a room
+    # of one bed is private, 2 to 4 shared, more a berthing compartment (racks)
+    rooms_by = collections.Counter()
+    for r, n in beds_in.items():
+        if r is None:
+            continue
+        rooms_by[("private" if labels.get(r) in CABIN_ROOMS else "open") if n == 1      # (open: a lone bed in a
+                 else "shared" if n <= SHARED_MAX else "racks"] += n                     # common room: the III's hall)
+    remote = ai = 0
+    for g in subtree(model.main):
+        for b in g.blocks:
+            remote += b.type == "RemoteControl"
+            ai += b.type in AI_TYPES
     ensuite = [r for r in cabins if baths_in.get(r)]
     return {"crew_range": cr, "beds": cr["beds"], "cryo": cr["cryo"], "stations": cr["stations"],
             # seats alone don't make passengers (the plan): only a cabin of them (CABIN_SEATS or more in a room that
@@ -107,6 +123,7 @@ def measure(model, airres, layout):
             "cabins": len(cabins),
             "en-suite": len(ensuite), "bathrooms": services["bathrooms"], "kitchens": services["kitchen"],
             "food processors": services["food processors"], "food dispensers": services["food dispensers"],
+            "beds by room": dict(rooms_by), "remote": remote, "ai": ai,
             "medical rooms": services["medical"], "couches": services["couches"],
             "entertainment": services["entertainment"]}
 
@@ -155,13 +172,46 @@ def read(m):
             {"count": pax, "tier": pt, "why": pwhy})
 
 
-@analysis_pass("berthing", reads=("air", "layout", "room kind"), produces=("complement",))
+def crewing(m, interior):
+    """Whether berthing applies at all (the owner, 2026-11-17: "many grids may have no place for a character to sit or
+    operate the grid locally (perhaps remotely instead, or it could be AI-controlled/automated like a drone). So the
+    analysis needs to understand when traditional berthing rules apply, and when it doesn't"):
+      live-aboard   walk-in space with berths: the berthing rules apply
+      day crew      walk-in space, no berths: people work aboard and sleep elsewhere (a shuttle, a docked module)
+      cockpit       a seat that flies it, no walk-in space: a pilot, no berthing (a fighter, a scout)
+      uncrewed      no seat that flies it and no walk-in space: remote-controlled, AI-automated or neither (a drone,
+                    a trailer, a module)
+    interior: the interior pass's reading (walk-in, cockpit, exterior, none), else from the walk. {kind, remote, ai,
+    why}."""
+    berths = m["beds"] + m["cryo"]
+    walk_in = interior == "walk-in"
+    flags = [w for w, n in (("remote control", m["remote"]), ("AI automation", m["ai"])) if n]
+    if walk_in and berths:
+        kind, why = "live-aboard", "walk-in space and %d berth%s" % (berths, "" if berths == 1 else "s")
+    elif walk_in:
+        kind, why = "day crew", "walk-in space but no berths: the crew sleeps elsewhere"
+    elif m["helms"]:
+        kind, why = "cockpit", "a seat that flies it, no walk-in space: a pilot, no berthing"
+    else:
+        kind, why = "uncrewed", "no seat that flies it and no walk-in space"
+    if flags:
+        why += " (%s aboard)" % " and ".join(flags)
+    return {"kind": kind, "remote": bool(m["remote"]), "ai": bool(m["ai"]), "why": why}
+
+
+@analysis_pass("berthing", reads=("air", "layout", "room kind", "interior"), produces=("complement",))
 def berthing(ctx):
     a, lay = ctx.fact("air"), ctx.fact("layout")
     if not a:
         return []
     m = measure(ctx.model, a, lay)
+    inter = ctx.best("interior", "design")              # (the interior pass: walk-in, cockpit, exterior, none)
+    cw = crewing(m, inter)
     crew, pax = read(m)
+    if cw["kind"] != "live-aboard":                       # no berthing rules here: the crew is who works it
+        crew = dict(crew, tier={"cockpit": "cockpit only", "day crew": "none (day crew)"}.get(cw["kind"], "none"),
+                    why=cw["why"])
     counts = {k: v for k, v in m.items() if k != "crew_range"}
-    return [hyp("complement", "crew", dict(crew, counts=counts), 0.7, [crew["why"]]),
+    return [hyp("complement", "crewing", cw, 0.7, [cw["why"]]),
+            hyp("complement", "crew", dict(crew, counts=counts), 0.7, [crew["why"]]),
             hyp("complement", "passengers", dict(pax, counts=counts), 0.6, [pax["why"]])]

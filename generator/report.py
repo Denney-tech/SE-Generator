@@ -80,10 +80,13 @@ def text(r):
         if h["kind"] == "complement" and isinstance(h.get("value"), dict):
             comp.setdefault(h["subject"], h["value"])
     if comp:                                   # the berthing pass: crew and passengers, and their berthing tiers
-        cr_, px = comp.get("crew") or {}, comp.get("passengers") or {}
-        L.append("  complement: crew %s (%s: %s); passengers %s (%s%s)" % (
-            cr_.get("count"), cr_.get("tier"), cr_.get("why", ""), px.get("count"), px.get("tier"),
+        cr_, px, cw = comp.get("crew") or {}, comp.get("passengers") or {}, comp.get("crewing") or {}
+        L.append("  complement: %s; crew %s (%s: %s); passengers %s (%s%s)" % (
+            cw.get("kind", "?"), cr_.get("count"), cr_.get("tier"), cr_.get("why", ""), px.get("count"), px.get("tier"),
             ": " + px["why"] if px.get("count") else ""))
+        bb = (cr_.get("counts") or {}).get("beds by room")
+        if bb:
+            L.append("    beds by room: " + ", ".join("%s %d" % kv for kv in sorted(bb.items())))
     mir = [h for h in hy if h["kind"] == "mirror"]
     if mir:                                    # the mirroring pass: each axis, the skin apart from the inside
         L.append("  mirroring (skin / inside): " + "; ".join(
