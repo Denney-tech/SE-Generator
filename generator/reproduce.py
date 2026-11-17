@@ -446,6 +446,11 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         from .stages.furnish import SUN as _SUN
         if any(k_ in _SUN for k_ in (targets or {})):       # sun blocks asked: their rows' runs carry through the cut
             stretch = dict(stretch, sun=True)
+        # a compartment cut into the hull (--grow ...:hull, an airlock) needs the hull's thickness beside the walk: the
+        # new section's interior filled, unless the request says (stretch.py: void by default, open space)
+        hull_grow = any((g or {}).get("how") == "hull" for g in (grow if isinstance(grow, list) else [grow] if grow else []))
+        if hull_grow and stretch.get("moulded") and not stretch.get("interior"):
+            stretch = dict(stretch, interior="fill")
         steps = ([dict(stretch)] if int(stretch.get("by") or 0) > 0 else []) + (
             [{"at": "bay", "by": int(stretch["bay"]), "moulded": True}] if int(stretch.get("bay") or 0) > 0 else [])
         notes = []

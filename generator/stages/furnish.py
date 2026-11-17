@@ -1280,6 +1280,10 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
         if rooms is not None:                             # asked for given rooms: those, nowhere else
             return 0 if room_of.get(c) in rooms else None
         g = grown.get(c)
+        # the food processor in the farm plot's room when there's space (the owner, 2026-11-17), else its galley
+        if target == "food processors" and ((g is not None and g.get("zone") == "farm")
+                                            or (g is None and c in room_of and labels[room_of[c]] == "farm")):
+            return -2
         if g is not None:                                 # a compartment grown onto the hull (grow.py)
             if g["use"] != "spare" and (g["zone"] in (None, zone) or kit_of(g["zone"])):
                 return -1                                 # grown for this: first
@@ -1438,7 +1442,10 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
             if not opts:
                 continue
             dist = min((abs(c[0] - n[0]) + abs(c[1] - n[1]) + abs(c[2] - n[2]) for n in near), default=0)
-            cands.append(((r, opts[0][0], dist, c), c, opts[0]))
+            # a farm plot on top of the irrigation system first (the owner: in cramped rooms, as the III's)
+            below = site.occ.get(tuple(int(c[i] - up[i]) for i in range(3)))
+            on_irr = 0 if target == "farm plots" and below is not None and "Irrigation" in below["key"] else 1
+            cands.append(((r, on_irr, opts[0][0], dist, c), c, opts[0]))
         cands.sort(key=lambda x: x[0])
         if os.environ.get("GEN_FURNISH_DEBUG"):
             print("  [furnish] %s: %d candidate cells, best %s" % (target, len(cands), [x[0] for x in cands[:3]]))

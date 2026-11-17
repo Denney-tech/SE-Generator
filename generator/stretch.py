@@ -1396,6 +1396,9 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
     # stays room air in the copies; only solid ones are holes whose air is decided
     holes = {plane(c) for c, b in g.occ.items() if c[k] == t and c not in copied and c not in room_of}
     voids = set()                                         # cells of walled planes left empty (void interior)
+    floors = set()                                        # planes under the open space's floor: floor filler
+    from .analyze.shell import ship_axes
+    upv = np.array([int(x) for x in ship_axes(frame.analyse(model))[1]])
 
     def skin_face(pp):
         """A hole's cell beside the real outside in its plane (an empty cell the outside's air reaches), where the hull's
@@ -1432,12 +1435,33 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
                 if x:
                     sides.add(x)
         if len(sides) > 1 and void:
-            # only the cells facing a room's air or the outside are wall: across the section (a neighbour in its plane),
-            # the first station facing the slice behind, the last the slice ahead; the rest stays empty, dead space
-            # behind them (no air of either reaches it)
-            def airy(x):
-                return bool(x) and x[0] in ("room", "open")
+            # open space by default (the owner, 2026-11-17: "void should fill with air/empty blocks by default, not
+            # with armor blocks. It only needs a block to fill in case there is an air leak. Open space leaves room
+            # and easy access for later modifications"): the run's air joins one room (the first it meets); a cell is
+            # wall only where it would leak, facing the outside or another room: across the section (a neighbour in
+            # its plane), the first station facing the slice behind, the last the slice ahead
+            rooms_ = sorted(x for x in sides if x[0] == "room")
+            keep = rooms_[0] if rooms_ else None
+            # under the room's floor: floor, as the design's floors are, listed as filler (conveyors run through it,
+            # machinery may take it: the owner, "run conveyor through the floor"), never a pit in the open space
+            fl = None
             for pp in run:
+                for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    q = at((pp[0] + d[0], pp[1] + d[1]), t)
+                    x = kind(q)
+                    if x and x[0] == "room" and q not in g.occ:
+                        h = int(np.dot(q, upv))
+                        fl = h if fl is None else min(fl, h)
+            for pp in run:
+                if fl is not None and int(np.dot(at(pp, t), upv)) < fl:
+                    floors.add(pp)
+
+            def airy(x, keep=keep):
+                return bool(x) and (x[0] == "open" or (x[0] == "room" and x != keep))
+            for pp in run:
+                if pp in floors:
+                    walls.add(pp)
+                    continue
                 across = False
                 for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                     q = (pp[0] + d[0], pp[1] + d[1])
@@ -1515,7 +1539,9 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
             if cell in body:
                 continue                                  # a block moved aside stands there
             if cell in voids and pp not in bridges and pp not in bridges_skipped:
-                continue                                  # the void interior: dead space, no wall
+                continue                                  # the void interior: open space, no wall
+            if pp in floors and fill_out is not None:
+                fill_out.append(list(int(v) for v in cell))   # floor filler: ducts and machinery may take it
             if pp in bridges_skipped and pp not in walls:
                 # the bridge's cell takes armour (the floor), listed as fill for the rejoin to route through
                 e = copy.deepcopy(elem[id(like)]) if like is not None else ET.Element("MyObjectBuilder_CubeBlock")

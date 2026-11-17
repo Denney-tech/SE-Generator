@@ -1222,7 +1222,7 @@ KINDS = {
     # or a machinery room; the design's own when it has one, else the game's (fallback)
     "irrigation": dict(test=lambda a: a["key"].startswith("OxygenGenerator/") and "Irrigation" in a["key"],
                        value=lambda k: 1, place="inside", join="main", unit="", fallback="OxygenGenerator/IrrigationSystem",
-                       near=("farms",)),
+                       near=("farms",), floor=True),     # floor: may take a stretch's floor filler (under a farm plot)
     "turrets": dict(test=lambda a: lib_family(a) in ("turrets",), value=lambda k: 1, place="mount", join="main", unit=""),
     "weapons": dict(test=lambda a: lib_family(a) in ("fixed guns", "launchers"), value=lambda k: 1, place="fire",
                     join="main", unit=""),
@@ -1325,10 +1325,14 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
     def fits(kk, mn, fwd, up):
         return ruled_fit(kk, fits_shape(kk, mn, fwd, up))
 
+    def in_fill(c):                                       # a stretch's floor filler a floor kind may take
+        a_ = site.occ.get(c)
+        return bool(k.get("floor")) and a_ is not None and routing._filler(site, c, a_)
+
     def fits_shape(kk, mn, fwd, up):
         cells = cells_of({"key": kk, "min": list(mn), "fwd": fwd, "up": up})
         if k["place"] == "inside":
-            if all(site.dead(c) for c in cells):
+            if all(site.dead(c) or in_fill(c) for c in cells):
                 return cells
             if not walls_ok or not any(c in host for c in cells):
                 return None
@@ -1380,6 +1384,7 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
         if k["place"] == "inside":
             out = [tuple(int(v) for v in x + site.lo) for x in np.argwhere(site.volume)
                    if site.dead(tuple(int(v) for v in x + site.lo))]
+            out += [c for c in getattr(site, "fill", ()) if in_fill(c)]     # (a floor kind: the floor filler)
             if walls_ok:
                 out += [c for c in host if c not in site.occ]          # on the walk or beside it
             return out
@@ -1438,9 +1443,11 @@ def _add_kind(site, target, want, now, symmetric, t, changes):
     off, in_room = [0], [0]
     value_each, mass_each = k["value"](key), float(defs()[key].get("mass") or 0)
     accept = walk_kept if host else None
+    def displace(cells):                                  # the floor filler a floor kind takes: removed first
+        return list({id(site.occ[c]): site.occ[c] for c in cells if in_fill(c)}.values())
     added, have, mass, why = _grow(site, tmpl, fits, candidates, score, joins, t, value_each, mass_each,
                                    now[target], want, symmetric, changes, facings=facings, preferred=preferred,
-                                   off=off, accept=accept)
+                                   off=off, accept=accept, displace=displace if k.get("floor") else None)
     site.mass = mass
     # hidden: a closet behind a false wall in a host room, then the dead space it makes is filled
     closets = 0

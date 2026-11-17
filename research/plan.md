@@ -5150,6 +5150,32 @@ decoration."
     treats enclosed dead space beside it as sealed (`_side_room`'s outside is the air model's open space).
   - Regressions: the III 2381/2381; every stretch, both airlocks and both side-room variants pass; the fore and aft
     stretches' sealed shares rise (0.885, 0.889) with their sealed voids.
+- **Open space, not dead space** (the owner: "I feel like 'void' should fill with air/empty blocks by default, not
+  with armor blocks. It only needs a block to fill in case there is an air leak. Open space leaves room and easy
+  access for later modifications; both in the generate and in the game."): the void interior's run of left-out cells
+  joins one room (the first it meets); a cell is wall only where it would leak (facing the outside, or another room,
+  which would merge). Below the joined room's floor it's floor, listed as the stretch's filler (`floors`), so conveyors
+  run through the floor and a floor machine may take it (`KINDS` "floor": the irrigation; `_grow`'s displace removes
+  the filler).
+- **The owner's food rules, more:** "make the food processor prefer to be placed in the farm plot room when there's
+  space, and in cramped rooms like OFSV III, place farm plots on top of the irrigation system. In the next variant,
+  be sure to have 2 farm plots." The food processor ranks the farm zone (or a room labelled farm) before its galley;
+  a farm plot ranks a place on top of an irrigation system first; the irrigation, near the farm plots, may take the
+  floor filler under them.
+- **Defaults where the interior is needed:** walled side rooms, and a compartment cut into the hull (`--grow
+  ...:hull`, an airlock: it needs the hull's thickness beside the walk), make the stretch's interior "fill" unless
+  `interior=` says otherwise.
+- **The variant with 2 farm plots:** `--stretch 4:4:moulded:fit:zone=galley+farm --target "food processors=+1"
+  --target "farm plots=+2" --target irrigation=+1 --target "algae farms=+4" --target "oxygen farms=+4" --stage
+  zoning=0.9 --stage networks=0.7 --style-at family:farms=ApexSurvival --auto most`: fits to 8 cells; the food
+  processor in the farm, 2 farm plots and the food processor in a row down the corridor's middle (x=0, the walk
+  passes both sides), the irrigation in the floor filler beside them (not under them), 3 of 4 algae farms on the
+  rows; variant check ok, check-bp clean.
+- **Open:** 3 sun farms have no conveyor route (4 networks with machines): with the interior open, a route down the
+  hull's side plating would put ducts facing a room's air, which leaks, so the seal check refuses it; the dead space
+  routes used before is now room. And the plots and processor stand mid-corridor, not beside it.
+- **Regressions:** the III 2381/2381; the stretches, both airlocks (the moulded one with the filled interior) and both
+  side-room variants pass.
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),
