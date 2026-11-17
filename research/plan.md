@@ -4842,6 +4842,15 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
     furnish; the old one stays). Tested in `autosort_test.py` (the warning, its fixes, the knob clearing it). The
     grow fix wasn't seen working: the bare test ship has no walk for a compartment to join ("no walk to join a
     compartment to"), and no real ship was tried.
+  - **A zone made a room of its own** (`walls.enclose`, edit op `enclose`, the Zones panel's "Wall it in"): wall
+    pieces in every open cell beside the zone (the room's interior wall piece, else the ship's, else armour), one a
+    door at floor level with open floor before it (a copy of the ship's most used single-cell door, turned to
+    face out). A zone painted in two places becomes two rooms. Auto-sort walls a painted zone in before moving it
+    when it is part of a larger room (the knob `layout:no-enclose` turns that off). Tested in `wall_test.py`,
+    `autosort_test.py` and `bm_autosort_test.py`.
+  - **Seen in the tests:** walling a zone in changes how the analysis reads the rest of a deck (the bunk's corner
+    became "quarters" on deck 2, where the bare ship's one big room read as quarters on deck 1), which raises a
+    warning of another kind. The layout rules are only as good as the analysis's reading of the source.
   - **Limits:** only closed rooms of their own move; nothing grows the hull, retailors a room, adds a door or
     reroutes conveyors; the place is the first that fits, not the best; a room's kind follows its blocks, so a
     moved room can raise another kind's rule (the test allows cargo holds anywhere for the closet's chest); not

@@ -106,6 +106,19 @@ try:
     time.sleep(0.5); idle()
     chest = json.loads(js("JSON.stringify(window.__bm.state.grids[0].blocks.find(b => b.name === 'Chest').min)"))
     check("Undo takes the move back", chest[1] == 5 and js("window.__bm.state.edits.length") == 1, chest)
+    # a zone painted on the open upper deck, walled in from the Zones panel
+    js("window.__bm.room.set(false)")
+    n_before = js("window.__bm.state.edits.length")
+    js("window.__bm.apply({op: 'zone', grid: 0, cells: [[8, 5, 2], [9, 5, 2], [8, 5, 3], [9, 5, 3]], label: 'lounge'}, null)")
+    idle()
+    js("document.getElementById('build-zones-btn').click()", wait=False)
+    js("[...document.querySelectorAll('#bz-list .row')].find(r => r.textContent.startsWith('lounge')).querySelector('button.wall').click()", wait=False)
+    time.sleep(0.5); idle()
+    r = json.loads(js("window.__bm.room.fetch(0, [8, 5, 2]).then(r => JSON.stringify(r && {n: r.cells.length, doors: r.doors.length}))"))
+    check("Wall it in: the lounge is a closed room of its 4 cells with a door, two edits more",
+          r and r["n"] == 4 and r["doors"] == 1 and js("window.__bm.state.edits.length") == n_before + 2,
+          [r, js("document.getElementById('build-status').textContent")])
+    js("document.getElementById('bz-close').click()", wait=False)
     check("the build panel's option is off by default", js("JSON.stringify(window.__bm.layout.request())") == "[]")
     js("document.getElementById('layout-sort').checked = true")
     req = json.loads(js("JSON.stringify(window.__bm.layout.request())"))

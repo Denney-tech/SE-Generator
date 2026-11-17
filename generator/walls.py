@@ -690,6 +690,138 @@ def slide(gx, room, by):
             "walls": len(own), "blocks": len(moving) - len(own), "stay": len(stay)}
 
 
+def parts(cells):
+    """Cells split into the sets that touch (face to face): [set, ...], the lowest first."""
+    left = {tuple(int(v) for v in c) for c in cells}
+    out = []
+    while left:
+        seed = left.pop()
+        part, todo = {seed}, [seed]
+        while todo:
+            c = todo.pop()
+            for d in AXES:
+                n = _add(c, d)
+                if n in left:
+                    left.discard(n)
+                    part.add(n)
+                    todo.append(n)
+        out.append(part)
+    return sorted(out, key=min)
+
+
+def enclose(gx, cells):
+    """A set of open cells made a closed room of its own (the plan's "make each zone its own closed room"): a plan
+    as plan() gives (adds only), or ValueError.
+
+      the walls   every open cell beside the cells (not one of them) takes a wall piece: the plain interior wall
+                  piece of the room round them, else of the ship, else the armour cube found the same way. So the
+                  room takes one cell more of
+                  the bigger room on each open side, and a roof where there's air above
+      the door    one of those wall cells takes a door instead: at floor level, with one of the cells behind it and
+                  open floor of the bigger room before it; a copy of a door of the ship, turned to face that way
+                  (its passage is along its Forward). No door of the ship, or no such place: the room has no door, said
+      refused     when a block that isn't a wall stands where a wall must go (named), when a cell isn't open, and
+                  when the cells are open to space"""
+    Z = {tuple(int(v) for v in c) for c in cells}
+    if not Z:
+        raise ValueError("no cells to enclose")
+    info, occ = {}, {}
+    for e in gx.find("CubeBlocks"):
+        key, mn, f, u = edit._block_of(e)
+        cs = edit._cells(key, mn, f, u)
+        info[id(e)] = (e, key, cs)
+        for c in cs:
+            occ[c] = e
+    outside = _outside(occ)
+    P = set(Z)                                              # the cells given: its air and the cells of what stands in it
+    Z = {c for c in P if c not in occ}
+    if not Z:
+        raise ValueError("none of those cells are open")
+    if any(outside(c) for c in Z):
+        raise ValueError("those cells are open to space: not inside a room")
+    ring = set()
+    for c in P:
+        for dd in AXES:
+            q = _add(c, dd)
+            if q in P or q in occ:
+                continue
+            if outside(q):
+                raise ValueError("the room would open to space at %s" % (q,))
+            ring.add(q)
+    if not ring:
+        raise ValueError("those cells are a closed room already")
+    A = _air(occ, min(Z), outside)
+    near = collections.Counter()
+    for c in A:
+        for dd in AXES:
+            o = occ.get(_add(c, dd))
+            if o is not None and edit.is_full_fill(info[id(o)][1]) and len(info[id(o)][2]) == 1:
+                near[info[id(o)][1]] += 1
+    every = collections.Counter(k for _e, k, cs in info.values() if edit.is_full_fill(k) and len(cs) == 1)
+    inner = lambda cnt: collections.Counter({k: n for k, n in cnt.items() if "InteriorWall" in k})      # noqa: E731
+    # an interior partition: the interior wall piece of the room round it, else of the ship, before any armour
+    keys = inner(near) or inner(every) or near or every
+    if not keys:
+        raise ValueError("the ship has no plain wall piece to wall the room with")
+    want = keys.most_common(1)[0][0]
+    template = next(e for e, k, cs in info.values() if k == want and len(cs) == 1)
+    # the door
+    notes, adds, door_at = [], [], None
+    doors = [(e, k) for e, k, cs in info.values() if is_door(k) and len(cs) == 1]
+    if doors:
+        k0 = collections.Counter(k for _e, k in doors).most_common(1)[0][0]
+        e0 = next(e for e, k in doors if k == k0)
+        _k, _mn, f0, u0 = edit._block_of(e0)
+        upv = edit.blueprint_vec(u0)
+        down = tuple(-int(x) for x in upv)
+        floor = lambda c: _add(c, down) in occ and is_wall(info[id(occ[_add(c, down)])][1])      # noqa: E731
+        best = None
+        for q in sorted(ring):
+            for n in AXES:
+                if any(n[k] and upv[k] for k in range(3)):
+                    continue                                # (n: out of the room, level)
+                inside, beyond = _add(q, n, -1), _add(q, n)
+                if inside not in Z or q in P or beyond in occ or beyond in Z or beyond in ring or outside(beyond):
+                    continue
+                if not (floor(q) and floor(inside) and floor(beyond)):
+                    continue
+                best = (q, n)
+                break
+            if best:
+                break
+        if best:
+            q, n = best
+            d = copy.deepcopy(e0)
+            fwd = edit.blueprint_name(n)
+            edit._set_orient(d, fwd, u0)
+            name = d.find("CustomName")
+            if name is not None and name.text:
+                name.text = name.text + " (new room)"
+            adds.append((d, q))
+            door_at = q
+        else:
+            notes.append("no place for a door at floor level with open floor before it: the room has no door")
+    else:
+        notes.append("the ship has no single-cell door to copy: the room has no door")
+    for q in sorted(ring):
+        if q != door_at:
+            adds.append((template, q))
+    after = dict(occ)
+    for _t, q in adds:
+        after[q] = template
+    try:
+        now = _air(after, min(Z), outside)
+    except ValueError as err:
+        raise ValueError("the room wouldn't be closed: %s" % err)
+    if now != Z:
+        extra = now - Z
+        raise ValueError("the room wouldn't be closed: its air would reach %s (%d cells more)" % (min(extra), len(extra)))
+    notes.insert(0, "%d wall piece%s%s" % (len(ring) - (1 if door_at else 0), "" if len(ring) - (1 if door_at else 0) == 1 else "s",
+                                         " and a door at %s" % (list(door_at),) if door_at else ""))
+    return {"moves": [], "removes": [], "adds": adds, "notes": notes, "cells": sorted(Z), "door": door_at,
+            "walls": len(ring) - (1 if door_at else 0)}
+
+
 def apply(gx, pl, new_id):
     """A plan carried out on the grid: [(Min, how)] of the blocks it placed (the edit's manual anchors)."""
     cb = gx.find("CubeBlocks")

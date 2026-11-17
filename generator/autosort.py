@@ -8,8 +8,10 @@ painted zone standing on a deck its layout rule doesn't allow is moved to a deck
       each kind and its decks), widened by the knobs `allow`.
 
 How a subject is moved:
-  - it must be a closed room of its own (the open air round its cells: walls.room). A zone that is part of a larger
-    room isn't moved: it is reported, to be made a room of its own or allowed by a knob;
+  - it must be a closed room of its own (the open air round its cells: walls.room). A painted zone that is part of
+    a larger room is walled in first (walls.enclose: walls round it and a door), then moved; with enclose off (the
+    knob layout:no-enclose) it isn't moved: it is reported, to be allowed by a knob. An unpainted use area in a
+    larger room is reported the same way;
   - places are tried deck by deck (the allowed deck nearest in height first), from straight below or above it
     outward, up to `radius` cells aside, and the first place the slide accepts with its doors opening onto open
     floor is taken (a place where a door would face a block is kept in hand, and used only when the first 40
@@ -68,7 +70,7 @@ def _parts(cells):
         yield part
 
 
-def plan(src, base=None, allow=(), budget=90.0, radius=10):
+def plan(src, base=None, allow=(), budget=90.0, radius=10, enclose=True):
     t0 = time.time()
     base_rep = analyze.analyse(base or src)
     rules_ = layout.rules(base_rep, allow)
@@ -130,6 +132,22 @@ def plan(src, base=None, allow=(), budget=90.0, radius=10):
         except ValueError as err:
             leave(w, "%s (%s): not a closed room (%s)" % (w["id"], w["kind"], err))
             continue
+        walled = ""
+        if len(A) > max(2 * len(subject), len(subject) + 8) and w["painted"] and enclose:
+            try:                                            # a painted zone in a bigger room: walled in first, a room
+                walls.enclose(gx, subject)                  # of its own (with a door), then moved as one
+                out["edits"].append({"op": "enclose", "grid": 0, "cells": [list(c) for c in sorted(subject)]})
+                path = edit.apply(src, out["edits"])[0]
+                cur = "file:" + path
+                gx = edit._grids(edit._read(path).getroot())[0]
+                occ = edit._occ(gx)
+                outside = walls._outside(occ)
+                A = walls._air(occ, seed, outside)
+                walled = "walled in as a room of its own, then "
+            except ValueError as err:
+                leave(w, "%s (%s) is part of a larger room and couldn't be walled in (%s): not moved" % (
+                    w["id"], w["kind"], err), len({(c[0] - up[0] * h(c), c[1] - up[1] * h(c), c[2] - up[2] * h(c)) for c in subject}))
+                continue
         if len(A) > max(2 * len(subject), len(subject) + 8):
             leave(w, "%s (%s) is part of a larger room (%d of its %d open cells): not moved. Make it a room "
                      "of its own, or allow %s on deck %d" % (w["id"], w["kind"], len(subject), len(A), w["kind"], w["deck"]),
@@ -167,8 +185,8 @@ def plan(src, base=None, allow=(), budget=90.0, radius=10):
             continue
         d, v, pl = done
         out["edits"].append({"op": "slide", "grid": 0, "room": list(seed), "by": list(v)})
-        out["moved"].append("%s (%s) moved from deck %d to deck %d, %s cells: %d of its walls and doors, %d blocks%s" % (
-            w["id"], w["kind"], w["deck"], d, list(v), pl["walls"], pl["blocks"],
+        out["moved"].append("%s (%s) %smoved from deck %d to deck %d, %s cells: %d of its walls and doors, %d blocks%s" % (
+            w["id"], w["kind"], walled, w["deck"], d, list(v), pl["walls"], pl["blocks"],
             "".join("; " + n for n in pl["notes"])))
         cut += 1 if pl.get("cuts") else 0
         cur = "file:" + edit.apply(src, out["edits"])[0]

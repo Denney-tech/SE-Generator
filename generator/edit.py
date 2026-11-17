@@ -53,6 +53,9 @@ Rooms that move, the first slice (the owner, 2026-11-16: move one wall; walls.py
 Anchors (the plan's "release or restore its anchor", for a room's blocks or any selection):
   {"op": "anchor", "grid": g, "ats": [...], "on": true | false}   those blocks are hand-placed anchors (on: a
         regeneration keeps them as they are) or are released (off: it may regenerate, move or restyle them again).
+  {"op": "enclose", "grid": g, "cells": [[x, y, z], ...]}   those open cells made a closed room of their own: wall
+        pieces in every open cell beside them, one a door at floor level (walls.enclose). The plan's "make each zone
+        its own closed room".
 Mirroring (the owner, 2026-10-04: an edit on one side is made on its mirror too): any edit may carry
   "mirror": {"x": 4.5, "z": 16}   the planes switched on, each at a cell coordinate of its grid axis (a whole cell
         or between two); the edit is repeated on its mirror images (each plane, and their combinations), with the
@@ -304,6 +307,9 @@ def _images(gx, ed):
             by[i] = -by[i]
             e1["room"], e1["by"] = cell(e1["room"], a), by
             return e1
+        if op == "enclose":
+            e1["cells"] = [cell(c, a) for c in e1.get("cells") or []]
+            return e1
         if op == "zone":
             cs = [e1.get("cells") or []][0]
             for a_ in [a]:
@@ -348,6 +354,8 @@ def _images(gx, ed):
             return json.dumps(["paste", e.get("by"), e.get("ats")])
         if e.get("op") == "zone":
             return json.dumps(["zone", sorted([int(v) for v in c] for c in e.get("cells") or [])])
+        if e.get("op") == "enclose":
+            return json.dumps(["enclose", sorted([int(v) for v in c] for c in e.get("cells") or [])])
         if e.get("op") == "slide":                      # the room it slides (its image may be the same room)
             from . import walls
             try:
@@ -583,6 +591,19 @@ def apply(src, edits):
                 n + 1, label, pl["wall"], "" if pl["wall"] == 1 else "s", int(ed.get("by", 0)), pl["mounted"],
                 "gained" if pl["gained"] >= 0 else "lost", abs(pl["gained"]), "" if abs(pl["gained"]) == 1 else "s",
                 "".join("; " + x for x in pl["notes"])))
+            continue
+        if op == "enclose":
+            from . import walls
+            for part in walls.parts(ed.get("cells") or []) or [set()]:      # cells in two places: two rooms
+                try:
+                    pl = walls.enclose(gx, part)
+                except ValueError as err:
+                    notes.append("%s: %s" % (tag, err))
+                    continue
+                for mn_, how in walls.apply(gx, pl, new_id):
+                    manual[(gi, mn_)] = how
+                notes.append("note %d (enclose%s): a room of %d cells walled in: %s" % (
+                    n + 1, label, len(pl["cells"]), "; ".join(pl["notes"])))
             continue
         if op == "anchor":
             ats = ed.get("ats") if ed.get("ats") is not None else [ed.get("at", (0, 0, 0))]

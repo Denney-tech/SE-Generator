@@ -4205,8 +4205,10 @@ function zpDraw() {
   for (const [label, ks] of [...byLabel].sort()) {
     const row = document.createElement("div");
     row.className = "row";
-    row.innerHTML = `<span class="sw" style="background:${roomColour(label)}"></span><span>${label}: ${ks.length} cell${ks.length === 1 ? "" : "s"}</span><button type="button">Release</button>`;
+    row.innerHTML = `<span class="sw" style="background:${roomColour(label)}"></span><span>${label}: ${ks.length} cell${ks.length === 1 ? "" : "s"}</span><button type="button">Release</button>` +
+      `<button type="button" class="wall" title="Make this zone a closed room of its own: wall pieces in every open cell beside it and a door at floor level (a zone painted in two places becomes two rooms). The room takes one more cell of the bigger room on each open side.">Wall it in</button>`;
     row.querySelector("button").addEventListener("click", () => zpRelease(ks));
+    row.querySelector("button.wall").addEventListener("click", () => zpEnclose(ks));
     list.appendChild(row);
   }
   document.getElementById("build-zones-btn").textContent = painted.size ? `Zones (${byLabel.size})` : "Zones";
@@ -4289,6 +4291,12 @@ function zpEnd() {
   const cells = [...st.cells.keys()].map(k => k.split(":")[1].split(",").map(Number));
   bmApply({ op: "zone", grid: st.g, cells, label: st.label }, null).then(zpDraw);
 }
+function zpEnclose(keys) {                   // a painted zone walled in as its own room (one edit a grid: edit.py "enclose")
+  const by = new Map();
+  for (const k of keys) { const [g, c] = k.split(":"); if (!by.has(g)) by.set(g, []); by.get(g).push(c.split(",").map(Number)); }
+  const [g, cells] = [...by][0];
+  return bmApply({ op: "enclose", grid: +g, cells }, null).then(zpDraw);
+}
 function zpRelease(keys) {                   // a painted zone's cells released (one edit a grid)
   const by = new Map();
   for (const k of keys) { const [g, c] = k.split(":"); if (!by.has(g)) by.set(g, []); by.get(g).push(c.split(",").map(Number)); }
@@ -4328,7 +4336,7 @@ document.getElementById("bz-selection").addEventListener("click", () => {
     zpEnd();
   });
 }
-window.__bm.zones = { state: zp, mode: zpMode, painted: zpPainted, cell: zpCell, draw: zpDraw };
+window.__bm.zones = { state: zp, mode: zpMode, painted: zpPainted, cell: zpCell, draw: zpDraw, enclose: zpEnclose };
 
 // The palette painter and colour picker (the owner, 2026-10-03): a brush (a colour as the game's ColorMaskHSV, and a
 // skin) from the ship's palette or the colours added (kept in this browser); it paints the blocks stroked, or the

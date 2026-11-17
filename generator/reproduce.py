@@ -425,7 +425,8 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     if "layout:sort" in (auto or ()):                      # Auto-sort layout (autosort.py): rooms standing against the
         from . import autosort, edit                       # layout of the design this ship came from are moved first
         knobs = [x.split(":", 1)[1] for x in auto if x.startswith("layout:") and "=" in x]
-        sorted_ = autosort.plan(src, base=autosort.root_of(src), allow=knobs)
+        sorted_ = autosort.plan(src, base=autosort.root_of(src), allow=knobs,
+                                enclose="layout:no-enclose" not in auto)      # (a knob: zones aren't walled in)
         if sorted_["edits"]:
             src = "file:" + edit.apply(src, sorted_["edits"])[0]
     kept = None

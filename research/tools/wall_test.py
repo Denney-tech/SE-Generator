@@ -150,4 +150,19 @@ check("+1 y: lifted off the deck, it takes a floor of its own (copies of the dec
       and (3, 1, 3) in b and len(b) == n0 + 4, [len(b) - n0, notes])
 b, notes, _ = slide((1, 0, 0), room=(1, 1, 1))
 check("the hall itself: refused (it can't leave the hull)", any(n.startswith("edit 1") for n in notes), notes)
+
+# ---- a zone made a room of its own: 2 x 2 cells of the hall's floor (x 8..9, z 2..3, y 1..2) walled in
+zone = [[x, y, z] for x in (8, 9) for y in (1, 2) for z in (2, 3)]
+path, notes, manual = edit.apply(SRC2, [{"op": "enclose", "grid": 0, "cells": zone}])
+b = at(path)
+r = _walls.room(edit._grids(edit._read(path).getroot())[0], (8, 1, 2))
+check("enclosed: a closed room of exactly those 8 cells, with one door", len(r["cells"]) == 8 and len(r["doors"]) == 1, [len(r["cells"]), r["doors"], notes])
+check("its walls are the hall's interior wall piece, a roof over it", b.get((8, 3, 2), {}).get("key") == W and b.get((7, 2, 2), {}).get("key") == W, notes)
+door = r["doors"][0]["min"] if r["doors"] else None
+check("the door stands at floor level, a copy of the closet's door, open floor on both sides",
+      door is not None and door[1] == 1 and b[tuple(door)]["key"] == DOOR and b[tuple(door)]["name"] == "Closet Door (new room)", door)
+path, notes, _ = edit.apply(SRC2, [{"op": "enclose", "grid": 0, "cells": zone}, {"op": "slide", "grid": 0, "room": [8, 1, 2], "by": [0, 0, 2]}])
+check("and it slides as a room of its own", not any(n.startswith("edit") for n in notes), notes)
+path, notes, _ = edit.apply(SRC2, [{"op": "enclose", "grid": 0, "cells": [[-3, 1, 3]]}])
+check("cells outside the hull: refused", any(n.startswith("edit 1") for n in notes), notes)
 print("FAILED: %s" % fails if fails else "all passed")

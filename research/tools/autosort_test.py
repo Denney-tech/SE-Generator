@@ -46,9 +46,20 @@ if r["edits"]:
     check("the upper deck is whole where it stood (the deck stayed)", b.get((3, 4, 3), {}).get("key") == "CubeBlock/LargeBlockArmorBlock" and (3, 5, 3) not in b)
 # a zone that is part of a larger room is reported, not moved
 path3, _, _ = edit.apply(SRC, [{"op": "zone", "grid": 0, "cells": [[8, 5, 2], [9, 5, 2], [8, 5, 3], [9, 5, 3]], "label": "galley"}])
-r3 = autosort.plan("file:" + path3, base=SRC, allow=ALLOW)
-check("a galley painted on the open upper deck: reported as part of a larger room, not moved",
+r3 = autosort.plan("file:" + path3, base=SRC, allow=ALLOW, enclose=False)
+check("a galley painted on the open upper deck, walling in off: reported as part of a larger room, not moved",
       not r3["edits"] and r3["before"] == 1 and any("larger room" in t for t in r3["left"]), r3["left"])
+# (the new room changes how the analysis reads the rest of the deck: the bunk's corner becomes "quarters" on deck 2,
+# where the bare ship's one big room read as quarters on deck 1; allowed here, as the chest's cargo hold is)
+r4 = autosort.plan("file:" + path3, base=SRC, allow=ALLOW + ["quarters=any"])
+print("moved:", r4["moved"]); print("left:", r4["left"])
+check("the same, walling in on: walled in as a room of its own, then moved to the lower deck",
+      [e["op"] for e in r4["edits"]] == ["enclose", "slide"] and r4["after"] == 0 and any("walled in" in t for t in r4["moved"]), r4)
+if len(r4["edits"]) == 2:
+    path4, notes4, _ = edit.apply("file:" + path3, r4["edits"])
+    v4 = r4["edits"][1]["by"]
+    room4 = walls.room(edit._grids(edit._read(path4).getroot())[0], (8 + v4[0], 1, 2 + v4[2]))
+    check("it is a closed room of 4 cells with a door on the lower deck", len(room4["cells"]) == 4 and len(room4["doors"]) == 1, [len(room4["cells"]), room4["doors"], notes4])
 # in a build: the painted ship built with --auto layout:sort (the layout is the root design's)
 from generator import reproduce
 check("the root of the painted ship is the ship", autosort.root_of(ED) == SRC, autosort.root_of(ED))
@@ -63,12 +74,12 @@ if res["status"] == "built":
 res = reproduce.build(ED, fidelity=1.0, compare=False)
 check("without the option the build leaves it where it is", res["status"] == "built" and "layout" not in res
       and next(k for k, x in {tuple(x["min"]): x for x in edit.blocks("file:" + res["bp"])["grids"][0]["blocks"]}.items() if x["name"] == "Chest")[1] == 5)
-res = reproduce.build("file:" + path3, fidelity=1.0, auto=("layout:sort", "layout:cargo hold=any"), compare=False)
+res = reproduce.build("file:" + path3, fidelity=1.0, auto=("layout:sort", "layout:cargo hold=any", "layout:no-enclose"), compare=False)
 lw = [w for w in res.get("warnings") or [] if w.get("what") == "layout"]
 check("a room left where it is: a build warning with its fixes (two knobs, a compartment)",
       res["status"] == "built" and len(lw) == 1 and [f["patch"] for f in lw[0]["fixes"]][:2] == [{"layout_allow": "galley=2"}, {"layout_allow": "galley=any"}]
       and lw[0]["fixes"][2]["patch"]["grow"]["zone"] == "galley" and lw[0]["fixes"][2]["patch"]["grow"]["floor"] == 4,
       [(w["text"][:60], [f["label"] for f in w["fixes"]]) for w in lw])
-res = reproduce.build("file:" + path3, fidelity=1.0, auto=("layout:sort", "layout:cargo hold=any", "layout:galley=2"), compare=False)
+res = reproduce.build("file:" + path3, fidelity=1.0, auto=("layout:sort", "layout:cargo hold=any", "layout:no-enclose", "layout:galley=2"), compare=False)
 check("built again with the knob: no layout warning", res["status"] == "built" and not [w for w in res.get("warnings") or [] if w.get("what") == "layout"])
 print("FAILED: %s" % fails if fails else "all passed")
