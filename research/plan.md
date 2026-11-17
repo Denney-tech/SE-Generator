@@ -5041,9 +5041,27 @@ The design's mirroring as settings, one place shown in both build mode and the g
   along the ship, and the lower inside isn't the upper's mirror: 47 %), so a group of all images moved every farm off
   the rows; hence the fallback, and the build with `--mirror y=on@0` places as the default does. A group is now routed
   one block at a time, each route laid before the next is found and the network's joins read again.
-- **Not yet:** a second axis for thrusters and machinery, the stretch honouring mirroring (the queued manual cuts),
-  the panel's planes for a main grid turned in the scene (it assumes the grid's axes are the scene's, as the analysis
-  button did).
+- **Not yet:** a second axis for thrusters and machinery, the panel's planes for a main grid turned in the scene (it
+  assumes the grid's axes are the scene's, as the analysis button did).
+
+### Hand-chosen stretch cuts (built 2026-11-17; queued 2026-10-04)
+- **The stretch vector by hand:** `--stretch AT:CELLS[:moulded]:axis=x+` (an axis of the main grid and the side that
+  moves; default the ship's length, forward). AT is a station along that axis; the cut list (`stretch.cuts`,
+  `/api/stretch-cuts?axis=`) follows the axis.
+- **Honouring mirroring:** a cut on an axis the design mirrors across (the owner's saved mirroring, else the frame's
+  left-right axis) is made on the other side too by default, growing the other way (`mirror=both`): both sides grow
+  alike and the plane stays put. `mirror=one` cuts one side only; `mirror=both` on an axis that doesn't mirror is
+  refused. The second cut is exactly the mirror station or the stretch is refused (`_make_one(exact=True)`).
+- **The III across:** `--stretch auto:1:axis=x+` widens it from x -4..4 to -5..5 (stations 3 and -3, the plain copy
+  stretch: 12 armour pieces fitted to the profile each side), variant check ok, check-bp clean. A *moulded* sideways
+  cut isn't possible on the III: every slice across is crossed by a multi-cell block (refineries, the turret, the
+  pistons, thrusters), and a moulded stretch drops straddled cuts.
+- **The viewer:** the stretch panel's "Grows along" (its length, x+, x- ...) and "On a mirrored axis" (both sides,
+  this side only); the cut list reloads for the axis; saved settings keep both.
+- **Not yet:** a cut plane at an angle (only the grid's axes), the cut list's "% from the bow" for other axes (it
+  shows the station's share along the axis), moving straddlers aside so a moulded cut can cross them.
+- **Tests:** `stretch_axis_test.py` (both sides, one side, the length unchanged, bad axes refused); `bm_test.py`.
+
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all
   passed, no browser left). The III 2381/2381, the frigate's airlock as recorded.

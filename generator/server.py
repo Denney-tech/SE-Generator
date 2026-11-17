@@ -626,16 +626,19 @@ _cuts = {}
 
 @app.route("/api/stretch-cuts")
 def api_stretch_cuts():
-    """The stations a stretch may cut at: ?src=..&moulded=1 -> stretch.cuts (cached per source and mode)."""
+    """The stations a stretch may cut at: ?src=..&moulded=1[&axis=x+] -> stretch.cuts (cached per source, mode and
+    axis; axis: the way the hull grows, default its length)."""
     from . import stretch
     src, moulded = request.args.get("src", ""), request.args.get("moulded") == "1"
     purpose = "bay" if request.args.get("purpose") == "bay" else "room"
+    axis = request.args.get("axis") or None
+    key = (src, moulded, purpose, axis)
     try:
-        if (src, moulded, purpose) not in _cuts:
-            _cuts[(src, moulded, purpose)] = stretch.cuts(src, moulded, purpose)
+        if key not in _cuts:
+            _cuts[key] = stretch.cuts(src, moulded, purpose, axis)
     except (OSError, ValueError, KeyError) as e:
         return jsonify({"error": str(e)}), 400
-    return jsonify(_cuts[(src, moulded, purpose)])
+    return jsonify(_cuts[key])
 
 
 @app.route("/api/build", methods=["POST"])

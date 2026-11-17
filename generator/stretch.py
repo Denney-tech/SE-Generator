@@ -73,7 +73,13 @@ NEVER_COPY = {"MotorStator", "MotorAdvancedStator", "ExtendedPistonBase", "Pisto
               "ShipConnector", "MergeBlock", "LandingGear", "MotorRotor", "MotorAdvancedRotor", "PistonTop"}
 
 
-def _axis(fr):
+def _axis(fr, axis=None):
+    """(k, sign): the way the hull grows: an axis of the main grid given ("x+", "z-" ...), else its forward axis."""
+    if axis:
+        a = str(axis).strip().lower()
+        if len(a) != 2 or a[0] not in "xyz" or a[1] not in "+-":
+            raise ValueError("a stretch's axis is x, y or z and + or - (got %r)" % axis)
+        return "xyz".index(a[0]), 1 if a[1] == "+" else -1
     v = np.array(DIRS[fr["forward"]])
     k = int(np.argmax(np.abs(v)))
     return k, int(v[k])
@@ -146,12 +152,12 @@ def _fraction(t, lo_t, hi_t, sign):
     return round((hi_t - t) / span if sign > 0 else (t - lo_t) / span, 3)
 
 
-def candidates(model, fr, airres=None, why=None, purpose="room"):
+def candidates(model, fr, airres=None, why=None, purpose="room", axis=None):
     """The cuts, best first; why (a dict), when given, gets each refused slice's reason. purpose: "room" (a cut
     through room air: the rooms grow) or "bay" (a cut through machinery: the copy leaves enclosed dead space, as the
     III branch grew its bay for batteries, tanks and reactors)."""
     g = model.main
-    k, sign = _axis(fr)
+    k, sign = _axis(fr, axis)
     airres = airres or air.analyse(model)
     room_cells = {c for r in airres["rooms"] for c in r}
     room_of = {c: i for i, r in enumerate(airres["rooms"]) for c in r}
@@ -257,10 +263,10 @@ def candidates(model, fr, airres=None, why=None, purpose="room"):
     return out
 
 
-def _ranked(model, fr, moulded, purpose="room"):
+def _ranked(model, fr, moulded, purpose="room", axis=None):
     """The cuts make() chooses from, best first: a moulded stretch drops straddled cuts and doesn't count what it
     repairs against a cut."""
-    cands = candidates(model, fr, purpose=purpose)
+    cands = candidates(model, fr, purpose=purpose, axis=axis)
     if moulded:                                          # a straddler would leave a gap outside the copies
         cands = [c for c in cands if not c["straddlers"]]
         for c in cands:                                  # what moulding repairs doesn't count against a cut
@@ -269,7 +275,7 @@ def _ranked(model, fr, moulded, purpose="room"):
     return cands
 
 
-def cuts(src, moulded=False, purpose="room"):
+def cuts(src, moulded=False, purpose="room", axis=None):
     """The stations a stretch of src may cut at (the viewer's choice of AT; purpose bay: the machinery bay's):
     {"best": station auto picks, "cuts": [{station, fraction (bow 0 to stern 1), room (room cells in the slice), bay
     (dead space a copy gains), strict, issues}] from the bow}."""
@@ -278,7 +284,7 @@ def cuts(src, moulded=False, purpose="room"):
     name = convert.work_name(src)
     path = design_mod.source_blueprint(src, os.path.join(BUILD, "designs", name, "source"))
     model = Model("file:" + path)
-    cands = _ranked(model, frame.analyse(model), moulded, purpose)
+    cands = _ranked(model, frame.analyse(model), moulded, purpose, axis)
     keep = ("station", "fraction", "room", "bay", "strict", "issues")
     return {"best": cands[0]["station"] if cands else None,
             "cuts": sorted(({k: c[k] for k in keep} for c in cands), key=lambda c: c["fraction"])}
@@ -306,7 +312,64 @@ BRIDGE = {False: ("Conveyor", "LargeBlockConveyor"), True: ("ConveyorConnector",
 
 def make(src, spec, out_root=None):
     """The stretched blueprint for a source: (path, note). spec: {"at": "auto" | 0..1 (bow to stern) | station,
-    "by": cells (1 to 20), "moulded": repair what the cut breaks (the docstring)}."""
+    "by": cells (1 to 20), "moulded": repair what the cut breaks (the docstring), "axis": the way the hull grows
+    ("x+", "y-" ...: an axis of the main grid and its sign; default its forward axis, the length), "mirror": "both"
+    (a cut on the design's mirrored axis made on the other side too, growing the other way, so the hull grows alike
+    on both sides and its mirror plane stays put: the default there) or "one"}. The owner, 2026-10-04: the stretch
+    vector and the cut plane chosen by hand, and whether the cut honours mirroring."""
+    out, note, t = _make_one(src, spec, out_root)
+    note = _axis_words(note, spec)
+    mir = _mirrored_axis(src, spec)
+    if mir is None:
+        return out, note
+    k, sign, plane = mir
+    t2 = int(round(2 * plane - t))                        # the cut between t and t+sign mirrors to t2 and t2-sign
+    spec2 = {kk: v for kk, v in spec.items() if kk not in ("zone", "rooms", "enclose", "walls", "widen", "fit")}
+    spec2.update(at=str(t2), axis="xyz"[k] + ("-" if sign > 0 else "+"), mirror="one")
+    out2, note2, _t = _make_one("file:" + out, spec2, out_root, exact=True)
+    note2 = _axis_words(note2, spec2)
+    return out2, note + "; mirrored across the %s plane at %s: %s" % ("xyz"[k], plane, note2)
+
+
+def _axis_words(note, spec):
+    """A note's words for a stretch along a given axis: where along it, not "from the bow"; "moved on", not forward."""
+    import re
+    if not spec.get("axis"):
+        return note
+    a = spec["axis"]
+    note = re.sub(r" \(\d+ % from the bow\)", " (along %s)" % a, note)
+    return note.replace("moved forward", "moved on along %s" % a)
+
+
+def _mirrored_axis(src, spec):
+    """(k, sign, plane) when spec's axis is one the design mirrors across and the cut honours it (mirror "both", the
+    default on a mirrored axis), else None. The plane: the owner's saved one (corrections "mirror"), else the frame's
+    (the left-right plane, or the frame's mirror on that axis); mirrored: the owner's on/off, else the left-right axis."""
+    if not spec.get("axis") or spec.get("mirror") == "one":
+        return None
+    from . import corrections, design as design_mod
+    from .paths import BUILD
+    model = Model("file:" + design_mod.source_blueprint(src, os.path.join(BUILD, "designs", convert.work_name(src), "source")))
+    fr = frame.analyse(model)
+    k, sign = _axis(fr, spec.get("axis"))
+    name = "xyz"[k]
+    own = next((r["value"] for r in corrections.load(src) if r.get("kind") == "mirror" and r.get("subject") == name
+                and isinstance(r.get("value"), dict)), None)
+    if own is not None:
+        on, plane = bool(own.get("on", True)), own.get("plane")
+    else:
+        on = name == fr["left_right_axis"]
+        plane = ((fr.get("mirror") or {}).get("axes") or {}).get(name, {}).get("plane")
+    if spec.get("mirror") == "both" and not on:
+        raise ValueError("mirror=both: the design doesn't mirror across %s (its mirroring: the Mirror panel, or "
+                         "--mirror)" % name)
+    if not on or plane is None:
+        return None
+    return k, sign, float(plane)
+
+
+def _make_one(src, spec, out_root=None, exact=False):
+    """One cut (make()): (path, note, station). exact: the station asked for or nothing (a mirrored cut)."""
     from . import design as design_mod
     from .paths import BUILD
     at, by = spec.get("at", "auto"), int(spec.get("by", 1))
@@ -321,8 +384,8 @@ def make(src, spec, out_root=None):
     path = design_mod.source_blueprint(src, os.path.join(work, "source"))
     model = Model("file:" + path)
     fr = frame.analyse(model)
-    k, sign = _axis(fr)
-    cands = _ranked(model, fr, moulded, purpose)
+    k, sign = _axis(fr, spec.get("axis"))
+    cands = _ranked(model, fr, moulded, purpose, spec.get("axis"))
     if not cands:
         raise ValueError("%s has no slice with %s to stretch" % (
             model.name, "room air" if purpose == "room" else "machinery or dead space"))
@@ -335,6 +398,11 @@ def make(src, spec, out_root=None):
             cands.sort(key=lambda c: (round(abs(c["fraction"] - f), 2), -c["score"]))
         else:
             cands.sort(key=lambda c: (abs(c["station"] - int(a)), -c["score"]))
+            if exact:                                    # (a mirrored cut: that station or none)
+                cands = [c for c in cands if c["station"] == int(a)]
+                if not cands:
+                    raise ValueError("the mirrored cut at station %s along %s isn't one the hull takes (its slice "
+                                     "has no room air, or a block crosses it)" % (a, "xyz"[k]))
     zones = spec.get("zone") or []
     walled = _walled(spec)
     across = _across(spec)
@@ -356,7 +424,8 @@ def make(src, spec, out_root=None):
     # the runs, enclosed rooms, sun rows) add a short tag, so two such stretches don't overwrite each other's builds
     import hashlib
     import json as _json
-    extra = {k: spec[k] for k in ("zone", "floor", "runs", "rooms", "enclose", "sun", "walls") if spec.get(k)}
+    extra = {k: spec[k] for k in ("zone", "floor", "runs", "rooms", "enclose", "sun", "walls", "axis", "mirror")
+             if spec.get(k)}
     if spec.get("widen") is not None and int(spec["widen"]) != 1:
         extra["widen"] = int(spec["widen"])
     tag = "-" + hashlib.sha1(_json.dumps(extra, sort_keys=True).encode()).hexdigest()[:6] if extra else ""
@@ -385,7 +454,7 @@ def make(src, spec, out_root=None):
                         l.strip() for l in lines if "(source" in l)))
                     continue
             note += _carry_marks(src, out, pick["station"], by, k, sign, model.main.index)
-            return out, note
+            return out, note, pick["station"]
         tried.append("station %d: %s" % (pick["station"], "; ".join(l.strip() for l in lines if "(source" in l)))
     raise ValueError("no cut of %s stretches cleanly: the %d best were built and each changed what a stretch must "
                      "keep (%s)" % (model.name, len(tried), " | ".join(tried)))

@@ -2175,6 +2175,8 @@ function applySettings(req) {
   set("stretch-floor", st.floor === "copy" ? "copy" : "");
   set("stretch-runs", st.runs === "carry" || st.runs === "profile" ? st.runs : "");
   set("stretch-rooms", st.rooms === "enclosed" ? (st.walls === "across" ? "across" : "enclosed") : "");
+  set("stretch-axis", st.axis || "");
+  set("stretch-mirror", st.mirror === "one" ? "one" : "");
   if (st.at) { stretchWant = String(st.at); }
   loadStretchCuts();
   for (const cb of document.querySelectorAll("#stage-rows input[type=checkbox]")) {
@@ -3039,12 +3041,15 @@ function stretchRequest() {               // {at, by, moulded, fit, bay}, or nul
   const runs = moulded ? document.getElementById("stretch-runs").value : "";
   // enclosed: beside the walk (side rooms, walls "side", the default) or across the section (bulkheads)
   const rooms = moulded && zone.length ? document.getElementById("stretch-rooms").value : "";
+  const axis = document.getElementById("stretch-axis").value, mirror = document.getElementById("stretch-mirror").value;
   return Object.assign({ at: document.getElementById("stretch-at").value || "auto", by, moulded, bay,
     fit: moulded ? Math.max(0, parseInt(document.getElementById("stretch-fit").value) || 0) : 0 }, zone.length ? { zone } : {},
     floor ? { floor } : {}, rooms ? { rooms: "enclosed" } : {}, rooms === "across" ? { walls: "across" } : {},
-    runs ? { runs } : {});
+    runs ? { runs } : {}, axis ? { axis } : {}, axis && mirror ? { mirror } : {});
 }
 
+// the way the hull grows: another axis lists that axis's stations
+document.getElementById("stretch-axis").addEventListener("change", () => { stretchAt.value = "auto"; loadStretchCuts(); });
 // the stretch's cut: this design's stations (stretch.cuts), auto first; moulded changes which cuts are open
 const stretchAt = document.getElementById("stretch-at"), stretchMoulded = document.getElementById("stretch-moulded");
 let stretchWant = null;                                // a station the URL asked for, kept until the list arrives
@@ -3056,7 +3061,9 @@ async function loadStretchCuts() {
   stretchAt.innerHTML = '<option value="auto">auto (finding the cuts ...)</option>';
   let r;
   try {
-    r = await (await fetch(`/api/stretch-cuts?src=${encodeURIComponent(src)}&moulded=${stretchMoulded.checked ? 1 : 0}`)).json();
+    const ax = document.getElementById("stretch-axis").value;
+    r = await (await fetch(`/api/stretch-cuts?src=${encodeURIComponent(src)}&moulded=${stretchMoulded.checked ? 1 : 0}` +
+      (ax ? `&axis=${encodeURIComponent(ax)}` : ""))).json();
   } catch (e) { r = { error: String(e) }; }
   if (src !== designSrc) return;                       // another design was loaded meanwhile
   stretchAt.disabled = false;

@@ -248,7 +248,10 @@ def stretch_arg(text):
     runs = [p[5:] for p in parts if p.startswith("runs=")]
     walls = [p[6:] for p in parts if p.startswith("walls=")]
     widen = [p[6:] for p in parts if p.startswith("widen=")]
-    parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs=", "walls=", "widen="))]
+    axes = [p[5:] for p in parts if p.startswith("axis=")]
+    mirrors = [p[7:] for p in parts if p.startswith("mirror=")]
+    parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs=", "walls=", "widen=", "axis=",
+                                                    "mirror="))]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
         p = parts.pop()
         fit = 0 if p == "fixed" else int(p.partition("=")[2] or FIT)
@@ -283,6 +286,17 @@ def stretch_arg(text):
                 raise SystemExit("--stretch ...:walls= takes side (a walled zone is a room beside the corridor, the "
                                  "default) or across (bulkheads across the section, a door each end)")
             out["walls"] = walls[-1]
+        if axes:
+            a_ = axes[-1].strip().lower()
+            if len(a_) != 2 or a_[0] not in "xyz" or a_[1] not in "+-":
+                raise SystemExit("--stretch ...:axis= takes an axis of the main grid and the way it grows: x+, x-, y+, "
+                                 "y-, z+ or z- (default: the ship's length, forward)")
+            out["axis"] = a_
+        if mirrors:
+            if mirrors[-1] not in ("both", "one"):
+                raise SystemExit("--stretch ...:mirror= takes both (a cut on the design's mirrored axis made on the "
+                                 "other side too: the default there) or one (this side only)")
+            out["mirror"] = mirrors[-1]
         if widen:
             if widen[-1] not in ("0", "1"):
                 raise SystemExit("--stretch ...:widen= takes 1 (side rooms fill the hull's notch beside them, both "

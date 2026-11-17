@@ -447,6 +447,10 @@
         <div class="knob"><label for="stretch-by" title="Lengthen the hull by repeating one of its own cross-sections (0: off)">Stretch (cells)</label>
           <input type="number" id="stretch-by" min="0" max="20" step="1" value="0" style="width:56px"></div>
         <div id="stretch-more" hidden>
+          <div class="knob"><label for="stretch-axis" title="The way the hull grows: along its length (the default), or across it along an axis of the main grid (+ or -: which side of the cut moves)">Grows along</label>
+            <select id="stretch-axis"><option value="">its length (default)</option><option value="x+">x+</option><option value="x-">x-</option><option value="y+">y+</option><option value="y-">y-</option><option value="z+">z+</option><option value="z-">z-</option></select></div>
+          <div class="knob"><label for="stretch-mirror" title="A cut on an axis the design mirrors across: made on the other side too, growing the other way, so both sides grow alike and the mirror plane stays put (the default there), or this side only">On a mirrored axis</label>
+            <select id="stretch-mirror"><option value="">both sides (default)</option><option value="one">this side only</option></select></div>
           <div style="margin:6px 0"><label for="stretch-at" style="color:var(--muted)"
               title="Where the hull is cut and its cross-section repeated: auto (the best cut), or one of this design's stations">Cut at</label>
             <select id="stretch-at" style="display:block;width:100%;margin-top:4px"><option value="auto">auto</option></select></div>
