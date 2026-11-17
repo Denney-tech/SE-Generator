@@ -16,7 +16,8 @@ How a subject is moved:
     places give none better): the room's own walls, doors
     and contents go, the deck it stands on stays, the zones painted on it travel with it;
   - the search stops at `budget` seconds; what's left is reported.
-Nothing here grows the hull, retailors a room or reroutes conveyors yet: those are the next versions.
+A conveyor line cut at a moved room's wall is rejoined to the network afterwards (validate.py's router), and said.
+Nothing here grows the hull or retailors a room yet: those are the next versions.
 """
 import time
 
@@ -91,6 +92,7 @@ def plan(src, base=None, allow=(), budget=90.0, radius=10):
     offsets = sorted(((i, j) for i in range(-radius, radius + 1) for j in range(-radius, radius + 1)),
                      key=lambda ij: (abs(ij[0]) + abs(ij[1]), ij))
     cur = src
+    cut = 0
     for w in warns:
         if time.time() - t0 > budget:
             out["left"].append("%s: not tried (the search's %d s were up)" % (w["id"], budget))
@@ -163,7 +165,21 @@ def plan(src, base=None, allow=(), budget=90.0, radius=10):
         out["moved"].append("%s (%s) moved from deck %d to deck %d, %s cells: %d of its walls and doors, %d blocks%s" % (
             w["id"], w["kind"], w["deck"], d, list(v), pl["walls"], pl["blocks"],
             "".join("; " + n for n in pl["notes"])))
+        cut += 1 if pl.get("cuts") else 0
         cur = "file:" + edit.apply(src, out["edits"])[0]
+    if cut:                                                # conveyors cut by a move: rejoined as Validate build does
+        from . import validate
+        try:
+            v = validate.validate(src, cur)
+            fixes = [r for r in v.get("repairs") or [] if r.get("repair") == "conveyors"]
+            if fixes:
+                out["edits"] += fixes
+                cur = "file:" + edit.apply(src, out["edits"])[0]
+            c = next((x for x in v.get("checks") or [] if x.get("name") == "conveyors"), None)
+            (out["moved"] if c and c.get("ok") else out["left"]).append("conveyors after the move%s: %s" % (
+                "" if cut == 1 else "s", c["detail"] if c else "not checked"))
+        except (OSError, ValueError, KeyError, StopIteration) as err:
+            out["left"].append("conveyors cut by the move%s weren't rejoined: %s" % ("" if cut == 1 else "s", err))
     if out["edits"]:
         out["after"] = len(layout.check(analyze.analyse(cur, keep_overlay=True), rules_, base_rep))
     return out

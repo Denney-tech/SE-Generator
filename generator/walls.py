@@ -397,6 +397,8 @@ def slide(gx, room, by):
       in its way    a block of the bigger room where the room lands is shifted on along the slide (up to SHIFT
                     cells past it, onto free cells, keeping a wall or floor beside it as before); stairs, ladders
                     and ramps never
+      conveyors     a conveyor line running out through its wall is cut there (said so, "cuts"): the room's end
+                    goes with it, and Validate build (validate.py) or Auto-sort rejoins it to the network
       refused       when something in its way has nowhere to go, when a
                     block standing in it runs on out of the room (a conveyor through its wall), when it would leave
                     the hull, and when the moved room wouldn't be the same closed air"""
@@ -422,6 +424,15 @@ def slide(gx, room, by):
             key = info[id(e)][1]
             (shell if is_wall(key) or is_door(key) else standing)[id(e)] = e
     V = set(A) | {c for i in standing for c in info[i][2]}  # the room's volume: its air and what stands in it
+    E0 = {(c[0] + i, c[1] + j, c[2] + k) for c in V for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)}
+    for c in sorted(V - A):                                 # a block set in its wall behind one of those (a conveyor
+        for dd in AXES:                                     # through the wall) is the room's too: it goes with the wall
+            e = occ.get(_add(c, dd))
+            if e is None or id(e) in standing or is_wall(info[id(e)][1]) or is_door(info[id(e)][1]):
+                continue
+            if all(x in E0 for x in info[id(e)][2]):
+                standing[id(e)] = e
+    V |= {c for i in standing for c in info[i][2]}
     for c in V - A:                                         # (the walls and floor behind and under those blocks)
         for dd in AXES:
             e = occ.get(_add(c, dd))
@@ -514,11 +525,17 @@ def slide(gx, room, by):
                 own[i] = e
                 grew = True
     stay = {i: e for i, e in shell.items() if i not in own}
-    for i, e in standing.items():                           # a block that runs on out of the room would be cut
-        for c in info[i][2]:
-            for dd in AXES:
+    from .analyze.model import defs
+    ported = lambda i: bool((defs().get(info[i][1]) or {}).get("conveyor_ports"))      # noqa: E731
+    cuts = []
+    for i, e in standing.items():                           # a block that runs on out of the room would be cut: a
+        for c in info[i][2]:                                # conveyor line may be (the cut is said, to be rejoined by
+            for dd in AXES:                                 # Validate build or Auto-sort); anything else refuses
                 o = occ.get(_add(c, dd))
                 if o is not None and o is not e and id(o) not in shell and id(o) not in standing and id(o) not in own:
+                    if ported(i) and ported(id(o)):
+                        cuts.append("%s from %s" % (name(i), name(id(o))))
+                        continue
                     raise ValueError("%s runs on out of the room (into %s): sliding the room would cut it" % (
                         name(i), name(id(o))))
     moving = dict(own)
@@ -662,11 +679,14 @@ def slide(gx, room, by):
     if doorless and not any(is_door(info[i][1]) for i in own):
         blocked += 1
         notes.append("the moved room has no door")
+    if cuts:
+        notes.append("conveyors cut at its wall (%s): Validate build rejoins them" % ", ".join(sorted(set(cuts))[:4]))
     if removes:
         notes.append("%d of its wall pieces met wall already there" % len(removes))
     if adds:
         notes.append("%d shared wall piece%s copied for it" % (len(adds), "" if len(adds) == 1 else "s"))
     return {"moves": moves, "removes": removes, "adds": adds, "notes": notes, "cells": sorted(A), "blocked": blocked,
+            "cuts": len(cuts),
             "walls": len(own), "blocks": len(moving) - len(own), "stay": len(stay)}
 
 

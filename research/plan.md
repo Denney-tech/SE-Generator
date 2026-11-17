@@ -4831,6 +4831,11 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
     the doors open. A shared door stays, and the room gets a door like it when that opens onto open floor at the
     new place (else a wall piece, and "the moved room has no door"). Tested in `wall_test.py` (the closet slid to
     face the hall's battery); the shared-door copy has no test.
+  - **Conveyors:** a conveyor line running out through a moved room's wall no longer refuses the move: it is cut
+    there (`walls.slide` "cuts"; a block set in the room's wall behind its furniture goes with the wall), the note
+    says so, and Auto-sort then runs Validate build's router (`validate.validate`) and adds its conveyor repairs.
+    `autosort_conveyor_test.py`: the cut and the move work; on the test ship (one room, no dead space) the router
+    finds no route, and that is reported under what was left. No case yet where the rejoin succeeds.
   - **Limits:** only closed rooms of their own move; nothing grows the hull, retailors a room, adds a door or
     reroutes conveyors; the place is the first that fits, not the best; a room's kind follows its blocks, so a
     moved room can raise another kind's rule (the test allows cargo holds anywhere for the closet's chest); not
