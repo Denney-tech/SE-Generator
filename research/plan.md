@@ -5212,6 +5212,30 @@ complement (read-only); the owner picked the first.
   in the 3D view, edits to one grid reshaping the grids joined to it.
 - **Tests:** `bm_test.py` (the picker lists the grid, its own row, the request's grid keys, back to every grid; all
   passed, no browser left); the III 2381/2381 with grid keys set.
+
+### Phase 3: the complement and berthing (the owner's pick, 2026-11-17)
+The owner: "Crew complement, but let's integrate berthing logic into it. Ships may [be] tourist ships and need luxury
+rooms and services for passenger guests, others might be cheap/long-distance transport ships with bare essentials or
+even just cryopods for passengers. Most may have no passengers at all. Some blueprints may only need crew complement,
+or even just a single cockpit depending on the ship class/design. The OFSV IV-VI will experiment with making a bigger
+OFSV III fleet variant with larger crew and potentially luxury berthing options (with or without passenger space)."
+- **The tiers** (proposed, the owner's card: "use them as defaults"; each a knob of ratios, `passes/berthing.TIERS`):
+  - crew: cockpit only (one pilot, no berths); cryo (a pod each); standard (a bed and a pod each, a toilet and
+    shower per 4, a galley per 8, one medbay: the III); cabins (standard, each in a private cabin, a bathroom per 2);
+  - passengers: none (most ships); cryo transport (a pod each, a toilet per 10); basic transport (a bunk and a seat
+    each, a washroom per 6, a food dispenser per 10); luxury (a private cabin each with its own bathroom, a lounge
+    per 6, a galley with kitchen and dispensers, a medbay).
+- **The analysis first** (the owner's card), the berthing pass (`analyze/passes/berthing.py`, hypotheses kind
+  "complement", subjects crew and passengers, the owner's correction over them; a line in the report):
+  - the people the berths sleep (a bed and a pod each where there are both, else one each) are the crew, unless they
+    outnumber the work stations more than twice over (and one): then the crew is the stations, the rest passengers
+    (the Hestia colony ship: a crew of 7, 9 cryo transport);
+  - seats alone don't make passengers: only a cabin of them (4 or more in a room that isn't a crew room);
+  - cabins: private rooms (quarters, a suite, an office, a cabin) with one bed; en-suite with a bathroom in it;
+  - services counted: bathrooms, galley (processors, kitchens, dispensers), medbay, lounge (couches, entertainment).
+  - Readings: the III crew 2 standard, no passengers (as the plan has it); the Red Team frigate crew 5 standard; the
+    Gallant Cruiser crew 9 standard, 8 passenger seats; the Hestia above; Vesta-family fighters cockpit only.
+- **Next:** the knobs that turn a complement and tiers into facility targets (zone targets), then the viewer.
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),
