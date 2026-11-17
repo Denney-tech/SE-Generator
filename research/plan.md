@@ -5082,7 +5082,20 @@ The design's mirroring as settings, one place shown in both build mode and the g
 - **The III widened, moulded:** `--stretch auto:1:moulded:axis=x+ --stage networks=0.7`: stations 0 and its mirror
   (the centre, a cell each way), 51 cells walled where the cut parted rooms, 9 of 9 parted lines rejoined (the last two
   need the networks swap tier), variant check ok (6 rooms, as the source), check-bp clean. Not seen in game.
-- **Not yet:** a moulded cut through a mechanical base; the outer stations (±3) for the III, which its pistons cross.
+- **Moulded cuts through pistons (the owner's next pick, built the same day):** a mechanical base crossing the cut is
+  moved aside too, going with the side the grid it carries lies on (a flank piston's head and plate reach out past
+  the cut: the hull moving on would meet them if the base stayed), and its sub-grids with it as the plain stretch
+  moves them. A cut that puts a carried grid's block where a main-grid block stands, more than the source has
+  (`_subgrid_clashes`: the III has 11 of its own), fails.
+- **The III widened at its flanks, moulded:** `--stretch 3:1:moulded:axis=x+ --stage networks=0.7`: stations 3 and -3,
+  the flank pistons and plates moved out, 24 cells walled each side, 2 of 2 parted lines rejoined, sealed share 0.839
+  (the source's), one network, check-bp clean. Not seen in game.
+- **The plain sideways stretch of the III is now refused:** with its flank pistons going out with what they carry, the
+  gaps they leave aren't repaired without moulding (rooms part, lines break). The earlier plain widening (stations
+  ±3) passed because the pistons stayed while the hull moved out under their plates, which no check saw then (a
+  carried grid meeting the hull: `_subgrid_clashes` sees it now). Widen the III moulded.
+- **Regressions:** the III 2381/2381; every stretch, both airlocks and both variants as recorded above;
+  `stretch_axis_test.py` (both sides, one side, the centre and the flanks moulded, the plain one refused, bad axes).
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),

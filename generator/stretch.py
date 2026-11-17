@@ -106,6 +106,25 @@ def _overlaps(path, index=None):
     return sorted(twice)
 
 
+def _subgrid_clashes(path):
+    """Blocks of the other grids (what pistons, rotors and hinges carry, docked craft) whose cells, in the main grid's
+    frame, fall in a cell a main-grid block fills: a count. A stretch that raises it put a wall or a moved-aside block
+    where a carried grid stands (compared with its source, so a design's own close fits don't count)."""
+    from .analyze.modules import world
+    m = Model("file:" + path)
+    g = m.main
+    R, pos = np.asarray(g.R, float), np.asarray(g.pos, float)
+    n = 0
+    for sg in m.grids:
+        if sg is g:
+            continue
+        for b in sg.blocks:
+            c = R.T @ (world(b) - pos) / g.size
+            if tuple(int(round(v)) for v in c) in g.occ:
+                n += 1
+    return n
+
+
 def _sig(b, k):
     """A block's identity across a slice: its key, facing and its cells with the forward coordinate dropped."""
     return (b.key, b.fwd, b.up, tuple(sorted(tuple(c[i] for i in range(3) if i != k) for c in b.cells())))
@@ -290,8 +309,7 @@ def _ranked(model, fr, moulded, purpose="room", axis=None):
     repairs against a cut."""
     cands = candidates(model, fr, purpose=purpose, axis=axis)
     if moulded:                                          # a straddler is moved aside whole (_write), its gaps moulded;
-        cands = [c for c in cands if not c["fixed"]]     # a mechanical base isn't (what it carries)
-        for c in cands:                                  # what moulding repairs doesn't count against a cut
+        for c in cands:                                  # a mechanical base with what it carries (checked after)                                  # what moulding repairs doesn't count against a cut
             # (a block crossing the cut, moved aside, is a last resort: a cut no block crosses first, as before)
             c["score"] = c[purpose] - 0.5 * abs(c["fraction"] - 0.5) * 20 - 0.25 * c["holes"] - 3 * c["straddlers"]
         cands.sort(key=lambda c: -c["score"])
@@ -459,6 +477,7 @@ def _make_one(src, spec, out_root=None, exact=False):
         _split(zones, walled, by, across)                # (a ValueError: too short for its zones and bulkheads)
     from . import verify
     tried = []
+    base_clash = None
     from . import trace
     floor = spec.get("floor") or ("fill" if moulded else "copy")
     # runs ending at the cut from ahead (an aft cut's flange): "carry" continues them through the new section,
@@ -485,6 +504,14 @@ def _make_one(src, spec, out_root=None, exact=False):
         if clash:                                        # (a block moved aside onto another, a wall in a block)
             tried.append("station %d: %d cells claimed twice (%s)" % (pick["station"], len(clash), clash[:3]))
             continue
+        if pick.get("fixed"):                            # a piston or rotor moved aside: what it carries mustn't meet a
+            if base_clash is None:                       # wall or block that wasn't there
+                base_clash = _subgrid_clashes(path)
+            got = _subgrid_clashes(out)
+            if got > base_clash:
+                tried.append("station %d: %d blocks of a carried grid meet the hull (moved aside with %s)" % (
+                    pick["station"], got - base_clash, ", ".join(pick["fixed"])))
+                continue
         # filled floors part conveyor lines on purpose: the build rejoins them (adjust._rejoin)
         nets = floor != "fill"                           # (the filled floor's parted lines, a moved-aside block's
                                                          # joints: rejoined at build, checked there)
@@ -999,8 +1026,24 @@ def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", sh
     assert len(blocks_x) == len(model.main.blocks)
     forward = lambda cell: (cell[k] - t) * sign > 0        # noqa: E731  (forward of the cut)
 
+    # a mechanical base crossing the cut goes with the grid it carries (a flank piston's head and plate reach out past
+    # the cut: the hull moving on would meet them if the base stayed), wherever most of its own cells lie
+    carried_side = {}
+    from .analyze.modules import subtree, world as _world
+    _R, _pos = np.asarray(model.main.R, float), np.asarray(model.main.pos, float)
+    for sg in model.grids:
+        if sg.parent is model.main and sg.joint is not None:
+            cs = sg.joint.cells()
+            if any(forward(c) for c in cs) and not all(forward(c) for c in cs):
+                pts = [_R.T @ (_world(b) - _pos) / model.main.size for x in subtree(sg) for b in x.blocks]
+                if pts:
+                    carried_side[id(sg.joint)] = forward(tuple(int(round(v)) for v in np.mean(pts, 0)))
+
     def ahead(b):
-        """A block moving forward: all of it forward of the cut, or most of a block crossing it."""
+        """A block moving forward: all of it forward of the cut, or most of a block crossing it (a mechanical base: the
+        side its carried grid lies on)."""
+        if id(b) in carried_side:
+            return carried_side[id(b)]
         cs = b.cells()
         n = sum(1 for c in cs if forward(c))
         return n == len(cs) or (0 < n and 2 * n > len(cs))
