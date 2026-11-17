@@ -3679,7 +3679,7 @@ async function bmLoadBlocks() {
   try { cpDraw(); } catch (e) { /* (before the palette painter is set up) */ }
   bm.manual = new Set((r.manual || []).map(m => (m.grid || 0) + ":" + m.min.join(",")));   // the hand-placed anchors
   bm.zones = r.zones || [];
-  try { if (rm.sel) rmFetch(rm.sel.grid, rm.sel.seed, false, true); } catch (e) { /* (before room select is set up) */ }                 // the zones painted on the ship shown (its own and its parents': edit.py)
+  try { const at = rm.next || rm.sel; if (at) rmFetch(at.grid, at.seed, false, true); } catch (e) { /* (before room select is set up) */ }                 // the zones painted on the ship shown (its own and its parents': edit.py)
   bm.cellOf = r.grids.map(g => {
     const m = new Map();
     for (const b of g.blocks) for (const c of b.cells) m.set(c.join(","), b);
@@ -4766,11 +4766,13 @@ function bmGhost(t) {
 // before the face clicked (walls.room on the server, as the wall mover reads a room), drawn over the view, with what
 // stands in it, its doors, its walls a side and the zones painted in it. From there: its blocks or doors as a group
 // selection, the room painted as a zone, its zones released.
-const rm = { on: false, sel: null, hl: null };
+// next: where the selected room is going (a slide under way: the re-read after it looks there); token: the latest
+// re-read wins (an earlier one answering late must not put the selection back where the room was)
+const rm = { on: false, sel: null, hl: null, next: null, token: 0 };
 function rmDraw() {
   if (rm.hl) { scene.remove(rm.hl); rm.hl.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); rm.hl = null; }
   const r = rm.sel, body = document.getElementById("br2-body");
-  for (const id of ["br2-blocks", "br2-doors", "br2-zone", "br2-release", "br2-anchor", "br2-unanchor", "br2-reads"]) document.getElementById(id).disabled = !r;
+  for (const id of ["br2-blocks", "br2-doors", "br2-zone", "br2-release", "br2-anchor", "br2-unanchor", "br2-reads", "br2-open", "br2-wallzones"]) document.getElementById(id).disabled = !r;
   for (const b of document.querySelectorAll("#br2-slide button")) b.disabled = !r;
   document.getElementById("build-room-btn").setAttribute("aria-pressed", String(rm.on));
   canvas.style.cursor = rm.on ? "crosshair" : (zp.mode || cp.mode ? "crosshair" : "");
@@ -4808,9 +4810,12 @@ function rmDraw() {
 }
 async function rmFetch(g, cell, analysis, quiet) {   // quiet: a re-read after an edit (the edit's own words stay in the status)
   const st = document.getElementById("build-status");
+  const token = ++rm.token;
   try {
     if (analysis) st.textContent = "analysing ...";
     const r = await (await fetch(`/api/room?src=${encodeURIComponent(bm.src)}&grid=${g}&cell=${cell.join(",")}${analysis ? "&analysis=1" : ""}`)).json();
+    if (token !== rm.token) return rm.sel;                 // a later read is under way: this one is out of date
+    rm.next = null;
     if (r.error) { rm.sel = null; st.textContent = "no room there: " + r.error; }
     else { rm.sel = r; if (!quiet) st.textContent = `room selected: ${r.cells.length} cells`; }
   } catch (err) { rm.sel = null; st.textContent = "failed: " + err.message; }
@@ -4849,10 +4854,10 @@ function rmSlide(dir) {                      // the room slid a cell: forward, b
   if (!r || bm.busy) return;
   const { forward: F, up: U, right: Rt } = bmAxes(bm.grids[r.grid]);
   const by = { F, B: F.map(x => -x), R: Rt, L: Rt.map(x => -x), U, D: U.map(x => -x) }[dir];
-  const was = r.seed, n = bm.edits.length;
-  r.seed = was.map((x, i) => x + by[i]);     // (the selection follows the room: bmLoadBlocks reads it again)
+  const was = (rm.next || r).seed, n = bm.edits.length;
+  rm.next = { grid: r.grid, seed: was.map((x, i) => x + by[i]) };   // (the selection follows the room: bmLoadBlocks reads it there)
   return bmApply({ op: "slide", grid: r.grid, room: was, by }, null).then(() => {
-    if (bm.edits.length === n && rm.sel) { rm.sel.seed = was; }     // refused: it's where it was
+    if (bm.edits.length === n) rm.next = null;             // refused: it's where it was
   });
 }
 for (const b of document.querySelectorAll("#br2-slide button")) b.addEventListener("click", () => rmSlide(b.dataset.dir));
@@ -4933,6 +4938,19 @@ function rmAnchor(on) {
   if (!ats.length) { document.getElementById("build-status").textContent = "the room has no blocks or doors to anchor"; return; }
   return bmApply({ op: "anchor", grid: r.grid, ats, on }, null);
 }
+document.getElementById("br2-open").addEventListener("click", () => {
+  if (rm.sel) bmApply({ op: "open", grid: rm.sel.grid, room: rm.sel.seed }, null);
+});
+document.getElementById("br2-wallzones").addEventListener("click", () => {
+  const r = rm.sel;
+  if (!r) return;
+  const mine = new Set(r.cells.map(c => c.join(","))), painted = zpPainted(), cells = [];
+  for (const [k] of painted) { const [g, c] = k.split(":"); if (+g === r.grid && mine.has(c)) cells.push(c.split(",").map(Number)); }
+  if (!cells.length) { document.getElementById("build-status").textContent = "no zone is painted in this room"; return; }
+  if (cells.length === r.cells.length) { document.getElementById("build-status").textContent = "its zone fills the room: it is a closed room already"; return; }
+  // (zones of different labels that touch are walled in as one: paint a gap between them first to part them)
+  bmApply({ op: "enclose", grid: r.grid, cells }, null).then(zpDraw);
+});
 document.getElementById("br2-anchor").addEventListener("click", () => rmAnchor(true));
 document.getElementById("br2-unanchor").addEventListener("click", () => rmAnchor(false));
 document.getElementById("br2-reads").addEventListener("click", () => { if (rm.sel) rmFetch(rm.sel.grid, rm.sel.seed, true); });

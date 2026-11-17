@@ -165,4 +165,14 @@ path, notes, _ = edit.apply(SRC2, [{"op": "enclose", "grid": 0, "cells": zone}, 
 check("and it slides as a room of its own", not any(n.startswith("edit") for n in notes), notes)
 path, notes, _ = edit.apply(SRC2, [{"op": "enclose", "grid": 0, "cells": [[-3, 1, 3]]}])
 check("cells outside the hull: refused", any(n.startswith("edit 1") for n in notes), notes)
+
+# ---- a closed room opened up: the closet's own walls and door go, the deck and its chest stay
+path, notes, _ = edit.apply(SRC2, [{"op": "open", "grid": 0, "room": [3, 1, 3]}])
+b = at(path)
+check("opened: its walls, roof and door are gone, the chest and the deck stay",
+      not any((x, y, z) in b for x in (2, 5) for y in (1, 2, 3) for z in range(2, 6)) and (3, 3, 3) not in b
+      and b.get((3, 1, 4), {}).get("name") == "Chest" and b.get((3, 0, 3), {}).get("key") == A, notes)
+check("the count is right (40 pieces away)", len(b) == n0 - 40, [n0 - len(b), notes])
+path, notes, _ = edit.apply(SRC2, [{"op": "open", "grid": 0, "room": [1, 1, 1]}])
+check("the hall: nothing of its own to take away, refused", any(n.startswith("edit 1") for n in notes), notes)
 print("FAILED: %s" % fails if fails else "all passed")

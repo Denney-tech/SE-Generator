@@ -4851,6 +4851,15 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
   - **Seen in the tests:** walling a zone in changes how the analysis reads the rest of a deck (the bunk's corner
     became "quarters" on deck 2, where the bare ship's one big room read as quarters on deck 1), which raises a
     warning of another kind. The layout rules are only as good as the analysis's reading of the source.
+  - **Open or closed** (the pop-up's last controls): "Open it up" (`walls.open_up`, edit op `open`) takes a closed
+    room's own walls, doors and corner pieces away, so its floor joins the bigger room; what it shares, its
+    contents and its zones stay; the bigger room itself is refused. "Wall its zones in" encloses every zone
+    painted in the selected room. Tested in `wall_test.py` and `bm_slide_test.py`. What's mounted on a wall taken
+    away is left where it was (floating). Split zones and modify one zone remain the zone painter's job.
+  - **A race fixed in the room panel:** a slide pressed while the last re-read was still out could put the
+    selection back where the room had been ("the room's cell isn't open"). The panel now keeps where the room is
+    going (`rm.next`) and only the latest re-read counts. One run of `bm_slide_test.py` failed at "page loaded"
+    (the page hadn't come up); the next two passed.
   - **Limits:** only closed rooms of their own move; nothing grows the hull, retailors a room, adds a door or
     reroutes conveyors; the place is the first that fits, not the best; a room's kind follows its blocks, so a
     moved room can raise another kind's rule (the test allows cargo holds anywhere for the closet's chest); not

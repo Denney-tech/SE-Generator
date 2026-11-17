@@ -107,6 +107,29 @@ try:
     st = js("document.getElementById('build-status').textContent")
     check("slid until refused: said why, the room still selected where it is",
           st.startswith("(slide") and js("window.__bm.room.state.sel && window.__bm.room.state.sel.cells.length") == 7, st)
+    # Open it up: the closet's own walls and door go, the chest stays; Undo brings them back
+    n_before = js("window.__bm.state.edits.length")
+    doors = "window.__bm.state.grids[0].blocks.filter(b => b.name === 'Closet Door').length"
+    js("document.getElementById('br2-open').click()", wait=False)
+    time.sleep(0.5); idle()
+    check("Open it up: one edit, the door gone, the chest still there",
+          js("window.__bm.state.edits.length") == n_before + 1 and js(doors) == 0 and js("!!window.__bm.state.grids[0].blocks.find(b => b.name === 'Chest')"),
+          js("document.getElementById('build-status').textContent"))
+    js("document.getElementById('build-undo').click()", wait=False)
+    time.sleep(0.5); idle()
+    check("Undo brings the room back", js(doors) == 1)
+    # Wall its zones in: part of the hall painted, then walled in from the hall's room panel
+    js("window.__bm.apply({op: 'zone', grid: 0, cells: [[2, 1, 6], [3, 1, 6], [2, 1, 7], [3, 1, 7]], label: 'lounge'}, null)")
+    idle()
+    js("window.__bm.room.set(true)")
+    js("window.__bm.room.fetch(0, [1, 1, 1])")
+    n_before = js("window.__bm.state.edits.length")
+    js("document.getElementById('br2-wallzones').click()", wait=False)
+    time.sleep(0.5); idle()
+    r = json.loads(js("window.__bm.room.fetch(0, [2, 1, 6]).then(r => JSON.stringify(r && {n: r.cells.length, doors: r.doors.length}))"))
+    check("Wall its zones in: the lounge is a closed room of 4 cells with a door",
+          js("window.__bm.state.edits.length") == n_before + 1 and r and r["n"] == 4 and r["doors"] == 1,
+          [r, js("document.getElementById('build-status').textContent")])
     errs = js("JSON.stringify((window.__errors || []).slice(0, 5))")
     print("page errors:", errs)
     ws.close()

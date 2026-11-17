@@ -53,6 +53,8 @@ Rooms that move, the first slice (the owner, 2026-11-16: move one wall; walls.py
 Anchors (the plan's "release or restore its anchor", for a room's blocks or any selection):
   {"op": "anchor", "grid": g, "ats": [...], "on": true | false}   those blocks are hand-placed anchors (on: a
         regeneration keeps them as they are) or are released (off: it may regenerate, move or restyle them again).
+  {"op": "open", "grid": g, "room": [x, y, z]}   the closed room holding that open cell made open: its own walls and
+        doors taken away (walls.open_up); what it shares, its contents and its zones stay.
   {"op": "enclose", "grid": g, "cells": [[x, y, z], ...]}   those open cells made a closed room of their own: wall
         pieces in every open cell beside them, one a door at floor level (walls.enclose). The plan's "make each zone
         its own closed room".
@@ -302,6 +304,9 @@ def _images(gx, ed):
         if op == "wall":
             e1["room"], e1["at"] = cell(e1["room"], a), cell(e1["at"], a)
             return e1
+        if op == "open":
+            e1["room"] = cell(e1["room"], a)
+            return e1
         if op == "slide":
             by = [int(v) for v in e1.get("by", (0, 0, 0))]
             by[i] = -by[i]
@@ -356,13 +361,13 @@ def _images(gx, ed):
             return json.dumps(["zone", sorted([int(v) for v in c] for c in e.get("cells") or [])])
         if e.get("op") == "enclose":
             return json.dumps(["enclose", sorted([int(v) for v in c] for c in e.get("cells") or [])])
-        if e.get("op") == "slide":                      # the room it slides (its image may be the same room)
+        if e.get("op") in ("slide", "open"):            # the room it slides or opens (its image may be the same room)
             from . import walls
             try:
                 cells_ = set(walls._air(_occ(gx), tuple(int(v) for v in e["room"]), walls._outside(_occ(gx))))
-                return json.dumps(["slide", sorted(cells_)])
+                return json.dumps([e["op"], sorted(cells_)])
             except (ValueError, KeyError):
-                return json.dumps(["slide", [int(v) for v in e.get("room", ())]])
+                return json.dumps([e["op"], [int(v) for v in e.get("room", ())]])
         if e.get("op") == "wall":                       # the wall it moves (its image may be the same wall)
             from . import walls
             try:
@@ -591,6 +596,18 @@ def apply(src, edits):
                 n + 1, label, pl["wall"], "" if pl["wall"] == 1 else "s", int(ed.get("by", 0)), pl["mounted"],
                 "gained" if pl["gained"] >= 0 else "lost", abs(pl["gained"]), "" if abs(pl["gained"]) == 1 else "s",
                 "".join("; " + x for x in pl["notes"])))
+            continue
+        if op == "open":
+            from . import walls
+            try:
+                pl = walls.open_up(gx, ed.get("room", (0, 0, 0)))
+            except ValueError as err:
+                notes.append("%s: %s" % (tag, err))
+                continue
+            for x in pl["removes"]:
+                manual.pop((gi, _block_of(x)[1]), None)
+            walls.apply(gx, pl, new_id)
+            notes.append("note %d (open%s): the room of %d cells opened: %s" % (n + 1, label, len(pl["cells"]), "; ".join(pl["notes"])))
             continue
         if op == "enclose":
             from . import walls

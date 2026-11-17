@@ -376,7 +376,24 @@ def plan(gx, room, at, by):
             "mounted": len(moving) - len(wall)}
 
 
-def slide(gx, room, by):
+def open_up(gx, room):
+    """A closed room made open (the plan's "make the room open or closed"): its own walls, doors and corner pieces
+    are taken away (those slide() would carry: the ones whose far side is the bigger room it stands in), so its
+    floor joins that room. What it shares stays: the deck, the hull, a wall to another room. Its contents and the
+    zones painted on it stay where they are. A plan as plan() gives (removes only), or ValueError: a room with no
+    walls of its own (every wall shared) can't be opened this way."""
+    s = slide(gx, room, (0, 0, 0), survey=True)
+    walls_ = [e for i, e in s["own"].items()]
+    if walls_ and s["home"] <= len(s["cells"]):
+        raise ValueError("it is the bigger room: open the smaller rooms standing in it instead")
+    if not walls_:
+        raise ValueError("the room has no walls of its own to take away (they are all shared: the hull, a deck, "
+                         "another room's)")
+    return {"moves": [], "removes": walls_, "adds": [], "cells": s["cells"],
+            "notes": ["%d of its own wall pieces and doors taken away; %d shared stayed" % (len(walls_), len(s["stay"]))]}
+
+
+def slide(gx, room, by, survey=False):
     """Rooms that move, the second slice (the owner, 2026-11-16: "slide within a bigger room"): the room holding the
     open cell `room` moved `by` (cells along the grid's axes) through the open air it stands in or beside, with its
     walls, doors and contents. A plan as plan() gives (moves, removes, adds, notes; "cells": the room's air), or
@@ -403,7 +420,7 @@ def slide(gx, room, by):
                     block standing in it runs on out of the room (a conveyor through its wall), when it would leave
                     the hull, and when the moved room wouldn't be the same closed air"""
     room, v = tuple(int(x) for x in room), tuple(int(x) for x in by)
-    if not any(v):
+    if not any(v) and not survey:
         raise ValueError("no distance to slide the room by")
     info, occ = {}, {}
     for e in gx.find("CubeBlocks"):
@@ -525,6 +542,8 @@ def slide(gx, room, by):
                 own[i] = e
                 grew = True
     stay = {i: e for i, e in shell.items() if i not in own}
+    if survey:                                              # (open_up: which walls are its own)
+        return {"own": own, "stay": stay, "standing": standing, "cells": sorted(A), "home": len(home)}
     from .analyze.model import defs
     ported = lambda i: bool((defs().get(info[i][1]) or {}).get("conveyor_ports"))      # noqa: E731
     cuts = []

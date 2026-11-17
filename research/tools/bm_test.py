@@ -168,7 +168,8 @@ try:
     check("pasted: the copy at its cell, the original still there, one edit more, the copy selected",
           has(to3, "TextPanel/LargeLCDPanel") and has(to, "TextPanel/LargeLCDPanel") and js("window.__bm.state.edits.length") == n_before + 1
           and js("JSON.stringify(window.__bm.state.sels.map(s => s.b.min))") == json.dumps([list(to3)], separators=(",", ":")),
-          [to3, js("document.getElementById('build-status').textContent")])
+          [to3, js("document.getElementById('build-status').textContent"), has(to3, "TextPanel/LargeLCDPanel"), has(to, "TextPanel/LargeLCDPanel"),
+           js("window.__bm.state.edits.length"), n_before, js("JSON.stringify(window.__bm.state.sels.map(s => s.b.min))"), js("JSON.stringify(window.__bm.state.edits.slice(-1))")])
     js("document.body.dispatchEvent(new KeyboardEvent('keydown', {code: 'KeyX', key: 'x', ctrlKey: true, bubbles: true}))", wait=False)
     time.sleep(0.5); idle()
     check("Ctrl+X: the copy is cut away (kept to paste)", not js("!!%s" % blk(to3)) and js("!!window.__bm.place.state.clip"))
