@@ -4999,6 +4999,16 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
 - Tests: `stretch_marks_test.py` (two zones at the ends of the III, stretched 2 cells: the forward one moved 2 cells
   along the length, both still on room cells; the unpainted source carries none). A build from a painted parent with
   `--stretch 4:2:moulded` kept the zone, moved, in the built blueprint's zones.json; variant check ok, check-bp clean.
+
+### Step 3 carry-over: the generator acting on painted zones (checked 2026-11-17)
+- Already working, never checked end to end: a painted zone is a room label in the analysis of the painted
+  generation (corrections.apply_painted), and furnishing ranks a target's own zone first. The III stretched 4 cells
+  (no zones), galley and farm painted on the new section, then built with a food processor and a farm plot: each
+  went into its painted zone ("furnished 1 food processors in galley"), variant check ok, check-bp clean
+  (`research/tools/painted_zone_build_test.py`). On the III without a stretch neither fits anywhere (no spare floor),
+  painted or not.
+- With these, Step 3's carry-overs (painted zones acting on the generator, pasting onto machines, marks surviving a
+  stretch) are done.
 - **Regressions after these changes:** the III 2381/2381; the fore and aft stretches with solar and side thrust, the
   moulded airlock and the frigate's bolted airlock all as recorded (the frigate: interlock placed, sealed share 0.95).
 - **Step 2 is built.** Next: Step 3, rooms that move (and with it the generator acting on painted zones, pasting

@@ -35,8 +35,9 @@ Painted zones (the owner, 2026-10-03, the zone painter; decided 2026-11-15):
   {"op": "zone", "grid": g, "cells": [[x, y, z], ...], "label": "galley" | None}   those cells are that use (None:
         released). A painted zone is a use area on exactly its cells, over what the analysis reads there; it's kept
         in edits.json ("zones": [{grid, label, cells}]) beside the edited blueprint, so it travels with a
-        generation chain, and the analysis of that blueprint applies it (corrections.apply_painted). It is to bind a
-        regeneration as an anchor once hand edits are replayed there (not built yet).
+        generation chain, and the analysis of that blueprint applies it (corrections.apply_painted), so a build from
+        it furnishes by it: a target's pieces go into the painted zone of their use first (furnish.rank on the
+        room labels; research/tools/painted_zone_build_test.py). A stretch carries it through (stretch._carry_marks).
 Paint (the owner, 2026-10-03, the palette painter and colour picker):
   {"op": "paint", "grid": g, "ats": [...] | "at": [...], "colour": [h, s, v], "skin": "Name" | ""}
         those blocks take the colour (the game's ColorMaskHSV) and the skin ("": none); either may be left out, and
