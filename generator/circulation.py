@@ -73,13 +73,15 @@ def chains(prog, decks):
     for k, i in enumerate(order):
         rows = sorted(by_sec[i])
         above = next((min(by_sec[j]) for j in order[k + 1:] if min(by_sec[j]) > rows[-1]), None)
-        halls = {int(lv): int(h["up_to"]) for lv, h in (prog["sections"][i].get("halls") or {}).items()}
+        hall_of = {int(lv): h for lv, h in (prog["sections"][i].get("halls") or {}).items()}
+        halls = {lv: int(h["up_to"]) for lv, h in hall_of.items()}
         segs, cur = [], []
         for r in rows:
             if r in halls:
                 if cur:
                     segs.append((cur, None))
-                segs.append(((cur[-1:] if cur else []) + [r, halls[r]], {"level": r, "up_to": halls[r]}))
+                segs.append(((cur[-1:] if cur else []) + [r, halls[r]], {"level": r, "up_to": halls[r],
+                                                                       "imperial": hall_of[r].get("imperial")}))
                 cur = []
             else:
                 cur.append(r)
@@ -127,7 +129,8 @@ def plan(prog, decks, interior, floor3, W, report):
     elevators, stairwells}."""
     n, H, _ = interior.shape
     out = {"block": {}, "open": set(), "wall": set(), "exclude": collections.defaultdict(set), "label": {},
-           "core": {}, "elevators": [], "stairwells": [], "exits": [], "landing": set()}
+           "core": {}, "elevators": [], "stairwells": [], "exits": [], "landing": set(),
+           "rim": {}}                                              # a hall stairwell's wall cell -> its outward faces
 
     def ok(x, y, z):
         return 0 <= x + W < n and 0 <= y < H and 0 <= z + W < n and bool(interior[x + W, y, z + W] or
@@ -137,7 +140,7 @@ def plan(prog, decks, interior, floor3, W, report):
         return 0 <= x + W < n and 0 <= y < H and 0 <= z + W < n and bool(floor3[x + W, y, z + W])
     corner = 0
 
-    def lay_stairs(xz, axis, u0, vr, levels, real, opens, sec, beside):
+    def lay_stairs(xz, axis, u0, vr, levels, real, opens, sec, beside, hall_=False):
         """A scissor stairwell (the docstring): its inner rim at v = vr (open there at both ends at each of
         `opens`, the side it is reached from), lanes at vr + 1 and vr + 2, its outer rim at vr + 3; mirrored four
         ways. Levels not in `real` are landings inside it (their floor laid here). Returns the openings [(the
@@ -162,6 +165,12 @@ def plan(prog, decks, interior, floor3, W, report):
                             out["landing"].add((x, L - 1, z))
                     if not rim:
                         continue
+                    if hall_:                                      # its walls' outward faces (Imperial columns)
+                        nrm = []
+                        for (du, dv) in (((-1, 0),) if u == u0 - 1 else ((1, 0),) if u == u_end + 1 else ()) +                                 (((0, -1),) if v == vr else ((0, 1),) if v == vr + 3 else ()):
+                            a_ = xz(u + du, v + dv, su, sv)
+                            nrm.append((a_[0] - x, a_[1] - z))
+                        out["rim"][(x, z)] = (tuple(nrm), (u, v) in ((u0, vr), (u_end, vr)))
                     for y in range(lo_row, hi_row + 1):            # walled, open at both ends on its inner side
                         if not (v == vr and u in (u0, u_end) and y in opens) and ok(x, y, z):
                             out["wall"].add((x, y, z))
@@ -189,10 +198,16 @@ def plan(prog, decks, interior, floor3, W, report):
                             out["open"].add((x, b - 1, z))
         return openings
 
-    def fits_at(xz, u0, vr, lv, opens, reach=()):
+    def fits_at(xz, u0, vr, lv, opens, reach=(), strict=False):
         """The flights' lanes inside on every row, its openings inside at every open level, and the cell outside
-        each opening inside and clear at the `reach` levels; the walls round them may fall in the hull's skin."""
+        each opening inside and clear at the `reach` levels; the walls round them may fall in the hull's skin, unless
+        `strict` (a hall's stairwell: all its walls built, no hull inside it, the owner 2026-11-11)."""
         rise = max(b - a for a, b in zip(lv, lv[1:]))
+        if strict:
+            rim = [(u, v) for u in range(u0 - 1, u0 + rise + 3) for v in range(vr, vr + 4)]
+            if not all(ok(xz(u, v, su, sv)[0], y, xz(u, v, su, sv)[1]) for (u, v) in rim
+                       for su, sv in ((1, 1), (1, -1), (-1, 1), (-1, -1)) for y in range(lv[0] - 1, lv[-1] + 1)):
+                return False
         lanes = [(u, v) for u in range(u0, u0 + rise + 2) for v in (vr + 1, vr + 2)]
         q = [(1, 1), (1, -1), (-1, 1), (-1, -1)]
         return (all(ok(xz(u, v, su, sv)[0], y, xz(u, v, su, sv)[1]) for (u, v) in lanes for su, sv in q
@@ -235,14 +250,15 @@ def plan(prog, decks, interior, floor3, W, report):
                         score = vr + u0 + rise
                         if best and score <= best[0]:
                             continue
-                        if fits_at(xz, u0, vr, levels, opens, reach=ends):
+                        if fits_at(xz, u0, vr, levels, opens, reach=ends, strict=bool(hall.get("imperial"))):
                             best = (score, axis, xz, u0, vr)
             if not best:
                 report["warnings"].append("%s: no corner stairwell fits the hall at level %d"
                                           % (s["name"], hall["level"]))
                 continue
             _sc, axis, xz, u0, vr = best
-            ops = lay_stairs(xz, axis, u0, vr, levels, real, opens, s["name"], "corners of the hall")
+            ops = lay_stairs(xz, axis, u0, vr, levels, real, opens, s["name"], "corners of the hall",
+                             hall_=bool(hall.get("imperial")))
             out["hall_stairs"].append({"section": i, "level": hall["level"], "up_to": hall["up_to"],
                                        "landings": sorted(opens - real), "openings": ops})
             for (c, L) in ops:

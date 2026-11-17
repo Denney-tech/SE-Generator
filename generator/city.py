@@ -269,7 +269,7 @@ def _tower_exit(prog, b, lane, out, circ, inside, is_floor, wall_col):
     out["door"].append(((door[0], T, door[1]), NAME_OF[(0, -1)], "Administration Stair, Tower", "administration",
                         (0, -1)))
     lx, lz = min(xs) - 1, zl                                       # the far end wall, lit toward the stair
-    ly = T + 1 if inside(lx, T + 1, lz) and not is_floor(lx, T + 1, lz) else T
+    ly = T                                                         # at floor level: the inset wall light's handrail
     out["block"][(lx, ly, lz)] = (LIGHT, NAME_OF[(1, 0)], "Up", None)
     for c in keep:
         out.setdefault("tower_label", {})[c] = "stairs"

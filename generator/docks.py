@@ -119,7 +119,7 @@ def _xml_fields(**kw):
     return "\n".join("<%s>%s</%s>" % (k, v, k) for k, v in kw.items())
 
 
-def build(arms, g, hull, put, placed, report, door_key="Door/", light_props=None):
+def build(arms, g, hull, put, placed, report, door_key="Door/", light_props=None, marks=None):
     """Fit out every docking arm of the lathe spec's `arms` (already scaled). Returns a report."""
     rep = {"arms": 0, "windows": 0, "gates": 0, "doors": 0, "vents": 0, "seats": 0, "warnings": []}
     from .sketch import _defs
@@ -129,7 +129,7 @@ def build(arms, g, hull, put, placed, report, door_key="Door/", light_props=None
         if not spec.get("round") or not spec.get("pod"):
             continue
         for ax, sg in ((0, 1), (0, -1), (2, 1), (2, -1))[:spec.get("count", 4)]:
-            _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props)
+            _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props, marks or {})
             rep["arms"] += 1
     report["docks"] = rep
     for w in rep.pop("warnings"):
@@ -137,7 +137,7 @@ def build(arms, g, hull, put, placed, report, door_key="Door/", light_props=None
     return rep
 
 
-def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props):
+def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props, marks=None):
     y0, y1 = spec["y"]
     yf, top = int(round(y0)), int(round(y1)) - 1                   # floor row, roof row
     U = int(round(spec["half_width"] - 0.5))                       # the arm's outer |u|
@@ -388,17 +388,25 @@ def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props):
         lock(gd, flags[i], flags[i + 1], se, sl, gate=True, name="Gate %d" % (i + 1))
     # the neck's door, its side's vent and flag, its sensor in the neck corridor
     dn = door_at(t_w, "Neck Door")
-    inner_u = range(-(U - 1), U)
-    for u in inner_u:                                              # the rest of the opening: wall
-        for y in walk_rows:
+    # the corridor's end wall round the door (the owner, 2026-11-11): flush wall over the whole height the neck's
+    # corridor has there (above the arm's roof too, where an open pocket was left), nothing but the door in it; the
+    # vent in its top row; the door's automation in the arm's own walls past it, not in the end wall
+    neck_rows = []
+    y = wy
+    while free(cell(t_w - 1, 0, y)) and y < wy + 12:
+        neck_rows.append(y)
+        y += 1
+    for u in range(-U, U + 1):
+        for y in neck_rows:
             c = cell(t_w, u, y)
             if c != cell(t_w, 0, wy) and free(c):
                 place(WALL, c, "Forward", "Up")
-    neck_cells = [cell(t_w, u, y) for y in walk_rows + [top] for u in range(-U, U + 1)
+    neck_cells = [cell(t_w, u, y) for y in neck_rows for u in range(-U, U + 1)
                   if occ(cell(t_w, u, y)) and cell(t_w, u, y) != cell(t_w, 0, wy) and free(cell(t_w - 1, u, y))
                   and cell(t_w, u, y) not in used and (g.at(cell(t_w, u, y)) is None
                                                        or g.at(cell(t_w, u, y)).key.startswith("CubeBlock/"))]
-    near = [t_w, t_w + 1, t_w + 2, t_w + 3]
+    neck_cells.sort(key=lambda c: (-c[1], -abs(c[2] if ax == 0 else c[0])))   # the top row first, its corners first
+    near = [t_w + 1, t_w + 2, t_w + 3, t_w + 4]
     if neck_cells:
         used.add(neck_cells[0])                                    # the neck side's vent
     others = [slot(near) for _ in range(3)]
@@ -409,10 +417,13 @@ def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props):
         fn = flag("Neck Side", others[0])
         vent("Neck Side", neck_cells[0], IN, "Up", fn)
         lock(dn, fn, flags[0], others[1], others[2], name="Neck Door")
-    for y in (top, top - 1, wy + 1):
+    # the sensor: hanging from the corridor's ceiling in the cell in front of the door (its model on its Backward
+    # face, so Backward up), else lower on the end wall's face
+    for y in sorted(neck_rows, reverse=True):
         c = cell(t_w - 1, 0, y)
         if free(c) and y > wy:
-            sensor(c, dn, 2.5 * 3, "Neck Door")
+            ceiling = y == neck_rows[-1] and not free(cell(t_w - 1, 0, y + 1))
+            sensor(c, dn, 2.5 * 3, "Neck Door", fwd="Down" if ceiling else IN)
             break
     else:
         rep["warnings"].append("dock %s: no cell for the neck door's sensor" % tag)
@@ -531,3 +542,65 @@ def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props):
             props=light([255, 244, 230], 2, 5))
     put(LIGHT, cell(t_in + 1, -(PU - 1), up_row), "Down", OUT, name="%s Airlock Light" % tag,
         props=light([255, 244, 230], 1.5, 3))
+    _dock_marks(tag, marks or {}, cell, free, put, g, rep, acr, OUT, IN, t_w, t_p0, t_p1, PU, wy, top, up_row,
+                py1)
+
+
+SYMBOL = "CubeBlock/LargeSymbol%d"              # the glyph lies on its Down face, read from Up, its top at Forward
+DOCK_ORDER = ("+X", "+Z", "-X", "-Z")
+
+
+def dock_number(tag):
+    """The dock's number (the owner, 2026-11-11): the upper docks 1-4, the lower 5-8, each level in +X, +Z, -X, -Z
+    order."""
+    level, side = tag.split()
+    return (0 if level == "Upper" else 4) + DOCK_ORDER.index(side) + 1
+
+
+def _dock_marks(tag, marks, cell, free, put, g, rep, acr, OUT, IN, t_w, t_p0, t_p1, PU, wy, top, up_row, py1):
+    """The dock's number and its turret (the owner, 2026-11-11): number blocks on both sides of the pod; a "DOCK n"
+    sign in the waiting room, in the arm by the room's door and on the neck's side of the neck door; a small turret
+    on the pod's top (point defence and the dock's security)."""
+    from . import lcdart
+    from .lib import sebp
+    no = dock_number(tag)
+    tm = (t_p0 + t_p1) // 2
+    # number blocks on the pod's two sides, at the walking row's height, read from outside
+    for su in (1, -1):
+        outv = tuple(su * v for v in acr)
+        for u in range(PU, PU + 4):
+            c = cell(tm, su * u, wy + 1)
+            if free(c) and not free(cell(tm, su * (u - 1), wy + 1)):
+                if put(SYMBOL % no, c, "Up", NAME[outv], name="Dock %d Number" % no):
+                    rep["numbers"] = rep.get("numbers", 0) + 1
+                break
+    # the pod's turret, on its roof's middle
+    tk = marks.get("pod_turret")
+    if tk:
+        from .sketch import _defs
+        _defs(tk)
+        for y in range(int(py1) + 4, wy, -1):
+            if not free(cell(tm, 0, y)):
+                if put(tk, cell(tm, 0, y + 1), "Forward", "Up", name="Dock %d Turret" % no):
+                    rep["turrets"] = rep.get("turrets", 0) + 1
+                break
+    # signs: the screen's back on the wall it faces away from
+    xml = lcdart.sign_xml("DOCK %d" % no, font_size=float(marks.get("sign_font", 4.0)))
+    spots = [(t_p0 + 1, IN, (up_row, up_row - 1), "Waiting Room"),   # in the room, over its door
+             (t_p0 - 1, OUT, (top - 1, top - 2, wy + 1), "Arm"),    # in the arm, by the room's door
+             (t_w - 1, OUT, (wy + 1, wy + 2, top - 1), "Neck")]     # the neck's side of the neck door
+    for t, fw, ys, where in spots:
+        done = False
+        for y in ys:
+            for u in (0, 1, -1):
+                c = cell(t, u, y)
+                if free(c) and put(LCD, c, fw, "Up", name="Dock %d Sign, %s" % (no, where)):
+                    g.at(c).xml = xml
+                    done = True
+                    break
+            if done:
+                break
+        if done:
+            rep["signs"] = rep.get("signs", 0) + 1
+        else:
+            rep["warnings"].append("dock %d: no cell for its %s sign" % (no, where.lower()))

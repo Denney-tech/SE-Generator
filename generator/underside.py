@@ -1,25 +1,25 @@
-"""The station's underside (the owner, 2026-11-10): a ring of hydrogen tank columns under the lower section, one large
-main engine at the centre inside the ring, and smaller engines outside it in groups of 8, never buried or hidden by
-the tanks (flush is fine). Engines only on the bottom; their exhaust down, so they lift (the game pushes a thruster
-toward its Backward face: MyThrust.ThrustForce = -Forward x force).
+"""The station's underside (the owner, 2026-11-10/11): a ring of hydrogen tank columns under the lower section, one
+large main engine at the centre inside the ring, and smaller engines outside it in groups of 8, never buried or hidden
+by the tanks. Engines only on the bottom; their exhaust down, so they lift (the game pushes a thruster toward its
+Backward face: MyThrust.ThrustForce = -Forward x force).
 
-A programme's "underside" (radii in cells from the axis at 1:8, scaled with the hull; "at_scale": {"2": {...}}
-replaces keys at that scale):
-  centre   {key}                                     the main engine on the axis
-  rings    [{r, count, phase, column: [keys top first], small, small_layers}]
-                                                     tank columns: `count` round the axis at radius r, the first at
-                                                     `phase` degrees; each a stack of 3 x 3 x 3 tanks (a regular one
-                                                     capped by an industrial one, the owner's choice); `small` tanks
-                                                     between neighbouring columns, on each 3-cell layer where one
-                                                     fits against both (rounding the ring)
-  engines  [{key, r, count, phase}]                   engine rings outside the tanks
-  collar   the armour that fills between a block's top and the hull over it (every column of its footprint), so
-           nothing hangs in space: the hull's underside slopes (the spindle's cone)
+The owner's review of sketch 17 (2026-11-11): the tanks and engines radially symmetric (no column a cell off), each
+inset into the hull a little, the armour curving round it as a shroud to protect it (the engines most), and each
+column's industrial tank turned so its base faces the regular tank above it.
 
-Each block hangs under the hull: its top row one below the lowest hull cell over its footprint; the gap over the
-rest of its footprint filled with collar armour up to the hull.
+A programme's "underside" (radii in cells from the axis; "at_scale": {"2": {...}} replaces keys at that scale):
+  centre   {key, shroud}                              the main engine on the axis
+  rings    [{r, count, phase, column: [keys top first], small, shroud}]   tank columns round the axis
+  engines  [{key, r, count, phase, shroud}]           engine rings outside the tanks
+  inset    cells each block's top sits up inside the hull (its socket)
+  collar   the shroud's thickness (cells); a ring's or engine's "shroud": how far (cells) the shroud reaches down
+           over the block
+
+Positions (positions): every ring's angles in the wedge 0..45 degrees are placed at whole cells (on a mirror line
+exactly on it) and copied by the square's 8 symmetries, so the layout is the same from every side. The hull is cut
+to match before it is fitted (hull_cuts: a socket over each block's footprint, a round shroud round it); then each
+block hangs under its socket's ceiling (build).
 """
-import collections
 import math
 
 import numpy as np
@@ -27,6 +27,8 @@ import numpy as np
 from .lib import sebp
 
 COLLAR = "CubeBlock/LargeBlockArmorBlock"
+D8 = [((1, 0), (0, 1)), ((0, -1), (1, 0)), ((-1, 0), (0, -1)), ((0, 1), (-1, 0)),
+      ((0, 1), (1, 0)), ((-1, 0), (0, 1)), ((0, -1), (-1, 0)), ((1, 0), (0, -1))]
 
 
 def _knobs(prog):
@@ -43,7 +45,104 @@ def _ext(key, fwd, up):
     return [int(round(v)) for v in np.abs(sebp.basis(fwd, up)) @ np.array(d["size"], float)]
 
 
-def build(prog, g, hull, put, placed, report, W):
+def _centres(r, count, phase):
+    """Whole-cell centres for `count` items round the axis at radius r from `phase` degrees, symmetric under the
+    square's 8 symmetries: the angles in 0..45 placed (on the 0 and 45 degree lines exactly on them), the rest their
+    copies."""
+    out = set()
+    for k in range(count):
+        a = (phase + 360.0 * k / count) % 360.0
+        if not -1e-6 <= a <= 45.0 + 1e-6:
+            continue
+        if abs(a) < 1e-6:
+            c = (int(round(r)), 0)
+        elif abs(a - 45.0) < 1e-6:
+            v = int(round(r / math.sqrt(2.0)))
+            c = (v, v)
+        else:
+            c = (int(round(r * math.cos(math.radians(a)))), int(round(r * math.sin(math.radians(a)))))
+        for (p, q), (s, t) in D8:
+            out.add((p * c[0] + q * c[1], s * c[0] + t * c[1]))
+    return sorted(out, key=lambda c: (math.atan2(c[1], c[0]) % (2 * math.pi), c))
+
+
+def positions(prog):
+    """[{what, keys, cx, cz, ext (x, z), shroud}] of every block group under the station (the docstring)."""
+    u = _knobs(prog)
+    out = []
+    c = u.get("centre")
+    if c:
+        e = _ext(c["key"], "Down", "Forward")
+        out.append({"what": "centre", "keys": [c["key"]], "cx": 0, "cz": 0, "ext": (e[0], e[2]),
+                    "shroud": float(c.get("shroud", 2))})
+    for ring in u.get("rings", []):
+        e = _ext(ring["column"][0], "Forward", "Up")
+        for (x, z) in _centres(float(ring["r"]), int(ring["count"]), float(ring.get("phase", 0))):
+            out.append({"what": "column", "keys": list(ring["column"]), "cx": x, "cz": z, "ext": (e[0], e[2]),
+                        "shroud": float(ring.get("shroud", 1)), "ring": ring})
+    for ring in u.get("engines", []):
+        e = _ext(ring["key"], "Down", "Forward")
+        for (x, z) in _centres(float(ring["r"]), int(ring["count"]), float(ring.get("phase", 0))):
+            out.append({"what": "engine", "keys": [ring["key"]], "cx": x, "cz": z, "ext": (e[0], e[2]),
+                        "shroud": float(ring.get("shroud", 2))})
+    return out
+
+
+def _bottom(profile, r):
+    """The hull's underside height at radius r (the profile's lowest crossing there), or None."""
+    p = [tuple(map(float, v)) for v in profile]
+    ys = []
+    for (r0, y0), (r1, y1) in zip(p, p[1:] + p[:1]):
+        if (r0 - r) * (r1 - r) <= 0 and r0 != r1:
+            ys.append(y0 + (r - r0) * (y1 - y0) / (r1 - r0))
+        elif r0 == r1 == r:
+            ys += [y0, y1]
+    return min(ys) if ys else None
+
+
+def _foot(p):
+    x0 = int(math.floor(p["cx"] - p["ext"][0] / 2.0 + 0.5))
+    z0 = int(math.floor(p["cz"] - p["ext"][1] / 2.0 + 0.5))
+    return x0, z0, x0 + p["ext"][0] - 1, z0 + p["ext"][1] - 1
+
+
+def tops(prog, lathe_spec):
+    """{(cx, cz): the top row of the block group there}: inset rows up into the hull from its underside at the
+    footprint's innermost cell."""
+    u = _knobs(prog)
+    inset = int(u.get("inset", 1))
+    out = {}
+    for p in positions(prog):
+        x0, z0, x1, z1 = _foot(p)
+        r_in = min(math.hypot(x, z) for x in (x0, x1, p["cx"]) for z in (z0, z1, p["cz"])
+                   if x0 <= x <= x1 and z0 <= z <= z1)
+        yb = _bottom(lathe_spec["profile"], r_in)
+        if yb is None:
+            continue
+        out[(p["cx"], p["cz"])] = int(math.ceil(yb - 1e-6)) - 1 + inset
+    return out
+
+
+def hull_cuts(prog, lathe_spec):
+    """{"sockets": [...], "collars": [...]} for the lathe (sketch.lathe): a socket carved over each block group's
+    footprint up to its top row, a round shroud round it from that row down `shroud` cells and up into the hull."""
+    u = _knobs(prog)
+    t = tops(prog, lathe_spec)
+    sockets = list(lathe_spec.get("sockets", []))
+    collars = list(lathe_spec.get("collars", []))
+    cw = float(u.get("collar", 1.0))
+    for p in positions(prog):
+        T = t.get((p["cx"], p["cz"]))
+        if T is None:
+            continue
+        x0, z0, x1, z1 = _foot(p)
+        sockets.append([x0 - 0.5, -1000.0, z0 - 0.5, x1 + 0.5, T + 1 - 1e-6, z1 + 0.5])
+        r_in = math.hypot(p["ext"][0] / 2.0, p["ext"][1] / 2.0) + 0.1
+        collars.append([p["cx"], p["cz"], r_in, r_in + cw, T + 1 - p["shroud"], T + 1 + 3])
+    return {"sockets": sockets, "collars": collars}
+
+
+def build(prog, g, hull, put, placed, report, W, lathe_spec=None):
     """Lay the underside (the docstring) into grid g; hull: sketch._Hull (its cells)."""
     u = _knobs(prog)
     if not u:
@@ -54,22 +153,20 @@ def build(prog, g, hull, put, placed, report, W):
             under[(x, z)] = y
     rep = {"tanks": 0, "small tanks": 0, "engines": 0, "collar": 0, "lift_mn": 0.0, "power_mw": 0.0, "skipped": []}
 
-    def hang(key, cx, cz, fwd="Forward", up="Up", top=None, name=None, collar=True):
-        """Place key centred on (cx, cz) under the hull (or with its top row at `top`): (min cell, top row) or
-        None."""
+    def hang(key, p, fwd, up, top=None, name=None, collar=True):
+        """Place key on group p's footprint under the hull (or with its top row at `top`): (min cell, top row)."""
+        x0, z0, x1, z1 = _foot(p)
         ext = _ext(key, fwd, up)
-        x0 = int(math.floor(cx - ext[0] / 2.0 + 0.5))
-        z0 = int(math.floor(cz - ext[2] / 2.0 + 0.5))
-        foot = [(x0 + i, z0 + k) for i in range(ext[0]) for k in range(ext[2])]
+        foot = [(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)]
         if top is None:
             ys = [under[c] for c in foot if c in under]
             if not ys:
-                rep["skipped"].append("%s at (%.1f, %.1f): no hull over it" % (key, cx, cz))
+                rep["skipped"].append("%s at (%d, %d): no hull over it" % (key, p["cx"], p["cz"]))
                 return None
             top = min(ys) - 1
         mn = (x0, top - ext[1] + 1, z0)
         if not g.fits(key, mn, fwd, up):
-            rep["skipped"].append("%s at (%.1f, %.1f): its cells are taken" % (key, cx, cz))
+            rep["skipped"].append("%s at (%d, %d): its cells are taken" % (key, p["cx"], p["cz"]))
             return None
         put(key, mn, fwd, up, name=name)
         if collar:
@@ -88,63 +185,35 @@ def build(prog, g, hull, put, placed, report, W):
         e1 = float(st.get("EffectivenessAtMaxInfluence", 1))
         v = min(1.0, max(0.0, (0.0 - lo) / (hi - lo))) if hi != lo else 0.0   # in space (no air)
         return f * (e0 + (e1 - e0) * v) / 1e6, float(st.get("MaxPowerConsumption") or 0)
-
-    # the main engine, exhaust down
-    c = u.get("centre")
-    if c and hang(c["key"], 0.0, 0.0, "Down", "Forward", name="Main Engine"):
-        rep["engines"] += 1
-        f, p = lift(c["key"])
-        rep["lift_mn"] += f
-        rep["power_mw"] += p
-    # the tank columns and the small tanks between them
-    for ring in u.get("rings", []):
-        n, r, ph = int(ring["count"]), float(ring["r"]), float(ring.get("phase", 0))
-        tops = []
-        for k in range(n):
-            a = math.radians(ph + 360.0 * k / n)
-            cx, cz = r * math.cos(a), r * math.sin(a)
-            top = first = None
-            for j, key in enumerate(ring["column"]):
-                got = hang(key, cx, cz, top=top, collar=(j == 0), name="H2 Tank %d%s" % (k + 1, "" if j == 0 else
-                                                                                              " Cap"))
-                if not got:
-                    break
-                rep["tanks"] += 1
-                first = got[1] if first is None else first
-                top = got[0][1] - 1
-            tops.append(first)
-        small = ring.get("small")
-        if small:
-            for k in range(n):
-                a = math.radians(ph + 360.0 * (k + 0.5) / n)
-                cx, cz = r * math.cos(a), r * math.sin(a)
-                tang = (-math.sin(a), math.cos(a))
-                fwd = "Right" if abs(tang[0]) < abs(tang[1]) else "Forward"   # its 2 cells along the ring
-                ys = [t for t in (tops[k], tops[(k + 1) % n]) if t is not None]
-                if not ys:
-                    continue
-                ext = _ext(small, fwd, "Up")
-                x0 = int(math.floor(cx - ext[0] / 2.0 + 0.5))
-                z0 = int(math.floor(cz - ext[2] / 2.0 + 0.5))
-                for layer in range(int(ring.get("small_layers", len(ring["column"])))):
-                    y = min(ys) - 1 - 3 * layer                    # the layer's middle row, in both columns
-                    mn = (x0, y, z0)
-                    cells = [(x0 + i, y, z0 + kk) for i in range(ext[0]) for kk in range(ext[2])]
-                    touches = any(g.at((cx_ + dx, y, cz_ + dz)) is not None and (cx_ + dx, y, cz_ + dz) not in cells
-                                  for (cx_, _, cz_) in cells for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-                    if touches and g.fits(small, mn, fwd, "Up") and put(small, mn, fwd, "Up"):
-                        rep["small tanks"] += 1
-    # the engines outside the tanks, exhaust down
-    for ring in u.get("engines", []):
-        n, r, ph = int(ring["count"]), float(ring["r"]), float(ring.get("phase", 0))
-        for k in range(n):
-            a = math.radians(ph + 360.0 * k / n)
-            if hang(ring["key"], r * math.cos(a), r * math.sin(a), "Down", "Forward",
-                    name="Engine %d" % (rep["engines"] + 1)):
+    n_col = 0
+    col_tops = {}
+    for p in positions(prog):
+        if p["what"] in ("centre", "engine"):
+            name = "Main Engine" if p["what"] == "centre" else "Engine %d" % rep["engines"]
+            if hang(p["keys"][0], p, "Down", "Forward", name=name):
                 rep["engines"] += 1
-                f, p = lift(ring["key"])
+                f, pw = lift(p["keys"][0])
                 rep["lift_mn"] += f
-                rep["power_mw"] += p
+                rep["power_mw"] += pw
+            continue
+        n_col += 1
+        top = None
+        for j, key in enumerate(p["keys"]):
+            # the column's last tank (the industrial cap) upside down: its base up against the tank over it (the
+            # owner, 2026-11-11)
+            fwd, up = ("Forward", "Down") if j and j == len(p["keys"]) - 1 else ("Forward", "Up")
+            got = hang(key, p, fwd, up, top=top, collar=(j == 0),
+                       name="H2 Tank %d%s" % (n_col, "" if j == 0 else " Cap" if j == len(p["keys"]) - 1 else
+                                              " %d" % (j + 1)))
+            if not got:
+                break
+            rep["tanks"] += 1
+            if j == 0:
+                col_tops.setdefault(id(p["ring"]), []).append(got[1])
+            top = got[0][1] - 1
+    for ring in u.get("rings", []):                                # the support ring through each ring's columns
+        if ring.get("truss") and col_tops.get(id(ring)):
+            rep["truss"] = rep.get("truss", 0) + _truss_ring(ring, min(col_tops[id(ring)]), g, hull, put)
     rep["lift_mn"] = round(rep["lift_mn"], 1)
     report["underside"] = rep
     for w in rep["skipped"]:
@@ -152,53 +221,58 @@ def build(prog, g, hull, put, placed, report, W):
     return rep
 
 
-def topside(prog, g, hull, put, placed, report):
-    """The drum's top between the docking arms (the owner, 2026-11-10): oxygen and algae farms with lab oxygen
-    tanks, as greebles, on the four diagonals. The programme's "drum_top": {r (1:8 cells), y: [lo, hi] (the rows
-    the drum's top surface lies in), at_scale}. Each plot is mirrored to the four quadrants: rows of farms along x
-    (an aisle between rows), their panels up (Forward up: a farm's panel faces its Forward), lab tanks at the rows'
-    ends."""
-    u = dict(prog.get("drum_top") or {})
-    over = (u.pop("at_scale", None) or {}).get(str(int(prog.get("scale", 1))))
-    if over:
-        u.update(over)
-    if not u:
-        return None
-    lo, hi = u["y"]
-    top = {}
-    for (x, y, z) in hull.at:
-        if lo <= y <= hi and y > top.get((x, z), -10 ** 6):
-            top[(x, z)] = y
-    farms = u.get("farms", ["OxygenFarm/LargeBlockOxygenFarmReskin", "FunctionalBlock/LargeBlockAlgaeFarmReskin",
-                            "OxygenFarm/LargeBlockOxygenFarmReskin"])
-    tank = u.get("tank", "OxygenTank/LargeBlockOxygenTankLab")
-    rows = int(u.get("rows", len(farms)))
-    r = float(u["r"])
-    c0 = r / math.sqrt(2.0)
-    rep = collections.Counter()
+TRUSS = "CubeBlock/Truss"                       # DecorativeBlocks3: a lattice cube
+TRUSS_WEDGE = "CubeBlock/TrussSloped"           # its 45-degree wedge: the half y + z <= 0 of its cell (its mesh)
 
-    def sit(key, cells_xz, fwd, up, name):
-        ys = [top[c] for c in cells_xz if c in top]
-        if len(ys) < len(cells_xz):
-            return False
-        mn = (min(c[0] for c in cells_xz), max(ys) + 1, min(c[1] for c in cells_xz))
-        if not g.fits(key, mn, fwd, up):
-            return False
-        return put(key, mn, fwd, up, name=name)
-    for sx in (1, -1):
-        for sz in (1, -1):
-            cx, cz = int(round(c0)), int(round(c0))
-            for i in range(rows):
-                key = farms[i % len(farms)]
-                z = cz + 2 * (i - rows // 2)                       # rows two apart: an aisle between
-                xs = [cx - 1, cx, cx + 1]
-                cells = [(sx * x, sz * z) for x in xs]
-                if sit(key, cells, "Up", "Backward", "Drum Top %s" % ("Algae Farm" if "Algae" in key else
-                                                                      "Oxygen Farm")):
-                    rep["farms"] += 1
-                for ex in (cx + 2, cx - 3):                        # a lab tank (2 long) at each end of the row
-                    tc = [(sx * ex, sz * z), (sx * (ex + 1), sz * z)]
-                    if sit(tank, tc, "Forward", "Up", "Drum Top Oxygen Tank"):
-                        rep["tanks"] += 1
-    report["drum_top"] = dict(rep)
-    return rep
+
+def _truss_ring(ring, top, g, hull, put):
+    """A truss ring through a ring's tank columns (the owner, 2026-11-11: structural greebling, not armour, joining
+    the tanks into one apparatus; 45-degree pieces before square ones): the annulus `truss.width` cells wide at the
+    ring's radius, `truss.rows` rows from the columns' top tank's middle down, each of its cells fitted with the
+    lattice cube, the sloped lattice turned to fit (its slope upright, so it runs at 45 degrees in plan) or nothing,
+    whichever matches the annulus in that cell best. Cells the hull or a block holds are left as they are."""
+    t = dict({"width": 1.0, "rows": 1, "from_top": 1}, **(ring.get("truss") if isinstance(ring.get("truss"), dict)
+                                                           else {}))
+    R, w = float(ring["r"]), float(t["width"])
+    n = 8
+    sub = (np.arange(n) + 0.5) / n - 0.5
+    SX, SY, SZ = np.meshgrid(sub, sub, sub, indexing="ij")
+    P = np.stack([SX, SY, SZ], -1).reshape(-1, 3)
+    poses = []
+    names = ("Forward", "Backward", "Left", "Right", "Up", "Down")
+    for f in names:
+        for u_ in names:
+            if abs(np.dot(sebp.DIRS[f], sebp.DIRS[u_])) > 0.5:
+                continue
+            Rm = sebp.basis(f, u_)
+            nrm = Rm @ np.array([0.0, 1.0, 1.0])
+            if abs(nrm[1]) > 1e-6:                                 # only the wedges whose slope stands upright
+                continue
+            loc = P @ Rm                                           # world -> local
+            poses.append((f, u_, (loc[:, 1] + loc[:, 2]) <= 1e-9))
+    placed_ = 0
+    reach = int(R + w + 2)
+    for x in range(-reach, reach + 1):
+        for z in range(-reach, reach + 1):
+            d = np.hypot(x + P[:, 0], z + P[:, 2])
+            target = (d >= R - w / 2.0) & (d <= R + w / 2.0)
+            if not target.any():
+                continue
+            best = (float(target.mean()), None, None, None)        # nothing: the target's whole volume missed
+            m = float((~target).mean())
+            if m < best[0]:
+                best = (m, TRUSS, "Forward", "Up")
+            for f, u_, occ in poses:
+                m = float((occ != target).mean())
+                if m < best[0] - 1e-9:
+                    best = (m, TRUSS_WEDGE, f, u_)
+            if best[1] is None:
+                continue
+            for k in range(int(t["rows"])):
+                y = top - int(t["from_top"]) - k
+                c = (x, y, z)
+                if c in hull.at or g.at(c) is not None:
+                    continue
+                if put(best[1], c, best[2], best[3], name="H2 Ring Truss"):
+                    placed_ += 1
+    return placed_

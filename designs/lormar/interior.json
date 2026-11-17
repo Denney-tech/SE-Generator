@@ -250,7 +250,8 @@
     },
     {
      "key": "AirVent/AirVentFanFull",
-     "count": 1
+     "count": 1,
+     "high": true
     }
    ]
   },
@@ -482,7 +483,12 @@
     },
     {
      "key": "Gyro/AQD_LG_LargeGyro",
-     "budget": "gyros"
+     "budget": "gyros",
+     "modules": [
+      "UpgradeModule/AQD_LG_GyroUpgrade",
+      "UpgradeModule/AQD_LG_GyroUpgrade"
+     ],
+     "opposite": true
     },
     {
      "key": "Reactor/LargeBlockLargeGeneratorWarfare2",
@@ -593,7 +599,12 @@
     {
      "key": "Gyro/AQD_LG_LargeGyro",
      "budget": "gyros",
-     "greedy": true
+     "greedy": true,
+     "modules": [
+      "UpgradeModule/AQD_LG_GyroUpgrade",
+      "UpgradeModule/AQD_LG_GyroUpgrade"
+     ],
+     "opposite": true
     },
     {
      "key": "Reactor/LargeBlockLargeGeneratorWarfare2",
@@ -733,6 +744,7 @@
     "41": {
      "use": "warehouse",
      "up_to": 47,
+     "imperial": true,
      "template": "../warehouse/warehouse.json",
      "logo": {
       "image": "../../build/sources/lormar/kdy-logo.png",
@@ -1176,9 +1188,10 @@
   "gyros": 2
  },
  "underside": {
-  "note": "The owner, 2026-11-10: a ring of hydrogen tank columns under the lower section (a regular tank capped by an industrial one, small tanks between for roundness), one large main engine at the centre inside the ring, smaller engines outside it in groups of 8, KDY classes from the NiteOwl Imperial Thruster Pack (2979073692); exhaust down, never hidden by the tanks; looks before 1 g (research/lormar-thrusters.md). Radii in 1:8 cells",
+  "note": "The owner, 2026-11-10: a ring of hydrogen tank columns under the lower section (a regular tank capped by an industrial one, small tanks between for roundness), one large main engine at the centre inside the ring, smaller engines outside it in groups of 8, KDY classes from the NiteOwl Imperial Thruster Pack (2979073692); exhaust down, never hidden by the tanks; looks before 1 g (research/lormar-thrusters.md). Radii in 1:8 cells The owner's review (2026-11-11): radially symmetric (positions in one eighth, copied by the square's symmetries), each block inset in a socket in the hull with a round armour shroud round it (deeper for the engines), the industrial cap turned so its base faces the tank above. A truss ring (DecorativeBlocks3 lattice, the sloped piece where it turns) through each ring's columns at their radius, joining the tanks into one apparatus (the owner, 2026-11-11).",
   "centre": {
-   "key": "Thrust/IMP_Gladiator_M_Thruster"
+   "key": "Thrust/IMP_Gladiator_M_Thruster",
+   "shroud": 3
   },
   "rings": [
    {
@@ -1189,7 +1202,13 @@
      "OxygenTank/LargeHydrogenTank",
      "OxygenTank/LargeHydrogenTankIndustrial"
     ],
-    "small": "OxygenTank/LargeHydrogenTankSmallLab"
+    "small": "OxygenTank/LargeHydrogenTankSmallLab",
+    "shroud": 1,
+    "truss": {
+     "width": 1.0,
+     "rows": 1,
+     "from_top": 1
+    }
    }
   ],
   "engines": [
@@ -1197,13 +1216,15 @@
     "key": "Thrust/IMP_Raider_V2_Thruster",
     "r": 13.5,
     "count": 8,
-    "phase": 22.5
+    "phase": 22.5,
+    "shroud": 2
    }
   ],
   "at_scale": {
    "2": {
     "centre": {
-     "key": "Thrust/IMP_Procurstor_Main"
+     "key": "Thrust/IMP_Procurstor_Main",
+     "shroud": 5
     },
     "rings": [
      {
@@ -1215,7 +1236,13 @@
        "OxygenTank/LargeHydrogenTank",
        "OxygenTank/LargeHydrogenTankIndustrial"
       ],
-      "small": "OxygenTank/LargeHydrogenTankSmallLab"
+      "small": "OxygenTank/LargeHydrogenTankSmallLab",
+      "shroud": 2,
+      "truss": {
+       "width": 1.5,
+       "rows": 2,
+       "from_top": 1
+      }
      },
      {
       "r": 21.5,
@@ -1224,7 +1251,13 @@
       "column": [
        "OxygenTank/LargeHydrogenTank",
        "OxygenTank/LargeHydrogenTankIndustrial"
-      ]
+      ],
+      "shroud": 2,
+      "truss": {
+       "width": 1.5,
+       "rows": 2,
+       "from_top": 1
+      }
      }
     ],
     "engines": [
@@ -1232,47 +1265,106 @@
       "key": "Thrust/IMP_Gladiator_M_Thruster",
       "r": 27.5,
       "count": 8,
-      "phase": 0
+      "phase": 0,
+      "shroud": 3
      },
      {
       "key": "Thrust/IMP_Raider_V2_Thruster",
       "r": 27.5,
       "count": 8,
-      "phase": 22.5
+      "phase": 22.5,
+      "shroud": 3
      }
-    ]
+    ],
+    "inset": 2,
+    "collar": 1.5
    }
-  }
+  },
+  "inset": 1,
+  "collar": 1.0,
+  "section": "lower section"
  },
  "drum_top": {
-  "note": "The owner, 2026-11-10: oxygen and algae farms with DLC oxygen tanks on the drum's top between the docking arms, as greebles (the saucer overhangs: lit from the side). Radius in 1:8 cells; y the rows the drum's top lies in",
-  "r": 19,
+  "note": "The owner, 2026-11-10/11: oxygen and algae farms with DLC oxygen tanks on the drum's top as greebles, only on its level platforms (never over the angled armour), never under or hard by a docking arm; the outer ring leans to farms, the inner to tanks, cells near an arm (its shadow) to tanks; turned to fit, radially symmetric; a turret on the outer ring's corners either side of each diagonal (Star Wars Weapon Pack single turbolaser, green). y: the rows the drum's top lies in (1:8 cells) The owner's review of template 9 (2026-11-12): the disc on top is the neck's (nothing on it, neck_r); the inner ring takes O2 tanks, the outer ring farms (tanks within arm_shade cells of an arm, its shadow), both in clustered groups of 3-4 (cluster) with open deck between (cluster_gap); the lip none; the single turbolasers on the lip turned outward; a Dual Laser dome turret on each diagonal of the outer ring.",
   "y": [
    50,
    56
   ],
+  "arm_margin": 1,
+  "arm_shade": 3,
+  "gap": 1,
   "farms": [
    "OxygenFarm/LargeBlockOxygenFarmReskin",
-   "FunctionalBlock/LargeBlockAlgaeFarmReskin",
-   "OxygenFarm/LargeBlockOxygenFarmReskin"
+   "FunctionalBlock/LargeBlockAlgaeFarmReskin"
   ],
   "tank": "OxygenTank/LargeBlockOxygenTankLab",
+  "turret": "LargeMissileTurret/Ace_Turret_TurboLaserLight_Green",
+  "turret_angle": 33.75,
   "at_scale": {
    "2": {
-    "r": 38,
     "y": [
      100,
      112
     ],
-    "rows": 5,
-    "farms": [
-     "OxygenFarm/LargeBlockOxygenFarmReskin",
-     "FunctionalBlock/LargeBlockAlgaeFarmReskin",
-     "OxygenFarm/LargeBlockOxygenFarmReskin",
-     "FunctionalBlock/LargeBlockAlgaeFarmReskin",
-     "OxygenFarm/LargeBlockOxygenFarmReskin"
+    "neck_r": 29,
+    "arm_shade": 6
+   }
+  },
+  "section": "drum",
+  "neck_r": 14.5,
+  "cluster": [
+   3,
+   4
+  ],
+  "cluster_gap": 2,
+  "dome": "LargeMissileTurret/Ace_Turret_LaserDual_Green"
+ },
+ "saucer_top": {
+  "note": "Laser antennas as greebles on the saucer's top (the owner, 2026-11-11)",
+  "y": [
+   79,
+   83
+  ],
+  "key": "LaserAntenna/LargeBlockLaserAntenna",
+  "angle": 22.5,
+  "at_scale": {
+   "2": {
+    "y": [
+     158,
+     166
     ]
    }
-  }
+  },
+  "section": "saucer"
+ },
+ "mast": {
+  "note": "The tower's antenna array (the owner, 2026-11-11): a dish on the mast's top, compact antennas round its foot",
+  "y": [
+   84,
+   86
+  ],
+  "r": 4,
+  "dish": "RadioAntenna/LargeBlockRadioAntennaDish",
+  "key": "RadioAntenna/LargeBlockCompactRadioAntenna",
+  "hud": "Lormar",
+  "at_scale": {
+   "2": {
+    "y": [
+     168,
+     172
+    ],
+    "r": 8
+   }
+  },
+  "section": "mast"
+ },
+ "hangar_marks": {
+  "note": "The owner, 2026-11-11: each hangar's number (a symbol block) over its mouth on the fill above the force fields, the KDY logo panel to its left seen from outside, the number again over the inner door inside; a beacon named for the hangar, its range short (beacon_m at 1:8, times the scale)",
+  "beacon_m": 100
+ },
+ "dock_marks": {
+  "note": "The owner, 2026-11-11: docks numbered upper 1-4, lower 5-8 (+X, +Z, -X, -Z); number blocks on the pods' sides, DOCK n signs in the waiting room, the arm and the neck's side of the neck door; a small turret on each pod's top (Star Wars Weapon Pack single laser, green)",
+  "pod_turret": "LargeMissileTurret/Ace_Turret_LaserSingle_Green",
+  "sign_font": 4.0
  }
 }

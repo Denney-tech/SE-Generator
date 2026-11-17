@@ -126,6 +126,20 @@ DEFAULTS = {
               "stripe_skin": "Hazard_Armor", "skin": "Weldless"},
     "room": {"colour": [56, 60, 68], "skin": "SciFi_Armor"},
     "mezzanine_paint": {"colour": [62, 64, 70], "skin": "Weldless"},
+    # the inner Imperial skin (the owner, 2026-11-11): GFA columns a cell inside the hull wherever it runs straight
+    # and vertical; column styles by intent (imperial.py: w1a/w1b Interior Wall's lit strip / plain back, w2a/w2b
+    # Interior Wall 2's faces): the field, a door's frame (and the lintel over it), an aisle's end, an axis; the
+    # stairwells' own columns
+    "skin": {"on": True, "colour": [150, 152, 158], "field": "w2a", "frame": "w1b", "aisle": "w1a", "axis": "w2b",
+             "stairwell": {"field": "w1a", "frame": "w2b"},
+             # the drum's diagonal faces (the owner, 2026-11-11: "squared off-ish with terracing"): past the docks'
+             # mouths the hall's outline snaps to a `terrace`-cell lattice, so its walls run straight `terrace`
+             # columns or more with square steps; the pockets cut off behind them stay closed (the docks' automation
+             # hides there)
+             "terrace": 4, "terrace_style": "w1a"},
+    # the floor marking scheme (the interior samples, research/interior-surfaces.md): floor blocks with their faces
+    # turned for intent instead of painted armour
+    "markings": {"on": True},
 }
 
 
@@ -200,6 +214,82 @@ def docks(cells, f, recesses, hull_at, kn):
     return out
 
 
+def markings(kn, cells, cheb, P, a, dk, dock_cells, pad, zone, ring1, shelf_cells, pallet_cells, passages, near):
+    """The floor marking scheme (the owner, 2026-11-11; research/interior-surfaces.md): {(x, z): (key, fwd, up, rgb)}.
+    The pad outlined in yellow lines (yellow outside) with corner marks; each dock's keep-clear zone edged in white
+    bands, a divider down its middle and chevrons one lane in, one lane out; the cross aisles as Fieldwork lanes with
+    white bands down the middle and yellow edges (yellow outside); the rack aisles grille; pallet spots corner
+    marks; the rest plain plates."""
+    from .interior_samples import tile
+    fl = kn["floor"]
+    out = {}
+
+    from .interior_samples import _defs
+
+    def put_(c, name, feat, rgb):
+        key, fw, up = tile(name, feat)
+        _defs(key)                                                 # (a mod's block: registered for the writer)
+        out[c] = (key, fw, up, rgb)
+    depth = int(kn["dock"]["depth"])
+    dock_of = {}
+    for d in dk:
+        for i in range(1, depth + 1):
+            for t in range(d["centre"] - d["half"] - 1, d["centre"] + d["half"] + 2):
+                dock_of.setdefault(d["cell"](d["wall"] - d["sign"] * i, t), (d, i, t))
+    for c in cells:
+        x, z = c
+        if c in passages:
+            if passages[c] == 1:                                   # a personnel door's sill
+                d = next(d for d in dk if c in [d["cell"](d["wall"] - d["sign"], t) for t in
+                                                range(d["centre"] - d["mouth"], d["centre"] + d["mouth"] + 1)])
+                put_(c, "hazard", d["cell"](d["sign"], 0), fl["dock"])
+            else:
+                put_(c, "g_plate", None, fl["dock"])
+        elif c in dock_of:
+            d, i, t = dock_of[c]
+            along = "x" if d["axis"] == 0 else "z"
+            across = "z" if d["axis"] == 0 else "x"
+            w = d["half"] + 1
+            inward = d["cell"](-d["sign"], 0)
+            if i == depth:
+                put_(c, "g_bands", across, fl["dock"])             # keep clear: the zone's inner edge
+            elif abs(t - d["centre"]) == w:
+                put_(c, "g_bands", along, fl["dock"])              # its sides
+            elif t == d["centre"]:
+                put_(c, "g_bands", along, fl["dock"])              # the divider
+            elif i == depth - 1:                                   # one lane in, one out
+                put_(c, "g_chevron", inward if t > d["centre"] else (-inward[0], -inward[1]), fl["dock"])
+            else:
+                put_(c, "g_plate", None, fl["dock"])
+        elif c in pad:
+            if cheb[c] == P:
+                if abs(x) == abs(z):
+                    put_(c, "g_corner", None, fl["dock"])
+                else:
+                    put_(c, "g_line", (1 if x > 0 else -1, 0) if abs(x) == P else (0, 1 if z > 0 else -1), fl["dock"])
+            else:
+                put_(c, "g_plate", None, fl["dock"])
+        elif c in pallet_cells:
+            put_(c, "g_corner", None, fl["store"])
+        elif c in shelf_cells or zone.get(c) == "yard":
+            put_(c, "plain", None, fl["store"])
+        elif abs(x) <= a or abs(z) <= a:                           # the cross aisles: dock to pad
+            run_x = abs(z) <= a and abs(x) >= abs(z)
+            t = z if run_x else x
+            if t == 0:
+                put_(c, "g_bands", "x" if run_x else "z", fl["aisle"])
+            elif abs(t) == a:
+                put_(c, "g_line", (0, 1 if t > 0 else -1) if run_x else (1 if t > 0 else -1, 0), fl["aisle"])
+            else:
+                put_(c, "lane", "x" if run_x else "z", fl["aisle"])
+        elif zone.get(c) == "aisle" and cheb[c] >= ring1 and c not in near:   # a rack aisle
+            along_x = abs(x) >= abs(z)
+            put_(c, "grille", (0, 1) if along_x else (1, 0), fl["store"])
+        else:
+            put_(c, "plain", None, fl["aisle"])
+    return out
+
+
 def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
     """One hall deck's layout. cells: its walk cells (x, z), every quadrant; clear(x, z): clear rows over the
     floor; keep: the cells the circulation stands in; core: the plaza's half size; recesses: the hull's cuts;
@@ -228,6 +318,76 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
     P = max(R + int(kn["pad"]["margin"]), a + 2)                  # the pad's half size
     # docks: their zones are clear
     dk = docks(cells, f, recesses, hull_at, kn)
+    sk = kn["skin"]
+    terrace, pockets = {}, set()                                   # terrace wall cell -> its room sides; pockets
+    S_ = int(sk.get("terrace") or 0)
+    if sk.get("on") and S_ >= 3 and dk:
+        m_ = max(d["mouth"] for d in dk) + 1                       # the diagonals: past every dock's mouth
+
+        region = {c for c in cells if min(abs(c[0]), abs(c[1])) >= m_}
+        # in each octant: u the outward coordinate, v the across one; bands of S_ along v, the wall at each band's
+        # innermost reach of the hull (so a run is S_ long, the steps follow the hull), mirrored over the diagonal
+        reach_ = collections.defaultdict(int)
+        for c in cells:
+            u, v = max(abs(c[0]), abs(c[1])), min(abs(c[0]), abs(c[1]))
+            reach_[v] = max(reach_[v], u)
+        lim = {}
+        for v in sorted(reach_):
+            if v < m_:
+                continue
+            k = (v - m_) // S_
+            band = [w for w in range(m_ + k * S_, m_ + (k + 1) * S_) if w in reach_ and w <= reach_[w]]
+            lim[v] = min(reach_[w] for w in band) if band else reach_[v]
+        full = {c for c in region if max(abs(c[0]), abs(c[1])) <= lim.get(min(abs(c[0]), abs(c[1])), 10 ** 6)}
+        kept_ = set(cells) - (region - full)
+        seen_ = {c for c in kept_ if c not in region}             # only what still joins the hall's middle (a
+        q_ = collections.deque(seen_)                              # stairwell can cut a pocket off behind it)
+        while q_:
+            c = q_.popleft()
+            for n in DIRS4:
+                nb = (c[0] + n[0], c[1] + n[1])
+                if nb in kept_ and nb not in seen_:
+                    seen_.add(nb)
+                    q_.append(nb)
+        kept_ = seen_
+        removed = set(cells) - kept_
+        for c in removed:
+            sides = tuple(n for n in DIRS4 if (c[0] + n[0], c[1] + n[1]) in kept_)
+            if sides:
+                terrace[c] = sides
+            elif any((c[0] + dx, c[1] + dz) in kept_ for dx in (1, -1) for dz in (1, -1)):
+                terrace[c] = ()                                    # an inner step's corner (hidden: fills it)
+            else:
+                pockets.add(c)
+        cells = kept_
+        cheb = {c: max(abs(c[0]), abs(c[1])) for c in cells}
+    out["pockets"] = pockets
+    skin, passages = {}, {}                                        # skin cell -> its outward (hull) side
+    if sk.get("on"):
+        for d in dk:                                               # the openings before each dock's doors
+            s_, cell_ = d["sign"], d["cell"]
+            for t in range(d["centre"] - d["half"], d["centre"] + d["half"] + 1):
+                passages[cell_(d["wall"] - s_, t)] = d["rows"]
+            for side in (-1, 1):
+                t = d["centre"] + side * (d["half"] + 2)
+                if abs(t - d["centre"]) <= d["mouth"]:
+                    passages[cell_(d["wall"] - s_, t)] = 1
+        cand = {}
+        for c in cells:
+            outs = [n for n in DIRS4 if (c[0] + n[0], c[1] + n[1]) not in cells]
+            if len(outs) != 1 or clear(*c) < height:               # a corner, or the hull not vertical over it
+                continue
+            n = outs[0]
+            b = (c[0] + n[0], c[1] + n[1])
+            if all((b[0], y, b[1]) in hull_at for y in range(f + 1, f + 1 + clear(*c))):
+                cand[c] = n
+        for c, n in cand.items():                                  # straight: a neighbour along it the same
+            al = (n[1], n[0])
+            if any(cand.get((c[0] + g_ * al[0], c[1] + g_ * al[1])) == n for g_ in (1, -1)) and c not in passages:
+                skin[c] = n
+        cells = set(cells) - set(skin)
+        cheb = {c: max(abs(c[0]), abs(c[1])) for c in cells}
+    out["skin"] = skin
     dock_cells, stripe = set(), set()
     for d in dk:
         s, cell = d["sign"], d["cell"]
@@ -349,6 +509,7 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
         if zone[c] == "yard" and c not in taken:
             zone[c] = "aisle"
     # racks: rows running out toward the walls, back to back
+    shelf_cells, pallet_cells = set(), set()
     rk = kn["racks"]
     per, run = int(rk["period"]), int(rk["run"])
     for c in sorted(cells):
@@ -379,6 +540,7 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
         out["report"]["shelves"] += n
         if n:
             taken.add(c)
+            shelf_cells.add(c)
     # pallets (crates, freight, barrels, bins), never stacked, never in a line of shelves (the owner, pass 4): one
     # at the dead end of an aisle between rows, against the wall
     pal = rk["pallets"]
@@ -396,6 +558,7 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
             continue
         out["items"].append((pal[_h(c) % len(pal)], (x, f + 1, z), "Forward", "Up", {}))
         taken.add(c)
+        pallet_cells.add(c)
         out["report"]["pallets"] += 1
     # reachable from the docks (or the pad if there are none)
     free = {c for c in cells if c not in taken}
@@ -415,6 +578,7 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
         x, z = c
         out["items"].append((pal[_h(c) % len(pal)], (x, f + 1, z), "Forward", "Up", {}))
         taken.add(c)
+        pallet_cells.add(c)
         free.discard(c)
         out["report"]["pallets"] += 1
     out["report"]["unreachable"] = len(free - seen)
@@ -570,8 +734,67 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
             continue
         out["items"].append((BEAM, (x, f + h, z), "Right", "Up", {}))
         out["report"]["beams"] += 1
+    # the skin's columns: one block and pose top to bottom, the twins mirrored about each wall's middle; styled by
+    # intent (a door's frame, the end of a rack aisle, an axis, the field)
+    from . import imperial
+    rack_aisle = {c for c in cells if zone.get(c) == "aisle" and cheb[c] >= ring1 and c not in taken}
+    sk_col = sk.get("colour")
+    for c, n in sorted(skin.items()):
+        x, z = c
+        al = (n[1], n[0])
+        inner = (x - n[0], z - n[1])
+        if any((x + g_ * al[0], z + g_ * al[1]) in passages for g_ in (1, -1)):
+            style = sk["frame"]
+        elif abs(x * al[0] + z * al[1]) <= a:
+            style = sk["axis"]
+        elif inner in rack_aisle:
+            style = sk["aisle"]
+        else:
+            style = sk["field"]
+        side = 1 if x * al[0] + z * al[1] >= 0 else -1
+        key, fw, up = imperial.column(style, (-n[0], -n[1]), side)
+        for y in range(f + 1, f + clear(x, z) + 1):
+            out["items"].append((key, (x, y, z), fw, up, {"colour": sk_col}))
+        out["report"]["skin columns"] += 1
+    for c, sides in sorted(terrace.items()):                       # the terraces: straight runs, corners at steps
+        x, z = c
+        if len(sides) == 1:
+            n = (-sides[0][0], -sides[0][1])                       # outward: toward the pocket
+            al = (n[1], n[0])
+            side = 1 if x * al[0] + z * al[1] >= 0 else -1
+            key, fw, up = imperial.column(sk.get("terrace_style", sk["field"]), sides[0], side)
+        else:
+            nrm = [(-v[0], -v[1]) for v in sides] if sides else [(1 if x > 0 else -1, 0), (0, 1 if z > 0 else -1)]
+            if len(nrm) == 1:
+                nrm.append((nrm[0][1], nrm[0][0]))
+            key, fw, up = imperial.corner(nrm[:2])
+        for y in range(f + 1, f + clear(x, z) + 1):
+            out["items"].append((key, (x, y, z), fw, up, {"colour": sk_col}))
+        out["report"]["terrace columns"] += 1
+    # each dock's automation (its beacons' event controller) hidden in the pocket nearest its doors (the owner)
+    for d in dk:
+        door_c = d["cell"](d["wall"], d["centre"])
+        if pockets:
+            out.setdefault("ec_spots", []).append(min(pockets, key=lambda c: (abs(c[0] - door_c[0]) +
+                                                                             abs(c[1] - door_c[1]), c)))
+        else:
+            out.setdefault("ec_spots", []).append(None)
+    for c, rows_ in sorted(passages.items()):                      # the lintels over the openings
+        x, z = c
+        outs = [m for m in DIRS4 if (x + m[0], z + m[1]) not in cells and (x + m[0], z + m[1]) not in skin]
+        if not outs or c not in cells:
+            continue
+        n = outs[0]
+        al = (n[1], n[0])
+        side = 1 if x * al[0] + z * al[1] >= 0 else -1
+        key, fw, up = imperial.column(sk["frame"], (-n[0], -n[1]), side)
+        for y in range(f + 1 + rows_, f + clear(x, z) + 1):
+            out["items"].append((key, (x, y, z), fw, up, {"colour": sk_col}))
     # floor paint and the plan's labels
     fl = kn["floor"]
+    if kn["markings"].get("on"):
+        out["floor_blocks"] = markings(kn, cells, cheb, P, a, dk, dock_cells, pad, zone, ring1, shelf_cells,
+                                       pallet_cells, passages, near)
     for c in cells:
         if c in stripe:
             out["floor"][c] = (fl["stripe"], fl["stripe_skin"])
@@ -623,8 +846,8 @@ def build(lay, f, g, hull, put, placed, report, no0=0):
             inside = cell(wall - s, mid + side * (d["half"] + 1))  # a cargo terminal beside the hangar door
             put(TERMINAL, (inside[0], y0, inside[1]), NAME_OF[cell(s, 0)], "Up", name="Hangar %d Cargo Terminal %s"
                 % (no, "AB"[side > 0]))
-            sg = cell(wall - s, t)                                 # a sign by the personnel door, on the wall
-            put(SIGN_DOOR, (sg[0], y0 + 1, sg[1]), NAME_OF[cell(s, 0)], "Up")
+            sg = cell(wall - (2 if lay.get("skin") else 1) * s, t)  # a sign over the personnel door, on the face
+            put(SIGN_DOOR, (sg[0], y0 + 1, sg[1]), NAME_OF[cell(s, 0)], "Up")   # of the wall (the lintel), not in it
             # rotating amber lights over the door, on the hangar's side of the back wall (they warn the pilots; the
             # warehouse side over the door is the mezzanine's walkway)
             bl = cell(wall + s, mid + side * (d["half"] + 1))
@@ -634,8 +857,12 @@ def build(lay, f, g, hull, put, placed, report, no0=0):
                 beacons.append(g.at(at))
         # the beacons spin while the door is open (the owner, 2026-11-09): an event controller on the door's
         # middle segment, its slot 0 (the door told to open) the beacons on, slot 1 (told to close) off
-        ec = cell(wall - s, mid + (d["half"] + 1))
-        at = (ec[0], y0 + 1, ec[1])
+        spot = (lay.get("ec_spots") or [None] * (k + 1))[k]
+        if spot:                                                   # hidden behind the terraced Imperial wall
+            at = (spot[0], y0, spot[1])
+        else:
+            ec = cell(wall - s, mid + (d["half"] + 1))
+            at = (ec[0], y0 + 1, ec[1])
         if beacons and segs and g.at(at) is None:
             bg = "Hangar %d Beacons" % no
             g.groups[bg] = list(beacons)

@@ -59,6 +59,7 @@ PALETTE = [[196, 120, 64], [86, 140, 196], [120, 172, 92], [200, 176, 80], [160,
            [196, 92, 104], [140, 140, 140], [108, 92, 64], [220, 200, 160], [64, 96, 140], [172, 196, 120]]
 TERMINAL_FREE = ("CubeBlock/",)
 NAME_OF4 = {(1, 0): "Right", (-1, 0): "Left", (0, 1): "Backward", (0, -1): "Forward"}
+EXIT_LIGHT = "InteriorLight/LargeBlockInsetLight"   # Automatons; a wall block lit on its Backward face
 CEILING_LIGHT = "InteriorLight/SmallLight"      # mounts on its Backward face: Forward down, it hangs from the ceiling
 LOGO_TURN = 0                                   # degrees clockwise the picture is turned first: the game draws a
                                                 # panel's text upright with the block; the viewer shows the panel's
@@ -107,13 +108,13 @@ def _logos(lay, f, g, hull, placed, report):
         c1 = cell(wall + s, mid + 1)
         mn = (min(c0[0], c1[0]), y0, min(c0[1], c1[1]))
         fwd = NAME_OF4[cell(-s, 0)]                                # Forward against the wall, the screen outward
-        # its screen's top is the model's -X (the default picture's arrows point that way: the owner, 2026-11-09,
-        # in the viewer), so it stands turned on the wall: Up chosen so that its local X points down
+        # its screen's top is the model's +Y at rotation 0 (hangars.py: the -X reading of 2026-11-09 was the viewer
+        # drawing all four quarter-turn placeholders at once), so it stands upright: its local Y up
         import numpy as np
         from .lib import sebp
         up = next(u for u in ("Up", "Down", "Forward", "Backward", "Left", "Right")
                   if u not in (fwd,) and abs(np.dot(sebp.DIRS[fwd], sebp.DIRS[u])) < 0.5
-                  and tuple(int(round(v)) for v in sebp.basis(fwd, u)[:, 0]) == (0, -1, 0))
+                  and tuple(int(round(v)) for v in sebp.basis(fwd, u)[:, 1]) == (0, 1, 0))   # top: the model's +Y
         if not g.fits(LOGO_PANEL, mn, fwd, up):
             report["warnings"].append("logo: hangar %d's panel cells are taken" % (k + 1))
             continue
@@ -202,6 +203,7 @@ def resolve(prog, here, only=None):
                 lg["image"] = os.path.normpath(os.path.join(here, lg["image"]))
     if only:
         prog["sections"] = [s for s in prog["sections"] if s["name"] in only or s.get("use") == "void"]
+        prog["_only"] = list(only)                                 # (its exterior: only its own sections', below)
     return prog
 
 
@@ -365,7 +367,7 @@ def _mirror4(c):
     return [(x, z), (-x, z), (x, -z), (-x, -z)]
 
 
-def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
+def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None, ghost_arms=None):
     """Lay the programme into the hull (the docstring). Returns the layout report."""
     from .lib import sebp
     from . import variants
@@ -413,6 +415,8 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
     door_kind = {}                                                 # a room door's cell -> its room's kind
     halls_built = []                                               # (floor row, warehouse layout)
     floor_paint = {}                                               # (x, floor row, z) -> (rgb, skin)
+    floor_blocks = {}                                              # (x, floor row, z) -> (key, fwd, up, rgb)
+    rim_style = {"field": "w2a", "frame": "w1b"}                   # the hall stairwells' columns
     for i, f in decks:
         s = prog["sections"][i]
         hall = (s.get("halls") or {}).get(str(f + 1))
@@ -468,6 +472,9 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
                 plan_label[(c[0], f, c[1])] = what
             for c, paint in lay["floor"].items():
                 floor_paint[(c[0], f, c[1])] = paint
+            for c, fb in lay.get("floor_blocks", {}).items():
+                floor_blocks[(c[0], f, c[1])] = fb
+            rim_style.update(lay.get("kn", {}).get("skin", {}).get("stairwell", {}))
             rep = dict(lay["report"], docks=len(lay["docks"]), cells=len(cells))
             report.setdefault("warehouses", []).append(dict(rep, section=s["name"], level=f + 1,
                                                             height=int(hall["up_to"]) - (f + 1) - 1))
@@ -660,7 +667,9 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
     exit_l = zone(None, "exit") or {"colour": [255, 24, 24], "intensity": 1.5, "radius": 2.5}
     exits = 0
     for c, face in circ.get("exits", []):                          # red exit lights over the stairwells' openings
-        if put(circulation.LIGHT, c, NAME_OF4[face], "Up", name="Exit Light",
+        # Automatons' inset light, lit on its Backward face: the Signal inset wall light (its handrail) belongs at
+        # floor level, not over an opening (the owner, 2026-11-11)
+        if put(EXIT_LIGHT, c, NAME_OF4[(-face[0], -face[1])], "Up", name="Exit Light",
                props=light_props(exit_l["colour"], exit_l.get("intensity", 1.5), exit_l.get("radius", 2.5))):
             exits += 1
     for built in city_built:                                       # the city's buildings
@@ -688,6 +697,10 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
         x, z = int(a) - W, int(b) - W
         y = int(y)
         if (x, y, z) in circ["open"]:
+            continue
+        if (x, y, z) in floor_blocks:                              # a hall's floor block, its face chosen (the
+            key_, fw_, up_, rgb_ = floor_blocks[(x, y, z)]         # warehouse's marking scheme)
+            put(key_, (x, y, z), fw_, up_, colour=_hsv(rgb_))
             continue
         what = plan_label.get((x, y, z))
         skin = None
@@ -744,9 +757,20 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
             else:
                 put(wall_key, (x, y, z), colour=wc, skin=ws)
             y += 1
+    from . import imperial
+    rim = circ.get("rim") or {}
     for c in sorted(circ["wall"]):                                 # stairwells', shafts' and pits' walls
         if c not in circ["open"]:
             wc, ws = paint(sec_at(c), "wall", wall_col)
+            if (c[0], c[2]) in rim:                                # a hall's stairwell: Imperial columns, the
+                nrm, opening = rim[(c[0], c[2])]                   # owner 2026-11-11 (no hull inside it)
+                if len(nrm) >= 2:
+                    key, fw, up = imperial.corner(nrm)
+                else:
+                    side = 1 if (c[0] if nrm[0][0] == 0 else c[2]) >= 0 else -1
+                    key, fw, up = imperial.column(rim_style["frame" if opening else "field"], nrm[0], side)
+                put(key, c, fw, up, colour=wc)
+                continue
             put(wall_key, c, colour=wc, skin=ws)
     # alcoves (2c): over a deck's walking row the hull may widen; such space beside a corridor is walled off from
     # it (it stays part of the rooms beside it, which can use it when furnished)
@@ -771,25 +795,36 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None):
     for k, (f, lay) in enumerate(halls_built):
         from . import warehouse
         warehouse.build(lay, f, g, hull, put, placed, report, no0=4 * k)
-        if lay.get("logo"):
-            report["logos"] = report.get("logos", 0) + _logos(lay, f, g, hull, placed, report)
     # the docking arms and their waiting rooms (docks.py): windows, gates, doors, vents, pressure locks, the
     # airlock connector and the room's fittings
     if arms:
         from . import docks
-        docks.build(arms, g, hull, put, placed, report, door_key=door_key, light_props=light_props)
+        docks.build(arms, g, hull, put, placed, report, door_key=door_key, light_props=light_props,
+                    marks=prog.get("dock_marks"))
     # the hangar mouths closed by force fields (hangars.py; the programme's "hangar_fields")
     if prog.get("hangar_fields") and recesses:
         from . import hangars
         from .lib import armorfit
-        hangars.build(recesses, g, hull, placed, report, N=armorfit.N)
+        logo = next((lay.get("logo") for _f, lay in halls_built if lay.get("logo")), None)
+        hangars.build(recesses, g, hull, placed, report, N=armorfit.N, logo=logo, put=put,
+                      marks=prog.get("hangar_marks") or {}, scale=int(prog.get("scale", 1)))
+    # each exterior feature belongs to a section ("section" in its knobs): a template (one part of the station)
+    # builds only its own sections' (the owner, 2026-11-12: the underside's engines and the mast's antennas had
+    # landed on the warehouse template's carved-off bottom and the neck's disc)
+    def owned(name):
+        k_ = prog.get(name)
+        return bool(k_) and (not prog.get("_only") or k_.get("section") in prog["_only"])
     # the underside (underside.py): the hydrogen tank ring and the engines under the lower section
-    if prog.get("underside"):
+    if owned("underside"):
         from . import underside
         underside.build(prog, g, hull, put, placed, report, W)
-    if prog.get("drum_top"):                                       # farms and tanks on the drum's top (greebles)
-        from . import underside
-        underside.topside(prog, g, hull, put, placed, report)
+    from . import exterior                                         # the hull's level platforms, radially symmetric
+    if owned("drum_top"):                                          # turrets, farms and tanks on the drum's top (a
+        exterior.topside(prog, g, hull, put, placed, report, arms=arms or ghost_arms)   # template: the arms' places)
+    if owned("saucer_top"):                                        # laser antennas on the saucer's top
+        exterior.saucer_top(prog, g, hull, put, placed, report)
+    if owned("mast"):                                              # the tower's antenna array
+        exterior.mast(prog, g, hull, put, placed, report)
     # fitting out (fitout.py): each room kind's blocks, engineering first (the owner, 2026-11-06); the items sized
     # by the budget (reactors, batteries, repulsors: the owner, 2026-11-10) after everything else, from what was
     # placed (power.py)

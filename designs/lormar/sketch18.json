@@ -1,0 +1,17 @@
+{
+  "base": "sketch17.json",
+  "name": "Lormar (sketch 18, 1-8)",
+  "note": "The owner's reviews of sketch 17, the interior samples and warehouse templates 9-10 (2026-11-11/12): the drum-top greebles on level platforms only (tanks clustered on the inner ring, farms on the outer, tanks in the arms' shadow, a dome turret on each diagonal, the lip's turbolasers outward, nothing on the neck's disc); turrets, comms (tower antenna array, laser antennas, hangar beacons), hangar and dock numbers; the underside's tanks and engines in shrouded sockets, radially symmetric, with a truss ring; upgrade modules on real ports; the neck dock entrances flush; the warehouse's Imperial skin, terraced diagonals, Imperial stairwells and floor markings (designs/warehouse template 10).",
+  "mods": [
+    "1939935505",
+    "3437815208",
+    "3680348514",
+    "3015328630",
+    "2621169600",
+    "2979073692",
+    "2494017078",
+    "3399260019",
+    "2915780227",
+    "3440043209"
+  ]
+}

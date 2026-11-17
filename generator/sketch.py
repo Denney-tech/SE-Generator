@@ -662,6 +662,8 @@ def lathe(spec):
         ch_lines[k] = (cw, cn)
         return ch_lines[k]
     domes = [np.array(d["at"] + [d["r"]], float) for d in L.get("domes", [])]   # [x, y, z, radius], cells
+    collars = [tuple(float(v) for v in c) for c in L.get("collars", [])]          # [cx, cz, r in, r out, y0, y1]
+    sockets = [np.array(b, float) for b in L.get("sockets", [])]                  # boxes carved after everything
     cuts = [np.array(b, float) for b in L.get("cuts", [])]
     webs = []                                                      # (polygon edges in (r, y), half thickness)
     for w in L.get("webs", []):
@@ -743,6 +745,13 @@ def lathe(spec):
             for b in boxes:
                 if b[1] <= yv <= b[4]:
                     layer[:, j, :] |= (X >= b[0]) & (X <= b[3]) & (Z >= b[2]) & (Z <= b[5])
+            for cx_, cz_, r_in, r_out, y0_, y1_ in collars:            # round shrouds (underside.py)
+                if y0_ <= yv <= y1_:
+                    d_ = np.hypot(X - cx_, Z - cz_)
+                    layer[:, j, :] |= (d_ >= r_in) & (d_ <= r_out)
+            for b in sockets:                                      # sockets carved last: blocks inset in the hull
+                if b[1] <= yv <= b[4]:
+                    layer[:, j, :] &= ~((X >= b[0]) & (X <= b[3]) & (Z >= b[2]) & (Z <= b[5]))
         cells = layer.reshape(n, N, N, n, N).transpose(0, 3, 1, 2, 4)  # [cx, cz, sx, sy, sz]
         m = cells.mean((2, 3, 4))
         f.full[:, cy, :] = m >= 1.0
@@ -1545,6 +1554,9 @@ def _rib_slabs(rs, hull, refit, taken):
 
 def write(spec, out_dir):
     from .lib import sebp
+    if spec.get("lathe") and (spec.get("interior") or {}).get("underside"):   # the underside's sockets and shrouds
+        from . import underside
+        spec = dict(spec, lathe=dict(spec["lathe"], **underside.hull_cuts(spec["interior"], spec["lathe"])))
     fine, info = lathe(spec) if spec.get("lathe") else shell(spec)
     W = info["columns"]
     zo = info.get("z_offset", 0)                                   # a lathe's axis at z 0
@@ -1659,7 +1671,7 @@ def write(spec, out_dir):
             inside[x + W, y, z + zo] = False
         info["interior"] = inner.fill(spec["interior"], inside, W, hull, g,
                                       recesses=spec["lathe"].get("cuts", []), bp=bp,
-                                      arms=spec["lathe"].get("arms"))
+                                      arms=spec["lathe"].get("arms"), ghost_arms=spec["lathe"].get("arms_ghost"))
     paint = spec.get("paint") or {}
     for key in sorted(hull.blocks):
         sub, fw, up, cells, occs = hull.blocks[key]

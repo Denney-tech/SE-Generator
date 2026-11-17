@@ -37,38 +37,67 @@ def _reach(free, start):
     return seen
 
 
+def upgrade_ports(d, key=None):
+    """A block's upgrade ports in its own frame, as the game makes them (MyMultilineConveyorEndpoint
+    .GetLinePositions over the "detector_upgrade" dummies): each dummy moved into the block's box (+ ModelOffset +
+    half its size), the cell it falls in (clamped to the block), and the face of that cell it lies toward (the
+    dominant axis of its offset from the cell's middle): [((i, j, k) cell from the min corner, (dx, dy, dz))]."""
+    import numpy as np
+    size = np.array(d["size"], float)
+    off = np.array(d.get("model_offset") or [0, 0, 0], float)
+    out = []
+    for dm in d.get("dummies", []):
+        if "detector_upgrade" not in dm.get("name", "").lower():
+            continue
+        v = np.array(dm["pos"], float) + off + size * 0.5 * 2.5
+        c = np.clip(np.floor(v / 2.5), 0, size - 1).astype(int)
+        r = v - (c + 0.5) * 2.5
+        a = int(np.argmax(np.abs(r)))
+        dv = [0, 0, 0]
+        dv[a] = 1 if r[a] > 0 else -1
+        out.append((tuple(int(x) for x in c), tuple(dv)))
+    return out
+
+
 def _module_spots(g, b, key):
-    """Where an upgrade module (1 x 1 x 2) can attach to machine b: [(min, fwd, up, cells)], lowest first. A module
-    attaches where both its mount points (dummies "detector_upgrade") meet two of the machine's (the game's
-    MyUpgradeModule.FindUpgradeables): read from both definitions, turned by their poses."""
+    """Where an upgrade module can attach to machine b: [(min, fwd, up, cells)], lowest first. The game attaches a
+    module on each of its ports whose neighbouring cell and opposite face is one of the machine's ports
+    (MyUpgradeModule.RefreshConnections); here every port of the module must meet one of the machine's (the
+    owner, 2026-11-11: modules facing a side with no ports aren't attached)."""
     import numpy as np
     md = sebp.DEFS[key]
-    mine = [np.array(d["pos"], float) / 2.5 for d in b.d.get("dummies", []) if "upgrade" in d.get("name", "")]
-    theirs = [np.array(d["pos"], float) / 2.5 for d in md.get("dummies", []) if "upgrade" in d.get("name", "")]
-    if not mine or len(theirs) < 2:
+    mine = set()
+    for c, dv in upgrade_ports(b.d):
+        mine.add((tuple(int(v) for v in b.local_to_cell(c)), tuple(int(v) for v in np.rint(b.R @ np.array(dv, float)))))
+    theirs = upgrade_ports(md)
+    if not mine or not theirs:
         return []
-    pts = [b.centre() + b.R @ p for p in mine]
     names = ("Forward", "Backward", "Left", "Right", "Up", "Down")
     out, seen = [], set()
     for f in names:
         for u in names:
             if abs(np.dot(sebp.DIRS[f], sebp.DIRS[u])) > 0.5:
                 continue
-            R = sebp.basis(f, u)
-            ext = np.rint(np.abs(R) @ np.array(md["size"], int)).astype(int)
-            offs = [R @ t for t in theirs]
-            for P0 in pts:
-                c = P0 - offs[0]
-                if not any(np.allclose(c + offs[1], q, atol=0.05) for q in pts):
-                    continue
-                mn = tuple(int(v) for v in np.rint(c - (ext - 1) / 2.0))
-                cells = [(mn[0] + i, mn[1] + j, mn[2] + k) for i in range(ext[0]) for j in range(ext[1])
-                         for k in range(ext[2])]
-                k_ = tuple(sorted(cells))
-                if k_ in seen:
-                    continue
-                seen.add(k_)
-                out.append((mn, f, u, cells))
+            m0 = sebp.Block(None, key, (0, 0, 0), f, u, None, None, None, None, 0)
+            ports0 = [(tuple(int(v) for v in m0.local_to_cell(c)), tuple(int(v) for v in np.rint(m0.R @ np.array(dv, float))))
+                      for c, dv in theirs]
+            for mc, mdv in mine:
+                for pc, pdv in ports0:                             # this module port onto that machine port
+                    if pdv != tuple(-v for v in mdv):
+                        continue
+                    want = tuple(mc[i] + mdv[i] for i in range(3))
+                    mn = tuple(int(want[i] - pc[i]) for i in range(3))
+                    ok = all((tuple(qc[i] + mn[i] + qd[i] for i in range(3)), tuple(-v for v in qd)) in mine
+                             for qc, qd in ports0)
+                    if not ok:
+                        continue
+                    blk = sebp.Block(None, key, mn, f, u, None, None, None, None, 0)
+                    cells = blk.cells()
+                    k_ = tuple(sorted(cells))
+                    if k_ in seen:
+                        continue
+                    seen.add(k_)
+                    out.append((mn, f, u, cells))
     out.sort(key=lambda s_: (s_[0][1], s_[0]))
     return out
 
@@ -104,6 +133,20 @@ def room(r, fit, height, put, report, g=None):
         want = item.get("count", 10 ** 6 if item.get("fill") else 1)
         props = [tuple(p) for p in item.get("props", [])]
         mods = list(item.get("modules") or [])
+        if item.get("high"):                                       # at the top of a wall (the owner, 2026-11-11: air
+            got = 0                                                # vents in the ceiling or high on the walls), over
+            for c in sorted(r["cells"], key=lambda c: -abs(c[0] - inside_door[0]) - abs(c[1] - inside_door[1])):
+                if got >= want:                                    # the floor, facing into the room
+                    break
+                out_d = next(((dx, dz) for dx, dz in DIRS4 if (c[0] + dx, c[1] + dz) not in r["cells"]), None)
+                if out_d is None or height < 2:
+                    continue
+                if put(key, (c[0], f + height, c[1]), NAME_OF[(-out_d[0], -out_d[1])], "Up", props=props):
+                    got += 1
+                    placed += 1
+            if got < want:
+                report["warnings"].append("%s: %d of %d %s fit high" % (r["name"], got, want, key.split("/")[-1]))
+            continue
         backed = size[0] == 1 and size[2] == 1 and wall_backed(key)
         got = 0
         bad = set()
@@ -174,10 +217,19 @@ def room(r, fit, height, put, report, g=None):
                 b = g.at((c[0], f + 1, c[1]))
                 rest = free - foot
                 got_m = []
+                mod_plan = set()                                   # floor cells this machine's modules stand on
+                side0 = None                                       # the first module's side (from the machine)
+                ctr = np.mean(b.cells(), axis=0)
                 for mk in mods:
-                    for mn, mf, mu, cells in _module_spots(g, b, mk):
+                    _defs(mk)
+                    spots = _module_spots(g, b, mk)
+                    if item.get("opposite") and side0 is not None:  # the next one on the far side (the owner, 2026-11-11)
+                        spots = sorted(spots, key=lambda sp: float(np.dot(np.mean(sp[3], axis=0) - ctr, side0)))
+                    for mn, mf, mu, cells in spots:
                         plan = {(x, z) for (x, y, z) in cells}
-                        if not plan <= rest or any(not f + 1 <= y <= f + height for (x, y, z) in cells):
+                        # a machine's modules may stack on one face (the industrial refinery's are all on its back):
+                        # they share floor cells; the grid keeps them from overlapping
+                        if not plan <= (rest | mod_plan) or any(not f + 1 <= y <= f + height for (x, y, z) in cells):
                             continue
                         rest2 = rest - plan
                         if len(_reach(rest2, inside_door)) != len(rest2) or inside_door in plan:
@@ -189,6 +241,9 @@ def room(r, fit, height, put, report, g=None):
                             got_m.append(g.at(mn))
                             rest = rest2
                             used |= plan
+                            mod_plan |= plan
+                            if side0 is None:
+                                side0 = np.mean(cells, axis=0) - ctr
                             break
                 if len(got_m) < len(mods):                         # not here: try the machine elsewhere
                     for mb in got_m:

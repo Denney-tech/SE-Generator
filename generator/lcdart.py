@@ -84,3 +84,24 @@ def preview(art, path, px=3):
                 for j in range(px):
                     im.putpixel((x * px + i, y * px + j), rgb)
     im.save(path)
+
+
+def sign_xml(text, font_size=4.0, colour=(255, 255, 255), background=(20, 22, 26), font="Debug"):
+    """A text panel showing a short sign (a dock's or a hangar's number), centred, as the game saves it."""
+    from xml.sax import saxutils as su
+    o = ["<ComponentContainer>", "  <Components>", "    <ComponentData>",
+         "      <TypeId>MyLcdSurfaceComponent</TypeId>",
+         '      <Component xsi:type="MyObjectBuilder_LcdSurfaceComponent">',
+         "        <SelectedRotationIndex>0</SelectedRotationIndex>", "        <TextPanelContent>",
+         "          <ChangeInterval>0</ChangeInterval>",
+         '          <Font Type="MyObjectBuilder_FontDefinition" Subtype="%s" />' % font,
+         "          <FontSize>%s</FontSize>" % font_size,
+         "          <Text>%s</Text>" % su.escape(text),
+         "          <ShowText>NONE</ShowText>"]
+    o += ["          " + s for s in _colour("FontColor", colour)]
+    o += ["          " + s for s in _colour("BackgroundColor", background)]
+    o += ["          <CurrentShownTexture>0</CurrentShownTexture>", "          <ContentType>TEXT_AND_IMAGE</ContentType>",
+          "          <SelectedScript />", "          <TextPadding>2</TextPadding>", "          <Alignment>2</Alignment>",
+          "        </TextPanelContent>", "      </Component>", "    </ComponentData>", "  </Components>",
+          "</ComponentContainer>"]
+    return "\n".join(o)

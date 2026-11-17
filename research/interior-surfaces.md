@@ -28,3 +28,28 @@ Airtightness: each block's per-face airtightness has to be checked before it bou
   pressurised.
 - **The Signal inset wall light (and its family) carries a handrail:** floor level only. The exit lights over
   stairwell openings use Automatons' inset light instead.
+
+## Floor markings (research, 2026-11-11)
+
+The owner: floors section areas by purpose and mark safety boundaries. Star Wars first, the real world after;
+colour rules only within what the decals offer.
+
+- **Star Wars:** the local Wookieepedia mirror has next to nothing on floor marking. Kamino's Tipoca City has
+  "electromagnetic floor markings", ships carry landing lights. No colour code, so the real-world practice fills in.
+- **Real world:** OSHA (1910.22, 1910.176) requires permanent aisles to be marked but leaves the colour open
+  (yellow = caution, 1910.144; red = fire equipment). Common practice (Brady, J.J. Keller, Creative Safety Supply):
+  yellow for traffic lanes and aisles; white for storage and equipment boundaries; black/yellow stripes for physical
+  hazards; red/white to keep areas in front of fire equipment clear; corner marks for pallet spots. Hangars: a yellow
+  tow or lead-in line, red/white by fire equipment (no consolidated standard: FSB, IATA).
+- **Mapped onto the decals:**
+
+  | Purpose | Face |
+  |---|---|
+  | Traffic lane edge | GFA Hangar Floor -X: yellow + white line, **yellow on the outside** of both edges (mirrored) |
+  | Direction of travel | GFA Hangar Floor +Z: chevrons; two-way lanes point opposite ways (one in, one out) |
+  | Lane divider, keep clear | GFA Hangar Floor -Z: white hazard bands |
+  | Physical hazard, sills, mouths | Fieldwork Floor Decal +Y: hatched stripe |
+  | Storage section edge | the yellow line, or the Fieldwork decal stripe |
+  | Pallet spot | GFA Hangar Floor +X: corner marks |
+  | Inside a sectioned area | Interior Wall 2's top (grating), Fieldwork centre grille |
+  | Labs only | the Sci-Fi wall's top (floor), its bottom (dim ceiling light) |
