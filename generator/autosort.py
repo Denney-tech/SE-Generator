@@ -93,9 +93,14 @@ def plan(src, base=None, allow=(), budget=90.0, radius=10):
                      key=lambda ij: (abs(ij[0]) + abs(ij[1]), ij))
     cur = src
     cut = 0
+    out["items"] = []                                       # what was left, for a build's fixes: {text, kind, deck, floor}
+
+    def leave(w, text, floor=None):
+        out["left"].append(text)
+        out["items"].append({"text": text, "kind": w["kind"], "deck": w["deck"], "floor": floor})
     for w in warns:
         if time.time() - t0 > budget:
-            out["left"].append("%s: not tried (the search's %d s were up)" % (w["id"], budget))
+            leave(w, "%s: not tried (the search's %d s were up)" % (w["id"], budget))
             continue
         path = blueprint.find(cur)
         gx = edit._grids(edit._read(path).getroot())[0]
@@ -115,7 +120,7 @@ def plan(src, base=None, allow=(), budget=90.0, radius=10):
                 if x.get("grid") is None and "room %s" % x.get("room") == w["id"]:
                     subject = {tuple(int(round(v / size)) for v in c) for c in x["cells"]}
         if not subject:
-            out["left"].append("%s: its cells weren't found" % w["id"])
+            leave(w, "%s: its cells weren't found" % w["id"])
             continue
         seed = min(c for c in subject if c not in occ) if any(c not in occ for c in subject) else None
         try:
@@ -123,12 +128,12 @@ def plan(src, base=None, allow=(), budget=90.0, radius=10):
                 raise ValueError("no open cell in it")
             A = walls._air(occ, seed, outside)
         except ValueError as err:
-            out["left"].append("%s (%s): not a closed room (%s)" % (w["id"], w["kind"], err))
+            leave(w, "%s (%s): not a closed room (%s)" % (w["id"], w["kind"], err))
             continue
         if len(A) > max(2 * len(subject), len(subject) + 8):
-            out["left"].append("%s (%s) is part of a larger room (%d of its %d open cells): not moved. Make it a room "
-                               "of its own, or allow %s on deck %d" % (w["id"], w["kind"], len(subject), len(A),
-                                                                      w["kind"], w["deck"]))
+            leave(w, "%s (%s) is part of a larger room (%d of its %d open cells): not moved. Make it a room "
+                     "of its own, or allow %s on deck %d" % (w["id"], w["kind"], len(subject), len(A), w["kind"], w["deck"]),
+                  len({(c[0] - up[0] * h(c), c[1] - up[1] * h(c), c[2] - up[2] * h(c)) for c in subject}))
             continue
         low = min(h(c) for c in A)
         done = spare = None
@@ -156,9 +161,9 @@ def plan(src, base=None, allow=(), budget=90.0, radius=10):
                 break
         done = done or spare
         if not done:
-            out["left"].append("%s (%s): no place found for it on deck%s %s within %d cells (%d tried)" % (
+            leave(w, "%s (%s): no place found for it on deck%s %s within %d cells (%d tried)" % (
                 w["id"], w["kind"], "" if len(w["allowed"]) == 1 else "s", ", ".join(str(d) for d in w["allowed"]),
-                radius, tried))
+                radius, tried), len({(c[0] - up[0] * h(c), c[1] - up[1] * h(c), c[2] - up[2] * h(c)) for c in A}))
             continue
         d, v, pl = done
         out["edits"].append({"op": "slide", "grid": 0, "room": list(seed), "by": list(v)})

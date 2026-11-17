@@ -63,4 +63,12 @@ if res["status"] == "built":
 res = reproduce.build(ED, fidelity=1.0, compare=False)
 check("without the option the build leaves it where it is", res["status"] == "built" and "layout" not in res
       and next(k for k, x in {tuple(x["min"]): x for x in edit.blocks("file:" + res["bp"])["grids"][0]["blocks"]}.items() if x["name"] == "Chest")[1] == 5)
+res = reproduce.build("file:" + path3, fidelity=1.0, auto=("layout:sort", "layout:cargo hold=any"), compare=False)
+lw = [w for w in res.get("warnings") or [] if w.get("what") == "layout"]
+check("a room left where it is: a build warning with its fixes (two knobs, a compartment)",
+      res["status"] == "built" and len(lw) == 1 and [f["patch"] for f in lw[0]["fixes"]][:2] == [{"layout_allow": "galley=2"}, {"layout_allow": "galley=any"}]
+      and lw[0]["fixes"][2]["patch"]["grow"]["zone"] == "galley" and lw[0]["fixes"][2]["patch"]["grow"]["floor"] == 4,
+      [(w["text"][:60], [f["label"] for f in w["fixes"]]) for w in lw])
+res = reproduce.build("file:" + path3, fidelity=1.0, auto=("layout:sort", "layout:cargo hold=any", "layout:galley=2"), compare=False)
+check("built again with the knob: no layout warning", res["status"] == "built" and not [w for w in res.get("warnings") or [] if w.get("what") == "layout"])
 print("FAILED: %s" % fails if fails else "all passed")

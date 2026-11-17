@@ -4836,6 +4836,12 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
     says so, and Auto-sort then runs Validate build's router (`validate.validate`) and adds its conveyor repairs.
     `autosort_conveyor_test.py`: the cut and the move work; on the test ship (one room, no dead space) the router
     finds no route, and that is reported under what was left. No case yet where the rejoin succeeds.
+  - **Fixes on a build's layout warning:** each room left where it is carries three fixes: allow its kind on that
+    deck, allow it on any deck (`layout_allow` patches: the viewer keeps the knob for the design and asks it of the
+    next build), and grow a compartment for the kind with the room's floor (the existing `--grow`: a new room to
+    furnish; the old one stays). Tested in `autosort_test.py` (the warning, its fixes, the knob clearing it). The
+    grow fix wasn't seen working: the bare test ship has no walk for a compartment to join ("no walk to join a
+    compartment to"), and no real ship was tried.
   - **Limits:** only closed rooms of their own move; nothing grows the hull, retailors a room, adds a door or
     reroutes conveyors; the place is the first that fits, not the best; a room's kind follows its blocks, so a
     moved room can raise another kind's rule (the test allows cargo holds anywhere for the closet's chest); not

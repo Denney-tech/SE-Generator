@@ -479,8 +479,20 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     if sorted_ is not None:
         log = list(log) + [("layout", "auto-sort: %d against the layout, %d after" % (sorted_["before"], sorted_["after"]))] + [
             ("layout", t) for t in sorted_["moved"]] + [("warning", "layout: not moved: " + t) for t in sorted_["left"]]
+        from .stages.adjust import fix
+        for it in sorted_.get("items") or []:               # each room left where it is: the knobs and the growth
+            floor = max(1, min(64, int(it.get("floor") or 6)))     # that would settle it, as fixes
+            fixes = [fix("Allow %s on deck %d" % (it["kind"], it["deck"]), {"layout_allow": "%s=%d" % (it["kind"], it["deck"])},
+                         '--auto "layout:%s=%d"' % (it["kind"], it["deck"]), True),
+                     fix("Allow %s on any deck" % it["kind"], {"layout_allow": "%s=any" % it["kind"]},
+                         '--auto "layout:%s=any"' % it["kind"]),
+                     fix("Grow a %s compartment onto the hull (bolted on, %d cells of floor: a new room for it, to "
+                         "furnish; the old one stays)" % (it["kind"], floor),
+                         {"grow": {"floor": floor, "side": "auto", "symmetry": "none", "twin": "spare", "zone": it["kind"]}},
+                         "--grow %d:auto:none:spare:%s" % (floor, it["kind"]))]
+            warnings = list(warnings) + [{"what": "layout", "text": "not moved: " + it["text"], "note": None, "fixes": fixes}]
         warnings = list(warnings) + [{"what": "layout", "text": "not moved: " + t, "note": None, "fixes": []}
-                                     for t in sorted_["left"]]
+                                     for t in sorted_["left"] if t not in {i["text"] for i in sorted_.get("items") or []}]
     res.update(status="built", bp=bp, log=log, warnings=warnings, room_taken=info.get("room_taken", 0))
     if targets:
         want = systems.targets(d, targets)

@@ -2845,6 +2845,14 @@ function applyFixes(req, fixes) {
       next.auto = [...(next.auto || []).filter(x => !x.startsWith("machinery:")), "machinery:" + patch.machinery_rooms];
       document.getElementById("mach-rooms").value = patch.machinery_rooms === "both" ? "" : patch.machinery_rooms;
     }
+    if (patch.layout_allow) {                       // a layout knob: kept for this design, and asked of the build
+      next.auto = [...new Set([...(next.auto || []), "layout:" + patch.layout_allow])];
+      try {
+        const all = JSON.parse(localStorage.getItem("se-gen-layout-allow") || "{}");
+        all[designSrc] = [...new Set([...(all[designSrc] || []), patch.layout_allow])];
+        localStorage.setItem("se-gen-layout-allow", JSON.stringify(all));
+      } catch (e) { /* not kept */ }
+    }
     if (patch.conveyor_outside) {
       next.auto = [...(next.auto || []).filter(x => !x.startsWith("conveyors:")), "conveyors:" + patch.conveyor_outside];
       document.getElementById("conv-out").value = patch.conveyor_outside;
