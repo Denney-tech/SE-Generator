@@ -347,14 +347,20 @@ def make(src, spec, out_root=None):
     if runs not in ("auto", "carry", "profile"):
         raise ValueError("runs is auto, carry or profile (got %r)" % runs)
     ahead_runs = runs == "carry" or (runs == "auto" and bool(spec.get("sun")))
+    # a stretch's folder names its station and length; the settings that change what's written (a zone, the floor,
+    # the runs, enclosed rooms, sun rows) add a short tag, so two such stretches don't overwrite each other's builds
+    import hashlib
+    import json as _json
+    extra = {k: spec[k] for k in ("zone", "floor", "runs", "rooms", "sun") if spec.get(k)}
+    tag = "-" + hashlib.sha1(_json.dumps(extra, sort_keys=True).encode()).hexdigest()[:6] if extra else ""
     for pick in cands[:TRIES]:
         trace.t(1, "stretch", "cut at station %d, %d cells%s", pick["station"], by, " (moulded)" if moulded else "")
-        out, note = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, ahead_runs=ahead_runs)
+        out, note = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, ahead_runs=ahead_runs, tag=tag)
         # filled floors part conveyor lines on purpose: the build rejoins them (adjust._rejoin)
         ok, lines = verify.variant_check(out, path, grow=True, networks=floor != "fill")
         if not ok and moulded:                             # a shaped wall may leak where a cube sealed: cubes then
             out2, note2 = _write(model, path, work, pick, by, k, sign, moulded, floor=floor, shaped=False,
-                                 ahead_runs=ahead_runs)
+                                 ahead_runs=ahead_runs, tag=tag)
             ok2, lines2 = verify.variant_check(out2, path, grow=True, networks=floor != "fill")
             if ok2:
                 out, note, ok, lines = out2, note2 + "; walled with cubes (shaped walls didn't seal here)", ok2, lines2
@@ -548,13 +554,13 @@ def _enclose(out, src_path, k, large):
         walls, doors, made, "" if made == 1 else "s")
 
 
-def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", shaped=True, ahead_runs=False):
+def _write(model, path, work, pick, by, k, sign, moulded=False, floor="copy", shaped=True, ahead_runs=False, tag=""):
     """One stretch written: (path, note). floor "fill": the slice's conveyor blocks aren't repeated, nor the lines
     the cut crosses bridged; their cells take the design's floor block (_floor_template), and stretch.json beside
     the blueprint lists them (fill: the router may swap them for ducts at any tier) and the lines to rejoin, which
     the build's networks repair joins as any route is (stages/adjust.py _rejoin). "copy": as before."""
     t = pick["station"]
-    dest = os.path.join(work, "%s-%d-%d" % ("mould" if moulded else "stretch", t, by))
+    dest = os.path.join(work, "%s-%d-%d%s" % ("mould" if moulded else "stretch", t, by, tag))
     os.makedirs(dest, exist_ok=True)
     out = os.path.join(dest, "bp.sbc")
     tree = ET.parse(path)

@@ -59,7 +59,9 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0, 
     placed in rooms, which may take that many walk and room cells) checked against its source where it must not
     change: the rooms (how many,
     the share of their air that's sealed, their cells), the walk (cells reached, in-person blocks usable) and the conveyor networks (how
-    many hold machines, and the largest). rooms_added: rooms a grown hull adds (grow.py: one a compartment).
+    many hold machines, and the largest). rooms_added: compartments a grown hull adds (grow.py: one each), each at
+    least one room more (rooms within compartments, air.py, may part one: the 2026-10-09 change that broke this check
+    for the frigate's airlock, found 2026-11-17).
     (ok, [lines])."""
     from . import analyze
 
@@ -68,7 +70,8 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0, 
         a, w = r.get("air") or {}, r.get("walk") or {}
         nets = ((r.get("networks") or {}).get("conveyors") or {}).get("networks") or []
         working = [n for n in nets if n.get("contents")]
-        return {"rooms": len(a.get("rooms") or []), "sealed share": a.get("sealed_share"), "room cells": a.get("room_cells"),
+        return {"rooms": len(a.get("rooms") or []),
+                "compartments": a.get("compartments", len(a.get("rooms") or [])), "sealed share": a.get("sealed_share"), "room cells": a.get("room_cells"),
                 "walk cells": w.get("reached_cells"), "usable in person": w.get("usable"),
                 "networks with machines": len(working), "largest network": max((n["blocks"] for n in working), default=0)}
     got, want = facts(generated), facts(reference)
@@ -79,8 +82,10 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0, 
         g = got.get(k)
         if g is None and v is None:
             same = True                                    # not measured on either (a design without a walk)
-        elif k == "rooms" and rooms_added:
+        elif k == "compartments" and rooms_added:          # a grown compartment is one air volume more
             same = g is not None and v is not None and g == v + rooms_added
+        elif k == "rooms" and rooms_added:                 # (rooms within it: a vent or controllers may part it)
+            same = g is not None and v is not None and g >= v + rooms_added
         elif k == "largest network":
             same = g is not None and v is not None and g >= v * 0.9
         elif k == "usable in person":

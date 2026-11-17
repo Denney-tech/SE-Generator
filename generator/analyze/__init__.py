@@ -36,6 +36,7 @@ def _rooms_summary(model, a, fr=None):
                      "decks": sorted({int(sum(x * y for x, y in zip(c, up))) for c in r})})
     return {"envelope_cells": len(a["env"]["volume"]), "skin_cells": len(a["env"]["skin"]),
             "enclosed_empty": len(a["env"]["enclosed"]), "rooms": rows, "pockets": len(a["pockets"]),
+            "compartments": len(set(a.get("compartment") or range(len(a["rooms"])))),   # air volumes (rooms within)
             "room_cells": sum(len(r) for r in a["rooms"]),
             "sealed_share": round(sum(len(r) for r, sl in zip(a["rooms"], a["sealed"]) if sl) / max(sum(len(r) for r in a["rooms"]), 1), 3),
             "room_share": round(sum(len(r) for r in a["rooms"]) / max(len(a["env"]["volume"]), 1), 3),

@@ -187,9 +187,34 @@ def automate(site, changes):
                           note="the airlock cycles without the interlock: nothing stops both doors being opened by hand")
             mode = "cycle"
         rest = [c for c in free if mode != "interlock" or c not in ctrl]
-        spots = [(sorted(rest, key=lambda c: (c not in way, free.index(c))) or free)[0]]
+        order = sorted(rest, key=lambda c: (c not in way, free.index(c))) or free
+        # the sensor where the rest of the airlock's free cells stay one (in a one-cell-high airlock it takes a cell
+        # of the way: one beside the tank parted the frigate's airlock in two, 2026-11-17); else the first as before
+        spots = [next((c for c in order if _joined(set(free) - {c})), order[0])]
         if mode == "interlock":
-            spots += ctrl
+            # the pair farthest out that leaves the rest of the airlock's free cells one air (a pair walling off a
+            # nook made the airlock two air volumes: the frigate's, 2026-11-17)
+            far_first = sorted(off, key=lambda c: (-float(np.abs(np.array(c) - centre).sum()), c))
+            pick = None
+            for i in range(len(far_first)):
+                for j in range(i + 1, len(far_first)):
+                    pair = [far_first[i], far_first[j]]
+                    if spots[0] in pair:
+                        continue
+                    if _joined(set(free) - set(pair) - {spots[0]}):
+                        pick = pair
+                        break
+                if pick:
+                    break
+            if pick is None:
+                site.warn_off(1, 1, "airlock door interlock", "two event controllers (full blocks) on free cells of "
+                              "the airlock off the way through, leaving its air whole",
+                              ["an airlock with more floor beside the way through"],
+                              note="every place for them walled off part of the airlock: it cycles without the "
+                                   "interlock")
+                mode = "cycle"
+            else:
+                spots += pick
         before, blocked0 = furnish._walk_state(site)
         state, mark = site.snapshot(), len(changes)
         olds = {id(a): a["xml"] for a in (inner, outer, vent)}
@@ -225,6 +250,23 @@ def automate(site, changes):
                               tuple(comp["door"]), mode, tuple(placed[0]["min"]),
                               ", event controllers at %s and %s locking one door while the other is open" % (
                                   tuple(placed[1]["min"]), tuple(placed[2]["min"])) if mode == "interlock" else ""))
+
+
+def _joined(cells):
+    """Whether cells are one face-joined set (empty: yes)."""
+    cells = set(cells)
+    if not cells:
+        return True
+    seed = next(iter(cells))
+    seen, todo = {seed}, [seed]
+    while todo:
+        c = todo.pop()
+        for v in NEIGH:
+            n = (c[0] + v[0], c[1] + v[1], c[2] + v[2])
+            if n in cells and n not in seen:
+                seen.add(n)
+                todo.append(n)
+    return len(seen) == len(cells)
 
 
 def _place(site, changes, comp, mode, spots, inner, outer, vent, cells, down, hor):

@@ -4890,9 +4890,20 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
   farm, or a grown compartment); one algae farm off the flange rows. Office or suite: not tried yet.
 - **Regressions after these changes:** the III 2381/2381; the fore stretch with solar and side thrust (as
   recorded); the aft stretch (sealed share 0.865, was 0.853); the moulded airlock (as recorded); Auto-sort and its
-  conveyor test. **The frigate's bolted airlock fails** ("no compartment checks out ... rooms 25 (source 23)"),
-  already at the commit this session began from (a2132b9) and with the Workshop item unchanged since June: an
-  earlier code regression, being bisected.
+  conveyor test. **The frigate's bolted airlock failed** ("no compartment checks out ... rooms 25 (source 23)").
+- **Bisected and fixed (the frigate's airlock):** first bad commit 4554f1f (2026-10-09, rooms within compartments).
+  The grow check counted rooms, one a compartment, and a compartment may now hold several rooms. The variant check
+  now counts compartments (air volumes: `air.compartments` in the report) and lets rooms rise by at least as many.
+  That showed a real fault under it: in the one-cell-high airlock the sensor took a cell of the way through beside
+  the tank and parted the airlock's air in two. The airlock stage now puts the sensor, and picks the controllers'
+  pair, where the rest of its free cells stay joined (`airlock._joined`). The frigate: interlock placed, variant
+  check ok (17 compartments, the source's 16 and the airlock), check-bp clean.
+- **Stretch folders named by their settings:** a moulded stretch with a zone (or floor, runs, rooms, sun rows) gets
+  a short tag (`mould-4-4-e311e2`), so stretches differing only in those no longer overwrite each other's builds.
+- **The variant with a galley and a farm:** `--stretch 4:4:moulded:zone=galley+farm` (the new section split
+  between them): the food processor in the galley, the farm plot and irrigation in the farm, every machine on one
+  network, variant check ok (sealed share 0.878), check-bp clean, 27 s. Left: 2 of the 4 algae farms off the
+  flange rows (the fix offered: `--sun-wings 2`); the office or suite.
 - **Step 2 is built.** Next: Step 3, rooms that move (and with it the generator acting on painted zones, pasting
   onto machines, and marks surviving a stretch). The mirror planes as design knobs shared with the generator come
   with the mirroring knobs.
