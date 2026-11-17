@@ -5009,6 +5009,34 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
   painted or not.
 - With these, Step 3's carry-overs (painted zones acting on the generator, pasting onto machines, marks surviving a
   stretch) are done.
+
+### Mirroring settings (the owner's pick, 2026-11-17; queued 2026-10-04)
+The design's mirroring as settings, one place shown in both build mode and the generator:
+- **Stored** as the owner's corrections, kind `mirror` per axis of the main grid: `{plane (cells), on}`.
+- **The analysis:** the mirroring pass takes the owner's setting over its own reading, completed with the plane in
+  metres, in the viewer's frame and the skin's score across it (a pass may now hand the owner's value over completed:
+  `owner_value`); its own reading is kept beside it, marked corrected.
+- **The design** keeps each axis in `plan.mirror` (`design.mirror_settings`: plane, on, owner, skin, role).
+- **The generator** (`adjust.Site`): where the owner set the left-right axis, its plane is the pairs' plane, and off
+  means additions are one-sided (no pairs at all, whatever a kind's `--symmetry` says). Unset, nothing changes: the
+  frame's plane, pairs as before. A build's `--mirror AXIS=on|off[@PLANE]` (auto `mirror:x=off`) goes over it.
+- **Build mode's Mirror panel:** opens on the design's mirroring ("The design's mirroring": yours where saved, else
+  the analysis's, on where the skin mirrors 80 %); "Save as the design's" keeps the panel's planes and switches as
+  the design's settings; "Back to the analysis's" takes them back. The cutaway's planes already took the owner's first.
+- **Found and fixed with it: corrections never reached the generator.** `design.extract` analysed the blueprint file,
+  and corrections are kept under the source's name, so none applied to builds (room kinds, joins, signs as well as
+  mirroring). `analyze.analyse(..., owner=src)` now looks them up by the source. The frigate's two quarters labels
+  and one sample's engineering label now reach their builds (the frigate's airlock regression unchanged).
+- **And: a generation inherits its design's corrections** (`corrections.load` back through `parent_of`: edits.json
+  "source", a build's new `source.json`, zones.json / manual.json "from"), nearest last; so a setting saved in build
+  mode (where the viewer's source is the latest generation) holds for the next generation. One taken back on a
+  generation is marked "cleared" there.
+- **Not yet:** pairs across a second axis (the III's top and bottom: sun blocks, thrusters), the stretch honouring
+  mirroring (the queued manual cuts), the panel's planes for a main grid turned in the scene (it assumes the grid's
+  axes are the scene's, as the analysis button did).
+- **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
+  owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all
+  passed, no browser left). The III 2381/2381, the frigate's airlock as recorded.
 - **Regressions after these changes:** the III 2381/2381; the fore and aft stretches with solar and side thrust, the
   moulded airlock and the frigate's bolted airlock all as recorded (the frigate: interlock placed, sealed share 0.95).
 - **Step 2 is built.** Next: Step 3, rooms that move (and with it the generator acting on painted zones, pasting

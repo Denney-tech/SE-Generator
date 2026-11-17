@@ -179,6 +179,10 @@ def main():
     rp.add_argument("--symmetry", action="append", default=[],
                     help="GROUP=mirror|none: mirroring by kind of addition (rooms: furnishings, sun, thrust, machinery, "
                          "mounts); rooms default to none (one lopsided room), the rest follow --no-symmetry's master")
+    rp.add_argument("--mirror", action="append", default=[],
+                    help="AXIS=on|off[@PLANE]: this build's mirroring on an axis of the main grid, over the design's "
+                         "saved settings (build mode's Mirror panel): off makes additions one-sided, @PLANE moves the "
+                         "plane (a cell coordinate). The generator pairs across the left-right axis")
     rp.add_argument("--machinery-hosts", help="the rooms machinery may stand in, comma-separated labels (default "
                                               "engineering,production,cargo,refinery,workshop,hangar,storage; hall, "
                                               "passage, quarters ... too)")
@@ -390,7 +394,7 @@ def main():
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
                                + reproduce.vents_arg(a.vents, a.airlock_vents)
                                + reproduce.machinery_hosts_arg(a.machinery_hosts)
-                               + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces)
+                               + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.mirror_arg(a.mirror) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces)
                                + reproduce.sun_zone_arg(a.sun_zone),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),

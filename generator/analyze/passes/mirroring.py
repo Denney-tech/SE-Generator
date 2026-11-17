@@ -22,7 +22,7 @@ import numpy as np
 
 from ..model import DIRS
 from ..shell import is_armour
-from . import analysis_pass, hyp
+from . import _key, analysis_pass, hyp
 
 HULL = {"light armour", "heavy armour", "armour panels", "walls and pillars", "floors and structural", "windows",
         "corridors and passages", "passages"}
@@ -46,6 +46,25 @@ def _saved_planes(model):
         if m:
             out[ax.lower()] = " ".join(m.group(1).split()) or "set"
     return out
+
+
+def score(g, skin, axis, plane):
+    """{skin, inside, strict} across one plane of one axis ("x" / "y" / "z"; plane in cells): what measure() reports
+    for its best plane, here for a given one (the owner's)."""
+    a = "xyz".index(axis)
+    kind = {c: _kind(b) for c, b in g.occ.items()}
+    types = {c: b.type for c, b in g.occ.items()}
+
+    def across(c):
+        m = list(c)
+        m[a] = int(round(2 * plane - c[a]))
+        return tuple(m)
+    outer = [c for c in kind if c in skin]
+    inner = [c for c in kind if c not in skin]
+    return {"skin": round(sum(1 for c in outer if kind.get(across(c)) == kind[c] and across(c) in skin)
+                          / max(len(outer), 1), 3),
+            "inside": round(sum(1 for c in inner if kind.get(across(c)) == kind[c]) / max(len(inner), 1), 3),
+            "strict": round(sum(1 for c in types if types.get(across(c)) == types[c]) / max(len(types), 1), 3)}
 
 
 def measure(g, skin, planes=PLANES):
@@ -111,10 +130,19 @@ def mirroring(ctx):
               % (100 * v["skin"], v["skin_cells"], 100 * v["inside"], v["inside_cells"], 100 * v["strict"])]
         if name in saved:
             ev.append("the blueprint has a mirror plane saved on this axis (%s)" % saved[name])
-        out.append(hyp("mirror", name,
-                       {"role": role.get(name), "plane": v["plane"],
-                        "plane_m": round(float(v["plane"] * g.size), 3),       # in the main grid's own frame
-                        "view": _in_view(g, name, v["plane"]),                 # where the viewer's cutaway puts it
-                        "skin": v["skin"], "inside": v["inside"], "strict": v["strict"], "mirrored": v["skin"] >= limit},
-                       v["skin"], ev))
+        value = {"role": role.get(name), "plane": v["plane"],
+                 "plane_m": round(float(v["plane"] * g.size), 3),             # in the main grid's own frame
+                 "view": _in_view(g, name, v["plane"]),                       # where the viewer's cutaway puts it
+                 "skin": v["skin"], "inside": v["inside"], "strict": v["strict"], "mirrored": v["skin"] >= limit}
+        c = ctx.corrections.get(("mirror", _key(name)))
+        if c is not None and isinstance(c.get("value"), dict):
+            # the owner's setting (corrections "mirror": {plane, on}), completed: where that plane lies and how well
+            # the hull mirrors across it; "on" is whether the axis mirrors (build mode's planes, the generator's pairs)
+            p = float(c["value"].get("plane", v["plane"]))
+            on = bool(c["value"].get("on", True))
+            sc = score(g, a["env"]["skin"], name, p)
+            value["owner_value"] = {"role": role.get(name), "plane": p, "plane_m": round(p * g.size, 3),
+                                    "view": _in_view(g, name, p), "skin": sc["skin"], "inside": sc["inside"],
+                                    "strict": sc["strict"], "mirrored": on, "on": on, "owner": True}
+        out.append(hyp("mirror", name, value, v["skin"], ev))
     return out

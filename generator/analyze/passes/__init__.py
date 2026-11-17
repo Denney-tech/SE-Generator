@@ -79,12 +79,16 @@ class Context:
     def add(self, by, hs):
         for h in hs or ():
             h["by"] = by
+            # a pass may complete the owner's value (what follows from it: the mirror plane in metres and in the
+            # viewer's frame), handed over as "owner_value" and kept out of the pass's own reading
+            full = h["value"].pop("owner_value", None) if isinstance(h.get("value"), dict) else None
             c = self.corrections.get((h["kind"], _key(h["subject"])))
             if c is not None:                              # the owner said otherwise: both kept, the owner's wins
                 h["corrected"] = c["value"]
                 if not any(o["by"] == OWNER and o["kind"] == h["kind"] and _key(o["subject"]) == _key(h["subject"])
                            for o in self.hyps):
-                    o = hyp(h["kind"], h["subject"], c["value"], 1.0, ["corrected by the owner"])
+                    o = hyp(h["kind"], h["subject"], full if full is not None else c["value"], 1.0,
+                            ["corrected by the owner"])
                     o["by"] = OWNER
                     self.hyps.append(o)
             self.hyps.append(h)

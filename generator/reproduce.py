@@ -63,6 +63,8 @@ def _carry_sidecars(src, dest):
         return
     if os.path.abspath(d) == os.path.abspath(dest):
         return
+    # where this build came from (corrections.parent_of: the owner's corrections to that design apply to it too)
+    json.dump({"from": src}, open(os.path.join(dest, "source.json"), "w", encoding="utf-8"), indent=1)
     g = os.path.join(d, "grow.json")
     if os.path.exists(g):
         shutil.copyfile(g, os.path.join(dest, "grow.json"))
@@ -149,6 +151,26 @@ def symmetry_arg(items):
         if g not in SYM_GROUPS or m not in ("mirror", "none"):
             raise SystemExit("--symmetry takes GROUP=mirror|none, GROUP one of %s (got %r)" % (", ".join(SYM_GROUPS), x))
         out.append("sym:%s=%s" % (g, m))
+    return tuple(out)
+
+
+def mirror_arg(items):
+    """--mirror AXIS=on|off[@PLANE] ... -> auto entries "mirror:AXIS=MODE[@PLANE]" (adjust.mirror_knobs): this build's
+    mirroring over the design's saved settings (build mode's Mirror panel, corrections "mirror")."""
+    out = []
+    for x in items or ():
+        ax, _, rest = x.strip().lower().partition("=")
+        mode, _, at = rest.partition("@")
+        ok = ax in ("x", "y", "z") and mode in ("on", "off")
+        if ok and at:
+            try:
+                ok = float(at) * 2 == int(float(at) * 2)
+            except ValueError:
+                ok = False
+        if not ok:
+            raise SystemExit("--mirror takes AXIS=on|off[@PLANE], AXIS x, y or z of the main grid, PLANE a cell "
+                             "coordinate (a whole or half cell), e.g. x=off or x=on@4.5 (got %r)" % x)
+        out.append("mirror:%s=%s%s" % (ax, mode, ("@" + at) if at else ""))
     return tuple(out)
 
 

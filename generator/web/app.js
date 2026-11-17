@@ -4027,7 +4027,7 @@ function rotated(name, axis, turns) {        // a direction name turned about an
   return DIRN[v.map(x => Math.round(x)).join(",")];
 }
 
-window.__bm = { state: bm, apply: bmApply, select: bmSelect, pick: bmPick };
+window.__bm = { state: bm, apply: bmApply, select: bmSelect, pick: bmPick, src: () => currentSrc };
 // for scripted tests and diagnosis: the camera, and everything a ray through a screen point hits, nearest first
 window.__view = { camera, controls, gridMat, renderer, drawing: () => [renderOnce, Math.round(renderUntil), Math.round(performance.now())] };
 window.__bm.probe = (x, y, n = 8) => {
@@ -4548,8 +4548,58 @@ function bmMirrorUI() {
 document.getElementById("build-mirror-btn").addEventListener("click", () => {
   const p = document.getElementById("build-mirror");
   p.hidden = !p.hidden;
-  if (!p.hidden) { bmMirrorMiddle(true); bmMirrorUI(); }
+  if (!p.hidden) { bmMirrorFromDesign(true); bmMirrorMiddle(true); bmMirrorUI(); }
 });
+// the design's mirroring, one hypothesis an axis: the owner's saved setting (corrections "mirror") where there is one,
+// else the analysis's mirroring pass
+function bmMirrorHyps() {
+  const all = ((shownAnalysis && shownAnalysis.report && shownAnalysis.report.hypotheses) || [])
+    .filter(h => h.kind === "mirror" && h.value && h.value.view && "xyz".includes(h.value.view.axis));
+  return all.filter(h => h.by === "owner" || !("corrected" in h));
+}
+function bmMirrorFromDesign(only) {         // the panel's planes from the design's mirroring (only: those not placed yet)
+  const g = bm.grids[0], got = [];
+  if (!g) return got;
+  for (const h of bmMirrorHyps()) {
+    const a = h.value.view.axis;
+    if (only && bm.mirror[a].at !== null) continue;
+    bm.mirror[a].at = Math.round(h.value.view.at / g.size * 2) / 2;
+    bm.mirror[a].on = h.by === "owner" ? !!h.value.on : !!h.value.mirrored;
+    got.push(`${a.toUpperCase()} at ${bm.mirror[a].at} (` + (h.by === "owner" ? "yours" : `${Math.round(h.confidence * 100)}% mirrored`) +
+      (bm.mirror[a].on ? ", on)" : ", off)"));
+  }
+  return got;
+}
+async function bmMirrorSave(clear) {        // the panel as the design's mirroring (clear: the saved settings taken back)
+  const note = document.getElementById("bmi-note"), g = bm.grids[0];
+  const hs = bmMirrorHyps().filter(h => h.by !== "owner" || clear);
+  const pass = ((shownAnalysis && shownAnalysis.report && shownAnalysis.report.hypotheses) || [])
+    .filter(h => h.kind === "mirror" && h.by !== "owner" && h.value && h.value.view);
+  if (!currentSrc || !g || !pass.length) { note.textContent = "analyse the ship first (View): the axes come from the analysis"; return; }
+  note.textContent = clear ? "taking the saved mirroring back ..." : "saving the design's mirroring ...";
+  const said = [];
+  try {
+    for (const h of pass) {
+      const a = h.value.view.axis, m = bm.mirror[a];
+      // the panel's plane is in cells along the scene's axis; the setting's in cells along the main grid's own axis
+      // (the same unless the main grid lies offset or turned in the scene: the pass's plane maps one to the other)
+      const plane = m.at === null ? null : m.at - h.value.view.at / g.size + h.value.plane;
+      const value = clear ? null : plane === null ? null : { plane, on: !!m.on };
+      if (!clear && value === null) continue;
+      const r = await (await fetch("/api/corrections", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ src: currentSrc, kind: "mirror", subject: h.subject, value }) })).json();
+      if (r.error) { note.textContent = r.error; return; }
+      said.push(clear ? a.toUpperCase() : `${a.toUpperCase()} ${m.on ? "on" : "off"} at ${m.at}`);
+    }
+    analysisCache.delete(viewKey || currentSrc);
+    await analyse(true);
+    if (clear) { for (const a of "xyz") bm.mirror[a].at = null; bmMirrorFromDesign(false); bmMirrorMiddle(true); bmMirrorUI(); }
+    note.textContent = clear ? "the design's mirroring is the analysis's again (" + said.join(", ") + ")"
+      : "saved as the design's mirroring: " + said.join(", ") + "; builds pair across the left-right plane when it's on";
+  } catch (e) { note.textContent = "failed: " + e.message; }
+}
+document.getElementById("bmi-save").addEventListener("click", () => bmMirrorSave(false));
+document.getElementById("bmi-reset").addEventListener("click", () => bmMirrorSave(true));
 document.getElementById("bmi-close").addEventListener("click", () => { document.getElementById("build-mirror").hidden = true; });
 for (const a of "xyz") {
   document.getElementById("bmi-on-" + a).addEventListener("change", e => { bm.mirror[a].on = e.target.checked; bmMirrorDraw(); });
@@ -4561,20 +4611,11 @@ for (const a of "xyz") {
 }
 document.getElementById("bmi-middle").addEventListener("click", () => { bmMirrorMiddle(false); bmMirrorUI(); document.getElementById("bmi-note").textContent = "each plane through the middle of the grid"; });
 document.getElementById("bmi-analysis").addEventListener("click", () => {
-  // the analysis's mirroring pass: per axis, the plane the hull's skin mirrors best across (metres in the scene's
-  // frame, which is the main grid's)
-  const note = document.getElementById("bmi-note"), g = bm.grids[0];
-  const hs = ((shownAnalysis && shownAnalysis.report && shownAnalysis.report.hypotheses) || []).filter(h => h.kind === "mirror" && h.value && h.value.view);
-  if (!hs.length || !g) { note.textContent = "no mirror planes: analyse the ship first (View)"; return; }
-  const got = [];
-  for (const h of hs) {
-    const a = h.value.view.axis;
-    if (!"xyz".includes(a)) continue;
-    bm.mirror[a].at = Math.round(h.value.view.at / g.size * 2) / 2;
-    bm.mirror[a].on = h.confidence >= 0.8;
-    got.push(`${a.toUpperCase()} at ${bm.mirror[a].at} (${Math.round(h.confidence * 100)}% mirrored${bm.mirror[a].on ? ", on" : ", off"})`);
-  }
-  note.textContent = "from the analysis: " + got.join("; ");
+  // the design's mirroring: the owner's saved settings, else the analysis's mirroring pass (per axis, the plane the
+  // hull's skin mirrors best across; metres in the scene's frame)
+  const note = document.getElementById("bmi-note");
+  const got = bmMirrorFromDesign(false);
+  note.textContent = got.length ? "the design's mirroring: " + got.join("; ") : "no mirror planes: analyse the ship first (View)";
   bmMirrorUI();
 });
 

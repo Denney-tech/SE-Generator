@@ -83,7 +83,9 @@ def overlay(m, fr, a, lay, walk_cells=None, zones=None):
     return ov
 
 
-def analyse(src, keep_overlay=False):
+def analyse(src, keep_overlay=False, owner=None):
+    """owner: the source name the owner's corrections are kept under (corrections.path), when src is the file it
+    resolved to (design.extract analyses the blueprint file; the viewer posts corrections under the source's name)."""
     out = {"src": src, "stages": {}, "errors": {}}
     t0 = time.time()
     m = model_mod.Model(src)
@@ -115,7 +117,7 @@ def analyse(src, keep_overlay=False):
         run("lifts", lambda: lifts.find(m, res["frame"]))
     run("air", lambda: air.analyse(m, lifts.shafts(res.get("lifts") or [])))
     from .. import corrections as corrections_mod
-    owner_rows = corrections_mod.load(src)                 # the owner's corrections to this source
+    owner_rows = corrections_mod.load(owner or src)        # the owner's corrections to this source
     if res.get("air"):
         corrections_mod.join_rooms(owner_rows, res["air"])   # rooms they say are one: before anything reads the rooms
     fr, a = res["frame"], res["air"]

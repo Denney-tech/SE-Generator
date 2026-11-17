@@ -71,12 +71,27 @@ def stage_of(b, g, model):
     return "placement"
 
 
+def mirror_settings(report):
+    """{axis: {plane (cells), on, owner (the owner set it), skin, role}} from an analysis report's mirror hypotheses,
+    the owner's (corrections "mirror") over the pass's; on is the pass's "mirrored" (its skin at 80 %) unless the
+    owner said."""
+    out = {}
+    hs = [h for h in report.get("hypotheses") or [] if h.get("kind") == "mirror" and isinstance(h.get("value"), dict)]
+    for h in sorted(hs, key=lambda h: h.get("by") == "owner"):          # the owner's last: it wins
+        v = h["value"]
+        out[str(h["subject"])] = {"plane": v.get("plane"), "on": bool(v.get("mirrored")), "owner": h.get("by") == "owner",
+                                  "skin": v.get("skin"), "role": v.get("role")}
+    return out
+
+
 def extract(src, out_dir=None):
     name = convert.work_name(src)
     out_dir = out_dir or os.path.join(DESIGNS, name)
     os.makedirs(out_dir, exist_ok=True)
     path = source_blueprint(src, os.path.join(out_dir, "source"))
-    report = analyze.analyse(path, keep_overlay=True)
+    # (the owner's corrections are kept under the source's name, not the file it resolves to: without it no
+    # correction reached the generator, room kinds and mirroring alike)
+    report = analyze.analyse(path, keep_overlay=True, owner=src)
     overlay = report.pop("overlay", None)
     root = ET.parse(path).getroot()
     bp = root.find(".//ShipBlueprint")
@@ -121,6 +136,9 @@ def extract(src, out_dir=None):
                           "armour_poses": ((report.get("shell") or {}).get("armour") or {}).get("pose_list"),
                           "palette": (report.get("style") or {}).get("palette")},
               "plan": {"frame": report.get("frame"),
+                       # each axis's mirroring (the mirroring pass, the owner's setting first): {axis: {plane, on,
+                       # owner, skin, role}}; the generator's pairs follow the owner's where it set one (adjust.Site)
+                       "mirror": mirror_settings(report),
                        # the air's zones; a sub-grid's or machinery zone (blocks, not air) isn't kept clear
                        "rooms": [r for r in (overlay or {}).get("rooms") or []
                                  if r.get("grid") is None and not r.get("machinery") and not r.get("open")]

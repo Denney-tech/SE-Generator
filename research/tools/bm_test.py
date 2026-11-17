@@ -20,6 +20,7 @@ sys.path.insert(0, ROOT)
 from generator import shot  # noqa: E402
 
 SRC = sys.argv[1]
+gsrc = [None]                                # the generation the mirroring test saves on (cleaned up)
 PORT, DBG = 8797, 9337
 SHOT = sys.argv[2] if len(sys.argv) > 2 else None
 server = subprocess.Popen([sys.executable, "-m", "generator", "serve", "--port", str(PORT)], cwd=ROOT,
@@ -273,6 +274,26 @@ try:
     js("(() => { const cv = document.querySelector('canvas'), r = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent('pointermove', {clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true})); })()")
     check("pick and place: the ghost is the picked block's model", until("%s(window.__bm.place.state.ghost) === 1" % shared, 20))
     key("Escape")
+    # the design's mirroring: the Mirror panel saved as the design's (corrections "mirror"), then taken back
+    from generator import corrections as corr_mod
+    note = "document.getElementById('bmi-note').textContent"
+    js("document.getElementById('build-mirror').hidden = false")
+    ok = until("(document.getElementById('bmi-analysis').click(), %s.startsWith(\"the design's mirroring:\"))" % note, 120)
+    check("the panel takes the design's mirroring from the analysis", ok, js(note))
+    js("(() => { const m = window.__bm.state.mirror; m.x.on = false; m.x.at = 3.5; })()")
+    js("document.getElementById('bmi-save').click()", wait=False)
+    ok = until("%s.startsWith('saved as')" % note, 120)
+    gsrc[0] = js("window.__bm.src()")                # the generation build mode is on (the edits made it)
+    rows = [r for r in corr_mod.load(gsrc[0]) if r["kind"] == "mirror"]
+    x = next((r for r in rows if r["subject"] == "x"), None)
+    check("Save as the design's: the corrections hold X off at 3.5", ok and x and x["value"] == {"plane": 3.5, "on": False},
+          [rows, js(note)])
+    js("document.getElementById('bmi-analysis').click()")
+    check("the analysis shows it as yours", "X at 3.5 (yours, off)" in (js(note) or ""), js(note))
+    js("document.getElementById('bmi-reset').click()", wait=False)
+    ok = until("%s.startsWith(\"the design's mirroring is the analysis\")" % note, 120)
+    check("Back to the analysis's: no mirror settings left", ok and not [r for r in corr_mod.load(gsrc[0]) if r["kind"] == "mirror"],
+          [js(note), corr_mod.load(gsrc[0])])
     errs = js("JSON.stringify((window.__errors || []).slice(0, 5))")
     print("page errors:", errs)
     ws.close()
@@ -287,4 +308,11 @@ finally:
     left = subprocess.run(["powershell", "-NoProfile", "-Command", "(" + ps + " | Measure-Object).Count"], capture_output=True, text=True).stdout.strip()
     print("browser processes left with this profile:", left, "| server alive:", shot._up(PORT))
     shutil.rmtree(profile, ignore_errors=True)
+    try:                                       # the test wall's corrections (the mirroring test's): not kept
+        from generator import corrections as corr_mod
+        for s_ in [SRC] + [x for x in gsrc if x]:
+            if os.path.exists(corr_mod.path(s_)):
+                os.remove(corr_mod.path(s_))
+    except OSError:
+        pass
 print("FAILED: %s" % fails if fails else "all passed")

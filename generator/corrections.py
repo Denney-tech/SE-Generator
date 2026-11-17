@@ -10,7 +10,9 @@ Kinds so far:
   room kind    at: a cell of the room (it names the room whatever index the air stage gives it); value: its label
                (bridge, quarters, office ...). The room takes the label everywhere: the overlay, the zones, the
                design's plan, so what's generated from the design follows.
-  mirror       subject: the axis ("x", "y", "z"); value: {plane (cells)}: the mirror plane there.
+  mirror       subject: the axis of the main grid ("x", "y", "z"); value: {plane (cells), on}: the mirror plane there
+               and whether that axis mirrors (build mode's Mirror panel saves them; the mirroring pass reports them
+               as the owner's, the design's plan keeps them, the generator's pairs follow the left-right one).
   rooms join   at: a cell of one room; value: a cell of another: they're one room (the air stage merges them before
                anything reads the rooms: air.merge)
   signage      at: a cell of the room; value: men's, women's or mixed (or "none": no sign, whatever the names say)
@@ -18,6 +20,9 @@ Kinds so far:
                bathroom corner of a bridge, say)
   section      at: a walked cell of the section; value: {name, role}: what the owner calls it
   level        at: a walked cell of the level (a deck, a gallery); value: {name}
+A ship made from another (a build mode generation, a build) inherits the corrections of what it came from, nearest
+last (load, parent_of): the owner's word on a design holds for its generations. One taken back on a generation is
+marked "cleared" there, so the inherited one stops applying there and below.
 Corrections of the kinds after room kind are applied where their readings are made (join_rooms, apply_layout,
 apply_sections); the analysis keeps what it had said beside them ("was"), for tuning. Any other kind is kept and
 shown as the owner's, and has no further effect until its pass reads it.
@@ -39,11 +44,46 @@ def path(src):
     return os.path.join(DIR, convert.work_name(src) + ".json")
 
 
-def load(src):
+def own(src):
+    """The corrections made on this source itself (its file)."""
     try:
         return json.load(open(path(src), encoding="utf-8"))
     except (OSError, ValueError):
         return []
+
+
+def parent_of(src):
+    """The source a ship was made from, or None: a build mode generation's (edits.json "source"), a build's
+    (source.json, and the zones.json / manual.json it carried, "from")."""
+    from . import blueprint
+    try:
+        d = os.path.dirname(blueprint.find(src).split("#")[0])
+    except (OSError, ValueError, StopIteration):
+        return None
+    for name, key in (("edits.json", "source"), ("source.json", "from"), ("zones.json", "from"), ("manual.json", "from")):
+        try:
+            nxt = json.load(open(os.path.join(d, name), encoding="utf-8")).get(key)
+        except (OSError, ValueError, AttributeError):
+            continue
+        if nxt and nxt != src:
+            return nxt
+    return None
+
+
+def load(src):
+    """The corrections that apply to a source: its design's, then those made on each ship between, nearest last, so a
+    generation inherits what the owner said about the design it came from (the owner's mirroring saved in build mode
+    on one generation reaches the next) and a correction made nearer wins."""
+    chain, seen, s = [], set(), src
+    while s and s not in seen and len(chain) < 64:
+        seen.add(s)
+        chain.append(s)
+        s = parent_of(s)
+    rows = []
+    for s in reversed(chain):
+        for r in own(s):                                   # (a "cleared" row: one inherited, taken back here)
+            rows = [x for x in rows if not _same(x, r)] + ([] if r.get("cleared") else [r])
+    return rows
 
 
 def save(src, rows):
@@ -60,9 +100,11 @@ def _same(a, b):
 
 def put(src, row):
     """A correction set (value None: taken back). Returns the source's corrections."""
-    rows = [r for r in load(src) if not _same(r, row)]
+    rows = [r for r in own(src) if not _same(r, row)]
     if row.get("value") is not None:
         rows.append(dict(row, time=time.strftime("%Y-%m-%d %H:%M")))
+    elif parent_of(src) and any(_same(r, row) for r in load(parent_of(src))):    # inherited from what it came from:
+        rows.append(dict(row, value=None, cleared=True, time=time.strftime("%Y-%m-%d %H:%M")))   # taken back here
     save(src, rows)
     return rows
 

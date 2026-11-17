@@ -333,6 +333,19 @@ def symmetry_group(target):
     return "machinery"
 
 
+def mirror_knobs(auto=()):
+    """A build's mirroring knobs (--mirror AXIS=on|off[@PLANE], auto entries "mirror:x=off", "mirror:x=on@4.5"):
+    {axis: {on, plane}} over the design's saved settings."""
+    out = {}
+    for x in auto or ():
+        if not x.startswith("mirror:"):
+            continue
+        ax, _, rest = x[7:].partition("=")
+        mode, _, at = rest.partition("@")
+        out[ax] = {"on": {"on": True, "off": False}.get(mode), "plane": float(at) if at else None}
+    return out
+
+
 def symmetry_for(target, master, auto=()):
     """Whether additions and removals for target come in mirrored pairs: its group's setting (--symmetry GROUP=mirror|
     none, "sym:<group>=<mode>" in auto), else SYM_DEFAULT, else the master toggle (--no-symmetry turns the master off;
@@ -440,6 +453,22 @@ class Site:
         self.f, self.u, self.r = ship_axes(fr)
         self.axis = "xyz".index(fr["left_right_axis"])
         self.plane = float(fr["left_right_symmetry"]["plane"])
+        # the design's mirroring (design.plan "mirror": the analysis, the owner's setting first; the owner,
+        # 2026-10-04: "a design's mirror settings become knobs: which axes mirror, and where each plane lies"):
+        # where the owner set the left-right axis, its plane and whether it mirrors at all; a build's --mirror over it
+        lr = fr["left_right_axis"]
+        s = dict(((design.get("plan") or {}).get("mirror") or {}).get(lr) or {})
+        self.mirror_on = True
+        if s.get("owner"):
+            if s.get("plane") is not None:
+                self.plane = float(s["plane"])
+            self.mirror_on = bool(s.get("on", True))
+        k = mirror_knobs(ctx.get("auto")).get(lr)
+        if k:
+            if k.get("plane") is not None:
+                self.plane = float(k["plane"])
+            if k.get("on") is not None:
+                self.mirror_on = bool(k["on"])
         self.flame = set()
         for a in self.anchors:
             if a["grid"] == self.gi and a["key"].startswith("Thrust/"):
@@ -1833,7 +1862,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                         "routes may swap hull plating for ducts (--stage networks=0.9)" % (
                             len(missed), "; ".join("%s-%s: %s" % m for m in missed[:3]))})
     site.mass = now["mass"]
-    symmetric = symmetric and "asymmetric" not in auto
+    symmetric = symmetric and "asymmetric" not in auto and site.mirror_on    # (the design's axis switched off)
     unmet = []
     # sun blocks: solar panels first (wide flat rows), then the farms (narrow, they fit around them)
     # furnishings, then sun blocks (solar first: wide rows), then power and storage, then thrust: sized for the mass
@@ -1853,7 +1882,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         fam = target.split(".")[0]
         _t0 = _time.time()
         trace.t(1, "adjust", "target %s: source %.4g, wanted %.4g", target, src, wanted)
-        sym = symmetry_for(target, symmetric, auto)        # mirroring by kind of addition (SYM_GROUPS)
+        sym = site.mirror_on and symmetry_for(target, symmetric, auto)   # mirroring by kind of addition (SYM_GROUPS)
         if fam in ("accel", "thrust", "thrusters", "power", "storage", "h2", "o2"):
             # measured as the ship stands now: what earlier targets added counts (a lateral pair pushes both ways),
             # and its mass too (furnishings and sun blocks add mass the running tally doesn't see)

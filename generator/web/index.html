@@ -706,8 +706,10 @@
           <input type="number" id="bmi-at-y" step="0.5" aria-label="Y mirror plane (cells)"></div>
         <div class="cut"><input type="checkbox" id="bmi-on-z"><label for="bmi-on-z">Z</label>
           <input type="number" id="bmi-at-z" step="0.5" aria-label="Z mirror plane (cells)"></div>
-        <div class="row"><button id="bmi-analysis" type="button" title="The planes the analysis found the hull mirrors best across">Planes from the analysis</button>
+        <div class="row"><button id="bmi-analysis" type="button" title="The design's mirroring: your saved settings where you saved them, else the planes the analysis found the hull mirrors best across">The design's mirroring</button>
           <button id="bmi-middle" type="button" title="Each plane through the middle of the grid">Middle of the grid</button></div>
+        <div class="row"><button id="bmi-save" type="button" title="Keep these planes, on and off, as the design's mirroring: the analysis shows them, the cutaway starts on them, and the generator's pairs follow the left-right one (off: additions one-sided)">Save as the design's</button>
+          <button id="bmi-reset" type="button" title="Take the saved settings back: the design's mirroring is the analysis's again">Back to the analysis's</button></div>
         <p class="note" id="bmi-note"></p>
       </div>
       <div id="build-report" hidden>
