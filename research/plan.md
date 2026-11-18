@@ -5433,8 +5433,8 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
   - **When:** a craft built with the carrier's hull kept out falls short of its targets, and built again with only
     the other craft kept out it does better; what that second build reaches into among the carrier's kept blocks
     (its blocks, and a new thruster's flame cells: a flame mustn't blast the bay's wall) is the hull in its way. At
-    the carrier's envelope-stage shift tier (`clearance.STRETCH_STAGE`, 0.6; my pick of tier, matching machinery's,
-    as the owner named none) the bay is stretched; at swap or keep the craft stays short.
+    the carrier's envelope-stage shift tier (`clearance.STRETCH_STAGE`, 0.6; the owner confirmed the tier, 2026-11-17:
+    the same as machinery's) the bay is stretched; at swap or keep the craft stays short.
   - **The stretch:** along the axis the craft grows into the hull, cut just before the first kept block in its way
     (the craft's middle behind the cut plane, so it stays put while the hull beyond moves), by the overlap's depth in
     cells; a moulded stretch, mirrored first where the axis is the design's mirrored one, else on the craft's side
