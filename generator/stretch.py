@@ -651,7 +651,7 @@ def _bulkheads(zones, walled, across=True):
     return out
 
 
-ZONE_MIN = {"captain cabin": 2, "officer cabin": 2}    # stations of floor a zone takes at least (else 1)
+ZONE_MIN = {"captain cabin": 2, "officer cabin": 2, "cryo room": 2}    # stations of floor a zone takes at least (else 1)
 
 
 def min_cells(spec):

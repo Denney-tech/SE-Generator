@@ -201,10 +201,25 @@ def complement_cabins(auto=(), existing=0):
     return out
 
 
-def with_cabins(stretch, auto=(), existing=0):
+def cryo_room(auto=(), pods=0):
+    """A cryo room for the crew's pods (the owner, 2026-11-18): ["cryo room"] when the crew asked for keeps more pods
+    (berthing.crew_plan) than the design has (pods), else []."""
+    from .analyze.passes import berthing
+    for x in auto or ():
+        who, _, rest = x.partition(":")
+        if who == "crew" and rest:
+            n, _, tier = rest.partition(":")
+            if tier in ("standard", "cabins", "hot bunk") and berthing.crew_plan(int(n), tier)["cryo pods"] > pods:
+                return ["cryo room"]
+            if tier == "cryo" and int(n) > pods:
+                return ["cryo room"]
+    return []
+
+
+def with_cabins(stretch, auto=(), existing=0, pods=0):
     """A moulded stretch's zones with a cabin for each the complement asks for, each walled beside the corridor (a side
     room: stretch._side_room), so the cabins tier and luxury passengers get private rooms: (stretch, note)."""
-    cabins = complement_cabins(auto, existing)
+    cabins = complement_cabins(auto, existing) + cryo_room(auto, pods)
     n = len(cabins)
     what = ", ".join("%s %d" % kv for kv in collections.Counter(cabins).items())
     if not n or not stretch or not stretch.get("moulded"):
@@ -1112,12 +1127,16 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     """One build. _bay: the carrier's bay stretch make_room asked for (this build is its second run: no other)."""
     t = time.time()
     original, note = src, None
-    if stretch and complement_cabins(auto):             # (the cabins the design has count against the crew's)
+    have_pods = 0
+    if stretch and (complement_cabins(auto) or cryo_room(auto)):   # (the design's cabins and pods count against them)
         from .analyze.passes import berthing as _berthing
-        have_cabins = _berthing.cabins_of_design(design_mod.cached(src)[0])
+        from .stages import furnish as _fm
+        d0 = design_mod.cached(src)[0]
+        have_cabins = _berthing.cabins_of_design(d0)
+        have_pods = sum(1 for a in d0["anchors"] if _fm.counts_as(a, "cryo pods"))
     else:
         have_cabins = 0
-    stretch, cabin_note = with_cabins(stretch, auto, have_cabins)   # the complement's cabins: walled side rooms
+    stretch, cabin_note = with_cabins(stretch, auto, have_cabins, have_pods)   # the complement's cabins: walled side rooms
     bay_skipped, rooms_stretch = [], 0
     if stretch:
         from . import stretch as stretch_mod

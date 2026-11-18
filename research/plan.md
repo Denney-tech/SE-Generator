@@ -5559,6 +5559,18 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     the deck says so. On the III none can: its side thrusters sit under crew-deck rooms (a shower, a door, a corridor
     above them), and its flank pistons carry their connectors up or down, not out (the bow's plate pistons, at first
     caught by a looser test, now stay). Centring the III's side thrusters needs the blocks above them moved: open.
+- **The cryo room and mixed pod styles** (the owner, 2026-11-18: "Replace the cryopods with a cryoroom", "Mix the
+  cryopod styles as well"; card: a room of its own; the Cryo Room (Decor 3) and the vanilla Cryo Chamber):
+  - **A cryo room zone** (`reproduce.cryo_room`): when the crew asked for keeps more pods than the design has, a
+    "cryo room" is walled beside the corridor in the moulded stretch (as the cabins are; 2 stations of floor at
+    least); the crew's pods go there first (`furnish.ZONE`, its kit).
+  - **The mix knob** (`--mix TARGET=KEY+KEY`, auto `mix:...`; `furnish.mix_cycle`): a target's pieces dealt from
+    those blocks in turn (each the target's own size, so the places found fit them). The OFSV spec's setting: cryo
+    pods = Cryo Chamber + Cryo Room.
+  - **The III with a crew of 6** (stretched to fit, 6 cells): the officer's cabin (bed, desk, bathroom) and the cryo
+    room walled in; beds 6 of 6, cryo pods 6 of 6 (the 4 new ones in the cryo room, Chamber and Room in turn), desks
+    2 of 2, bathrooms 3 of 4; variant check ok, check-bp clean.
+  - **Tests:** `complement_test.py`.
   - **Next:** the room's sides 4 cells tall (the deck's wall only at the hull's true edge), the section widened for
     the refineries beside the bridge, then the refineries, the modules on every port, grated catwalks at the upper level, the container as the
     wall to engineering.

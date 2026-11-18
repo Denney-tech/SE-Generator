@@ -75,5 +75,26 @@ for a in built["anchors"]:
 check("an officer's cabin walled in, holding its kit: a bed, a desk, its own bathroom",
       "officer cabin" in (r.get("complement") or "") and kit == {"beds": 1, "desks": 1, "bathrooms": 1},
       [r.get("complement"), kit])
+# the crew's cryo pods in a cryo room of their own, their styles mixed (the owner, 2026-11-18)
+check("a cryo room when the crew keeps more pods than the design has", reproduce.cryo_room(("crew:6:standard",), 2)
+      == ["cryo room"] and reproduce.cryo_room(("crew:2:standard",), 2) == [], reproduce.cryo_room(("crew:6:standard",), 2))
+mix = furnish.mix_cycle(("mix:cryo pods=CryoChamber/LargeBlockCryoChamber+CryoChamber/LargeBlockCryoRoom",), "cryo pods",
+                        "CryoChamber/LargeBlockCryoRoom")
+check("the mix knob deals the styles in turn", [next(mix) for _ in range(4)] == [
+    "CryoChamber/LargeBlockCryoChamber", "CryoChamber/LargeBlockCryoRoom"] * 2)
+r = reproduce.build("corpus:3360816659", auto=("crew:6:standard", "most",
+                                               "mix:cryo pods=CryoChamber/LargeBlockCryoChamber+CryoChamber/LargeBlockCryoRoom"),
+                    compare=False, stretch=reproduce.stretch_arg("4:4:moulded:fit"),
+                    stage_fidelity={"zoning": 0.9, "networks": 0.7})
+src = json.load(open(os.path.join(os.path.dirname(r["bp"]), "source.json"), encoding="utf-8"))["from"]
+ds, _ = dm.cached(src)
+grown = furnish.grown_compartments(ds)
+built, _ = dm.cached("file:" + r["bp"])
+was = {(a["key"], tuple(a["min"])) for a in ds["anchors"]}
+pods = [a for a in built["anchors"] if a["grid"] == 0 and (a["key"], tuple(a["min"])) not in was
+        and furnish.counts_as(a, "cryo pods")]
+in_room = [a for a in pods if any((grown.get(tuple(c)) or {}).get("zone") == "cryo room" for c in cells_of(a))]
+check("the new pods in the cryo room, both styles", pods and len(in_room) == len(pods)
+      and len({a["key"] for a in pods}) == 2, [(a["key"], a["min"]) for a in pods])
 print("FAILED: %s" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

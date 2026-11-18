@@ -101,8 +101,10 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
 - **Vertical growth keeps the flank features centred** (the owner, 2026-11-18): the side thrusters and the docking
   pistons with their connectors stay centred on the hull's side as it grows taller; the solar wings move up or down to
   stay near the top and bottom edges.
-- **A cryo room in place of the cryo pods** (the owner, 2026-11-18): next after the flank centring.
-- **Mix the cryo pod styles as well** (the owner, 2026-11-18).
+- **A cryo room in place of the cryo pods** (the owner, 2026-11-18): a room of its own, walled beside the walkway
+  with its own door; built (`reproduce.cryo_room`).
+- **Mix the cryo pod styles** (the owner, 2026-11-18): the Cryo Room (Decorative Pack 3) and the vanilla Cryo Chamber,
+  dealt in turn (the generator's mix knob, `--mix "cryo pods=CryoChamber/LargeBlockCryoChamber+CryoChamber/LargeBlockCryoRoom"`).
 - **The upper deck** can take crew quarters, the galley and a mess hall.
 - **The hull's shape when it grows** (the owner, 2026-11-18, after viewing the test builds): more of a "bulge" for
   the growth than purely straight-extruded hull walls. The front (the bow's transition) reads better than the rear.

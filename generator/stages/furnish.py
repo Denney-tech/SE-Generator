@@ -61,7 +61,7 @@ FAMILIES = {"kitchens": {"kitchen"}, "food processors": {"food processors"}, "fa
             # an airlock's vent: it fills and empties the room (on the ship's conveyors, or its own tank: AIRLOCK_TANK)
             "air vents": {"air"}}
 ZONE = {"kitchens": "galley", "food processors": "galley", "farms": "farm", "irrigation": "farm", "beds": "quarters",
-        "cryo pods": "quarters",
+        "cryo pods": "cryo room",
         "bathrooms": "bathroom", "farm plots": "farm", "planters": "lounge", "algae farms": "farm",
         "oxygen farms": "farm", "solar panels": "farm",
         "medical rooms": "medbay", "refill stations": "medbay", "survival kits": "medbay", "desks": "office",
@@ -85,6 +85,9 @@ ZONE_KITS = {"galley": [("food processors", 1), ("kitchens", 0), ("food dispense
              "captain cabin": [("beds", 1), ("desks", 1), ("bathrooms", 1)],
              "officer cabin": [("beds", 1), ("desks", 1), ("bathrooms", 1)],
              "cabin": [("beds", 1), ("lockers", 1)],
+             # the crew's cryo pods in a room of their own (the owner, 2026-11-18: "replace the cryopods with a
+             # cryoroom"), their styles mixed by the mix knob (MIX)
+             "cryo room": [("cryo pods", 4)],
              "guest cabin": [("beds", 1), ("bathrooms", 1)],
              "medbay": [("medical rooms", 1), ("survival kits", 0), ("refill stations", 0)],
              "office": [("desks", 1)], "lounge": [("couches", 2), ("entertainment", 0), ("planters", 0)],
@@ -195,6 +198,23 @@ def _fallback(target, size):
 def _no_key(site, target):
     return ("no %s block for a %s grid in the game's catalogue (one of the other size on a rotor or hinge sub-grid "
             "isn't built yet)" % (target, site.size.lower()))
+
+
+def mix_cycle(auto, target, key):
+    """The mix knob (the owner, 2026-11-18: "mix the cryopod styles"; a knob, not a rule): auto entries
+    "mix:TARGET=KEY+KEY..." deal a target's pieces from those blocks in turn (each the same size as the target's own
+    block, so the places found for it fit them). None without one."""
+    import itertools
+    for x in auto or ():
+        if x.startswith("mix:") and "=" in x:
+            t_, _, keys = x[4:].partition("=")
+            if t_ != target:
+                continue
+            size = (defs().get(key) or {}).get("size")
+            ks = [k for k in keys.split("+") if k and defs().get(k) and defs()[k].get("size") == size]
+            if ks:
+                return itertools.cycle(ks)
+    return None
 
 
 def _template(site, key, colour_from):
@@ -1305,6 +1325,7 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                 ("furniture", "couches", "desks", "kitchen", "beds and cryo", "inset storage", "cargo")]
         colour_from = furn[0] if furn else None
     tmpl = own if own is not None else _template(site, key, colour_from)
+    mix_keys = mix_cycle(site.ctx.get("auto"), target, key)
 
     grown = grown_compartments(site.design)
 
@@ -1532,7 +1553,9 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                     continue
             grp = []
             for cell, ff, uu, mm in group:
-                a = _place(tmpl, key, mm, ff, uu, site, fresh_id=True)
+                k_ = next(mix_keys) if mix_keys is not None else key
+                t_ = tmpl if k_ == key else _template(site, k_, colour_from)
+                a = _place(t_, k_, mm, ff, uu, site, fresh_id=True)
                 a["order"] = 2_500_000 + len(changes)
                 site.add(a, changes)
                 grp.append(a)
