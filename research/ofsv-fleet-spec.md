@@ -82,6 +82,19 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
     catwalk path;
   - the circulation may change a half-width catwalk to a full-width one where it makes sense;
   - this replaces the dedicated stairwell from the lowest deck to the highest.
+- **The pairing, as the owner set it on the test plate** (`research/pairing/`: the owner's build-mode edit of
+  `research/tools/pairing_test.py`'s plate, and the owner's marked-up view `pairing-alignment.png`; pairs 1 and 2):
+  - the refinery upright (Forward, Up), footprint x 0..1, z 0..1; the assembler upright on its right (+x) side: facing
+    Forward at x 2, z 0..1 (pair 1), or turned Right at x 2..3, z 1 (pair 2, moved one cell back by the owner);
+  - **ground floor** (green): the refinery's stairs start there, between it and the assembler;
+  - **one cell up** (red): the stairs' landing, where the assembler's upper-cell catwalk meets it; that catwalk is also
+    open toward and away from the front (z), like an integrated corner catwalk;
+  - **two cells up, the top level** (blue): it connects at one corner to the left and toward the front, and at the
+    opposite corner out to the right from a half-width catwalk (which doesn't restrict the catwalks joining it to half
+    width);
+  - **terminations:** where circulation should end on a side rather than connect, guard rails stand in place of
+    catwalk; a half-width catwalk ends in a wall, a half-width guard rail or a half-width door, but may otherwise join
+    any width of flooring.
 - **The upper deck** can take crew quarters, the galley and a mess hall.
 - **The hull's shape when it grows** (the owner, 2026-11-18, after viewing the test builds): more of a "bulge" for
   the growth than purely straight-extruded hull walls. The front (the bow's transition) reads better than the rear.
