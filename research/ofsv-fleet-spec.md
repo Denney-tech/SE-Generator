@@ -62,8 +62,16 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
 - **The way up:** stairs on the walkway; ladder shaft blocks (not plain ladders) where another way up is needed.
 - **The floor layer:** armour where rooms meet, left open (grated catwalks) over a tall room.
 - **Height:** two cells a deck, a floor layer and one cell of room, as the III's.
-- **The production room replaces the old refineries** (the owner, 2026-11-18): the III's refineries and assembler
-  under the engineering deck are taken out; the production room's industrial blocks take their place in the ship.
+
+## The production room, round 6 (the owner, 2026-11-18)
+- **It replaces the old production:** the III has 2 refineries and 2 assemblers (vanilla, under the engineering
+  deck); the IV has the same, one for one, swapped to the industrial (DLC) blocks, and the old ones taken out.
+- **Where:** amidships, in the stretched section's open space, from the engineering deck up through the new deck
+  (4 cells), the new deck's floor left open over it, grated catwalks joining the machines at the upper levels.
+- **Upgrade modules** on the refineries and assemblers, their upgrade ports properly aligned, as conveyor ports are
+  (the game's model dummies `detector_upgrade_*`: a module's pair faces a machine's pair across touching faces).
+- **The large cargo container** is a wall of the room, between production and engineering, doubling as a conveyor
+  route between the two rooms.
 
 ## The three ships (the progression decided; the table's other lines proposed)
 | | IV | V | VI |
