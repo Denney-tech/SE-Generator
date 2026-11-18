@@ -105,6 +105,10 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   with its own door; built (`reproduce.cryo_room`).
 - **Mix the cryo pod styles** (the owner, 2026-11-18): the Cryo Room (Decorative Pack 3) and the vanilla Cryo Chamber,
   dealt in turn (the generator's mix knob, `--mix "cryo pods=CryoChamber/LargeBlockCryoChamber+CryoChamber/LargeBlockCryoRoom"`).
+- **The machines' circulation up to the new deck** (the owner, 2026-11-18): the refineries' stairs reach the deck's
+  floor layer (their top level, about 5.25 m), a cell below the deck's walk (7.5 m): half stairs up from there, and a
+  ladder shaft elsewhere joining the decks (depending on its orientation it can share the hull wall, to make room), in
+  place of the deck's own stairwell.
 - **The upper deck** can take crew quarters, the galley and a mess hall.
 - **The hull's shape when it grows** (the owner, 2026-11-18, after viewing the test builds): more of a "bulge" for
   the growth than purely straight-extruded hull walls. The front (the bow's transition) reads better than the rear.
