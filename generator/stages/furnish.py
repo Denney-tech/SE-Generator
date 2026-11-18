@@ -146,7 +146,7 @@ def _key_for(site, target):
     build's preferred style (the owner's Apex farms: --style-at family:farms=ApexSurvival)."""
     key, like = _key_own(site, target)
     prefs = site.ctx.get("prefs")
-    if prefs is not None:                                 # the build's block style (blockstyle: --style, --style-at)
+    if prefs is not None and key is not None:                                 # the build's block style (blockstyle: --style, --style-at)
         k2 = prefs.choose(key, site.gi)
         if k2:
             key = k2
@@ -167,7 +167,28 @@ def _key_own(site, target):
             d = defs().get(key)
             if d and lib().get(key, {}).get("grid", size) == size and KEY_HAS.get(target, "") in key:
                 return key, None
-    return FALLBACK_KEYS[target], None
+    return _fallback(target, size), None
+
+
+def _fallback(target, size):
+    """The fallback block for a target on a grid of this size: FALLBACK_KEYS' (large grid), else the plainest block of
+    the family the catalogue has for the size (a small craft's solar panel, bed, cryo pod); None when the game has
+    none of that size (a small grid's farm plot or kitchen: a large one on a hinge sub-grid isn't built yet)."""
+    key = FALLBACK_KEYS[target]
+    if lib().get(key, {}).get("grid", size) == size:
+        return key
+    twin = key.replace("/Large", "/Small").replace("Large", "Small", 1)    # its own small twin first
+    if twin != key and lib().get(twin, {}).get("grid") == size and defs().get(twin):
+        return twin
+    fams = FAMILIES[target]
+    got = [k for k, v in lib().items() if v.get("grid") == size and v.get("family") in fams
+           and KEY_HAS.get(target, "") in k and defs().get(k)]
+    return min(got, key=lambda k: (len(k), k)) if got else None
+
+
+def _no_key(site, target):
+    return ("no %s block for a %s grid in the game's catalogue (one of the other size on a rotor or hinge sub-grid "
+            "isn't built yet)" % (target, site.size.lower()))
 
 
 def _template(site, key, colour_from):
@@ -592,6 +613,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     from .. import grow
     from ..analyze import air as air_mod
     key, own = _key_for(site, target)
+    if key is None:
+        return _no_key(site, target)
     d = defs().get(key)
     if not d:
         return "no %s block is known to the catalogue (%s)" % (target, key)
@@ -1246,6 +1269,8 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
         return ("furnishing changes a room (its floor takes the %s): the zoning stage's swap tier allows it "
                 "(--stage zoning=0.9)" % target)
     key, own = _key_for(site, target)
+    if key is None:
+        return _no_key(site, target)
     d = defs().get(key)
     if not d:
         return "no %s block is known to the catalogue (%s)" % (target, key)

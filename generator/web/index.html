@@ -438,12 +438,13 @@
       <div id="build-controls" hidden>
         <p class="note">Targets change what the design provides; fidelity is how far the engine may bend its
           blocks to get there (1 keep: add or remove only · 0.8 swap · 0.6 shift · 0.4 re-place · 0.2 style only).</p>
+        <div class="knob" style="grid-template-columns: auto 1fr"><label for="sf-grid" title="The selected grid: its targets, crew and passengers, and its own fidelity under Per-stage fidelity. Every grid: the main grid's targets, and the master and stage overrides for all grids. A docked craft with targets is built on its own, kept clear of its carrier. For fidelity the most specific setting wins: the grid and stage, then the grid, then the stage, then the master.">Grid</label>
+          <select id="sf-grid"><option value="">every grid</option></select></div>
+        <p class="note" id="grid-scope"></p>
         <div class="row" style="margin:6px 0"><label for="fid" style="color:var(--muted);width:64px">Fidelity</label>
           <input type="range" id="fid" min="0" max="1" step="0.05" value="1" style="flex:1">
           <input type="number" id="fid-val" min="0" max="1" step="0.05" value="1.00" style="width:62px" aria-label="Fidelity value"></div>
         <details id="stage-fid"><summary>Per-stage fidelity</summary>
-          <div class="knob" style="grid-template-columns: auto 1fr"><label for="sf-grid" title="The grid these settings are for: every grid (the master and the stage overrides), or one grid of the design's tree (its own fidelity and stage overrides, over those). The most specific setting wins: the grid and stage, then the grid, then the stage, then the master.">Grid</label>
-            <select id="sf-grid"><option value="">every grid</option></select></div>
           <div class="knob" id="sf-gridmaster" hidden><label for="sfg" title="This grid's own fidelity, over the master (its stage overrides below go over this)">this grid</label><input type="checkbox" id="sfgo" aria-label="Override this grid's fidelity">
             <input type="range" id="sfg" min="0" max="1" step="0.05" value="1" disabled>
             <input type="number" id="sfgv" min="0" max="1" step="0.05" value="1.00" disabled aria-label="this grid's fidelity value"></div>

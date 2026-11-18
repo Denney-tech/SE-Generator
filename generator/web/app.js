@@ -2103,29 +2103,9 @@ function fillDesign(d, orig) {
   {
     st.textContent = `${d.name}: ${d.class}, ${d.grid} grid, ${d.sub_class}; ${d.mass_t.toFixed(0)} t` +
       (orig ? " (the shown generation's parent: its settings are relative to this)" : "");
-    const tb = document.querySelector("#targets tbody");
-    tb.innerHTML = "";
-    for (const r of d.rows) {
-      const tr = document.createElement("tr");
-      tr.dataset.target = r.target;
-      tr.dataset.value = r.value;
-      tr.dataset.unit = r.unit;
-      const sel = MODES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
-      const o = orig && orig[r.target] !== undefined && Math.abs(orig[r.target] - r.value) > 1e-9
-        ? `<span class="orig" title="The original source's value">source ${fmt(orig[r.target], r.unit)}</span>` : "";
-      tr.innerHTML = `<td>${LABELS[r.target] || r.target}</td><td class="num">${fmt(r.value, r.unit)}${o}</td>
-        <td><select aria-label="${LABELS[r.target]} change">${sel}</select></td>
-        <td><input type="number" step="any" value="1" aria-label="${LABELS[r.target]} amount"></td><td class="num wanted"></td>`;
-      const s = tr.querySelector("select"), i = tr.querySelector("input");
-      const upd = () => {
-        const n = parseFloat(i.value);
-        tr.querySelector(".wanted").textContent = rowChanged(s.value, n) ? fmt(wantedOf(r.value, s.value, n), r.unit) : "";
-        tr.classList.toggle("changed", rowChanged(s.value, n));
-      };
-      s.addEventListener("change", () => { i.value = s.value === "x" ? 1 : s.value === "=" ? r.value.toPrecision(4) : 0; upd(); });
-      i.addEventListener("input", upd);
-      tb.appendChild(tr);
-    }
+    designOrig = orig || null;
+    tgtReset();
+    fillTargetRows(d.rows, orig);
     loadStretchCuts();
     loadBayCuts();
     sunZoneList(d);
@@ -2160,6 +2140,145 @@ function fillDesign(d, orig) {
     fillRules(d.placement);
     fillCeilings(d.placement.ceiling);
   }
+}
+
+
+function fillTargetRows(rows, orig) {        // the target table: a grid's measured values, its change and wanted
+  const tb = document.querySelector("#targets tbody");
+  tb.innerHTML = "";
+  for (const r of rows || []) {
+    const tr = document.createElement("tr");
+    tr.dataset.target = r.target;
+    tr.dataset.value = r.value;
+    tr.dataset.unit = r.unit;
+    const sel = MODES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
+    const o = orig && orig[r.target] !== undefined && Math.abs(orig[r.target] - r.value) > 1e-9
+      ? `<span class="orig" title="The original source's value">source ${fmt(orig[r.target], r.unit)}</span>` : "";
+    tr.innerHTML = `<td>${LABELS[r.target] || r.target}</td><td class="num">${fmt(r.value, r.unit)}${o}</td>
+      <td><select aria-label="${LABELS[r.target]} change">${sel}</select></td>
+      <td><input type="number" step="any" value="1" aria-label="${LABELS[r.target]} amount"></td><td class="num wanted"></td>`;
+    const s = tr.querySelector("select"), i = tr.querySelector("input");
+    const upd = () => {
+      const n = parseFloat(i.value);
+      tr.querySelector(".wanted").textContent = rowChanged(s.value, n) ? fmt(wantedOf(r.value, s.value, n), r.unit) : "";
+      tr.classList.toggle("changed", rowChanged(s.value, n));
+    };
+    s.addEventListener("change", () => { i.value = s.value === "x" ? 1 : s.value === "=" ? r.value.toPrecision(4) : 0; upd(); });
+    i.addEventListener("input", upd);
+    tb.appendChild(tr);
+  }
+}
+
+// ---- targets on the selected grid (the owner, 2026-10-01: "The selected grid is the one whose knobs, targets and
+// rules the side panel edits"): the Grid picker's grid has the target table and Crew and passengers; each grid keeps
+// its own, sent as "grid:G:..." (reproduce.grid_split: a docked craft is built on its own, clear of its carrier).
+// "" is the main grid's; null a grid that can't take targets yet (a joint's sub-grid)
+const gridTargets = { "": {} }, gridComp = { "": [] }, gridRowsCache = {};
+let tgtGrid = "", tgtLoading = false, designOrig = null;
+function tgtReset() {
+  for (const k of Object.keys(gridTargets)) delete gridTargets[k];
+  for (const k of Object.keys(gridComp)) delete gridComp[k];
+  gridTargets[""] = {}; gridComp[""] = []; tgtGrid = ""; tgtLoading = false;
+  document.getElementById("targets").hidden = false;
+  document.getElementById("comp-box").hidden = false;
+  document.getElementById("comp-read").hidden = false;
+  tgtScope();
+}
+function tgtKeyOf(sel) {                   // the picker's value: "" (the main grid), a docked craft's root, or null
+  if (sel === "" || !designInfo) return "";
+  const g = (designInfo.grid_tree || []).find(x => String(x.index) === String(sel));
+  if (!g || g.role === "main") return "";
+  return (designInfo.ships || []).some(s => String(s.index) === String(sel)) ? String(sel) : null;
+}
+function tgtTableRead() {
+  const out = {};
+  for (const tr of document.querySelectorAll("#targets tbody tr")) {
+    const mode = tr.querySelector("select").value, n = parseFloat(tr.querySelector("input").value);
+    if (rowChanged(mode, n)) out[tr.dataset.target] = specOf(mode, n);
+  }
+  return out;
+}
+function tgtSave() {                       // the table and the crew controls into the selected grid's
+  if (tgtGrid === null || tgtLoading) return;
+  gridTargets[tgtGrid] = tgtTableRead();
+  gridComp[tgtGrid] = compRequest();
+}
+function setTargetRow(tr, spec) {
+  const m = spec && /^(x|\+|-|=)?([0-9.]+)(%)?$/.exec(spec);
+  tr.querySelector("select").value = m ? (m[1] === "x" ? "x" : m[1] === "=" ? "=" : (m[1] || "=") + (m[3] ? "%" : "")) : "x";
+  tr.querySelector("input").value = m ? m[2] : 1;
+  tr.querySelector("input").dispatchEvent(new Event("input"));
+}
+function tgtFill() {                       // the selected grid's values into the table and the crew controls
+  if (tgtGrid === null) return;
+  for (const tr of document.querySelectorAll("#targets tbody tr")) setTargetRow(tr, (gridTargets[tgtGrid] || {})[tr.dataset.target]);
+  compShow(gridComp[tgtGrid] || []);
+}
+function tgtScope(extra) {
+  const set = Object.keys(gridTargets).filter(g => g !== "" && (Object.keys(gridTargets[g]).length || (gridComp[g] || []).length));
+  const name = g => ((designInfo?.grid_tree || []).find(x => String(x.index) === g) || {}).name || "grid";
+  document.getElementById("grid-scope").textContent = (tgtGrid === null
+    ? "Targets on a joint's sub-grid aren't built yet: pick the main grid or a docked craft for them (this grid's own fidelity is under Per-stage fidelity)."
+    : tgtGrid === "" ? (set.length ? "Targets and crew below: the main grid's." : "")
+    : `Targets and crew below: grid ${tgtGrid}'s (${name(tgtGrid)}), measured on its own; a build makes it on its own, kept clear of the carrier. The other knobs act on the main grid.`)
+    + (extra ? " " + extra : "")
+    + (set.length ? ` Docked craft with targets: ${set.map(g => g + " (" + name(g) + ")").join(", ")}.` : "");
+}
+async function tgtSwitch(sel) {
+  tgtSave();
+  const k = tgtKeyOf(sel);
+  tgtGrid = k;
+  document.getElementById("targets").hidden = k === null;
+  document.getElementById("comp-box").hidden = k === null;
+  document.getElementById("comp-read").hidden = k !== "";      // (the analysis's reading is the main grid's)
+  if (k === null) { tgtScope(); return; }
+  if (k === "") {
+    fillTargetRows(designInfo.rows, designOrig);
+  } else {
+    const key = designSrc + "|" + k;
+    if (!gridRowsCache[key]) {
+      tgtLoading = true;
+      tgtScope("Reading its design...");
+      try {
+        const j = await (await fetch(`/api/grid-rows?src=${encodeURIComponent(designSrc)}&grid=${k}`)).json();
+        if (j.error) throw new Error(j.error);
+        gridRowsCache[key] = j.rows;
+      } catch (e) {
+        tgtLoading = false;
+        if (tgtGrid === k) { tgtScope("Couldn't read it: " + e.message); document.getElementById("targets").hidden = true; }
+        return;
+      }
+      tgtLoading = false;
+      if (tgtGrid !== k) return;           // (another grid picked meanwhile)
+    }
+    fillTargetRows(gridRowsCache[key], null);
+  }
+  gridTargets[k] = gridTargets[k] || {};
+  tgtFill();
+  tgtScope();
+}
+function tgtAll() {                        // every grid's targets, for the request
+  tgtSave();
+  const out = {};
+  for (const [g, t] of Object.entries(gridTargets)) for (const [k, v] of Object.entries(t)) out[g === "" ? k : `grid:${g}:${k}`] = v;
+  return out;
+}
+function compAll() {                       // every grid's crew and passengers, for the request
+  tgtSave();
+  const out = [];
+  for (const [g, a] of Object.entries(gridComp)) for (const x of a) out.push(g === "" ? x : `grid:${g}:${x}`);
+  return out;
+}
+function tgtApply(targets) {               // a request's targets back, by grid (the thrust pins are the thrust table's)
+  for (const k of Object.keys(gridTargets)) delete gridTargets[k];
+  gridTargets[""] = {};
+  for (const [k, v] of Object.entries(targets || {})) {
+    const m = /^grid:(\d+):(.+)$/.exec(k);
+    if (m) (gridTargets[m[1]] = gridTargets[m[1]] || {})[m[2]] = v;
+    else if (!k.startsWith("thrusters.")) gridTargets[""][k] = v;
+  }
+  tgtFill();
+  tgtScope();
 }
 
 
@@ -2216,7 +2335,7 @@ function sfGrids(d) {                     // the picker: the design's grid tree,
   sel.value = "";
   sfLoad();
 }
-document.getElementById("sf-grid").addEventListener("change", e => { sfSave(); sfGridSel = e.target.value; sfLoad(); });
+document.getElementById("sf-grid").addEventListener("change", e => { sfSave(); sfGridSel = e.target.value; sfLoad(); tgtSwitch(e.target.value); });
 document.getElementById("sfgo").addEventListener("change", e => {
   document.getElementById("sfg").disabled = document.getElementById("sfgv").disabled = !e.target.checked; sfSave(); sfLoad();
 });
@@ -2324,7 +2443,17 @@ function compSummary() {
   const r = compRequest();
   document.getElementById("comp-sum").textContent = r.map(x => x.split(":").slice(0, 2).join(" ")).join(", ");
 }
-function compApply(auto) {
+function compApply(auto) {                 // a request's entries back, by grid; the selected grid's shown
+  for (const k of Object.keys(gridComp)) delete gridComp[k];
+  gridComp[""] = [];
+  for (const x of auto || []) {
+    const m = /^(?:grid:(\d+):)?((?:crew|passengers):\d+:.+)$/.exec(x);
+    if (m) (gridComp[m[1] || ""] = gridComp[m[1] || ""] || []).push(m[2]);
+  }
+  compShow(gridComp[tgtGrid ?? ""] || []);
+  tgtScope();
+}
+function compShow(auto) {
   document.getElementById("comp-crew").value = ""; document.getElementById("comp-pax").value = "";
   document.getElementById("comp-crew-tier").value = "standard"; document.getElementById("comp-pax-tier").value = "basic transport";
   for (const x of auto || []) {
@@ -2360,13 +2489,7 @@ function applySettings(req) {
   if (st.at) { stretchWant = String(st.at); }
   loadStretchCuts();
   sfApply(req.stages);                       // every grid's stage overrides, and each grid's own (per-grid fidelity)
-  for (const tr of document.querySelectorAll("#targets tbody tr")) {   // every target: the request's, else unchanged
-    const spec = (req.targets || {})[tr.dataset.target];
-    const m = spec && /^(x|\+|-|=)?([0-9.]+)(%)?$/.exec(spec);
-    tr.querySelector("select").value = m ? (m[1] === "x" ? "x" : m[1] === "=" ? "=" : (m[1] || "=") + (m[3] ? "%" : "")) : "x";
-    tr.querySelector("input").value = m ? m[2] : 1;
-    tr.querySelector("input").dispatchEvent(new Event("input"));
-  }
+  tgtApply(req.targets);                     // every grid's targets: the request's, else unchanged
   for (const tr of document.querySelectorAll("#thrust-table tbody tr")) {      // pins and fills
     for (const i of tr.querySelectorAll("input")) {
       const v = (req.targets || {})[`thrusters.${tr.dataset.dir}.${i.dataset.type}`];
@@ -2852,11 +2975,7 @@ function presetBuild() {
 }
 
 function buildRequest(extraAuto = [], stageOverride = {}) {
-  const targets = {};
-  for (const tr of document.querySelectorAll("#targets tbody tr")) {
-    const mode = tr.querySelector("select").value, n = parseFloat(tr.querySelector("input").value);
-    if (rowChanged(mode, n)) targets[tr.dataset.target] = specOf(mode, n);
-  }
+  const targets = tgtAll();                 // every grid's (the selected grid's in the table: targets by grid)
   const stages = sfRequest();               // (per-grid fidelity: "grid:G" and "grid:G:STAGE" beside the stages)
   Object.assign(stages, stageOverride);
   const thr = thrustRequest(), conv = document.getElementById("conv-out").value;
@@ -2867,7 +2986,7 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
     auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : []),
       ...(mach ? ["machinery:" + mach] : []), ...layoutRequest(), ...ventsRequest(), ...hostsRequest(), ...symRequest(), ...sunRequest(),
-      ...shipsRequest(), ...compRequest(),
+      ...shipsRequest(), ...compAll(),
       ...(parseInt(document.getElementById("sun-wings").value) > 0 ? ["sunwings:" + parseInt(document.getElementById("sun-wings").value)] : [])])],
     blocks: blocksRequest(),
     placement: rulesRequest(),
@@ -2991,16 +3110,11 @@ function applyFixes(req, fixes) {
       }
       document.getElementById("stretch-fit").value = next.stretch.fit || 0;
     }
-    if (patch.targets) {
+    if (patch.targets) {                      // (a fix's targets are the main grid's)
       next.targets = Object.assign({}, next.targets || {}, patch.targets);
-      for (const [t, spec] of Object.entries(patch.targets)) {
-        const tr = document.querySelector(`#targets tbody tr[data-target="${t}"]`);
-        const m = /^=([0-9.]+)$/.exec(spec);
-        if (!tr || !m) continue;
-        tr.querySelector("select").value = "=";
-        tr.querySelector("input").value = m[1];
-        tr.querySelector("input").dispatchEvent(new Event("input"));
-      }
+      tgtSave();
+      for (const [t, spec] of Object.entries(patch.targets)) if (/^=([0-9.]+)$/.test(spec)) gridTargets[""][t] = spec;
+      if (tgtGrid === "") tgtFill();
     }
     if (patch.bay || patch.bay_set) {                // the machinery bay grows by the fix's cells (bay_set: set to)
       const b = document.getElementById("bay-by");

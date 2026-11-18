@@ -405,6 +405,10 @@ def asym_fix():
     return fix("Add single blocks rather than mirrored pairs", {"symmetric": False}, "--no-symmetry")
 
 
+KEEP_OUT_MARGIN = 8       # cells around a grid its carrier's keep-out boxes are taken in (reproduce.craft_build)
+KEEP_OUT_EPS = 0.05       # cells: a box only touching a cell's face doesn't take it (docked connectors touch)
+
+
 class Site:
     """The main grid as placed so far: occupancy, the hull volume, rooms, the mirror plane, groups."""
 
@@ -430,6 +434,23 @@ class Site:
             for c in cells_of(a):
                 w = R @ (np.array(c, float) * s) + p
                 self.others.add(tuple(int(v) for v in np.rint(R0.T @ (w - p0) / s0)))
+        # a docked craft built on its own (reproduce.craft_build): its carrier's blocks around it, as world boxes;
+        # every cell of this grid a box reaches into (near the grid: its cells' bounds and a margin)
+        if ctx.get("keep_out") and self.occ:
+            pts = np.array(list(self.occ))
+            blo, bhi = pts.min(axis=0) - KEEP_OUT_MARGIN, pts.max(axis=0) + KEEP_OUT_MARGIN
+            for lo, hi in ctx["keep_out"]:
+                cs = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])], float)
+                loc = (R0.T @ (cs - p0).T).T / s0
+                a_ = np.floor(loc.min(axis=0) + KEEP_OUT_EPS - 0.5).astype(int) + 1
+                b_ = np.ceil(loc.max(axis=0) - KEEP_OUT_EPS + 0.5).astype(int) - 1
+                a_, b_ = np.maximum(a_, blo), np.minimum(b_, bhi)
+                if (a_ > b_).any():
+                    continue
+                for x in range(a_[0], b_[0] + 1):
+                    for y in range(a_[1], b_[1] + 1):
+                        for z in range(a_[2], b_[2] + 1):
+                            self.others.add((x, y, z))
         # The plan has the rooms and the walk as the viewer draws them (analyze.overlay): cell centres in the first
         # grid's frame, in metres; to the world, then this grid's cells.
         Rf, pf, _ = poses[min(poses)]

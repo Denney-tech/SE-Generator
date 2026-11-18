@@ -638,6 +638,29 @@ def placement_options(d):
 _cuts = {}
 
 
+@app.route("/api/grid-rows")
+def api_grid_rows():
+    """A docked craft's target rows (the Build panel's table with that craft selected): measured on its own design
+    (reproduce.craft_design), the way its own build measures it."""
+    from . import design as design_mod, reproduce
+    from .stages import systems
+    src = request.args.get("src", "")
+    try:
+        g = int(request.args.get("grid", ""))
+        d, out_dir = design_mod.cached(src)
+    except (OSError, StopIteration, ValueError, KeyError) as e:
+        return jsonify({"error": "could not read the design of %s: %s" % (src, e)}), 400
+    roots = reproduce.docked_roots(d)
+    if g not in roots:
+        return jsonify({"error": "grid %d isn't a docked craft (they are %s)" % (
+            g, ", ".join(map(str, sorted(roots))) or "none")}), 400
+    dg, _ = reproduce.craft_design(src, g, roots[g], out_dir)
+    m = systems.measure(dg, dg["anchors"])
+    return jsonify({"grid": g, "name": dg["grids"][0]["name"] if len(roots[g]) == 1 else
+                    next((x["name"] for x in d["grids"] if x["index"] == g), None),
+                    "rows": systems.rows(m), "mass_t": m["mass"] / 1000.0, "class": dg.get("class")})
+
+
 @app.route("/api/stretch-cuts")
 def api_stretch_cuts():
     """The stations a stretch may cut at: ?src=..&moulded=1[&axis=x+] -> stretch.cuts (cached per source, mode and

@@ -5321,6 +5321,44 @@ OFSV III fleet variant with larger crew and potentially luxury berthing options 
 - **Phase 3's usable surface is done.** Still open from it: targets and knobs on the selected grid, stacked racks,
   passenger seats as a target, the tiers' ratios as knobs.
 
+### Phase 3: targets on the selected grid (the owner's pick, built 2026-11-17)
+The plan's rule (2026-10-01): "The selected grid is the one whose knobs, targets and rules the side panel edits."
+- **The request:** a grid's parts carry its prefix, as per-grid fidelity's do: targets `grid:G:KEY` (`--target
+  grid:15:beds=+2`), entries `grid:G:...` (`--crew grid:15=4:cabins` -> `grid:15:crew:4:cabins`; `--crew` and
+  `--passengers` now take several values). The main grid's prefix is dropped (`reproduce.grid_split`).
+- **A docked craft is built on its own** (`reproduce.craft_build`) when a target or an entry names it, or a fidelity
+  below 1 names a grid of its tree (that last one used to keep it: "can't regenerate yet"):
+  - its grid tree is taken out of the source blueprint as one of its own (`build/.../craft-G/bp.sbc`,
+    `craft_design`) and analysed as a design (its root is its main grid);
+  - it's built with its targets, entries (and the request's `most`/`asymmetric`), its tree's fidelity keys numbered
+    as its own build numbers its grids, and the stage overrides;
+  - it keeps clear of its carrier: the carrier's blocks within 10 m go into its build as world boxes
+    (`engine.run(keep_out=)`), cells nothing is added in (`Site.others`, which every placement respects);
+  - after it, a check that nothing it added reaches into the carrier; if anything does, the build pauses, as the
+    plan says ("the carrier making room for it isn't built yet: lower its targets");
+  - its grids are spliced back into the carrier's blueprint in their slots (`splice`); its targets are reported
+    under its grid (`grid:17:cargo`), its log and warnings prefixed "grid 17 (name):" (its warnings' fixes dropped:
+    they're its own request's).
+- **Not yet:** targets on a joint's sub-grid (refused, said why), the carrier reshaping for a bigger craft, the
+  craft's knobs other than targets and crew (stretch, thrust pins, mirroring act on the main grid).
+- **Found on the way:** a small grid's fallback blocks were the large-grid ones (a drone's solar panel was
+  `LargeBlockColorableSolarPanel`). The fallback is now the block's own small twin, else the family's plainest block
+  of that size, else none: the target says there's no block of that size (`furnish._fallback`).
+- **The Stellar Horizon's craft are all docked inside the carrier's bounds:** forward thrust on drone 17 fits only
+  into the carrier's blocks (each added thruster in 3 to 5 of them, its flame too), so kept clear it adds nothing;
+  its solar panels likewise. The splice itself is checked with the drone's unguarded build.
+- **The viewer:** the Grid picker moved out of Per-stage fidelity to the top of the Build panel (one control, as the
+  plan says). The target table and Crew and passengers are the selected grid's: a docked craft's rows are measured
+  on its own design (`/api/grid-rows`), each grid keeps its values, the request and saved settings carry them by
+  grid; a joint's sub-grid shows why it has no table; a note lists the craft with targets.
+- **Tests:** `grid_targets_test.py` (the split, refusals, `--crew grid:`, the small fallbacks, the keep-out, the
+  splice, a whole build with two craft); `grid_targets_ui_test.py` (the picker, a craft's rows, values by grid, the
+  request, a joint's sub-grid, a saved request back; no browser left); `bm_test.py` (passes; its paste check
+  flaked once).
+- **Regressions:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks and
+  check-bp. The stretches' sealed shares are 0.894 (fore) and 0.848 (aft) on the committed code before this
+  change as well (not the 0.872 and 0.857 recorded above: a change in between moved them).
+
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all
   passed, no browser left). The III 2381/2381, the frigate's airlock as recorded.

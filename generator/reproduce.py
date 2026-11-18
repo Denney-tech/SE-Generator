@@ -207,17 +207,26 @@ def with_cabins(stretch, auto=(), existing=0):
 def complement_arg(crew=None, passengers=None):
     """--crew N[:TIER] and --passengers N[:TIER] -> auto entries "crew:N:TIER", "passengers:N:TIER" (complement_targets).
     Tiers: passes/berthing.TIERS (crew: cockpit only, cryo, standard, cabins; passengers: none, cryo transport, basic
-    transport, luxury)."""
+    transport, luxury). A value "grid:G=N[:TIER]" is that grid's (a docked craft's: "grid:G:crew:N:TIER"); either may
+    be given several times (a list), once per grid."""
     from .analyze.passes import berthing
     out = []
-    for who, v in (("crew", crew), ("passengers", passengers)):
-        if not v:
-            continue
-        n, _, tier = str(v).partition(":")
-        tier = tier.strip() or ("standard" if who == "crew" else "basic transport")
-        if not n.strip().isdigit() or tier not in berthing.TIERS[who]:
-            raise SystemExit("--%s takes N[:TIER], TIER one of %s (got %r)" % (who, ", ".join(berthing.TIERS[who]), v))
-        out.append("%s:%d:%s" % (who, int(n), tier))
+    for who, vs in (("crew", crew), ("passengers", passengers)):
+        for v in ([vs] if isinstance(vs, (str, int)) else vs or ()):
+            if not v:
+                continue
+            pre, v_ = "", str(v)
+            if v_.startswith("grid:") and "=" in v_:
+                g, _, v_ = v_[5:].partition("=")
+                if not g.strip().isdigit():
+                    raise SystemExit("--%s grid:G=N[:TIER] takes a grid index (got %r)" % (who, v))
+                pre = "grid:%d:" % int(g)
+            n, _, tier = v_.partition(":")
+            tier = tier.strip() or ("standard" if who == "crew" else "basic transport")
+            if not n.strip().isdigit() or tier not in berthing.TIERS[who]:
+                raise SystemExit("--%s takes N[:TIER] or grid:G=N[:TIER], TIER one of %s (got %r)" % (
+                    who, ", ".join(berthing.TIERS[who]), v))
+            out.append("%s%s:%d:%s" % (pre, who, int(n), tier))
     return tuple(out)
 
 
@@ -353,6 +362,197 @@ def ship_complement(design, xml, auto=()):
         parts.append("not a docked craft's grid: %s (the complement lists %s)" % (
             ", ".join(map(str, bad)), ", ".join(map(str, sorted(roots))) or "none"))
     return ET.tostring(root, encoding="utf-8", xml_declaration=True), "; ".join(parts)
+
+# ---- targets on the selected grid (the owner, 2026-10-01: "The selected grid is the one whose knobs, targets and
+# rules the side panel edits"): a request's "grid:G:..." parts. A docked craft's are met by building it on its own
+# (its grid tree as a design of its own, kept clear of the carrier) and splicing it back; the main grid's prefix is
+# dropped; a joint's sub-grid can't take them yet.
+CRAFT_MODES = ("most", "asymmetric")       # the request's modes a docked craft's own build takes too
+
+
+def grid_of(x):
+    """"grid:G:REST" -> (G, REST); anything else -> (None, x)."""
+    if isinstance(x, str) and x.startswith("grid:"):
+        g, _, rest = x[5:].partition(":")
+        if g.isdigit() and rest:
+            return int(g), rest
+    return None, x
+
+
+def grid_split(design, targets=None, auto=(), stage_fidelity=None):
+    """A request split by grid: (the main grid's targets, its auto entries, the carrier's stage fidelity, {docked
+    craft's root: {"targets", "auto", "stages"}}, problems). A craft is built on its own when a target or an entry
+    names it, or a fidelity below 1 names a grid of its tree (its stage keys go with it, as its own build's grid
+    keys); otherwise its fidelity stays with the carrier's build, as before."""
+    grids = {g["index"]: g for g in design.get("grids") or ()}
+    main = next((i for i, g in grids.items() if g["role"] == "main"), 0)
+    roots = docked_roots(design)
+    tree_of = {i: r for r, t in roots.items() for i in t}
+    crafts, bad = {}, []
+
+    def craft(g, what):
+        if g not in grids:
+            bad.append("%s: the design has no grid %d (grids 0-%d)" % (what, g, max(grids) if grids else 0))
+            return None
+        if g in roots:
+            return crafts.setdefault(g, {"targets": {}, "auto": [], "stages": {}})
+        p = grids[g].get("parent")
+        bad.append("%s: grid %d is a sub-grid on a joint of grid %s; targets on a joint's sub-grid aren't built yet "
+                   "(the main grid and docked craft take them: %s)" % (
+                       what, g, p, ", ".join(map(str, [main] + sorted(roots)))))
+        return None
+    t_main, a_main = {}, []
+    for k, v in (targets or {}).items():
+        g, rest = grid_of(k)
+        if g is None or g == main:
+            t_main[rest] = v
+        else:
+            c = craft(g, "target %s" % k)
+            if c is not None:
+                c["targets"][rest] = v
+    for x in auto or ():
+        g, rest = grid_of(x)
+        if g is None or g == main:
+            a_main.append(rest)
+        else:
+            c = craft(g, "entry %s" % x)
+            if c is not None:
+                c["auto"].append(rest)
+    by_root = collections.defaultdict(dict)
+    for k, v in (stage_fidelity or {}).items():
+        parts = str(k).split(":")
+        if parts[0] == "grid" and len(parts) >= 2 and parts[1].isdigit() and int(parts[1]) in tree_of:
+            by_root[tree_of[int(parts[1])]][k] = v
+    for r, keys in by_root.items():
+        if r in crafts or any(float(v) < 1.0 for v in keys.values()):
+            c = crafts.setdefault(r, {"targets": {}, "auto": [], "stages": {}})
+            for k, v in keys.items():                       # as the craft's own build numbers its grids
+                parts = k.split(":")
+                c["stages"][":".join(["grid", str(roots[r].index(int(parts[1])))] + parts[2:])] = v
+    built = {i for r in crafts for i in roots[r]}
+    stages = {}
+    for k, v in (stage_fidelity or {}).items():
+        parts = str(k).split(":")
+        if parts[0] == "grid" and len(parts) >= 2 and parts[1].isdigit() and int(parts[1]) in built:
+            continue                                       # (the craft's own build has them)
+        stages[k] = v
+    for c in crafts.values():                              # the stage overrides with no grid named cover every grid
+        for k, v in stages.items():
+            if not str(k).startswith("grid:"):
+                c["stages"].setdefault(k, v)
+    return t_main, tuple(a_main), stages, crafts, bad
+
+
+def _box(a, pose, eps=0.0):
+    """A block's world box ((lo, hi), metres) from its grid's pose."""
+    import numpy as np
+    from .stages.skin import cells_of
+    R, p, s = pose
+    cs = np.array(cells_of(a))
+    mn, mx = (cs.min(axis=0) - 0.5) * s + eps, (cs.max(axis=0) + 0.5) * s - eps
+    corners = np.array([[x, y, z] for x in (mn[0], mx[0]) for y in (mn[1], mx[1]) for z in (mn[2], mx[2])])
+    w = (R @ corners.T).T + p
+    return w.min(axis=0), w.max(axis=0)
+
+
+def craft_build(src, design, root, tree, req, fidelity, seed, symmetric, auto, blocks, placement, carrier, out_dir):
+    """A docked craft built on its own: its grid tree taken out of the source blueprint as a blueprint of its own
+    (build/.../craft-G), analysed as a design, built with its own targets, entries and fidelity, kept clear of the
+    carrier's blocks around it (engine.run keep_out). -> {"status", "xml" (its grids, in the tree's order), "targets",
+    "log", "warnings", "notes", "clashes"}; "paused" or "cant" with the report."""
+    import xml.etree.ElementTree as ET
+    from .stages.adjust import _pose
+    name = next((g["name"] for g in design["grids"] if g["index"] == root), None) or "grid %d" % root
+    who = "grid %d (%s)" % (root, name)
+    dg, dg_dir = craft_design(src, root, tree, out_dir)
+    if len(dg["grids"]) != len(tree):
+        return {"status": "cant", "message": "%s: its blueprint read back with %d grids, not %d" % (
+            who, len(dg["grids"]), len(tree))}
+    # the carrier's blocks near the craft: the craft's own build adds nothing in them
+    poses = {g["index"]: _pose(g["xml"]) for g in design["grids"]}
+    cposes = {g["index"]: _pose(g["xml"]) for g in dg["grids"]}
+    import numpy as np
+    boxes = [_box(a, cposes[a["grid"]]) for a in dg["anchors"]]
+    lo = np.min([b[0] for b in boxes], axis=0) - CRAFT_MARGIN_M
+    hi = np.max([b[1] for b in boxes], axis=0) + CRAFT_MARGIN_M
+    keep = []
+    for a in carrier:
+        if a["grid"] in tree or a["grid"] not in poses:
+            continue
+        b = _box(a, poses[a["grid"]])
+        if (b[1] > lo).all() and (b[0] < hi).all():
+            keep.append(b)
+    comp, comp_notes = complement_targets(dg, req["auto"], req["targets"])
+    targets = dict(comp, **req["targets"])
+    auto_g = tuple(req["auto"]) + tuple(x for x in auto or () if x in CRAFT_MODES)
+    try:
+        placed, log, ctx = engine.run(dg, fidelity, seed, req["stages"], targets, symmetric, auto_g, blocks, placement,
+                                      keep_out=keep)
+    except engine.NotReleasable as e:
+        return {"status": "cant", "message": "%s: %s" % (who, e)}
+    except engine.TargetsUnmet as e:
+        return {"status": "paused", "report": ["%s: %s" % (who, x) for x in e.report["lines"]],
+                "options": e.report["options"]}
+    xml = engine.export(dg, placed, ctx.get("grid_xml"))
+    # the safety net: anything the build added that still reaches into the carrier's blocks
+    was = {(a["grid"], a["key"], tuple(a["min"]), a["fwd"], a["up"]) for a in dg["anchors"]}
+    clashes = []
+    for a in (a for blocks_ in placed.values() for a in blocks_):
+        if (a["grid"], a["key"], tuple(a["min"]), a["fwd"], a["up"]) in was:
+            continue
+        b = _box(a, cposes[a["grid"]], eps=0.05)
+        if any((b[1] > k[0]).all() and (b[0] < k[1]).all() for k in keep):
+            clashes.append("%s at %s" % (a["key"], a["min"]))
+    out = {"status": "built", "xml": xml, "name": name, "grid": root, "log": [(s, "%s: %s" % (who, t)) for s, t in log],
+           "warnings": [dict(w, text="%s: %s" % (who, w.get("text", "")), fixes=[]) for w in ctx.get("warnings", [])],
+           "notes": (["targets from its complement: " + ", ".join("%s %s" % kv for kv in sorted(comp.items()))]
+                     if comp else []) + comp_notes, "clashes": clashes, "keep_out": len(keep)}
+    if targets:
+        dest = os.path.join(dg_dir, tag_of(fidelity, req["stages"], targets, symmetric, auto_g, blocks, placement, seed))
+        os.makedirs(dest, exist_ok=True)
+        bp = os.path.join(dest, "bp.sbc")
+        open(bp, "wb").write(xml)
+        want = systems.targets(dg, targets)
+        got = systems.measure_file(bp, dg)
+        out["targets"] = [{"target": "grid:%d:%s" % (root, k), "source": s_, "wanted": w_, "built": got.get(k)}
+                          for k, (s_, w_) in want.items()]
+    return out
+
+
+def craft_design(src, root, tree, out_dir):
+    """A docked craft's own design: its grid tree taken out of the source blueprint (build/.../craft-G/bp.sbc,
+    rewritten only when it changed, so its analysis stays cached). (design, its folder)."""
+    import xml.etree.ElementTree as ET
+    path = design_mod.source_blueprint(src, os.path.join(out_dir, "source"))
+    rt = ET.parse(path).getroot()
+    holder = next(rt.iter("CubeGrids"))
+    for i, ge in enumerate(list(holder)):
+        if i not in tree:
+            holder.remove(ge)
+    cdir = os.path.join(out_dir, "craft-%d" % root)
+    os.makedirs(cdir, exist_ok=True)
+    cpath = os.path.join(cdir, "bp.sbc")
+    data = ET.tostring(rt, encoding="utf-8", xml_declaration=True)
+    if not os.path.exists(cpath) or open(cpath, "rb").read() != data:
+        open(cpath, "wb").write(data)
+    return design_mod.cached("file:" + cpath)
+
+
+def splice(xml, tree, craft_xml):
+    """The carrier's blueprint with a craft's grids (its own build's, in the tree's order) in place of its own."""
+    import xml.etree.ElementTree as ET
+    rt = ET.fromstring(xml)
+    holder = next(rt.iter("CubeGrids"))
+    grids = list(holder)
+    new = list(next(ET.fromstring(craft_xml).iter("CubeGrids")))
+    for i, g in enumerate(tree):
+        at = list(holder).index(grids[g])
+        holder.remove(grids[g])
+        holder.insert(at, new[i])
+    return ET.tostring(rt, encoding="utf-8", xml_declaration=True)
+
+
+CRAFT_MARGIN_M = 10.0     # metres around a docked craft its carrier's blocks are kept clear of (craft_build)
 
 def machinery_hosts_arg(value):
     """--machinery-hosts a,b,c -> an auto entry (adjust.machine_hosts)."""
@@ -703,7 +903,12 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     d, out_dir = design_mod.cached(src)
     res = {"name": d["name"], "src": src, "design_seconds": round(time.time() - t, 1), "stages": d["stages"],
            "anchors": len(d["anchors"])}
-    comp, comp_notes = complement_targets(d, auto, targets)      # the crew and passengers asked for: facility targets
+    request0 = (targets, auto, stage_fidelity)              # (the output's tag: the whole request)
+    targets, auto_main, stage_main, crafts, bad = grid_split(d, targets, auto, stage_fidelity)
+    if bad:
+        res.update(status="cant", message="; ".join(bad))
+        return res
+    comp, comp_notes = complement_targets(d, auto_main, targets)      # the crew and passengers asked for: facility targets
     if comp:
         targets = dict(comp, **(targets or {}))
     comp_notes += [cabin_note] if cabin_note else []
@@ -719,7 +924,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     if kept:
         res["keep"] = kept
     try:
-        xml, log, warnings, info = engine.build(d, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks,
+        xml, log, warnings, info = engine.build(d, fidelity, seed, stage_main, targets, symmetric, auto_main, blocks,
                                                 placement)
     except engine.NotReleasable as e:
         res.update(status="cant", message=str(e))
@@ -729,10 +934,38 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                    fixes=e.report.get("fixes") or [],
                    allow=e.report.get("allow") or [], stages_suggested=e.report.get("stages") or {})
         return res
+    craft_rows, craft_lines = [], []
+    if crafts:                                            # the docked craft named by the request: each built on its own
+        roots = docked_roots(d)
+        for g, req in sorted(crafts.items()):
+            c = craft_build(src, d, g, roots[g], req, fidelity, seed, symmetric, auto, blocks, placement,
+                            info.get("anchors") or d["anchors"], out_dir)
+            if c["status"] == "cant":
+                res.update(status="cant", message=c["message"])
+                return res
+            if c["status"] == "paused":
+                res.update(status="paused", report=c["report"], options=c["options"], fixes=[], allow=[],
+                           stages_suggested={})
+                return res
+            if c["clashes"]:
+                res.update(status="paused", fixes=[], allow=[], stages_suggested={}, options=[],
+                           report=["grid %d (%s): %d added block%s would reach into the carrier (%s); the carrier "
+                                   "making room for it isn't built yet: lower its targets" % (
+                                       g, c["name"], len(c["clashes"]), "" if len(c["clashes"]) == 1 else "s",
+                                       "; ".join(c["clashes"][:4]))])
+                return res
+            xml = splice(xml, roots[g], c["xml"])
+            log = list(log) + c["log"]
+            warnings = list(warnings) + c["warnings"]
+            craft_rows += c.get("targets") or []
+            craft_lines.append("grid %d (%s): built on its own, %d carrier blocks kept clear%s" % (
+                g, c["name"], c["keep_out"], "".join("; " + n_ for n_ in c["notes"])))
+        res["crafts"] = craft_lines
     xml, ships_note = ship_complement(d, xml, auto)     # the ship complement: fewer docked craft, their names
     if ships_note:
         res["ships"] = ships_note
-    dest = os.path.join(out_dir, tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks, placement, seed))
+    dest = os.path.join(out_dir, tag_of(fidelity, request0[2], dict(request0[0] or {}, **(targets or {})), symmetric,
+                                         request0[1], blocks, placement, seed))
     os.makedirs(dest, exist_ok=True)
     bp = os.path.join(dest, "bp.sbc")
     open(bp, "wb").write(xml)
@@ -774,6 +1007,8 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         want = systems.targets(d, targets)
         built = systems.measure_file(bp, d)
         res["targets"] = [{"target": k, "source": s, "wanted": w, "built": built.get(k)} for k, (s, w) in want.items()]
+    if craft_rows:                                         # the docked craft's own targets, by grid
+        res["targets"] = list(res.get("targets") or []) + craft_rows
     elif compare and not stretch and not grow:
         src_bp = design_mod.source_blueprint(src, os.path.join(out_dir, "source"))
         cats, diffs = verify.compare(bp, src_bp)
@@ -911,6 +1146,8 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
         print("  complement " + r["complement"])
     if r.get("ships"):
         print("  ships      " + r["ships"])
+    for line in r.get("crafts") or []:
+        print("  craft      " + line)
     if r.get("grow"):
         print("  grow       " + r["grow"])
     if r.get("keep"):

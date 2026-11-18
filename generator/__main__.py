@@ -183,10 +183,10 @@ def main():
                                                 "with their grids; more ships come with Phase 5)")
     rp.add_argument("--remove-ship", action="append", default=[], help="a docked craft's grid index to remove")
     rp.add_argument("--ship-name", action="append", default=[], help="G=NAME: rename a docked craft")
-    rp.add_argument("--crew", help="N[:TIER]: the crew to house, TIER cockpit only, cryo, standard (default: a bed and "
+    rp.add_argument("--crew", action="append", default=[], help="N[:TIER] (or grid:G=N[:TIER], a docked craft's): the crew to house, TIER cockpit only, cryo, standard (default: a bed and "
                                    "a cryo pod each, a toilet and shower per 4, a galley per 8, a medbay) or cabins; "
                                    "its facilities become targets (passes/berthing.TIERS)")
-    rp.add_argument("--passengers", help="N[:TIER]: passengers to house, TIER none, cryo transport, basic transport "
+    rp.add_argument("--passengers", action="append", default=[], help="N[:TIER] (or grid:G=N[:TIER]): passengers to house, TIER none, cryo transport, basic transport "
                                          "(default) or luxury; their facilities become targets")
     rp.add_argument("--mirror", action="append", default=[],
                     help="AXIS=on|off[@PLANE]: this build's mirroring on an axis of the main grid, over the design's "
