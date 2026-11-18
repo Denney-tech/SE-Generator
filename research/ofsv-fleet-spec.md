@@ -55,6 +55,14 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
 - **The tower bridge: amidships on the roof,** over the crew deck, one deck tall, windows on four sides, its forward
   view kept clear.
 
+## New decks, round 5 (the owner, 2026-11-17)
+- **The production room needs a new deck first** (the III's decks are one cell tall; the industrial refinery is
+  four): it spans the engineering deck, the crew deck and the new deck, grated catwalks at the upper levels.
+- **Where:** on top, under the roof: the roof (and the tower on it) moves up; engineering and the keel stay.
+- **The way up:** stairs on the walkway; ladder shaft blocks (not plain ladders) where another way up is needed.
+- **The floor layer:** armour where rooms meet, left open (grated catwalks) over a tall room.
+- **Height:** two cells a deck, a floor layer and one cell of room, as the III's.
+
 ## The three ships (the progression decided; the table's other lines proposed)
 | | IV | V | VI |
 |---|---|---|---|
