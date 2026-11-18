@@ -1602,6 +1602,33 @@ def _referenced(site):
 
 MACHINE_MODES = ("dead", "walls", "hidden", "both")
 MACHINE_HOSTS = ("engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage")
+def _air_shell(site, gone_cells, changes):
+    """Where blocks taken out held air in (the III's refineries lie against the keel, among thrusters and slopes air
+    passes; an inset bed in a cabin's wall): their space keeps a shell of armour wherever it meets anything but an
+    airtight block or more of their space; the rest is dead space. Returns the cubes placed."""
+    from ..analyze.model import lib as lib_
+    from . import furnish as fm_
+    cube = next((a for a in site.anchors if a["grid"] == site.gi and a["key"].endswith("/LargeBlockArmorBlock")),
+                None) or next((a for a in site.anchors if a["grid"] == site.gi and lib_family(a) == "light armour"), None)
+    gone_set = set(gone_cells)
+
+    def tight(n):
+        b = site.occ.get(n)
+        return n in gone_set or (b is not None and (lib_().get(b["key"], {}).get("airtight") is True))
+    patched = 0
+    for c in gone_cells:
+        if c in site.occ or cube is None:
+            continue
+        if any(not tight((c[0] + v[0], c[1] + v[1], c[2] + v[2])) for v in NEIGH):
+            near_ = [site.occ.get((c[0] + v[0], c[1] + v[1], c[2] + v[2])) for v in NEIGH]
+            like = next((b for b in near_ if b is not None and lib_family(b) in ("light armour", "heavy armour")), cube)
+            arm = fm_._place(fm_._template(site, cube["key"], like), cube["key"], c, "Forward", "Up", site, fresh_id=True)
+            arm["stage"] = "skin"
+            site.add(arm, changes)
+            patched += 1
+    return patched
+
+
 PRODUCTION_KINDS = ("refineries", "assemblers")    # the machines a production zone takes first
 PORT_WEIGHT = RULE_WEIGHT // 4     # an upgrade port a placement blocks, with an upgrades knob set (stages/upgrades.py)
 PRODUCTION_ZONE = "production"
@@ -2021,31 +2048,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                 site.rejoin = list(getattr(site, "rejoin", [])) + [(nbs[0], n_) for n_ in nbs[1:]]
             for a in old:
                 site.remove(a, changes)
-            # where a machine held air in (the III's refineries lie against the keel, among thrusters and slopes air
-            # passes): its space keeps a shell of armour wherever it meets anything but an airtight block or more of
-            # its space; the rest is dead space
-            cube = next((a for a in site.anchors if a["grid"] == site.gi and a["key"].endswith("/LargeBlockArmorBlock")),
-                        None) or next((a for a in site.anchors if a["grid"] == site.gi and lib_family(a) == "light armour"), None)
-            patched = 0
-            for c in gone_cells:
-                if c in site.occ or cube is None:
-                    continue
-                from ..analyze.model import lib as lib_
-                gone_set = set(gone_cells)
-
-                def tight(n):
-                    b = site.occ.get(n)
-                    return n in gone_set or (b is not None and (lib_().get(b["key"], {}).get("airtight") is True))
-                if any(not tight((c[0] + v[0], c[1] + v[1], c[2] + v[2])) for v in NEIGH):
-                    near_ = [site.occ.get((c[0] + v[0], c[1] + v[1], c[2] + v[2])) for v in NEIGH]
-                    like = next((b for b in near_ if b is not None and lib_family(b) in ("light armour", "heavy armour")),
-                                cube)
-                    from . import furnish as fm_
-                    arm = fm_._place(fm_._template(site, cube["key"], like), cube["key"], c, "Forward", "Up", site,
-                                     fresh_id=True)
-                    arm["stage"] = "skin"
-                    site.add(arm, changes)
-                    patched += 1
+            patched = _air_shell(site, gone_cells, changes)
             site.moved.setdefault(k_, []).insert(0, key_)
             site.replaced[k_] = (len(old), key_)
             now[k_] = max(0, now.get(k_, 0) - had)
@@ -2053,6 +2056,40 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             site.notes.append("replaced %d %s (%s) by %s, placed again in full%s" % (
                 len(old), k_, ", ".join(sorted({a["key"].split("/")[1] for a in old})), key_.split("/")[1],
                 "; %d hull cells they formed armoured" % patched if patched else ""))
+    # relocated rooms' pieces (the owner, 2026-11-18, round 8: "allow the old rooms to be loose enough to relocate";
+    # "the old beds move up" into the new deck's quarters): "relocate:TARGET" takes the design's pieces of a furnishing
+    # target out (never a hand-placed one, one in a cabin or already in its zone's compartment) and asks the same
+    # number back, its zone's compartment first (furnish.add's ranking); their space keeps a shell where it held air
+    from . import furnish as fm_r
+    grown_r = None
+    for x in auto or ():
+        if not x.startswith("relocate:"):
+            continue
+        tgt = x[len("relocate:"):]
+        if tgt not in fm_r.FAMILIES:
+            continue
+        if grown_r is None:
+            grown_r = fm_r.grown_compartments(design)
+        zone_r = fm_r.ZONE.get(tgt)
+
+        def placed_well(a):
+            zs = {(grown_r.get(tuple(c)) or {}).get("zone") for c in cells_of(a)}
+            return bool(zs & set(fm_r.CABIN_ZONES)) or zone_r in zs
+        old = [a for a in site.anchors if a["grid"] == site.gi and fm_r.counts_as(a, tgt) and not a.get("manual")
+               and not placed_well(a)]
+        if not old:
+            continue
+        total = sum(1 for a in site.anchors if a["grid"] == site.gi and fm_r.counts_as(a, tgt))
+        gone_cells = [c for a in old for c in cells_of(a)]
+        for a in old:
+            site.remove(a, changes)
+        patched = _air_shell(site, gone_cells, changes)
+        now[tgt] = max(0, total - len(old))
+        src_, w_ = want.get(tgt, (total, total))
+        want = dict(want, **{tgt: (src_, max(w_, total))})
+        site.notes.append("relocated %d %s (%s): taken out to be placed again, their zone (%s) first%s" % (
+            len(old), tgt, ", ".join(sorted({a["key"].split("/")[1] for a in old})), zone_r,
+            "; %d cells where they held air armoured" % patched if patched else ""))
     upgraded = False
     if "refineries" in site.replaced and "assemblers" in site.replaced:
         # the production room laid out as the owner's layout B (stages/production.py): pairs across the aisle
@@ -2065,6 +2102,10 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             from . import upgrades
             site.notes.extend(upgrades.fit(site, auto, changes))
             upgraded = True
+    from . import mess                                     # the mess hall's tables and window desks, before its kit
+    mess_note = mess.layout(site, changes, auto)
+    if mess_note:
+        site.notes.append(mess_note)
     if site.rejoin:                                        # a filled stretch's parted lines, before anything else
         joined, pieces, missed = _rejoin(site, changes, tier(fidelity_of("networks")))
         site.notes.append("rejoined %d of %d conveyor line%s the stretch's filled floor parted (%d conveyor pieces)" % (

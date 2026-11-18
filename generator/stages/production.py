@@ -152,7 +152,8 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
     cols = {(int(np.dot(c, r)), int(np.dot(c, f))) for c in zone}
 
     def in_room(c):
-        """Within the room: one of its columns, from its floor up four cells."""
+        """Within the room: one of its columns, from its floor up four cells (the industrial machines rise through what
+        a deck put over the room's columns: its floor and room layer there are taken; deckrooms.py leaves them out)."""
         return (int(np.dot(c, r)), int(np.dot(c, f))) in cols and floor <= int(np.dot(c, u)) <= floor + 3
 
     def clearable(b):

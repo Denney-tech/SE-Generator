@@ -830,8 +830,9 @@ def stretch_arg(text):
     mirrors = [p[7:] for p in parts if p.startswith("mirror=")]
     deck_n = [p[6:] for p in parts if p.startswith("decks=")]
     bulge_n = [p[6:] for p in parts if p.startswith("bulge=")]
+    deck_z = [z for p in parts if p.startswith("deckzones=") for z in p[10:].split("+") if z]
     parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs=", "walls=", "widen=", "axis=",
-                                                    "mirror=", "decks=", "bulge="))]
+                                                    "mirror=", "decks=", "bulge=", "deckzones="))]
     prop = "prop" in parts                                # grow to fit in the source's proportions (_build_fit)
     parts = [p for p in parts if p != "prop"]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
@@ -854,6 +855,13 @@ def stretch_arg(text):
             if not deck_n[-1].isdigit() or not 0 <= int(deck_n[-1]) <= 4:
                 raise SystemExit("--stretch ...:decks=N takes 0 to 4 (whole new decks on top: decks.py)")
             out["decks"] = int(deck_n[-1])
+        if deck_z:                                        # the new deck's rooms (deckrooms.py)
+            from . import deckrooms
+            bad = [z for z in deck_z if z not in deckrooms.ZONES]
+            if bad or not out.get("decks"):
+                raise SystemExit("--stretch ...:deckzones=A+B zones the new deck (decks=N needed; zones: %s)"
+                                 % ", ".join(deckrooms.ZONES))
+            out["deckzones"] = deck_z
         if prop:
             if not (moulded and fit):
                 raise SystemExit("--stretch ...:prop grows to fit in the source's proportions: it needs :moulded:fit")
@@ -1160,14 +1168,16 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             stretch = dict(stretch, interior="fill")
         wide = int(stretch.get("wide") or 0)             # grown to fit in proportion: widened first (_build_fit)
         steps = ([{"at": "auto", "by": wide, "moulded": True, "axis": stretch["wide_axis"]}] if wide else []) + (
-            [{kk: v for kk, v in stretch.items() if kk not in ("decks", "wide", "wide_axis", "prop", "bulge")}]
+            [{kk: v for kk, v in stretch.items() if kk not in ("decks", "wide", "wide_axis", "prop", "bulge",
+                                                               "deckzones")}]
             if int(stretch.get("by") or 0) > 0 else []) + (
             [{"at": "bay", "by": int(stretch["bay"]), "moulded": True}] if int(stretch.get("bay") or 0) > 0 else [])
         notes = []
         if int(stretch.get("bulge") or 0) > 0:          # the section's zone bulged out, before any deck (bulge.py)
             z_ = "production" if "production" in (stretch.get("zone") or []) else (stretch.get("zone") or [None])[0]
             steps += [{"bulge": int(stretch["bulge"]), "bulge_zone": z_}]
-        steps += [{"decks": int(stretch["decks"])}] if int(stretch.get("decks") or 0) > 0 else []
+        steps += [{"decks": int(stretch["decks"]), "deckzones": stretch.get("deckzones") or []}] if int(
+            stretch.get("decks") or 0) > 0 else []
         for i, spec in enumerate(steps):
             if spec.get("bulge"):
                 from . import bulge as bulge_mod
@@ -1183,6 +1193,10 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                 from . import decks as decks_mod
                 try:
                     path, n = decks_mod.deck(src, spec["decks"])
+                    if spec.get("deckzones"):                 # its rooms (deckrooms.py)
+                        from . import deckrooms
+                        path, _, n_z = deckrooms.zone(path, spec["deckzones"])
+                        n += "; " + n_z
                 except ValueError as e:
                     return {"name": src, "src": src, "status": "cant", "message": "a new deck: %s" % e, "stages": {},
                             "anchors": 0}
@@ -1262,6 +1276,12 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     if comp:
         targets = dict(comp, **(targets or {}))
     comp_notes += [cabin_note] if cabin_note else []
+    deck_z = (stretch or {}).get("deckzones") or [] if isinstance(stretch, dict) else []
+    if deck_z:                                             # the deck's rooms' kits (deckrooms.ADDS): the request's win
+        from . import deckrooms
+        adds = deckrooms.adds(deck_z)
+        targets = dict(adds, **(targets or {}))
+        comp_notes.append("the deck's rooms ask for: " + ", ".join("%s %s" % kv for kv in sorted(adds.items())))
     if comp or comp_notes:
         parts = (["targets from it: " + ", ".join("%s %s" % kv for kv in sorted(comp.items()))] if comp else []) + comp_notes
         res["complement"] = "; ".join(parts)

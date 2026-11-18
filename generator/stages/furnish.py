@@ -99,6 +99,9 @@ ZONE_KITS = {"galley": [("food processors", 1), ("kitchens", 0), ("food dispense
              "airlock": [("air vents", 1)],
              # a locker (changing) room: lockers and a restroom (the owner, 2026-10-09: lockers with showers or toilets)
              "locker room": [("lockers", 2), ("bathrooms", 1)],
+             # the new deck's mess hall (the owner, 2026-11-18): a lounge, its couches; its corner-desk tables and
+             # window desks are its own layout (stages/mess.py)
+             "mess hall": [("couches", 2)],
              "cargo hold": [], "engineering": [], "spare": []}
 CABIN_ZONES = ("captain cabin", "officer cabin", "cabin", "guest cabin")   # each holds one of each piece of its kit
 # a target narrower than its family: the blocks whose key holds this

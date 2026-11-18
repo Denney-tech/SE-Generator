@@ -5598,6 +5598,35 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     beside it, its rail on the shared edge. The III: 10 edge railings along the catwalks' bow side.
   - **Not yet:** every port filled.
   - **Tests:** `production_test.py` (farm plots, guard rails).
+- **The new deck's rooms** (the owner's round 8 and cards, 2026-11-18: crew quarters, a galley and a mess hall on
+  the new deck; the galley open onto the mess hall; the old beds move up; the mess hall a lounge: corner-desk tables in
+  the middle, desks at the windows, couches):
+  - **Zoning** (`generator/deckrooms.py`, `--stretch ...:decks=N:deckzones=quarters+galley+mess hall`): after the deck
+    is built, a copy in its own folder (`zones-...`) is zoned. The deck's room level, its walk only (air nobody walks
+    is no room), a tall room's whole footprint left out (its machines rise through the deck there), the part a way up
+    lands in. The walled zones (the quarters) take stations from the end where they come out widest (floor per
+    station: not a tapering bow), never a station holding a way up's column or landing (the cell beside its top) or
+    the edge of a tall room's void, a station more for their wall; the open zones (galley, then the mess hall) take
+    the rest. The quarters are walled across with a door where the walk crosses (`stretch._enclose`).
+  - **Their kits as targets** (`deckrooms.ADDS`): the galley a food processor and a kitchen, the mess hall 2 couches
+    (`furnish.ZONE_KITS["mess hall"]`); the request's own targets win.
+  - **Relocation** (`--relocate TARGET`, auto `relocate:...`; `adjust`): the design's pieces of a furnishing target
+    (not hand-placed, not in a cabin, not already in their zone's compartment) are taken out and asked back in full,
+    their zone first; where they held air in, a shell of armour (`adjust._air_shell`, shared with `replace:`).
+  - **The mess hall** (`stages/mess.py`, before its kit): 2x2 tables of four corner desks (LargeBlockDeskCorner, each
+    turned by its mesh with its quarter of tabletop to the shared centre), the room's middle first, each corner with a
+    free side outward; then desks (LargeBlockDesk, Forward to the table side) on free floor beside the hull's plain
+    armour cube, facing it, the cube made a window (Window1x1Face, airtight, its pane by mesh on the outer face).
+    Every piece keeps the galley's and mess hall's free floor in one piece and stays off a way up's landing. Knobs:
+    `mess:tables=N` (2), `mess:desks=N` (4), `mess:windows=no`.
+  - **The III, 6 cells, production + deck zoned:** quarters 11 cells (the 2 old inset beds moved up, their old cells
+    armoured), galley (food processor, kitchen), mess hall (2 couches, a window desk); 7 rooms, variant check ok,
+    check-bp clean. The stern part of a III-sized deck is too small for a table with a free side at every chair once
+    the ladder's landing is kept clear: the IV's growth gives the room.
+  - **Found:** layout B's starboard refinery (x 1..2, four cells tall) rises through the deck where the hall's walkway
+    and the deck's strip beside the void run, so the deck's bow end beyond the production room is cut off from its
+    stern part (zoned out for now). **Open, the owner's call:** a deck-level bridge across the void.
+  - **Tests:** `deckrooms_test.py`.
 - **The cryo room and mixed pod styles** (the owner, 2026-11-18: "Replace the cryopods with a cryoroom", "Mix the
   cryopod styles as well"; card: a room of its own; the Cryo Room (Decor 3) and the vanilla Cryo Chamber):
   - **A cryo room zone** (`reproduce.cryo_room`): when the crew asked for keeps more pods than the design has, a

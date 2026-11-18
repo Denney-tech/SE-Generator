@@ -124,6 +124,17 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   drawing the air out).
 - **Order of work:** the production farm plots and guard rails; the new deck's rooms (quarters, galley, mess hall)
   with the old rooms relocating; the bulge everywhere; the airlock cycling.
+- **Refineries face each other** (the owner, 2026-11-18, after viewing layout B): the refineries' fronts face across
+  the aisle, their rears (the upgrade ports) outboard toward the hull's sides; the assemblers move accordingly; upgrade
+  ports where modules are specced are never blocked by catwalks or other blocks. After that, a catwalk bridge joins
+  the top deck's fore and aft sections across the production room.
+- **Height: 1 up + 1 down, centred** (the owner's card, 2026-11-18, replacing round 5's two-cell deck on top): the hull
+  grows a cell at the roof and a cell at the keel (the bulge, in height as in width: "1 cell in both directions"); the
+  extra height goes into taller rooms (the production room, 4 cells for the industrial refineries), not a new walkable
+  deck.
+- **The flanges move with their solar** (the owner, 2026-11-18): as the hull grows in Y, each flange's Passage2Walls
+  and its solar panels move together to the top and bottom edges (the top flange up, the bottom one down), one wing.
+  The deck build moved the solar but left the flange walls: wrong for the OFSV variants.
 - **The deck's rooms** (the owner, 2026-11-18):
   - **Mess hall:** SE has no dining table; four corner desks with chairs (LargeBlockDeskCorner) set in a circle make a
     2x2 table seating 4, in the middle of the room; the regular desks with chairs (LargeBlockDesk) stand against
