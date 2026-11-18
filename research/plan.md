@@ -5469,6 +5469,20 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     desk and own bathroom; the rest of the crew short of beds and pods, as before (the III's corridor section has
     no room for them).
   - **Tests:** `complement_test.py` (the zones by rank, the kits' targets, the build's officer cabin).
+- **Proportional growth** (the owner's pick; the owner's decision: height by whole new decks, built after length and
+  width):
+  - `--stretch AT:CELLS:moulded:fit:prop` grows to fit keeping the source's length-to-width ratio
+    (`reproduce._build_prop`, `hull_dims`): each try lengthens (the stretch's cut and its zones) or widens (the best
+    moulded cut along the left-right axis, mirrored: a cell each side), whichever lags; the widening goes first in a
+    try, so the length stretch's zones are made on the final hull. It stops when no piece is off its preferred place
+    or tries stop helping; a hull no cut across keeps whole grows in length alone, said so.
+  - **Height can't be a plain cut:** every cut up through the III splits its decks' rooms (6 rooms to 8, sealed share
+    0.28). Height comes by whole new decks (a floor, a way up, walled rooms): not built yet.
+  - **The III, a crew of 6:** the widened tries (a cell, then two, each side) build and pass, but the only cut across
+    that keeps the III whole is at its flanks (station 3; the centre is straddled by the turret), and it gives the
+    flank rooms a cell, not floor where beds and pods stand: 8 pieces off at every width, so the fit keeps the
+    unwidened hull. The crew's shortfall needs the new decks, or a centre cut once a straddling turret can move.
+  - **Tests:** `prop_growth_test.py`.
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

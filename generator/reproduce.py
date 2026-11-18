@@ -783,7 +783,9 @@ FIT = 4          # stations a moulded stretch may add beyond CELLS so added sun 
 
 
 def stretch_arg(text):
-    """--stretch AT:CELLS[:moulded[:fit[=N]]] -> {"at", "by", "moulded", "fit"} (None without it). With :fit a
+    """--stretch AT:CELLS[:moulded[:fit[=N]][:prop]] -> {"at", "by", "moulded", "fit"} (None without it). :prop grows
+    to fit keeping the source's proportions: length and width alike (the owner, 2026-11-17; height by whole decks
+    comes later), the width a cell each side at a time (_build_fit). With :fit a
     moulded stretch grows by up to N (FIT) more stations while any placement warns that it's off its preferred place
     (the owner, 2026-10-02: the hull may stretch so the farms sit on the flanges; without it, the build warns and
     names the knobs). zone=A+B splits the new section between zones bow to stern; rooms=enclosed walls them all in,
@@ -806,6 +808,8 @@ def stretch_arg(text):
     mirrors = [p[7:] for p in parts if p.startswith("mirror=")]
     parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs=", "walls=", "widen=", "axis=",
                                                     "mirror="))]
+    prop = "prop" in parts                                # grow to fit in the source's proportions (_build_fit)
+    parts = [p for p in parts if p != "prop"]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
         p = parts.pop()
         fit = 0 if p == "fixed" else int(p.partition("=")[2] or FIT)
@@ -815,6 +819,10 @@ def stretch_arg(text):
     at, by = ":".join(parts[:-1]), parts[-1] if parts else ""
     try:
         out = {"at": at or "auto", "by": int(by), "moulded": moulded, "fit": (fit or 0) if moulded else 0}
+        if prop:
+            if not (moulded and fit):
+                raise SystemExit("--stretch ...:prop grows to fit in the source's proportions: it needs :moulded:fit")
+            out["prop"] = True
         if floors:
             if floors[-1] not in ("fill", "copy"):
                 raise SystemExit("--stretch ...:floor= takes fill (the design's floor block, conveyors rejoined at "
@@ -913,6 +921,9 @@ def _build_fit(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, sym
     if not (stretch and stretch.get("fit")):
         return _build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks,
                       placement, stretch, grow, keep)
+    if stretch.get("prop"):
+        return _build_prop(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks,
+                           placement, stretch, grow, keep)
     best, tried, stale = None, [], 0
     from . import stretch as stretch_mod
     lo = stretch_mod.min_cells(with_cabins(stretch, auto)[0])     # (with the complement's cabins: at most)
@@ -946,6 +957,65 @@ def _build_fit(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, sym
     if by != stretch["by"] or len(tried) > 1 or raised:
         r["stretch"] = (r.get("stretch") or "") + "; fitted to the preferred places: %d cells (%s)%s" % (
             by, ", ".join(tried), "" if off == 0 else ", still %d off at the most it may grow" % off)
+    return r
+
+
+def hull_dims(design):
+    """(length, width, the left-right axis as "x+" ...) of the main grid's blocks, in cells along the ship's axes."""
+    import numpy as np
+    from .analyze.shell import ship_axes
+    from .stages.skin import cells_of
+    main = next((g["index"] for g in design["grids"] if g["role"] == "main"), 0)
+    f, u, r = ship_axes(design["plan"]["frame"])
+    pts = np.array([c for a in design["anchors"] if a["grid"] == main for c in cells_of(a)], float)
+    span = pts.max(axis=0) - pts.min(axis=0) + 1
+    fi, ri = int(np.argmax(np.abs(f))), int(np.argmax(np.abs(r)))
+    return float(span[fi]), float(span[ri]), "xyz"[ri] + "+"
+
+
+def _build_prop(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks, placement,
+                stretch, grow, keep):
+    """Grow to fit in the source's proportions (the owner, 2026-11-17: "length, width and height all aim for roughly
+    the same hull size ratio"): each try lengthens (the stretch's cut, its zones) or widens (the best cut along the
+    left-right axis, mirrored: a cell each side), whichever lags the source's length-to-width ratio more, until no
+    piece is off its preferred place or FIT_PATIENCE tries in a row are no better. Height, by whole decks, isn't built
+    yet. A hull that can't be widened grows in length alone (said so)."""
+    from . import stretch as stretch_mod
+    L0, W0, lr = hull_dims(design_mod.cached(src)[0])
+    bL = max(int(stretch["by"]), stretch_mod.min_cells(with_cabins(stretch, auto)[0]), 1)
+    bW, can_widen, tried, best, stale = 0, True, [], None, 0
+    for i in range(int(stretch["fit"]) + 2):
+        s = dict(stretch, by=bL, wide=bW, wide_axis=lr)
+        r = _build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks, placement,
+                   s, grow, keep)
+        if r.get("status") != "built":
+            if bW and can_widen and r.get("status") == "cant":
+                tried.append("widening +%d a side: %s" % (bW, (r.get("message") or "")[:160]))
+                can_widen, bW = False, bW - 1               # (no width cut keeps what a stretch must: length alone)
+                continue
+            if best is None and i == 0:
+                return r
+            break
+        off = _off_rows(r)
+        tried.append("%d long, %d a side wider: %d off" % (bL, bW, off))
+        if best is None or off < best[0]:
+            best, stale = (off, r, bL, bW), 0
+        else:
+            stale += 1
+        if off == 0 or stale >= FIT_PATIENCE:
+            break
+        rl, rw = (L0 + bL) / L0, (W0 + 2 * bW) / W0
+        if can_widen and rw < rl:
+            bW += 1
+        else:
+            bL += 1
+    if best is None:
+        return r
+    off, r, bL, bW = best
+    r["stretch"] = (r.get("stretch") or "") + "; grown to fit in the source's proportions (length %g, width %g cells): " \
+        "%d cells longer, %d wider (%s)%s" % (L0, W0, bL, 2 * bW, ", ".join(tried),
+                                             "" if can_widen else "; it can't be widened: no cut across keeps what a "
+                                             "stretch must")
     return r
 
 
@@ -1016,7 +1086,9 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         hull_grow = any((g or {}).get("how") == "hull" for g in (grow if isinstance(grow, list) else [grow] if grow else []))
         if hull_grow and stretch.get("moulded") and not stretch.get("interior"):
             stretch = dict(stretch, interior="fill")
-        steps = ([dict(stretch)] if int(stretch.get("by") or 0) > 0 else []) + (
+        wide = int(stretch.get("wide") or 0)             # grown to fit in proportion: widened first (_build_fit)
+        steps = ([{"at": "auto", "by": wide, "moulded": True, "axis": stretch["wide_axis"]}] if wide else []) + (
+            [dict(stretch)] if int(stretch.get("by") or 0) > 0 else []) + (
             [{"at": "bay", "by": int(stretch["bay"]), "moulded": True}] if int(stretch.get("bay") or 0) > 0 else [])
         notes = []
         for i, spec in enumerate(steps):

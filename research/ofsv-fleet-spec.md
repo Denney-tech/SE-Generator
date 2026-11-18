@@ -39,6 +39,10 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   thrusters, 0.5 g gravity, its hangar envelope and unpressurised hangars, the V's tank blast radius).
 - **The IV is built first.**
 
+## The owner's decisions, round 3 (2026-11-17)
+- **Height grows by whole new decks** (a floor, stairs or a ladder up, walled rooms) when the proportions call for
+  one, built after length and width (a plain cut up through the III splits its decks' rooms).
+
 ## The three ships (the progression decided; the table's other lines proposed)
 | | IV | V | VI |
 |---|---|---|---|
