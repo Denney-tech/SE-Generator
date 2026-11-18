@@ -43,6 +43,18 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
 - **Height grows by whole new decks** (a floor, stairs or a ladder up, walled rooms) when the proportions call for
   one, built after length and width (a plain cut up through the III splits its decks' rooms).
 
+## The IV in detail, round 4 (the owner, 2026-11-17)
+- **Stations, one each:** the captain and the pilot at the tower helm; the pilot also at the bow auxiliary cockpit;
+  the rig operator at a bow rig console; the survey officer at the antenna's seat (its turret controller) in the
+  tower; the engineer in engineering; the medic in the medbay.
+- **Industry: a production room** with the industrial assembler and refinery blocks (their own catwalks give the
+  way up), 3 to 4 cells tall, grated catwalks on the upper deck(s) joining the assemblers, refineries and other
+  furnishings. At least one large cargo container, which may share the room (as its hull or a wall).
+- **Decks: as the proportions call** (the III's two to start; a whole deck added when the grown hull would be too
+  low for the III's proportions).
+- **The tower bridge: amidships on the roof,** over the crew deck, one deck tall, windows on four sides, its forward
+  view kept clear.
+
 ## The three ships (the progression decided; the table's other lines proposed)
 | | IV | V | VI |
 |---|---|---|---|
@@ -70,4 +82,4 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
 ## Open questions (asked on cards, one round at a time)
 1. ~~Roles~~, ~~crews~~, ~~berthing~~, ~~size~~: round 1, above.
 2. ~~Officers~~, ~~cabins~~, ~~the first branch's numbers~~, ~~the first ship~~: round 2, above.
-3. The IV in detail (its crew stations, its industry inside, the tower bridge's place and size).
+3. ~~The IV in detail~~: round 4, above. Next: build its production room, decks and tower.
