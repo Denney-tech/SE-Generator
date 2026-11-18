@@ -30,6 +30,15 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   change the hull's shape (a command bridge on top) don't count against that. Any exterior add-on matches the
   hull's finer details, such as how the angled armour is used around the front and rear of the ship.
 
+## The owner's decisions, round 2 (2026-11-17)
+- **Officers: by the generator's ratio** (research/berthing.md, `berthing.crew_plan`): one officer per 5 crew from
+  crew 6, so one officer on each of the three ships beside the captain.
+- **Cabins:** the captain's cabin has an office or day room; an officer's has its own bathroom and a desk; a crew
+  cabin is a bed and a locker.
+- **None of the first branch's specific numbers carry over** (its thrust load and ion ratio, nacelle-only large
+  thrusters, 0.5 g gravity, its hangar envelope and unpressurised hangars, the V's tank blast radius).
+- **The IV is built first.**
+
 ## The three ships (the progression decided; the table's other lines proposed)
 | | IV | V | VI |
 |---|---|---|---|
@@ -45,9 +54,8 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   themselves, exterior airlocks on their own air loop, gravity overlapping from two or more generators.
 - **Already the generator's own:** airlocks with their own tank, vents by room, the berthing tiers, docked craft
   with a way out and the carrier making room, hull growth by moulded stretch.
-- **Specific numbers to confirm or drop:** thrust design load (an x3 inventory world, 10 % full), one ion per
-  three hydrogen thrusters on every vector, large thrusters fore and aft only in nacelles, 0.5 g gravity, the
-  hangar bay envelope (3.4 × 2.4 × 7.0 cells), hangars unpressurised behind an airlock.
+- **Specific numbers: dropped** (the owner, round 2): thrust design load, the ion ratio, nacelle-only large
+  thrusters, 0.5 g gravity, the hangar bay envelope, unpressurised hangars, the tank blast radius.
 
 ## What the generator still needs for them (from the plan)
 - Growing and reshaping the hull beyond a stretch: the envelope stage regenerating (a tower, a keel, pods).
@@ -57,6 +65,5 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
 
 ## Open questions (asked on cards, one round at a time)
 1. ~~Roles~~, ~~crews~~, ~~berthing~~, ~~size~~: round 1, above.
-2. Who the officers are in each roster, and what makes an officer's cabin larger and nicer.
-3. Which of the first branch's specific numbers carry over.
-4. Which ship the generator builds first.
+2. ~~Officers~~, ~~cabins~~, ~~the first branch's numbers~~, ~~the first ship~~: round 2, above.
+3. The IV in detail (its crew stations, its industry inside, the tower bridge's place and size).
