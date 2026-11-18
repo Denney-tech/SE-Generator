@@ -109,6 +109,22 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   floor layer (their top level, about 5.25 m), a cell below the deck's walk (7.5 m): half stairs up from there, and a
   ladder shaft elsewhere joining the decks (depending on its orientation it can share the hull wall, to make room), in
   place of the deck's own stairwell.
+## Round 8: the IV's interior is loose (the owner, 2026-11-18)
+- **In tandem:** farm plots (2) and an irrigation system in the production room; rooms for crew quarters, a galley and
+  a mess hall (the new deck); guard rails and terminations on the production room's circulation; the bulge as the
+  hull's way of growing generally (not only the production section; the rear transition reworked).
+- **The old rooms may relocate:** the old beds, the bathroom, the office and the medbay, and the lower cargo area.
+  As long as the exterior looks like an OFSV III fleet variant and the interior is navigable, most of the interior can
+  change or relocate. **Fixed:** the cockpit and the rear airlock.
+- **Later:** more airlocks in other areas as the IV-VI grow; **airlock cycling automation**, taking lessons from the
+  Lormar project (research/plan.md, the docking arms: each space's vent sets a flag timer through its own toolbar at
+  full pressure and clears it under 1 %; each door's event controller watches both sides' flags, both on: the door
+  on, else closed and switched off by a lock timer once shut; timers and event controllers airtight in the shell,
+  sensors, buttons and LCDs inside the rooms; a cycle-out button: the inner door shut, then a timer starts the vent
+  drawing the air out).
+- **Order of work:** the production farm plots and guard rails; the new deck's rooms (quarters, galley, mess hall)
+  with the old rooms relocating; the bulge everywhere; the airlock cycling.
+
 - **The upper deck** can take crew quarters, the galley and a mess hall.
 - **The hull's shape when it grows** (the owner, 2026-11-18, after viewing the test builds): more of a "bulge" for
   the growth than purely straight-extruded hull walls. The front (the bow's transition) reads better than the rear.
