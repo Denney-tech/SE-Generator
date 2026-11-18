@@ -5483,6 +5483,38 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     flank rooms a cell, not floor where beds and pods stand: 8 pieces off at every width, so the fit keeps the
     unwidened hull. The crew's shortfall needs the new decks, or a centre cut once a straddling turret can move.
   - **Tests:** `prop_growth_test.py`.
+- **Whole new decks** (`generator/decks.py`; the owner's round 5: on top under the roof, stairs on the walkway and
+  ladder shaft blocks where needed, armour floors open over tall rooms, two cells a deck):
+  - **The cut** runs above the top deck people walk; everything above it moves up two cells (the roof, what stands on
+    it, the grids it carries and docked craft there). A block crossing the cut on the hull's skin (a roof thruster
+    reaching down) goes up with the roof and the cells it leaves are walled; one inside (a narrow door two cells tall)
+    stays.
+  - **Where the deck goes:** only under the source's own roof, and a roof that holds air: the first block above the
+    top deck's cell (up through its room's air) must seal its face toward the deck, or have held a sealed room's open
+    air under it. A covered column at the covered area's edge (the hull's wall, or inside beside an uncovered or leaky
+    one) is the deck's wall through both layers (cubes, walls and panels copied; anything else an armour cube in its
+    colour); the rest take the design's floor block and air. Where nothing moved up over a deck column, the roof is
+    patched with a cube.
+  - **The way up:** stairs (the design's own, two climbing the two cells, turned to climb by their mesh) on a walk
+    cell of the top deck that keeps its walk whole, quiet places first, else a ladder shaft two high. Each is built
+    and checked in turn (`verify.variant_check`): the walk model has the last word.
+  - **Side files carried:** a length stretch's zones (`grow.json`) and floor filler and lines to rejoin
+    (`stretch.json`) go into the deck's folder, cells above the cut moved up; the deck records the compartments it
+    added (0 when its stairwell joins it to the room below).
+  - **Asked for** with `--decks N` or `--stretch ...:decks=N`; with `:fit:prop` a deck is added when the hull's height
+    lags its proportions most and a deck brings it closer (`hull_height`: the hull's armour and walls, not masts).
+  - **Found on the way, each fixed and rechecked:** a deck reaching past the roof (the bow's canopy is its own roof),
+    the outside read as the flood's leaky space (most columns walls), roofs judged airtight whole (slopes and panels
+    "leaky"), a leaky solar panel over a shower, a roof thruster left standing in the deck, the quarters' narrow door
+    moved up with the roof (the quarters sealed off), the length step carrying the deck request.
+  - **The III as it is takes no deck:** its top deck is a one-cell corridor and its rooms; every way up (only the hall's
+    crossing) cuts the quarters off, and the build says so. **Stretched 4 cells first, it does:** 44 floor cells, the
+    hull's wall raised in 48 columns, stairs in the new section's open space; the build's variant check ok (sealed
+    share 0.93, every block usable), check-bp clean.
+  - **Not yet:** the deck's raised walls are cube columns (the long edges' chamfers stop under the deck, and the bow
+    and stern step up to it): the owner's rule that add-ons match the hull's finer details needs the transition rules;
+    floors left open over a tall room (the production room, next); rooms or zones on the new deck.
+  - **Tests:** `decks_test.py`.
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

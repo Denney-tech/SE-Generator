@@ -95,6 +95,13 @@ def with_bay(stretch, bay):
     return dict(stretch or {"at": "auto", "by": 0, "moulded": True, "fit": 0}, bay=int(bay))
 
 
+def with_decks(stretch, decks):
+    """--decks N joins the stretch request: {.., "decks": N} (a stretch of its own when there's no --stretch)."""
+    if not decks:
+        return stretch
+    return dict(stretch or {"at": "auto", "by": 0, "moulded": True, "fit": 0}, decks=int(decks))
+
+
 def sun_zone_arg(items):
     out = []
     for x in items or ():
@@ -806,8 +813,9 @@ def stretch_arg(text):
     widen = [p[6:] for p in parts if p.startswith("widen=")]
     axes = [p[5:] for p in parts if p.startswith("axis=")]
     mirrors = [p[7:] for p in parts if p.startswith("mirror=")]
+    deck_n = [p[6:] for p in parts if p.startswith("decks=")]
     parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs=", "walls=", "widen=", "axis=",
-                                                    "mirror="))]
+                                                    "mirror=", "decks="))]
     prop = "prop" in parts                                # grow to fit in the source's proportions (_build_fit)
     parts = [p for p in parts if p != "prop"]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
@@ -819,6 +827,10 @@ def stretch_arg(text):
     at, by = ":".join(parts[:-1]), parts[-1] if parts else ""
     try:
         out = {"at": at or "auto", "by": int(by), "moulded": moulded, "fit": (fit or 0) if moulded else 0}
+        if deck_n:
+            if not deck_n[-1].isdigit() or not 0 <= int(deck_n[-1]) <= 4:
+                raise SystemExit("--stretch ...:decks=N takes 0 to 4 (whole new decks on top: decks.py)")
+            out["decks"] = int(deck_n[-1])
         if prop:
             if not (moulded and fit):
                 raise SystemExit("--stretch ...:prop grows to fit in the source's proportions: it needs :moulded:fit")
@@ -973,6 +985,21 @@ def hull_dims(design):
     return float(span[fi]), float(span[ri]), "xyz"[ri] + "+"
 
 
+def hull_height(design):
+    """The main grid's height in cells along the ship's up axis (its hull: armour and walls, not masts or turrets)."""
+    import numpy as np
+    from .analyze.shell import ship_axes
+    from .stages.furnish import lib
+    from .stages.skin import cells_of
+    main = next((g["index"] for g in design["grids"] if g["role"] == "main"), 0)
+    u = ship_axes(design["plan"]["frame"])[1]
+    ui = int(np.argmax(np.abs(u)))
+    hull = {"light armour", "heavy armour", "armour panels", "walls and pillars", "windows"}
+    pts = np.array([c for a in design["anchors"] if a["grid"] == main and lib().get(a["key"], {}).get("family") in hull
+                    for c in cells_of(a)], float)
+    return float(pts[:, ui].max() - pts[:, ui].min() + 1) if len(pts) else 1.0
+
+
 def _build_prop(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks, placement,
                 stretch, grow, keep):
     """Grow to fit in the source's proportions (the owner, 2026-11-17: "length, width and height all aim for roughly
@@ -981,39 +1008,57 @@ def _build_prop(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, c
     piece is off its preferred place or FIT_PATIENCE tries in a row are no better. Height, by whole decks, isn't built
     yet. A hull that can't be widened grows in length alone (said so)."""
     from . import stretch as stretch_mod
+    from .decks import DECK
     L0, W0, lr = hull_dims(design_mod.cached(src)[0])
+    H0 = hull_height(design_mod.cached(src)[0])
     bL = max(int(stretch["by"]), stretch_mod.min_cells(with_cabins(stretch, auto)[0]), 1)
     bW, can_widen, tried, best, stale = 0, True, [], None, 0
-    for i in range(int(stretch["fit"]) + 2):
-        s = dict(stretch, by=bL, wide=bW, wide_axis=lr)
+    nD, can_deck = int(stretch.get("decks") or 0), True
+    def step():                                           # the axis lagging the proportions most grows
+        nonlocal bL, bW, nD
+        rl, rw, rh = (L0 + bL) / L0, (W0 + 2 * bW) / W0, (H0 + DECK * nD) / H0
+        if can_deck and rh <= min(rl, rw) and abs(rh + DECK / H0 - rl) < abs(rh - rl):
+            nD += 1                                       # height lags most, and a deck brings it closer
+        elif can_widen and rw < rl:
+            bW += 1
+        else:
+            bL += 1
+    built, r = 0, None
+    while built < int(stretch["fit"]) + 2:
+        s = dict(stretch, by=bL, wide=bW, wide_axis=lr, decks=nD)
         r = _build(src, fidelity, seed, stage_fidelity, targets, symmetric, auto, check, compare, blocks, placement,
                    s, grow, keep)
         if r.get("status") != "built":
+            # a deck or a widening no cut keeps whole: that axis is done; the next step chosen again (not counted)
+            if nD and can_deck and r.get("status") == "cant" and (r.get("message") or "").startswith("a new deck:"):
+                tried.append("%d deck%s more: %s" % (nD, "" if nD == 1 else "s", (r.get("message") or "")[:160]))
+                can_deck, nD = False, nD - 1
+                step()
+                continue
             if bW and can_widen and r.get("status") == "cant":
                 tried.append("widening +%d a side: %s" % (bW, (r.get("message") or "")[:160]))
-                can_widen, bW = False, bW - 1               # (no width cut keeps what a stretch must: length alone)
+                can_widen, bW = False, bW - 1
+                step()
                 continue
-            if best is None and i == 0:
+            if best is None and built == 0:
                 return r
             break
+        built += 1
         off = _off_rows(r)
-        tried.append("%d long, %d a side wider: %d off" % (bL, bW, off))
+        tried.append("%d long, %d a side wider, %d deck%s more: %d off" % (bL, bW, nD, "" if nD == 1 else "s", off))
         if best is None or off < best[0]:
-            best, stale = (off, r, bL, bW), 0
+            best, stale = (off, r, bL, bW, nD), 0
         else:
             stale += 1
         if off == 0 or stale >= FIT_PATIENCE:
             break
-        rl, rw = (L0 + bL) / L0, (W0 + 2 * bW) / W0
-        if can_widen and rw < rl:
-            bW += 1
-        else:
-            bL += 1
+        step()
     if best is None:
         return r
-    off, r, bL, bW = best
-    r["stretch"] = (r.get("stretch") or "") + "; grown to fit in the source's proportions (length %g, width %g cells): " \
-        "%d cells longer, %d wider (%s)%s" % (L0, W0, bL, 2 * bW, ", ".join(tried),
+    off, r, bL, bW, nD = best
+    r["stretch"] = (r.get("stretch") or "") + "; grown to fit in the source's proportions (length %g, width %g, " \
+        "height %g cells): %d cells longer, %d wider, %d deck%s more (%s)%s" % (
+            L0, W0, H0, bL, 2 * bW, nD, "" if nD == 1 else "s", ", ".join(tried),
                                              "" if can_widen else "; it can't be widened: no cut across keeps what a "
                                              "stretch must")
     return r
@@ -1088,10 +1133,28 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             stretch = dict(stretch, interior="fill")
         wide = int(stretch.get("wide") or 0)             # grown to fit in proportion: widened first (_build_fit)
         steps = ([{"at": "auto", "by": wide, "moulded": True, "axis": stretch["wide_axis"]}] if wide else []) + (
-            [dict(stretch)] if int(stretch.get("by") or 0) > 0 else []) + (
+            [{kk: v for kk, v in stretch.items() if kk not in ("decks", "wide", "wide_axis", "prop")}]
+            if int(stretch.get("by") or 0) > 0 else []) + (
             [{"at": "bay", "by": int(stretch["bay"]), "moulded": True}] if int(stretch.get("bay") or 0) > 0 else [])
         notes = []
+        steps += [{"decks": int(stretch["decks"])}] if int(stretch.get("decks") or 0) > 0 else []
         for i, spec in enumerate(steps):
+            if spec.get("decks"):                         # whole new decks on top (decks.py)
+                from . import decks as decks_mod
+                try:
+                    path, n = decks_mod.deck(src, spec["decks"])
+                except ValueError as e:
+                    return {"name": src, "src": src, "status": "cant", "message": "a new deck: %s" % e, "stages": {},
+                            "anchors": 0}
+                notes.append(n)
+                src = "file:" + path
+                try:                                      # the compartments the decks added (joined: none)
+                    import json as _json
+                    rooms_stretch += int(_json.load(open(os.path.join(os.path.dirname(path), "stretch.json"),
+                                                         encoding="utf-8")).get("deck_rooms") or 0)
+                except (OSError, ValueError):
+                    pass
+                continue
             try:
                 path, n = stretch_mod.make(src, spec)
             except ValueError as e:

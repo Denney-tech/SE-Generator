@@ -179,6 +179,9 @@ def main():
     rp.add_argument("--symmetry", action="append", default=[],
                     help="GROUP=mirror|none: mirroring by kind of addition (rooms: furnishings, sun, thrust, machinery, "
                          "mounts); rooms default to none (one lopsided room), the rest follow --no-symmetry's master")
+    rp.add_argument("--decks", type=int, help="whole new decks on top, under the roof (decks.py: a floor layer and a "
+                                               "cell of room each, the way up by stairs or a ladder shaft); with a "
+                                               "stretch they're added after it")
     rp.add_argument("--ships", type=int, help="the ship complement: keep the N largest docked craft (the rest removed "
                                                 "with their grids; more ships come with Phase 5)")
     rp.add_argument("--remove-ship", action="append", default=[], help="a docked craft's grid index to remove")
@@ -407,7 +410,7 @@ def main():
                                + reproduce.sun_zone_arg(a.sun_zone),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),
-                               stretch=reproduce.with_bay(reproduce.stretch_arg(a.stretch), a.bay),
+                               stretch=reproduce.with_decks(reproduce.with_bay(reproduce.stretch_arg(a.stretch), a.bay), a.decks),
                                grow=[reproduce.grow_arg(g) for g in a.grow] or None,
                                keep=tuple(x.strip() for x in a.keep.split(",")) if a.keep else (),
                                verbose=a.verbose, trace_file=a.trace_file))

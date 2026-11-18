@@ -62,6 +62,8 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
 - **The way up:** stairs on the walkway; ladder shaft blocks (not plain ladders) where another way up is needed.
 - **The floor layer:** armour where rooms meet, left open (grated catwalks) over a tall room.
 - **Height:** two cells a deck, a floor layer and one cell of room, as the III's.
+- **The production room replaces the old refineries** (the owner, 2026-11-18): the III's refineries and assembler
+  under the engineering deck are taken out; the production room's industrial blocks take their place in the ship.
 
 ## The three ships (the progression decided; the table's other lines proposed)
 | | IV | V | VI |
