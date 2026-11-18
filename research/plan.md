@@ -5274,6 +5274,19 @@ OFSV III fleet variant with larger crew and potentially luxury berthing options 
   shared (2-4), racks (more). The III: private 1, open 1; the Red Team frigate: private 1, shared 4 (a captain's
   cabin, the crew shared); the Gallant Cruiser: private 7, shared 2. Corpus sample: fighters cockpit, the Vesta
   exploration ship and the Heavy Cruiser Vesta day crew, the survival ship and patrol boat live-aboard on cryo.
+- **The per-rank schemes for generation** (the owner's three cards, 2026-11-17: as proposed):
+  - ranks: a captain from a crew of 2; officers one per 5 from a crew of 6; the rest crew;
+  - schemes by crew size: up to 4 the captain private, the crew shared; 5 to 20 officers private too, the crew
+    shared 4 a room; over 20 the crew in racks (stacked beds, rooms 2 cells tall); hot bunk (1.5 sleepers a bed)
+    offered as its own tier, never a default; the cabins tier makes everyone private;
+  - cryo pods per scheme: private and shared one a person, racks one per 4 berths (a logout bay), hot bunk one a person.
+  - `berthing.crew_plan(n, tier)` gives the ranks, the schemes, beds, pods and cabins; the crew's targets take beds and
+    pods from it (`TIERS` keeps only what scales with the head count), and the cabins its private ranks need beyond
+    the design's own (`berthing.cabins_of_design`: whole rooms labelled private holding one bed, the plan's metres
+    turned into the main grid's cells) are walled in the stretch. Racks' stacking isn't generated yet (noted).
+  - The III: one cabin already (the captain's), so a crew of 2 adds none. `--crew 8` with quarters and galley zones:
+    a captain, an officer, 6 shared; one cabin walled (it took a bathroom); beds 5 of 8, pods 3 of 8 (the corridor
+    section has no more floor: stretch-to-fit stopped at 6 cells); one network, check-bp clean.
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),

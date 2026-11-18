@@ -3,7 +3,8 @@
 cheap/long-distance transport ships with bare essentials or even just cryopods for passengers. Most may have no
 passengers at all. Some blueprints may only need crew complement, or even just a single cockpit").
 
-The tiers (the owner's defaults, 2026-11-17; each a knob of ratios for generation, `TIERS`):
+The tiers (the owner's defaults, 2026-11-17; each a knob of ratios for generation, `TIERS`; the crew's berths by
+rank and scheme, `crew_plan`):
   crew        cockpit only   one pilot, no berths (a fighter, a drone, small craft)
               cryo           a cryo pod each, nothing else
               standard       a bed and a cryo pod each, a toilet and shower per 4, a galley per 8, one medbay (the III)
@@ -33,12 +34,14 @@ from .. import roles as roles_mod
 from . import analysis_pass, hyp
 
 TIERS = {
+    # the crew's beds, cryo pods and cabins come from its ranks and schemes (crew_plan) for standard, cabins and hot
+    # bunk; here only what scales with the head count
     "crew": {
         "cockpit only": {"beds": 0, "cryo pods": 0},
         "cryo": {"cryo pods": 1.0},
-        "standard": {"beds": 1.0, "cryo pods": 1.0, "bathrooms": 1 / 4, "food processors": 1 / 8, "medical rooms": "1"},
-        "cabins": {"beds": 1.0, "cryo pods": 1.0, "cabins": 1.0, "bathrooms": 1 / 2, "food processors": 1 / 8,
-                   "medical rooms": "1"},
+        "standard": {"bathrooms": 1 / 4, "food processors": 1 / 8, "medical rooms": "1"},
+        "cabins": {"bathrooms": 1 / 2, "food processors": 1 / 8, "medical rooms": "1"},
+        "hot bunk": {"bathrooms": 1 / 4, "food processors": 1 / 8, "medical rooms": "1"},
     },
     "passengers": {
         "none": {},
@@ -48,6 +51,43 @@ TIERS = {
                    "kitchens": "1", "food dispensers": "1", "medical rooms": "1"},
     },
 }
+# the per-rank schemes (research/berthing.md; the owner's defaults, 2026-11-17): who's captain and officer, how each
+# rank sleeps, and the cryo pods each scheme keeps (a logout point: per scheme, the owner's choice)
+CAPTAIN_FROM = 2                   # a captain from a crew of this many
+OFFICERS_FROM, OFFICERS_PER = 6, 5     # officers from a crew of 6, one per 5
+SHARED_UP_TO, RACKS_OVER = 4, 20   # crew shared up to 4 a room; a crew over 20 in racks
+HOT_SLEEPERS = 1.5                 # hot bunk: sleepers a bed
+PODS = {"private": 1.0, "shared": 1.0, "racks": 0.25, "hot bunk": 1.0}     # cryo pods a person, by scheme
+
+
+def crew_plan(n, tier="standard"):
+    """The crew's ranks and berthing for n people (tier: standard by crew size, cabins: everyone private, hot bunk):
+    {ranks: {captain, officers, crew}, schemes: {rank: scheme}, private, shared, racks, beds, cryo pods, cabins,
+    notes}. Up to 4: the captain private, the crew shared; 5 to 20: officers private too, the crew shared (4 a room);
+    over 20: the crew in racks (stacked beds, rooms 2 cells tall)."""
+    import math
+    captain = 1 if n >= CAPTAIN_FROM else 0
+    officers = n // OFFICERS_PER if n >= OFFICERS_FROM else 0
+    crew = max(0, n - captain - officers)
+    if n == 1:
+        captain, crew = 0, 1                              # one aboard: their own room
+    schemes = {"captain": "private", "officers": "private"}
+    schemes["crew"] = ("private" if tier == "cabins" or n == 1 else "hot bunk" if tier == "hot bunk"
+                       else "racks" if n > RACKS_OVER else "shared")
+    ranks = {"captain": captain, "officers": officers, "crew": crew}
+    by = collections.Counter()
+    for rank, k in ranks.items():
+        by[schemes[rank]] += k
+    beds = by["private"] + by["shared"] + by["racks"] + int(math.ceil(by["hot bunk"] / HOT_SLEEPERS))
+    pods = sum(int(math.ceil(PODS[sch] * k)) for sch, k in by.items() if k)
+    notes = []
+    if by["racks"]:
+        notes.append("%d crew in racks: beds stacked two high in rooms 2 cells tall (stacking isn't generated yet: "
+                     "placed singly)" % by["racks"])
+    return {"ranks": ranks, "schemes": schemes, "private": by["private"], "shared": by["shared"], "racks": by["racks"],
+            "hot bunk": by["hot bunk"], "beds": beds, "cryo pods": pods, "cabins": by["private"], "notes": notes}
+
+
 CREW_ROOMS = {"galley", "lounge", "bridge", "office", "mess"}
 CABIN_ROOMS = {"quarters", "suite", "office", "cabin", "bedroom"}
 CABIN_SEATS = 4                    # passenger seats in one room that make a passenger cabin
@@ -55,6 +95,42 @@ SHARED_MAX = 4                     # beds in a room up to this many: a shared ro
 AI_TYPES = {"BasicMissionBlock", "FlightMovementBlock", "DefensiveCombatBlock", "OffensiveCombatBlock",
             "PathRecorderBlock"}
 CREW_SHARE = 2                     # berths up to this many per work station (and one more) are the crew's     # a private room (the hall's one bed isn't a cabin)
+
+
+def cabins_of_design(design):
+    """The private cabins a design has (rooms labelled private holding one bed), from its plan: the generator's count
+    of what's there before it adds more."""
+    import numpy as np
+    from ...stages.adjust import _pose
+    from ...stages.skin import cells_of
+    # the plan lists areas within rooms too (an office corner of the hall): a whole room, its label its largest area's
+    by_room = collections.defaultdict(list)
+    for r in (design.get("plan") or {}).get("rooms") or []:
+        by_room[r.get("room")].append(r)
+    rooms = []
+    for k_, parts in by_room.items():
+        main_ = max(parts, key=lambda x: len(x.get("cells") or ()))
+        if main_.get("label") in CABIN_ROOMS:
+            rooms.append({"label": main_["label"], "cells": [c for x in parts for c in x.get("cells") or ()]})
+    main = next((g for g in design["grids"] if g["role"] == "main"), design["grids"][0])
+    beds = [a for a in design.get("anchors") or () if a["key"].startswith("CryoChamber/") and "Bed" in a["key"]
+            and a["grid"] == main["index"]]
+    # the plan's cells are as the viewer draws them: metres in the first grid's frame; to the main grid's cells
+    poses = {g["index"]: _pose(g["xml"]) for g in design["grids"]}
+    Rf, pf, _ = poses[min(poses)]
+    R0, p0, s0 = poses[main["index"]]
+
+    def cell(w):
+        world = Rf @ np.array(w, float) + pf
+        return tuple(int(v) for v in np.rint(R0.T @ (world - p0) / s0))
+    n = 0
+    for r in rooms:
+        cs = {cell(c) for c in r.get("cells") or ()}
+        near = cs | {(c[0] + d[0], c[1] + d[1], c[2] + d[2]) for c in cs
+                     for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))}
+        k = sum(1 for a in beds if any(tuple(int(v) for v in c) in near for c in cells_of(a)))
+        n += k == 1
+    return n
 
 
 def _room_of_block(b, room_of):

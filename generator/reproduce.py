@@ -175,23 +175,26 @@ def mirror_arg(items):
     return tuple(out)
 
 
-def complement_cabins(auto=()):
-    """The private cabins the complement asks for (the crew's cabins tier, luxury passengers): one each."""
+def complement_cabins(auto=(), existing=0):
+    """The private cabins the complement asks for: the crew's private ranks (berthing.crew_plan: the captain, officers,
+    everyone in the cabins tier) beyond the cabins the design has (existing), and one for each luxury passenger."""
     from .analyze.passes import berthing
     n = 0
     for x in auto or ():
         who, _, rest = x.partition(":")
         if who in ("crew", "passengers") and rest:
             k, _, tier = rest.partition(":")
-            if berthing.TIERS[who].get(tier, {}).get("cabins"):
+            if who == "crew" and tier in ("standard", "cabins", "hot bunk"):
+                n += max(0, berthing.crew_plan(int(k), tier)["cabins"] - existing)
+            elif berthing.TIERS[who].get(tier, {}).get("cabins"):
                 n += int(k)
     return n
 
 
-def with_cabins(stretch, auto=()):
+def with_cabins(stretch, auto=(), existing=0):
     """A moulded stretch's zones with a cabin for each the complement asks for, each walled beside the corridor (a side
     room: stretch._side_room), so the cabins tier and luxury passengers get private rooms: (stretch, note)."""
-    n = complement_cabins(auto)
+    n = complement_cabins(auto, existing)
     if not n or not stretch or not stretch.get("moulded"):
         return stretch, ("%d cabin%s wanted: a moulded stretch makes them (--stretch AT:CELLS:moulded:fit)" % (
             n, "" if n == 1 else "s") if n else None)
@@ -240,6 +243,13 @@ def complement_targets(design, auto=(), targets=None):
         for fac in {f for t in berthing.TIERS["passengers"].values() for f in t}:
             want[fac] += int(have.get(fac, 0) or 0)
     for who, (n, tier) in asked.items():
+        if who == "crew" and tier in ("standard", "cabins", "hot bunk"):
+            plan = berthing.crew_plan(n, tier)            # the ranks' beds and pods (the per-rank schemes)
+            want["beds"] += plan["beds"]
+            want["cryo pods"] += plan["cryo pods"]
+            notes += plan["notes"]
+            notes.append("crew %d: captain %d, officers %d, crew %d (%s)" % (
+                n, plan["ranks"]["captain"], plan["ranks"]["officers"], plan["ranks"]["crew"], plan["schemes"]["crew"]))
         for fac, r in berthing.TIERS[who][tier].items():
             need = (1 if n else 0) if r == "1" else int(math.ceil(float(r) * n))
             if fac == "en-suite":                         # each cabin's own bathroom
@@ -446,7 +456,7 @@ def _build_fit(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, sym
                       placement, stretch, grow, keep)
     best, tried, stale = None, [], 0
     from . import stretch as stretch_mod
-    lo = stretch_mod.min_cells(with_cabins(stretch, auto)[0])     # (with the complement's cabins)
+    lo = stretch_mod.min_cells(with_cabins(stretch, auto)[0])     # (with the complement's cabins: at most)
     raised = lo > stretch["by"]
     if raised:                               # its zones and their bulkheads need more: start there
         tried.append("started at %d cells: its zones and their bulkheads need them" % lo)
@@ -527,7 +537,12 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
            compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=()):
     t = time.time()
     original, note = src, None
-    stretch, cabin_note = with_cabins(stretch, auto)   # the complement's cabins: walled side rooms in the stretch
+    if stretch and complement_cabins(auto):             # (the cabins the design has count against the crew's)
+        from .analyze.passes import berthing as _berthing
+        have_cabins = _berthing.cabins_of_design(design_mod.cached(src)[0])
+    else:
+        have_cabins = 0
+    stretch, cabin_note = with_cabins(stretch, auto, have_cabins)   # the complement's cabins: walled side rooms
     bay_skipped, rooms_stretch = [], 0
     if stretch:
         from . import stretch as stretch_mod
