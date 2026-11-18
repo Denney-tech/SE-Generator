@@ -74,6 +74,18 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   route between the two rooms.
 - **The walkway crosses the room as a mezzanine** (the owner, 2026-11-18): a grated catwalk bridge at the crew deck's
   level over the production floor; the section widened so the industrial refineries stand beside the bridge.
+- **Circulation through the machines** (the owner, 2026-11-18, after viewing the test builds):
+  - the industrial refinery's own catwalk stairs join its bottom three cells: use them;
+  - the industrial assembler's integrated catwalk platform on its upper cell lines up with the refinery's catwalk/stairs
+    in its second cell from the bottom: they pair well when positioned so;
+  - refinery/assembler pairs stand across from each other (rotated, not perfectly mirrored), joined by a central
+    catwalk path;
+  - the circulation may change a half-width catwalk to a full-width one where it makes sense;
+  - this replaces the dedicated stairwell from the lowest deck to the highest.
+- **The upper deck** can take crew quarters, the galley and a mess hall.
+- **The hull's shape when it grows** (the owner, 2026-11-18, after viewing the test builds): more of a "bulge" for
+  the growth than purely straight-extruded hull walls. The front (the bow's transition) reads better than the rear.
+- **The production room** could also take 2 farm plots and an irrigation system.
 - **Modules: every upgrade port filled, a mix:** refineries yield (effectiveness) and speed (productivity) modules,
   assemblers speed and power efficiency. These numbers are the OFSV series' spec, not a generator rule: the generator
   takes the mix as a knob (which modules, in what share, per machine family), tunable at will; its only rule is that
