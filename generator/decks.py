@@ -172,6 +172,67 @@ def _one(src, out_root=None):
                 gaps += [c for c in cs if not above(c)]
             else:
                 body |= {c for c in cs if above(c)}
+    # the flank features stay centred on the hull's side as it grows (the owner, 2026-11-18): a thruster pushing
+    # sideways, or a joint base on the side (a docking piston) with what it carries, below the cut, rises by half the
+    # deck, trading places with the single-cell wall piece above it; at the top deck's own level it rises into the new
+    # layer (no wall raised over it, its old cell walled). Anything else in the way leaves it where it is (said)
+    half = by // 2
+    rvec = np.array([int(x) for x in ship_axes(fr)[2]])
+    # a joint base counts when what it carries lies out to the side (along the ship's width), not ahead (the bow's tools)
+    from .analyze.modules import subtree as _subtree, world as _world
+    _Rw, _pw = np.asarray(g.R, float), np.asarray(g.pos, float)
+    fvec_, uvec_ = np.array([int(x) for x in ship_axes(fr)[0]]), np.array([int(x) for x in ship_axes(fr)[1]])
+    carried = set()
+    for sg in model.grids:
+        if sg.parent is not g or sg.joint is None:
+            continue
+        pts = [_Rw.T @ (_world(b) - _pw) / g.size for x in _subtree(sg) for b in x.blocks]
+        if not pts:
+            continue
+        off = np.mean(pts, axis=0) - np.array(sg.joint.centre, float)
+        if abs(np.dot(off, rvec)) >= 1 and abs(np.dot(off, rvec)) > max(abs(np.dot(off, fvec_)), abs(np.dot(off, uvec_))):
+            carried.add(id(sg.joint))
+    flank, swap, held = {}, {}, []
+    for b in g.blocks:
+        cs = b.cells()
+        if any(above(c) for c in cs) or b.lib.get("family") not in ("thrusters", "mechanisms"):
+            continue
+        side = any(_add(c, tuple(int(s_ * v) for v in rvec)) in open_ for c in cs for s_ in (1, -1))
+        lateral = b.type == "Thrust" and abs(int(np.dot(np.array(b.vec("Forward")), rvec))) == 1
+        if not side or not (lateral or id(b) in carried):
+            continue
+        ok_, trades = True, []
+        for c in cs:
+            to = _add(c, upv, half)
+            if to in [tuple(x) for x in cs]:
+                continue
+            if (to[k] - t) * sign > 0:
+                continue                                  # into the new layer: nothing there yet
+            o = g.occ.get(to)
+            if o is None:
+                trades.append(c)                          # (an empty cell above: its old cell walled behind it)
+                continue
+            if len(o.cells()) != 1 or o.lib.get("family") not in ("light armour", "heavy armour", "armour panels",
+                                                                  "walls and pillars"):
+                ok_ = False
+                break
+            trades.append(o)
+        if ok_:
+            flank[id(b)] = b
+            for o in trades:
+                if isinstance(o, tuple):
+                    gaps.append(o)
+                else:
+                    swap[id(o)] = -half                   # (down into the cell it leaves)
+        else:
+            held.append(b.key.split("/")[1])
+    for b in flank.values():                              # its cells risen into the new layer: no wall there
+        for c in b.cells():
+            to = _add(c, upv, half)
+            if (to[k] - t) * sign > 0:
+                body.add(to)
+                gaps.append(c)
+
     def moves(b):
         if id(b) in crossing:
             return crossing[id(b)]
@@ -249,6 +310,10 @@ def _one(src, out_root=None):
         for b, e in zip(g.blocks, blocks_x):
             if moves(b):
                 stretch._shift_vec(stretch._min(e), k, by * sign)
+            elif id(b) in flank:
+                stretch._shift_vec(stretch._min(e), k, half * sign)
+            elif id(b) in swap:
+                stretch._shift_vec(stretch._min(e), k, swap[id(b)] * sign)
         floor_b = stretch._floor_template(model)
         cube_b = next((b for b in g.blocks if b.subtype in CUBES), floor_b)
         new, fill_cells = [], []
@@ -336,6 +401,14 @@ def _one(src, out_root=None):
         for rg in model.grids:
             if rg is g or (rg.parent is not None and rg.parent is not g):
                 continue
+            if rg.parent is g and id(rg.joint) in flank:      # a centred flank piston's head and what it carries
+                for sg in subtree(rg):
+                    p = grids[sg.index].find("PositionAndOrientation/Position")
+                    v = np.array([float(p.get(a)) for a in "xyz"]) + step_w * (half / by)
+                    for a, x in zip("xyz", v):
+                        p.set(a, repr(float(x)))
+                    shifted += 1
+                continue
             if rg.parent is g:
                 if not moves(rg.joint):
                     continue
@@ -384,9 +457,13 @@ def _one(src, out_root=None):
     else:
         raise ValueError("%s: no way up kept what a stretch must keep (%s)" % (model.name, " | ".join(tried)))
     walls = sum(1 for w, _ in cols.values() if w == "wall")
+    centred = ("; %d flank feature%s kept centred (risen %d cell%s)" % (
+        len(flank), "" if len(flank) == 1 else "s", half, "" if half == 1 else "s") if flank else "") + (
+        "; left where they are (something not a wall piece above): %s" % ", ".join(sorted(set(held))) if held else "")
     return out, ("a deck on top: +%d cells over the top deck (level %d), %d floor cells, the hull's wall raised in %d "
-                 "columns, %d grids moved up; the way up %s; %d conveyor line%s to rejoin at build" % (
-                     by, t, len(fill_cells), walls, shifted, way["note"], len(rejoin), "" if len(rejoin) == 1 else "s"))
+                 "columns, %d grids moved up; the way up %s; %d conveyor line%s to rejoin at build%s" % (
+                     by, t, len(fill_cells), walls, shifted, way["note"], len(rejoin), "" if len(rejoin) == 1 else "s",
+                     centred))
 
 
 def _carry(prev, dest, k, t, sign, by, fill_cells, rejoin, tall=(), upv=None):

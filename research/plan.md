@@ -5553,6 +5553,12 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     then finds no way up but the hall's crossing (which cuts the quarters off).
   - **The owner's decision (2026-11-18): the walkway crosses the room as a mezzanine,** a grated catwalk bridge over
     the production floor, the section widened so the refineries stand beside it.
+  - **Flank features centred as the hull grows** (the owner, 2026-11-18; `decks.py`): a thruster pushing sideways,
+    or a joint base on the side carrying its grid out to the side, below the cut, rises by half the deck, trading places
+    with the single-cell wall piece above it (its carried grids with it); anything else above leaves it where it is and
+    the deck says so. On the III none can: its side thrusters sit under crew-deck rooms (a shower, a door, a corridor
+    above them), and its flank pistons carry their connectors up or down, not out (the bow's plate pistons, at first
+    caught by a looser test, now stay). Centring the III's side thrusters needs the blocks above them moved: open.
   - **Next:** the room's sides 4 cells tall (the deck's wall only at the hull's true edge), the section widened for
     the refineries beside the bridge, then the refineries, the modules on every port, grated catwalks at the upper level, the container as the
     wall to engineering.
