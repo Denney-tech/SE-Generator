@@ -135,6 +135,13 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
 - **The flanges move with their solar** (the owner, 2026-11-18): as the hull grows in Y, each flange's Passage2Walls
   and its solar panels move together to the top and bottom edges (the top flange up, the bottom one down), one wing.
   The deck build moved the solar but left the flange walls: wrong for the OFSV variants.
+- **The height bulge as built is not bad from the exterior** (the owner, 2026-11-18, viewing the 1 up + 1 down
+  production section with the refineries facing each other and the bridge): keep it a section bulge. Next:
+  - **algae and oxygen farms**, and **more solar on the solar wings**;
+  - **the other rooms** (crew quarters, galley, mess hall, the relocated old rooms), which will likely need the bulge in
+    other areas of the ship too;
+  - **better angled armour on the exterior**: take the Lormar's practice for 1:2 armour placement (it had modded
+    blocks too); **no mods** here, vanilla and DLC blocks only.
 - **The deck's rooms** (the owner, 2026-11-18):
   - **Mess hall:** SE has no dining table; four corner desks with chairs (LargeBlockDeskCorner) set in a circle make a
     2x2 table seating 4, in the middle of the room; the regular desks with chairs (LargeBlockDesk) stand against

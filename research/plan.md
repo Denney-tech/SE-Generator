@@ -5598,6 +5598,28 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     beside it, its rail on the shared edge. The III: 10 edge railings along the catwalks' bow side.
   - **Not yet:** every port filled.
   - **Tests:** `production_test.py` (farm plots, guard rails).
+- **The refineries face each other; the hull 1 up + 1 down; the bridge** (the owner, 2026-11-18, after viewing):
+  - **Layout B turned** (`stages/production.py`): each pair is the owner's pairing plate turned so the refinery's
+    front faces the aisle and its rear (all 8 upgrade ports) faces the hull's side; the assembler beside it along the
+    length, facing the aisle too (port side aft of its refinery, starboard fore: the pair turned 180 degrees). The
+    cells in front of the specced machines' upgrade ports are kept clear of catwalks and railings (and recorded,
+    `site.port_fronts`); the modules are fitted right after. The III, 6 cells: 11 modules (was 3).
+  - **Circulation:** a catwalk a cell up along the aisle between the pairs; the top level (the refineries' tops) along
+    the aisle the room's whole length; at each end, the walk beyond at that level (a door, a catwalk, stairs, or
+    floor) makes it a bridge; only with neither end on the walk does a half stair climb to a deck's floor a level up.
+  - **Height, 1 up + 1 down** (`bulge.py` axis "height", `--stretch ...:bulgeh=N`): the section's hull cut through its
+    middle layer; above it everything moves up, below it down (the roof, the keel, the flanges' Passage2Walls with
+    their solar: one wing), the middle layer's structure copied into the gaps (doors, lights and machines once only),
+    the zone taller (the production room 4 cells: the refineries' top level is the crew deck's level, so the aisle's
+    top catwalk carries the crew deck across). At the ends, an outside slope whose face would let air into the
+    section becomes a full cube (the step's face); the bulge's own check holds rooms and sealing, the walk is the
+    build's (a deck crossing the section steps until the layout's bridge).
+  - **The III, 6 cells, `zone=production:bulge=1:bulgeh=1`:** the bridge with the walk at both ends (the crew deck
+    walkable straight across), 11 modules, 2 farm plots, sealed share 0.949, variant check ok, check-bp clean. The
+    room's ground floor is reached only by the refineries' own stairs, which the walk model doesn't climb (to check in
+    game).
+  - **Tests:** `production_test.py` (the bridge, the height bulge, 8 modules at least), `bulge_test.py` (the hull 2
+    taller, the flanges' walls and solar in the section moved out together).
 - **The new deck's rooms** (the owner's round 8 and cards, 2026-11-18: crew quarters, a galley and a mess hall on
   the new deck; the galley open onto the mess hall; the old beds move up; the mess hall a lounge: corner-desk tables in
   the middle, desks at the windows, couches):

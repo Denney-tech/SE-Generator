@@ -830,9 +830,10 @@ def stretch_arg(text):
     mirrors = [p[7:] for p in parts if p.startswith("mirror=")]
     deck_n = [p[6:] for p in parts if p.startswith("decks=")]
     bulge_n = [p[6:] for p in parts if p.startswith("bulge=")]
+    bulgeh_n = [p[7:] for p in parts if p.startswith("bulgeh=")]
     deck_z = [z for p in parts if p.startswith("deckzones=") for z in p[10:].split("+") if z]
     parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs=", "walls=", "widen=", "axis=",
-                                                    "mirror=", "decks=", "bulge=", "deckzones="))]
+                                                    "mirror=", "decks=", "bulge=", "bulgeh=", "deckzones="))]
     prop = "prop" in parts                                # grow to fit in the source's proportions (_build_fit)
     parts = [p for p in parts if p != "prop"]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
@@ -851,6 +852,13 @@ def stretch_arg(text):
             if not zones:
                 raise SystemExit("--stretch ...:bulge=N needs a zone in the new section (zone=...)")
             out["bulge"] = int(bulge_n[-1])
+        if bulgeh_n:                                      # the same section grown up and down (bulge.py, axis height)
+            if not bulgeh_n[-1].isdigit() or not 1 <= int(bulgeh_n[-1]) <= 3:
+                raise SystemExit("--stretch ...:bulgeh=N takes 1 to 3 (the new section's zone grown N cells up and N "
+                                 "down through the hull's middle layer: bulge.py)")
+            if not zones:
+                raise SystemExit("--stretch ...:bulgeh=N needs a zone in the new section (zone=...)")
+            out["bulgeh"] = int(bulgeh_n[-1])
         if deck_n:
             if not deck_n[-1].isdigit() or not 0 <= int(deck_n[-1]) <= 4:
                 raise SystemExit("--stretch ...:decks=N takes 0 to 4 (whole new decks on top: decks.py)")
@@ -1169,20 +1177,23 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         wide = int(stretch.get("wide") or 0)             # grown to fit in proportion: widened first (_build_fit)
         steps = ([{"at": "auto", "by": wide, "moulded": True, "axis": stretch["wide_axis"]}] if wide else []) + (
             [{kk: v for kk, v in stretch.items() if kk not in ("decks", "wide", "wide_axis", "prop", "bulge",
-                                                               "deckzones")}]
+                                                               "bulgeh", "deckzones")}]
             if int(stretch.get("by") or 0) > 0 else []) + (
             [{"at": "bay", "by": int(stretch["bay"]), "moulded": True}] if int(stretch.get("bay") or 0) > 0 else [])
         notes = []
         if int(stretch.get("bulge") or 0) > 0:          # the section's zone bulged out, before any deck (bulge.py)
             z_ = "production" if "production" in (stretch.get("zone") or []) else (stretch.get("zone") or [None])[0]
             steps += [{"bulge": int(stretch["bulge"]), "bulge_zone": z_}]
+        if int(stretch.get("bulgeh") or 0) > 0:          # and up and down (the owner, 2026-11-18: 1 up + 1 down)
+            z_ = "production" if "production" in (stretch.get("zone") or []) else (stretch.get("zone") or [None])[0]
+            steps += [{"bulge": int(stretch["bulgeh"]), "bulge_zone": z_, "axis": "height"}]
         steps += [{"decks": int(stretch["decks"]), "deckzones": stretch.get("deckzones") or []}] if int(
             stretch.get("decks") or 0) > 0 else []
         for i, spec in enumerate(steps):
             if spec.get("bulge"):
                 from . import bulge as bulge_mod
                 try:
-                    path, n = bulge_mod.bulge(src, spec["bulge_zone"], spec["bulge"])
+                    path, n = bulge_mod.bulge(src, spec["bulge_zone"], spec["bulge"], axis=spec.get("axis", "width"))
                 except ValueError as e:
                     return {"name": src, "src": src, "status": "cant", "message": "the bulge: %s" % e, "stages": {},
                             "anchors": 0}

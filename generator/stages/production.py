@@ -55,7 +55,7 @@ EDGE_RAIL = "CubeBlock/RailingStraight"   # the vanilla edge railing, the catwal
                                          # its cell, so set in the open cell beside a catwalk it rails that catwalk's side
 
 
-def rail(site, changes, cats, u):
+def rail(site, changes, cats, u, keep_clear=frozenset()):
     """Guard rails where the circulation ends instead of connecting (the owner, 2026-11-18): each catwalk piece turned
     into the one whose railings stand where its sides drop into open air (a side meeting walkable floor, a machine or a
     wall needs none), never railing a side that doesn't drop; a drop the grated set can't rail that way (it has no
@@ -101,7 +101,7 @@ def rail(site, changes, cats, u):
             n = tuple(c[i] + d[i] for i in range(3))
             back = tuple(-x for x in d)
             pose = next(((pf, pu) for pf, pu in poses if rail_sides(EDGE_RAIL, pf, pu, upv) == {back}), None)
-            if pose is None or n in site.occ or n in site.others:
+            if pose is None or n in site.occ or n in site.others or n in keep_clear:
                 continue
             r_ = furnish._place(furnish._template(site, EDGE_RAIL, a), EDGE_RAIL, n, pose[0], pose[1], site, fresh_id=True)
             r_["order"] = a.get("order", 2_600_000)
@@ -137,8 +137,8 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
         return tuple(int(v) for v in (w * r + h * u + l * f))
 
     def pose(fwd_plate):
-        """A plate direction (Forward -z: toward the bow; Backward: aft) as the grid's direction names."""
-        v = f if fwd_plate == "Forward" else -f
+        """A direction (a plate name: Forward toward the bow, Backward aft; or a grid vector) as the grid's names."""
+        v = f if fwd_plate == "Forward" else -f if fwd_plate == "Backward" else np.array(fwd_plate)
         return names[tuple(int(x) for x in v)], names[tuple(int(x) for x in u)]
 
     def block(key, w_cells, l_cells, height, fwd_plate):
@@ -162,13 +162,20 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
                 and all(in_room(tuple(c)) for c in cells_of(b)))
     placed, note = [], None
     taken = set()
+    from . import upgrades
+    specced = upgrades.knob((getattr(site, "ctx", None) or {}).get("auto")) or {}
     for l0 in ls:                                         # rows bow to stern: the first that fits
-        row = (l0, l0 - 1)                                # two cells along, toward the stern
+        # the owner (2026-11-18): the refineries face each other across the aisle, their rears (every upgrade port)
+        # outboard; each pair is the owner's pairing plate turned so: the assembler beside its refinery along the
+        # ship's length, facing the aisle too (port side: aft of it; starboard, the pair turned 180 degrees: fore)
+        rv = tuple(int(x) for x in r)
+        lv_ = tuple(-int(x) for x in r)
+        row = (l0, l0 - 1)
         plan = [
-            ("assemblers", block(asm_key, [aisle - 3], row, 2, "Backward")),
-            ("refineries", block(ref_key, [aisle - 2, aisle - 1], row, 4, "Backward")),
-            ("refineries", block(ref_key, [aisle + 1, aisle + 2], row, 4, "Forward")),
-            ("assemblers", block(asm_key, [aisle + 3], row, 2, "Forward")),
+            ("refineries", block(ref_key, [aisle - 2, aisle - 1], row, 4, rv)),
+            ("assemblers", block(asm_key, [aisle - 2, aisle - 1], [l0 - 2], 2, rv)),
+            ("refineries", block(ref_key, [aisle + 1, aisle + 2], row, 4, lv_)),
+            ("assemblers", block(asm_key, [aisle + 1, aisle + 2], [l0 + 1], 2, lv_)),
         ][: 4 * pairs]
         if any(p is None for _, p in plan):
             continue
@@ -181,64 +188,94 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
         for b in in_way.values():
             site.remove(b, changes)
         cleared = len(in_way)
+        like = next((a for a in site.anchors if a["grid"] == site.gi), None)
         for kind, (key, mn, fwd, up, cs) in plan:
-            like = next((a for a in site.anchors if a["grid"] == site.gi), None)
             a = furnish._place(furnish._template(site, key, like), key, mn, fwd, up, site, fresh_id=True)
             a["order"] = 2_600_000 + len(changes)
             site.add(a, changes)
             placed.append((kind, a))
             taken |= set(cs)
-        # the catwalk one cell up: across the pairs' fronts (toward the bow) and along the aisle
-        cat = [grid(w, floor + 1, l0 + 1) for w in range(aisle - 3, aisle + 4)] + [
-            grid(aisle, floor + 1, l) for l in (l0, l0 - 1)]
+        # the cells in front of the machines' upgrade ports where modules are specced: kept clear of everything here
+        ports = set()
+        for kind, a in placed:
+            if kind in specced or "all" in specced:
+                for c_, d_ in upgrades._ports_of(a["key"], a["fwd"], a["up"], a["min"]):
+                    ports.add(tuple(int(c_[i] + d_[i]) for i in range(3)))
+        site.port_fronts = set(getattr(site, "port_fronts", None) or ()) | ports
+
+        def free(c):
+            return c not in site.occ and c not in site.others and in_room(c) and c not in ports
         tmpl = furnish._template(site, CATWALK, like)
-        n_cat = 0
         cats = []
-        for c in cat:
-            if c in site.occ or c in site.others or not in_room(c):
-                continue
+
+        def cat(c):
             a = furnish._place(tmpl, CATWALK, c, *pose("Forward"), site, fresh_id=True)
             a["order"] = 2_600_000 + len(changes)
             site.add(a, changes)
             cats.append(a)
-            n_cat += 1
-        # up to the deck (the owner: half stairs from the refineries' top): a catwalk at their top level from the
-        # pairs' front corners along the front row to the aisle, along the aisle to the room's nearer end, and a half
-        # stair there climbing onto the deck's floor beyond the room
+        # one cell up, along the aisle between the pairs: the assemblers' platforms and the refineries' landings face it
+        for l in range(l0 - 2, l0 + 2):
+            c = grid(aisle, floor + 1, l)
+            if free(c):
+                cat(c)
+        # the top level (the refineries' tops, two cells up) along the aisle the room's whole length: at each end it
+        # meets the walk beyond (a deck at that level: the bridge joining its fore and aft parts), or a deck's floor a
+        # level up, where a half stair climbs onto it (the nearer such end, when neither end meets the walk)
         top = floor + 2
-        l_end = max(ls) if (max(ls) - l0) <= (l0 - min(ls)) else min(ls)
-        step = 1 if l_end >= l0 else -1
-        path = [grid(w, top, l0 + 1) for w in range(aisle - 3, aisle + 4)]
-        path += [grid(aisle, top, l) for l in range(l0 + 1, l_end + step, step) if l != l0 + 1]
-        stair_cell = grid(aisle, top, l_end)
-        land_floor = grid(aisle, top, l_end + step)
+        al = sorted({int(np.dot(c, f)) for c in zone if int(np.dot(c, r)) == aisle and int(np.dot(c, u)) == top}
+                    or ls)
+        for l in range(al[0], al[-1] + 1):
+            c = grid(aisle, top, l)
+            if free(c):
+                cat(c)
+        ends = []
+        from ..analyze.model import lib as lib_
+        PASSING = {"catwalks", "stairs and ramps", "corridors and passages", "passages", "ladders"}
+        for l_end, step in ((al[-1], 1), (al[0], -1)):
+            beyond = grid(aisle, top, l_end + step)
+            under = grid(aisle, top - 1, l_end + step)
+            bb = site.occ.get(beyond)
+            if bb is None and under in site.occ:
+                ends.append("walk")                         # floor beyond, at the same level
+            elif bb is not None and (lib_().get(bb["key"], {}).get("family") in PASSING
+                                     or any(t in bb["key"] for t in furnish.DOORS)):
+                ends.append("walk")                         # a door, a catwalk, a stair: the walk goes on
+            elif bb is not None:
+                ends.append(("stair", l_end, step))
+            else:
+                ends.append("open")
         n_up = 0
-        if land_floor in site.occ and stair_cell not in site.others:
-            for c in path:
-                if c == stair_cell or c in site.occ or c in site.others or not in_room(c):
-                    continue
-                a = furnish._place(tmpl, CATWALK, c, *pose("Forward"), site, fresh_id=True)
-                a["order"] = 2_600_000 + len(changes)
-                site.add(a, changes)
-                cats.append(a)
-                n_cat += 1
-            if stair_cell not in site.occ:
+        stairs = sorted((e for e in ends if isinstance(e, tuple)), key=lambda e: abs(e[1] - l0))
+        if stairs and "walk" not in ends:
+            _, l_end, step = stairs[0]
+            stair_cell = grid(aisle, top, l_end)
+            b_ = site.occ.get(stair_cell)
+            if b_ is not None and any(b_ is x for x in cats):
+                site.remove(b_, changes)
+                cats = [x for x in cats if x is not b_]
+            if stair_cell not in site.occ and stair_cell not in site.others:
                 from ..decks import _rises
                 v_ = tuple(int(x) for x in (f * step))
                 p_ = _rises(HALF_STAIRS, v_, tuple(int(x) for x in u))
                 if p_ is not None:
-                    a = furnish._place(furnish._template(site, HALF_STAIRS, like), HALF_STAIRS, stair_cell, p_[0], p_[1],
-                                       site, fresh_id=True)
+                    a = furnish._place(furnish._template(site, HALF_STAIRS, like), HALF_STAIRS, stair_cell, p_[0],
+                                       p_[1], site, fresh_id=True)
                     a["order"] = 2_600_000 + len(changes)
                     site.add(a, changes)
                     n_up = 1
-        railed, edge_rails = rail(site, changes, cats, u)
-        note = ("the production room laid out (the owner's layout B): %d refineries and %d assemblers across the "
-                "aisle at %s %d, rows %d..%d along %s; %d catwalk pieces one cell up; %d copied interior pieces "
-                "cleared from their way; %d catwalk pieces railed and %d edge railings where they drop; %s" % (
+        n_cat = len(cats)
+        bridged = ends.count("walk")
+        railed, edge_rails = rail(site, changes, cats, u, keep_clear=ports)
+        note = ("the production room laid out (the owner's layout B, the refineries facing each other across the "
+                "aisle, their upgrade ports outboard): %d refineries and %d assemblers at %s %d, rows %d..%d along %s; "
+                "%d catwalk pieces along the aisle (a cell up, and the top level the room's length: %s); %d port "
+                "cells kept clear; %d copied interior pieces cleared from their way; %d catwalk pieces railed and %d "
+                "edge railings where they drop%s" % (
                     sum(1 for k, _ in placed if k == "refineries"), sum(1 for k, _ in placed if k == "assemblers"),
-                    "xyz"[kw], aisle, l0 - 1, l0, "xyz"[kl], n_cat, cleared, railed, edge_rails,
-                    "a half stair up to the deck at the room's end" if n_up else "no half stair up to the deck (no deck "
-                    "floor beyond the room's end)"))
+                    "xyz"[kw], aisle, l0 - 2, l0 + 1, "xyz"[kl], n_cat,
+                    "a bridge, the walk beyond at both ends" if bridged == 2 else
+                    "the walk beyond at one end" if bridged == 1 else "the walk beyond at neither end",
+                    len(ports), cleared, railed, edge_rails,
+                    "; a half stair up to the deck at the room's end" if n_up else ""))
         break
     return placed, note or "the production room's layout found no free row for the pairs (the generic placement takes over)"

@@ -39,5 +39,32 @@ check("the production zone a cell wider each side", w1 == w0 + 2, (w0, w1))
 hw0, hw1 = reproduce.hull_dims(dm.cached("file:" + p)[0])[1], reproduce.hull_dims(dm.cached("file:" + out)[0])[1]
 check("the hull's widest a cell wider each side (only the section bulges)", hw1 == hw0 + 2, (hw0, hw1))
 check("chamfers at its ends", " chamfers at its ends" in note and not note.split(" chamfers")[0].endswith(" 0"), note)
+# the height bulge (the owner, 2026-11-18: 1 up + 1 down): the hull's height +2, the flanges' walls with the solar
+check("--stretch ...:bulgeh=N", reproduce.stretch_arg("4:6:moulded:zone=production:bulgeh=1").get("bulgeh") == 1)
+outh, noteh = bulge.bulge("file:" + p, axis="height")
+print("  ", noteh)
+h0, h1 = reproduce.hull_height(dm.cached("file:" + p)[0]), reproduce.hull_height(dm.cached("file:" + outh)[0])
+check("the hull a cell taller up and down", h1 == h0 + 2, (h0, h1))
+import xml.etree.ElementTree as ET  # noqa: E402
+
+
+def cells(path, subs):
+    out = set()
+    for b in ET.parse(path).getroot().iter("MyObjectBuilder_CubeBlock"):
+        sub = b.findtext("SubtypeName") or ""
+        if sub in subs:
+            m = b.find("Min")
+            out.add((sub, int(m.get("x")), int(m.get("y")), int(m.get("z"))))
+    return out
+
+
+import re  # noqa: E402
+lo, hi = (int(x) for x in re.search(r"stations (-?\d+)\.\.(-?\d+)", noteh).groups())
+wing = ("Passage2Wall", "LargeBlockColorableSolarPanel")
+before, after = cells(p, wing), cells(outh, wing)
+inside = [c for c in before if lo <= c[3] <= hi and c[2] != 0]
+moved = [c for c in inside if (c[0], c[1], c[2] + (1 if c[2] > 0 else -1), c[3]) in after]
+check("the flanges' walls and solar in the grown section move out together (top up, bottom down)",
+      inside and len(moved) == len(inside), (len(inside), len(moved)))
 print("FAILED: %s" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)
