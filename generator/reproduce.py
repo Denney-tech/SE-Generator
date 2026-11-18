@@ -531,7 +531,8 @@ def make_room(src, d, crafts, carrier_all, fidelity, stage_fidelity, seed, symme
     carrier_obs = clearance.obstacles(sh, carrier)
     centre = np.concatenate([sh.points(a) for a in carrier if a["grid"] == sh.main][::7]).mean(axis=0)
     src_clear = {r: [k for k, h in clearance.exits(P, carrier_obs).items() if not h] for r, P in pts.items()}
-    removed, built, lines, warnings = {}, [], [], []
+    removed, moved, built, lines, warnings = {}, {}, [], [], []
+    gone_ = lambda x: id(x) in removed or id(x) in moved     # noqa: E731
 
     def near(b, lo, hi):
         return (b[1] > lo).all() and (b[0] < hi).all()
@@ -540,7 +541,7 @@ def make_room(src, d, crafts, carrier_all, fidelity, stage_fidelity, seed, symme
         return (b[1] - eps > c[0]).all() and (b[0] + eps < c[1]).all()
     for g, req in sorted(crafts.items()):
         lo, hi = pts[g].min(axis=0) - CRAFT_MARGIN_M, pts[g].max(axis=0) + CRAFT_MARGIN_M
-        keep = [boxes[id(a)] for a in carrier if not can[id(a)] and id(a) not in removed and near(boxes[id(a)], lo, hi)]
+        keep = [boxes[id(a)] for a in carrier if not can[id(a)] and not gone_(a) and near(boxes[id(a)], lo, hi)]
         keep += [sh.box(a) for r, aa in craft_of.items() if r != g for a in aa if near(sh.box(a), lo, hi)]
         c = craft_build(src, d, g, roots[g], req, fidelity, seed, symmetric, auto, blocks, placement,
                         {"frame": sh.frame(), "boxes": keep}, out_dir)
@@ -553,48 +554,50 @@ def make_room(src, d, crafts, carrier_all, fidelity, stage_fidelity, seed, symme
         for a in c["added"]:
             b = sh.box(a, pose(a))
             for x in carrier:
-                if id(x) in removed or not overlap(b, boxes[id(x)]):
+                if gone_(x) or not overlap(b, boxes[id(x)]):
                     continue
                 if can[id(x)] == "fitting":
                     removed[id(x)] = x
+                elif can[id(x)] == "machinery":
+                    moved[id(x)] = x
                 else:
                     clashes.append("%s at %s (the carrier's %s)" % (a["key"].split("/")[-1], list(a["min"]),
                                                                     x["key"].split("/")[-1]))
         if clashes:
             return {"status": "paused", "options": [], "report": [
-                "%s: %d added block%s would reach into the carrier's blocks it keeps (%s); the carrier gives up only "
-                "its fittings (at its swap tier: --stage grid:%d=0.8), moving machinery and stretching the bay aren't "
-                "built yet: lower the craft's targets" % (c["who"], len(clashes), "" if len(clashes) == 1 else "s",
-                                                         "; ".join(clashes[:4]), sh.main)]}
+                "%s: %d added block%s would reach into the carrier's blocks it keeps (%s); the carrier gives up its "
+                "fittings at its swap tier (--stage grid:%d=0.8) and moves its machinery at its shift tier (0.6), never "
+                "its hull; stretching the bay isn't built yet: lower the craft's targets" % (
+                    c["who"], len(clashes), "" if len(clashes) == 1 else "s", "; ".join(clashes[:4]), sh.main)]}
         pts[g] = np.concatenate([sh.points(a, pose(a)) for a in c["anchors"]])
         # its way out: kept (it had one), else the fittings in the way of one given up (outward first, the fewest)
-        obs = [o for o in carrier_obs if id(o[0]) not in removed]
+        obs = [o for o in carrier_obs if not gone_(o[0])]
         e = clearance.exits(pts[g], obs)
         clear = [k for k, h in e.items() if not h]
         if not clear and src_clear.get(g):
             opts = sorted(((not clearance.outward(k, pts[g], centre), len(h), k, h) for k, h in e.items()
-                           if all(can[id(x)] == "fitting" for x in h)), key=lambda t: t[:2])
+                           if all(can[id(x)] for x in h)), key=lambda t: t[:2])
             if not opts:
                 fams = collections.Counter(x["key"].split("/")[-1] for k in src_clear[g] for x in e[k])
                 return {"status": "paused", "options": [], "report": [
                     "%s: grown, it has no straight way out any more (it had one %s); in the way: %s. The carrier gives up "
-                    "only its fittings (at its swap tier: --stage grid:%d=0.8); moving machinery and stretching the bay "
-                    "aren't built yet: lower the craft's targets" % (
+                    "its fittings at its swap tier (--stage grid:%d=0.8) and moves its machinery at its shift tier "
+                    "(0.6), never its hull; stretching the bay isn't built yet: lower the craft's targets" % (
                         c["who"], " or ".join(sh.name(*k) for k in src_clear[g]),
                         ", ".join("%s %d" % kv for kv in fams.most_common(5)), sh.main)]}
             _, n, k, h = opts[0]
             for x in h:
-                removed[id(x)] = x
+                (removed if can[id(x)] == "fitting" else moved)[id(x)] = x
             clear = [k]
-            lines.append("%s: its way out %s cleared: %d fitting%s given up" % (c["who"], sh.name(*k), n,
-                                                                              "" if n == 1 else "s"))
+            lines.append("%s: its way out %s cleared: %d of the carrier's blocks given up or moved" % (
+                c["who"], sh.name(*k), n))
         if clear and not any(clearance.outward(k, pts[g], centre) for k in clear) \
                 and any(clearance.outward(k, pts[g], centre) for k in src_clear.get(g) or ()):
             warnings.append({"what": "way out", "fixes": [], "note": None, "text": "%s: its only straight way out now "
                              "leads across the ship (%s), not outward as before" % (c["who"], ", ".join(sh.name(*k) for k in clear))})
         built.append(c)
     # every craft leaving, one after another (a hangar's may need others out first); none that could leave stuck
-    obs = [o for o in carrier_obs if id(o[0]) not in removed]
+    obs = [o for o in carrier_obs if not gone_(o[0])]
     order, stuck, any_order, clear = clearance.leave_order(pts, obs)
     stuck_new = [r for r in stuck if src_clear.get(r)]
     if stuck_new:
@@ -614,7 +617,21 @@ def make_room(src, d, crafts, carrier_all, fidelity, stage_fidelity, seed, symme
     if removed:
         lines.insert(0, "the carrier made room: %d fitting%s given up (%s)" % (
             len(removed), "" if len(removed) == 1 else "s", ", ".join("%s %d" % kv for kv in gone.most_common(6))))
-    return {"status": "built", "crafts": built, "removed": list(removed.values()), "lines": lines, "warnings": warnings}
+    if moved:
+        names = collections.Counter(x["key"].split("/")[-1] for x in moved.values())
+        lines.insert(0, "the carrier moved %d machine%s out of the way (%s): built again without %s, placed again "
+                        "where it fits (a warning says if one found no place)" % (len(moved), "" if len(moved) == 1 else "s",
+                                              ", ".join("%s %d" % kv for kv in names.most_common()),
+                            "them" if len(moved) > 1 else "it"))
+    # where the carrier may not place anything again: the craft as built, and each one's way out
+    allp = np.concatenate([sh.points(a) for a in carrier if a["grid"] == sh.main][::3])
+    bounds = (allp.min(axis=0), allp.max(axis=0))
+    keep_carrier = [sh.box(a, c["poses"][a["grid"]]) for c in built for a in c["anchors"]]
+    keep_carrier += [sh.box(a) for r, aa in craft_of.items() if r not in {c["grid"] for c in built} for a in aa]
+    keep_carrier += [clearance.corridor(pts[r], k, bounds) for r, k in order]
+    return {"status": "built", "crafts": built, "removed": list(removed.values()), "moved": list(moved.values()),
+            "kinds": sorted({clearance.kind_of(x) for x in moved.values()}), "keep_carrier": keep_carrier,
+            "frame": sh.frame(), "lines": lines, "warnings": warnings}
 
 
 def remove_blocks(xml, anchors):
@@ -1065,6 +1082,37 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             res.update(status="paused", report=mr["report"], options=mr.get("options") or [], fixes=[], allow=[],
                        stages_suggested={})
             return res
+        if mr["moved"]:
+            gone = {(a["grid"], a["key"], tuple(a["min"])) for a in mr["moved"]}
+            d2 = dict(d, anchors=[a for a in d["anchors"] if (a["grid"], a["key"], tuple(a["min"])) not in gone])
+            had = systems.measure(d, info.get("anchors") or d["anchors"])
+            want_ = systems.targets(d, targets) if targets else {}
+            back = {k: ("=%.4f" % (want_[k][1] if k in want_ else had[k])).rstrip("0").rstrip(".") for k in mr["kinds"]}
+            try:
+                # a moved machine replaces one block: placed unpaired (unless the request sets machinery's mirroring)
+                sym_ = () if any(x.startswith("sym:machinery=") for x in auto_main) else ("sym:machinery=none",)
+                from .clearance import kind_of             # each moved machine placed again as that block, in full
+                sym_ += tuple("move:%s=%s" % (kind_of(x), x["key"]) for x in mr["moved"])
+                xml, log2, warnings2, info = engine.build(d2, fidelity, seed, stage_main, dict(targets or {}, **back),
+                                                          symmetric, tuple(auto_main) + sym_, blocks, placement,
+                                                          keep_out={"frame": mr["frame"], "boxes": mr["keep_carrier"]})
+            except engine.TargetsUnmet as e:
+                res.update(status="paused", fixes=[], allow=[], stages_suggested={}, options=e.report["options"],
+                           report=["moving the carrier's machinery out of the docked craft's way: " + x
+                                   for x in e.report["lines"]])
+                return res
+            log = list(log2) + [("craft", "the carrier built again without the machinery in the craft's way: %s"
+                                 % ", ".join("%s %s" % kv for kv in back.items()))]
+            warnings = list(warnings2)
+            now_ = systems.measure(d2, info.get("anchors") or [])
+            for k, spec in back.items():
+                want_k = float(spec[1:])
+                if now_.get(k, 0) < want_k * 0.999:
+                    text = ("machinery moved out of the docked craft's way: %s found no new place in the carrier (%.4g of "
+                            "%.4g); a lower fidelity for the carrier's placement, a machinery bay (--bay N), or a lower "
+                            "target for the craft" % (k, now_.get(k, 0), want_k))
+                    warnings.append({"what": "machinery moved", "text": text, "note": None, "fixes": []})
+                    log = list(log) + [("warning", text)]
         for c in mr["crafts"]:
             xml = splice(xml, roots[c["grid"]], c["xml"])
             log = list(log) + c["log"]

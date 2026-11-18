@@ -12,8 +12,10 @@ catwalks, half beams 5 cm from its sides).
   least one exit they can circulate to, even if others leave first (`leave_order`), and leaving in any order is
   preferred.
 - **What the carrier gives up** (give_up): its bay's fittings (catwalks, beams, railings, lights, decor, interior
-  walls; walls and decor only where they hold no room's air) at its swap tier; machinery moves at its shift tier (not
-  built yet); hull and airtight armour never.
+  walls; walls and decor only where they hold no room's air) at its swap tier; machinery (its main grid's tanks,
+  batteries, reactors, containers, refineries, assemblers) moves at its shift tier: the carrier is built again
+  without it, a target bringing its capacity back, kept clear of the craft and their ways out (reproduce.make_room);
+  hull and airtight armour never.
 """
 import collections
 import os
@@ -31,6 +33,8 @@ FITTINGS = {"catwalks", "trusses, pipes and beams", "railings and trim", "interi
             "exterior lights", "walls and pillars"}
 AIR_FITTINGS = {"interior lights and inset decor", "walls and pillars", "neon"}   # only where they hold no air
 DOORS = ("Door/", "AdvancedDoor/", "AirtightSlideDoor/", "AirtightHangarDoor/")
+MOVABLE = ("cargo", "power", "storage", "h2", "o2", "refineries", "assemblers")    # adjust.KINDS placed "inside"
+MOVE_TIERS = ("shift", "re-place", "style only")
 COL = 0.1           # metres: the sweep's columns
 SNUG = 1            # columns the craft's footprint is shrunk by
 AHEAD = 0.1         # metres: what lies less than this ahead of the craft's trailing face in a column rests on it
@@ -225,7 +229,8 @@ def room_cells(design, shapes):
 
 def give_up(a, fid, rooms, occupied, main=0):
     """What the carrier may do with one of its blocks in a grown craft's way: "fitting" (given up at its swap tier),
-    "machinery" (moved at its shift tier; not built yet) or None (kept: hull, airtight armour, the dock itself)."""
+    "machinery" (moved at its shift tier: kind_of names its target) or None (kept: hull, airtight armour, the dock
+    itself, machinery on a joint's sub-grid)."""
     from .stages.furnish import lib
     from .stages.skin import cells_of
     fam = lib().get(a["key"], {}).get("family")
@@ -245,4 +250,24 @@ def give_up(a, fid, rooms, occupied, main=0):
             if len(sides) >= 2:
                 return None
         return "fitting"
+    if a["grid"] == main and tier(f) in MOVE_TIERS and kind_of(a):
+        return "machinery"
     return None
+
+
+def kind_of(a):
+    """The target a machine counts toward (adjust.KINDS: h2, cargo, storage ...), or None."""
+    from .stages.adjust import KINDS
+    return next((t for t in MOVABLE if KINDS[t]["test"](a)), None)
+
+
+def corridor(P, way, bounds, margin=0.25):
+    """The box a craft (points P) sweeps leaving along `way` (axis, sign) to the carrier's bounds (lo, hi), a margin
+    around it: kept clear when the carrier places anything again."""
+    ax, sg = way
+    lo, hi = P.min(axis=0) - margin, P.max(axis=0) + margin
+    if sg > 0:
+        hi[ax] = max(hi[ax], bounds[1][ax] + margin)
+    else:
+        lo[ax] = min(lo[ax], bounds[0][ax] - margin)
+    return lo, hi

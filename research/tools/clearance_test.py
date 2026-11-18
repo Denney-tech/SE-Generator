@@ -81,5 +81,60 @@ check("at the swap tier: fittings given up, gone from the carrier, the drone's w
       got[0.8][0] == "built" and got[0.8][2] and got[0.8][1] < n0 and any("way out left" in x for x in got[0.8][4]), got[0.8])
 check("at keep: nothing given up, the carrier whole, less thrust", got[1.0][0] == "built" and not got[1.0][2]
       and got[1.0][1] == n0 and got[1.0][3] < got[0.8][3], (got[1.0], n0))
+# machinery moved at the shift tier: drone 15's build given one more block, squarely in the carrier's hydrogen tank
+# beside it (its own growth doesn't reach it); the carrier is built again without the tank, its capacity back
+from generator import engine  # noqa: E402
+from generator.stages import systems  # noqa: E402
+from generator.stages.adjust import _pose  # noqa: E402
+tank = next(a for a in carrier if a["grid"] == sh.main and a["key"].endswith("/LargeHydrogenTank")
+            and np.linalg.norm(sh.box(a)[0] - pts[15].mean(axis=0)) < 15)
+check("the tank moves at the shift tier, not at swap", clearance.give_up(tank, clearance.fid_fn(0.6, {}), rooms, occ)
+      == "machinery" and clearance.give_up(tank, fid8, rooms, occ) is None)
+real = reproduce.craft_build
+
+
+def nudged(*args, **kw):
+    c = real(*args, **kw)
+    if c.get("status") == "built" and c["grid"] == 15:
+        R, p, s_ = c["poses"][0]
+        w = sh.R0 @ ((sh.box(tank)[0] + sh.box(tank)[1]) / 2) + sh.p0          # the tank's middle, in the world
+        cell = [int(v) for v in np.rint(R.T @ (w - p) / s_)]
+        b = dict(next(x for x in c["anchors"] if x["grid"] == 0), min=cell, fwd="Forward", up="Up",
+                 key="CubeBlock/SmallBlockArmorBlock")
+        c["anchors"] = c["anchors"] + [b]
+        c["added"] = c["added"] + [b]
+    return c
+
+
+reproduce.craft_build = nudged
+try:
+    r = reproduce.build(SRC, targets={"grid:15:accel.up": "x1.1"}, auto=("most",), compare=False,
+                        stage_fidelity={"grid:0": 0.6})
+finally:
+    reproduce.craft_build = real
+check("built, the move said", r.get("status") == "built" and any("moved 1 machine" in x for x in r.get("crafts") or [])
+      and any("built again without" in t for _, t in r.get("log") or []), (r.get("status"), r.get("report"), r.get("crafts")))
+if r.get("status") == "built":
+    main = list(next(ET.parse(r["bp"]).getroot().iter("CubeGrids")))[sh.main]
+    tanks = [b for b in main.find("CubeBlocks") if b.findtext("SubtypeName") == "LargeHydrogenTank"]
+    at = [[int(b.find("Min").get(k)) for k in "xyz"] for b in tanks]
+    check("the tank left its place", list(tank["min"]) not in at, at)
+    had = systems.measure(d, d["anchors"])["h2"]
+    got = systems.measure_file(r["bp"], d)["h2"]
+    warned = [w["text"] for w in r.get("warnings") or [] if w.get("what") == "machinery moved"]
+    print("   h2 %.4g -> %.4g;" % (had, got), warned[:1])
+    check("its capacity back, or the build says the moved tank found no new place (the Stellar Horizon is full)",
+          got >= had * 0.999 or (warned and "h2 found no new place" in warned[0]), (had, got, warned))
+
+# a moved machine comes back as that very block, in full (move:KIND=KEY): the III stretched, machinery allowed in its
+# hall, its one locker room (0.4 m³, inside the 2 % tolerance, and not the III's usual container) placed again
+lk = []
+for mv in (False, True):
+    r3 = reproduce.build("corpus:3360816659", targets={"cargo": "+0.4"}, compare=False,
+                         stretch=reproduce.stretch_arg("4:4:moulded"),
+                         auto=("most", "sym:machinery=none") + reproduce.machinery_hosts_arg("engineering,cargo,hall")
+                         + (("move:cargo=CargoContainer/LargeBlockLockerRoom",) if mv else ()))
+    lk.append(sum(1 for e in ET.parse(r3["bp"]).getroot().iter("SubtypeName") if e.text == "LargeBlockLockerRoom"))
+check("move:KIND=KEY: that block placed again, in full; without it the tolerance takes it", lk == [1, 2], lk)
 print("FAILED: %s" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

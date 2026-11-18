@@ -5412,6 +5412,23 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     paused; its build would make room the same way.
   - **Tests:** `clearance_test.py` (the ways out, give_up, a high-density bay leaving in order, the drone at both
     tiers), `grid_targets_test.py` (the keep-out's boxes, kept clear).
+- **Step 2, built: machinery moved** (`clearance.give_up` "machinery", `reproduce._build`, `adjust` "move:"):
+  - At the carrier's shift tier (0.6) its main grid's machinery (tanks, batteries, reactors, containers, refineries,
+    assemblers: the target kinds placed inside, `clearance.MOVABLE`) in a grown craft's way, or in its way out, moves.
+    Machinery on the carrier's joints (the Stellar Horizon's lift platform) stays.
+  - **How:** the carrier is built again without it, a target bringing its kind back to what the carrier had
+    (`=N`), and an entry `move:KIND=KEY` so that very block is placed again, unpaired (`sym:machinery=none`), in
+    full (no 2 % tolerance for that kind; `adjust.Site.moved`, `_add_kind`). Kept out of that build: every craft
+    as built and each one's way out (`clearance.corridor`, the craft's box swept to the carrier's bounds).
+  - **When it finds no place** the build says so ("machinery moved out of the docked craft's way: h2 found no new
+    place in the carrier ...") with the knobs that would help (a lower fidelity for the carrier's placement, a
+    machinery bay, a lower target for the craft); without `--auto most` the build pauses.
+  - **On the Stellar Horizon:** drone 15 grown (forward or up, x2) never reaches the carrier's machinery (its beams and
+    catwalks are given up instead). Forced into the main grid's hydrogen tank beside it (the test), the tank leaves
+    and finds no new place: the carrier has no dead space a large tank fits, and its free pockets don't join a
+    conveyor network. On a stretched III (machinery allowed in the hall) a moved locker room is placed again exactly.
+  - **Tests:** `clearance_test.py` (the tank moves at shift, not at swap; the forced move, said; move:KIND=KEY on the
+    III); the regressions as before.
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

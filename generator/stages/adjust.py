@@ -770,7 +770,7 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
     added = 0
     while True:
         now_v = value_of(have, mass)
-        if now_v >= want * (1 - TOLERANCE):
+        if now_v >= want * (1 - getattr(site, "tol_now", TOLERANCE)):
             return added, have, mass, None
         # when even the smallest step (one block) would land no closer, this is the nearest whole step, room or not
         if abs(value_of(have + value_each, mass + mass_each) - want) >= abs(now_v - want):
@@ -1286,9 +1286,23 @@ def _mount_side(site, a):
 
 
 def _add_kind(site, target, want, now, symmetric, t, changes):
+    """A kind's blocks added toward its target (_add_kind_); a moved machine's kind in full (no tolerance)."""
+    site.tol_now = 0 if target in getattr(site, "moved", {}) else TOLERANCE
+    try:
+        return _add_kind_(site, target, want, now, symmetric, t, changes)
+    finally:
+        site.tol_now = TOLERANCE
+
+
+def _add_kind_(site, target, want, now, symmetric, t, changes):
     k = KINDS[target]
     have_blocks = [a for a in site.anchors if a["grid"] == site.gi and k["test"](a)]
-    if not have_blocks and k.get("fallback"):
+    if site.moved.get(target):                            # a moved machine: that block again
+        key = site.moved[target][0]
+        same = next((a for a in have_blocks if a["key"] == key), None)
+        like = have_blocks[0] if have_blocks else next((a for a in site.anchors if a["grid"] == site.gi), None)
+        tmpl = same if same is not None else furnish._template(site, key, like)
+    elif not have_blocks and k.get("fallback"):
         # none to copy: the game's block, painted as the design's machinery (else its first block)
         like = next((a for a in site.anchors if a["grid"] == site.gi and lib_family(a) in
                      ("refineries", "assemblers", "oxygen", "gas generators", "batteries", "reactors")), None)
@@ -1940,6 +1954,13 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     now = systems.measure(design, [a for blocks in placed.values() for a in blocks])
     want = systems.targets(design, spec)
     site = Site(design, placed, ctx, fidelity_of)
+    # machinery a docked craft's growth moved out of its way (reproduce.make_room: "move:KIND=KEY"): that very block
+    # placed again, its capacity in full (no tolerance)
+    site.moved = {}
+    for x in auto or ():
+        if x.startswith("move:") and "=" in x:
+            k_, _, key_ = x[5:].partition("=")
+            site.moved.setdefault(k_, []).append(key_)
     changes = []
     if site.rejoin:                                        # a filled stretch's parted lines, before anything else
         joined, pieces, missed = _rejoin(site, changes, tier(fidelity_of("networks")))
@@ -1985,7 +2006,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         stage = OWNER.get(fam, "placement")
         t = tier(fidelity_of(stage))
         have = now.get(target, 0)
-        if abs(have - wanted) <= max(TOLERANCE * abs(wanted), 1e-9):
+        if abs(have - wanted) <= max((0 if target in site.moved else TOLERANCE) * abs(wanted), 1e-9):
             continue
         why = None
         if t == "style only":

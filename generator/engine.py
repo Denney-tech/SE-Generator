@@ -224,7 +224,8 @@ def export(design, placed, grid_xml=None):
 
 
 def build(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), blocks=None,
-          placement=None):
-    placed, log, ctx = run(design, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks, placement)
+          placement=None, keep_out=None):
+    placed, log, ctx = run(design, fidelity, seed, stage_fidelity, targets, symmetric, auto, blocks, placement,
+                           keep_out)
     return export(design, placed, ctx.get("grid_xml")), log, ctx.get("warnings", []), {
         "room_taken": ctx.get("room_taken", 0), "anchors": [a for blocks in placed.values() for a in blocks]}
