@@ -498,6 +498,20 @@
         </details>
         <p class="note" id="grow-note" hidden><span></span> <button type="button" id="grow-remove">Remove</button></p>
         <div class="knob"><label for="sym">Mirrored additions and removals</label><input type="checkbox" id="sym" checked></div>
+        <details id="comp-box"><summary>Crew and passengers <span class="note" id="comp-sum"></span></summary>
+          <p class="note" id="comp-read">The analysis's reading shows here once the ship is analysed (View).</p>
+          <div class="knob" style="grid-template-columns: auto 64px 1fr"><label for="comp-crew" title="The crew to house: its ranks (a captain from 2, officers 1 per 5 from 6) and berthing by crew size (research/berthing.md); blank leaves the crew as it is">Crew</label>
+            <input type="number" id="comp-crew" min="0" step="1" placeholder="as is">
+            <select id="comp-crew-tier" aria-label="crew berthing tier">
+              <option value="standard">standard (by crew size)</option><option value="cabins">cabins (everyone private)</option>
+              <option value="hot bunk">hot bunk (1.5 a bed)</option><option value="cryo">cryo pods only</option>
+              <option value="cockpit only">cockpit only</option></select></div>
+          <div class="knob" style="grid-template-columns: auto 64px 1fr"><label for="comp-pax" title="Passengers to house, on top of the crew; blank: none added">Passengers</label>
+            <input type="number" id="comp-pax" min="0" step="1" placeholder="none">
+            <select id="comp-pax-tier" aria-label="passenger berthing tier">
+              <option value="basic transport">basic transport</option><option value="luxury">luxury (cabins, lounge)</option>
+              <option value="cryo transport">cryo transport</option></select></div>
+          <p class="note">Their beds, cryo pods, bathrooms, galley, medbay and lounge become targets; the private cabins are walled in a moulded stretch (Stretch).</p></details>
         <details id="ships-box" hidden><summary>Ship complement <span class="note" id="ships-sum"></span></summary>
           <p class="note">The docked craft: rename one, or take some away (each with the grids it carries). Fewer ships keeps the largest; more ships come later (Phase 5). The analysis says how and where each docks (hover a row).</p>
           <div class="knob"><label for="ships-keep" title="How many docked craft to keep: the largest first">Ships</label>

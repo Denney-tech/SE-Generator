@@ -306,6 +306,18 @@ try:
     ok = until("%s.startsWith(\"the design's mirroring is the analysis\")" % note, 120)
     check("Back to the analysis's: no mirror settings left", ok and not [r for r in corr_mod.load(gsrc[0]) if r["kind"] == "mirror"],
           [js(note), corr_mod.load(gsrc[0])])
+    # crew and passengers: the counts and tiers go out as complement entries and come back into the panel
+    js("(() => { const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input')); };"
+       " set('comp-crew', 8); set('comp-crew-tier', 'cabins'); set('comp-pax', 4); set('comp-pax-tier', 'luxury'); })()")
+    auto = json.loads(js("JSON.stringify(window.__request().auto)"))
+    check("the request carries the crew and passengers", "crew:8:cabins" in auto and "passengers:4:luxury" in auto, auto)
+    check("the summary names them", js("document.getElementById('comp-sum').textContent") == "crew 8, passengers 4",
+          js("document.getElementById('comp-sum').textContent"))
+    js("window.__applySettings(Object.assign(window.__request(), {auto: ['crew:3:hot bunk']}))")
+    check("a request's complement comes back into the panel", js("[document.getElementById('comp-crew').value, document.getElementById('comp-crew-tier').value, document.getElementById('comp-pax').value].join('|')") == "3|hot bunk|",
+          js("[document.getElementById('comp-crew').value, document.getElementById('comp-crew-tier').value, document.getElementById('comp-pax').value].join('|')"))
+    js("window.__applySettings(Object.assign(window.__request(), {auto: []}))")
+    check("the analysis's reading shows (or says it needs one)", bool(js("document.getElementById('comp-read').textContent")))
     errs = js("JSON.stringify((window.__errors || []).slice(0, 5))")
     print("page errors:", errs)
     ws.close()

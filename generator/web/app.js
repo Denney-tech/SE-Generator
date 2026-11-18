@@ -1718,6 +1718,7 @@ document.getElementById("cut-mirror").addEventListener("click", () => mirrorPlan
 
 function showAnalysis(a) {
   shownAnalysis = a;
+  try { compRead(); } catch (e) { /* the build panel isn't built yet */ }
   mirrorPlanes(a, share && share.hold ? "none" : "unplaced");   // (applying a shared view: its planes are as the other page has them)
   if (zonePreset) {
     zonePreset = false;
@@ -2154,6 +2155,7 @@ function fillDesign(d, orig) {
     }
     sfGrids(d);
     shipsList(d);
+    compRead();
     fillBlocks(d.blocks);
     fillRules(d.placement);
     fillCeilings(d.placement.ceiling);
@@ -2300,6 +2302,43 @@ function shipsApply(auto) {                // a request's ship changes back into
 }
 
 
+// ---- crew and passengers (the complement and its berthing tiers: reproduce.complement_arg, passes/berthing.py)
+function compRead() {                     // the analysis's reading of the shown ship
+  const hs = (((shownAnalysis || {}).report || {}).hypotheses || []).filter(h => h.kind === "complement");
+  const get = s => (hs.find(h => h.subject === s && h.by === "owner") || hs.find(h => h.subject === s) || {}).value;
+  const cw = get("crewing"), cr = get("crew"), px = get("passengers");
+  const el = document.getElementById("comp-read");
+  if (!cw && !cr) { el.textContent = "The analysis's reading shows here once the ship is analysed (View)."; return; }
+  const bb = cr && cr.counts && cr.counts["beds by room"];
+  el.textContent = `As built: ${cw ? cw.kind : "?"}` + (cw ? ` (${cw.why})` : "") +
+    (cr ? `; crew ${cr.count}, ${cr.tier}` : "") + (px ? `; passengers ${px.count}, ${px.tier}` : "") +
+    (bb && Object.keys(bb).length ? `; beds by room: ${Object.entries(bb).map(([k, v]) => k + " " + v).join(", ")}` : "");
+}
+function compRequest() {
+  const out = [], c = document.getElementById("comp-crew").value, p = document.getElementById("comp-pax").value;
+  if (c !== "" && Number.isFinite(+c)) out.push(`crew:${Math.max(0, Math.round(+c))}:${document.getElementById("comp-crew-tier").value}`);
+  if (p !== "" && Number.isFinite(+p) && +p > 0) out.push(`passengers:${Math.round(+p)}:${document.getElementById("comp-pax-tier").value}`);
+  return out;
+}
+function compSummary() {
+  const r = compRequest();
+  document.getElementById("comp-sum").textContent = r.map(x => x.split(":").slice(0, 2).join(" ")).join(", ");
+}
+function compApply(auto) {
+  document.getElementById("comp-crew").value = ""; document.getElementById("comp-pax").value = "";
+  document.getElementById("comp-crew-tier").value = "standard"; document.getElementById("comp-pax-tier").value = "basic transport";
+  for (const x of auto || []) {
+    const m = /^(crew|passengers):(\d+):(.+)$/.exec(x);
+    if (!m) continue;
+    document.getElementById(m[1] === "crew" ? "comp-crew" : "comp-pax").value = m[2];
+    document.getElementById(m[1] === "crew" ? "comp-crew-tier" : "comp-pax-tier").value = m[3];
+  }
+  compSummary();
+}
+for (const id of ["comp-crew", "comp-crew-tier", "comp-pax", "comp-pax-tier"])
+  document.getElementById(id).addEventListener("input", compSummary);
+
+
 // ---- a build request back into the panel (import, the last session, a recent build): every control it maps to
 function applySettings(req) {
   const set = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
@@ -2362,6 +2401,7 @@ function applySettings(req) {
   symSummary();
   sunSummary();
   shipsApply(req.auto);
+  compApply(req.auto);
   for (const b of document.querySelectorAll("#mach-host-list input")) b.checked = hosts ? hosts.includes(b.value) : !!b.dataset.def;
   hostSummary();
   fixGrow = req.grow ? (Array.isArray(req.grow) ? req.grow : [req.grow]) : null;
@@ -2827,7 +2867,7 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
     auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : []),
       ...(mach ? ["machinery:" + mach] : []), ...layoutRequest(), ...ventsRequest(), ...hostsRequest(), ...symRequest(), ...sunRequest(),
-      ...shipsRequest(),
+      ...shipsRequest(), ...compRequest(),
       ...(parseInt(document.getElementById("sun-wings").value) > 0 ? ["sunwings:" + parseInt(document.getElementById("sun-wings").value)] : [])])],
     blocks: blocksRequest(),
     placement: rulesRequest(),
@@ -5836,7 +5876,7 @@ async function shareStart() {                  // true when a shared instance ha
   shareFollow();                               // at once: what changes while this page loads isn't missed or late
   return has;
 }
-window.__share = share; window.__shareGet = shareGet; window.__request = buildRequest;   // for scripted tests
+window.__share = share; window.__shareGet = shareGet; window.__request = buildRequest; window.__applySettings = applySettings;   // for scripted tests
 
 // ---- drawn on demand: the view is redrawn while something may be changing it, and left as it is otherwise (a
 // still view costs the graphics card nothing). What wakes it: the camera moving, anything the user does, any request

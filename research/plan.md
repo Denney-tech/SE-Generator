@@ -5308,6 +5308,19 @@ OFSV III fleet variant with larger crew and potentially luxury berthing options 
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),
   the suite at 6 as before.
 
+### Phase 3: the complement in the viewer (the owner's pick, built 2026-11-17)
+- **The Build panel's Crew and passengers:** the crew count and its tier (standard by crew size, cabins, hot bunk,
+  cryo pods only, cockpit only), the passenger count and its tier (basic transport, luxury, cryo transport); they go
+  out as the `crew:N:TIER` and `passengers:N:TIER` entries `--crew`/`--passengers` make, and a saved or imported
+  request puts them back. Blank crew leaves the crew as it is; blank or 0 passengers adds none.
+- **The analysis's reading** above the controls (the owner's correction first, if any): how the ship is crewed and
+  why, the crew and passengers it houses now with their tiers, and the beds by room. The III: "live-aboard (walk-in
+  space and 4 berths); crew 2, standard; passengers 0, none; beds by room: open 1, private 1".
+- **Tests:** `bm_test.py` (the request, the summary, a request back into the panel, the reading; all passed twice, no
+  browser left).
+- **Phase 3's usable surface is done.** Still open from it: targets and knobs on the selected grid, stacked racks,
+  passenger seats as a target, the tiers' ratios as knobs.
+
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all
   passed, no browser left). The III 2381/2381, the frigate's airlock as recorded.
