@@ -260,7 +260,16 @@ def _one(src, out_root=None):
     walk = _walk_cells(d_, g.index)
     level = {c for c in walk if c[k] == t}
     stairs_key = _own_stairs(g) or STAIRS
-    ways = _stairs_sites(walk, t, k, cols, body, g, dirs, upv, by, stairs_key) + _shaft_sites(level, cols, body, g, dirs, upv)
+    if tall:
+        # a tall room's machines climb to the deck themselves (the owner, 2026-11-18): the decks are joined by a ladder
+        # shaft, against the hull wall first (it can share the wall), stairs only if none fits
+        skin_ = set(airres["env"]["skin"])
+        shafts = sorted(_shaft_sites(level, cols, body, g, dirs, upv),
+                        key=lambda w_: -sum(1 for v in dirs if _add(tuple(w_["blocks"][0][1]), v) in skin_))
+        ways = (_wall_shaft_sites(level, cols, body, g, dirs, upv) + shafts
+                + _stairs_sites(walk, t, k, cols, body, g, dirs, upv, by, stairs_key))
+    else:
+        ways = _stairs_sites(walk, t, k, cols, body, g, dirs, upv, by, stairs_key) + _shaft_sites(level, cols, body, g, dirs, upv)
     if not ways:
         raise ValueError("%s: no place on the top deck for a way up (stairs or a ladder shaft) that keeps its walk "
                          "whole" % model.name)
@@ -318,10 +327,15 @@ def _one(src, out_root=None):
         cube_b = next((b for b in g.blocks if b.subtype in CUBES), floor_b)
         new, fill_cells = [], []
         holes = set(way["holes"])
+        clear_ = {tuple(b_[1]) for b_ in way["blocks"]}
+        for c_ in way.get("remove") or ():                   # (a wall piece the way replaces)
+            b_ = g.occ.get(tuple(c_))
+            if b_ is not None and id(b_) in elem:
+                main.find("CubeBlocks").remove(elem[id(b_)])
         for c, (what, b) in cols.items():
             for i in range(1, by + 1):
                 cell = _add(c, upv, i)
-                if cell in body:
+                if cell in body or cell in clear_:
                     continue
                 if what == "wall":
                     if b is None:
@@ -463,7 +477,7 @@ def _one(src, out_root=None):
     return out, ("a deck on top: +%d cells over the top deck (level %d), %d floor cells, the hull's wall raised in %d "
                  "columns, %d grids moved up; the way up %s; %d conveyor line%s to rejoin at build%s" % (
                      by, t, len(fill_cells), walls, shifted, way["note"], len(rejoin), "" if len(rejoin) == 1 else "s",
-                     centred))
+                     centred)) + ("; tried first: %s" % " | ".join(tried[:3]) if tried else "")
 
 
 def _carry(prev, dest, k, t, sign, by, fill_cells, rejoin, tall=(), upv=None):
@@ -639,6 +653,29 @@ def _stairs_sites(walk, t, k, cols, body, g, dirs, upv, by, key):
         holes = set(steps) | {_add(s_, upv) for s_ in steps}  # the steps, and the headroom over each
         out.append({"blocks": [(key, s_, f, u_) for s_ in steps], "holes": sorted(holes),
                     "note": "%d stairs (%s) from %s, climbing %s" % (n, key.split("/")[1], list(w), VEC2DIR[tuple(d)])})
+    return out
+
+
+def _wall_shaft_sites(level, cols, body, g, dirs, upv):
+    """Ladder shafts in the hull's wall (the owner, 2026-11-18: "the ladder shaft can share the hull wall to make
+    room"): a single-cell wall piece of the top deck's side, a walk cell beside it whose column takes the deck's floor
+    and air, takes a shaft two high opening toward the walk; the piece it replaces comes out. [way ...]"""
+    up_name = VEC2DIR[tuple(upv)]
+    out = []
+    for c, (what, b) in sorted(cols.items()):
+        if what != "wall" or b is None or len(b.cells()) != 1 or b.lib.get("family") not in (
+                "light armour", "heavy armour", "armour panels", "walls and pillars"):
+            continue
+        above1 = _add(c, upv, 1)
+        if above1 in body:
+            continue
+        for d in dirs:
+            n_ = _add(c, d)
+            if n_ in level and cols.get(n_, ("x",))[0] == "inside" and _connected_without(level | {c}, c, dirs):
+                out.append({"blocks": [(SHAFT, c, VEC2DIR[tuple(d)], up_name), (SHAFT, above1, VEC2DIR[tuple(d)], up_name)],
+                            "holes": [], "remove": [c],
+                            "note": "a ladder shaft in a wall at %s, opening %s" % ([int(v) for v in c], VEC2DIR[tuple(d)])})
+                break
     return out
 
 

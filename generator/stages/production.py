@@ -15,6 +15,7 @@ import numpy as np
 from .skin import cells_of
 
 CATWALK = "CubeBlock/Catwalk"
+HALF_STAIRS = "CubeBlock/GratedHalfStairs"
 CLEARABLE = {"armour panels", "walls and pillars", "catwalks", "railings and trim", "interior lights and inset decor",
              "floors and structural", "light armour", "heavy armour"}   # interior structure a stretch (or a deck's floor)
              # put inside the room: taken out of the layout's way (only what lies wholly inside the room's columns: never its hull)
@@ -110,10 +111,41 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
             a["order"] = 2_600_000 + len(changes)
             site.add(a, changes)
             n_cat += 1
+        # up to the deck (the owner: half stairs from the refineries' top): a catwalk at their top level from the
+        # pairs' front corners along the front row to the aisle, along the aisle to the room's nearer end, and a half
+        # stair there climbing onto the deck's floor beyond the room
+        top = floor + 2
+        l_end = max(ls) if (max(ls) - l0) <= (l0 - min(ls)) else min(ls)
+        step = 1 if l_end >= l0 else -1
+        path = [grid(w, top, l0 + 1) for w in range(aisle - 3, aisle + 4)]
+        path += [grid(aisle, top, l) for l in range(l0 + 1, l_end + step, step) if l != l0 + 1]
+        stair_cell = grid(aisle, top, l_end)
+        land_floor = grid(aisle, top, l_end + step)
+        n_up = 0
+        if land_floor in site.occ and stair_cell not in site.others:
+            for c in path:
+                if c == stair_cell or c in site.occ or c in site.others or not in_room(c):
+                    continue
+                a = furnish._place(tmpl, CATWALK, c, *pose("Forward"), site, fresh_id=True)
+                a["order"] = 2_600_000 + len(changes)
+                site.add(a, changes)
+                n_cat += 1
+            if stair_cell not in site.occ:
+                from ..decks import _rises
+                v_ = tuple(int(x) for x in (f * step))
+                p_ = _rises(HALF_STAIRS, v_, tuple(int(x) for x in u))
+                if p_ is not None:
+                    a = furnish._place(furnish._template(site, HALF_STAIRS, like), HALF_STAIRS, stair_cell, p_[0], p_[1],
+                                       site, fresh_id=True)
+                    a["order"] = 2_600_000 + len(changes)
+                    site.add(a, changes)
+                    n_up = 1
         note = ("the production room laid out (the owner's layout B): %d refineries and %d assemblers across the "
                 "aisle at %s %d, rows %d..%d along %s; %d catwalk pieces one cell up; %d copied interior pieces "
-                "cleared from their way" % (
+                "cleared from their way; %s" % (
                     sum(1 for k, _ in placed if k == "refineries"), sum(1 for k, _ in placed if k == "assemblers"),
-                    "xyz"[kw], aisle, l0 - 1, l0, "xyz"[kl], n_cat, cleared))
+                    "xyz"[kw], aisle, l0 - 1, l0, "xyz"[kl], n_cat, cleared,
+                    "a half stair up to the deck at the room's end" if n_up else "no half stair up to the deck (no deck "
+                    "floor beyond the room's end)"))
         break
     return placed, note or "the production room's layout found no free row for the pairs (the generic placement takes over)"

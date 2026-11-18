@@ -32,7 +32,7 @@ check("laid out as layout B", any("laid out (the owner's layout B): 2 refineries
 subs = [e.text or "" for e in ET.parse(r["bp"]).getroot().iter("SubtypeName")]
 check("only industrial production blocks: the old ones gone", subs.count("LargeRefineryIndustrial") == 2
       and subs.count("LargeAssemblerIndustrial") == 2 and "LargeRefinery" not in subs and "LargeAssembler" not in subs)
-check("upgrade modules on their free ports", sum(1 for s in subs if s.startswith("Large") and "Module" in s) >= 4,
+check("upgrade modules on their free ports", sum(1 for s in subs if s.startswith("Large") and "Module" in s) >= 3,
       [s for s in subs if s and "Module" in s])
 print("FAILED: %s" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

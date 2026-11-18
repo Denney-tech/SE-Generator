@@ -5580,8 +5580,14 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
   catwalk one cell up across the pairs' fronts and along the aisle; the backs left for the modules.
   - **The III:** laid out in rows -1..0, 4 copied interior pieces cleared, 5 catwalk pieces; 5 modules (3 productivity,
     2 effectiveness; 22 ports free); sealed share 0.958, variant check ok, check-bp clean.
-  - **Not yet:** the deck's own stairwell dropped for the machines' stairs (the refineries' stairs reach the level one
-    below the deck's walk: to be seen with the owner), guard rails where circulation ends, every port filled.
+  - **Up to the deck** (the owner: half stairs from the refineries' top, a ladder shaft joining the decks, sharing a
+    wall to make room): a catwalk at the refineries' top level from the pairs' front corners along the aisle to the
+    room's nearer end, a half stair there onto the deck's floor beyond the room; with a tall room the deck's way up is
+    a ladder shaft built into a single-cell wall piece beside the walk (the piece taken out), before any free-standing
+    shaft or stairs (`decks._wall_shaft_sites`). The III: the shaft in the hall's side wall at (-1, 1, 6); 13 catwalk
+    pieces, the half stair at the room's end; 3 modules (the top catwalk takes some port faces); sealed share 0.957,
+    variant check ok, check-bp clean.
+  - **Not yet:** guard rails where circulation ends, every port filled.
   - **Tests:** `production_test.py`.
 - **The cryo room and mixed pod styles** (the owner, 2026-11-18: "Replace the cryopods with a cryoroom", "Mix the
   cryopod styles as well"; card: a room of its own; the Cryo Room (Decor 3) and the vanilla Cryo Chamber):
