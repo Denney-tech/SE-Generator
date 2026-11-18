@@ -1,0 +1,62 @@
+# The OFSV IV, V and VI from the III: the spec (Phase 4; draft, 2026-11-17)
+
+The long-term goal (plan, Phase 4): the OFSV IV, V and VI generated from the III (corpus 3360816659) by this
+generator, no a–z sub-variants. What sets each apart from the III is written here as specs (class, size and
+sub-class, role mix, crew, and the zones and modules that define it); the rest is style transfer of the III. The
+bar: they look like the same fleet as the III, in other ship classes.
+
+**Status:** a draft for the owner. Every line marked *proposed* is open until the owner decides it; *decided* lines
+carry the owner's word and date. The first branch's rules (`~/Projects/OFSV-IV/CLAUDE.md`) are input to this,
+not code to port; its blueprints (IVa–VIi) aren't the desired state and calibrate nothing.
+
+## What every ship keeps from the III (style transfer)
+- *decided (plan):* the palette (white hull, gold accent where the III's gold is), the armour poses and detailing
+  (the III's 2:1 tips at bow and stern, flat top and bottom), the III's block families first.
+- *decided (plan):* large block variants are allowed on IV–VI (not on the III); light conveyor pieces on their
+  exteriors; accessible generators (DLC versions where they fit); diverse catwalks; the programmable block as
+  decor in command and technical areas.
+- *decided (plan, 2026-10-01):* the tower is the main bridge; the bow cockpit is an auxiliary flight station for
+  aligning the front tools.
+- *decided (plan):* the bow pistons anchor to the voxel for mining (plates out, lock, retract while drilling, then
+  the drill out); the steerable antenna array on a rotor and a hinge, worked from a seat through a turret controller.
+
+## The owner's decisions, round 1 (2026-11-17)
+- **Roles: a mix.** The first branch's progression (IV the III grown with industry inside, V industry outside on
+  a keel or outriggers, VI hangars for small craft), with berthing upgrades layered on.
+- **Crews: 6, 7 and 8 for now,** set per ship when each ship is specced in detail.
+- **Berthing:** standard, but the captain and the officers get cabins on every ship; on the VI everyone gets a
+  cabin, and the captain's and the officers' are larger and nicer.
+- **Size: grow to fit.** Length, width and height grow keeping roughly the III's hull proportions. Extensions that
+  change the hull's shape (a command bridge on top) don't count against that. Any exterior add-on matches the
+  hull's finer details, such as how the angled armour is used around the front and rear of the ship.
+
+## The three ships (the progression decided; the table's other lines proposed)
+| | IV | V | VI |
+|---|---|---|---|
+| **Role** | a mining ship: the III grown, industry inside | an industrial miner: industry outside the pressure hull | a mining carrier: hangars for small craft |
+| **Size** | *decided:* grown to fit, the III's proportions kept | *decided:* as the IV | *decided:* as the IV (hangars inside the grown hull) |
+| **Crew** | *decided for now:* 6: captain, pilot, rig operator, survey officer, engineer, medic/steward | *decided for now:* 7: + a cargo/refinery tech | *decided for now:* 8: + a second pilot at hangar control |
+| **Berthing** | *decided:* standard; the captain and officers in cabins | *decided:* as the IV | *decided:* everyone in a cabin; the captain's and officers' larger and nicer |
+| **Defining zones and modules** | tower bridge over the roof farms, bow aux cockpit, the anchor-and-drill rig, the steerable antenna, galley and farm room, engineering with refineries, tanks and containers inside | as the IV, plus industry modules outside: a keel under the belly and/or outrigger pods, linked by catwalk gangways or windowed corridors; large H2 tanks beyond their blast radius from crew cells | as the V, plus hangars inside the hull (two parking bays each), landing pads, a hangar control desk; its docked craft as the ship complement |
+
+## The first branch's rules, sorted (input)
+- **Kept as intent (proposed):** the crew rule (a bed, a cryo pod and a station each; our berthing tiers now
+  generalise it), sections joined by corridors or ladders with doors, every section vented and doors closing by
+  themselves, exterior airlocks on their own air loop, gravity overlapping from two or more generators.
+- **Already the generator's own:** airlocks with their own tank, vents by room, the berthing tiers, docked craft
+  with a way out and the carrier making room, hull growth by moulded stretch.
+- **Specific numbers to confirm or drop:** thrust design load (an x3 inventory world, 10 % full), one ion per
+  three hydrogen thrusters on every vector, large thrusters fore and aft only in nacelles, 0.5 g gravity, the
+  hangar bay envelope (3.4 × 2.4 × 7.0 cells), hangars unpressurised behind an airlock.
+
+## What the generator still needs for them (from the plan)
+- Growing and reshaping the hull beyond a stretch: the envelope stage regenerating (a tower, a keel, pods).
+- Modules and apparatus (Phase 5): the anchor-and-drill rig, the steerable antenna, outrigger pods, hangars.
+- Style transfer of the III's profile onto a bigger hull.
+- The crew complement (built) and the selected grid's targets (built) feed them.
+
+## Open questions (asked on cards, one round at a time)
+1. ~~Roles~~, ~~crews~~, ~~berthing~~, ~~size~~: round 1, above.
+2. Who the officers are in each roster, and what makes an officer's cabin larger and nicer.
+3. Which of the first branch's specific numbers carry over.
+4. Which ship the generator builds first.
