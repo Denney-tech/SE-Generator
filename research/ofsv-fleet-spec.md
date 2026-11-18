@@ -72,6 +72,8 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   (the game's model dummies `detector_upgrade_*`: a module's pair faces a machine's pair across touching faces).
 - **The large cargo container** is a wall of the room, between production and engineering, doubling as a conveyor
   route between the two rooms.
+- **The walkway crosses the room as a mezzanine** (the owner, 2026-11-18): a grated catwalk bridge at the crew deck's
+  level over the production floor; the section widened so the industrial refineries stand beside the bridge.
 - **Modules: every upgrade port filled, a mix:** refineries yield (effectiveness) and speed (productivity) modules,
   assemblers speed and power efficiency. These numbers are the OFSV series' spec, not a generator rule: the generator
   takes the mix as a knob (which modules, in what share, per machine family), tunable at will; its only rule is that

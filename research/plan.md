@@ -5551,8 +5551,10 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     walkway's catwalk bridge crosses it at the crew level (x 0, another block at x 1), so no 2 x 2 footprint stands four
     cells clear. As a side room beside the walkway (`rooms=production`, the owner's rule for added rooms), the deck
     then finds no way up but the hall's crossing (which cuts the quarters off).
-  - **Next:** the room beside the walkway with the deck's stairs inside it (or the walkway's bridge kept out of a tall
-    room), then the refineries, the modules on every port, grated catwalks at the upper level, the container as the
+  - **The owner's decision (2026-11-18): the walkway crosses the room as a mezzanine,** a grated catwalk bridge over
+    the production floor, the section widened so the refineries stand beside it.
+  - **Next:** the room's sides 4 cells tall (the deck's wall only at the hull's true edge), the section widened for
+    the refineries beside the bridge, then the refineries, the modules on every port, grated catwalks at the upper level, the container as the
     wall to engineering.
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
