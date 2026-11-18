@@ -2048,6 +2048,13 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             site.notes.append("replaced %d %s (%s) by %s, placed again in full%s" % (
                 len(old), k_, ", ".join(sorted({a["key"].split("/")[1] for a in old})), key_.split("/")[1],
                 "; %d hull cells they formed armoured" % patched if patched else ""))
+    if "refineries" in site.replaced and "assemblers" in site.replaced:
+        # the production room laid out as the owner's layout B (stages/production.py): pairs across the aisle
+        from . import production
+        lay, lay_note = production.layout(site, changes, site.replaced["refineries"][1], site.replaced["assemblers"][1])
+        for kind_, a_ in lay:
+            now[kind_] = now.get(kind_, 0) + KINDS[kind_]["value"](a_["key"])
+        site.notes.append(lay_note)
     if site.rejoin:                                        # a filled stretch's parted lines, before anything else
         joined, pieces, missed = _rejoin(site, changes, tier(fidelity_of("networks")))
         site.notes.append("rejoined %d of %d conveyor line%s the stretch's filled floor parted (%d conveyor pieces)" % (

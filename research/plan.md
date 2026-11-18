@@ -5559,6 +5559,30 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     the deck says so. On the III none can: its side thrusters sit under crew-deck rooms (a shower, a door, a corridor
     above them), and its flank pistons carry their connectors up or down, not out (the bow's plate pistons, at first
     caught by a looser test, now stay). Centring the III's side thrusters needs the blocks above them moved: open.
+- **The bulge** (`generator/bulge.py`, `--stretch ...:zone=production:bulge=N`; the owner: "more of a 'bulge' for the
+  growth than purely straight-extruded hull walls", the production section widened for layout B):
+  - a width stretch confined to the stations the zone takes: on each side, beyond the zone's outermost air column,
+    everything moves out N cells (the side, the flange, what they carry), the cut's slice copied into the gap; the end
+    rows keep the old side's line closed too (a bow slope beyond the bulge doesn't hold air on its inner face: the
+    first try leaked, sealed share 0.16); the cell beside the moved side fore and aft takes a fitted 45-degree wedge
+    in its colour; the zone and the side files carried and the zone widened. It runs after the length stretch and
+    before any deck, so the deck raises the bulged sides too.
+  - **The III, production section bulged +1:** the zone 7 cells across (x -3..3), stations -2..3; the whole pipeline
+    (stretch, bulge, deck, the industrial machines replacing the old, the module mix) builds: refineries and
+    assemblers 2 of 2, 3 modules placed (2 productivity, 1 effectiveness; 26 ports free), sealed share 0.957, variant
+    check ok, check-bp clean. Its look not seen yet (the headless render came out blank; shown on the shared viewer).
+  - **Tests:** `bulge_test.py`.
+- **Layout B in the production room** (`stages/production.py`; the owner's pairing and layout plates): when both the
+  refineries and the assemblers are replaced and a production zone exists, the pairs are placed across the room's
+  middle column (the walkway's bridge) as [assembler | refinery] aisle [refinery | assembler], the plate's front toward
+  the bow, on the first two-cell row along the room whose cells are free or hold only interior structure a stretch or a
+  deck put inside the room (panels, walls, catwalks, armour wholly within its columns: cleared); a full-width grated
+  catwalk one cell up across the pairs' fronts and along the aisle; the backs left for the modules.
+  - **The III:** laid out in rows -1..0, 4 copied interior pieces cleared, 5 catwalk pieces; 5 modules (3 productivity,
+    2 effectiveness; 22 ports free); sealed share 0.958, variant check ok, check-bp clean.
+  - **Not yet:** the deck's own stairwell dropped for the machines' stairs (the refineries' stairs reach the level one
+    below the deck's walk: to be seen with the owner), guard rails where circulation ends, every port filled.
+  - **Tests:** `production_test.py`.
 - **The cryo room and mixed pod styles** (the owner, 2026-11-18: "Replace the cryopods with a cryoroom", "Mix the
   cryopod styles as well"; card: a room of its own; the Cryo Room (Decor 3) and the vanilla Cryo Chamber):
   - **A cryo room zone** (`reproduce.cryo_room`): when the crew asked for keeps more pods than the design has, a
