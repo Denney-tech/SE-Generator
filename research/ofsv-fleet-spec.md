@@ -95,6 +95,9 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   - **terminations:** where circulation should end on a side rather than connect, guard rails stand in place of
     catwalk; a half-width catwalk ends in a wall, a half-width guard rail or a half-width door, but may otherwise join
     any width of flooring.
+- **The layout: refineries inward** (the owner's pick, 2026-11-18, of `research/tools/production_plate.py`'s variants):
+  [assembler, refinery] aisle [refinery, assembler], the second pair the first turned 180 degrees (rotated, not
+  mirrored), a full-width grated catwalk one cell up along the aisle and across the pairs' fronts and backs.
 - **The upper deck** can take crew quarters, the galley and a mess hall.
 - **The hull's shape when it grows** (the owner, 2026-11-18, after viewing the test builds): more of a "bulge" for
   the growth than purely straight-extruded hull walls. The front (the bow's transition) reads better than the rear.
