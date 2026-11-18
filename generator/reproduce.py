@@ -22,6 +22,8 @@ import shutil
 import sys
 import time
 
+import numpy as np
+
 from . import blockstyle, blueprint, design as design_mod, engine, verify
 from .stages import systems
 
@@ -455,12 +457,12 @@ def _box(a, pose, eps=0.0):
     return w.min(axis=0), w.max(axis=0)
 
 
-def craft_build(src, design, root, tree, req, fidelity, seed, symmetric, auto, blocks, placement, carrier, out_dir):
+def craft_build(src, design, root, tree, req, fidelity, seed, symmetric, auto, blocks, placement, keep_out, out_dir):
     """A docked craft built on its own: its grid tree taken out of the source blueprint as a blueprint of its own
-    (build/.../craft-G), analysed as a design, built with its own targets, entries and fidelity, kept clear of the
-    carrier's blocks around it (engine.run keep_out). -> {"status", "xml" (its grids, in the tree's order), "targets",
-    "log", "warnings", "notes", "clashes"}; "paused" or "cant" with the report."""
-    import xml.etree.ElementTree as ET
+    (craft_design), built with its own targets, entries and fidelity, kept out of keep_out (the carrier's blocks it
+    may not reach into, boxes in the carrier's frame: engine.run). -> {"status", "xml" (its grids, in the tree's
+    order), "anchors" and "added" (its blocks, and the ones the build added), "poses" (its grids'), "targets", "log",
+    "warnings", "notes"}; "paused" or "cant" with the report."""
     from .stages.adjust import _pose
     name = next((g["name"] for g in design["grids"] if g["index"] == root), None) or "grid %d" % root
     who = "grid %d (%s)" % (root, name)
@@ -468,45 +470,28 @@ def craft_build(src, design, root, tree, req, fidelity, seed, symmetric, auto, b
     if len(dg["grids"]) != len(tree):
         return {"status": "cant", "message": "%s: its blueprint read back with %d grids, not %d" % (
             who, len(dg["grids"]), len(tree))}
-    # the carrier's blocks near the craft: the craft's own build adds nothing in them
-    poses = {g["index"]: _pose(g["xml"]) for g in design["grids"]}
-    cposes = {g["index"]: _pose(g["xml"]) for g in dg["grids"]}
-    import numpy as np
-    boxes = [_box(a, cposes[a["grid"]]) for a in dg["anchors"]]
-    lo = np.min([b[0] for b in boxes], axis=0) - CRAFT_MARGIN_M
-    hi = np.max([b[1] for b in boxes], axis=0) + CRAFT_MARGIN_M
-    keep = []
-    for a in carrier:
-        if a["grid"] in tree or a["grid"] not in poses:
-            continue
-        b = _box(a, poses[a["grid"]])
-        if (b[1] > lo).all() and (b[0] < hi).all():
-            keep.append(b)
     comp, comp_notes = complement_targets(dg, req["auto"], req["targets"])
     targets = dict(comp, **req["targets"])
     auto_g = tuple(req["auto"]) + tuple(x for x in auto or () if x in CRAFT_MODES)
     try:
         placed, log, ctx = engine.run(dg, fidelity, seed, req["stages"], targets, symmetric, auto_g, blocks, placement,
-                                      keep_out=keep)
+                                      keep_out=keep_out)
     except engine.NotReleasable as e:
         return {"status": "cant", "message": "%s: %s" % (who, e)}
     except engine.TargetsUnmet as e:
         return {"status": "paused", "report": ["%s: %s" % (who, x) for x in e.report["lines"]],
                 "options": e.report["options"]}
     xml = engine.export(dg, placed, ctx.get("grid_xml"))
-    # the safety net: anything the build added that still reaches into the carrier's blocks
     was = {(a["grid"], a["key"], tuple(a["min"]), a["fwd"], a["up"]) for a in dg["anchors"]}
-    clashes = []
-    for a in (a for blocks_ in placed.values() for a in blocks_):
-        if (a["grid"], a["key"], tuple(a["min"]), a["fwd"], a["up"]) in was:
-            continue
-        b = _box(a, cposes[a["grid"]], eps=0.05)
-        if any((b[1] > k[0]).all() and (b[0] < k[1]).all() for k in keep):
-            clashes.append("%s at %s" % (a["key"], a["min"]))
-    out = {"status": "built", "xml": xml, "name": name, "grid": root, "log": [(s, "%s: %s" % (who, t)) for s, t in log],
+    anchors = [a for blocks_ in placed.values() for a in blocks_]
+    out = {"status": "built", "xml": xml, "name": name, "grid": root, "who": who,
+           "anchors": anchors, "added": [a for a in anchors if (a["grid"], a["key"], tuple(a["min"]), a["fwd"], a["up"])
+                                         not in was],
+           "poses": {g["index"]: _pose(g["xml"]) for g in dg["grids"]},
+           "log": [(s_, "%s: %s" % (who, t_)) for s_, t_ in log],
            "warnings": [dict(w, text="%s: %s" % (who, w.get("text", "")), fixes=[]) for w in ctx.get("warnings", [])],
            "notes": (["targets from its complement: " + ", ".join("%s %s" % kv for kv in sorted(comp.items()))]
-                     if comp else []) + comp_notes, "clashes": clashes, "keep_out": len(keep)}
+                     if comp else []) + comp_notes}
     if targets:
         dest = os.path.join(dg_dir, tag_of(fidelity, req["stages"], targets, symmetric, auto_g, blocks, placement, seed))
         os.makedirs(dest, exist_ok=True)
@@ -517,6 +502,140 @@ def craft_build(src, design, root, tree, req, fidelity, seed, symmetric, auto, b
         out["targets"] = [{"target": "grid:%d:%s" % (root, k), "source": s_, "wanted": w_, "built": got.get(k)}
                           for k, (s_, w_) in want.items()]
     return out
+
+
+def make_room(src, d, crafts, carrier_all, fidelity, stage_fidelity, seed, symmetric, auto, blocks, placement,
+              out_dir):
+    """The docked craft the request names, each built on its own (craft_build), and the carrier making room (the
+    owner, 2026-11-17): the carrier's fittings in a grown craft's way (or in its way out) are given up at the carrier's
+    swap tier (clearance.give_up); everything else of the carrier, and every other craft, is kept out of the craft's
+    build. Then every craft's way out: one that had a straight way out keeps one (outward preferred), and the craft
+    can still all leave, one after another (clearance.leave_order). -> {"status", "crafts": [craft_build results],
+    "removed": [carrier anchors given up], "lines", "warnings"}; "paused" with the report, or "cant"."""
+    from . import clearance
+    from .stages.skin import cells_of
+    roots = docked_roots(d)
+    sh = clearance.Shapes(d)
+    in_craft = {i: r for r, t in roots.items() for i in t}
+    carrier = [a for a in carrier_all if a["grid"] not in in_craft]
+    craft_of = collections.defaultdict(list)
+    for a in carrier_all:
+        if a["grid"] in in_craft:
+            craft_of[in_craft[a["grid"]]].append(a)
+    fid = clearance.fid_fn(fidelity, stage_fidelity)
+    rooms = clearance.room_cells(d, sh)
+    occ = {c for a in carrier if a["grid"] == sh.main for c in cells_of(a)}
+    can = {id(a): clearance.give_up(a, fid, rooms, occ, sh.main) for a in carrier}
+    boxes = {id(a): sh.box(a) for a in carrier}
+    pts = {r: np.concatenate([sh.points(a) for a in craft_of[r]]) for r in roots if craft_of[r]}
+    carrier_obs = clearance.obstacles(sh, carrier)
+    centre = np.concatenate([sh.points(a) for a in carrier if a["grid"] == sh.main][::7]).mean(axis=0)
+    src_clear = {r: [k for k, h in clearance.exits(P, carrier_obs).items() if not h] for r, P in pts.items()}
+    removed, built, lines, warnings = {}, [], [], []
+
+    def near(b, lo, hi):
+        return (b[1] > lo).all() and (b[0] < hi).all()
+
+    def overlap(b, c, eps=0.05):
+        return (b[1] - eps > c[0]).all() and (b[0] + eps < c[1]).all()
+    for g, req in sorted(crafts.items()):
+        lo, hi = pts[g].min(axis=0) - CRAFT_MARGIN_M, pts[g].max(axis=0) + CRAFT_MARGIN_M
+        keep = [boxes[id(a)] for a in carrier if not can[id(a)] and id(a) not in removed and near(boxes[id(a)], lo, hi)]
+        keep += [sh.box(a) for r, aa in craft_of.items() if r != g for a in aa if near(sh.box(a), lo, hi)]
+        c = craft_build(src, d, g, roots[g], req, fidelity, seed, symmetric, auto, blocks, placement,
+                        {"frame": sh.frame(), "boxes": keep}, out_dir)
+        if c["status"] != "built":
+            return c
+        pose = lambda a: c["poses"][a["grid"]]    # noqa: E731  (the craft's own grids' poses)
+        # the fittings its additions reach into: given up; anything else it reaches into is a clash (the keep-out's
+        # cells are a grid's, so a craft turned against its carrier can still graze one)
+        clashes = []
+        for a in c["added"]:
+            b = sh.box(a, pose(a))
+            for x in carrier:
+                if id(x) in removed or not overlap(b, boxes[id(x)]):
+                    continue
+                if can[id(x)] == "fitting":
+                    removed[id(x)] = x
+                else:
+                    clashes.append("%s at %s (the carrier's %s)" % (a["key"].split("/")[-1], list(a["min"]),
+                                                                    x["key"].split("/")[-1]))
+        if clashes:
+            return {"status": "paused", "options": [], "report": [
+                "%s: %d added block%s would reach into the carrier's blocks it keeps (%s); the carrier gives up only "
+                "its fittings (at its swap tier: --stage grid:%d=0.8), moving machinery and stretching the bay aren't "
+                "built yet: lower the craft's targets" % (c["who"], len(clashes), "" if len(clashes) == 1 else "s",
+                                                         "; ".join(clashes[:4]), sh.main)]}
+        pts[g] = np.concatenate([sh.points(a, pose(a)) for a in c["anchors"]])
+        # its way out: kept (it had one), else the fittings in the way of one given up (outward first, the fewest)
+        obs = [o for o in carrier_obs if id(o[0]) not in removed]
+        e = clearance.exits(pts[g], obs)
+        clear = [k for k, h in e.items() if not h]
+        if not clear and src_clear.get(g):
+            opts = sorted(((not clearance.outward(k, pts[g], centre), len(h), k, h) for k, h in e.items()
+                           if all(can[id(x)] == "fitting" for x in h)), key=lambda t: t[:2])
+            if not opts:
+                fams = collections.Counter(x["key"].split("/")[-1] for k in src_clear[g] for x in e[k])
+                return {"status": "paused", "options": [], "report": [
+                    "%s: grown, it has no straight way out any more (it had one %s); in the way: %s. The carrier gives up "
+                    "only its fittings (at its swap tier: --stage grid:%d=0.8); moving machinery and stretching the bay "
+                    "aren't built yet: lower the craft's targets" % (
+                        c["who"], " or ".join(sh.name(*k) for k in src_clear[g]),
+                        ", ".join("%s %d" % kv for kv in fams.most_common(5)), sh.main)]}
+            _, n, k, h = opts[0]
+            for x in h:
+                removed[id(x)] = x
+            clear = [k]
+            lines.append("%s: its way out %s cleared: %d fitting%s given up" % (c["who"], sh.name(*k), n,
+                                                                              "" if n == 1 else "s"))
+        if clear and not any(clearance.outward(k, pts[g], centre) for k in clear) \
+                and any(clearance.outward(k, pts[g], centre) for k in src_clear.get(g) or ()):
+            warnings.append({"what": "way out", "fixes": [], "note": None, "text": "%s: its only straight way out now "
+                             "leads across the ship (%s), not outward as before" % (c["who"], ", ".join(sh.name(*k) for k in clear))})
+        built.append(c)
+    # every craft leaving, one after another (a hangar's may need others out first); none that could leave stuck
+    obs = [o for o in carrier_obs if id(o[0]) not in removed]
+    order, stuck, any_order, clear = clearance.leave_order(pts, obs)
+    stuck_new = [r for r in stuck if src_clear.get(r)]
+    if stuck_new:
+        return {"status": "paused", "options": [], "report": [
+            "grid %d: can't leave any more: every straight way out is blocked by the other docked craft, whatever "
+            "order they leave in; lower the craft's targets" % r for r in stuck_new]}
+    for r in sorted(pts):
+        name = next((x["name"] for x in d["grids"] if x["index"] == r), "")
+        way = next((k for r2, k in order if r2 == r), None)
+        if way is None:
+            lines.append("grid %d (%s): no straight way out, as in the source" % (r, name))
+            continue
+        lines.append("grid %d (%s): way out %s%s%s" % (
+            r, name, sh.name(*way), "" if clearance.outward(way, pts[r], centre) else " (across the ship)",
+            "" if any_order.get(r) else ", once the craft in its way have left"))
+    gone = collections.Counter(x["key"].split("/")[-1] for x in removed.values())
+    if removed:
+        lines.insert(0, "the carrier made room: %d fitting%s given up (%s)" % (
+            len(removed), "" if len(removed) == 1 else "s", ", ".join("%s %d" % kv for kv in gone.most_common(6))))
+    return {"status": "built", "crafts": built, "removed": list(removed.values()), "lines": lines, "warnings": warnings}
+
+
+def remove_blocks(xml, anchors):
+    """The blueprint without these blocks (the carrier's fittings given up: by grid, entity id, else subtype and min)."""
+    import xml.etree.ElementTree as ET
+    rt = ET.fromstring(xml)
+    grids = list(next(rt.iter("CubeGrids")))
+    for a in anchors:
+        cb = grids[a["grid"]].find("CubeBlocks")
+        e0 = ET.fromstring(a["xml"])
+        eid, sub = e0.findtext("EntityId"), e0.findtext("SubtypeName") or ""
+        for b in list(cb):
+            if eid and b.findtext("EntityId") == eid:
+                cb.remove(b)
+                break
+            m = b.find("Min")
+            if not eid and m is not None and (b.findtext("SubtypeName") or "") == sub and \
+                    [int(m.get(k, 0)) for k in "xyz"] == list(a["min"]):
+                cb.remove(b)
+                break
+    return ET.tostring(rt, encoding="utf-8", xml_declaration=True)
 
 
 def craft_design(src, root, tree, out_dir):
@@ -934,33 +1053,29 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                    fixes=e.report.get("fixes") or [],
                    allow=e.report.get("allow") or [], stages_suggested=e.report.get("stages") or {})
         return res
-    craft_rows, craft_lines = [], []
+    craft_rows = []
     if crafts:                                            # the docked craft named by the request: each built on its own
         roots = docked_roots(d)
-        for g, req in sorted(crafts.items()):
-            c = craft_build(src, d, g, roots[g], req, fidelity, seed, symmetric, auto, blocks, placement,
-                            info.get("anchors") or d["anchors"], out_dir)
-            if c["status"] == "cant":
-                res.update(status="cant", message=c["message"])
-                return res
-            if c["status"] == "paused":
-                res.update(status="paused", report=c["report"], options=c["options"], fixes=[], allow=[],
-                           stages_suggested={})
-                return res
-            if c["clashes"]:
-                res.update(status="paused", fixes=[], allow=[], stages_suggested={}, options=[],
-                           report=["grid %d (%s): %d added block%s would reach into the carrier (%s); the carrier "
-                                   "making room for it isn't built yet: lower its targets" % (
-                                       g, c["name"], len(c["clashes"]), "" if len(c["clashes"]) == 1 else "s",
-                                       "; ".join(c["clashes"][:4]))])
-                return res
-            xml = splice(xml, roots[g], c["xml"])
+        mr = make_room(src, d, crafts, info.get("anchors") or d["anchors"], fidelity, stage_main, seed, symmetric,
+                       auto, blocks, placement, out_dir)
+        if mr["status"] == "cant":
+            res.update(status="cant", message=mr["message"])
+            return res
+        if mr["status"] == "paused":
+            res.update(status="paused", report=mr["report"], options=mr.get("options") or [], fixes=[], allow=[],
+                       stages_suggested={})
+            return res
+        for c in mr["crafts"]:
+            xml = splice(xml, roots[c["grid"]], c["xml"])
             log = list(log) + c["log"]
             warnings = list(warnings) + c["warnings"]
             craft_rows += c.get("targets") or []
-            craft_lines.append("grid %d (%s): built on its own, %d carrier blocks kept clear%s" % (
-                g, c["name"], c["keep_out"], "".join("; " + n_ for n_ in c["notes"])))
-        res["crafts"] = craft_lines
+        if mr["removed"]:
+            xml = remove_blocks(xml, mr["removed"])
+        warnings = list(warnings) + mr["warnings"]
+        log = list(log) + [("warning", w["text"]) for w in mr["warnings"]]
+        res["crafts"] = ["grid %d (%s): built on its own%s" % (c["grid"], c["name"], "".join("; " + n_ for n_ in c["notes"]))
+                         for c in mr["crafts"]] + mr["lines"]
     xml, ships_note = ship_complement(d, xml, auto)     # the ship complement: fewer docked craft, their names
     if ships_note:
         res["ships"] = ships_note

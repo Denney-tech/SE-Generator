@@ -64,15 +64,15 @@ def run(design, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     their blocks, by the least flexible action each owning stage's fidelity allows (stages/adjust.py).
     blocks: the block style and DLC preferences (blockstyle.Prefs spec), applied before the targets so that
     additions copy the restyled blocks and follow the same preferences. placement: the placement rules
-    (stages/exposure.Rules spec: access and visibility), for every block the engine places or moves. keep_out: world
-    boxes ((lo, hi) in metres) nothing may be added in: a docked craft built on its own keeps clear of its carrier
-    (reproduce.craft_build)."""
+    (stages/exposure.Rules spec: access and visibility), for every block the engine places or moves. keep_out:
+    {"frame": (R, p) a frame's axes and origin in the world, "boxes": [(lo, hi) in it, metres]} nothing may be added
+    in: a docked craft built on its own keeps clear of its carrier (reproduce.make_room, the carrier's frame)."""
     placed, log = {}, []
     prefs = blockstyle.Prefs(blocks, design)
     from .stages import exposure
     rules = exposure.Rules(placement, design)
     ctx = {"seed": seed, "fidelity": fidelity, "placed": placed, "prefs": prefs, "rules": rules,
-           "ceiling": rules.ceiling, "auto": tuple(auto or ()), "keep_out": list(keep_out or ())}
+           "ceiling": rules.ceiling, "auto": tuple(auto or ()), "keep_out": keep_out or {}}
     stage_fidelity = stage_fidelity or {}
     # per-grid fidelity (the owner, 2026-10-01: "fidelity is set at three levels"): "grid:G" a grid's own master,
     # "grid:G:STAGE" a stage within it, beside the stage overrides and the master. The most specific wins: grid and

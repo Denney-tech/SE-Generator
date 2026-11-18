@@ -434,13 +434,17 @@ class Site:
             for c in cells_of(a):
                 w = R @ (np.array(c, float) * s) + p
                 self.others.add(tuple(int(v) for v in np.rint(R0.T @ (w - p0) / s0)))
-        # a docked craft built on its own (reproduce.craft_build): its carrier's blocks around it, as world boxes;
-        # every cell of this grid a box reaches into (near the grid: its cells' bounds and a margin)
-        if ctx.get("keep_out") and self.occ:
+        # a docked craft built on its own (reproduce.craft_build): its carrier's blocks around it, as boxes in the
+        # carrier's frame (its main grid's axes: a carrier saved turned in the world keeps them tight); every cell of
+        # this grid a box reaches into (near the grid: its cells' bounds and a margin)
+        ko = ctx.get("keep_out") or {}
+        if ko.get("boxes") and self.occ:
+            Rk, pk = ko["frame"]
             pts = np.array(list(self.occ))
             blo, bhi = pts.min(axis=0) - KEEP_OUT_MARGIN, pts.max(axis=0) + KEEP_OUT_MARGIN
-            for lo, hi in ctx["keep_out"]:
+            for lo, hi in ko["boxes"]:
                 cs = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])], float)
+                cs = (np.asarray(Rk) @ cs.T).T + np.asarray(pk)              # to the world
                 loc = (R0.T @ (cs - p0).T).T / s0
                 a_ = np.floor(loc.min(axis=0) + KEEP_OUT_EPS - 0.5).astype(int) + 1
                 b_ = np.ceil(loc.max(axis=0) - KEEP_OUT_EPS + 0.5).astype(int) - 1

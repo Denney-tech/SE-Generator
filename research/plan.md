@@ -5359,6 +5359,60 @@ The plan's rule (2026-10-01): "The selected grid is the one whose knobs, targets
   check-bp. The stretches' sealed shares are 0.894 (fore) and 0.848 (aft) on the committed code before this
   change as well (not the 0.872 and 0.857 recorded above: a change in between moved them).
 
+### Phase 3: the carrier makes room (the owner's pick and decisions, 2026-11-17)
+The plan's rule (2026-10-01): a selected ship changed, "the main grid then tries to make room: reshape the bay, move
+the connector, clear the approach, as far as the main grid's fidelity allows."
+- **Found first:** a craft's way out has to be judged on the blocks' real shapes, along the carrier's own axes. The
+  Stellar Horizon sits turned in the world, and cell boxes overstate thin blocks (its drones sit snug in cradles of
+  catwalks, half beams 5 cm from their sides). Swept on the shapes (doors and Gates open) along the carrier's axes:
+  drone 17 leaves straight to port, clear; drone 15 to port past 4 catwalks it rests against; craft 25 straight up
+  through the hangar roof's two Gates, clear. The keep-out boxes of the last step were world-aligned, so turned
+  carriers kept far too much out: they move to the carrier's frame.
+- **The owner's decisions:**
+  - **What the carrier gives up**, in order: the bay's fittings (catwalks, beams, railings, lights, decor, interior
+    walls) at the carrier's swap tier (0.8); machinery (tanks ...) moves at the shift tier (0.6); hull and airtight
+    armour never. When that isn't enough, a moulded stretch of the carrier through the bay.
+  - **The way out, not a hangar** (exterior bays, cradles, pads): any straight way works, preferably outward away
+    from the ship, not cut through it from the opposite side.
+  - **The way out, a hangar complement:** each craft needs at least one exit it can circulate to, even if other
+    craft must leave the hangar first (a high-density hangar). Clearance for every craft to leave in any order is
+    preferred ("a comfortable hangar clearance").
+  - **Moving the craft and the carrier's connector** outward along the way out: later, with Phase 5's docking edits.
+  - **For Phase 5:** the Stellar Horizon has a single small hangar for a single craft; it could be duplicated as a
+    secondary hangar for another craft of the same size.
+- **Built in three steps:** (1) the way-out analysis, the keep-out in the carrier's frame, fittings given up;
+  (2) machinery moved; (3) the bay stretched.
+- **Step 1, built** (`generator/clearance.py`, `reproduce.make_room`):
+  - **Shapes in the carrier's frame:** each block's surface points (the walk model's samples of its mesh; a block
+    with none, its box) placed by its grid's pose and turned into the carrier's main grid axes, in metres.
+  - **The way out** (`exits`): the craft's footprint across each of the carrier's six axes (0.1 m columns, filled
+    between its surface, shrunk one column so a snug cradle isn't in the way); a block is in the way when any of its
+    points lies in a column more than 0.1 m ahead of the craft's trailing face there. Doors and Gates are open.
+    `outward`: the way leads away from the carrier's middle. `leave_order`: the craft leave one after another, each
+    by a way clear of the carrier and of the craft still docked; `any_order` says which could leave first.
+  - **What the carrier gives up** (`give_up`): catwalks, beams and pipes, railings and trim, lights, neon, interior
+    walls at its swap tier (the block's stage on its grid: `--stage grid:0=0.8`); walls, inset lights and neon only
+    where they hold no room's air (on its main grid). Everything else is kept: armour, the dock's connector, doors,
+    machinery (step 2).
+  - **The build** (`make_room`): each craft built on its own, kept out of the carrier's blocks it keeps and of the
+    other craft (boxes in the carrier's frame, which `Site` turns into the craft's cells); the fittings its
+    additions reach into are given up; then its way out: a craft that had one keeps one, else the fittings in the
+    way of one are given up (an outward one first, the fewest); a way that now leads only across the ship, where it
+    led outward before, is a warning. Last, every craft leaving in turn: one that could leave and now can't pauses
+    the build. Given-up fittings leave the carrier's blueprint (`remove_blocks`). The build says each craft's way
+    out ("grid 17 (Mining Drone SH-02): way out left"), and what the carrier gave up.
+  - **The keep-out was too big before:** world-aligned boxes around a carrier saved turned in the world (the Stellar
+    Horizon's) swell; in the carrier's frame they hold the blocks' shapes (the test: under half the volume). With
+    them drone 17's forward thrust x1.3 fits without giving anything up (11.80 of 11.61), where the old keep-out
+    let nothing in.
+  - **Drone 17, forward thrust doubled:** at the carrier's swap tier it gives up a catwalk wall and a steel catwalk
+    (one in the thrusters' way, one in its way out to port) and reaches 17.63 of 17.86; at keep the carrier stays
+    whole and the drone reaches 16.1. Its way out to port is kept either way; check-bp finds nothing new.
+  - **Drone 15 has no straight way out in the source** (4 catwalks it rests against stand in every way): said, not
+    paused; its build would make room the same way.
+  - **Tests:** `clearance_test.py` (the ways out, give_up, a high-density bay leaving in order, the drone at both
+    tiers), `grid_targets_test.py` (the keep-out's boxes, kept clear).
+
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all
   passed, no browser left). The III 2381/2381, the frigate's airlock as recorded.
