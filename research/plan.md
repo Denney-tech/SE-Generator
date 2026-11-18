@@ -5515,6 +5515,22 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     and stern step up to it): the owner's rule that add-ons match the hull's finer details needs the transition rules;
     floors left open over a tall room (the production room, next); rooms or zones on the new deck.
   - **Tests:** `decks_test.py`.
+- **Upgrade modules** (`stages/upgrades.py`; the owner, 2026-11-18: every port, a mix, the numbers a knob and not a
+  rule, only the ports' alignment a rule):
+  - **Upgrade ports** are the game's model dummies `detector_upgrade_*` (`Block.upgrade_ports`): each on the face its
+    position reaches furthest toward, in the block's cell there. The industrial refinery has 8 on its back (2 x 4), the
+    industrial assembler 8 on three faces, a module 2 along its length.
+  - **A module fits** where each of its own ports stands in front of one of the machine's, facing it (the cell plus the
+    port's direction, the directions opposite); it's placed only with all its ports aligned, on cells that are free,
+    not another grid's and not the walk.
+  - **The knob:** `--upgrades FAMILY=MOD[:SHARE]+...` (refineries, assemblers or all; productivity, effectiveness,
+    energy), auto entries `upgrades:...`: each machine's module places filled in turn, the kinds dealt by their
+    shares. No knob, no modules. The OFSV spec's mix: refineries effectiveness+productivity, assemblers
+    productivity+energy.
+  - **On the III as it is** no module fits (its refineries and assemblers are packed in): said, 32 ports free. The
+    production room gives them room.
+  - **Tests:** `upgrades_test.py` (a stand-in site: 4 modules on each machine's 8 ports, the mix dealt, every port
+    aligned, a blocked pair's module left out).
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

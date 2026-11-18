@@ -101,6 +101,28 @@ class Block:
             out.append((cell, self.vec(p["dir"]), p["small"]))
         return out
 
+    def upgrade_ports(self):
+        """Upgrade ports (the model's detector_upgrade_* dummies): [(cell, outward direction in grid axes)]. A dummy
+        lies on (or just inside) the face its axis reaches furthest toward; its cell is the block's cell there."""
+        out = []
+        if not self.d:
+            return out
+        half = np.array(self.d["size"], float) * 1.25
+        off = np.array(self.d.get("model_offset") or [0, 0, 0], float)
+        for du in self.d.get("dummies") or []:
+            if "upgrade" not in str(du.get("name", "")).lower():
+                continue
+            p = np.array(du["pos"], float) + off
+            ax = int(np.argmax(np.abs(p) / half))
+            sg = 1 if p[ax] > 0 else -1
+            local = np.clip(np.floor(p / 2.5 + np.array(self.d["size"], float) / 2.0), 0, np.array(self.d["size"]) - 1)
+            local[ax] = self.d["size"][ax] - 1 if sg > 0 else 0
+            v = np.zeros(3)
+            v[ax] = sg
+            cell = tuple(np.rint(self.centre + self.R @ (local - (np.array(self.d["size"], float) - 1) / 2.0)).astype(int))
+            out.append((cell, tuple(int(x) for x in np.rint(self.R @ v))))
+        return out
+
     def __repr__(self):
         return "<%s at %s>" % (self.key, tuple(self.min))
 

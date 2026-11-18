@@ -72,6 +72,10 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   (the game's model dummies `detector_upgrade_*`: a module's pair faces a machine's pair across touching faces).
 - **The large cargo container** is a wall of the room, between production and engineering, doubling as a conveyor
   route between the two rooms.
+- **Modules: every upgrade port filled, a mix:** refineries yield (effectiveness) and speed (productivity) modules,
+  assemblers speed and power efficiency. These numbers are the OFSV series' spec, not a generator rule: the generator
+  takes the mix as a knob (which modules, in what share, per machine family), tunable at will; its only rule is that
+  upgrade ports align.
 
 ## The three ships (the progression decided; the table's other lines proposed)
 | | IV | V | VI |

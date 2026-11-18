@@ -1953,7 +1953,7 @@ def _rejoin(site, changes, t):
 def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambda stage: 1.0):
     from . import airlock
     if (not spec and not stretch_side(design).get("rejoin") and not airlock.pending(design)
-            and vent_policy(auto) == (None, 0, None)):
+            and vent_policy(auto) == (None, 0, None) and not any(x.startswith("upgrades:") for x in auto or ())):
         return []
     spec = spec or {}
     now = systems.measure(design, [a for blocks in placed.values() for a in blocks])
@@ -2131,6 +2131,8 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                                               "machinery in host rooms (--machinery-rooms walls, hidden or both)"
                                               if mmode == "dead" else "the host rooms are full (machinery rooms: %s): "
                                               "more host rooms (--machinery-hosts ...,hall)" % mmode))})
+    from . import upgrades                                 # upgrade modules on the machines, as the mix knob asks
+    site.notes.extend(upgrades.fit(site, auto, changes))
     vents(site, auto, tier(fidelity_of("zoning")), changes)  # air vents by room, as the knobs ask (none: as the design)
     if airlock.pending(design):                            # once its vent stands: the airlock's automation
         airlock.automate(site, changes)
