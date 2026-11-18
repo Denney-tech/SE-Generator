@@ -498,6 +498,11 @@
         </details>
         <p class="note" id="grow-note" hidden><span></span> <button type="button" id="grow-remove">Remove</button></p>
         <div class="knob"><label for="sym">Mirrored additions and removals</label><input type="checkbox" id="sym" checked></div>
+        <details id="ships-box" hidden><summary>Ship complement <span class="note" id="ships-sum"></span></summary>
+          <p class="note">The docked craft: rename one, or take some away (each with the grids it carries). Fewer ships keeps the largest; more ships come later (Phase 5). The analysis says how and where each docks (hover a row).</p>
+          <div class="knob"><label for="ships-keep" title="How many docked craft to keep: the largest first">Ships</label>
+            <input type="number" id="ships-keep" min="0" step="1" style="width:56px"></div>
+          <table id="ships-list" style="width:100%"><tbody></tbody></table></details>
         <details id="sym-groups"><summary>Mirroring by kind <span class="note" id="sym-sum"></span></summary>
           <p class="note">Each kind of addition mirrored or not, over the master toggle above: a one-sided galley with
             mirrored thrusters and sun blocks, say.</p>

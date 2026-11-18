@@ -93,6 +93,21 @@ def where(model, fr, g):
     return {"face": face, "station": round(float((s.max() - cs) / max(s.max() - s.min(), 1)), 2)}
 
 
+def _place_of(model, fr, point):
+    """A world point's place on the main hull: the nearest face of its box (bow, stern, top, bottom, left, right) and
+    its station, bow 0 to stern 1."""
+    f, u, r = ship_axes(fr)
+    g = model.main
+    cells = np.array(list(g.occ))
+    c = np.asarray(g.R, float).T @ (np.asarray(point, float) - np.asarray(g.pos, float)) / g.size   # the main grid's cells
+    s, h, w = cells @ f, cells @ u, cells @ r
+    cs, ch, cw = c @ f, c @ u, c @ r
+    span = {"bow": s.max() - cs, "stern": cs - s.min(), "top": h.max() - ch, "bottom": ch - h.min(),
+            "right": w.max() - cw, "left": cw - w.min()}
+    face = min(span, key=span.get)
+    return {"face": face, "station": round(float((s.max() - cs) / max(s.max() - s.min(), 1)), 2)}
+
+
 def world(b):
     g = b.grid
     return g.R @ (np.array(b.centre, float) * g.size) + g.pos
@@ -155,7 +170,15 @@ def docked(model, fr):
             continue
         counts = roles_mod.tell_counts(model, role_data, blocks)
         mix, _ = roles_mod.mix_from_counts(counts, len(blocks), role_data)
-        crafts.append({"grid": root.name, "blocks": len(blocks), "grids": len(subtree(root)),
+        # (the ship complement, plan Phase 3: its grid, its size along the carrier's axes, and where it sits)
+        W = np.array([world(b) for b in blocks])
+        f_, u_, r_ = ship_axes(fr)
+        Rm = np.asarray(model.main.R, float)
+        ax = [Rm @ np.asarray(v, float) for v in (f_, u_, r_)]   # the carrier's axes in the world
+        ext = [round(float(np.ptp(W @ v)) + (2.5 if root.large else 0.5), 1) for v in ax]
+        crafts.append({"index": root.index, "length_m": ext[0], "height_m": ext[1], "width_m": ext[2],
+                       "at": _place_of(model, fr, C),
+                       "grid": root.name, "blocks": len(blocks), "grids": len(subtree(root)),
                        "size": "large" if root.large else "small", "method": method, "inside": inside,
                        "class": roles_mod.class_from(sig), "roles": dict(list(mix.items())[:3]),
                        "top_role": next(iter(mix), None), "size_ratio": round(len(blocks) / max(len(parent), 1), 3)})

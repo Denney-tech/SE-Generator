@@ -2153,6 +2153,7 @@ function fillDesign(d, orig) {
       sr.appendChild(div);
     }
     sfGrids(d);
+    shipsList(d);
     fillBlocks(d.blocks);
     fillRules(d.placement);
     fillCeilings(d.placement.ceiling);
@@ -2242,6 +2243,63 @@ function sfApply(stages) {                // a request's stages back into the mo
 }
 
 
+// ---- the ship complement (plan Phase 3): the docked craft, their names, how many to keep (reproduce.ship_complement)
+let shipsInfo = [];
+function shipsList(d) {
+  shipsInfo = d.ships || [];
+  const box = document.getElementById("ships-box"), tb = document.querySelector("#ships-list tbody");
+  box.hidden = !shipsInfo.length;
+  tb.innerHTML = "";
+  const craft = (((shownAnalysis || {}).report || {}).modules || {}).docked?.craft || [];
+  for (const s of shipsInfo) {
+    const c = craft.find(x => x.index === s.index);
+    const tr = document.createElement("tr");
+    tr.dataset.grid = s.index;
+    tr.title = c ? `${c.method} docking, ${c.inside ? "inside the hull's bounds" : "outside"}, at the ${c.at?.face || "?"} (station ${c.at?.station ?? "?"}); ` +
+      `${c.length_m} x ${c.width_m} x ${c.height_m} m; ${c.class || ""} ${c.top_role || ""}` : `grid ${s.index}`;
+    tr.innerHTML = `<td>${s.index}</td><td><input type="text" value="" aria-label="name of docked craft ${s.index}" style="width:100%"></td>
+      <td class="note">${s.size}, ${s.blocks} blocks</td><td><label><input type="checkbox" class="ship-rm"> remove</label></td>`;
+    tr.querySelector("input[type=text]").value = s.name || "";
+    tr.querySelector("input[type=text]").addEventListener("input", shipsSummary);
+    tr.querySelector(".ship-rm").addEventListener("change", shipsSummary);
+    tb.appendChild(tr);
+  }
+  document.getElementById("ships-keep").value = shipsInfo.length;
+  shipsSummary();
+}
+document.getElementById("ships-keep").addEventListener("input", shipsSummary);
+function shipsRequest() {
+  const out = [], keep = parseInt(document.getElementById("ships-keep").value);
+  if (shipsInfo.length && Number.isFinite(keep) && keep < shipsInfo.length) out.push("ships:keep=" + Math.max(0, keep));
+  for (const tr of document.querySelectorAll("#ships-list tbody tr")) {
+    const s = shipsInfo.find(x => String(x.index) === tr.dataset.grid), name = tr.querySelector("input[type=text]").value.trim();
+    if (tr.querySelector(".ship-rm").checked) out.push("ships:remove=" + tr.dataset.grid);
+    else if (s && name && name !== (s.name || "")) out.push(`ships:name=${tr.dataset.grid}=${name}`);
+  }
+  return out;
+}
+function shipsSummary() {
+  const n = shipsRequest().length;
+  document.getElementById("ships-sum").textContent = shipsInfo.length ? `${shipsInfo.length} docked` + (n ? `, ${n} change${n === 1 ? "" : "s"}` : "") : "";
+}
+function shipsApply(auto) {                // a request's ship changes back into the list
+  document.getElementById("ships-keep").value = shipsInfo.length;
+  for (const tr of document.querySelectorAll("#ships-list tbody tr")) {
+    const s = shipsInfo.find(x => String(x.index) === tr.dataset.grid);
+    tr.querySelector(".ship-rm").checked = false;
+    tr.querySelector("input[type=text]").value = (s && s.name) || "";
+  }
+  for (const x of auto || []) {
+    if (x.startsWith("ships:keep=")) document.getElementById("ships-keep").value = x.slice(11);
+    const rm = /^ships:remove=(\d+)$/.exec(x), nm = /^ships:name=(\d+)=(.*)$/.exec(x);
+    const row = g => document.querySelector(`#ships-list tbody tr[data-grid="${g}"]`);
+    if (rm && row(rm[1])) row(rm[1]).querySelector(".ship-rm").checked = true;
+    if (nm && row(nm[1])) row(nm[1]).querySelector("input[type=text]").value = nm[2];
+  }
+  shipsSummary();
+}
+
+
 // ---- a build request back into the panel (import, the last session, a recent build): every control it maps to
 function applySettings(req) {
   const set = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
@@ -2303,6 +2361,7 @@ function applySettings(req) {
   }
   symSummary();
   sunSummary();
+  shipsApply(req.auto);
   for (const b of document.querySelectorAll("#mach-host-list input")) b.checked = hosts ? hosts.includes(b.value) : !!b.dataset.def;
   hostSummary();
   fixGrow = req.grow ? (Array.isArray(req.grow) ? req.grow : [req.grow]) : null;
@@ -2768,6 +2827,7 @@ function buildRequest(extraAuto = [], stageOverride = {}) {
     symmetric: document.getElementById("sym").checked, check: document.getElementById("chk").checked,
     auto: [...new Set([...extraAuto, ...thr.auto, ...(conv ? ["conveyors:" + conv] : []),
       ...(mach ? ["machinery:" + mach] : []), ...layoutRequest(), ...ventsRequest(), ...hostsRequest(), ...symRequest(), ...sunRequest(),
+      ...shipsRequest(),
       ...(parseInt(document.getElementById("sun-wings").value) > 0 ? ["sunwings:" + parseInt(document.getElementById("sun-wings").value)] : [])])],
     blocks: blocksRequest(),
     placement: rulesRequest(),

@@ -179,6 +179,10 @@ def main():
     rp.add_argument("--symmetry", action="append", default=[],
                     help="GROUP=mirror|none: mirroring by kind of addition (rooms: furnishings, sun, thrust, machinery, "
                          "mounts); rooms default to none (one lopsided room), the rest follow --no-symmetry's master")
+    rp.add_argument("--ships", type=int, help="the ship complement: keep the N largest docked craft (the rest removed "
+                                                "with their grids; more ships come with Phase 5)")
+    rp.add_argument("--remove-ship", action="append", default=[], help="a docked craft's grid index to remove")
+    rp.add_argument("--ship-name", action="append", default=[], help="G=NAME: rename a docked craft")
     rp.add_argument("--crew", help="N[:TIER]: the crew to house, TIER cockpit only, cryo, standard (default: a bed and "
                                    "a cryo pod each, a toilet and shower per 4, a galley per 8, a medbay) or cabins; "
                                    "its facilities become targets (passes/berthing.TIERS)")
@@ -399,7 +403,7 @@ def main():
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
                                + reproduce.vents_arg(a.vents, a.airlock_vents)
                                + reproduce.machinery_hosts_arg(a.machinery_hosts)
-                               + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.mirror_arg(a.mirror) + reproduce.complement_arg(a.crew, a.passengers) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces)
+                               + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.mirror_arg(a.mirror) + reproduce.complement_arg(a.crew, a.passengers) + reproduce.ships_arg(a.ships, a.remove_ship, a.ship_name) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces)
                                + reproduce.sun_zone_arg(a.sun_zone),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),

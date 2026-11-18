@@ -5287,6 +5287,22 @@ OFSV III fleet variant with larger crew and potentially luxury berthing options 
   - The III: one cabin already (the captain's), so a crew of 2 adds none. `--crew 8` with quarters and galley zones:
     a captain, an officer, 6 shared; one cabin walled (it took a bathroom); beds 5 of 8, pods 3 of 8 (the corridor
     section has no more floor: stretch-to-fit stopped at 6 cells); one network, check-bp clean.
+
+### Phase 3: the ship complement, read-only half (the owner's pick, built 2026-11-17)
+- **The analysis** (`modules.docked`): each docked craft now has its grid index, its length, width and height along the
+  carrier's axes, and its place on the hull (the nearest face of the carrier's box and its station), beside how it
+  docks and its class and roles. The Stellar Horizon: two mining drones at the left and bottom (stations 0.69 and
+  0.6) and a small craft at the top (0.27), all connector-docked inside the hull's bounds (the plan's reading).
+- **The changes a build makes** (`reproduce.ship_complement`, on the built blueprint): `--ships N` keeps the N largest
+  docked craft (the rest removed, each with the grids its joints carry: `docked_roots`, from the design's grid
+  tree), `--remove-ship G`, `--ship-name G=NAME`; the build says what it did ("1 docked craft removed (grids 25), 2
+  kept; renamed 15 \"Prospector\""). The fidelity compare then counts the removed craft as differences (expected).
+- **The viewer:** the Build panel's Ship complement (hidden without docked craft): each craft's grid, name (editable),
+  size and blocks, a remove box, the number to keep; hovering a row gives the analysis's how and where; the request
+  and saved settings carry it (`/api/design`'s `ships`).
+- **Not yet:** more ships (Phase 5), selecting a ship to change its size or docking, the carrier reshaping for it.
+- **Tests:** `ship_complement_test.py`; `bm_test.py` (its pick-and-place drop and paste checks flake now and then on
+  pointer timing; reruns pass).
 - **Regressions after it:** the III 2381/2381; every stretch, both airlocks and both III variants pass their checks.
   The sealed-face walls move a few numbers a little: the fore stretch's sealed share 0.872 (was 0.878), the aft one's
   0.857 (was 0.865), the moulded airlock's 0.863 (was 0.867); the enclosed office variant now fits at 5 cells (was 6),

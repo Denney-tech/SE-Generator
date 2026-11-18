@@ -269,6 +269,91 @@ def complement_targets(design, auto=(), targets=None):
             out[fac] = "=%d" % n
     return out, notes
 
+def ships_arg(keep=None, remove=(), names=()):
+    """--ships N, --remove-ship G, --ship-name G=NAME -> auto entries (ship_complement)."""
+    out = []
+    if keep is not None:
+        out.append("ships:keep=%d" % int(keep))
+    for g in remove or ():
+        out.append("ships:remove=%d" % int(g))
+    for x in names or ():
+        g, _, name = x.partition("=")
+        if not g.strip().isdigit() or not name.strip():
+            raise SystemExit("--ship-name takes G=NAME, G a docked craft's grid index (got %r)" % x)
+        out.append("ships:name=%d=%s" % (int(g), name.strip()))
+    return tuple(out)
+
+
+def docked_roots(design):
+    """The docked craft (the ship complement): {root grid index: [its grids, the root's and what its joints carry]},
+    from the design's grid tree (a docked craft's root has no parent and isn't the main grid)."""
+    grids = design.get("grids") or []
+    kids = collections.defaultdict(list)
+    for g in grids:
+        if g.get("parent") is not None:
+            kids[g["parent"]].append(g["index"])
+    out = {}
+    for g in grids:
+        if g["role"] == "docked" and g.get("parent") is None:
+            tree, todo = [], [g["index"]]
+            while todo:
+                i = todo.pop()
+                tree.append(i)
+                todo += kids.get(i, [])
+            out[g["index"]] = sorted(tree)
+    return out
+
+
+def ship_complement(design, xml, auto=()):
+    """The ship complement's changes on a built blueprint (plan Phase 3: the number of ships and their names; adding
+    ships is Phase 5): "ships:keep=N" keeps the N largest docked craft, "ships:remove=G" removes that one (its grids
+    with it), "ships:name=G=NAME" renames one. (xml, note or None)."""
+    import xml.etree.ElementTree as ET
+    keep = remove = None
+    names = {}
+    for x in auto or ():
+        if x.startswith("ships:keep="):
+            keep = int(x.split("=", 1)[1])
+        elif x.startswith("ships:remove="):
+            remove = (remove or set()) | {int(x.split("=", 1)[1])}
+        elif x.startswith("ships:name="):
+            g, _, name = x[len("ships:name="):].partition("=")
+            names[int(g)] = name
+    if keep is None and remove is None and not names:
+        return xml, None
+    roots = docked_roots(design)
+    size = collections.Counter(a["grid"] for a in design["anchors"])
+    gone = set(remove or ()) & set(roots)
+    if keep is not None:
+        ranked = sorted(roots, key=lambda r: (-sum(size[i] for i in roots[r]), r))
+        gone |= set(ranked[max(0, keep):])
+    bad = [g for g in list(names) + list(remove or ()) if g not in roots]
+    root = ET.fromstring(xml)
+    grids = list(root.iter("CubeGrid"))
+    holder = next(iter(root.iter("CubeGrids")), None)
+    dropped = sorted({i for r in gone for i in roots[r]})
+    renamed = []
+    for g, name in names.items():
+        if g in roots and g not in gone and g < len(grids):
+            dn = grids[g].find("DisplayName")
+            if dn is None:
+                dn = ET.SubElement(grids[g], "DisplayName")
+            dn.text = name
+            renamed.append("%d \"%s\"" % (g, name))
+    for i in sorted(dropped, reverse=True):
+        if holder is not None and i < len(grids):
+            holder.remove(grids[i])
+    parts = []
+    if gone:
+        parts.append("%d docked craft removed (grids %s), %d kept" % (len(gone), ", ".join(map(str, sorted(gone))),
+                                                                     len(roots) - len(gone)))
+    if renamed:
+        parts.append("renamed " + ", ".join(renamed))
+    if bad:
+        parts.append("not a docked craft's grid: %s (the complement lists %s)" % (
+            ", ".join(map(str, bad)), ", ".join(map(str, sorted(roots))) or "none"))
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True), "; ".join(parts)
+
 def machinery_hosts_arg(value):
     """--machinery-hosts a,b,c -> an auto entry (adjust.machine_hosts)."""
     hosts = [h.strip().lower() for h in (value or "").split(",") if h.strip()]
@@ -644,6 +729,9 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                    fixes=e.report.get("fixes") or [],
                    allow=e.report.get("allow") or [], stages_suggested=e.report.get("stages") or {})
         return res
+    xml, ships_note = ship_complement(d, xml, auto)     # the ship complement: fewer docked craft, their names
+    if ships_note:
+        res["ships"] = ships_note
     dest = os.path.join(out_dir, tag_of(fidelity, stage_fidelity, targets, symmetric, auto, blocks, placement, seed))
     os.makedirs(dest, exist_ok=True)
     bp = os.path.join(dest, "bp.sbc")
@@ -821,6 +909,8 @@ def run(src, fidelity=1.0, seed=1, check=True, stage_fidelity=None, targets=None
         print("  stretch    " + r["stretch"])
     if r.get("complement"):
         print("  complement " + r["complement"])
+    if r.get("ships"):
+        print("  ships      " + r["ships"])
     if r.get("grow"):
         print("  grow       " + r["grow"])
     if r.get("keep"):

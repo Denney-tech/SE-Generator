@@ -525,6 +525,14 @@ def api_design():
     count = collections.Counter(a["grid"] for a in d["anchors"])
     body["grid_tree"] = [{"index": g["index"], "role": g["role"], "name": g["name"], "size": g["size"],
                           "blocks": count.get(g["index"], 0), "parent": g.get("parent")} for g in d["grids"]]
+    # the ship complement: the docked craft (each with the grids its joints carry), largest first
+    from . import reproduce as _rp
+    roots = _rp.docked_roots(d)
+    names = {g["index"]: g["name"] for g in d["grids"]}
+    sizes = {g["index"]: g["size"] for g in d["grids"]}
+    body["ships"] = sorted(({"index": r, "name": names.get(r), "size": sizes.get(r), "grids": len(t),
+                             "blocks": sum(count.get(i, 0) for i in t)} for r, t in roots.items()),
+                           key=lambda x: (-x["blocks"], x["index"]))
     body["blocks"] = block_options(d)
     body["placement"] = placement_options(d)
     from . import report
