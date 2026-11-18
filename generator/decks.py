@@ -138,11 +138,24 @@ def _one(src, out_root=None):
         return "solid" if (air._solid(b) or air.seals(b, x, down) or held) else "leaky"
     roof = {c: roofed(c) for c in raw}
     covered = {c for c, r in roof.items() if r}
+    # the hull's top edge: a block on the top deck with the sky over it beside a covered column (the 45-degree chamfer
+    # where the sides meet a narrower roof): it goes up with the roof, the hull's side rising under it (cubes), so the
+    # deck is as wide as the deck below it and the profile is kept
+    edge_up = {}
+    for c, (what, b) in raw.items():
+        if c in covered or b is None or len(b.cells()) != 1 or _add(c, upv) not in open_:
+            continue
+        inward = [v for v in dirs if _add(c, v) in covered and raw.get(_add(c, v), ("x",))[0] == "inside"]
+        # (only a piece whose faces toward the deck hold air: a 2:1 corner's open face would let the sky in)
+        if inward and all(air._solid(b) or air.seals(b, c, v) for v in inward):
+            edge_up[id(b)] = c
+            covered.add(c)
+            raw[c] = ("wall", None)
     cols = {}
     for c, (what, b) in raw.items():
         if c not in covered:
             continue
-        edge = what == "wall" or roof[c] == "leaky" or any(_add(c, v) not in covered for v in dirs)
+        edge = what == "wall" or roof.get(c) == "leaky" or any(_add(c, v) not in covered for v in dirs)
         cols[c] = ("wall", b) if edge else ("inside", b)
     # a block crossing the cut on the hull's skin is the roof's (a thruster set in it, reaching down into the top
     # deck's level): it goes up with the roof, and the cells it leaves are walled, as the hull it stood in
@@ -162,7 +175,12 @@ def _one(src, out_root=None):
     def moves(b):
         if id(b) in crossing:
             return crossing[id(b)]
+        if id(b) in edge_up:
+            return True
         return all(above(c) for c in b.cells())
+    for i_, c in edge_up.items():                         # (its own cell and the new layers: the side, as cubes)
+        body.add(_add(c, upv, by))
+        gaps.append(c)
 
     tall = set()                                          # columns of a tall zone (TALL): no floor, the zone goes up
     try:

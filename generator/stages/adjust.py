@@ -1380,7 +1380,14 @@ def _add_kind_(site, target, want, now, symmetric, t, changes):
         return cells
 
     def fits(kk, mn, fwd, up):
-        return ruled_fit(kk, fits_shape(kk, mn, fwd, up))
+        cells = ruled_fit(kk, fits_shape(kk, mn, fwd, up))
+        if cells is not None and up_fam:
+            from . import upgrades as up_mod                # the cells in front of its upgrade ports kept free
+            fronts_ = [tuple(int(c[i]) + int(d[i]) for i in range(3)) for c, d in up_mod._ports_of(kk, fwd, up, mn)]
+            cs_ = set(cells)
+            ports_blocked[tuple(cells)] = sum(1 for f_ in fronts_ if f_ not in cs_ and (
+                f_ in site.occ or f_ in site.others or not (site.inside(f_) or f_ in host)))
+        return cells
 
     def in_fill(c):                                       # a stretch's floor filler a floor kind may take
         a_ = site.occ.get(c)
@@ -1435,6 +1442,7 @@ def _add_kind_(site, target, want, now, symmetric, t, changes):
         dist = float(np.min(np.linalg.norm(near[:, None, :] - p[None, :, :], axis=2)))
         stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
         roomy = ROOM_WEIGHT if any(c in host0 for c in cells) else 0
+        roomy += PORT_WEIGHT * ports_blocked.get(tuple(cells), 0)
         if target in PRODUCTION_KINDS and prod_cells and all(c in prod_cells for c in cells):
             roomy = -2 * ROOM_WEIGHT                      # the production room: before any dead space
         return RULE_WEIGHT * pen_of.get(tuple(cells), 0) + roomy + dist + 2.0 * stick
@@ -1452,6 +1460,9 @@ def _add_kind_(site, target, want, now, symmetric, t, changes):
     # machinery in rooms (machinery_mode): host rooms' cells, the walk as it was, the walk check on every place in one
     mode = machinery_mode(site.ctx.get("auto")) if k["place"] == "inside" else "dead"
     host0 = _host_cells(site) if mode != "dead" and site.walk else {}
+    from . import upgrades as up_mod_
+    up_fam = any(up_mod_.FAMILIES[f](tmpl["key"]) for f in up_mod_.knob(site.ctx.get("auto")))
+    ports_blocked = {}
     prod_cells = {tuple(c) for c, comp in furnish.grown_compartments(site.design).items()
                   if comp.get("zone") == PRODUCTION_ZONE} if target in PRODUCTION_KINDS else set()
     host = dict(host0)
@@ -1494,6 +1505,8 @@ def _add_kind_(site, target, want, now, symmetric, t, changes):
         if pen_of.get(tuple(cells), 0):
             return False                                  # a placement rule's preference given up
         if k["place"] == "inside":
+            if prod_cells and all(c in prod_cells for c in cells):
+                return True                               # the production room: its machines' own place
             if any(c in host0 for c in cells):
                 in_room[0] += 1                           # off its preferred place: in a room
                 return False
@@ -1585,6 +1598,7 @@ def _referenced(site):
 MACHINE_MODES = ("dead", "walls", "hidden", "both")
 MACHINE_HOSTS = ("engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage")
 PRODUCTION_KINDS = ("refineries", "assemblers")    # the machines a production zone takes first
+PORT_WEIGHT = RULE_WEIGHT // 4     # an upgrade port a placement blocks, with an upgrades knob set (stages/upgrades.py)
 PRODUCTION_ZONE = "production"
 ROOM_WEIGHT = 2 * RULE_WEIGHT      # machinery in a room ranks behind any place in dead space
 NO_PLACE_KEPT = "no more room that keeps the walk and the air as they were"
@@ -1988,6 +2002,18 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                 continue
             had = sum(KINDS[k_]["value"](a["key"]) for a in old)
             gone_cells = [c for a in old for c in cells_of(a)]
+            gone_ids = {id(a) for a in old}
+            for a in old:                                  # the lines through it: its conveyor neighbours rejoined
+                nbs = []
+                for cell, v, _small in routing.ports_of(a):
+                    n_ = tuple(int(cell[i] + v[i]) for i in range(3))
+                    b_ = site.occ.get(n_)
+                    if b_ is None or id(b_) in gone_ids:
+                        continue
+                    if any(tuple(int(x) for x in c2) == n_ and tuple(int(-x) for x in v2) == tuple(int(x) for x in v)
+                           for c2, v2, _s in routing.ports_of(b_)):
+                        nbs.append(n_)
+                site.rejoin = list(getattr(site, "rejoin", [])) + [(nbs[0], n_) for n_ in nbs[1:]]
             for a in old:
                 site.remove(a, changes)
             # where a machine held air in (the III's refineries lie against the keel, among thrusters and slopes air

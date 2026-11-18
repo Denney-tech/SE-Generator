@@ -184,7 +184,11 @@ def state():
 
 
 def push(sections):
-    """Sections posted to a running shared server (every page shows them). False when there's none: nothing done."""
+    """Sections posted to a running shared server (every page shows them). False when there's none: nothing done.
+    GEN_NO_SHARED=1 in the environment keeps a run's builds off the shared pages (test runs while the owner looks)."""
+    import os
+    if os.environ.get("GEN_NO_SHARED"):
+        return False
     r = _call("/api/shared", {"client": "cli", "sections": sections})
     return bool(r and r.get("shared"))
 
