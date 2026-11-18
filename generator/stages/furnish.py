@@ -94,7 +94,8 @@ ZONE_KITS = {"galley": [("food processors", 1), ("kitchens", 0), ("food dispense
              "lab": [("lab benches", 1), ("lab equipment", 1)],
              "armory": [("lockers", 2), ("interior turrets", 0)],
              "bridge": [("consoles", 2)],
-             "production": [("refineries", 1), ("assemblers", 1)],
+             # (the owner, 2026-11-18: 2 farm plots and the irrigation in the production room too)
+             "production": [("refineries", 1), ("assemblers", 1), ("farm plots", 2), ("irrigation", 1)],
              "airlock": [("air vents", 1)],
              # a locker (changing) room: lockers and a restroom (the owner, 2026-10-09: lockers with showers or toilets)
              "locker room": [("lockers", 2), ("bathrooms", 1)],

@@ -715,8 +715,13 @@ class Site:
 
     def apply_route(self, route_, changes):
         pieces, replaced = route_
-        for cell in replaced:
-            self.remove(self.occ[cell], changes)
+        gone = set()
+        for cell in replaced:                              # (a cell already cleared, or a block met twice: once)
+            b = self.occ.get(cell)
+            if b is None or id(b) in gone:
+                continue
+            gone.add(id(b))
+            self.remove(b, changes)
         for p in pieces:
             p["order"] = 3_000_000 + len(changes)
             self.add(p, changes)
@@ -2048,6 +2053,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             site.notes.append("replaced %d %s (%s) by %s, placed again in full%s" % (
                 len(old), k_, ", ".join(sorted({a["key"].split("/")[1] for a in old})), key_.split("/")[1],
                 "; %d hull cells they formed armoured" % patched if patched else ""))
+    upgraded = False
     if "refineries" in site.replaced and "assemblers" in site.replaced:
         # the production room laid out as the owner's layout B (stages/production.py): pairs across the aisle
         from . import production
@@ -2055,6 +2061,10 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         for kind_, a_ in lay:
             now[kind_] = now.get(kind_, 0) + KINDS[kind_]["value"](a_["key"])
         site.notes.append(lay_note)
+        if lay:                                            # their modules before the room is furnished: the ports first
+            from . import upgrades
+            site.notes.extend(upgrades.fit(site, auto, changes))
+            upgraded = True
     if site.rejoin:                                        # a filled stretch's parted lines, before anything else
         joined, pieces, missed = _rejoin(site, changes, tier(fidelity_of("networks")))
         site.notes.append("rejoined %d of %d conveyor line%s the stretch's filled floor parted (%d conveyor pieces)" % (
@@ -2219,8 +2229,9 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                                               "machinery in host rooms (--machinery-rooms walls, hidden or both)"
                                               if mmode == "dead" else "the host rooms are full (machinery rooms: %s): "
                                               "more host rooms (--machinery-hosts ...,hall)" % mmode))})
-    from . import upgrades                                 # upgrade modules on the machines, as the mix knob asks
-    site.notes.extend(upgrades.fit(site, auto, changes))
+    if not upgraded:                                       # upgrade modules on the machines, as the mix knob asks
+        from . import upgrades
+        site.notes.extend(upgrades.fit(site, auto, changes))
     vents(site, auto, tier(fidelity_of("zoning")), changes)  # air vents by room, as the knobs ask (none: as the design)
     if airlock.pending(design):                            # once its vent stands: the airlock's automation
         airlock.automate(site, changes)

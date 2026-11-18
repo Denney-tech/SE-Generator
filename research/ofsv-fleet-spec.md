@@ -124,6 +124,13 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   drawing the air out).
 - **Order of work:** the production farm plots and guard rails; the new deck's rooms (quarters, galley, mess hall)
   with the old rooms relocating; the bulge everywhere; the airlock cycling.
+- **The deck's rooms** (the owner, 2026-11-18):
+  - **Mess hall:** SE has no dining table; four corner desks with chairs (LargeBlockDeskCorner) set in a circle make a
+    2x2 table seating 4, in the middle of the room; the regular desks with chairs (LargeBlockDesk) stand against
+    the windows, facing out for the view. A lounge: couches too.
+  - **Galley and mess hall:** one open room, the galley opening onto the tables (no wall or door between).
+  - **The old beds move up** into the new crew quarters; their old room is freed for the generator to give to other
+    rooms (the office, the medbay).
 
 - **The upper deck** can take crew quarters, the galley and a mess hall.
 - **The hull's shape when it grows** (the owner, 2026-11-18, after viewing the test builds): more of a "bulge" for

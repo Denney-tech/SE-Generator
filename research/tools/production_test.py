@@ -1,6 +1,7 @@
 """The production room (the owner, 2026-11-18; stages/production.py): the III stretched 6 cells with a production zone,
 bulged a cell each side, a deck on top, the old refineries and assemblers replaced by the industrial ones laid out as
-the owner's layout B, the module mix on their free ports.
+the owner's layout B, the module mix on their free ports, 2 farm plots and an irrigation system in the room, guard rails
+where the catwalks drop.
 Run from the repository's root: python research/tools/production_test.py"""
 import sys
 import xml.etree.ElementTree as ET
@@ -22,7 +23,8 @@ r = reproduce.build("corpus:3360816659", stretch=reproduce.stretch_arg("4:6:moul
                     auto=("most", "sym:machinery=none", "replace:refineries=Refinery/LargeRefineryIndustrial",
                           "replace:assemblers=Assembler/LargeAssemblerIndustrial")
                     + upgrades.arg(["refineries=effectiveness+productivity", "assemblers=productivity+energy"]),
-                    stage_fidelity={"placement": 0.8, "networks": 0.7}, check=True)
+                    targets={"farm plots": "+2", "irrigation": "+1"},
+                    stage_fidelity={"placement": 0.8, "zoning": 0.9, "networks": 0.7}, check=True)
 notes = [t for _, t in r.get("log") or []]
 check("built, the variant keeps what a variant must, check-bp clean", r.get("status") == "built"
       and (r.get("variant") or {}).get("ok") and (r.get("check") or {}).get("ok") is not False,
@@ -34,5 +36,10 @@ check("only industrial production blocks: the old ones gone", subs.count("LargeR
       and subs.count("LargeAssemblerIndustrial") == 2 and "LargeRefinery" not in subs and "LargeAssembler" not in subs)
 check("upgrade modules on their free ports", sum(1 for s in subs if s.startswith("Large") and "Module" in s) >= 3,
       [s for s in subs if s and "Module" in s])
+check("2 farm plots and an irrigation system", subs.count("LargeBlockFarmPlot") >= 2
+      and any("Irrigation" in s for s in subs), [s for s in subs if "Farm" in s or "Irrigation" in s])
+rails = [t for t in notes if "edge railings where they drop" in t]
+check("guard rails where the catwalks drop", rails and "0 catwalk pieces railed and 0 edge railings" not in rails[0]
+      and subs.count("RailingStraight") >= 1, rails)
 print("FAILED: %s" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

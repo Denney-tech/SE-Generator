@@ -5587,8 +5587,17 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     shaft or stairs (`decks._wall_shaft_sites`). The III: the shaft in the hall's side wall at (-1, 1, 6); 13 catwalk
     pieces, the half stair at the room's end; 3 modules (the top catwalk takes some port faces); sealed share 0.957,
     variant check ok, check-bp clean.
-  - **Not yet:** guard rails where circulation ends, every port filled.
-  - **Tests:** `production_test.py`.
+  - **Farm plots** (round 8): the production kit takes 2 farm plots and an irrigation system; the upgrade modules
+    are fitted right after the layout places the machines, so the furnishing doesn't take their ports (2 farm plots,
+    1 irrigation, 3 modules).
+  - **Guard rails** (round 8: guard rails where circulation ends instead of connecting): each catwalk's sides that
+    drop into open air (no block beside it, none under that neighbour; found before anything is added) are railed: the
+    grated piece whose railings stand on exactly those sides (`production.rail_sides`, from the mesh: voxels a metre
+    up along an edge), never railing a side that connects; the grated set has no single-railing piece, so a drop it
+    leaves open takes the vanilla edge railing (RailingStraight, the catwalks' own railing style) in the open cell
+    beside it, its rail on the shared edge. The III: 10 edge railings along the catwalks' bow side.
+  - **Not yet:** every port filled.
+  - **Tests:** `production_test.py` (farm plots, guard rails).
 - **The cryo room and mixed pod styles** (the owner, 2026-11-18: "Replace the cryopods with a cryoroom", "Mix the
   cryopod styles as well"; card: a room of its own; the Cryo Room (Decor 3) and the vanilla Cryo Chamber):
   - **A cryo room zone** (`reproduce.cryo_room`): when the crew asked for keeps more pods than the design has, a
