@@ -79,8 +79,13 @@ ZONE_KITS = {"galley": [("food processors", 1), ("kitchens", 0), ("food dispense
              "quarters": [("beds", 2)], "bathroom": [("bathrooms", 1)],
              # a captain's suite: a bed and a desk in one room (the IIId's suite, as a zone of its own)
              "suite": [("beds", 1), ("desks", 1)],
-             # a private cabin (the complement's cabins tier, luxury passengers): one bed, its own bathroom when en-suite
-             "cabin": [("beds", 1), ("bathrooms", 0)],
+             # private cabins by rank (the owner, 2026-11-17): the captain's with an office (a desk) and its own
+             # bathroom, an officer's with its own bathroom and a desk, a crew cabin a bed and a locker; a luxury
+             # passenger's guest cabin its own bathroom (berthing.CABIN_ZONE)
+             "captain cabin": [("beds", 1), ("desks", 1), ("bathrooms", 1)],
+             "officer cabin": [("beds", 1), ("desks", 1), ("bathrooms", 1)],
+             "cabin": [("beds", 1), ("lockers", 1)],
+             "guest cabin": [("beds", 1), ("bathrooms", 1)],
              "medbay": [("medical rooms", 1), ("survival kits", 0), ("refill stations", 0)],
              "office": [("desks", 1)], "lounge": [("couches", 2), ("entertainment", 0), ("planters", 0)],
              "lab": [("lab benches", 1), ("lab equipment", 1)],
@@ -91,6 +96,7 @@ ZONE_KITS = {"galley": [("food processors", 1), ("kitchens", 0), ("food dispense
              # a locker (changing) room: lockers and a restroom (the owner, 2026-10-09: lockers with showers or toilets)
              "locker room": [("lockers", 2), ("bathrooms", 1)],
              "cargo hold": [], "engineering": [], "spare": []}
+CABIN_ZONES = ("captain cabin", "officer cabin", "cabin", "guest cabin")   # each holds one of each piece of its kit
 # a target narrower than its family: the blocks whose key holds this
 KEY_HAS = {"beds": "Bed", "cryo pods": "BlockCryo", "farm plots": "FarmPlot", "planters": "Planter", "algae farms": "AlgaeFarm", "oxygen farms": "OxygenFarm",
            "medical rooms": "MedicalRoom/LargeMedicalRoom", "refill stations": "RefillStation", "lockers": "Locker",
@@ -1307,7 +1313,7 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
         if a_["grid"] == site.gi and counts_as(a_, target):
             for c_ in cells_of(a_):
                 g_ = grown.get(tuple(c_))
-                if g_ is not None and g_.get("zone") == "cabin":
+                if g_ is not None and g_.get("zone") in CABIN_ZONES:
                     cabin_full.add(id(g_))
 
     def kit_of(z):                                        # a room kind whose kit holds this target takes it too
@@ -1317,8 +1323,9 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
         if rooms is not None:                             # asked for given rooms: those, nowhere else
             return 0 if room_of.get(c) in rooms else None
         g = grown.get(c)
-        if g is not None and g.get("zone") == "cabin" and id(g) in cabin_full:
-            return None                                   # a cabin holds one bed (one bathroom): this one has it
+        if g is not None and g.get("zone") in CABIN_ZONES and (id(g) in cabin_full or not kit_of(g["zone"])):
+            return None                                   # a cabin holds its kit, one of each: this one has it (or
+                                                          # it isn't the cabin's: a crew cryo pod stays out)
         # the food processor in the farm plot's room when there's space (the owner, 2026-11-17), else its galley
         if target == "food processors" and ((g is not None and g.get("zone") == "farm")
                                             or (g is None and c in room_of and labels[room_of[c]] == "farm")):
@@ -1466,6 +1473,9 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                     for x in cells_of(a):
                         taken.discard(x)
                         refused.add(x)
+                        g_ = grown.get(tuple(x))          # a cabin whose piece is taken back may take another
+                        if g_ is not None and g_.get("zone") in CABIN_ZONES:
+                            cabin_full.discard(id(g_))
                 added -= len(grp)
                 turned_down += len(grp)
                 out += len(grp)
@@ -1529,7 +1539,7 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                 taken.update(cells_of(a))
                 for c_ in cells_of(a):                    # a cabin that took its bed (bathroom) takes no other
                     g_ = grown.get(tuple(c_))
-                    if g_ is not None and g_.get("zone") == "cabin":
+                    if g_ is not None and g_.get("zone") in CABIN_ZONES:
                         cabin_full.add(id(g_))
                 near.append(cell)
             pending.append(grp)

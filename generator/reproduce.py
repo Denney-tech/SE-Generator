@@ -178,32 +178,35 @@ def mirror_arg(items):
 
 
 def complement_cabins(auto=(), existing=0):
-    """The private cabins the complement asks for: the crew's private ranks (berthing.crew_plan: the captain, officers,
-    everyone in the cabins tier) beyond the cabins the design has (existing), and one for each luxury passenger."""
+    """The private cabins the complement asks for, as zones by rank (berthing.cabin_zones: a captain's cabin, officers'
+    cabins, crew cabins in the cabins tier) beyond the cabins the design has (existing: they serve the captain first),
+    and a guest cabin for each luxury passenger: [zone ...]."""
     from .analyze.passes import berthing
-    n = 0
+    out = []
     for x in auto or ():
         who, _, rest = x.partition(":")
         if who in ("crew", "passengers") and rest:
             k, _, tier = rest.partition(":")
             if who == "crew" and tier in ("standard", "cabins", "hot bunk"):
-                n += max(0, berthing.crew_plan(int(k), tier)["cabins"] - existing)
+                out += berthing.cabin_zones(int(k), tier, existing)
             elif berthing.TIERS[who].get(tier, {}).get("cabins"):
-                n += int(k)
-    return n
+                out += [berthing.CABIN_ZONE["passengers"]] * int(k)
+    return out
 
 
 def with_cabins(stretch, auto=(), existing=0):
     """A moulded stretch's zones with a cabin for each the complement asks for, each walled beside the corridor (a side
     room: stretch._side_room), so the cabins tier and luxury passengers get private rooms: (stretch, note)."""
-    n = complement_cabins(auto, existing)
+    cabins = complement_cabins(auto, existing)
+    n = len(cabins)
+    what = ", ".join("%s %d" % kv for kv in collections.Counter(cabins).items())
     if not n or not stretch or not stretch.get("moulded"):
-        return stretch, ("%d cabin%s wanted: a moulded stretch makes them (--stretch AT:CELLS:moulded:fit)" % (
-            n, "" if n == 1 else "s") if n else None)
+        return stretch, ("%d cabin%s wanted (%s): a moulded stretch makes them (--stretch AT:CELLS:moulded:fit)" % (
+            n, "" if n == 1 else "s", what) if n else None)
     zones = list(stretch.get("zone") or [])
     walled = list(stretch.get("enclose") or (zones if stretch.get("rooms") == "enclosed" else []))
-    out = dict(stretch, zone=zones + ["cabin"] * n, rooms="enclosed", enclose=sorted(set(walled) | {"cabin"}))
-    return out, "%d cabin%s walled in the stretch beside the corridor" % (n, "" if n == 1 else "s")
+    out = dict(stretch, zone=zones + cabins, rooms="enclosed", enclose=sorted(set(walled) | set(cabins)))
+    return out, "%d cabin%s walled in the stretch beside the corridor (%s)" % (n, "" if n == 1 else "s", what)
 
 
 def complement_arg(crew=None, passengers=None):
@@ -261,6 +264,9 @@ def complement_targets(design, auto=(), targets=None):
             notes += plan["notes"]
             notes.append("crew %d: captain %d, officers %d, crew %d (%s)" % (
                 n, plan["ranks"]["captain"], plan["ranks"]["officers"], plan["ranks"]["crew"], plan["schemes"]["crew"]))
+            for z in berthing.cabin_zones(n, tier):          # each rank's cabin kit (the owner, 2026-11-17)
+                for fac, k in berthing.CABIN_ADDS[z].items():
+                    want[fac] += k
         for fac, r in berthing.TIERS[who][tier].items():
             need = (1 if n else 0) if r == "1" else int(math.ceil(float(r) * n))
             if fac == "en-suite":                         # each cabin's own bathroom

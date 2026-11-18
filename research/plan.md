@@ -5449,6 +5449,27 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     broke rooms), and it reaches 26.82, its way out to port kept, check-bp clean. At swap it stays at 23.74.
   - **Tests:** `clearance_test.py` (the stretch at shift, none at swap).
 
+### Phase 4: the OFSV IV–VI spec, and rank cabins for the IV (the owner's picks, 2026-11-17)
+- **The spec** is `research/ofsv-fleet-spec.md`: the owner's two rounds of decisions (roles a mix of the first
+  branch's progression and berthing upgrades; crews 6, 7, 8 for now; standard berthing with the captain and officers
+  in cabins, everyone on the VI; grown to fit in the III's proportions, add-ons matching its detailing; officers by
+  the generator's 1-in-5 ratio; none of the first branch's numbers; the IV first).
+- **Rank cabins** (the owner: "the captain's cabin has an office or day room; an officer's has its own bathroom
+  and a desk; a crew cabin is a bed and a locker"):
+  - each private rank's cabin is a zone of its own (`berthing.CABIN_ZONE`, `cabin_zones`): a captain cabin, officer
+    cabins, crew cabins in the cabins tier, a guest cabin for each luxury passenger; the design's own cabins serve
+    the captain first, then the officers (the III's quarters are the captain's);
+  - their kits (`furnish.ZONE_KITS`): the captain's and an officer's a bed, a desk and a bathroom; a crew cabin a bed
+    and a locker; a guest cabin a bed and a bathroom; each cabin takes one of each piece and nothing else (a crew cryo
+    pod stays out); the kits add to the complement's targets (`berthing.CABIN_ADDS`);
+  - a captain's or officer's cabin takes 2 stations of floor at least (`stretch.ZONE_MIN`).
+  - **Fixed on the way:** a cabin whose bed the walk check took back stayed marked as having one, so it never got
+    another.
+  - **The III with a crew of 6** (stretched to fit): the officer's cabin walled in beside the corridor with its bed,
+    desk and own bathroom; the rest of the crew short of beds and pods, as before (the III's corridor section has
+    no room for them).
+  - **Tests:** `complement_test.py` (the zones by rank, the kits' targets, the build's officer cabin).
+
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all
   passed, no browser left). The III 2381/2381, the frigate's airlock as recorded.

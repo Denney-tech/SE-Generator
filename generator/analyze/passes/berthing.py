@@ -88,6 +88,25 @@ def crew_plan(n, tier="standard"):
             "hot bunk": by["hot bunk"], "beds": beds, "cryo pods": pods, "cabins": by["private"], "notes": notes}
 
 
+# the cabin each rank gets when its scheme is private (the owner, 2026-11-17: "the captain's cabin has an office or
+# day room; an officer's has its own bathroom and a desk; a crew cabin is a bed and a locker"); luxury passengers a
+# guest cabin (its own bathroom). The zone's kit is furnish.ZONE_KITS'; what each adds to the targets, CABIN_ADDS
+CABIN_ZONE = {"captain": "captain cabin", "officers": "officer cabin", "crew": "cabin", "passengers": "guest cabin"}
+CABIN_ADDS = {"captain cabin": {"desks": 1, "bathrooms": 1}, "officer cabin": {"desks": 1, "bathrooms": 1},
+              "cabin": {"lockers": 1}, "guest cabin": {}}           # (a guest's bathroom: the luxury tier's en-suite)
+
+
+def cabin_zones(n, tier="standard", existing=0):
+    """The cabins the crew's private ranks take (crew_plan), as zones, captain first: the design's own cabins
+    (existing) serve the captain, then the officers, then the crew."""
+    plan = crew_plan(n, tier)
+    out = []
+    for rank in ("captain", "officers", "crew"):
+        if plan["schemes"][rank] == "private":
+            out += [CABIN_ZONE[rank]] * plan["ranks"][rank]
+    return out[existing:]
+
+
 CREW_ROOMS = {"galley", "lounge", "bridge", "office", "mess"}
 CABIN_ROOMS = {"quarters", "suite", "office", "cabin", "bedroom"}
 CABIN_SEATS = 4                    # passenger seats in one room that make a passenger cabin

@@ -651,11 +651,14 @@ def _bulkheads(zones, walled, across=True):
     return out
 
 
+ZONE_MIN = {"captain cabin": 2, "officer cabin": 2}    # stations of floor a zone takes at least (else 1)
+
+
 def min_cells(spec):
     """The shortest moulded stretch its zones fit (a station of floor each, and a walled zone's bulkheads): 0
     without zones. Stretch-to-fit (reproduce._build_fit) starts there."""
     zones = spec.get("zone") or []
-    return len(zones) + sum(_bulkheads(zones, _walled(spec), _across(spec))) if zones else 0
+    return sum(ZONE_MIN.get(z, 1) for z in zones) + sum(_bulkheads(zones, _walled(spec), _across(spec))) if zones else 0
 
 
 def _split(zones, walled, by, across=True):
@@ -667,13 +670,14 @@ def _split(zones, walled, by, across=True):
     a zone two stations deep walled in at both ends has no floor left (the III's 5-cell corridor)."""
     n = len(zones)
     walls = _bulkheads(zones, walled, across)
-    need = n + sum(walls)
+    base = [ZONE_MIN.get(z, 1) for z in zones]
+    need = sum(base) + sum(walls)
     if by < need:
         raise ValueError("a stretch of %d cells is too short for its zones (%s): %s walled in, each takes a bulkhead "
                          "station at each end facing open air besides a station of floor, so it needs %d cells or "
                          "more" % (by, ", ".join(zones), ", ".join(z for z in zones if z in walled), need))
-    free = by - sum(walls)
-    floor = [free // n + (1 if j < free % n else 0) for j in range(n)]
+    free = by - sum(walls) - sum(base)                   # beyond each zone's least floor: shared as evenly as it goes
+    floor = [base[j] + free // n + (1 if j < free % n else 0) for j in range(n)]
     out, i = [], 0
     for j in range(n):
         w = walls[j] + floor[j]
