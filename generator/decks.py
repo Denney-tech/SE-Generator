@@ -33,6 +33,8 @@ from .analyze.shell import ship_axes
 
 WAY_TRIES = 6                  # ways up built and checked before giving up
 DECK = 2                       # cells a deck adds: its floor layer and a cell of room
+TALL = {"production"}          # zones a deck leaves its floor out over: rooms two decks tall (the owner, 2026-11-18:
+                               # the production room 3 to 4 cells tall, the industrial machines standing)
 STAIRS = "CubeBlock/GratedStairs"     # the stairs when the design has none of its own
 SHAFT = "Ladder2/LadderShaft"
 TOP_MIN = 4                    # room cells on a level that make it a deck people walk
@@ -162,13 +164,24 @@ def _one(src, out_root=None):
             return crossing[id(b)]
         return all(above(c) for c in b.cells())
 
+    tall = set()                                          # columns of a tall zone (TALL): no floor, the zone goes up
+    try:
+        for comp in json.load(open(os.path.join(os.path.dirname(path), "grow.json"), encoding="utf-8")).get(
+                "compartments") or []:
+            if comp.get("zone") in TALL:
+                tall |= {tuple(int(v) for v in c) for c in comp.get("cells") or () if int(c[k]) == t}
+    except (OSError, ValueError):
+        pass
+    for c in tall:                                        # (not a place for stairs: no floor to land on)
+        if c in cols and cols[c][0] == "inside":
+            cols[c] = ("tall", cols[c][1])
     # the ways up: stairs off the walkway, then ladder shafts; each is built and checked in turn (the walk model has
     # the last word: a place a grid count says is free may still cut a room off)
     d_, _ = design_mod.cached(src)
     walk = _walk_cells(d_, g.index)
     level = {c for c in walk if c[k] == t}
     stairs_key = _own_stairs(g) or STAIRS
-    ways = _stairs_sites(level, cols, body, g, dirs, upv, by, stairs_key) + _shaft_sites(level, cols, body, g, dirs, upv)
+    ways = _stairs_sites(walk, t, k, cols, body, g, dirs, upv, by, stairs_key) + _shaft_sites(level, cols, body, g, dirs, upv)
     if not ways:
         raise ValueError("%s: no place on the top deck for a way up (stairs or a ladder shaft) that keeps its walk "
                          "whole" % model.name)
@@ -234,11 +247,13 @@ def _one(src, out_root=None):
                         new.append(put(elem[id(b)], cell))
                     else:
                         new.append(put(elem[id(cube_b)], cell, colour_from=elem[id(b)]))
+                elif what == "tall":
+                    continue                              # open: the tall room's air through both layers
                 elif i == 1 and cell not in holes and floor_b is not None:
                     new.append(put(elem[id(floor_b)], cell))
                     fill_cells.append([int(v) for v in cell])
         for c, (what, b) in cols.items():                   # the new deck's roof where nothing moved up over it
-            if what != "inside":
+            if what not in ("inside", "tall"):
                 continue
             old = _add(c, upv)
             if old in room_of:
@@ -328,7 +343,7 @@ def _one(src, out_root=None):
         os.makedirs(dest, exist_ok=True)
         out = os.path.join(dest, "bp.sbc")
         tree.write(out, encoding="utf-8", xml_declaration=True)
-        _carry(os.path.dirname(path), dest, k, t, sign, by, fill_cells, rejoin)
+        _carry(os.path.dirname(path), dest, k, t, sign, by, fill_cells, rejoin, tall, upv)
 
         return out, rejoin, fill_cells, shifted
     tried = []
@@ -356,7 +371,7 @@ def _one(src, out_root=None):
                      by, t, len(fill_cells), walls, shifted, way["note"], len(rejoin), "" if len(rejoin) == 1 else "s"))
 
 
-def _carry(prev, dest, k, t, sign, by, fill_cells, rejoin):
+def _carry(prev, dest, k, t, sign, by, fill_cells, rejoin, tall=(), upv=None):
     """The previous step's side files carried into the deck's folder (a length stretch's zones, grow.json; its floor
     filler and lines to rejoin, stretch.json), their cells above the cut moved up by the deck; the deck's own floor
     and lines added. The new deck counts as a room added."""
@@ -390,7 +405,13 @@ def _carry(prev, dest, k, t, sign, by, fill_cells, rejoin):
                 return {kk: walk(v) for kk, v in x.items()}
             return x
         if comps is not None:
-            json.dump(walk(comps), open(os.path.join(dest, "grow.json"), "w", encoding="utf-8"), indent=1)
+            comps = walk(comps)
+            for comp in comps.get("compartments") or []:     # a tall zone goes up through the deck's two layers
+                if comp.get("zone") in TALL and upv is not None:
+                    have = {tuple(c) for c in comp.get("cells") or ()}
+                    comp["cells"] = list(comp.get("cells") or []) + [
+                        list(_add(c, upv, i)) for c in sorted(tall) for i in range(1, by + 1) if _add(c, upv, i) not in have]
+            json.dump(comps, open(os.path.join(dest, "grow.json"), "w", encoding="utf-8"), indent=1)
 
 
 def _deck_rooms(dest, added):
@@ -471,39 +492,58 @@ def _connected_without(level, w, dirs):
     return parts(level - {w}) <= parts(level)
 
 
-def _stairs_sites(level, cols, body, g, dirs, upv, by, key):
-    """Two stairs climbing the deck's two cells: the first on a walk cell w of the top deck (entered from the walk
-    behind it), the second above the next cell, the landing on the new deck's floor beyond; the floor left open over
-    the first. Quiet places first (a cell with few walk neighbours: beside the walkway, not its crossing), then the
-    hull's middle. [way ...]"""
-    mid = np.mean(np.array(list(level)), axis=0) if level else None
+def _stairs_sites(walk, t, k, cols, body, g, dirs, upv, by, key):
+    """Stairs up to the new deck: from a walk cell w on the top deck (two stairs climbing its two cells) or on the floor
+    of a tall room below it (three from the level under), each step one cell along d and one up, every step in a
+    column inside the hull or a tall room, the floor layer left open over the steps, the landing on the deck's floor.
+    Quiet places first (a cell with few walk neighbours: beside the walkway, not its crossing), then the hull's middle.
+    [way ...]"""
+    by_level = collections.defaultdict(set)
+    for c in walk:
+        by_level[c[k]].add(c)
+
+    def column(c):
+        x = list(c)
+        x[k] = t
+        return cols.get(tuple(x), ("x",))[0]
+    top = _add(tuple(0 if i != k else t for i in range(3)), upv, by)[k]       # the new deck's walk level
+    level = by_level.get(t, set())
+    mid = np.mean(np.array(list(level or walk)), axis=0) if (level or walk) else np.zeros(3)
     cands = []
-    for w in level:
-        if w in g.occ:
+    for w in walk:
+        n = (top - w[k]) * int(np.sign(upv[k]))
+        if n < 2 or n > 3 or w in g.occ or (n == 3 and column(w) != "tall"):
             continue
+        same = by_level.get(w[k], set())
         for d in dirs:
             a = _add(w, d, -1)
-            s2 = _add(_add(w, d), upv, 1)
-            land = _add(_add(w, d, 2), upv, 2)
-            under_land = _add(land, upv, -1)
-            base_land = _add(w, d, 2)
-            if a not in level or s2 in body or land in body or under_land in body:
+            if a not in same:
                 continue
-            if cols.get(_add(w, d), ("x",))[0] != "inside" or cols.get(base_land, ("x",))[0] != "inside":
+            steps = [_add(_add(w, d, i), upv, i) for i in range(n)]
+            land = _add(_add(w, d, n), upv, n)
+            # (above the cut the source's blocks move up out of the way: only a crossing block's cells stand there)
+            taken_ = lambda c: c in body or ((c[k] - t) * int(np.sign(upv[k])) <= 0 and c in g.occ)   # noqa: E731
+            if any(taken_(s_) for s_ in steps) or taken_(land):
                 continue
-            if not _connected_without(level, w, dirs):
+            # every step under the new deck's air (inside or a tall room); the first, on the top deck itself, may stand
+            # where no deck goes over it (open above), never under the deck's wall
+            ok_cols = all(column(s_) in ("inside", "tall") or (i == 0 and s_[k] == t and column(s_) == "x")
+                          for i, s_ in enumerate(steps))
+            if not ok_cols or column(land) != "inside":
+                continue
+            if not _connected_without(same, w, dirs):
                 continue
             pose = _rises(key, d, upv)
             if pose is None:
                 continue
-            nb = sum(1 for v in dirs if _add(w, v) in level)
-            cands.append((nb, float(np.abs(np.array(w) - mid).sum()), w, d, pose))
-    cands.sort(key=lambda x: (x[0], x[1]))
+            nb = sum(1 for v in dirs if _add(w, v) in same)
+            cands.append((nb, n, float(np.abs(np.array(w) - mid).sum()), w, d, pose, steps))
+    cands.sort(key=lambda x: (x[0], x[1], x[2]))
     out = []
-    for _, _, w, d, (f, u_) in cands:
-        s2 = _add(_add(w, d), upv, 1)
-        out.append({"blocks": [(key, w, f, u_), (key, s2, f, u_)], "holes": [_add(w, upv, 1), s2],
-                    "note": "two stairs (%s) from %s, climbing %s" % (key.split("/")[1], list(w), VEC2DIR[tuple(d)])})
+    for _, n, _, w, d, (f, u_), steps in cands:
+        holes = set(steps) | {_add(s_, upv) for s_ in steps}  # the steps, and the headroom over each
+        out.append({"blocks": [(key, s_, f, u_) for s_ in steps], "holes": sorted(holes),
+                    "note": "%d stairs (%s) from %s, climbing %s" % (n, key.split("/")[1], list(w), VEC2DIR[tuple(d)])})
     return out
 
 

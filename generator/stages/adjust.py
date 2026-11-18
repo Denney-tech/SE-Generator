@@ -1435,6 +1435,8 @@ def _add_kind_(site, target, want, now, symmetric, t, changes):
         dist = float(np.min(np.linalg.norm(near[:, None, :] - p[None, :, :], axis=2)))
         stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
         roomy = ROOM_WEIGHT if any(c in host0 for c in cells) else 0
+        if target in PRODUCTION_KINDS and prod_cells and all(c in prod_cells for c in cells):
+            roomy = -2 * ROOM_WEIGHT                      # the production room: before any dead space
         return RULE_WEIGHT * pen_of.get(tuple(cells), 0) + roomy + dist + 2.0 * stick
 
     def candidates():
@@ -1450,6 +1452,8 @@ def _add_kind_(site, target, want, now, symmetric, t, changes):
     # machinery in rooms (machinery_mode): host rooms' cells, the walk as it was, the walk check on every place in one
     mode = machinery_mode(site.ctx.get("auto")) if k["place"] == "inside" else "dead"
     host0 = _host_cells(site) if mode != "dead" and site.walk else {}
+    prod_cells = {tuple(c) for c, comp in furnish.grown_compartments(site.design).items()
+                  if comp.get("zone") == PRODUCTION_ZONE} if target in PRODUCTION_KINDS else set()
     host = dict(host0)
     walls_ok = mode in ("walls", "both") and bool(host)
     fronts = _door_fronts(site) if host else set()
@@ -1580,6 +1584,8 @@ def _referenced(site):
 
 MACHINE_MODES = ("dead", "walls", "hidden", "both")
 MACHINE_HOSTS = ("engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage")
+PRODUCTION_KINDS = ("refineries", "assemblers")    # the machines a production zone takes first
+PRODUCTION_ZONE = "production"
 ROOM_WEIGHT = 2 * RULE_WEIGHT      # machinery in a room ranks behind any place in dead space
 NO_PLACE_KEPT = "no more room that keeps the walk and the air as they were"
 MAX_CLOSETS = 3                    # false-walled closets one target may build
@@ -1953,7 +1959,8 @@ def _rejoin(site, changes, t):
 def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambda stage: 1.0):
     from . import airlock
     if (not spec and not stretch_side(design).get("rejoin") and not airlock.pending(design)
-            and vent_policy(auto) == (None, 0, None) and not any(x.startswith("upgrades:") for x in auto or ())):
+            and vent_policy(auto) == (None, 0, None) and not any(x.startswith(("upgrades:", "replace:"))
+                                                                 for x in auto or ())):
         return []
     spec = spec or {}
     now = systems.measure(design, [a for blocks in placed.values() for a in blocks])
@@ -1967,6 +1974,54 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             k_, _, key_ = x[5:].partition("=")
             site.moved.setdefault(k_, []).append(key_)
     changes = []
+    # replaced machines (the owner, 2026-11-18: "the production room replaces the old refineries", swapped to the DLC
+    # blocks): "replace:KIND=KEY" takes the design's blocks of the kind out and asks the same capacity back as that
+    # block, in full (site.moved), a production zone first (PRODUCTION_ZONE)
+    site.replaced = {}
+    for x in auto or ():
+        if x.startswith("replace:") and "=" in x:
+            k_, _, key_ = x[len("replace:"):].partition("=")
+            if k_ not in KINDS:
+                continue
+            old = [a for a in site.anchors if a["grid"] == site.gi and KINDS[k_]["test"](a) and not a.get("manual")]
+            if not old:
+                continue
+            had = sum(KINDS[k_]["value"](a["key"]) for a in old)
+            gone_cells = [c for a in old for c in cells_of(a)]
+            for a in old:
+                site.remove(a, changes)
+            # where a machine held air in (the III's refineries lie against the keel, among thrusters and slopes air
+            # passes): its space keeps a shell of armour wherever it meets anything but an airtight block or more of
+            # its space; the rest is dead space
+            cube = next((a for a in site.anchors if a["grid"] == site.gi and a["key"].endswith("/LargeBlockArmorBlock")),
+                        None) or next((a for a in site.anchors if a["grid"] == site.gi and lib_family(a) == "light armour"), None)
+            patched = 0
+            for c in gone_cells:
+                if c in site.occ or cube is None:
+                    continue
+                from ..analyze.model import lib as lib_
+                gone_set = set(gone_cells)
+
+                def tight(n):
+                    b = site.occ.get(n)
+                    return n in gone_set or (b is not None and (lib_().get(b["key"], {}).get("airtight") is True))
+                if any(not tight((c[0] + v[0], c[1] + v[1], c[2] + v[2])) for v in NEIGH):
+                    near_ = [site.occ.get((c[0] + v[0], c[1] + v[1], c[2] + v[2])) for v in NEIGH]
+                    like = next((b for b in near_ if b is not None and lib_family(b) in ("light armour", "heavy armour")),
+                                cube)
+                    from . import furnish as fm_
+                    arm = fm_._place(fm_._template(site, cube["key"], like), cube["key"], c, "Forward", "Up", site,
+                                     fresh_id=True)
+                    arm["stage"] = "skin"
+                    site.add(arm, changes)
+                    patched += 1
+            site.moved.setdefault(k_, []).insert(0, key_)
+            site.replaced[k_] = (len(old), key_)
+            now[k_] = max(0, now.get(k_, 0) - had)
+            want = dict(want, **{k_: (want.get(k_, (had, had))[0], max(had, want.get(k_, (had, had))[1]))})
+            site.notes.append("replaced %d %s (%s) by %s, placed again in full%s" % (
+                len(old), k_, ", ".join(sorted({a["key"].split("/")[1] for a in old})), key_.split("/")[1],
+                "; %d hull cells they formed armoured" % patched if patched else ""))
     if site.rejoin:                                        # a filled stretch's parted lines, before anything else
         joined, pieces, missed = _rejoin(site, changes, tier(fidelity_of("networks")))
         site.notes.append("rejoined %d of %d conveyor line%s the stretch's filled floor parted (%d conveyor pieces)" % (

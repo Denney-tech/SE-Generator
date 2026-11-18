@@ -179,6 +179,10 @@ def main():
     rp.add_argument("--symmetry", action="append", default=[],
                     help="GROUP=mirror|none: mirroring by kind of addition (rooms: furnishings, sun, thrust, machinery, "
                          "mounts); rooms default to none (one lopsided room), the rest follow --no-symmetry's master")
+    rp.add_argument("--replace", action="append", default=[],
+                    help="KIND=KEY: the design's machines of a kind (refineries, assemblers, h2, cargo ...) taken out and "
+                         "the same capacity placed again as that block, a production zone first for refineries and "
+                         "assemblers; e.g. refineries=Refinery/LargeRefineryIndustrial")
     rp.add_argument("--upgrades", action="append", default=[],
                     help="FAMILY=MOD[:SHARE]+...: upgrade modules on every upgrade port of the refineries, assemblers "
                          "or all, the kinds (productivity, effectiveness, energy) dealt out by their shares (stages/"
@@ -410,7 +414,7 @@ def main():
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
                                + reproduce.vents_arg(a.vents, a.airlock_vents)
                                + reproduce.machinery_hosts_arg(a.machinery_hosts)
-                               + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.mirror_arg(a.mirror) + reproduce.complement_arg(a.crew, a.passengers) + __import__("generator.stages.upgrades", fromlist=["arg"]).arg(a.upgrades) + reproduce.ships_arg(a.ships, a.remove_ship, a.ship_name) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces)
+                               + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.mirror_arg(a.mirror) + reproduce.complement_arg(a.crew, a.passengers) + __import__("generator.stages.upgrades", fromlist=["arg"]).arg(a.upgrades) + tuple("replace:" + x for x in a.replace) + reproduce.ships_arg(a.ships, a.remove_ship, a.ship_name) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces)
                                + reproduce.sun_zone_arg(a.sun_zone),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),

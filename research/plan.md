@@ -5531,6 +5531,29 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     production room gives them room.
   - **Tests:** `upgrades_test.py` (a stand-in site: 4 modules on each machine's 8 ports, the mix dealt, every port
     aligned, a blocked pair's module left out).
+- **The production room, in progress** (the owner's round 6: amidships in the stretch, 4 cells tall, the industrial
+  machines one for one, every upgrade port filled, the large container as the wall to engineering):
+  - **Built:**
+    - **Tall zones** (`decks.TALL`: production): a deck leaves its floor out over the zone's columns and the zone goes
+      up through both new layers (`grow.json`), so a production zone in a moulded stretch (the engineering and crew
+      levels, open) is 4 cells tall under the new deck.
+    - **Stairs from any level:** from the top deck (two steps) or from a tall room's floor below it (three), each step
+      under the new deck's air, the floor layer left open over the steps, landing on deck floor; occupancy above the cut
+      judged after the roof moves up.
+    - **`--replace KIND=KEY`** (auto `replace:KIND=KEY`): the design's machines of a kind taken out, the same capacity
+      placed again as that block in full (`move:`), a production zone ranked before any dead space for refineries and
+      assemblers (`adjust.PRODUCTION_KINDS`); the space a removed machine held air in keeps a shell of armour wherever
+      it meets anything but an airtight block (the III's refineries lie against the keel among thrusters and slopes:
+      without it the sealed share fell to 0.12).
+  - **Where it stands:** on the III stretched 4 or 6 cells with a production zone and a deck, the industrial assemblers
+    go in (2 of 2), sealed share 0.94, check-bp clean; the industrial refineries (2 x 4 x 2, standing) find no place.
+    The trace: the room is 4 tall only in its inner columns (the deck raises the hull's wall at its sides), and the
+    walkway's catwalk bridge crosses it at the crew level (x 0, another block at x 1), so no 2 x 2 footprint stands four
+    cells clear. As a side room beside the walkway (`rooms=production`, the owner's rule for added rooms), the deck
+    then finds no way up but the hall's crossing (which cuts the quarters off).
+  - **Next:** the room beside the walkway with the deck's stairs inside it (or the walkway's bridge kept out of a tall
+    room), then the refineries, the modules on every port, grated catwalks at the upper level, the container as the
+    wall to engineering.
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

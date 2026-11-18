@@ -33,7 +33,7 @@ before = reproduce.hull_height(dm.cached("file:" + p)[0])
 after = reproduce.hull_height(dm.cached("file:" + out)[0])
 check("stretched first: a deck on top, two cells taller, its floor listed as filler", after == before + 2
       and len(side["fill"]) > 20 and side.get("deck_rooms") in (0, 1), (before, after, len(side["fill"])))
-check("the way up: stairs", "two stairs" in note, note)
+check("the way up: stairs", " stairs (" in note, note)
 r = reproduce.build("corpus:3360816659", stretch=reproduce.stretch_arg("4:4:moulded:decks=1"), check=True,
                     stage_fidelity={"networks": 0.7})
 check("a build with a deck: built, the variant keeps what a variant must, check-bp clean", r.get("status") == "built"
