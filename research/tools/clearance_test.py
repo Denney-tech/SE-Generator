@@ -136,5 +136,20 @@ for mv in (False, True):
                          + (("move:cargo=CargoContainer/LargeBlockLockerRoom",) if mv else ()))
     lk.append(sum(1 for e in ET.parse(r3["bp"]).getroot().iter("SubtypeName") if e.text == "LargeBlockLockerRoom"))
 check("move:KIND=KEY: that block placed again, in full; without it the tolerance takes it", lk == [1, 2], lk)
+# the hull in the way: drone 17's forward thrust tripled; kept, the hull leaves it short (and its new thrusters' flames
+# would blast the bay's wall); at the carrier's shift tier the bay is stretched (one side: mirrored, the cut broke
+# rooms) and the whole build runs again; at swap it isn't
+st = {}
+for f in (0.6, 0.8):
+    r = reproduce.build(SRC, targets={"grid:17:accel.forward": "x3"}, auto=("most",), compare=False, check=(f == 0.6),
+                        stage_fidelity={"grid:17:placement": 0.6, "grid:0": f})
+    row = next(x for x in r.get("targets") or [] if x["target"] == "grid:17:accel.forward")
+    st[f] = (r.get("status"), [x for x in r.get("crafts") or [] if "bay stretched" in x], row["built"], row["wanted"],
+             (r.get("check") or {}).get("ok"), [x for x in r.get("crafts") or [] if x.startswith("grid 17") and "way out" in x])
+    print("  ", f, st[f][:3], st[f][4])
+check("at the shift tier: the bay stretched, the target met, its way out kept, check-bp clean", st[0.6][0] == "built"
+      and st[0.6][1] and abs(st[0.6][2] - st[0.6][3]) <= 0.02 * st[0.6][3] and st[0.6][4] is not False
+      and any("way out left" in x for x in st[0.6][5]), st[0.6])
+check("at swap: no stretch, short", st[0.8][0] == "built" and not st[0.8][1] and st[0.8][2] < 0.98 * st[0.8][3], st[0.8])
 print("FAILED: %s" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

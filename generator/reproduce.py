@@ -505,7 +505,7 @@ def craft_build(src, design, root, tree, req, fidelity, seed, symmetric, auto, b
 
 
 def make_room(src, d, crafts, carrier_all, fidelity, stage_fidelity, seed, symmetric, auto, blocks, placement,
-              out_dir):
+              out_dir, stretch_ok=False):
     """The docked craft the request names, each built on its own (craft_build), and the carrier making room (the
     owner, 2026-11-17): the carrier's fittings in a grown craft's way (or in its way out) are given up at the carrier's
     swap tier (clearance.give_up); everything else of the carrier, and every other craft, is kept out of the craft's
@@ -513,6 +513,7 @@ def make_room(src, d, crafts, carrier_all, fidelity, stage_fidelity, seed, symme
     can still all leave, one after another (clearance.leave_order). -> {"status", "crafts": [craft_build results],
     "removed": [carrier anchors given up], "lines", "warnings"}; "paused" with the report, or "cant"."""
     from . import clearance
+    from .stages.adjust import tier
     from .stages.skin import cells_of
     roots = docked_roots(d)
     sh = clearance.Shapes(d)
@@ -532,6 +533,7 @@ def make_room(src, d, crafts, carrier_all, fidelity, stage_fidelity, seed, symme
     centre = np.concatenate([sh.points(a) for a in carrier if a["grid"] == sh.main][::7]).mean(axis=0)
     src_clear = {r: [k for k, h in clearance.exits(P, carrier_obs).items() if not h] for r, P in pts.items()}
     removed, moved, built, lines, warnings = {}, {}, [], [], []
+    taken = _eids(carrier_all)                             # entity ids in use: the carrier's and every craft's
     gone_ = lambda x: id(x) in removed or id(x) in moved     # noqa: E731
 
     def near(b, lo, hi):
@@ -544,9 +546,27 @@ def make_room(src, d, crafts, carrier_all, fidelity, stage_fidelity, seed, symme
         keep = [boxes[id(a)] for a in carrier if not can[id(a)] and not gone_(a) and near(boxes[id(a)], lo, hi)]
         keep += [sh.box(a) for r, aa in craft_of.items() if r != g for a in aa if near(sh.box(a), lo, hi)]
         c = craft_build(src, d, g, roots[g], req, fidelity, seed, symmetric, auto, blocks, placement,
-                        {"frame": sh.frame(), "boxes": keep}, out_dir)
+                        {"frame": sh.frame(), "boxes": keep, "eids": taken}, out_dir)
+        taken |= _eids(c.get("anchors") or [])
         if c["status"] != "built":
             return c
+        short = [x for x in c.get("targets") or [] if x["built"] is not None and x["wanted"] is not None
+                 and abs(x["built"] - x["wanted"]) > 0.02 * abs(x["wanted"]) + 1e-9]
+        if short and stretch_ok and tier(fid(clearance.STRETCH_STAGE, sh.main)) in clearance.MOVE_TIERS:
+            # short of its targets: what would it need without the carrier's hull kept out? where that reaches into the
+            # hull, the bay is stretched (the whole build runs again on the stretched carrier)
+            others_ = [sh.box(a) for r, aa in craft_of.items() if r != g for a in aa if near(sh.box(a), lo, hi)]
+            c2 = craft_build(src, d, g, roots[g], req, fidelity, seed, symmetric, auto, blocks, placement,
+                             {"frame": sh.frame(), "boxes": others_, "eids": taken}, out_dir)
+            better = c2.get("status") == "built" and sum(
+                abs(y["built"] - y["wanted"]) for y in c2.get("targets") or [] if y["built"] is not None) < sum(
+                abs(y["built"] - y["wanted"]) for y in c.get("targets") or [] if y["built"] is not None) - 1e-9
+            if better:
+                kept_ = [(x, boxes[id(x)][0], boxes[id(x)][1]) for x in carrier if not can[id(x)] and not gone_(x)]
+                spec = clearance.bay_stretch(sh, c2["added"], lambda a: c2["poses"][a["grid"]], kept_, pts[g])
+                if spec:
+                    return {"status": "stretch", "spec": spec, "who": c["who"],
+                            "short": ", ".join("%s %.4g of %.4g" % (x["target"], x["built"], x["wanted"]) for x in short)}
         pose = lambda a: c["poses"][a["grid"]]    # noqa: E731  (the craft's own grids' poses)
         # the fittings its additions reach into: given up; anything else it reaches into is a clash (the keep-out's
         # cells are a grid's, so a craft turned against its carrier can still graze one)
@@ -631,7 +651,19 @@ def make_room(src, d, crafts, carrier_all, fidelity, stage_fidelity, seed, symme
     keep_carrier += [clearance.corridor(pts[r], k, bounds) for r, k in order]
     return {"status": "built", "crafts": built, "removed": list(removed.values()), "moved": list(moved.values()),
             "kinds": sorted({clearance.kind_of(x) for x in moved.values()}), "keep_carrier": keep_carrier,
+            "eids": taken,
             "frame": sh.frame(), "lines": lines, "warnings": warnings}
+
+
+def _eids(anchors):
+    """The entity ids of these blocks."""
+    import re
+    out = set()
+    for a in anchors:
+        m = re.search(r"<EntityId>(\d+)</EntityId>", a.get("xml") or "")
+        if m:
+            out.add(m.group(1))
+    return out
 
 
 def remove_blocks(xml, anchors):
@@ -955,7 +987,8 @@ def keep_targets(original, grown_src, keep):
 
 
 def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetric=True, auto=(), check=False,
-           compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=()):
+           compare=True, blocks=None, placement=None, stretch=None, grow=None, keep=(), _bay=None):
+    """One build. _bay: the carrier's bay stretch make_room asked for (this build is its second run: no other)."""
     t = time.time()
     original, note = src, None
     if stretch and complement_cabins(auto):             # (the cabins the design has count against the crew's)
@@ -1074,7 +1107,30 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
     if crafts:                                            # the docked craft named by the request: each built on its own
         roots = docked_roots(d)
         mr = make_room(src, d, crafts, info.get("anchors") or d["anchors"], fidelity, stage_main, seed, symmetric,
-                       auto, blocks, placement, out_dir)
+                       auto, blocks, placement, out_dir, stretch_ok=not stretch and not grow and not _bay)
+        if mr["status"] == "stretch":
+            # mirrored first where the axis is (the hull grows alike on both sides), else on the craft's side only
+            for mirror_ in ("both", "one"):
+                spec_ = dict(mr["spec"], mirror=mirror_)
+                r2 = _build(original, fidelity, seed, request0[2], request0[0], symmetric, request0[1], check, compare,
+                            blocks, placement, spec_, grow, keep, _bay=mr)
+                if r2.get("status") != "cant":
+                    break
+            if r2.get("status") == "cant":
+                res.update(status="paused", fixes=[], allow=[], stages_suggested={}, options=[], report=[
+                    "%s is short of its targets with the carrier's hull kept (%s), and the bay can't be stretched for "
+                    "it (+%d cells along %s at %s): %s" % (mr["who"], mr["short"], mr["spec"]["by"], mr["spec"]["axis"],
+                                                         mr["spec"]["at"], r2.get("message"))])
+                return res
+            if r2.get("status") == "built":
+                ax_, t_ = mr["spec"]["axis"], int(mr["spec"]["at"])
+                r2["crafts"] = ["the carrier's bay stretched for %s (short of its targets with the carrier's hull kept: "
+                                "%s): +%d cell%s along %s, cut between cells %d and %d%s" % (
+                                    mr["who"], mr["short"], mr["spec"]["by"], "" if mr["spec"]["by"] == 1 else "s", ax_,
+                                    t_, t_ + (1 if ax_.endswith("+") else -1),
+                                    "" if spec_.get("mirror") == "both" else ", on the craft's side only (mirrored, it "
+                                    "broke what a stretch must keep)")] + (r2.get("crafts") or [])
+            return r2
         if mr["status"] == "cant":
             res.update(status="cant", message=mr["message"])
             return res
@@ -1095,7 +1151,8 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                 sym_ += tuple("move:%s=%s" % (kind_of(x), x["key"]) for x in mr["moved"])
                 xml, log2, warnings2, info = engine.build(d2, fidelity, seed, stage_main, dict(targets or {}, **back),
                                                           symmetric, tuple(auto_main) + sym_, blocks, placement,
-                                                          keep_out={"frame": mr["frame"], "boxes": mr["keep_carrier"]})
+                                                          keep_out={"frame": mr["frame"], "boxes": mr["keep_carrier"],
+                                                                    "eids": mr["eids"]})
             except engine.TargetsUnmet as e:
                 res.update(status="paused", fixes=[], allow=[], stages_suggested={}, options=e.report["options"],
                            report=["moving the carrier's machinery out of the docked craft's way: " + x

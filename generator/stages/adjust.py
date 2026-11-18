@@ -406,7 +406,8 @@ def asym_fix():
 
 
 KEEP_OUT_MARGIN = 8       # cells around a grid its carrier's keep-out boxes are taken in (reproduce.craft_build)
-KEEP_OUT_EPS = 0.05       # cells: a box only touching a cell's face doesn't take it (docked connectors touch)
+KEEP_OUT_EPS_M = 0.05     # metres: a box reaching no further into a cell doesn't take it (docked connectors touch, and
+                          # a small craft's faces sit a little into its carrier's: reproduce.make_room's clash tolerance)
 
 
 class Site:
@@ -446,8 +447,9 @@ class Site:
                 cs = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])], float)
                 cs = (np.asarray(Rk) @ cs.T).T + np.asarray(pk)              # to the world
                 loc = (R0.T @ (cs - p0).T).T / s0
-                a_ = np.floor(loc.min(axis=0) + KEEP_OUT_EPS - 0.5).astype(int) + 1
-                b_ = np.ceil(loc.max(axis=0) - KEEP_OUT_EPS + 0.5).astype(int) - 1
+                eps = KEEP_OUT_EPS_M / s0
+                a_ = np.floor(loc.min(axis=0) + eps - 0.5).astype(int) + 1
+                b_ = np.ceil(loc.max(axis=0) - eps + 0.5).astype(int) - 1
                 a_, b_ = np.maximum(a_, blo), np.minimum(b_, bhi)
                 if (a_ > b_).any():
                     continue
@@ -525,6 +527,9 @@ class Site:
             e = ET.fromstring(a["xml"]).findtext("EntityId")
             if e:
                 self.used_eids.add(e)
+        # (a docked craft built on its own, or its carrier built again: the other's entity ids are taken too; both
+        # builds draw new ids from the same seed)
+        self.used_eids |= set((ctx.get("keep_out") or {}).get("eids") or ())
         self.header = ctx.setdefault("grid_xml", {}).get(self.gi) or design["grids"][self.gi]["xml"]
         self.fid = fid
         self.rng = random.Random(ctx.get("seed", 1))

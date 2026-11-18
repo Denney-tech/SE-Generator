@@ -15,7 +15,8 @@ catwalks, half beams 5 cm from its sides).
   walls; walls and decor only where they hold no room's air) at its swap tier; machinery (its main grid's tanks,
   batteries, reactors, containers, refineries, assemblers) moves at its shift tier: the carrier is built again
   without it, a target bringing its capacity back, kept clear of the craft and their ways out (reproduce.make_room);
-  hull and airtight armour never.
+  hull and airtight armour never; when the hull itself stands in a craft's way, a moulded stretch of the carrier
+  through the bay (bay_stretch), at the shift tier of its envelope stage (STRETCH_STAGE).
 """
 import collections
 import os
@@ -35,6 +36,7 @@ AIR_FITTINGS = {"interior lights and inset decor", "walls and pillars", "neon"} 
 DOORS = ("Door/", "AdvancedDoor/", "AirtightSlideDoor/", "AirtightHangarDoor/")
 MOVABLE = ("cargo", "power", "storage", "h2", "o2", "refineries", "assemblers")    # adjust.KINDS placed "inside"
 MOVE_TIERS = ("shift", "re-place", "style only")
+STRETCH_STAGE = "envelope"     # the carrier's stage whose tier allows its bay stretched for a craft (the hull's shape)
 COL = 0.1           # metres: the sweep's columns
 SNUG = 1            # columns the craft's footprint is shrunk by
 AHEAD = 0.1         # metres: what lies less than this ahead of the craft's trailing face in a column rests on it
@@ -259,6 +261,49 @@ def kind_of(a):
     """The target a machine counts toward (adjust.KINDS: h2, cargo, storage ...), or None."""
     from .stages.adjust import KINDS
     return next((t for t in MOVABLE if KINDS[t]["test"](a)), None)
+
+
+def bay_stretch(shapes, added, pose_of, kept, craft_pts):
+    """The stretch that makes room for a craft's additions (and a thruster's flame) where the carrier's hull (`kept`: [(anchor, lo, hi)] in the
+    carrier's frame) stands in their way: along the axis the craft grows into it, cut just before the first kept
+    block in the way (the craft's middle stays behind the cut, so it stays put while the hull beyond moves), by the
+    depth of the overlap in cells. A stretch spec (stretch.make: {"at": station, "by", "axis", "moulded"}) or None."""
+    s0 = shapes.s0
+    mid = craft_pts.mean(axis=0)
+    from .stages.adjust import flame_cells
+    hits = []
+    for a in added:
+        P = shapes.points(a, pose_of(a))
+        parts = [(P.min(axis=0), P.max(axis=0))]
+        if a["key"].startswith("Thrust/"):                # its flame's cells too: a flame mustn't blast the hull
+            R, p, s_ = pose_of(a)
+            for fc in flame_cells(a):
+                cs = np.array([[fc[0] + i, fc[1] + j, fc[2] + k] for i in (-0.5, 0.5) for j in (-0.5, 0.5)
+                               for k in (-0.5, 0.5)], float) * s_
+                w = (R @ cs.T).T + p
+                loc = (shapes.R0.T @ (w - shapes.p0).T).T
+                parts.append((loc.min(axis=0), loc.max(axis=0)))
+        for b0, b1 in parts:
+            for x, k0, k1 in kept:
+                if (b1 - 0.05 > k0).all() and (b0 + 0.05 < k1).all():
+                    hits.append((b0, b1, k0, k1))
+    if not hits:
+        return None
+    centre = np.mean([(k0 + k1) / 2 for _, _, k0, k1 in hits], axis=0) - mid
+    ax = int(np.argmax(np.abs(centre)))
+    sg = 1 if centre[ax] > 0 else -1
+    if sg > 0:
+        near = min(k0[ax] for _, _, k0, _ in hits)
+        depth = max(b1[ax] for b0, b1, _, _ in hits) - near
+        t = int(np.floor(near / s0 + 0.5)) - 1              # the cut between t and t + 1: the kept blocks from t + 1 on
+    else:
+        near = max(k1[ax] for _, _, _, k1 in hits)
+        depth = near - min(b0[ax] for b0, _, _, _ in hits)
+        t = int(np.ceil(near / s0 - 0.5)) + 1
+    if (mid[ax] / s0 - (t + 0.5 * sg)) * sg > 0:
+        return None                                         # (the craft's middle past the cut plane: it would move too)
+    return {"at": str(t), "by": max(1, int(np.ceil(depth / s0 - 1e-6))), "axis": "xyz"[ax] + ("+" if sg > 0 else "-"),
+            "moulded": True}
 
 
 def corridor(P, way, bounds, margin=0.25):

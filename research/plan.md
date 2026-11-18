@@ -5429,6 +5429,25 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     conveyor network. On a stretched III (machinery allowed in the hall) a moved locker room is placed again exactly.
   - **Tests:** `clearance_test.py` (the tank moves at shift, not at swap; the forced move, said; move:KIND=KEY on the
     III); the regressions as before.
+- **Step 3, built: the bay stretched** (`clearance.bay_stretch`, `reproduce.make_room` and `_build`):
+  - **When:** a craft built with the carrier's hull kept out falls short of its targets, and built again with only
+    the other craft kept out it does better; what that second build reaches into among the carrier's kept blocks
+    (its blocks, and a new thruster's flame cells: a flame mustn't blast the bay's wall) is the hull in its way. At
+    the carrier's envelope-stage shift tier (`clearance.STRETCH_STAGE`, 0.6; my pick of tier, matching machinery's,
+    as the owner named none) the bay is stretched; at swap or keep the craft stays short.
+  - **The stretch:** along the axis the craft grows into the hull, cut just before the first kept block in its way
+    (the craft's middle behind the cut plane, so it stays put while the hull beyond moves), by the overlap's depth in
+    cells; a moulded stretch, mirrored first where the axis is the design's mirrored one, else on the craft's side
+    only. The whole build runs again on the stretched carrier, once (a request with a stretch or growth of its own
+    isn't stretched again); if no stretch keeps what a stretch must, the build pauses and says why.
+  - **Found on the way:** the keep-out's tolerance was 0.05 cells (2.5 cm on a small grid) where the clash checks
+    allow 5 cm, so a small craft's faces that sit a little into its carrier's cells were blocked: now 5 cm both ways.
+    And a craft's build and its carrier's rebuild drew new entity ids from the same seed, so they could mint the same
+    id (check-bp: duplicate entity ids): each now takes the other's ids as used.
+  - **Drone 17, forward thrust tripled** (`--stage grid:0=0.6`): kept, its hull leaves it at 23.74 of 26.79; the bay
+    is stretched +1 cell along x+ between cells -6 and -5 on its side only (mirrored, the cut on the other side
+    broke rooms), and it reaches 26.82, its way out to port kept, check-bp clean. At swap it stays at 23.74.
+  - **Tests:** `clearance_test.py` (the stretch at shift, none at swap).
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all
