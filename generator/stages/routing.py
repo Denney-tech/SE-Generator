@@ -360,6 +360,171 @@ def reinforce(site, changes):
     return done
 
 
+def _face_score(site, a, f, u, ports):
+    """A one-cell conveyor piece posed (f, u): how far out its armoured (airtight) faces look, its ports aside. A face
+    looks out by how near open space outside lies that way (3 the next cell, 2 the one past it, 1 the third), and a
+    face toward air inside the hull counts 1 (it holds the air)."""
+    cell = tuple(int(v) for v in a["min"])
+    s_ = 0
+    for d in NEIGH:
+        if d in ports or not _seals_face(a["key"], f, u, d):
+            continue
+        for k in (1, 2, 3):
+            n = (cell[0] + d[0] * k, cell[1] + d[1] * k, cell[2] + d[2] * k)
+            if n in getattr(site, "others", ()):
+                break
+            if n not in site.occ and not site.inside(n):
+                s_ += 4 - k
+                break
+            if n not in site.occ and k == 1:
+                s_ += 1
+                break
+    return s_
+
+
+def _shows_scaffold(site, a, f, u, ports):
+    """Whether a piece posed (f, u) turns an open face (not a port, not airtight: a tube's supports) toward open space
+    outside or a hull piece that doesn't cover it."""
+    cell = tuple(int(v) for v in a["min"])
+    for d in NEIGH:
+        if d in ports or _seals_face(a["key"], f, u, d):
+            continue
+        n = (cell[0] + d[0], cell[1] + d[1], cell[2] + d[2])
+        nb = site.occ.get(n)
+        if nb is None:
+            if not site.inside(n) and n not in getattr(site, "others", ()):
+                return True
+        elif nb.get("stage") == "skin" and not (len(cells_of(nb)) == 1 and _seals_face(
+                nb["key"], nb["fwd"], nb["up"], (-d[0], -d[1], -d[2]))):
+            return True
+    return False
+
+
+def face_out(site, changes):
+    """Every one-cell conveyor piece the build added turned about its ports so its armoured faces (airtight) face open
+    space: outside the hull first, then air inside it (the owner, 2026-11-20: the H2 thrusters' armoured conveyors
+    "appear to be the same orientation instead of mirrored (so the port side has armor facing out, and the starboard
+    side has the scaffold/support side facing out). Preference is armor facing out"). Its ports stay where they are;
+    a tie keeps the piece as it is; one whose supports still show (open space outside, or a hull piece that doesn't
+    cover the face) is made a junction, armoured all round. Returns how many turned or made junctions."""
+    removed = {id(a) for k, a in changes if k == "remove"}
+    from ..analyze import air as air_mod
+    from .furnish import _model
+    pieces = [a for k, a in changes if k == "add" and id(a) not in removed and a.get("stage") == "networks"]
+    if not pieces:
+        return 0
+    before_ = {id(a): {k_: a[k_] for k_ in ("key", "fwd", "up", "xml")} for a in pieces}
+
+    def held_air():                                       # (the air sealed rooms hold)
+        a_ = air_mod.analyse(_model(site))
+        return sum(len(r) for r, sl in zip(a_["rooms"], a_["sealed"]) if sl)
+    air0 = held_air()
+    turned = 0
+    for k, a in changes:
+        if k != "add" or id(a) in removed or a.get("stage") != "networks" or len(cells_of(a)) != 1:
+            continue
+        if a["key"].split("/")[0] not in ("Conveyor", "ConveyorConnector") or a["key"] not in defs():
+            continue
+        cell = tuple(int(v) for v in a["min"])
+        if site.occ.get(cell) is not a:
+            continue
+        ports = {tuple(int(x) for x in np.rint(blueprint.block_basis(a["fwd"], a["up"]) @ np.array(
+            armorfit.DIRS[p["dir"]], float))) for p in defs()[a["key"]]["conveyor_ports"]}
+
+        def score(f, u):
+            return _face_score(site, a, f, u, ports)
+        best, best_s = None, score(a["fwd"], a["up"])
+        for f, u, R in armorfit.orientations():
+            got = {tuple(int(x) for x in np.rint(R @ np.array(armorfit.DIRS[p["dir"]], float)))
+                   for p in defs()[a["key"]]["conveyor_ports"]}
+            if got != ports or (f, u) == (a["fwd"], a["up"]):
+                continue
+            if any(d not in ports and not _seals_face(a["key"], f, u, d) and n not in site.occ and site.inside(n)
+                   for d in NEIGH for n in [(cell[0] + d[0], cell[1] + d[1], cell[2] + d[2])]):
+                continue                                  # (never its supports toward air inside: a room's air out)
+            sc = score(f, u)
+            if sc > best_s:
+                best, best_s = (f, u), sc
+        f_, u_ = best or (a["fwd"], a["up"])
+        if _shows_scaffold(site, a, f_, u_, ports):         # no turn hides it: a junction, armoured all round
+            jk = prefer(site, JUNCTION["Small" if getattr(site, "size", "Large") == "Small" else "Large"])
+            if jk != a["key"] and jk in defs():
+                e = ET.fromstring(a["xml"])
+                e.set("{http://www.w3.org/2001/XMLSchema-instance}type", "MyObjectBuilder_" + jk.split("/")[0])
+                e.find("SubtypeName").text = jk.split("/", 1)[1]
+                bo = e.find("BlockOrientation")
+                if bo is None:
+                    bo = ET.SubElement(e, "BlockOrientation")
+                bo.set("Forward", "Forward")
+                bo.set("Up", "Up")
+                a.update(key=jk, fwd="Forward", up="Up", xml=ET.tostring(e, encoding="unicode"))
+                turned += 1
+                continue
+        if best is None:
+            continue
+        e = ET.fromstring(a["xml"])
+        bo = e.find("BlockOrientation")
+        if bo is None:
+            bo = ET.SubElement(e, "BlockOrientation")
+        bo.set("Forward", best[0])
+        bo.set("Up", best[1])
+        a.update(fwd=best[0], up=best[1], xml=ET.tostring(e, encoding="unicode"))
+        turned += 1
+    turned += _mirror_twins(site, changes, removed)
+    swaps = [(a, before_[id(a)], {k_: a[k_] for k_ in ("key", "fwd", "up", "xml")}) for a in pieces
+             if (a["key"], a["fwd"], a["up"]) != (before_[id(a)]["key"], before_[id(a)]["fwd"], before_[id(a)]["up"])]
+    if swaps and held_air() < air0:                       # (a scaffold face turned toward a room's air: each turn
+        for a, b0, _ in swaps:                            # kept only where the rooms stay as sealed)
+            a.update(b0)
+        turned = 0
+        for a, b0, b1 in swaps:
+            a.update(b1)
+            if held_air() < air0:
+                a.update(b0)
+            else:
+                turned += 1
+    return turned
+
+
+def _mirror_twins(site, changes, removed):
+    """Added conveyor pieces standing mirrored across the centreline, one the same kind as the other: the second
+    turned to the mirror image of the first where it seals the same faces toward open space and its ports stay (a
+    mirrored ship's pieces mirrored). How many turned."""
+    if getattr(site, "axis", None) is None or not hasattr(site, "mirror_cell"):
+        return 0
+    from ..lib import symmetry
+    by_cell = {}
+    for k, a in changes:
+        if k == "add" and id(a) not in removed and a.get("stage") == "networks" and len(cells_of(a)) == 1                 and site.occ.get(tuple(int(v) for v in a["min"])) is a:
+            by_cell[tuple(int(v) for v in a["min"])] = a
+    turned = 0
+    for c, a in sorted(by_cell.items()):
+        mc = tuple(int(v) for v in site.mirror_cell(c))
+        b = by_cell.get(mc)
+        if b is None or mc <= c or b["key"] != a["key"]:
+            continue
+        mk, mf, mu, _ = symmetry.mirror_orientation(a["key"], a["fwd"], a["up"], "XYZ"[site.axis])
+        if mk != b["key"] or (mf, mu) == (b["fwd"], b["up"]):
+            continue
+        pb = {tuple(int(x) for x in np.rint(blueprint.block_basis(b["fwd"], b["up"]) @ np.array(
+            armorfit.DIRS[p["dir"]], float))) for p in defs()[b["key"]]["conveyor_ports"]}
+        pm = {tuple(int(x) for x in np.rint(blueprint.block_basis(mf, mu) @ np.array(
+            armorfit.DIRS[p["dir"]], float))) for p in defs()[b["key"]]["conveyor_ports"]}
+        if pm != pb:
+            continue
+        if _face_score(site, b, mf, mu, pb) < _face_score(site, b, b["fwd"], b["up"], pb):
+            continue                                      # (its side differs: its own best stays)
+        e = ET.fromstring(b["xml"])
+        bo = e.find("BlockOrientation")
+        if bo is None:
+            bo = ET.SubElement(e, "BlockOrientation")
+        bo.set("Forward", mf)
+        bo.set("Up", mu)
+        b.update(fwd=mf, up=mu, xml=ET.tostring(e, encoding="unicode"))
+        turned += 1
+    return turned
+
+
 def _face_mount(key, fwd, up, d):
     """The share of a block's face toward world direction d that has mount points (blockfaces.coverage)."""
     from .. import blockfaces

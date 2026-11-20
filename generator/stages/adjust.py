@@ -992,7 +992,7 @@ def bank_knob(auto, dname):
                 elif k == "mirror":
                     tgt["mirror"] = v == "yes"
                 elif k == "cover":
-                    cfg["cover"] = v != "no"
+                    cfg["cover"] = False if v == "no" else ("cubes" if v == "cubes" else True)
                 elif k == "odd":
                     cfg["odd"] = v
                 elif k == "size":
@@ -1240,16 +1240,18 @@ def _bank_layout(site, dname, cfg, changes):
     return regions
 
 
-def _bank_cover(site, dname, changes):
+def _bank_cover(site, dname, changes, fair_it=True):
     """--bank DIR:cover: armour cubes (the hull's own, as _plug) in the open cells beside the banks' thrusters across
     the flame axis, and beside their flames up to the outer nozzle plane: the banks set into the hull as the design's
     own are (the owner, 2026-11-20: "grow the hull if needed to keep the thrusters protected similarly to the OFSV
     III's original configuration"). Where nothing holds one, the hull's plating behind it (against the flame) is made a
-    cube first: the hull grown there. (cubes added, plating made cubes)."""
+    cube first: the hull grown there. Then those cubes and the pieces beside them are faired (fair.refit_cells: the
+    hull's own shapes, sloping where the hull's surface smoothed does, every face toward a thruster solid), unless
+    cover=cubes. (cubes added, plating made cubes, pieces faired)."""
     regions = (getattr(site, "bank_regions", {}) or {}).get(dname) or {}
     pushing = _pushing(site, dname)
     if not pushing:
-        return 0, 0
+        return 0, 0, 0
     a0 = pushing[0]
     fv = np.rint(blueprint.block_basis(a0["fwd"], a0["up"]) @ np.array(armorfit.DIRS["Forward"], float)).astype(int)
     ax = int(np.argmax(np.abs(fv)))
@@ -1261,7 +1263,7 @@ def _bank_cover(site, dname, changes):
     else:
         inr = pushing
     if not inr:
-        return 0, 0
+        return 0, 0, 0
     flames = set().union(*(flame_cells(a) for a in pushing))
     face = (max if sgn > 0 else min)(int(c[ax]) for a in inr for c in cells_of(a))
     body = {tuple(c) for a in inr for c in cells_of(a)}
@@ -1278,7 +1280,7 @@ def _bank_cover(site, dname, changes):
     skin = [a for a in site.anchors if a["grid"] == site.gi and a.get("stage") == "skin" and len(cells_of(a)) == 1
             and lib_family(a) in ("light armour", "heavy armour")]
     if not want or not skin:
-        return 0, 0
+        return 0, 0, 0
     size = "Small" if str(site.design["grids"][site.gi].get("size") or "Large").startswith("Small") else "Large"
     sk = np.array([cells_of(a)[0] for a in skin], float)
     from .. import blockfaces
@@ -1300,6 +1302,7 @@ def _bank_cover(site, dname, changes):
         xml = blockstyle._swap_xml(src["xml"], key) if src["key"] != key else src["xml"]
         site.add(_block(dict(src, key=key, xml=xml), key, c, "Forward", "Up", site, stage="skin"), changes)
     added, left, grew = 0, list(want), 0
+    made = []                                             # (the cells it made cubes: placed, or grown behind)
     for _ in range(len(want) + 4):
         if not left:
             break
@@ -1307,6 +1310,7 @@ def _bank_cover(site, dname, changes):
         if ready:
             for c in ready:                               # each a cube of the hull's nearest armour, painted as it is
                 cube(c)
+                made.append(c)
                 added += 1
             left = [c for c in left if c not in ready]
             continue
@@ -1318,11 +1322,30 @@ def _bank_cover(site, dname, changes):
                     and lib_family(a) in ("light armour", "heavy armour") and a["key"].split("/")[1] not in FULL_CUBE.values()):
                 site.remove(a, changes)                   # (every one in the pass: the banks' sides alike)
                 cube(bk)
+                made.append(bk)
                 grown += 1
         grew += grown
         if not grown:
             break
-    return added, grew
+    faired = 0
+    if made and fair_it:                                  # the shroud faired into the hull's own shapes (fair.py)
+        from .. import fair as fair_mod
+        from .furnish import _model
+        ch = fair_mod.refit_cells(_model(site).main, made)
+        for c, (s_, f_, u_) in ch.items():
+            a = site.occ.get(c)
+            if a is None or not a["key"].startswith("CubeBlock/"):
+                continue
+            e = ET.fromstring(a["xml"])
+            e.find("SubtypeName").text = s_
+            bo = e.find("BlockOrientation")
+            if bo is None:
+                bo = ET.SubElement(e, "BlockOrientation")
+            bo.set("Forward", f_)
+            bo.set("Up", u_)
+            a.update(key="CubeBlock/" + s_, fwd=f_, up=u_, xml=ET.tostring(e, encoding="unicode"))
+            faired += 1
+    return added, grew, faired
 
 
 THRUST_KINDS = {"ion": "Ion", "hydrogen": "Hydrogen", "atmospheric": "Atmospheric"}
@@ -2718,11 +2741,12 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     for dname_ in sorted(getattr(site, "bank_regions", None) or {}):    # --bank DIR:cover: the banks set in the hull
         cfg_ = bank_knob(auto, dname_)
         if cfg_ is not None and cfg_.get("cover"):
-            n_, g_ = _bank_cover(site, dname_, changes)
+            n_, g_, f_ = _bank_cover(site, dname_, changes, fair_it=cfg_.get("cover") != "cubes")
             if n_:
                 site.notes.append("thruster banks (--bank %s:cover): %d armour cubes around the banks pushing %s, up to "
-                                  "their outer nozzle plane%s" % (dname_, n_, dname_, "; %d hull pieces behind them made "
-                                                                 "cubes to hold them" % g_ if g_ else ""))
+                                  "their outer nozzle plane%s%s" % (
+                                      dname_, n_, dname_, "; %d hull pieces behind them made cubes to hold them" % g_
+                                      if g_ else "", "; %d pieces faired into the hull's shapes" % f_ if f_ else ""))
     if unmet:
         lines = ["targets not met:"]
         opts = set()
@@ -2787,6 +2811,9 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         if n_r:
             site.notes.append("%d conveyor junctions made reinforced conveyor tubes (--conveyor-pieces reinforced: "
                               "only the ports they use, every face toward a room's air sealed)" % n_r)
+    n_o = routing.face_out(site, changes)                 # (the added pieces' armoured faces toward open space)
+    if n_o:
+        site.notes.append("%d conveyor pieces turned about their ports to face their armour out" % n_o)
     removed = {id(a) for kind, a in changes if kind == "remove"}
     for stage in list(placed):
         placed[stage] = [a for a in placed[stage] if id(a) not in removed]

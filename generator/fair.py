@@ -100,6 +100,122 @@ def _drop(path, m, drop, out):
     return cells
 
 
+def refit_cells(g, cells, ring=1):
+    """Some pieces of a grid's skin faired as the chain step fairs a seam's (a stage's own additions: --bank
+    DIR:cover's shroud): each light armour piece in cells, and those within ring cells of them, refitted to the grid's
+    armour occupancy blurred a cell wide and to its neighbours' faces, in the skin shapes the grid already uses; faces
+    toward a block that stays (a thruster's side) or air inside as solid as before, every piece still mounted, and
+    only where the score improves. {cell: (subtype, fwd, up)}."""
+    fit = armorfit.Fitter()
+    env = air.envelope(g)
+    skin, opn = set(env["skin"]), set(env["open"])
+    state = {}
+    for c, b in g.occ.items():
+        c = tuple(int(v) for v in c)
+        if len(b.cells()) == 1 and b.subtype in fit.all and c in skin:
+            o = next((oo for f, u, oo in fit.all[b.subtype] if f == b.fwd and u == b.up), None)
+            if o is not None:
+                state[c] = (b.subtype, b.fwd, b.up, o.reshape(N, N, N))
+    style = {s_[0] for s_ in state.values()}
+    cands = [(s, f, u, o.reshape(N, N, N)) for s, f, u, o in fit.cands if s in style]
+    todo = {tuple(int(v) for v in c) for c in cells}
+    for _ in range(ring):
+        todo |= {(c[0] + d[0], c[1] + d[1], c[2] + d[2]) for c in todo for d in N6}
+    todo &= set(state)
+    if not todo:
+        return {}
+    from scipy import ndimage
+    cells_ = np.array(list(g.occ.keys()), int)
+    lo = cells_.min(0) - 2
+    hi = cells_.max(0) + 2
+    vol = np.zeros(tuple((hi - lo + 1) * N), np.float32)
+    for c, b in g.occ.items():
+        c = tuple(int(v) for v in c)
+        o_ = state[c][3] if c in state else None
+        i = (np.array(c) - lo) * N
+        vol[i[0]:i[0] + N, i[1]:i[1] + N, i[2]:i[2] + N] = 1.0 if o_ is None else o_
+    blur = ndimage.gaussian_filter(vol, SIGMA)
+
+    def target(c):
+        i = (np.array(c) - lo) * N
+        return blur[i[0]:i[0] + N, i[1]:i[1] + N, i[2]:i[2] + N] > 0.5
+
+    def cost(c, o):
+        mis = 0.0
+        for d in N6:
+            n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+            mine = _face(o, d)
+            if n in state:
+                mis += float((mine != _face(state[n][3], tuple(-x for x in d))).mean())
+            elif n in g.occ or n not in opn:          # a block that stays, or air inside: as solid as before
+                if (_face(state[c][3], d) & ~mine).any():
+                    return None
+        return mis
+
+    def pose(c):
+        if c in state:
+            return ("CubeBlock/" + state[c][0], state[c][1], state[c][2], 1)
+        b = g.occ.get(c)
+        return None if b is None else (b.key, b.fwd, b.up, len(b.cells()))
+
+    def joined(c, over):
+        pc = over.get(c) or pose(c)
+        for d in N6:
+            if _mount(pc[0], pc[1], pc[2], d) <= 0:
+                continue
+            pn = over.get((c[0] + d[0], c[1] + d[1], c[2] + d[2])) or pose((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
+            if pn is not None and (pn[3] > 1 or _mount(pn[0], pn[1], pn[2], tuple(-x for x in d)) > 0):
+                return True
+        return False
+
+    def mount_ok(c, s, f, u):
+        over = {c: ("CubeBlock/" + s, f, u, 1)}
+        if not joined(c, over):
+            return False
+        for d in N6:
+            n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+            if n in g.occ and len(g.occ[n].cells()) == 1 and joined(n, {}) and not joined(n, over):
+                return False
+        return True
+    changed = {}
+    for _ in range(PASSES):                           # (each pass decided from one state, then applied together: the
+        props = {}                                    # result doesn't hang on the order, so a symmetric hull stays so)
+        for c in sorted(todo):
+            o0 = state[c][3]
+            base = cost(c, o0)
+            if base is None:
+                continue
+            tgt = target(c)
+            k0 = float((o0 != tgt).mean()) + W * base / 6.0
+            best = None
+            for s, f, u, o in cands:
+                r = cost(c, o)
+                if r is None:
+                    continue
+                key = float((o != tgt).mean()) + W * r / 6.0
+                if key >= k0 - 1e-6 or (best is not None and key >= best[0]):
+                    continue
+                if not mount_ok(c, s, f, u):
+                    continue
+                best = (key, s, f, u, o)
+            if best and best[1:4] != state[c][:3]:
+                props[c] = best[1:]
+        if not props:
+            break
+        old = {c: state[c] for c in props}
+        state.update(props)
+        for c in props:                               # (two neighbours changed at once: each still mounted, or back)
+            if not joined(c, {}) or any(n in g.occ and len(g.occ[n].cells()) == 1 and not joined(n, {})
+                                        for n in ((c[0] + d[0], c[1] + d[1], c[2] + d[2]) for d in N6)):
+                state[c] = old[c]
+        moved = [c for c in props if state[c] is not old[c]]
+        for c in moved:
+            changed[c] = state[c][:3]
+        if not moved:
+            break
+    return {c: v for c, v in changed.items()}
+
+
 def fair(src, orig=None, out_root=None, drop=()):
     """src's main grid's skin faired (see the module): (path, note). drop: [(block type, [places])] taken out first."""
     from . import design as design_mod

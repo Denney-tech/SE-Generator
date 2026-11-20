@@ -291,7 +291,8 @@ if r.get("bp") and "--quick" not in sys.argv:
                             tuple(int(v) for v in c) for c in g2.occ))
         check("round 13: the banks set in the hull (no open cell beside a thruster or its flame up to the outer "
               "nozzle plane)", not open_, open_)
-        check("round 13: the cover noted", any("--bank forward:cover" in t for t in notes2),
+        check("round 13: the cover noted, its shroud faired into the hull's shapes (the owner: refine the shroud)",
+              any("--bank forward:cover" in t and "faired into the hull's shapes" in t for t in notes2),
               [t for t in notes2 if "bank" in t])
         t2 = collections.Counter(clear_thrusters("file:" + r2["bp"]))
         check("round 9: more thrust forward: every flame clear", sum(t2.values()) >= sum(t1.values()) + 10,
@@ -311,6 +312,32 @@ if r.get("bp") and "--quick" not in sys.argv:
         check("round 13: the banks build: every thruster on a network as before (no network more)",
               len(nets2_.conveyors(m2_)["_nets"]) == len(nets2_.conveyors(m1_)["_nets"]),
               (len(nets2_.conveyors(m2_)["_nets"]), len(nets2_.conveyors(m1_)["_nets"])))
+        # (the owner, 2026-11-20: the H2 thrusters' armoured conveyors "appear to be the same orientation instead of
+        # mirrored ... Preference is armor facing out"): no conveyor piece at the stern turns its supports (a face
+        # neither a port nor airtight) toward open space or a hull piece that doesn't cover it
+        from generator.stages.routing import _seals_face
+        from generator.analyze.model import defs as defs_
+        from generator import blueprint as bp_
+        env2_ = air2_.envelope(g2)
+        opn2_, skin2_ = set(env2_["open"]), set(env2_["skin"])
+        shows_ = []
+        for b in g2.blocks:
+            if b.key.split("/")[0] not in ("Conveyor", "ConveyorConnector") or len(b.cells()) != 1 or b.min[2] < 7:
+                continue
+            c = tuple(int(v) for v in b.min)
+            R_ = bp_.block_basis(b.fwd, b.up)
+            pts_ = {tuple(int(x) for x in np.rint(R_ @ np.array(DIRS[q["dir"]], float)))
+                    for q in defs_()[b.key].get("conveyor_ports") or []}
+            for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+                n = tuple(c[i] + d[i] for i in range(3))
+                if d in pts_ or _seals_face(b.key, b.fwd, b.up, d):
+                    continue
+                nb = g2.occ.get(n)
+                if (nb is None and n in opn2_) or (nb is not None and n in skin2_ and len(nb.cells()) == 1 and not
+                                                    _seals_face(nb.key, nb.fwd, nb.up, tuple(-x for x in d))):
+                    shows_.append((c, b.subtype, d))
+        check("round 13: the stern's conveyor pieces face their armour out (no supports toward open space or an "
+              "uncovering hull piece)", not shows_, shows_)
         print("    bank notes:", [t[:300] for t in notes2 if "bank" in t or "pushing forward" in t])
     else:
         check("round 13: the banks build", False, [r2.get("status"), r2.get("message")])

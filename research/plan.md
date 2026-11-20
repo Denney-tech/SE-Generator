@@ -5943,7 +5943,20 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     (its own plane, Industrial kept), 16 armour cubes at x 5 and above and below the hydrogen's flames, and the
     stern's sloped corners behind them made cubes; no loose block, the rooms as sealed and every thruster on a
     network as in the build without banks. Helps any design whose thrusters should grow as banks.
-  - **Not yet tested in game;** the shroud is cubes (the fairing runs before the thrust stage).
+  - **The shroud refined** (the owner's card: "Refine the bank shroud"): the cover's cubes and the corner pieces made
+    cubes are faired by `fair.refit_cells` (the chain fairing's rules on a stage's own cells and those beside them:
+    the blurred hull surface, the neighbours' faces, the grid's own skin shapes, faces toward a thruster or air inside
+    as solid as before, every piece mounted; each pass decided from one state and applied together, so it doesn't hang
+    on the order). On the IV: 36 pieces, the shroud's outer edge 1:2 bases and corner tips; `cover=cubes` keeps cubes.
+  - **Conveyor pieces face their armour out** (the owner, 2026-11-20: the H2 thrusters' armoured conveyors "appear to
+    be the same orientation instead of mirrored ... Preference is armor facing out"): after every route and the
+    reinforced-tube pass, each one-cell conveyor piece the build added turns about its ports to the pose whose airtight
+    faces look furthest out (open space outside 3 cells deep, then air inside), never its supports toward air inside;
+    mirrored twins take each other's mirror image where it scores as well; one whose supports still show (open space,
+    or a hull piece that doesn't cover the face) becomes a junction, armoured all round; any turn that loses a room's
+    seal is undone (`routing.face_out`). Every build, every added conveyor (the queued conveyor spec's "armour face
+    out" preference, first part).
+  - **Not yet tested in game.**
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

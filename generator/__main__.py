@@ -246,7 +246,8 @@ def main():
                          "square; cluster: anywhere beside), at most max=N a bank, mirror=yes|no. size=WxH gives a "
                          "type's bank its place across the flame axis (W the horizontal way, H up), grown toward "
                          "grow=out|in|up|down or beside=TYPE@out|... another bank's place; its own outside it move "
-                         "in. cover: armour around the banks' open sides up to the outer nozzle plane. odd=down|up|"
+                         "in. cover: armour around the banks' open sides up to the outer nozzle plane, faired into the hull's shapes "
+                         "(cover=cubes: plain cubes). odd=down|up|"
                          "single: a mirrored bank one short (default down, warned). Where no bank has room, the row "
                          "rule places the rest and warns. E.g. --bank forward.ion:size=2x3:grow=out --bank "
                          "forward.hydrogen:size=1x3:beside=ion@out --bank forward:cover")

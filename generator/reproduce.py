@@ -840,7 +840,7 @@ def bank_arg(items):
                          or (k == "shape" and v in ("keep", "linear", "rect", "square", "cluster"))
                          or (k == "max" and v.isdigit() and int(v) > 0) or (k == "mirror" and v in ("yes", "no"))
                          or (k == "size" and re.fullmatch(r"[1-9][0-9]*x[1-9][0-9]*", v) is not None)
-                         or (k == "grow" and v in ways) or (k == "cover" and v in ("", "yes", "no"))
+                         or (k == "grow" and v in ways) or (k == "cover" and v in ("", "yes", "no", "cubes"))
                          or (k == "odd" and v in ("down", "up", "single"))
                          or (k == "beside" and v.partition("@")[0] in types and v.partition("@")[2] in ways + ("",)))
         if not ok:
@@ -848,7 +848,8 @@ def bank_arg(items):
                 "--bank takes DIR[.TYPE][:FIELD=VALUE]..., DIR one of %s, TYPE one of %s (got %r). Fields: split=type|none "
                 "(one bank a thruster type); shape=keep|linear|rect|square|cluster (how it grows); size=WxH (its place "
                 "across the flame axis, W the horizontal way, H up) with grow=out|in|up|down or beside=TYPE@out|in|up|"
-                "down (next to that type's bank); max=N; mirror=yes|no; cover (armour around the banks' open sides); "
+                "down (next to that type's bank); max=N; mirror=yes|no; cover (armour around the banks' open sides, faired; "
+                "cover=cubes: plain cubes); "
                 "odd=down|up|single (a mirrored bank short by one)" % (", ".join(dirs), ", ".join(types), x))
         out.append("bank:" + ":".join([key] + fields))
     return tuple(out)
