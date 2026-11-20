@@ -981,7 +981,7 @@ def stretch_arg(text):
         if smooths:                                       # the grown skin's smoothness (bulge.py: the Lormar's fit)
             if not smooths[-1].isdigit() or not 0 <= int(smooths[-1]) <= 3:
                 raise SystemExit("--stretch ...:smooth=N takes 0 to 3 (the skin a bulge or a widened cockpit grows: 0 "
-                                 "copies and cubes as before; from 1 the gaps fitted to the swept skin, the ends' "
+                                 "copies and cubes as before; 2 the default; from 1 the gaps fitted to the swept skin, the ends' "
                                  "chamfers N cells along a cell of step, 2 the 1:2 pieces; the nose widened with the "
                                  "cockpit)")
             out["smooth"] = int(smooths[-1])
@@ -1289,7 +1289,8 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         for p_ in parts_:                                 # each stretch's zone bulged out, before any deck (bulge.py)
             # (the production zone, else every zone of this stretch: its section bulged as one)
             z_ = "production" if "production" in (p_.get("zone") or []) else "+".join(p_.get("zone") or [])
-            sm_ = int(p_.get("smooth", stretch.get("smooth")) or 0)   # (each stretch's own, else the main one's)
+            from .bulge import SMOOTH as _SM
+            sm_ = int(p_.get("smooth", stretch.get("smooth", _SM)))  # (each stretch's own, else the main one's)
             if int(p_.get("bulge") or 0) > 0:
                 steps += [{"bulge": int(p_["bulge"]), "bulge_zone": z_, "smooth": sm_}]
             if int(p_.get("bulgeh") or 0) > 0:          # and up and down (the owner, 2026-11-18: 1 up + 1 down)
@@ -1302,7 +1303,8 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         steps[n_cuts:n_cuts] = manual_at("stretch")      # (after the stretches, before the bay and the bulges)
         steps += manual_at("bulge")
         if int(stretch.get("cockpit") or 0) > 0:         # the cockpit's room widened (the owner: crew stations)
-            steps += [{"cockpit": int(stretch["cockpit"]), "smooth": int(stretch.get("smooth") or 0)}]
+            from .bulge import SMOOTH as _SM
+            steps += [{"cockpit": int(stretch["cockpit"]), "smooth": int(stretch.get("smooth", _SM))}]
         steps += manual_at("cockpit")
         steps += [{"decks": int(stretch["decks"]), "deckzones": stretch.get("deckzones") or []}] if int(
             stretch.get("decks") or 0) > 0 else []
@@ -1318,7 +1320,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             if spec.get("cockpit"):
                 from . import bulge as bulge_mod
                 try:
-                    path, n = bulge_mod.cockpit(src, spec["cockpit"], smooth=spec.get("smooth", 0))
+                    path, n = bulge_mod.cockpit(src, spec["cockpit"], smooth=spec["smooth"])
                 except ValueError as e:
                     return {"name": src, "src": src, "status": "cant", "message": "the cockpit: %s" % e, "stages": {},
                             "anchors": 0}
@@ -1329,7 +1331,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                 from . import bulge as bulge_mod
                 try:
                     path, n = bulge_mod.bulge(src, spec["bulge_zone"], spec["bulge"], axis=spec.get("axis", "width"),
-                                              smooth=spec.get("smooth", 0))
+                                              smooth=spec["smooth"])
                 except ValueError as e:
                     return {"name": src, "src": src, "status": "cant", "message": "the bulge: %s" % e, "stages": {},
                             "anchors": 0}

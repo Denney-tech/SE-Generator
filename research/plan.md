@@ -5738,6 +5738,16 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     built blueprint, before its variant check and check-bp); the chain's side files go with it, its blocks are manual
     anchors as in build mode. A minor issue fixed by hand, the chain's later steps built on.
   - **Tests:** `manual_step_test.py`, `ofsv_iv_test.py` (smooth 2: the nose ahead of the helm row its 1:2 tips).
+  - **Smooth 2 is the default** (the owner's card, 2026-11-19: "Default 2"; `bulge.SMOOTH`): every bulge and
+    cockpit widening gets the fitted skin unless a request says `smooth=0`. The chamfer's line may lean on any block
+    that stays (a side thruster too: its flame then keeps the cell open, as the build's rule), not only armour.
+    The III's regressions don't bulge (unchanged); the bulge, production, deck-room and IV tests pass on the default.
+  - **Next batch** (the owner's card, 2026-11-19: "Yes, next batch"): the smoothing reaches the length stretch too,
+    together with the IV's item 6 (better angled armour, the Lormar's 1:2 practice). Found so far: the length
+    stretch already holds each piece's face profile through its copies (`stretch._extruded`), so its copies are the
+    Lormar's sweep; what differs is the piece set (`shapes.nearest` picks fussy pieces where the fitter takes plain
+    ones: SlopeTransition for a Corner2Base's face, SquareSlopedCornerTip, RoundSlope) and the aft cut's flange
+    tips extruded as 1:2 ridges (the III's aft profile the owner liked, 2026-10-03: kept unless the owner says).
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

@@ -25,12 +25,15 @@ from .analyze.model import Model, VEC2DIR
 from .analyze.shell import ship_axes
 
 
+SMOOTH = 2          # growth's skin smoothness by default (the owner, 2026-11-19: "Default 2"; 0 for the old copies)
+
+
 def _add(c, v, n=1):
     return tuple(int(c[i] + n * v[i]) for i in range(3))
 
 
 def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None, copy_fams=None, room=None, band=None,
-          stay=None, gap_piece=None, smooth=0):
+          stay=None, gap_piece=None, smooth=SMOOTH):
     """The stations `zone` takes in the source's grow.json bulged out `by` cells each side: (path, note). ValueError
     when there's no such zone, a block crosses the bulge's ends, or the result breaks what a stretch must keep.
     axis "height" (the owner, 2026-11-18: the hull grows "1 cell in both directions", up and down, centred): the cut
@@ -43,7 +46,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     and a 45-degree wedge a cell long, as before): from 1, a gap cell on the hull's skin takes the swept profile of
     the cut's piece there (a machine at the cut: of the armour beside it along the cut), fitted to the armour piece
     that best fills it (lib/armorfit), and an end's chamfer is one plane `smooth` cells along for each cell of step
-    (2: 1:2, the Lormar's default; 1: 45 degrees).
+    (2: 1:2, the Lormar's default and SMOOTH's; 1: 45 degrees).
     gap_piece(block): the piece the gap beside a block of the cut's slice takes, outside the widened room, as
     (subtype, forward, up), else None for armour (cockpit(): a helm's straight canopy piece).
     cells: the cells to bulge around instead of a zone's (a room: cockpit() below); copy: the families the cut's slice
@@ -429,14 +432,13 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
         cs = b.cells()
         if all(beyond(c) for c in cs) and len(cs) == 1 and b.lib.get("family") in ("light armour", "heavy armour"):
             moved_cells[cs[0]] = b
-    def holds(x):                                         # the old side's line going on there (smooth: armour that
-        ob = g.occ.get(tuple(x))                          # stays, not a piston that moves out whole)
-        if ob is None:
+    def holds(x):                                         # the old side's line going on there (smooth: a block that
+        ob = g.occ.get(tuple(x))                          # stays, not a piston that moves out whole; a thruster that
+        if ob is None:                                    # stays holds it, its flame then keeping the cell open)
             return False
         if not smooth:
             return True
-        return (ob.lib.get("family") in ("light armour", "heavy armour", "armour panels") and id(ob) not in whole
-                and not all(beyond(q) for q in ob.cells()))
+        return id(ob) not in whole and not all(beyond(q) for q in ob.cells())
     for c, b in moved_cells.items():
         s = side_of(c)
         if not any(_add(c, tuple(int(x) for x in (av * s))) in open_ for _ in (0,)) and \
@@ -545,7 +547,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
 CUBE = {"light armour": "LargeBlockArmorBlock", "heavy armour": "LargeHeavyBlockArmorBlock"}
 
 
-def cockpit(src, width, out_root=None, smooth=0):
+def cockpit(src, width, out_root=None, smooth=SMOOTH):
     """The cockpit's room widened to `width` cells inside (the owner, 2026-11-18: the OFSV IV's cockpit as wide as the
     old IV references measure, 5 cells, room for crew stations beside the pilot; a knob): the bow-most cockpit's room
     found, the hull bulged out around it by half the difference each side over the room's stations, the room's own
