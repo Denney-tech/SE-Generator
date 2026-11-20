@@ -49,13 +49,14 @@ def _load():
                 out[key] = None
                 continue
             cov = collections.Counter()
-            for mp in re.findall(r"<MountPoint ([^>]*)/>", d):
+            for mp in re.findall(r"<MountPoint\s([^>]*?)/?>", d):   # (self-closing, or closed: the Contact pack's)
                 a = dict(re.findall(r'(\w+)="([^"]*)"', mp))
                 if a.get("Enabled") == "false" or a.get("Side") not in SIDE:
                     continue
                 try:
-                    cov[SIDE[a["Side"]]] += (float(a["EndX"]) - float(a["StartX"])) * (float(a["EndY"]) -
-                                                                                      float(a["StartY"]))
+                    # the game orders each range itself (Window1x1Flat's strips run StartX 1.0 to EndX 0.9)
+                    cov[SIDE[a["Side"]]] += abs(float(a["EndX"]) - float(a["StartX"])) * abs(float(a["EndY"]) -
+                                                                                          float(a["StartY"]))
                 except (KeyError, ValueError):
                     continue
             out[key] = cov

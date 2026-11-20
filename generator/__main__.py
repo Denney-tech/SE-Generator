@@ -172,8 +172,12 @@ def main():
     rp.add_argument("--sun-place", action="append", default=[],
                     help="KIND=PLACE[+PLACE]: where a kind of sun block goes first (KIND solar, algae, oxygen or all; "
                          "PLACE neck (the hull's waist: stations narrower than the hull fore and aft of them), top, "
-                         "bottom, sides, ends; the first preferred, the rest after, any other place last), e.g. "
-                         "algae=neck+sides")
+                         "bottom, sides, ends, flanges (on top or underneath in the hull's two outermost columns); "
+                         "the first preferred, the rest after, any other place last; not-PLACE never there), e.g. "
+                         "algae=neck+sides, solar=flanges+not-neck")
+    rp.add_argument("--sun-point", action="append", default=[],
+                    help="KIND=out|along: a long sun block (a farm) lies with its length pointing out from the hull's "
+                         "side, or along the ship")
     rp.add_argument("--airlock-tank", action="store_true",
                     help="an added airlock's air vent takes an oxygen tank of its own, on a conveyor network apart from "
                          "the ship's (else the vent joins the ship's conveyors)")
@@ -426,7 +430,7 @@ def main():
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
                                + reproduce.vents_arg(a.vents, a.airlock_vents)
                                + reproduce.machinery_hosts_arg(a.machinery_hosts)
-                               + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.mirror_arg(a.mirror) + reproduce.complement_arg(a.crew, a.passengers) + __import__("generator.stages.upgrades", fromlist=["arg"]).arg(a.upgrades) + tuple("replace:" + x for x in a.replace) + tuple("mix:" + x for x in a.mix) + tuple("relocate:" + x for x in a.relocate) + reproduce.ships_arg(a.ships, a.remove_ship, a.ship_name) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces, a.sun_place)
+                               + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.mirror_arg(a.mirror) + reproduce.complement_arg(a.crew, a.passengers) + __import__("generator.stages.upgrades", fromlist=["arg"]).arg(a.upgrades) + tuple("replace:" + x for x in a.replace) + tuple("mix:" + x for x in a.mix) + tuple("relocate:" + x for x in a.relocate) + reproduce.ships_arg(a.ships, a.remove_ship, a.ship_name) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces, a.sun_place, a.sun_point)
                                + reproduce.sun_zone_arg(a.sun_zone),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),

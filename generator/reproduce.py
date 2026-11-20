@@ -116,7 +116,7 @@ def sun_zone_arg(items):
     return tuple(out)
 
 
-def sun_wings_arg(n, ends=None, surfaces=(), places=()):
+def sun_wings_arg(n, ends=None, surfaces=(), places=(), points=()):
     """--sun-wings N, --sun-wing-ends MODE, --sun-surfaces KIND=SURFACES, --sun-place KIND=PLACES ... -> auto
     entries."""
     out = ["sunwings:%d" % int(n)] if n else []
@@ -135,14 +135,20 @@ def sun_wings_arg(n, ends=None, surfaces=(), places=()):
     for x in places or ():
         k, _, v = x.strip().lower().partition("=")
         parts = v.split("+")
-        if k not in ("solar", "algae", "oxygen", "all") or not v or any(p not in SUN_PLACES for p in parts):
-            raise SystemExit("--sun-place takes KIND=PLACE[+PLACE], KIND solar, algae, oxygen or all, PLACE %s, first "
-                             "preferred (got %r)" % (", ".join(SUN_PLACES), x))
+        if k not in ("solar", "algae", "oxygen", "all") or not v or any(p.replace("not-", "", 1) not in SUN_PLACES
+                                                                          for p in parts):
+            raise SystemExit("--sun-place takes KIND=PLACE[+PLACE], KIND solar, algae, oxygen or all, PLACE %s (not-PLACE "
+                             "never there), first preferred (got %r)" % (", ".join(SUN_PLACES), x))
         out.append("sunplace:%s=%s" % (k, v))
+    for x in points or ():
+        k, _, v = x.strip().lower().partition("=")
+        if k not in ("solar", "algae", "oxygen", "all") or v not in ("out", "along"):
+            raise SystemExit("--sun-point takes KIND=out|along, KIND solar, algae, oxygen or all (got %r)" % x)
+        out.append("sunpoint:%s=%s" % (k, v))
     return tuple(out)
 
 
-SUN_PLACES = ("neck", "top", "bottom", "sides", "ends")   # (stages/furnish.sun_places)
+SUN_PLACES = ("neck", "flanges", "top", "bottom", "sides", "ends")   # (stages/furnish.PLACES)
 
 
 def airlock_grow(grow, auto):

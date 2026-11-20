@@ -45,7 +45,41 @@ def check_bp(path):
     out = p.stdout.strip().splitlines()
     text = out + p.stderr.strip().splitlines()
     problems = sorted(line.strip() for line in text if line.strip().startswith("problem:"))
+    lone = loose(path)
+    problems = sorted(problems + lone)
+    if lone:
+        return False, "%d problems (%d blocks joining nothing)" % (len(problems), len(lone)), problems
     return p.returncode == 0, (out[-1] if out else text[-1] if text else ""), problems
+
+
+def loose(path):
+    """Problem lines for single-cell blocks that join nothing: no face of theirs with mount points meets a
+    neighbour's face with mount points (blockfaces.coverage; the owner, 2026-11-19: a full armour block beside a
+    45-degree slope's sloped face "does not have a valid connection point to the rest of the grid"). Every grid; a
+    multi-cell neighbour counts as joined (its faces aren't read per cell)."""
+    import numpy as np
+    from . import blockfaces
+    from .analyze.model import Model
+    n6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+
+    def mounted(b, d):
+        loc = tuple(int(v) for v in np.rint(b.R.T @ np.array(d, float)))
+        return blockfaces.coverage(b.key).get(loc, 0.0)
+    out = []
+    m = Model("file:" + path)
+    for gi, g in enumerate(m.grids):
+        if len(g.blocks) < 2:
+            continue
+        for b in g.blocks:
+            cs = [tuple(int(v) for v in c) for c in b.cells()]
+            if len(cs) != 1:
+                continue
+            c = cs[0]
+            if not any((n := tuple(c[i] + d[i] for i in range(3))) in g.occ and mounted(b, d) > 0 and (
+                    len(g.occ[n].cells()) > 1 or mounted(g.occ[n], tuple(-x for x in d)) > 0) for d in n6):
+                out.append("problem: %s at %s (grid %d) joins nothing: no face with mount points meets another"
+                           % (b.subtype, c, gi))
+    return out
 
 
 def summary(cats):

@@ -5803,6 +5803,38 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     roof are no longer hidden under the farms' ducts. Fore of the living section's end: 51 (the 11 among them).
   - **Open:** the aft ridges question (station 9's extruded 1:2 ridges), and item 6's leftovers (the sections' ends,
     the nose, the stern's joins).
+- **The IV's exterior, round 10** (the owner's notes on round 9 and the card, 2026-11-19; spec:
+  `ofsv-fleet-spec.md`): `ofsv_iv_test.py`, all generator input.
+  - **Stern undone to width only** (the card: "width only, middle"): `bulge=1@9..12` alone. A width range now always
+    cuts through the hull's middle (the rooms cut moved the hydrogen thrusters but not the ion ones), carries a room's
+    floor across the gap (the stern airlock's locker stays reachable) and copies catwalks into it. The rear ion and
+    hydrogen thrusters move out a cell together.
+  - **No block joins nothing** (the owner: station 10's yellow cubes beside the 45-degree armour had no connection):
+    the bulge drops placed pieces with no mounted face meeting a neighbour's (`bulge._drop_loose`), and
+    `verify.loose` makes it a check-bp problem. `blockfaces.coverage` now reads a mount point's range either way
+    round (the game's Window1x1Flat strips run StartX 1.0 to EndX 0.9; read as negative, the mess hall's windows
+    looked loose) and reads closed `<MountPoint ...></MountPoint>` tags (the Contact pack's angled floodlights read
+    as having none). The check found one real defect elsewhere: the carrier's bay stretch (`clearance_test.py`)
+    rejoined a parted conveyor line with a pipe corner whose face had no mount points where a gyro's only mounted
+    face met it. A route piece that would leave a neighbour joined by nothing is now a junction
+    (`routing._strands`), as beside room air. Helps every build: a floating block is now an error, not a surprise in
+    game.
+  - **Farms on the neck's flanges, pointing out; panels to the fore and aft flanges** (the card: the neck's flanges,
+    10 of each kind). New knobs: `--sun-place` takes `flanges` (on top or underneath, in the hull's two outermost
+    columns) and `not-PLACE` (never there); `--sun-point KIND=out|along` (a long block's length across the ship or
+    along it). A block pointing out is held by its inner end, as a fin. Where a gap lies between that end and the
+    hull, its feed's first conveyor piece fills it and holds it: the air check doesn't count the gap as a pocket,
+    and the place is refused if the route doesn't fill it. Relocated sun blocks shell only cells beside room air
+    (`_air_shell(outside=True)`), and the freed cells count as outside. Helps any design whose farms or panels stand
+    off a waist, a flange or a fin.
+  - **The neck holds 16, not 20:** 4 stations (z -4..-1; z -5 is the production section's end chamfer) on 4 flanges.
+    All 16 places are filled, mirrored both ways (10 oxygen, 6 algae), every farm on the turrets' conveyor network,
+    fed from the flange layer (inside the neck, only the III's own conveyor line). The 4 algae farms left over go
+    on the production and living sections' roofs and keels, and the build warns, naming `--sun-place`.
+  - **The viewer: buttock lines and waterlines** (the owner: "a similar term and way ... for the x and y axis"):
+    the View tab's Stations panel highlights and numbers them as it does stations (`/api/stations` adds `buttocks`
+    and `waterlines`), with the rulers ahead of the bow (buttock lines under the keel line, waterlines off the port
+    side).
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

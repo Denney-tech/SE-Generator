@@ -50,10 +50,11 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     gap_piece(block): the piece the gap beside a block of the cut's slice takes, outside the widened room, as
     (subtype, forward, up), else None for armour (cockpit(): a helm's straight canopy piece).
     stations (a, b): a station-range bulge (the owner, 2026-11-19: "stations 9-12 should grow and push the angled
-    corners out"; --stretch ...:bulge=N@A..B): no zone, the span those stations along the length, cut as a zone of
-    the rooms there would be (their outermost columns; their top row and under their floor), else through the hull's
-    middle (one row copied both ways as structure, or the rows a block crosses there kept between two cuts), so the
-    skin, the angled corners and the fittings on them move out with their side. Where nothing beyond the range's
+    corners out"; --stretch ...:bulge=N@A..B): no zone, the span those stations along the length, cut through the
+    hull's middle (one row copied both ways as structure, a room's floor carried across, or the rows a block crosses
+    there kept between two cuts), so the skin, the angled corners and every fitting off the middle move out with
+    their side; up and down (bulgeh) cut as a zone of the sealed rooms there would be (their top row and under their
+    floor: a floor stays level with the deck beyond its door), else through the middle. Where nothing beyond the range's
     end would move (the hull's tail), the range runs on to the hull's end; a gap cell at its ends facing a room's air
     beyond it takes armour (_seal_room_ends).
     cells: the cells to bulge around instead of a zone's (a room: cockpit() below); copy: the families the cut's slice
@@ -69,7 +70,8 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     elif not zone and stations is not None:
         zcells = None                                     # (a station-range bulge: no zone)
         copy_fams = copy_fams if copy_fams is not None else {"light armour", "heavy armour", "armour panels",
-                                                              "walls and pillars", "floors and structural"}
+                                                              "walls and pillars", "floors and structural",
+                                                              "catwalks"}   # (a walkway goes on across the gap)
     else:
         try:
             comps = json.load(open(os.path.join(prev, "grow.json"), encoding="utf-8"))
@@ -97,12 +99,13 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     airres = air.analyse(model)
     open_ = set(airres["env"]["open"])
     cuts = {}
-    if zcells is None:                                    # a station range: cut as a zone of its rooms would be (a
+    if zcells is None and axis == "height":               # a station range up and down: cut as a zone of its sealed
         zcells = [tuple(int(v) for v in c) for r_, sl_ in zip(airres["rooms"], airres["sealed"]) if sl_
-                  for c in r_ if lo_l <= int(c[kl]) <= hi_l]   # compartment's walkway and lockers whole, its floor
-                                                               # level with the deck beyond; sealed rooms: not a nook
-                                                               # between catwalks outside), else:
-    if not zcells:                                        # (no room there) through the hull's middle
+                  for c in r_ if lo_l <= int(c[kl]) <= hi_l]   # rooms would be (a compartment's floor level with
+                                                               # the deck beyond its door; not a nook between catwalks
+                                                               # outside), else through the middle as a side does
+    if not zcells:                                        # a station range a side (the owner, 2026-11-19: "I expected
+        # the rear ion thrusters to move to the sides with the hydrogen thrusters"): through the hull's middle
         vs = [int(c[ka]) for c in g.occ if lo_l <= c[kl] <= hi_l]
         if not vs:
             raise ValueError("no hull at stations %d..%d to bulge in %s" % (lo_l, hi_l, src))
@@ -287,6 +290,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     elem = {id(b): e for b, e in zip(g.blocks, blocks_x)}
     rng = random.Random(lo_l * 31 + hi_l)
     used = {e.text for e in root.iter("EntityId") if e.text}
+    old_ids = set(used)                                   # (the source's blocks: _drop_loose leaves them be)
 
     def new_id():
         while True:
@@ -437,6 +441,23 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
                         swept += 1
                 continue
         if allowed is not None and b.lib.get("family") not in allowed and not door:
+            above_ = tuple(int(cs[0][i]) + int(u[i]) for i in range(3))
+            if stations is not None and room_cells is None and above_ in airres["room_of"]:
+                # (a station range's middle: what's under a room's air there (the walkway's conveyor block) is its
+                # floor: the gap beside it takes armour, so the floor goes on and what moved out stays reachable)
+                like = next((x for x in (g.occ.get(_add(cs[0], d)) for d in N6)
+                             if x is not None and x.lib.get("family") in ("light armour", "heavy armour")), None)
+                if like is not None:
+                    for s in ((1, -1) if both else (1 if cs[0][ka] == cuts[1] else -1,)):
+                        for i in range(1, by + 1):
+                            cell = list(cs[0])
+                            cell[ka] += i * s
+                            if tuple(cell) in kept_cells or tuple(cell) in landed_all:
+                                continue
+                            new.append(put(elem[id(like)], tuple(cell), sub="LargeBlockArmorBlock", fwd="Forward",
+                                           up="Up"))
+                            copied += 1
+                continue
             if room_cells is not None:                    # (a widened room's bulge: the gap beside such a block,
                 like = next((x for x in (g.occ.get(_add(cs[0], d)) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0),
                                                                               (0, -1, 0), (0, 0, 1), (0, 0, -1)))
@@ -658,6 +679,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     n_stick = len({id(g.occ[c]) for c in lift if c not in edge_cells})
     if room is not None:                                  # a room widened (cockpit()): its every face held
         squared += _seal_room(out, g.index, room_cells, ka, by, mid)
+    loose = _drop_loose(out, g.index, old_ids)
     clash = stretch._overlaps(out)
     if clash:
         raise ValueError("%s: the bulge puts two blocks in one cell (%s)" % (model.name, clash[:3]))
@@ -674,6 +696,8 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
                                          "up and down (up from %s %d, down from %d: the floor kept level)" % (
                                              "xyz"[ka], cuts[1], cuts[-1])) if axis == "height"
                      else "a side", lo_l, hi_l, "xyz"[kl], moved, copied, chamfers, shifted)) + (
+        "; %d placed pieces that joined nothing (no face with mount points met another) dropped" % loose
+        if loose else "") + (
         "; %d chamfer cells left open in a thruster's flame or before a light's or camera's face" % flamed
         if flamed else "") + (
         "; smooth %d: %d gap cells fitted to the swept skin, chamfers %d cells along a cell of step" % (
@@ -1133,6 +1157,48 @@ def _seal_room_ends(out, gi, kl, lo_l, hi_l, ka, cuts, by, room_air):
                     cbs.append(e2)
                     done += 1
     if done:
+        tree.write(out, encoding="utf-8", xml_declaration=True)
+    return done
+
+
+def _mounted(b, d):
+    """The share of block b's face toward world direction d that has mount points (blockfaces.coverage)."""
+    from . import blockfaces
+    loc = tuple(int(v) for v in np.rint(b.R.T @ np.array(d, float)))
+    return blockfaces.coverage(b.key).get(loc, 0.0)
+
+
+def _drop_loose(out, gi, old_ids):
+    """The pieces the bulge placed (an EntityId the source didn't have) that join nothing: no face with mount points
+    meets a neighbour's face with mount points (the owner, 2026-11-19: a full armour block beside a 45-degree slope's
+    sloped face "does not have a valid connection point to the rest of the grid"). Dropped, until none is left (a
+    dropped one may have held another). Returns how many."""
+    tree = ET.parse(out)
+    main = list(tree.getroot().iter("CubeGrid"))[gi]
+    cbs = main.find("CubeBlocks")
+    done = 0
+    while True:
+        m = Model("file:" + out)
+        g = m.main
+        elems = list(cbs)
+        gone = []
+        for b, e in zip(g.blocks, elems):
+            eid = e.find("EntityId")
+            if eid is not None and eid.text in old_ids:
+                continue
+            cs = [tuple(int(v) for v in c) for c in b.cells()]
+            if len(cs) != 1:
+                continue
+            c = cs[0]
+            if not any(_add(c, d) in g.occ and _mounted(b, d) > 0 and (
+                    len(g.occ[_add(c, d)].cells()) > 1 or _mounted(g.occ[_add(c, d)], tuple(-x for x in d)) > 0)
+                       for d in N6):
+                gone.append(e)
+        if not gone:
+            break
+        for e in gone:
+            cbs.remove(e)
+        done += len(gone)
         tree.write(out, encoding="utf-8", xml_declaration=True)
     return done
 

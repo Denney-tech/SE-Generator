@@ -1602,10 +1602,12 @@ def _referenced(site):
 
 MACHINE_MODES = ("dead", "walls", "hidden", "both")
 MACHINE_HOSTS = ("engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage")
-def _air_shell(site, gone_cells, changes):
+def _air_shell(site, gone_cells, changes, outside=False):
     """Where blocks taken out held air in (the III's refineries lie against the keel, among thrusters and slopes air
     passes; an inset bed in a cabin's wall): their space keeps a shell of armour wherever it meets anything but an
-    airtight block or more of their space; the rest is dead space. Returns the cubes placed."""
+    airtight block or more of their space; the rest is dead space. outside: blocks on the hull's outside (sun blocks
+    relocated): only a cell that meets a room's air is shelled, the rest is open space again. Returns the cubes
+    placed."""
     from ..analyze.model import lib as lib_
     from . import furnish as fm_
     cube = next((a for a in site.anchors if a["grid"] == site.gi and a["key"].endswith("/LargeBlockArmorBlock")),
@@ -1616,8 +1618,14 @@ def _air_shell(site, gone_cells, changes):
         b = site.occ.get(n)
         return n in gone_set or (b is not None and (lib_().get(b["key"], {}).get("airtight") is True))
     patched = 0
+    room_air = set().union(*site.room_sets) if outside and site.room_sets else set()
     for c in gone_cells:
         if c in site.occ or cube is None:
+            continue
+        if outside and not any((c[0] + v[0], c[1] + v[1], c[2] + v[2]) in room_air for v in NEIGH):
+            v_ = np.array(c) - site.lo                    # (open space again: the hull's volume let go of it)
+            if all(0 <= v_[k] < site.volume.shape[k] for k in range(3)):
+                site.volume[tuple(v_)] = False
             continue
         if any(not tight((c[0] + v[0], c[1] + v[1], c[2] + v[2])) for v in NEIGH):
             near_ = [site.occ.get((c[0] + v[0], c[1] + v[1], c[2] + v[2])) for v in NEIGH]
@@ -2083,7 +2091,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         gone_cells = [c for a in old for c in cells_of(a)]
         for a in old:
             site.remove(a, changes)
-        patched = _air_shell(site, gone_cells, changes)
+        patched = _air_shell(site, gone_cells, changes, outside=tgt in fm_r.SUN)
         now[tgt] = max(0, total - len(old))
         src_, w_ = want.get(tgt, (total, total))
         want = dict(want, **{tgt: (src_, max(w_, total))})

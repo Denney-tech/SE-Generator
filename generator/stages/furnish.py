@@ -768,6 +768,9 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                 return None
             backed += r
         face = np.array(face)
+        fwd_now[0] = fwd
+        if point == "out" and backed < SUPPORT * len(cells) and end_held(cells, face):
+            backed = len(cells)                           # (--sun-point out: held by its inner end, as a fin)
         held_of[tuple(cells)] = backed >= SUPPORT * len(cells)
         backed_of[tuple(cells)] = backed
         if backed < SUPPORT * len(cells):
@@ -779,6 +782,45 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                 why["not held by solid faces" + ("" if wings else " (--sun-wings lets a row hang outward)")] += 1
                 return None
         return cells
+
+    def end_held(cells, face):
+        """--sun-point out (the owner, 2026-11-19: the farms "pointing outward instead of hugging the hull"): a long
+        block lying across the ship, its inner end against a solid face of the hull (a block whose face toward it
+        seals, as a held face does), or its inner cell held from behind, stands out from the hull as a fin, held
+        there."""
+        ext = [max(int(np.dot(c, v)) for c in cells) - min(int(np.dot(c, v)) for c in cells) for v in (rvec, fvec)]
+        if ext[0] <= ext[1]:
+            return False
+        inner = min(cells, key=lambda c: abs(int(np.dot(c, rvec))))
+        if cell_check(inner, fwd_now[0], tuple(int(x) for x in face)) is True:
+            return True                                   # (its inner cell on a solid face behind it)
+        s_ = 1 if np.dot(inner, rvec) > 0 else -1
+        n_ = tuple(int(x) for x in np.array(inner) - s_ * rvec)
+        a_ = site.occ.get(n_)                             # (the build as it stands: a relocated block's shell)
+        if a_ is None and feed_gap(cells) == n_ and any(
+                (n_[0] + v[0], n_[1] + v[1], n_[2] + v[2]) in site.occ and (n_[0] + v[0], n_[1] + v[1], n_[2] + v[2])
+                not in sun_cells for v in NEIGH):
+            feed_held[tuple(cells)] = n_                  # (a gap against the hull: held by its feed's first piece,
+            return True                                   # which its route must lay there, or the place isn't it)
+        if a_ is None or n_ in sun_cells:
+            return False
+        b_ = blocks_at.get(n_)
+        if b_ is not None and b_.key == a_["key"]:        # (the design's own block: its face as the model reads it)
+            return b_.lib.get("family") in SUN_SUPPORT and air_mod.seals(b_, n_, tuple(int(x) for x in s_ * rvec))
+        return a_["key"].split("/")[-1] in ("LargeBlockArmorBlock", "LargeHeavyBlockArmorBlock")   # (a cube placed)
+
+    def feed_gap(cells):
+        """--sun-point out: a long block with conveyor ports lying across the ship, the free cell just inward of its
+        inner end (a gap between it and the hull): its feed's first piece goes there; None where there's none."""
+        if point != "out" or not d.get("conveyor_ports"):
+            return None
+        ext = [max(int(np.dot(c, v)) for c in cells) - min(int(np.dot(c, v)) for c in cells) for v in (rvec, fvec)]
+        if ext[0] <= ext[1]:
+            return None
+        inner = min(cells, key=lambda c: abs(int(np.dot(c, rvec))))
+        s_ = 1 if np.dot(inner, rvec) > 0 else -1
+        n_ = tuple(int(x) for x in np.array(inner) - s_ * rvec)
+        return n_ if n_ not in site.occ and n_ not in sun_cells and site.free_out(n_) else None
 
     def winged(cells):
         """A wing (--sun-wings N, the IIIc's widened decks): the row hangs outward from itself, sideways, in the plane of
@@ -842,7 +884,10 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     wings = sun_wings(site.ctx.get("auto"))
     ends = sun_wing_ends(site.ctx.get("auto"))
     surfaces = sun_surfaces(site.ctx.get("auto"), target)
-    places = sun_places(site.ctx.get("auto"), target)
+    places_all = sun_places(site.ctx.get("auto"), target)
+    places = [p for p in places_all if not p.startswith("not-")]
+    avoid = [p[4:] for p in places_all if p.startswith("not-")]
+    point = sun_point(site.ctx.get("auto"), target)
     fvec = next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "forward")
     t_cells = cells_of({"key": key, "min": [0, 0, 0], "fwd": "Up", "up": "Forward"})    # a panel lying flat, along
     col_w = max(1, len({c[0] for c in t_cells}))                                         # across: its width
@@ -862,18 +907,46 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             row_extent[k_] = (min(lo_, al), max(hi_, al))
     rvec = next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "right")
     side_bound = {s_: max(int(np.dot(c, rvec)) * s_ for c in site.original) for s_ in (1, -1)}
-    neck = waist([c for c in site.original if c not in sun_cells], fvec, rvec,
-                 next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "up")) if "neck" in places else set()
+    hull_ = [c for c in site.original if c not in sun_cells]
+    neck = waist(hull_, fvec, rvec, next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "up")) \
+        if "neck" in places + avoid else set()
+    side_at = {}                                          # (station, side) -> the hull's outermost column there
+    if "flanges" in places + avoid:
+        for c in hull_:
+            k_ = (int(np.dot(c, fvec)), 1 if np.dot(c, rvec) > 0 else -1)
+            side_at[k_] = max(side_at.get(k_, 0), abs(int(np.dot(c, rvec))))
+
+    def is_place(p, cells, n, touch=False):
+        """Whether a place's cells are on a --sun-place place: the neck (every cell at the waist's stations; touch:
+        any, as a not-PLACE keeps a block off it wholly), the flanges (on top or underneath, in the hull's two
+        outermost columns at its stations: a flange's deck), or a surface."""
+        surf = SURFACE_OF.get(site.ship(np.array(n)))
+        if p == "neck":
+            return bool(neck) and (any if touch else all)(int(np.dot(c, fvec)) in neck for c in cells)
+        if p == "flanges":
+            return surf in ("top", "bottom") and all(
+                abs(int(np.dot(c, rvec))) >= side_at.get((int(np.dot(c, fvec)), 1 if np.dot(c, rvec) > 0 else -1),
+                                                         10 ** 6) - 1 for c in cells)
+        return p == surf
 
     def place_rank(cells, n):
-        """--sun-place: the first place listed that this one is (the neck: every cell at the waist's stations), its
-        rank from the top (higher first); 0 where none is."""
-        surf = SURFACE_OF.get(site.ship(np.array(n)))
+        """--sun-place: the first place listed that this one is, its rank from the top (higher first); 0 where none
+        is."""
         for i, p in enumerate(places):
-            if p == "neck" and neck and all(int(np.dot(c, fvec)) in neck for c in cells) or p == surf:
+            if is_place(p, cells, n):
                 return len(places) - i
         return 0
+
+    def pointing(cells):
+        """--sun-point: 1 where a long block's length points as asked (out: across the ship; along: its length)."""
+        if point is None:
+            return 0
+        ext = [max(int(np.dot(c, v)) for c in cells) - min(int(np.dot(c, v)) for c in cells) for v in (rvec, fvec)]
+        if ext[0] == ext[1]:
+            return 0
+        return int((ext[0] > ext[1]) == (point == "out"))
     held_of = {}
+    feed_held = {}                                         # a place held by its feed: the cell its route must fill
     backed_of = {}                                         # a place's cells held by solid faces: more is less overhang
     added_on = collections.Counter()                       # sun blocks added a surface (its outward normal)
     fwd_now = [None]
@@ -914,8 +987,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                     if (x := (c[0] + v[0], c[1] + v[1], c[2] + v[2])) in sun_cells}
             if mine is not None and any(long_axis(cells_of(a_)) == mine for a_ in near.values()):
                 aligned = 1
-        return (plug, place_rank(cells, n), preferred(cells, n), held_of.get(tuple(cells), True), share, row > 0, row,
-                aligned,
+        return (plug, place_rank(cells, n), pointing(cells), preferred(cells, n), held_of.get(tuple(cells), True),
+                share, row > 0, row, aligned,
                 backed_of.get(tuple(cells), 0), beside > 0, own_surface.get(n, 0), level,
                 prior.get(site.ship(np.array(n)), 0))
 
@@ -965,6 +1038,9 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                         mn = tuple(c0[i] - o[i] for i in range(3))
                         cells = place_ok(mn, fwd, upd, taken)
                         if cells is None:
+                            continue
+                        if avoid and any(is_place(p_, cells, n, True) for p_ in avoid):
+                            why["--sun-place not-" + next(p_ for p_ in avoid if is_place(p_, cells, n, True))] += 1
                             continue
                         if zweight:
                             z0 = zone_at(cells, [v for v in NEIGH if np.dot(v, n) == 0])
@@ -1047,7 +1123,11 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                     a["order"] = 2_600_000 + len(changes)
                     site.add(a, changes)
                     placed_now.append(a)
-                if len(air_mod.analyse(_model(site))["rooms"]) > rooms_before:
+                feeds_ = {c_ for mn_, f_, u_ in group for c_ in [feed_gap(cells_of(
+                    {"key": key, "min": list(mn_), "fwd": f_, "up": u_}))] if c_ is not None}
+                rooms_ = air_mod.analyse(_model(site))["rooms"]
+                gaps_ = [r_ for r_ in rooms_ if feeds_ and {tuple(int(v) for v in c_) for c_ in r_} <= feeds_]
+                if len(rooms_) - len(gaps_) > rooms_before:   # (a gap its feed's first piece fills: not a pocket)
                     site.restore(state)                       # it sealed off a pocket of air
                     del changes[mark:]
                     why["would seal off a pocket of air"] += 1
@@ -1070,8 +1150,19 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                             break
                         site.feeds.update(c for p in r[0] for c in cells_of(p) if not site.inside(c))
                         site.apply_route(r, changes)
+                    unfed = [c_ for mn_, f_, u_ in group for c_ in [feed_held.get(tuple(cells_of(
+                        {"key": key, "min": list(mn_), "fwd": f_, "up": u_})))] if c_ is not None and c_ not in site.occ]
+                    unfed += [tuple(int(v) for v in c_) for r_ in gaps_ for c_ in r_
+                              if tuple(int(v) for v in c_) not in site.occ]   # (a gap left closed: a pocket after all)
+                    if unfed and not any(r is None for r in routes):
+                        site.restore(state)               # held by a feed its route didn't lay: it would join nothing
+                        del changes[mark:]
+                        site.feeds = feeds0
+                        why["held only by its feed, which its route didn't take"] += 1
+                        continue
                     if any(r is None for r in routes):
-                        if fallback is None:
+                        if fallback is None and not any(feed_held.get(tuple(cells_of(
+                                {"key": key, "min": list(mn_), "fwd": f_, "up": u_}))) for mn_, f_, u_ in group):
                             fallback = group
                         site.restore(state)
                         del changes[mark:]
@@ -1079,7 +1170,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                         why["no short conveyor route through the inside"] += 1
                         continue
                     if any(routes) and sealed_cells() < sealed_before:
-                        if fallback is None:
+                        if fallback is None and not any(feed_held.get(tuple(cells_of(
+                                {"key": key, "min": list(mn_), "fwd": f_, "up": u_}))) for mn_, f_, u_ in group):
                             fallback = group
                         site.restore(state)
                         del changes[mark:]
@@ -1301,15 +1393,33 @@ def sun_surfaces(auto, target):
     return out.get(kind) or out.get("all")
 
 
+PLACES = ("neck", "flanges", "top", "bottom", "sides", "ends")
+
+
 def sun_places(auto, target):
     """The places a kind of sun block goes first (--sun-place KIND=neck+sides, "sunplace:<kind|all>=..." in auto; the
-    kind's own over all), in order: a list of neck, top, bottom, sides, ends, or [] (as the design's own)."""
+    kind's own over all), in order: a list of neck, flanges, top, bottom, sides, ends, or [] (as the design's own); a
+    place written not-PLACE is one it never takes (the owner, 2026-11-19: the farms on the neck's flanges, the panels
+    moved to the fore and aft flanges: solar=flanges+not-neck)."""
     kind, out = SUN_KIND.get(target), {}
     for x in auto or ():
         if x.startswith("sunplace:"):
             k, _, v = x[9:].partition("=")
-            out[k] = [s for s in v.split("+") if s in ("neck", "top", "bottom", "sides", "ends")]
+            out[k] = [s for s in v.split("+") if s.replace("not-", "", 1) in PLACES]
     return out.get(kind) or out.get("all") or []
+
+
+def sun_point(auto, target):
+    """--sun-point KIND=out|along ("sunpoint:<kind|all>=..." in auto; the kind's own over all): a long sun block (a
+    farm) lies with its length pointing out from the hull's side (the owner, 2026-11-19: the farms "pointing outward
+    instead of hugging the hull") or along the length; None: as its row lies."""
+    kind, out = SUN_KIND.get(target), {}
+    for x in auto or ():
+        if x.startswith("sunpoint:"):
+            k, _, v = x[9:].partition("=")
+            if v in ("out", "along"):
+                out[k] = v
+    return out.get(kind) or out.get("all")
 
 
 def waist(cells, fvec, rvec, uvec):

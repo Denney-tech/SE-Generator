@@ -255,6 +255,40 @@ def prefer(site, key):
     return (prefs.choose(key, site.gi) if prefs is not None else None) or key
 
 
+def _face_mount(key, fwd, up, d):
+    """The share of a block's face toward world direction d that has mount points (blockfaces.coverage)."""
+    from .. import blockfaces
+    loc = tuple(int(v) for v in np.rint(blueprint.block_basis(fwd, up).T @ np.array(d, float)))
+    return blockfaces.coverage(key).get(loc, 0.0)
+
+
+def _strands(site, cell, key, o, route_cells):
+    """Whether piece key, posed o at cell, leaves a neighbour joined by nothing (verify.loose): a one-cell block whose
+    face toward the cell has mount points, the piece's face there none, and no other face of it meeting a neighbour's
+    with mount points (the carrier's gyro on a stretched conveyor line: a pipe corner where a curved duct held it)."""
+    for d in NEIGH:
+        n = (cell[0] + d[0], cell[1] + d[1], cell[2] + d[2])
+        b = site.occ.get(n)
+        if n in route_cells or b is None or len(cells_of(b)) != 1:
+            continue
+        back = (-d[0], -d[1], -d[2])
+        if _face_mount(b["key"], b["fwd"], b["up"], back) <= 0 or _face_mount(key, o[0], o[1], d) > 0:
+            continue
+        held = False
+        for d2 in NEIGH:
+            m = (n[0] + d2[0], n[1] + d2[1], n[2] + d2[2])
+            o2 = site.occ.get(m)
+            if d2 == back or o2 is None or _face_mount(b["key"], b["fwd"], b["up"], d2) <= 0:
+                continue
+            if m in route_cells or len(cells_of(o2)) > 1 or \
+                    _face_mount(o2["key"], o2["fwd"], o2["up"], (-d2[0], -d2[1], -d2[2])) > 0:
+                held = True
+                break
+        if not held:
+            return True
+    return False
+
+
 def build_pieces(site, route_, pal, size, new_eid):
     """The route as conveyor anchors, and the hull cells it swaps. A piece's saved fields are the game's for
     its type (type, subtype, entity, position, orientation, colour, builder); its colour is the source's
@@ -270,6 +304,7 @@ def build_pieces(site, route_, pal, size, new_eid):
         built_by = built_by or e.findtext("BuiltBy")
     colour = col.most_common(1)[0][0] if col else None
     out, replaced = [], []
+    route_cells = {c_ for c_, *_ in route_.cells}
     for cell, din, dout, kind in route_.cells:
         dirs = {(-din[0], -din[1], -din[2]), dout}
         key = pal[kind]["straight" if dout == din else "bend"]
@@ -279,8 +314,8 @@ def build_pieces(site, route_, pal, size, new_eid):
             # armoured duct seals only three and would let the room's air out (the owner's choice, 2026-11-17)
             key = prefer(site, JUNCTION[size])
         o = _orient(key, dirs)
-        if o is None:                                             # the style's piece can't: a junction can
-            key = prefer(site, JUNCTION[size])
+        if o is None or _strands(site, cell, key, o, route_cells):   # the style's piece can't (or would leave a
+            key = prefer(site, JUNCTION[size])                         # neighbour held by nothing): a junction can
             o = _orient(key, dirs)
         c = colour
         if kind == "hull":

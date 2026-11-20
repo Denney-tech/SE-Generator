@@ -340,7 +340,10 @@ def stations():
     axis a stretch cuts (stretch._axis: the forward axis), as a stretch spec names them (--stretch 9:...: station 9).
     {axis, bow (the sign toward the bow), size, R, pos (the main grid in the scene: a cell c sits at R c size + pos),
     stations [{t, lo, hi (the slice's cell bounds), cells}], cuts [{station, score, strict, room, fraction}] (the
-    moulded stretch's candidates, best first), zones {zone: [first, last station]} (grow.json beside the blueprint)}."""
+    moulded stretch's candidates, best first), zones {zone: [first, last station]} (grow.json beside the blueprint)}.
+    The other two axes as a shipwright names them (the owner, 2026-11-19: "is there a similar term and way to do the
+    same thing for the x and y axis?"): buttocks (the slices across the width, buttock lines) and waterlines (the
+    slices up the height), rows as the stations', on axes width_axis and height_axis (their + side: starboard, up)."""
     src = request.args.get("src", "")
     try:
         path = blueprint.find(src)
@@ -354,13 +357,23 @@ def stations():
         fr = frame.analyse(m)
         g = m.main
         k, sign = stretch._axis(fr)
-        by = collections.defaultdict(list)
-        for c in g.occ:
-            by[int(c[k])].append(c)
-        rows = []
-        for t in sorted(by):
-            cs = np.array(by[t])
-            rows.append({"t": t, "lo": [int(v) for v in cs.min(0)], "hi": [int(v) for v in cs.max(0)], "cells": len(cs)})
+        from .analyze.shell import ship_axes
+        _f, u_, r_ = ship_axes(fr)
+        kw, ku = int(np.argmax(np.abs(r_))), int(np.argmax(np.abs(u_)))
+        if len({k, kw, ku}) < 3:                         # (a stretch along another axis: the two left over)
+            kw, ku = [i for i in range(3) if i != k]
+
+        def slices(axis_):
+            by = collections.defaultdict(list)
+            for c in g.occ:
+                by[int(c[axis_])].append(c)
+            out_ = []
+            for t in sorted(by):
+                cs = np.array(by[t])
+                out_.append({"t": t, "lo": [int(v) for v in cs.min(0)], "hi": [int(v) for v in cs.max(0)],
+                             "cells": len(cs)})
+            return out_
+        rows = slices(k)
         try:
             cands = [{kk: c[kk] for kk in ("station", "score", "strict", "room", "fraction")}
                      for c in stretch._ranked(m, fr, True)[:12]]
@@ -379,6 +392,8 @@ def stations():
         gr = raw["grids"][g.index]
         out = {"axis": "xyz"[k], "bow": sign, "size": gr["size"], "R": np.asarray(gr["R"], float).tolist(),
                "pos": [float(v) for v in gr["pos"]], "stations": rows, "cuts": cands,
+               "width_axis": "xyz"[kw], "width_sign": int(np.sign(r_[kw])) or 1, "buttocks": slices(kw),
+               "height_axis": "xyz"[ku], "height_sign": int(np.sign(u_[ku])) or 1, "waterlines": slices(ku),
                "zones": {z: list(v) for z, v in zones.items()}}
     except (OSError, StopIteration, ValueError) as e:
         return jsonify({"error": "could not read %s: %s" % (src, e)}), 400

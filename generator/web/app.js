@@ -97,12 +97,17 @@ function drawScreens() {
 
 // ---- stations (the owner, 2026-11-19: "I don't know where station 9 sits"): the hull's slices along its length as a
 // stretch names them (/api/stations), highlighted by the View tab's filters: a list or ranges, a stretch's ranked
-// cuts, the zones a stretch added, and a numbered ruler. Settings are this browser's.
+// cuts, the zones a stretch added, and a numbered ruler. The other two axes the same way, as a shipwright names them
+// (the owner, 2026-11-19: "a similar term and way ... for the x and y axis"): buttock lines across the width,
+// waterlines up the height, each highlighted from a list and numbered by a ruler. Settings are this browser's.
 let stationGroup = null;
 const stationCache = new Map();                       // src -> the /api/stations answer (a promise)
 const stSettings = { list: link.get("stations") ?? stored("se-st-list", ""),   // (a link may set them: ?stations=4,9)
   cuts: (link.get("stcuts") ?? stored("se-st-cuts", "0")) === "1", zones: (link.get("stzones") ?? stored("se-st-zones", "0")) === "1",
-  ruler: (link.get("struler") ?? stored("se-st-ruler", "0")) === "1" };
+  ruler: (link.get("struler") ?? stored("se-st-ruler", "0")) === "1",
+  bl: link.get("buttocks") ?? stored("se-st-bl", ""), wl: link.get("waterlines") ?? stored("se-st-wl", ""),
+  bruler: (link.get("stbruler") ?? stored("se-st-bruler", "0")) === "1",
+  wruler: (link.get("stwruler") ?? stored("se-st-wruler", "0")) === "1" };
 function stationList(text) {                          // "4, 9, -2..3" -> the stations
   const out = new Set();
   for (const part of String(text).split(/[,\s]+/).filter(Boolean)) {
@@ -137,8 +142,9 @@ function clearStations() {
 async function drawStations() {
   clearStations();
   const note = document.getElementById("st-note");
-  const listed = stationList(stSettings.list);
-  if (!currentSrc || (!listed.size && !stSettings.cuts && !stSettings.zones && !stSettings.ruler)) { if (note) note.textContent = ""; return; }
+  const listed = stationList(stSettings.list), bListed = stationList(stSettings.bl), wListed = stationList(stSettings.wl);
+  if (!currentSrc || (!listed.size && !bListed.size && !wListed.size && !stSettings.cuts && !stSettings.zones &&
+      !stSettings.ruler && !stSettings.bruler && !stSettings.wruler)) { if (note) note.textContent = ""; return; }
   const src = currentSrc;
   if (!stationCache.has(src)) stationCache.set(src, fetch("/api/stations?src=" + encodeURIComponent(src)).then(r => r.json()));
   const d = await stationCache.get(src);
@@ -146,23 +152,25 @@ async function drawStations() {
   clearStations();
   if (d.error) { if (note) note.textContent = d.error; return; }
   const k = "xyz".indexOf(d.axis), S = d.size, R = d.R, P = d.pos;
+  const kw = "xyz".indexOf(d.width_axis ?? ""), ku = "xyz".indexOf(d.height_axis ?? "");
+  const rowsOf = { [k]: d.stations, [kw]: d.buttocks || [], [ku]: d.waterlines || [] };
   const toScene = c => new THREE.Vector3(...[0, 1, 2].map(i => R[i][0] * c[0] * S + R[i][1] * c[1] * S + R[i][2] * c[2] * S + P[i]));
   const byT = new Map(d.stations.map(s => [s.t, s]));
   const all = d.stations.map(s => s.t), lo = Math.min(...all), hi = Math.max(...all);
-  // the box of slices a..b (cell bounds), across the slices' own extent
-  const boxOf = (a, b, pad = 0.5) => {
-    const ss = d.stations.filter(s => s.t >= a && s.t <= b);
+  // the box of slices a..b (cell bounds) along an axis (the stations' by default), across the slices' own extent
+  const boxOf = (a, b, pad = 0.5, ax = k) => {
+    const ss = (rowsOf[ax] || []).filter(s => s.t >= a && s.t <= b);
     if (!ss.length) return null;
     const mn = [0, 1, 2].map(i => Math.min(...ss.map(s => s.lo[i]))), mx = [0, 1, 2].map(i => Math.max(...ss.map(s => s.hi[i])));
-    mn[k] = a; mx[k] = b;
+    mn[ax] = a; mx[ax] = b;
     const box = new THREE.Box3();
     for (const cx of [mn[0] - pad, mx[0] + pad]) for (const cy of [mn[1] - pad, mx[1] + pad]) for (const cz of [mn[2] - pad, mx[2] + pad]) box.expandByPoint(toScene([cx, cy, cz]));
     return box;
   };
   stationGroup = new THREE.Group();
   const up = designUp.clone().normalize();
-  const slab = (a, b, colour, label, opacity = 0.22) => {
-    const box = boxOf(a, b, 0.5);
+  const slab = (a, b, colour, label, opacity = 0.22, ax = k) => {
+    const box = boxOf(a, b, 0.5, ax);
     if (!box) return;
     const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
     const geo = new THREE.BoxGeometry(size.x, size.y, size.z);
@@ -203,9 +211,38 @@ async function drawStations() {
       stationGroup.add(s);
     }
   }
+  // buttock lines and waterlines: highlighted from their lists; their rulers ahead of the bow (buttocks under the
+  // hull's keel line, waterlines off its port side), so neither hides the stations' ruler under the hull
+  const hullLo = [0, 1, 2].map(i => Math.min(...d.stations.map(s => s.lo[i]))), hullHi = [0, 1, 2].map(i => Math.max(...d.stations.map(s => s.hi[i])));
+  const ahead = d.bow < 0 ? hullLo[k] - 1.6 : hullHi[k] + 1.6;
+  const other = [];
+  for (const [ax, set, ruler, colour, word, sign] of [[kw, bListed, stSettings.bruler, 0xe05ad1, "buttock", d.width_sign],
+    [ku, wListed, stSettings.wruler, 0x2fc7b5, "waterline", d.height_sign]]) {
+    if (ax < 0) continue;
+    const rows = rowsOf[ax], have = new Set(rows.map(s => s.t)), miss = [];
+    for (const t of set) { if (have.has(t)) slab(t, t, colour, word + " " + t, 0.22, ax); else miss.push(t); }
+    if (ruler) {
+      for (const s of rows) {
+        if (s.t % (rows.length > 60 ? 5 : 1)) continue;
+        const c = [0, 0, 0];
+        c[ax] = s.t; c[k] = ahead;
+        const across = ax === kw ? ku : kw;           // (buttocks under the keel line, waterlines off the port side)
+        c[across] = ax === kw ? (d.height_sign > 0 ? hullLo[ku] - 1.2 : hullHi[ku] + 1.2)
+          : (d.width_sign > 0 ? hullLo[kw] - 1.4 : hullHi[kw] + 1.4);
+        const spr = textSprite(String(s.t), "#" + new THREE.Color(colour).getHexString(), S * 0.45);
+        spr.position.copy(toScene(c));
+        stationGroup.add(spr);
+      }
+    }
+    if (set.size || ruler) {
+      const ts = rows.map(s => s.t);
+      other.push(`${word}s ${Math.min(...ts)} to ${Math.max(...ts)} along ${"xyz"[ax].toUpperCase()} (${sign < 0 ? "−" : "+"}${"xyz"[ax]} ` +
+        `${ax === kw ? "starboard" : "up"})` + (miss.length ? ` (not in this hull: ${miss.join(", ")})` : ""));
+    }
+  }
   scene.add(stationGroup);
   if (note) note.textContent = `Stations ${lo} to ${hi} along ${d.axis.toUpperCase()}, the bow toward ${d.bow < 0 ? "−" : "+"}${d.axis}. ` +
-    notes.join("; ") + (missing.length ? `; not in this hull: ${missing.join(", ")}` : "");
+    notes.concat(other).join("; ") + (missing.length ? `; not in this hull: ${missing.join(", ")}` : "");
   wakeRender();
 }
 function showStationSettings() {
@@ -213,6 +250,10 @@ function showStationSettings() {
   document.getElementById("st-cuts").checked = stSettings.cuts;
   document.getElementById("st-zones").checked = stSettings.zones;
   document.getElementById("st-ruler").checked = stSettings.ruler;
+  document.getElementById("st-bl").value = stSettings.bl;
+  document.getElementById("st-wl").value = stSettings.wl;
+  document.getElementById("st-bruler").checked = stSettings.bruler;
+  document.getElementById("st-wruler").checked = stSettings.wruler;
 }
 
 // ---- the game's look: complete models (their materials) shaded as the game's own shader does
@@ -3845,7 +3886,9 @@ for (const [id, key, set] of [["detail", "se-detail", v => { detail = +v; }], ["
   });
 }
 for (const [id, key, read] of [["st-list", "se-st-list", el => el.value], ["st-cuts", "se-st-cuts", el => el.checked],
-  ["st-zones", "se-st-zones", el => el.checked], ["st-ruler", "se-st-ruler", el => el.checked]]) {
+  ["st-zones", "se-st-zones", el => el.checked], ["st-ruler", "se-st-ruler", el => el.checked],
+  ["st-bl", "se-st-bl", el => el.value], ["st-wl", "se-st-wl", el => el.value],
+  ["st-bruler", "se-st-bruler", el => el.checked], ["st-wruler", "se-st-wruler", el => el.checked]]) {
   const el = document.getElementById(id);
   el.addEventListener(el.type === "text" ? "input" : "change", () => {
     const v = read(el);

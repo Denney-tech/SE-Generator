@@ -9,9 +9,10 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, ".")
 from generator import reproduce  # noqa: E402
 from generator.stages import upgrades  # noqa: E402
+from generator import verify  # noqa: E402
 
 STRETCH = ("4:6:moulded:zone=production:bulge=1:bulgeh=1:cockpit=5:smooth=2"
-           " | 9:9:moulded:zone=quarters+galley+mess hall:rooms=quarters:walls=across:interior=open:bulge=1:bulgeh=1:bulge=1@9..12:bulgeh=1@9..12:smooth=2")
+           " | 9:9:moulded:zone=quarters+galley+mess hall:rooms=quarters:walls=across:interior=open:bulge=1:bulgeh=1:bulge=1@9..12:smooth=2")
 III_SOLAR = 4                                             # the III's colourable solar panels
 
 fails = []
@@ -31,9 +32,14 @@ REQ = dict(
     # round 9 (the owner, 2026-11-19): the solar panels "on the flanges and spread outward like wings as they increase"
     # (--sun-wings: a row at a time outward from the design's own flange rows, mirrored); the farms "on the side of the
     # hull or in the neck ... all facing outwards" (--sun-place neck first, then the sides; --sun-surfaces sides)
-    + reproduce.sun_wings_arg(6, None, ["algae=sides", "oxygen=sides"], ["algae=neck+sides", "oxygen=neck+sides"])
+    # (the owner's second look: the farms "on the neck, pointing outward instead of hugging the hull, and moving the
+    # solar panels to the fore and aft flanges"; the card: the neck's flanges, a row of 5 each, 10 of each kind)
+    + ("relocate:solar panels",)
+    + reproduce.sun_wings_arg(6, None, ["algae=top+bottom", "oxygen=top+bottom"],
+                              ["algae=neck", "oxygen=neck", "solar=flanges+not-neck"],
+                              ["algae=out", "oxygen=out", "solar=along"])
     + upgrades.arg(["refineries=effectiveness+productivity", "assemblers=productivity+energy"]),
-    targets={"farm plots": "+2", "irrigation": "+1", "algae farms": "=4", "oxygen farms": "=4",
+    targets={"farm plots": "+2", "irrigation": "+1", "algae farms": "=10", "oxygen farms": "=10",
              "solar panels": "=%d" % (2 * III_SOLAR), "food processors": "+1", "kitchens": "+1", "couches": "+2"},
     stage_fidelity={"placement": 0.8, "zoning": 0.9, "networks": 0.7}, check=True)
 r = reproduce.build("corpus:3360816659", **REQ)
@@ -132,18 +138,23 @@ if r.get("bp"):
     check("the grown skin's seams: 102 at most (the III's own 19 among them)", len(sm_) <= 102, len(sm_))
     check("the seams fore of the stern's growth: 51 at most", sum(1 for c_, _, _ in sm_ if c_[2] <= 6) <= 51,
           sum(1 for c_, _, _ in sm_ if c_[2] <= 6))
-    # round 9 (the owner, 2026-11-19): stations 9-12 grown, a station range (bulge=1@9..12, bulgeh=1@9..12), the
-    # angled corners pushed out; the stern's thrusters, lights and cameras moved out with the skin
-    check("round 9: stations 9-12 grown +1 a side and +1 up and down", re.search(
+    # round 9 (the owner, 2026-11-19): stations 9-12 grown a cell a side (bulge=1@9..12; the owner's second look:
+    # "undo the stations 9-12 bulge, that overshot", then the card: width only, through the middle), so "the rear ion
+    # thrusters move to the sides with the hydrogen thrusters"; lights and cameras moved out with the skin
+    check("round 9: stations 9-12 grown +1 a side, not up and down", re.search(
         r"the stations 9\.\.\d+ section bulged \+1 a side", stretch_note) is not None and re.search(
-        r"the stations 9\.\.\d+ section bulged \+1 up and down", stretch_note) is not None, stretch_note[-500:])
+        r"the stations 9\.\.\d+ section bulged \+1 up and down", stretch_note) is None, stretch_note[-500:])
     g0_ = Model("corpus:3360816659").main
-    def stern(g, k):                                      # (the stern's blocks of a type: their extent along x and y)
-        cs = [c for b in g.blocks if b.type == k for c in b.cells() if c[2] >= 9]
-        return (max(abs(int(c[0])) for c in cs), max(int(c[1]) for c in cs) - min(int(c[1]) for c in cs)) if cs else None
-    t_old, t_new = stern(g0_, "Thrust"), stern(g_, "Thrust")
-    check("round 9: the stern's thrusters moved out with the hull (wider and taller)", t_old and t_new and
-          t_new[0] > t_old[0] and t_new[1] > t_old[1], (t_old, t_new))
+
+    def rear_x(g, sub):                                   # (the rear bank's thrusters of a subtype: how far out)
+        return sorted({abs(int(b.min[0])) for b in g.blocks if b.type == "Thrust" and b.fwd == "Backward"
+                       and sub in b.subtype and b.cells()[0][2] >= 9})
+    ion0, ion1 = rear_x(g0_, "Modular"), rear_x(g_, "Modular")
+    h0, h1 = rear_x(g0_, "Hydrogen"), rear_x(g_, "Hydrogen")
+    check("round 9: the rear ion and hydrogen thrusters moved out a cell together", ion1 == [x + 1 for x in ion0 if x]
+          and h1 == [x + 1 for x in h0], (ion0, ion1, h0, h1))
+    check("round 9: no block joins nothing (every one has a mounted face on a neighbour's)",
+          not verify.loose(r["bp"]), verify.loose(r["bp"])[:4])
     from generator.analyze import air as air_
     open_ = air_.envelope(g_)["open"]
     N6_ = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
@@ -162,23 +173,44 @@ if r.get("bp"):
     check("every thruster's flame as clear as the source's (the owner, 2026-11-19: the side thrusters)",
           all(t1[k] >= v for k, v in t0.items()), (dict(t0), dict(t1)))
 if r.get("bp"):
-    # round 9: the solar panels as wings outward from the flange rows (the III's own panels: x +-3..4, y +-2), a row at
-    # a time, mirrored; the farms facing outward on the sides, the neck first (--sun-place; its sides passage walls
-    # here, whose open face holds no sun block: the build warns, and they go on the sides)
+    # round 10 (the owner, 2026-11-19: the farms "on the neck, pointing outward instead of hugging the hull, and moving
+    # the solar panels to the fore and aft flanges"; the card: the neck's flanges, 10 of each kind; "the farms placed on
+    # the neck should be able to route a conveyor connection to the neck turrets, which shouldn't impede the interior")
+    # The neck holds 4 stations (z -4..-1; z -5 is the production section's end chamfer) on 4 flanges: 16 farms, mirrored
+    # both ways, each fed from the flange layer (|y| = 2) onto the turrets' network; the 4 algae farms left over warned
     import numpy as np
+    from generator.analyze import networks as nets_
+    NECK = range(-4, 0)
     sol = [b_ for b_ in g_.blocks if b_.type == "SolarPanel"]
-    wing = [b_ for b_ in sol if all(abs(int(c[0])) >= 5 for c in b_.cells())
-            and any((int(c[0]) - np.sign(c[0]), int(c[1]), int(c[2])) in g_.occ and
-                    g_.occ[(int(c[0]) - np.sign(c[0]), int(c[1]), int(c[2]))].type == "SolarPanel" for c in b_.cells())]
-    check("round 9: the added solar panels wings beside the flange rows, mirrored",
-          len(wing) == len(sol) - III_SOLAR and len({(np.sign(b_.cells()[0][0]), np.sign(b_.cells()[0][1]))
-                                                       for b_ in wing}) == 4, [(b_.min.tolist(), b_.fwd) for b_ in sol])
+    def ext(b_, k):
+        return max(c[k] for c in b_.cells()) - min(c[k] for c in b_.cells())
+    check("round 10: the solar panels on the fore and aft flanges, lengthwise, none on the neck, mirrored",
+          len(sol) == 2 * III_SOLAR and all(ext(b_, 2) > ext(b_, 0) and not any(int(c[2]) in NECK for c in b_.cells())
+                                            for b_ in sol)
+          and len({(np.sign(b_.cells()[0][0]), np.sign(b_.cells()[0][1])) for b_ in sol}) == 4,
+          [(b_.min.tolist(), b_.fwd) for b_ in sol])
     farms = [b_ for b_ in g_.blocks if b_.subtype in ("LargeBlockAlgaeFarm", "LargeBlockOxygenFarm")]
-    check("round 9: every farm on a side, facing outward", farms and all(
-        b_.fwd in ("Left", "Right") and (b_.fwd == "Right") == (b_.cells()[0][0] > 0) for b_ in farms),
+    neck_f = [b_ for b_ in farms if all(int(c[2]) in NECK for c in b_.cells())]
+    spots = {(int(np.sign(b_.cells()[0][0])), int(b_.cells()[0][1]), int(b_.cells()[0][2])) for b_ in neck_f}
+    check("round 10: 16 farms on the neck's flanges, pointing out, every place filled both sides, top and bottom",
+          len(neck_f) == 16 and all(ext(b_, 0) == 2 and abs(int(b_.cells()[0][1])) == 2 for b_ in neck_f)
+          and spots == {(sx, sy, z) for sx in (1, -1) for sy in (2, -2) for z in NECK},
           [(b_.subtype, b_.min.tolist(), b_.fwd) for b_ in farms])
-    check("round 9: the farms off the neck warned, naming --sun-place", sum(
-        1 for t in notes if "as --sun-place asks first" in t) == 2, [t for t in notes if "sun-place" in t])
+    m_ = Model("file:" + r["bp"])
+    main_ = max(nets_.conveyors(m_)["_nets"], key=len)
+    ids_ = {id(b_) for b_ in main_}
+    turrets_ = [b_ for b_ in m_.main.blocks if "Turret" in b_.subtype and any(int(c[2]) in NECK for c in b_.cells())]
+    check("round 10: every farm and the neck's turrets on one conveyor network", turrets_ and all(
+        id(b_) in ids_ for b_ in [b_ for b_ in m_.main.blocks if b_.subtype in ("LargeBlockAlgaeFarm",
+                                                                                 "LargeBlockOxygenFarm")] + turrets_),
+          [(b_.subtype, b_.min.tolist()) for b_ in m_.main.blocks if ("Farm" in b_.subtype or "Turret" in b_.subtype)
+           and id(b_) not in ids_])
+    inner_ = [(c, b_.subtype) for c, b_ in g_.occ.items() if int(c[2]) in NECK and abs(int(c[1])) <= 1 and
+              "Conveyor" in b_.subtype]               # (conveyors and ducts: the III's pistons have ports too)
+    check("round 10: the neck's feeds in its flange layer: inside (|y| <= 1) only the III's own line (4 pieces)",
+          len(inner_) <= 4, inner_)
+    check("round 10: the farms off the neck warned, naming --sun-place (the 4 algae farms left over)", sum(
+        1 for t in notes if "as --sun-place asks first" in t) == 1, [t for t in notes if "sun-place" in t])
 if r.get("bp") and "--quick" not in sys.argv:
     # round 9, item 3 (the owner, 2026-11-19: "increasing thruster count can reclaim old positions from growth movement
     # so long as they aren't in the way or sunk into hull"): the same request with more thrust forward; the rear bank's
