@@ -238,6 +238,18 @@ def main():
                          "back, left, right, up, down or all; TYPE: ion, hydrogen, atmospheric, tried in order); the "
                          "default is the direction's own dominant type. Pin a type's count with --target "
                          "\"thrusters.DIR.TYPE==N\" (exactly N; the fill makes up the rest)")
+    rp.add_argument("--bank", action="append", default=[],
+                    help="DIR[.TYPE][:FIELD=VALUE]...: the thrusters pushing DIR (or all) as banks, those within a cell "
+                         "of each other (split=type, or a .TYPE entry: one bank a thruster type); each thruster a "
+                         "target adds goes beside a bank's own, in its nozzle plane, keeping its shape (shape=keep: "
+                         "the design's own: a row lengthens, a rectangle fills its box then adds a row; linear, rect, "
+                         "square; cluster: anywhere beside), at most max=N a bank, mirror=yes|no. size=WxH gives a "
+                         "type's bank its place across the flame axis (W the horizontal way, H up), grown toward "
+                         "grow=out|in|up|down or beside=TYPE@out|... another bank's place; its own outside it move "
+                         "in. cover: armour around the banks' open sides up to the outer nozzle plane. odd=down|up|"
+                         "single: a mirrored bank one short (default down, warned). Where no bank has room, the row "
+                         "rule places the rest and warns. E.g. --bank forward.ion:size=2x3:grow=out --bank "
+                         "forward.hydrogen:size=1x3:beside=ion@out --bank forward:cover")
     rp.add_argument("--dlcs", help="DLCs the build may use: all (default), none, or a comma-separated list of ids")
     rp.add_argument("--style", help="the global block style: source (default), base, a DLC id or mod:NAME")
     rp.add_argument("--access", action="append", default=[],
@@ -432,7 +444,7 @@ def main():
         sys.exit(reproduce.run(a.source, a.fidelity, a.seed, check=not a.no_check, chain=chain,
                                stage_fidelity={k: float(v) for k, v in (s.split("=", 1) for s in a.stage)},
                                targets=dict(t.split("=", 1) for t in a.target), symmetric=not a.no_symmetry,
-                               auto=tuple(a.auto) + reproduce.thrust_fill_arg(a.thrust_fill)
+                               auto=tuple(a.auto) + reproduce.thrust_fill_arg(a.thrust_fill) + reproduce.bank_arg(a.bank)
                                + reproduce.conveyor_outside_arg(a.conveyor_outside)
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
                                + reproduce.vents_arg(a.vents, a.airlock_vents)

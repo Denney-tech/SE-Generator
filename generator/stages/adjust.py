@@ -674,6 +674,16 @@ class Site:
             if b is not None and b is not a:
                 if net.of.get(id(b)) in nets and any(pc == f and pv == (-v[0], -v[1], -v[2]) for pc, pv, _ in routing.ports_of(b)):
                     return [], []
+                if (t != "keep" and net.of.get(id(b)) in nets and b.get("stage") == "networks" and len(cells_of(b)) == 1
+                        and b["key"].split("/")[0] in ("Conveyor", "ConveyorConnector")):
+                    # a route this build laid runs past the port: its piece there made a full junction (every face a
+                    # port, airtight), joined to it (a mirrored twin's port behind its sibling's route)
+                    jk = routing.prefer(self, routing.JUNCTION["Small" if str(self.size).startswith("Small") else "Large"])
+                    if b["key"] != jk:
+                        e_ = ET.fromstring(blockstyle._swap_xml(b["xml"], jk))
+                        e_.set("{http://www.w3.org/2001/XMLSchema-instance}type", "MyObjectBuilder_" + jk.split("/")[0])
+                        return [_block(dict(b, xml=ET.tostring(e_, encoding="unicode")), jk, tuple(f), "Forward", "Up",
+                                       self, stage="networks")], [f]
                 if (t != "keep" and b.get("stage") == "skin" and len(cells_of(b)) == 1) or routing._filler(self, f, b):
                     starts.append((f, v))
                 continue
@@ -761,7 +771,7 @@ def _mirror(site, key, cells, fwd, up, fits):
 
 def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_each, have, want, symmetric, changes,
           value_of=lambda v, m: v, facings=None, twin_counts=None, preferred=None, off=None, displace=None,
-          connect_kw=None, accept=None):
+          connect_kw=None, accept=None, prefer_first=False):
     """Add copies of template (in mirrored pairs when symmetric) until value_of(have, mass) is closest to want.
     candidates: minimum cells to try; fits(key, min, fwd, up) -> cells or None; score(cells) lower is better;
     nets: joins(anchor) -> the network an addition must join holds such a block (None: no connection needed);
@@ -771,6 +781,8 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
     connect_kw: Site.connect's options for the conveyor route (outside=False: through the hull's inside only);
     displace(cells) -> anchors a block replaces there (hull plating a thruster takes the slot of): removed first,
     their mass taken off;
+    prefer_first: a place preferred() ranks before any other, however much closer the other's step lands (--bank: a
+    bank's place while one helps; the rest the fallback);
     twin_counts(pair) -> whether a mirrored twin adds to this target too (a sideways thruster's twin pushes the other
     way: it adds to the opposite target, so a lateral pair is one step here, as the III's one-per-flank rule).
     Returns (added, have, mass, why-not or None)."""
@@ -801,8 +813,9 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
                 after = value_of(have + n * value_each, mass + (2 if pair else 1) * mass_each)
                 if abs(after - want) >= abs(now_v - want):
                     continue
-                opts.append(((round(abs(after - want) / max(abs(want) * 0.01, 1e-12)), score(cells)), mn, cells, pair,
-                             fwd, up))
+                near_ = round(abs(after - want) / max(abs(want) * 0.01, 1e-12))
+                opts.append((((0 if preferred(cells) else 1), near_, score(cells)) if prefer_first and preferred
+                             else (near_, score(cells)), mn, cells, pair, fwd, up))
         if not opts:
             fits_any = any(fits(key, mn, f, u) is not None for mn in candidates() for f, u in facings)
             if fits_any:                                  # room, but every step overshoots: the nearest is now
@@ -844,7 +857,7 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
         refused_by = [0]                                  # attempts accept() turned down
         tries, per = [], collections.Counter()
         for o in opts:
-            cls = int(o[0][1] // RULE_WEIGHT)
+            cls = int(o[0][-1] // RULE_WEIGHT)
             if per[cls] < (ROUTE_TRIES if nets is not None or accept is not None else 1):
                 per[cls] += 1
                 tries.append(o)
@@ -856,8 +869,9 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
             del changes[mark:]
             if used is None:
                 continue
-            if best is None or (used, rank) < best[0]:
-                best = ((used, rank), mn, pair, fwd, up)
+            k_ = ((sc[0] if prefer_first else 0), used, rank)   # (prefer_first: a preferred place that joins wins)
+            if best is None or k_ < best[0]:
+                best = (k_, mn, pair, fwd, up)
             if used == 0 or (nets is not None and rank >= CHOOSE_FROM and best is not None):
                 break
         placed_one = False
@@ -939,6 +953,378 @@ def fill_kinds(auto, dname):
     return out.get(dname) or out.get("all")
 
 
+BANK_SHAPES = ("keep", "linear", "rect", "square", "cluster")
+BANK_FILLED = 0.7                  # a flat bank filling under this share of its box is a cluster (analyze/passes/banks)
+
+
+def bank_knob(auto, dname):
+    """--bank DIR[.TYPE][:FIELD=VALUE]... (auto "bank:..."; DIR all for every direction, the direction's own over all;
+    entries for one key merge, the later's fields over the earlier's): how a direction's thrusters are grouped into
+    banks and how a bank grows (the owner, 2026-11-20: a bank defined like a room, by its arrangement, orientation,
+    cluster size and shape, and composition; added thrusters beside the bank's own; mirroring optional).
+      split=type|none    one bank a thruster type, or mixed as they stand (a .TYPE entry implies type)
+      shape=keep|linear|rect|square|cluster   how it grows when no size is set (keep: as the design has it)
+      size=WxH           the bank's place across the flame axis, W the horizontal way (the ship's width, or its
+                         length for side thrusters) and H up (width for up and down thrusters): the bank's own grown
+                         to that rectangle, toward grow=out|in|up|down (out: away from the centreline), or set
+                         beside=TYPE@out|in|up|down another bank's place; its own outside it move in
+      max=N, mirror=yes|no, cover (armour around the banks' open sides up to the outer nozzle plane), odd=down|up|
+      single (a mirrored bank short by one: stop short and warn, round up a pair, or a single on the centreline)
+    None when the request names no bank for dname (the row rule as before)."""
+    cfg = {"split": "none", "shape": "keep", "max": None, "mirror": None, "cover": False, "odd": "down", "types": {}}
+    found = False
+    for want_d in ("all", dname):
+        for x in auto:
+            if not x.startswith("bank:"):
+                continue
+            d, *fields = x[5:].split(":")
+            d, _, kind = d.partition(".")
+            if d != want_d:
+                continue
+            found = True
+            tgt = cfg if not kind else cfg["types"].setdefault(THRUST_KINDS[kind], {})
+            if kind:
+                cfg["split"] = "type"
+            for f_ in fields:
+                k, _, v = f_.partition("=")
+                if k == "max":
+                    tgt["max"] = int(v)
+                elif k == "mirror":
+                    tgt["mirror"] = v == "yes"
+                elif k == "cover":
+                    cfg["cover"] = v != "no"
+                elif k == "odd":
+                    cfg["odd"] = v
+                elif k == "size":
+                    w_, _, h_ = v.partition("x")
+                    tgt["size"] = (int(w_), int(h_))
+                elif k == "beside":
+                    kk, _, side = v.partition("@")
+                    tgt["beside"] = (THRUST_KINDS[kk], side or "out")
+                else:
+                    tgt[k] = v
+    return cfg if found else None
+
+
+def _bank_sub(cfg, kind):
+    """A type's bank settings: the direction's, the type's own over them."""
+    return dict({k: v for k, v in cfg.items() if k != "types"}, **cfg["types"].get(kind, {}))
+
+
+class _Banks:
+    """A direction's thrusters as banks (--bank): those within a cell's gap of each other (any way), one bank a type
+    when split=type, each with its nozzle plane, its footprint across the flame axis and its shape, as the banks pass
+    reads them (analyze/passes/banks.py). fits(kind, cells) -> (rank, distance from the bank's middle) for a new
+    thruster of kind beside a bank's own in its plane, keeping its shape; None off every bank."""
+
+    def __init__(self, members, ax, sgn, cfg, regions=None):
+        self.ax, self.sgn, self.cfg, self.regions = ax, sgn, cfg, regions or {}
+        self.pq = [i for i in range(3) if i != ax]
+        at = {}
+        for i, a in enumerate(members):
+            for c in cells_of(a):
+                at[tuple(int(v) for v in c)] = i
+        key = (lambda a: _kind_of(a)) if cfg["split"] == "type" else (lambda a: None)
+        reach = range(-2, 3)                               # (a cell's gap, any way: the banks pass's GAP)
+        offs = [(x, y, z) for x in reach for y in reach for z in reach]
+        seen, self.banks = set(), []
+        for i in range(len(members)):
+            if i in seen:
+                continue
+            part, todo = [], [i]
+            seen.add(i)
+            while todo:
+                j = todo.pop()
+                part.append(members[j])
+                for c in cells_of(members[j]):
+                    for d in offs:
+                        k = at.get((int(c[0]) + d[0], int(c[1]) + d[1], int(c[2]) + d[2]))
+                        if k is not None and k not in seen and key(members[k]) == key(members[j]):
+                            seen.add(k)
+                            todo.append(k)
+            self.banks.append(self._describe(part))
+
+    def _face(self, cells):
+        return max(int(c[self.ax]) for c in cells) if self.sgn > 0 else min(int(c[self.ax]) for c in cells)
+
+    def _describe(self, part):
+        p, q = self.pq
+        foot = {(int(c[p]), int(c[q])) for a in part for c in cells_of(a)}
+        spans = [((min(int(c[p]) for c in cells_of(a)), max(int(c[p]) for c in cells_of(a))),
+                  (min(int(c[q]) for c in cells_of(a)), max(int(c[q]) for c in cells_of(a)))) for a in part]
+        kinds_ = {_kind_of(a) for a in part}
+        sub = _bank_sub(self.cfg, next(iter(kinds_))) if len(kinds_) == 1 else self.cfg
+        shape, axis = sub.get("shape", "keep"), None
+        if shape in ("keep", "linear"):
+            if len(part) == 1:
+                shape = "linear"                          # (a bank of one: a row either way)
+            elif len({s_[0] for s_ in spans}) == 1:
+                shape, axis = "linear", 1                 # one p-range: a row along q
+            elif len({s_[1] for s_ in spans}) == 1:
+                shape, axis = "linear", 0
+            elif shape == "keep":
+                lo = [min(f_[i] for f_ in foot) for i in (0, 1)]
+                hi = [max(f_[i] for f_ in foot) for i in (0, 1)]
+                fill = len(foot) / float((hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1))
+                shape = "cluster" if fill < BANK_FILLED else "square" if hi[0] - lo[0] == hi[1] - lo[1] else "rect"
+            else:
+                shape = "cluster"                         # (linear asked of a bank that's no row: it grows any way)
+        return {"members": part, "foot": foot, "faces": {self._face(cells_of(a)) for a in part},
+                "kinds": {_kind_of(a) for a in part}, "shape": shape, "axis": axis}
+
+    def fits(self, kind, cells):
+        p, q = self.pq
+        mine = {(int(c[p]), int(c[q])) for c in cells}
+        face = self._face(cells)
+        if self.regions.get(kind):                        # a bank with a place (size=): anywhere in it, in its plane
+            best = None
+            for r in self.regions[kind]:
+                if mine <= r["cells"] and face == r["face"]:
+                    mid = np.mean([list(f_) for f_ in r["cells"]], axis=0)
+                    d_ = min(abs(m[0] - mid[0]) + abs(m[1] - mid[1]) for m in mine)
+                    best = (0, d_) if best is None or d_ < best[1] else best
+            return best
+        best = None
+        for b in self.banks:
+            if (self.cfg["split"] == "type" and kind not in b["kinds"]) or face not in b["faces"] or mine & b["foot"]:
+                continue
+            max_ = _bank_sub(self.cfg, kind).get("max")
+            if max_ is not None and len(b["members"]) >= max_:
+                continue
+            if not any((u + du, v + dv) in b["foot"] for u, v in mine for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                continue                                  # beside the bank's own, across the flame axis
+            lo = [min(f_[i] for f_ in b["foot"]) for i in (0, 1)]
+            hi = [max(f_[i] for f_ in b["foot"]) for i in (0, 1)]
+            if b["shape"] == "linear":
+                o = None if b["axis"] is None else 1 - b["axis"]
+                if o is not None and not all(lo[o] <= m[o] <= hi[o] for m in mine):
+                    continue                              # a row keeps its width
+                rank = 0
+            elif b["shape"] in ("rect", "square"):
+                inside = all(lo[i] <= m[i] <= hi[i] for m in mine for i in (0, 1))
+                nlo = [min([lo[i]] + [m[i] for m in mine]) for i in (0, 1)]
+                nhi = [max([hi[i]] + [m[i] for m in mine]) for i in (0, 1)]
+                dims = [nhi[i] - nlo[i] + 1 for i in (0, 1)]
+                rank = 0 if inside else 1 + (abs(dims[0] - dims[1]) if b["shape"] == "square" else 0)
+            else:
+                rank = 0
+            mid = np.mean([list(f_) for f_ in b["foot"]], axis=0)
+            dist = min(abs(m[0] - mid[0]) + abs(m[1] - mid[1]) for m in mine)
+            if best is None or (rank, dist) < best:
+                best = (rank, dist)
+        return best
+
+
+def _bank_axes(site, ax):
+    """(W, H): the grid axes across a flame axis, W the horizontal way (the ship's width, or its length for side
+    thrusters) and H up (the width for up and down thrusters)."""
+    pq = [i for i in range(3) if i != ax]
+
+    def name(i):
+        v = [0, 0, 0]
+        v[i] = 1
+        return site.ship(np.array(v))
+    up = next((i for i in pq if name(i) in ("up", "down")), None)
+    if up is not None:
+        return next(i for i in pq if i != up), up
+    w = next((i for i in pq if name(i) in ("forward", "back")), pq[0])
+    return w, next(i for i in pq if i != w)
+
+
+def _bank_layout(site, dname, cfg, changes):
+    """--bank ...:size=: each sized bank's place across the flame axis, on each side of the centreline (the bank's own
+    grown to the size toward grow=, or beside= another's place), in its nozzle plane; its own thrusters outside it
+    taken out to be placed in it again (their template kept, site.bank_templates). {kind: [region]}."""
+    pushing = _pushing(site, dname)
+    if not pushing or not any("size" in v for v in cfg["types"].values()) and "size" not in cfg:
+        return {}
+    a0 = pushing[0]
+    fv = np.rint(blueprint.block_basis(a0["fwd"], a0["up"]) @ np.array(armorfit.DIRS["Forward"], float)).astype(int)
+    ax = int(np.argmax(np.abs(fv)))
+    sgn = int(fv[ax])
+    banks = _Banks(pushing, ax, sgn, dict(cfg, split="type")).banks
+    pq = [i for i in range(3) if i != ax]
+    W, H = _bank_axes(site, ax)
+
+    def side_of(foot):
+        j = pq.index(site.axis) if site.axis in pq else None
+        if j is None:
+            return 0
+        v = float(np.mean([f_[j] for f_ in foot])) - site.plane
+        return 0 if abs(v) < 0.25 else (1 if v > 0 else -1)
+
+    def way(name, side):
+        """(index into pq, sign) of a grow or beside direction."""
+        if name in ("out", "in"):
+            if site.axis not in pq or not side:
+                return None
+            return pq.index(site.axis), side if name == "out" else -side
+        for j, i in enumerate(pq):
+            v = [0, 0, 0]
+            v[i] = 1
+            n = site.ship(np.array(v))
+            if n in ("up", "down") and name in ("up", "down"):
+                return j, (1 if n == name else -1)
+        return None
+    regions, placed = {}, []
+    order = sorted(banks, key=lambda b: "beside" in _bank_sub(cfg, next(iter(b["kinds"]))))
+    for b in order:
+        kind = next(iter(b["kinds"]))
+        sub = _bank_sub(cfg, kind)
+        if "size" not in sub:
+            continue
+        want = [sub["size"][0] if pq[j] == W else sub["size"][1] for j in (0, 1)]
+        side = side_of(b["foot"])
+        lo = [min(f_[j] for f_ in b["foot"]) for j in (0, 1)]
+        hi = [max(f_[j] for f_ in b["foot"]) for j in (0, 1)]
+        if "beside" in sub:
+            pk, pdir = sub["beside"]
+            partner = min((r for r in placed if r["kind"] == pk and r["side"] == side), default=None,
+                          key=lambda r: min(abs(f_[0] - g_[0]) + abs(f_[1] - g_[1]) for f_ in r["cells"] for g_ in b["foot"]))
+            w_ = way(pdir, side)
+            if partner is None or w_ is None:
+                site.notes.append("thruster banks (--bank %s.%s:beside=...): no %s bank's place on its side to stand "
+                                  "beside; left as it stands" % (dname, kind.lower(), pk.lower()))
+                continue
+            j, sg = w_
+            plo = [min(f_[k] for f_ in partner["cells"]) for k in (0, 1)]
+            phi = [max(f_[k] for f_ in partner["cells"]) for k in (0, 1)]
+            lo, hi = list(plo), list(phi)
+            if sg > 0:
+                lo[j], hi[j] = phi[j] + 1, phi[j] + want[j]
+            else:
+                lo[j], hi[j] = plo[j] - want[j], plo[j] - 1
+            k = 1 - j
+            mid = (plo[k] + phi[k]) / 2.0
+            lo[k] = int(np.floor(mid - (want[k] - 1) / 2.0 + 1e-9))
+            hi[k] = lo[k] + want[k] - 1
+        else:
+            w_ = way(sub.get("grow", "out"), side)
+            for j in (0, 1):
+                extra = want[j] - (hi[j] - lo[j] + 1)
+                if extra <= 0:
+                    continue
+                if w_ is not None and w_[0] == j:
+                    if w_[1] > 0:
+                        hi[j] += extra
+                    else:
+                        lo[j] -= extra
+                else:
+                    lo[j] -= extra // 2
+                    hi[j] += extra - extra // 2
+        cells = {(u, v) for u in range(lo[0], hi[0] + 1) for v in range(lo[1], hi[1] + 1)}
+        face = collections.Counter(b["faces"]).most_common(1)[0][0] if len(b["faces"]) == 1 else max(
+            b["faces"], key=lambda f_: f_ * sgn)
+        r = {"kind": kind, "side": side, "cells": cells, "face": face, "members": b["members"]}
+        placed.append(r)
+        regions.setdefault(kind, []).append(r)
+    moved = []
+    for r in placed:                                      # its own outside its place: taken out, placed in it again
+        for a in r["members"]:
+            foot = {(int(c[pq[0]]), int(c[pq[1]])) for c in cells_of(a)}
+            if not foot <= r["cells"]:
+                moved.append(a)
+    if moved:
+        site.bank_templates = getattr(site, "bank_templates", {})
+        site.bank_vacated = getattr(site, "bank_vacated", set())
+        for a in moved:
+            site.bank_templates.setdefault((dname, _kind_of(a)), dict(a))
+            site.bank_vacated |= set(cells_of(a)) | flame_cells(a)
+            site.remove(a, changes)
+        site.flame = set()
+        for a in site.anchors:
+            if a["grid"] == site.gi and a["key"].startswith("Thrust/"):
+                site.flame |= flame_cells(a)
+        site.notes.append("thruster banks (--bank %s): %d thrusters taken out of their place to stand in their bank's "
+                          "(%s)" % (dname, len(moved), ", ".join(sorted({_kind_of(a).lower() for a in moved}))))
+    return regions
+
+
+def _bank_cover(site, dname, changes):
+    """--bank DIR:cover: armour cubes (the hull's own, as _plug) in the open cells beside the banks' thrusters across
+    the flame axis, and beside their flames up to the outer nozzle plane: the banks set into the hull as the design's
+    own are (the owner, 2026-11-20: "grow the hull if needed to keep the thrusters protected similarly to the OFSV
+    III's original configuration"). Where nothing holds one, the hull's plating behind it (against the flame) is made a
+    cube first: the hull grown there. (cubes added, plating made cubes)."""
+    regions = (getattr(site, "bank_regions", {}) or {}).get(dname) or {}
+    pushing = _pushing(site, dname)
+    if not pushing:
+        return 0, 0
+    a0 = pushing[0]
+    fv = np.rint(blueprint.block_basis(a0["fwd"], a0["up"]) @ np.array(armorfit.DIRS["Forward"], float)).astype(int)
+    ax = int(np.argmax(np.abs(fv)))
+    sgn = int(fv[ax])
+    pq = [i for i in range(3) if i != ax]
+    if regions:                                           # (the banks with a place; else every thruster this way)
+        inr = [a for a in pushing if any({(int(c[pq[0]]), int(c[pq[1]])) for c in cells_of(a)} <= r["cells"]
+                                         for rs in regions.values() for r in rs)]
+    else:
+        inr = pushing
+    if not inr:
+        return 0, 0
+    flames = set().union(*(flame_cells(a) for a in pushing))
+    face = (max if sgn > 0 else min)(int(c[ax]) for a in inr for c in cells_of(a))
+    body = {tuple(c) for a in inr for c in cells_of(a)}
+    body |= {c for a in inr for c in flame_cells(a) if (c[ax] - face) * sgn <= 0}
+    steps = []
+    for i in pq:
+        for s_ in (1, -1):
+            d = [0, 0, 0]
+            d[i] = s_
+            steps.append(tuple(d))
+    want = sorted({(c[0] + d[0], c[1] + d[1], c[2] + d[2]) for c in body for d in steps}
+                  - body - flames, key=lambda c: tuple(c))
+    want = [c for c in want if site.free_out(c)]
+    skin = [a for a in site.anchors if a["grid"] == site.gi and a.get("stage") == "skin" and len(cells_of(a)) == 1
+            and lib_family(a) in ("light armour", "heavy armour")]
+    if not want or not skin:
+        return 0, 0
+    size = "Small" if str(site.design["grids"][site.gi].get("size") or "Large").startswith("Small") else "Large"
+    sk = np.array([cells_of(a)[0] for a in skin], float)
+    from .. import blockfaces
+
+    def held(c):                                          # a neighbour's mounted face meets the cube's (verify.loose)
+        for d in NEIGH:
+            a = site.occ.get((c[0] + d[0], c[1] + d[1], c[2] + d[2]))
+            if a is None:
+                continue
+            if len(cells_of(a)) > 1:
+                return True
+            loc = tuple(int(v) for v in np.rint(blueprint.block_basis(a["fwd"], a["up"]).T @ -np.array(d, float)))
+            if blockfaces.coverage(a["key"]).get(loc, 0.0) > 0:
+                return True
+        return False
+    def cube(c):
+        src = skin[int(np.argmin(np.abs(sk - np.array(c, float)).sum(axis=1)))]
+        key = "CubeBlock/" + FULL_CUBE[(lib_family(src), size)]
+        xml = blockstyle._swap_xml(src["xml"], key) if src["key"] != key else src["xml"]
+        site.add(_block(dict(src, key=key, xml=xml), key, c, "Forward", "Up", site, stage="skin"), changes)
+    added, left, grew = 0, list(want), 0
+    for _ in range(len(want) + 4):
+        if not left:
+            break
+        ready = [c for c in left if held(c)]              # held by a block (a cube placed first may hold the next)
+        if ready:
+            for c in ready:                               # each a cube of the hull's nearest armour, painted as it is
+                cube(c)
+                added += 1
+            left = [c for c in left if c not in ready]
+            continue
+        grown = 0                                         # none held: the hull's plating behind one (against the
+        for c in left:                                    # flame) made a cube to hold it: the hull grown there
+            bk = tuple(int(c[i] - fv[i]) for i in range(3))
+            a = site.occ.get(bk)
+            if (a is not None and a.get("stage") == "skin" and len(cells_of(a)) == 1 and a["key"].startswith("CubeBlock/")
+                    and lib_family(a) in ("light armour", "heavy armour") and a["key"].split("/")[1] not in FULL_CUBE.values()):
+                site.remove(a, changes)                   # (every one in the pass: the banks' sides alike)
+                cube(bk)
+                grown += 1
+        grew += grown
+        if not grown:
+            break
+    return added, grew
+
+
 THRUST_KINDS = {"ion": "Ion", "hydrogen": "Hydrogen", "atmospheric": "Atmospheric"}
 FALLBACK_THRUST = {"Ion": "SmallThrust", "Hydrogen": "SmallHydrogenThrust", "Atmospheric": "SmallAtmosphericThrust"}
 
@@ -960,11 +1346,21 @@ def _thrust(site, dname, want, now, symmetric, auto, t, changes, kinds=None, cou
             kind = _kind_of(non_h2[0])
         kinds = [kind]
     why = None
+    cfg = bank_knob(auto, dname)
+    if cfg is not None and cfg["mirror"] is not None:    # (a bank's own mirroring over the request's)
+        symmetric = cfg["mirror"]
+    if cfg is not None and dname not in (getattr(site, "bank_regions", None) or {}):
+        site.bank_regions = getattr(site, "bank_regions", None) or {}
+        n0 = len(changes)
+        site.bank_regions[dname] = _bank_layout(site, dname, cfg, changes)
+        if len(changes) != n0:                            # (thrusters moved: measured again)
+            now = systems.measure(site.design, site.anchors)
+            site.mass = now["mass"]
     for i, kind in enumerate(kinds):
         if i:                                              # the next type fills what the last couldn't
             now = systems.measure(site.design, site.anchors)
             site.mass = now["mass"]
-        why = _thrust_kind(site, dname, kind, want, now, symmetric, t, changes, count)
+        why = _thrust_kind(site, dname, kind, want, now, symmetric, t, changes, count, cfg)
         if why is None:
             return None
     return why
@@ -976,6 +1372,9 @@ def _thrust_template(site, dname, kind):
     of the design's); the bank is the direction's thrusters of that type, else all the direction's. (None, why)."""
     pushing = _pushing(site, dname)
     same = [a for a in pushing if _kind_of(a) == kind]
+    kept = (getattr(site, "bank_templates", None) or {}).get((dname, kind))
+    if not same and kept is not None:                     # (a bank taken out to be placed in its place: --bank)
+        return kept, []
     if same:
         key = collections.Counter(a["key"] for a in same).most_common(1)[0][0]
         return next(a for a in same if a["key"] == key), same
@@ -1000,7 +1399,7 @@ def _thrust_template(site, dname, kind):
     return dict(src, key=key, fwd=fwd, up=up, xml=xml), pushing
 
 
-def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
+def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count, cfg=None):
     base, siblings = _thrust_template(site, dname, kind)
     if base is None:
         return siblings
@@ -1068,12 +1467,23 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
         return (swap and a is not None and c in site.original and a.get("stage") == "skin" and len(cells_of(a)) == 1
                 and lib_family(a) in ("light armour", "heavy armour"))
 
+    regions_on = bool(cfg is not None and ((getattr(site, "bank_regions", None) or {}).get(dname) or {}).get(kind))
+    vacated = getattr(site, "bank_vacated", set()) if regions_on else set()
+
+    def flame_of(cells):
+        cs_ = set(cells)
+        return [n for c in cells for k2 in range(1, FLAME + 1)
+                for n in [(c[0] + fv[0] * k2, c[1] + fv[1] * k2, c[2] + fv[2] * k2)] if n not in cs_]
+
     def displace(cells):
-        return [site.occ[c] for c in cells if plating(c)]
+        out_ = [site.occ[c] for c in cells if plating(c)]
+        if regions_on:                                    # (a bank's place: the hull's plating in its flames goes)
+            out_ += [site.occ[n] for n in flame_of(cells) if plating(n) and site.occ[n] not in out_]
+        return out_
 
     def fits(k, mn, fwd, up):
         cells = cells_of({"key": k, "min": list(mn), "fwd": fwd, "up": up})
-        if not all(site.free_out(c) or plating(c) for c in cells):
+        if not all(site.free_out(c) or plating(c) or (c in vacated and c not in site.occ) for c in cells):
             return None
         R = blueprint.block_basis(fwd, up)
         front = tuple(int(x) for x in np.rint(R @ np.array(armorfit.DIRS["Forward"], float)))
@@ -1098,6 +1508,8 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
             for k2 in range(1, FLAME + 1):
                 n = (c[0] + front[0] * k2, c[1] + front[1] * k2, c[2] + front[2] * k2)
                 if n not in cs and (n in site.occ or n in site.others or site.inside(n)):
+                    if regions_on and (plating(n) or (n in vacated and n not in site.occ)):
+                        continue                          # (a bank's place: its flames through plating, or freed)
                     return None
         return cells
 
@@ -1151,6 +1563,50 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
     def candidates():
         return _shell(site) | {c for c in site.original if plating(c)}
 
+    if regions_on:                                         # (a bank's place: the cells its moved thrusters freed too)
+        cand0 = candidates
+
+        def candidates():
+            return cand0() | {c for c in vacated if c not in site.occ}
+
+    if cfg is not None:                                    # --bank: growth by bank, beside a bank's own, its shape kept
+        _bmemo = [None, None]
+
+        def banks_now():
+            if _bmemo[0] != len(changes):
+                _bmemo[0], _bmemo[1] = len(changes), _Banks(_pushing(site, dname), ax, sgn, cfg)
+            return _bmemo[1]
+        row_score = score
+
+        def score(cells):                                  # a bank's place first; then the row rule's, warned
+            r_ = banks_now().fits(kind, cells)
+            return r_[0] * 10 + r_[1] if r_ is not None else RULE_WEIGHT + row_score(cells)
+
+        def bank(cells):                                   # (once placed, judged against the banks without it)
+            p = np.array(cells, float)
+            stick = np.maximum(p.max(0) - hi, 0).sum() + np.maximum(lo - p.min(0), 0).sum()
+            cs_ = {tuple(int(v) for v in c) for c in cells}
+            if any({tuple(int(v) for v in c) for c in cells_of(a)} == cs_ for a in _pushing(site, dname)):
+                return stick == 0 and _Banks([a for a in _pushing(site, dname) if {
+                    tuple(int(v) for v in c) for c in cells_of(a)} != cs_], ax, sgn, cfg,
+                    (getattr(site, "bank_regions", None) or {}).get(dname)).fits(kind, cells) is not None
+            return stick == 0 and banks_now().fits(kind, cells) is not None
+
+        regions_ = (getattr(site, "bank_regions", None) or {}).get(dname) or {}
+
+        def banks_now():                                   # (with the banks' places, when sized)
+            if _bmemo[0] != len(changes):
+                _bmemo[0], _bmemo[1] = len(changes), _Banks(_pushing(site, dname), ax, sgn, cfg, regions_)
+            return _bmemo[1]
+        if symmetric and cfg.get("odd", "down") != "single":
+            fits_all = fits
+
+            def fits(k, mn, fwd, up):                      # a mirrored bank: no single on the centreline off a bank
+                cells_ = fits_all(k, mn, fwd, up)
+                if cells_ is not None and {site.mirror_cell(c) for c in cells_} == set(cells_) and not bank(cells_):
+                    return None
+                return cells_
+
     # any roll about the flame axis (a 1-cell thruster's roll doesn't show; a bigger one's fits the slot)
     facings = [(tmpl["fwd"], u) for u in armorfit.DIRS if not np.dot(armorfit.DIRS[u], armorfit.DIRS[tmpl["fwd"]])]
     facings.sort(key=lambda fu: fu[1] != tmpl["up"])
@@ -1189,7 +1645,38 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
                                    symmetric, changes, value_of=value_of,
                                    twin_counts=lambda pair: site.ship(-np.array(armorfit.DIRS[pair[2]])) == dname,
                                    preferred=bank, off=off, displace=displace, facings=facings,
-                                   accept=air_kept)                   # feeds by the conveyor policy
+                                   accept=air_kept, prefer_first=cfg is not None)                   # feeds by the conveyor policy
+    if cfg is not None and symmetric and why is None and value_of(have, mass) < want_accel * (1 - TOLERANCE) and \
+            abs(value_of(have + step, mass + float(defs()[key].get("mass") or 0)) - want_accel) < abs(
+                value_of(have, mass) - want_accel):         # a mirrored bank short by one (a single would land closer)
+        me_ = float(defs()[key].get("mass") or 0)
+        if cfg.get("odd") == "up":                          # a pair more
+            a2, have, mass, why = _grow(site, tmpl, fits, candidates, score, nets, t, step, me_, have,
+                                        value_of(have + 2 * step, mass + 2 * me_), symmetric, changes,
+                                        value_of=value_of, twin_counts=lambda pair: site.ship(
+                                            -np.array(armorfit.DIRS[pair[2]])) == dname,
+                                        preferred=bank, off=off, displace=displace, facings=facings,
+                                        accept=air_kept, prefer_first=True)
+            added += a2
+        elif cfg.get("odd", "down") == "down":
+            spot = None
+            for mn in candidates():                          # where a single would go: a new bank on the centreline
+                for f_, u_ in facings:
+                    c_ = fits_all(key, mn, f_, u_)
+                    if c_ is not None and {site.mirror_cell(c) for c in c_} == set(c_):
+                        if spot is None or score(c_) < spot[0]:
+                            spot = (score(c_), c_)
+            site.warnings.append({"what": "%s thrusters pushing %s" % (key.split("/")[1], dname), "text": (
+                "%s thrusters pushing %s: %.4g of %.4g, the nearest mirrored step (the banks mirror: pairs only); one "
+                "more would land closer. To allow it: --bank %s:odd=up (a pair more, over the target) or "
+                "--bank %s:odd=single (one on the centreline%s)" % (
+                    key.split("/")[1], dname, value_of(have, mass), want_accel, dname, dname,
+                    ", a new bank at %s" % (sorted(spot[1]),) if spot else ": no place for one")),
+                "fixes": [fix("Round up: a mirrored pair more (over the target)", {"bank": dname + ":odd=up"},
+                              "--bank %s:odd=up" % dname, True)] + (
+                    [fix("A new bank of one on the centreline at %s" % (sorted(spot[1]),),
+                         {"bank": dname + ":odd=single"}, "--bank %s:odd=single" % dname)] if spot else []),
+                "note": None})
     if trace.on(2):
         trace.t(2, "thrust", "  [thrust %s] %s: started %.4g, want %.4g; now %.4g (mass %.4g); why %s" % (
             dname, key, start, want_accel, value_of(have, mass), mass, why))
@@ -1201,8 +1688,11 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count):
                     dname, cs_, x["up"], in_line(cs_), float(np.min(np.abs(sib[:, None, :] - p_[None, :, :]).sum(axis=2)))))
     site.mass = mass
     site.warn_off(off[0], added, "%s thrusters pushing %s" % (key.split("/")[1], dname),
-                  "in the row of a bank of the design's own (its nozzle in the bank's plane, keeping the bank's line), "
-                  "in the hull's wall or on it, flames clear",
+                  ("beside a bank's own (--bank: in its nozzle plane, keeping its shape), flames clear" if cfg is not None
+                   else "in the row of a bank of the design's own (its nozzle in the bank's plane, keeping the bank's "
+                   "line), in the hull's wall or on it, flames clear"),
+                  (["another bank shape or size (--bank %s:shape=rect|cluster, :max=N)" % dname] if cfg is not None
+                   else []) +
                   ["a longer stretch gives the banks more wall (--stretch AT:CELLS:moulded, :fit tries longer)",
                    "a lower target (--target accel.%s=..., or --keep without accel)" % dname,
                    "--auto asymmetric (single thrusters rather than mirrored pairs)",
@@ -2225,6 +2715,14 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
                 _time.time() - _t0, len(changes))
         if why:
             unmet.append((target, src, wanted, why, stage, t))
+    for dname_ in sorted(getattr(site, "bank_regions", None) or {}):    # --bank DIR:cover: the banks set in the hull
+        cfg_ = bank_knob(auto, dname_)
+        if cfg_ is not None and cfg_.get("cover"):
+            n_, g_ = _bank_cover(site, dname_, changes)
+            if n_:
+                site.notes.append("thruster banks (--bank %s:cover): %d armour cubes around the banks pushing %s, up to "
+                                  "their outer nozzle plane%s" % (dname_, n_, dname_, "; %d hull pieces behind them made "
+                                                                 "cubes to hold them" % g_ if g_ else ""))
     if unmet:
         lines = ["targets not met:"]
         opts = set()

@@ -295,6 +295,12 @@ def reinforce(site, changes):
     from ..analyze import air as air_mod
     from .furnish import _model
     outside = set(air_mod.envelope(_model(site).main)["open"])   # (open space outside the hull: no air to hold)
+
+    def held_air():                                       # (the air sealed rooms hold)
+        a_ = air_mod.analyse(_model(site))
+        return sum(len(r) for r, sl in zip(a_["rooms"], a_["sealed"]) if sl)
+    air0 = held_air()
+    swaps = []                                            # (the junction, its fields before, after)
     done = 0
     for k, a in changes:
         if k != "add" or id(a) in removed or a["key"] != junction:
@@ -335,8 +341,22 @@ def reinforce(site, changes):
             bo = ET.SubElement(e, "BlockOrientation")
         bo.set("Forward", o[0])
         bo.set("Up", o[1])
+        before = {k_: a[k_] for k_ in ("key", "fwd", "up", "xml")}
         a.update(key=key, fwd=o[0], up=o[1], xml=ET.tostring(e, encoding="unicode"))
+        swaps.append((a, before, {k_: a[k_] for k_ in ("key", "fwd", "up", "xml")}))
         done += 1
+    if swaps and held_air() < air0:
+        # a tube's faces toward its conveyor neighbours pass air along a run of them (a room's air out through two
+        # tubes in the hull, the face checks above don't see): each kept only where the rooms stay as sealed
+        for a, before, _ in swaps:
+            a.update(before)
+        done = 0
+        for a, before, after in swaps:
+            a.update(after)
+            if held_air() < air0:
+                a.update(before)
+            else:
+                done += 1
     return done
 
 

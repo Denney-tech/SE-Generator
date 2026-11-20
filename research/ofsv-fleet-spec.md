@@ -198,8 +198,11 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
 - **Conveyors for the IV-VI** (the owner, 2026-11-20): the Industrial conveyor pipes wherever the reinforced and
   base junctions aren't needed; reinforced tubes through the hull (queued in plan.md, "conveyor pieces by where they
   run").
-- **More thrust waits for thruster banks** (the owner, 2026-11-20): the rear as 2 banks (3 ion + 1 hydrogen a side)
-  or 4, added thrusters beside their bank's own, mirrored (queued in plan.md under "banks").
+- **Thruster banks** (the owner, 2026-11-20; plan.md, round 13): the rear as 4 banks by type, mirrored; 6 ion
+  thrusters more for a 2x3 ion bank a side, 4 hydrogen more for a 1x3 hydrogen bank a side just outboard of it, the
+  hull grown to shroud them as the III's are. The request adds `--target thrusters.forward.ion=+6
+  thrusters.forward.hydrogen=+4 --bank forward.ion:size=2x3:grow=out --bank forward.hydrogen:size=1x3:beside=ion@out
+  --bank forward:cover:mirror=yes`.
 - **The deck's rooms** (the owner, 2026-11-18):
   - **Mess hall:** SE has no dining table; four corner desks with chairs (LargeBlockDeskCorner) set in a circle make a
     2x2 table seating 4, in the middle of the room; the regular desks with chairs (LargeBlockDesk) stand against

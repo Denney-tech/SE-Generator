@@ -823,6 +823,37 @@ def thrust_fill_arg(items):
     return tuple(out)
 
 
+def bank_arg(items):
+    """--bank DIR[.TYPE][:FIELD=VALUE]... -> auto entries "bank:..." (adjust.bank_knob): a direction's thrusters as
+    banks, each growing beside its own, in its place (size=) or its shape, mirrored or not."""
+    dirs = ("forward", "back", "left", "right", "up", "down", "all")
+    types = ("ion", "hydrogen", "atmospheric")
+    ways = ("out", "in", "up", "down")
+    out = []
+    for x in items or ():
+        key, *fields = x.strip().lower().split(":")
+        d, _, kind = key.partition(".")
+        ok = d in dirs and (not kind or kind in types)
+        for f_ in fields:
+            k, _, v = f_.partition("=")
+            ok = ok and ((k == "split" and v in ("type", "none"))
+                         or (k == "shape" and v in ("keep", "linear", "rect", "square", "cluster"))
+                         or (k == "max" and v.isdigit() and int(v) > 0) or (k == "mirror" and v in ("yes", "no"))
+                         or (k == "size" and re.fullmatch(r"[1-9][0-9]*x[1-9][0-9]*", v) is not None)
+                         or (k == "grow" and v in ways) or (k == "cover" and v in ("", "yes", "no"))
+                         or (k == "odd" and v in ("down", "up", "single"))
+                         or (k == "beside" and v.partition("@")[0] in types and v.partition("@")[2] in ways + ("",)))
+        if not ok:
+            raise SystemExit(
+                "--bank takes DIR[.TYPE][:FIELD=VALUE]..., DIR one of %s, TYPE one of %s (got %r). Fields: split=type|none "
+                "(one bank a thruster type); shape=keep|linear|rect|square|cluster (how it grows); size=WxH (its place "
+                "across the flame axis, W the horizontal way, H up) with grow=out|in|up|down or beside=TYPE@out|in|up|"
+                "down (next to that type's bank); max=N; mirror=yes|no; cover (armour around the banks' open sides); "
+                "odd=down|up|single (a mirrored bank short by one)" % (", ".join(dirs), ", ".join(types), x))
+        out.append("bank:" + ":".join([key] + fields))
+    return tuple(out)
+
+
 FIT_PATIENCE = 2  # stretch-to-fit stops after this many longer tries in a row that place no more where they belong
 FIT = 4          # stations a moulded stretch may add beyond CELLS so added sun blocks land on the design's sun rows
 

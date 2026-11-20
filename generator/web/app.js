@@ -3322,6 +3322,9 @@ function applyFixes(req, fixes) {
         localStorage.setItem("se-gen-layout-allow", JSON.stringify(all));
       } catch (e) { /* not kept */ }
     }
+    if (patch.bank) {                               // a thruster bank's setting (--bank DIR:FIELD=VALUE), merged
+      next.auto = [...(next.auto || []), "bank:" + patch.bank];
+    }
     if (patch.conveyor_outside) {
       next.auto = [...(next.auto || []).filter(x => !x.startsWith("conveyors:")), "conveyors:" + patch.conveyor_outside];
       document.getElementById("conv-out").value = patch.conveyor_outside;

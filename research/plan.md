@@ -2542,6 +2542,9 @@ rule).
   - Added thrusters go adjacent to the bank's own.
   - Banks optionally honour mirroring; on the IV the thruster changes are mirrored.
   - Until then the IV test's x1.2 build is skipped.
+- **Built 2026-11-20 for thrusters: `--bank`** (round 13 below). Still open: power banks and sun rows on the same knob
+  (the owner's card: thrusters first), banks in build mode (Phase 7), a bank's style as its own field (today a bank's
+  new thrusters copy its own members, so the IV's hydrogen stays Industrial).
 
 ### Built: Phase 1b, the pass framework and the overview pass (2026-10-08)
 - **Step 1.1, the inventory:** `layout.py` read in full; every hard call, its thresholds (25 named, about 12
@@ -5906,6 +5909,41 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     `drop=Searchlight@top+bottom` takes the nose's top and bottom searchlights, and their rows run through as 1:2
     pieces; the two flush in the sides stay.
   - **Not yet tested in game.**
+- **Thruster banks, round 13** (the owner's cards, 2026-11-20; `ofsv_iv_test.py`, the second build):
+  - **The decisions:** the IV's rear as 4 banks by type, mirrored; a bank keeps its shape as it grows; where no bank
+    has room, the row rule places the rest and warns; thrusters only for now. Then the spec: "add 6 ion thrusters so
+    there's a 2x3 rect of ion thrusters on each ion bank. add 4 h2 thrusters so that there's a 1x3 rect of h2
+    thruster banks just past the 2x3 ion thruster banks. Grow the hull if needed to keep the thrusters protected
+    similarly to the OFSV III's original configuration", outboard (the ion widening away from the centreline, the
+    hydrogen moving out past it). The odd step: "warn with auto-fix options to round up or down to keep the mirrored
+    pair. Offer adding a new thruster bank and where it would go."
+  - **A new knob, `--bank DIR[.TYPE][:FIELD=VALUE]...`** (auto `bank:`; `adjust.bank_knob`, `_Banks`, `_bank_layout`,
+    `_bank_cover`): a direction's thrusters as banks, read as the banks pass reads them (within a cell of each other;
+    `split=type` or a `.TYPE` entry: one bank a type). Each thruster a target adds goes beside a bank's own, in its
+    nozzle plane, keeping its shape (`shape=keep|linear|rect|square|cluster`, `max=N`), ranked before any other place
+    however much closer the other's step lands; `mirror=yes|no` over the request's symmetry.
+    - `size=WxH` gives a type's bank its place across the flame axis (W the horizontal way, H up), grown toward
+      `grow=out|in|up|down`, or `beside=TYPE@out|...` another bank's place; its own thrusters outside it are taken
+      out and placed in it again (their template kept: the bank's style), their freed cells and flames usable, and
+      the hull's plating in a placed thruster's flames goes.
+    - `cover`: armour cubes (the hull's nearest, painted as it is) in the open cells beside the banks' thrusters and
+      their flames up to the outer nozzle plane; where nothing holds one, the hull's plating behind it is made a cube
+      first (the hull grown there).
+    - `odd=down|up|single`: a mirrored bank one short never takes a single on the centreline off a bank (the tail
+      tip); it stops a step short and warns, with fixes to round up a pair (`odd=up`, recommended) or place a new bank
+      of one on the centreline, naming where (`odd=single`).
+  - **Generic fixes found on the way:** a route that passes behind another block's port now has its piece there made
+    a full junction and joins it (a mirrored twin's port behind its sibling's feed); the reinforced-tube pass
+    (round 11) keeps only the swaps that leave every room as sealed (a run of two tubes let the main room's air out
+    through their faces toward each other, which the per-face check didn't see); a block typed as a junction gets
+    the junction's object type (`_swap_xml` alone keeps the old one).
+  - **On the IV** (`--target thrusters.forward.ion=+6 thrusters.forward.hydrogen=+4 --bank
+    forward.ion:size=2x3:grow=out --bank forward.hydrogen:size=1x3:beside=ion@out --bank forward:cover:mirror=yes`):
+    a 2x3 ion bank a side at x 2..3, y -1..1 (nozzles at station 11 as before), a 1x3 hydrogen bank a side at x 4
+    (its own plane, Industrial kept), 16 armour cubes at x 5 and above and below the hydrogen's flames, and the
+    stern's sloped corners behind them made cubes; no loose block, the rooms as sealed and every thruster on a
+    network as in the build without banks. Helps any design whose thrusters should grow as banks.
+  - **Not yet tested in game;** the shroud is cubes (the fairing runs before the thrust stage).
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

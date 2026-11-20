@@ -251,31 +251,69 @@ if r.get("bp"):
             if a1 and a2 and (a1.subtype, a1.fwd, a1.up) != (a2.subtype, a2.fwd, a2.up):
                 bad_.append((c0, sx, a1.subtype, a1.fwd, a1.up, a2.subtype, a2.fwd, a2.up))
     check("round 12: the aft camera's side pieces continue the run beyond them", cam_ and not bad_, bad_)
-# (the owner, 2026-11-20: more thrust on the IV waits for thruster banks: "bank only", a later pass; the x1.2 build
-# put its fifth thruster in the keel's tail tip. Run it again with --thrust once banks exist)
-if r.get("bp") and "--quick" not in sys.argv and "--thrust" in sys.argv:
+if r.get("bp") and "--quick" not in sys.argv:
     # round 9, item 3 (the owner, 2026-11-19: "increasing thruster count can reclaim old positions from growth movement
-    # so long as they aren't in the way or sunk into hull"): the same request with more thrust forward; the rear bank's
-    # new thrusters in its nozzle plane, among the places the stern's growth freed, every flame clear
-    REQ2 = dict(REQ, targets=dict(REQ["targets"], **{"accel.forward": "x1.2"}))
+    # so long as they aren't in the way or sunk into hull"), every flame clear. Round 13, thruster banks (the owner's
+    # cards, 2026-11-20): the rear as 4 banks by type, mirrored; "add 6 ion thrusters so there's a 2x3 rect of ion
+    # thrusters on each ion bank. add 4 h2 thrusters so that there's a 1x3 rect of h2 thruster banks just past the 2x3
+    # ion thruster banks. Grow the hull if needed to keep the thrusters protected similarly to the OFSV III's original
+    # configuration"; outboard
+    REQ2 = dict(REQ, auto=REQ["auto"] + reproduce.bank_arg(["forward.ion:size=2x3:grow=out",
+                                                            "forward.hydrogen:size=1x3:beside=ion@out",
+                                                            "forward:cover:mirror=yes"]),
+                targets=dict(REQ["targets"], **{"thrusters.forward.ion": "+6", "thrusters.forward.hydrogen": "+4"}))
     r2 = reproduce.build("corpus:3360816659", **REQ2)
     if r2.get("bp"):
+        print("    built", r2["bp"])
         g2 = Model("file:" + r2["bp"]).main
-        def rear(g):
-            return {(tuple(int(v) for v in b.min), b.subtype) for b in g.blocks if b.type == "Thrust" and
-                    b.fwd == "Backward" and b.cells()[0][2] >= 9}
-        new_ = rear(g2) - rear(g_)
-        face_ = {max(int(c[2]) for c in b.cells()) for b in g_.blocks if b.type == "Thrust" and b.fwd == "Backward"
-                 and b.cells()[0][2] >= 9}
-        check("round 9: more thrust forward: the rear bank's new thrusters in its nozzle plane, where the growth freed",
-              new_ and all(max(int(c[2]) for c in g2.occ[mn].cells()) in face_
-                           for mn, _ in new_) and all(mn not in {m for m, _ in rear(g_)} for mn, _ in new_),
-              (sorted(new_), face_))
+        notes2 = [t for _, t in r2.get("log") or []]
+        rear_ = [b for b in g2.blocks if b.type == "Thrust" and b.fwd == "Backward" and b.cells()[0][2] >= 9]
+        ion_ = {tuple(int(v) for v in c) for b in rear_ if "Hydrogen" not in b.subtype for c in b.cells()}
+        h2_ = {tuple(int(v) for v in c) for b in rear_ if "Hydrogen" in b.subtype for c in b.cells()}
+        want_ion = {(sx * x, y, z) for sx in (1, -1) for x in (2, 3) for y in (-1, 0, 1) for z in (10, 11)}
+        want_h2 = {(sx * 4, y, 10) for sx in (1, -1) for y in (-1, 0, 1)}
+        check("round 13: a 2x3 ion bank a side (x 2..3, y -1..1, the nozzles at station 11 as before)",
+              ion_ == want_ion, (sorted(ion_ - want_ion), sorted(want_ion - ion_)))
+        check("round 13: a 1x3 hydrogen bank a side just past it (x 4, y -1..1, its own nozzle plane)",
+              h2_ == want_h2, (sorted(h2_ - want_h2), sorted(want_h2 - h2_)))
+        check("round 13: the rear's hydrogen thrusters keep their style", all(
+            b.subtype == "LargeBlockSmallHydrogenThrustIndustrial" for b in rear_ if "Hydrogen" in b.subtype),
+              sorted({b.subtype for b in rear_}))
+        fl_ = set()
+        for b in rear_:
+            for c in b.cells():
+                for k in (1, 2, 3):
+                    n = (int(c[0]), int(c[1]), int(c[2]) + k)
+                    if n not in {tuple(int(v) for v in cc) for cc in b.cells()}:
+                        fl_.add(n)
+        open_ = sorted({(c[0] + dx, c[1] + dy, c[2]) for c in (ion_ | h2_ | {f for f in fl_ if f[2] <= 11})
+                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))} - ion_ - h2_ - fl_ - set(
+                            tuple(int(v) for v in c) for c in g2.occ))
+        check("round 13: the banks set in the hull (no open cell beside a thruster or its flame up to the outer "
+              "nozzle plane)", not open_, open_)
+        check("round 13: the cover noted", any("--bank forward:cover" in t for t in notes2),
+              [t for t in notes2 if "bank" in t])
         t2 = collections.Counter(clear_thrusters("file:" + r2["bp"]))
-        check("round 9: more thrust forward: every flame clear (none behind a thruster that moved out)",
-              sum(t2.values()) >= sum(t1.values()) + len(new_), (dict(t1), dict(t2), len(new_)))
+        check("round 9: more thrust forward: every flame clear", sum(t2.values()) >= sum(t1.values()) + 10,
+              (dict(t1), dict(t2)))
+        from generator.analyze import air as air2_, networks as nets2_
+        m1_, m2_ = Model("file:" + r["bp"]), Model("file:" + r2["bp"])
+        a1_, a2_ = air2_.analyse(m1_), air2_.analyse(m2_)
+        check("round 13: the banks build: no block joins nothing", not verify.loose(r2["bp"]), verify.loose(r2["bp"])[:4])
+        # (a room's air may lose cells only where a block stands in both builds: the floor's ducts, branched for the
+        # new feeds, no longer pass the room's air)
+        s1_ = {c for x, y in zip(a1_["rooms"], a1_["sealed"]) if y for c in x}
+        s2_ = {c for x, y in zip(a2_["rooms"], a2_["sealed"]) if y for c in x}
+        lost_ = [c for c in s1_ - s2_ if not (c in m1_.main.occ and c in m2_.main.occ)]
+        check("round 13: the banks build: the rooms as sealed as the build without them (no air lost)",
+              (sum(a2_["sealed"]), len(a2_["rooms"])) == (sum(a1_["sealed"]), len(a1_["rooms"])) and not lost_,
+              (sum(a2_["sealed"]), len(a2_["rooms"]), sum(a1_["sealed"]), len(a1_["rooms"]), sorted(lost_)[:8]))
+        check("round 13: the banks build: every thruster on a network as before (no network more)",
+              len(nets2_.conveyors(m2_)["_nets"]) == len(nets2_.conveyors(m1_)["_nets"]),
+              (len(nets2_.conveyors(m2_)["_nets"]), len(nets2_.conveyors(m1_)["_nets"])))
+        print("    bank notes:", [t[:300] for t in notes2 if "bank" in t or "pushing forward" in t])
     else:
-        check("round 9: more thrust forward: built", False, [r2.get("status"), r2.get("message")])
+        check("round 13: the banks build", False, [r2.get("status"), r2.get("message")])
 if "--show" in sys.argv and r.get("bp"):
     import os
     import subprocess
