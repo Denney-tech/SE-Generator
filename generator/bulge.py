@@ -29,7 +29,7 @@ def _add(c, v, n=1):
     return tuple(int(c[i] + n * v[i]) for i in range(3))
 
 
-def bulge(src, zone="production", by=1, out_root=None, axis="width"):
+def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None, copy_fams=None, room=None, band=None, stay=None):
     """The stations `zone` takes in the source's grow.json bulged out `by` cells each side: (path, note). ValueError
     when there's no such zone, a block crosses the bulge's ends, or the result breaks what a stretch must keep.
     axis "height" (the owner, 2026-11-18: the hull grows "1 cell in both directions", up and down, centred): the cut
@@ -37,19 +37,25 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width"):
     (the roof and keel, the flanges' walls with their solar wings: to the top and bottom edges), the middle layer's
     structure (armour, walls, floors) is copied into the cells they leave and the rest stays air, so the rooms
     crossing it (the zone) grow taller; blocks on the middle layer (the flank thrusters, the docking pistons) stay
-    centred."""
+    centred.
+    cells: the cells to bulge around instead of a zone's (a room: cockpit() below); copy: the families the cut's slice
+    copies into the gap (default: all for width, structure for height)."""
     from . import design as design_mod, stretch, verify
     from .paths import BUILD
     name = convert.work_name(src)
     work = os.path.join(out_root or os.path.join(BUILD, "designs"), name)
     path = design_mod.source_blueprint(src, os.path.join(work, "source"))
     prev = os.path.dirname(path)
-    try:
-        comps = json.load(open(os.path.join(prev, "grow.json"), encoding="utf-8"))
-    except (OSError, ValueError):
-        raise ValueError("no zones to bulge: %s has no grow.json beside it" % src)
-    zcells = [tuple(int(v) for v in c) for comp in comps.get("compartments") or [] if comp.get("zone") == zone
-              for c in comp.get("cells") or ()]
+    if cells is not None:
+        zcells = [tuple(int(v) for v in c) for c in cells]
+    else:
+        try:
+            comps = json.load(open(os.path.join(prev, "grow.json"), encoding="utf-8"))
+        except (OSError, ValueError):
+            raise ValueError("no zones to bulge: %s has no grow.json beside it" % src)
+        zcells = [tuple(int(v) for v in c) for comp in comps.get("compartments") or [] if comp.get("zone") in
+                  zone.split("+")                         # (zones joined by +: a section of several, bulged as one)
+                  for c in comp.get("cells") or ()]
     if not zcells:
         raise ValueError("no %s zone to bulge in %s" % (zone, src))
     model = Model("file:" + path)
@@ -59,14 +65,22 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width"):
     kl, kw = int(np.argmax(np.abs(f))), int(np.argmax(np.abs(r)))
     ka, av = (int(np.argmax(np.abs(u))), u) if axis == "height" else (kw, r)
     lo_l, hi_l = min(c[kl] for c in zcells), max(c[kl] for c in zcells)
-    span = lambda c: lo_l <= c[kl] <= hi_l               # noqa: E731
+    if band is None:
+        span = lambda c: lo_l <= c[kl] <= hi_l           # noqa: E731
+    else:                                                 # (only a band of the hull: band = (axis, lo, hi))
+        span = lambda c: lo_l <= c[kl] <= hi_l and band[1] <= c[band[0]] <= band[2]   # noqa: E731
     airres = air.analyse(model)
     open_ = set(airres["env"]["open"])
     cuts = {}
     if axis == "height":                                  # the hull's middle layer in those stations, both ways
-        hs = [c[ka] for c in g.occ if lo_l <= c[kl] <= hi_l]
-        m_ = int(round((min(hs) + max(hs)) / 2.0))
-        cuts = {1: m_, -1: m_}
+        hs = [c[ka] for c in zcells]
+        from .decks import TALL
+        if any(z_ in TALL for z_ in zone.split("+")):     # a tall room (production): its own middle row, both ways
+            m_ = int(np.floor((min(hs) + max(hs)) / 2.0))  # (the layout's bridge carries the walk across)
+            cuts = {1: m_, -1: m_}
+        else:                                             # rooms on the deck: up from their top row, down from the
+            cuts = {1: max(hs), -1: min(hs) - 1}          # floor under them, so their floor stays level with the
+                                                          # deck beyond (the owner, 2026-11-19: the IV's living rooms)
     else:
         for s in (1, -1):
             cuts[s] = max(c[ka] * s for c in zcells) * s  # the zone's outermost column that side
@@ -74,16 +88,65 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width"):
     both = cuts[1] == cuts[-1]                            # (the middle layer copied both ways)
     STRUCT = {"light armour", "heavy armour", "armour panels", "walls and pillars", "floors and structural"}
 
+    # (height: what sticks out of the hull on a cut row, a flange with open space above or below it,
+    # moves out with the half of the hull it's on, as its twin across the hull's middle does: the owner, 2026-11-19,
+    # "why did the bottom flange move, but not the top flange?", a one-row zone's cut on the flange's own row)
+    lift = {}
+    if axis == "height":
+        space_ = airres["space"]
+        hc = float(np.mean([c[ka] for c in g.occ if span(c)] or [mid]))
+        ue = [0, 0, 0]
+        ue[ka] = 1
+
+        def out_cell(x):
+            return x not in g.occ and (x in space_ or x in open_)
+        aired = set(airres["room_of"])                    # (the skin has a face on a room's air: it stays)
+        n6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+        for b in g.blocks:
+            cs = [tuple(int(v) for v in c) for c in b.cells()]
+            row = next((s_ for s_ in (1, -1) if all(span(c) and c[ka] == cuts[s_] for c in cs)), None)
+            if row is None:
+                continue
+            if not all(out_cell(_add(c, tuple(ue))) or out_cell(_add(c, tuple(-x for x in ue))) for c in cs):
+                continue
+            if any(_add(c, d) in aired for c in cs for d in n6):
+                continue
+            side = 1 if cuts[row] > hc + 0.25 else -1 if cuts[row] < hc - 0.25 else 0
+            if side and (both or side == row):           # (two cut rows: each lifts what's on its own side)
+                lift.update({c: side for c in cs})
+
     def side_of(c):
+        c = tuple(int(v) for v in c)
+        if c in lift:
+            return lift[c]
         return 1 if c[ka] > mid else -1
 
     def beyond(c):
+        if tuple(int(v) for v in c) in lift:
+            return True
         s = side_of(c)
         return span(c) and (c[ka] - cuts[s]) * s > 0
 
+    # a block straddling the span's end whose cells inside it lie beyond the cut (a magnetic-plate piston beside the
+    # helm, a side thruster) moves out whole, with what it carries; the cells it leaves outside the span take armour
+    whole, kept = set(), set()
     for b in g.blocks:
         cs = b.cells()
         inn = [span(c) for c in cs]
+        if any(inn) and not all(inn) and all(beyond(c) for c in cs if span(c)):
+            if b.lib.get("family") == "mechanisms" or cells is None:
+                whole.add(id(b))                          # (a piston: out with what it carries)
+            else:
+                kept.add(id(b))                           # (a widened room's neighbour, a side thruster: it stays
+                                                          # where it is, its in-span cells hull)
+    if stay is not None:                                  # (blocks a widened room keeps where they are: the
+        kept |= {id(b) for b in g.blocks if stay(b) and any(span(c) for c in b.cells())}   # cockpit's consoles)
+    kept_cells = {tuple(int(v) for v in c) for b in g.blocks if id(b) in kept for c in b.cells()}
+    for b in g.blocks:
+        cs = b.cells()
+        inn = [span(c) for c in cs]
+        if id(b) in whole or id(b) in kept:
+            continue
         if any(inn) and not all(inn) and any(beyond(c) for c in cs if span(c)):
             raise ValueError("%s crosses the bulge's end (station %d..%d): a bulge there would part it" % (
                 b.key, lo_l, hi_l))
@@ -125,24 +188,137 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width"):
         return e
 
     new, moved, copied = [], 0, 0
+    room_cells = room(cuts, by) if room is not None else None
+    # the moves resolved first (a widened room's bulge): a block that would land on one that stays stays too (armour
+    # is dropped instead: the staying block fills that hull cell), until nothing changes
+    dropped = set()
+    if True:                                              # (every bulge: a whole move that lands on what stays)
+        def dest(b):
+            cs = b.cells()
+            s_ = side_of(next(c for c in cs if span(c)) if id(b) in whole else cs[0])
+            out_ = []
+            for c in cs:
+                x = [int(v) for v in c]
+                x[ka] += by * s_
+                out_.append(tuple(x))
+            return out_
+        movers = [b for b in g.blocks if id(b) not in kept and (all(beyond(c) for c in b.cells()) or id(b) in whole)]
+        mover_ids = {id(b) for b in movers}
+        static_cells = {tuple(int(v) for v in c) for b in g.blocks if id(b) not in mover_ids for c in b.cells()}
+        changed_ = True
+        while changed_:
+            changed_ = False
+            for b in movers:
+                if id(b) in kept or id(b) in dropped:
+                    continue
+                if any(x in kept_cells or (id(b) in whole and x in static_cells) for x in dest(b)):
+                    if len(b.cells()) == 1 and b.lib.get("family") in ("light armour", "heavy armour", "armour panels"):
+                        dropped.add(id(b))
+                    else:
+                        kept.add(id(b))
+                        kept_cells |= {tuple(int(v) for v in c) for c in b.cells()}
+                    changed_ = True
+    left = []                                              # (the cells whole-moved blocks leave outside the span)
+    landed_all = set()
     for b, e in zip(g.blocks, blocks_x):
         cs = b.cells()
-        if all(beyond(c) for c in cs):
-            stretch._shift_vec(stretch._min(e), ka, by * side_of(cs[0]))
+        if id(b) in dropped:
+            main.find("CubeBlocks").remove(e)             # (hull where a staying block now stands)
+            continue
+        if id(b) in kept:
+            continue
+        if all(beyond(c) for c in cs) or id(b) in whole:
+            s_ = side_of(next(c for c in cs if span(c)) if id(b) in whole else cs[0])
+            dest_ = []
+            for c in cs:
+                x = [int(v) for v in c]
+                x[ka] += by * s_
+                dest_.append(tuple(x))
+            if any(x in kept_cells for x in dest_):
+                if len(cs) == 1 and b.lib.get("family") in ("light armour", "heavy armour", "armour panels"):
+                    main.find("CubeBlocks").remove(e)     # (hull where a kept block now stands: it fills the cell)
+                    continue
+                raise ValueError("%s would move onto %s, which stays where it is" % (b.key, dest_))
+            stretch._shift_vec(stretch._min(e), ka, by * s_)
             moved += 1
+            landed_all.update(dest_)
+            if id(b) in whole:
+                left += [tuple(int(v) for v in c) for c in cs if not span(c)]
+    # a block that stays (beyond the cut, in the span) leaves the place it would have gone to empty: hull there
+    for b in g.blocks:
+        if id(b) not in kept:
+            continue
+        for c in b.cells():
+            if not beyond(c):
+                continue
+            x = [int(v) for v in c]
+            x[ka] += by * side_of(c)
+            x = tuple(x)
+            if x not in landed_all and x not in kept_cells and (room_cells is None or x not in room_cells):
+                left.append(x)
+    if left:
+        landed = set()
+        for b in g.blocks:
+            if id(b) in whole:
+                s_ = side_of(next(c for c in b.cells() if span(c)))
+                for c in b.cells():
+                    x = [int(v) for v in c]
+                    x[ka] += by * s_
+                    landed.add(tuple(x))
+        cube = next((b for b in g.blocks if b.subtype in ("LargeBlockArmorBlock", "LargeHeavyBlockArmorBlock")), None)
+        for c in left:
+            if c in landed or c in landed_all or cube is None:
+                continue
+            near = [g.occ.get(_add(c, d)) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+            like = next((x for x in near if x is not None and x.lib.get("family") in ("light armour", "heavy armour")
+                         and id(x) not in whole), cube)
+            new.append(put(elem[id(like)], c, sub="LargeBlockArmorBlock", fwd="Forward", up="Up"))
+            copied += 1
     # the cut's slice copied into the cells the side left (single-cell blocks; the rest of the slice stays air)
     for b in g.blocks:
         cs = b.cells()
-        if len(cs) != 1 or not span(cs[0]) or cs[0][ka] not in (cuts[1], cuts[-1]):
-            continue
-        if axis == "height" and b.lib.get("family") not in STRUCT:
-            continue                                      # (a door, a light, a machine: once is enough; air above)
+        if len(cs) != 1 or not span(cs[0]) or cs[0][ka] not in (cuts[1], cuts[-1]) or tuple(
+                int(v) for v in cs[0]) in lift:
+            continue                                      # (a lifted piece moved out, not copied)
+        allowed = copy_fams if copy_fams is not None else (STRUCT if axis == "height" else None)
+        door = b.type in ("Door", "AirtightSlideDoor", "AdvancedDoor", "AirtightHangarDoor")
+        if allowed is not None and b.lib.get("family") not in allowed and not door:
+            if room_cells is not None:                    # (a widened room's bulge: the gap beside such a block,
+                like = next((x for x in (g.occ.get(_add(cs[0], d)) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0),
+                                                                              (0, -1, 0), (0, 0, 1), (0, 0, -1)))
+                             if x is not None and x.lib.get("family") in ("light armour", "heavy armour")), None)
+                for s in ((1, -1) if both else (1 if cs[0][ka] == cuts[1] else -1,)):   # outside the room, is
+                    for i in range(1, by + 1):            # hull: armour, not a pocket of air)
+                        cell = list(cs[0])
+                        cell[ka] += i * s
+                        if tuple(cell) not in room_cells and like is not None:
+                            if tuple(cell) not in kept_cells:
+                                new.append(put(elem[id(like)], tuple(cell), sub="LargeBlockArmorBlock",
+                                               fwd="Forward", up="Up"))
+                            copied += 1
+            continue                                      # (a light, a machine: once is enough; air beside)
         c = cs[0]
+        if door and allowed is not None:                  # a bulkhead's door: its wall goes on across the gap
+            like = next((x for x in (g.occ.get(_add(c, d)) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0),
+                                                                   (0, 0, 1), (0, 0, -1)))
+                         if x is not None and x.lib.get("family") in ("light armour", "heavy armour")), None)
+            if like is None:
+                continue
+            for s in ((1, -1) if both else (1 if c[ka] == cuts[1] else -1,)):
+                for i in range(1, by + 1):
+                    cell = list(c)
+                    cell[ka] += i * s
+                    if tuple(cell) not in kept_cells:
+                        new.append(put(elem[id(like)], tuple(cell), sub="LargeBlockArmorBlock", fwd="Forward",
+                                       up="Up"))
+                    copied += 1
+            continue
         for s in ((1, -1) if both else (1 if c[ka] == cuts[1] else -1,)):
             for i in range(1, by + 1):
                 cell = list(c)
                 cell[ka] += i * s
-                new.append(put(elem[id(b)], tuple(cell)))
+                if tuple(cell) not in kept_cells:
+                    new.append(put(elem[id(b)], tuple(cell)))
                 copied += 1
     # the end rows keep the old side's line closed too (what stood there moved out, but the hull beyond the bulge
     # leans on it: a bow slope doesn't hold air on its inner face): a copy of the block that moved, where nothing
@@ -157,6 +333,8 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width"):
             continue
         if (cs[0][ka] - cuts[side_of(cs[0])]) * side_of(cs[0]) > by:
             continue                                      # (a block further out moved into its cell)
+        if room_cells is not None and tuple(int(v) for v in cs[0]) in room_cells:
+            continue                                      # (a widened room's own cell: it opens)
         if cs[0] in copied_cells or b.lib.get("family") not in ("light armour", "heavy armour", "armour panels",
                                                                  "walls and pillars"):
             continue
@@ -167,6 +345,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width"):
     fit = armorfit.Fitter()
     lat = armorfit.lattice()                               # voxel centres of a cell, 0..1 on each axis
     chamfers = 0
+    kept_cells_all = kept_cells if cells is not None else set()
     moved_cells = {}
     for b in g.blocks:
         cs = b.cells()
@@ -180,23 +359,28 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width"):
         for end, dl in ((lo_l, -1), (hi_l, 1)):
             if c[kl] != end:
                 continue
-            new_c = list(c)
-            new_c[ka] += by * s
-            gap = list(new_c)
-            gap[kl] += dl
-            gap = tuple(gap)
             old_line = list(c)
             old_line[kl] += dl
-            if tuple(gap) in g.occ or tuple(old_line) not in g.occ:
+            if tuple(old_line) not in g.occ:
                 continue
-            # the wedge: full along the up axis, in the length-width plane the half toward the bulge and inward
+            # the wedge over the whole step (by cells across, one along: a 2:1 base and tip when the step is 2):
+            # full along the third axis, in the length-width plane from the old line out to the new one
             pts = np.asarray(lat, float) + 0.5               # 0..1 across the cell
-            wv = pts[:, ka] if s > 0 else 1 - pts[:, ka]       # 0 inner face .. 1 outer face, across
-            lv = pts[:, kl] if dl < 0 else 1 - pts[:, kl]      # 0 far end .. 1 the bulge's end, along
-            target = wv <= lv
-            sub, fwd, up, miss = fit.fit(target)
-            new.append(put(elem[id(b)], gap, sub=sub, fwd=fwd, up=up))
-            chamfers += 1
+            for i in range(1, by + 1):
+                gap = list(c)
+                gap[ka] += i * s
+                gap[kl] += dl
+                gap = tuple(gap)
+                if gap in g.occ or gap in kept_cells_all:
+                    continue
+                wv = pts[:, ka] if s > 0 else 1 - pts[:, ka]   # 0 inner face .. 1 outer face, across this cell
+                lv = pts[:, kl] if dl < 0 else 1 - pts[:, kl]  # 0 far end .. 1 the bulge's end, along
+                target = (i - 1 + wv) / by <= lv
+                if not target.any():
+                    continue
+                sub, fwd, up, miss = fit.fit(target)
+                new.append(put(elem[id(b)], gap, sub=sub, fwd=fwd, up=up))
+                chamfers += 1
     cb = main.find("CubeBlocks")
     for e in new:
         cb.append(e)
@@ -218,7 +402,8 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width"):
     R0w = np.column_stack([np.cross(f0, u0), u0, -f0])
     shifted = 0
     for sg in model.grids:
-        if sg.parent is not g or sg.joint is None or not all(beyond(c) for c in sg.joint.cells()):
+        if sg.parent is not g or sg.joint is None or not (all(beyond(c) for c in sg.joint.cells())
+                                                           or id(sg.joint) in whole):
             continue
         step_w = R0w @ (Rw @ (np.eye(3)[ka] * by * side_of(sg.joint.cells()[0]) * g.size))
         for x in subtree(sg):
@@ -232,7 +417,9 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width"):
     out = os.path.join(dest, "bp.sbc")
     tree.write(out, encoding="utf-8", xml_declaration=True)
     _carry(prev, dest, ka, cuts, mid, span, by, zone)
-    squared = _seal_ends(out, g.index, kl, lo_l, hi_l) if axis == "height" else 0
+    squared = _seal_ends(out, g.index, kl, lo_l, hi_l, ka, cuts[-1] - by, cuts[1] + by)
+    if room is not None:                                  # a room widened (cockpit()): its every face held
+        squared += _seal_room(out, g.index, room_cells, ka, by, mid)
     clash = stretch._overlaps(out)
     if clash:
         raise ValueError("%s: the bulge puts two blocks in one cell (%s)" % (model.name, clash[:3]))
@@ -244,15 +431,192 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width"):
             model.name, "; ".join(l.strip() for l in lines if "(source" in l)))
     return out, ("the %s section bulged +%d %s (stations %d..%d along %s): %d blocks moved out, %d copied into the "
                  "gap, %d chamfers at its ends, %d grids moved" % (
-                     zone, by, "up and down (the middle layer at %s %d)" % ("xyz"[ka], cuts[1]) if axis == "height"
+                     zone, by, ("up and down (the middle layer at %s %d)" % ("xyz"[ka], cuts[1]) if both else
+                                         "up and down (up from %s %d, down from %d: the floor kept level)" % (
+                                             "xyz"[ka], cuts[1], cuts[-1])) if axis == "height"
                      else "a side", lo_l, hi_l, "xyz"[kl], moved, copied, chamfers, shifted)) + (
+        "; %d pieces sticking out on a cut row moved out with their half of the hull" % len(
+            {id(g.occ[c]) for c in lift}) if lift else "") + (
         "; %d slopes at its ends made full cubes (the step's face)" % squared if squared else "")
 
 
 CUBE = {"light armour": "LargeBlockArmorBlock", "heavy armour": "LargeHeavyBlockArmorBlock"}
 
 
-def _seal_ends(out, gi, kl, lo_l, hi_l):
+def cockpit(src, width, out_root=None):
+    """The cockpit's room widened to `width` cells inside (the owner, 2026-11-18: the OFSV IV's cockpit as wide as the
+    old IV references measure, 5 cells, room for crew stations beside the pilot; a knob): the bow-most cockpit's room
+    found, the hull bulged out around it by half the difference each side over the room's stations, the room's own
+    middle column copied into the gap only as structure and glass (floor, ceiling, the canopy: never the helm), the
+    side walls, canopy corners and what they carry moved out. (path, note); the source unchanged when it's wide enough.
+    ValueError as bulge()."""
+    from . import design as design_mod
+    from .paths import BUILD
+    name = convert.work_name(src)
+    path = design_mod.source_blueprint(src, os.path.join(out_root or os.path.join(BUILD, "designs"), name, "source"))
+    m = Model("file:" + path)
+    g = m.main
+    f, u, r = (np.array([int(x) for x in v]) for v in ship_axes(frame.analyse(m)))
+    cps = [b for b in g.blocks if b.type == "Cockpit" and (b.lib.get("family") or "").startswith("cockpits")]
+    if not cps:
+        raise ValueError("no cockpit to widen")
+    cp = max(cps, key=lambda b: max(int(np.dot(c, f)) for c in b.cells()))
+    cc = {tuple(int(x) for x in c) for c in cp.cells()}
+    n6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+    near = cc | {_add(c, d) for c in cc for d in n6}
+    rm = next((set(map(tuple, rr)) for rr in air.analyse(m)["rooms"] if set(map(tuple, rr)) & near), None)
+    if not rm:
+        raise ValueError("the cockpit (%s) has no room of its own to widen" % cp.subtype)
+    lv = int(np.dot(next(iter(cc)), u))
+    ws = [int(np.dot(c, r)) for c in rm if int(np.dot(c, u)) == lv] or [int(np.dot(c, r)) for c in rm]
+    have = max(ws) - min(ws) + 1
+    by = -(-(int(width) - have) // 2)
+    if by <= 0:
+        return path, "the cockpit's room is %d cells wide already (%d asked)" % (have, width)
+    struct = {"light armour", "heavy armour", "armour panels", "walls and pillars", "floors and structural", "windows"}
+    # a corridor piece in the room (the III's nook behind its console: closed on its sides) opens into floor: the
+    # room's widened cells join it (its floor and ceiling are the hull's own pieces above and below)
+    corr = [b for b in g.blocks if (b.lib.get("family") == "corridors and passages" or "Corridor" in (b.subtype or ""))
+            and all(tuple(int(v) for v in c) in rm for c in b.cells())]      # (the Signal corridor light too)
+    if corr:
+        tree = ET.parse(path)
+        cbx = list(tree.getroot().iter("CubeGrid"))[g.index].find("CubeBlocks")
+        gone = {id(b) for b in corr}
+        for b, e in zip(g.blocks, list(cbx)):
+            if id(b) in gone:
+                cbx.remove(e)
+        opened = os.path.join(os.path.dirname(path), "..", "cockpit-open")
+        os.makedirs(opened, exist_ok=True)
+        path = os.path.normpath(os.path.join(opened, "bp.sbc"))
+        tree.write(path, encoding="utf-8", xml_declaration=True)
+        for side in ("grow.json", "stretch.json", "zones.json", "manual.json"):
+            f_ = os.path.join(os.path.dirname(design_mod.source_blueprint(src, os.path.join(
+                out_root or os.path.join(BUILD, "designs"), name, "source"))), side)
+            if os.path.exists(f_):
+                import shutil
+                shutil.copy2(f_, os.path.join(opened, side))
+        src = "file:" + path
+    kw_ = int(np.argmax(np.abs(r)))
+
+    def room(cuts, by_):
+        """The widened room: its cells, and copies of the cut column's out to the moved walls."""
+        out_ = set()
+        for c in rm:
+            c = tuple(int(v) for v in c)
+            b_ = g.occ.get(c)
+            if b_ is not None and b_.type in ("Door", "AirtightSlideDoor", "AdvancedDoor", "AirtightHangarDoor"):
+                continue                                  # (the door's row is the bulkhead: wall across the gap)
+            out_.add(c)
+            if c[kw_] == cuts[1]:
+                for s_ in (1, -1):
+                    for i in range(1, by_ + 1):
+                        x = list(c)
+                        x[kw_] += i * s_
+                        out_.add(tuple(x))
+        return out_
+    ku = int(np.argmax(np.abs(u)))
+    lv_lo = min(c[ku] for c in rm | cc)
+    doors_ = {tuple(int(v) for v in c) for c in rm
+              if g.occ.get(c) is not None and g.occ[c].type in ("Door", "AirtightSlideDoor", "AdvancedDoor")}
+    span_cells = sorted(rm | cc)                          # (the door's row too: its bulkhead goes on as wall)
+    out, note = bulge(src, zone="cockpit", by=by, out_root=out_root, cells=span_cells, copy_fams=struct,
+                      room=room,
+                      stay=lambda b: (b.subtype or "").startswith("LargeBlockModularBridge") or b.type == "CryoChamber")
+                                          # (the consoles stay beside the pilot, the new floor opening outboard of
+                                          # them; the cryo pods in the bulkhead's row stay reachable where they were)
+                                          # (the whole cross-section: the owner, 2026-11-18: the landing-gear and
+                                          # side tool pistons move out to make room; the drill stays centred)
+    return out, "the cockpit's room widened from %d to %d cells (%s): %s" % (
+        have, have + 2 * by, cp.subtype, note.replace("the cockpit section ", ""))
+
+
+def _seal_room(out, gi, room, ka=None, by=0, mid=0.0):
+    """A widened room held in: on each face of its cells that lets air out, the piece beyond (a slope, a corner: copied
+    from the nose or the hull's edge into the gap) becomes a full cube, or an empty cell beyond takes one in its
+    neighbour's colour. Returns how many."""
+    from .analyze import air as air_mod
+    m = Model("file:" + out)
+    g = m.main
+    tree = ET.parse(out)
+    main = list(tree.getroot().iter("CubeGrid"))[gi]
+    cb = main.find("CubeBlocks")
+    elem = {id(b): e for b, e in zip(g.blocks, list(cb))}
+    room = {tuple(int(v) for v in c) for c in room}
+    n6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+    done, seen = 0, set()
+    for c in sorted(room):
+        if c in g.occ and g.occ[c].lib.get("airtight") is True:
+            continue
+        for d in n6:
+            n = _add(c, d)
+            if n in room or n in seen:
+                continue
+            b = g.occ.get(n)
+            if b is None:
+                like = next((g.occ[_add(n, d2)] for d2 in n6 if _add(n, d2) in g.occ
+                             and g.occ[_add(n, d2)].lib.get("family") in CUBE and len(g.occ[_add(n, d2)].cells()) == 1),
+                            None)
+                if like is None:
+                    continue
+                e = copy.deepcopy(elem[id(like)])
+                e.find("SubtypeName").text = CUBE[like.lib.get("family")]
+                o = e.find("BlockOrientation")
+                if o is not None:
+                    o.set("Forward", "Forward")
+                    o.set("Up", "Up")
+                mn = e.find("Min")
+                for a_, v in zip("xyz", n):
+                    mn.set(a_, str(int(v)))
+                eid = e.find("EntityId")
+                if eid is not None:
+                    eid.text = str(int(eid.text) + 7919 * (done + 1))
+                cb.append(e)
+            elif (ka is not None and len(b.cells()) == 1 and b.type in ("ReflectorLight", "InteriorLight")
+                  and air_mod._open_between(g, n, c)):
+                # a light under or over the widened room (the III's front lights under its cockpit's sides): it
+                # moves out with the walls, its cell armour
+                to = list(n)
+                to[ka] += by * (1 if n[ka] > mid else -1)
+                to = tuple(to)
+                like = next((g.occ[_add(n, d2)] for d2 in n6 if _add(n, d2) in g.occ
+                             and g.occ[_add(n, d2)].lib.get("family") in CUBE), None)
+                if to in g.occ or like is None:
+                    continue
+                e = elem[id(b)]
+                mn = e.find("Min")
+                for a_, v in zip("xyz", to):
+                    mn.set(a_, str(int(v)))
+                e2 = copy.deepcopy(elem[id(like)])
+                e2.find("SubtypeName").text = CUBE[like.lib.get("family")]
+                o = e2.find("BlockOrientation")
+                if o is not None:
+                    o.set("Forward", "Forward")
+                    o.set("Up", "Up")
+                mn2 = e2.find("Min")
+                for a_, v in zip("xyz", n):
+                    mn2.set(a_, str(int(v)))
+                eid = e2.find("EntityId")
+                if eid is not None:
+                    eid.text = str(int(eid.text) + 104729 * (done + 1))
+                cb.append(e2)
+            elif (len(b.cells()) == 1 and b.lib.get("family") in CUBE and b.subtype not in CUBE.values()
+                  and air_mod._open_between(g, n, c)):
+                e = elem[id(b)]
+                e.find("SubtypeName").text = CUBE[b.lib.get("family")]
+                o = e.find("BlockOrientation")
+                if o is not None:
+                    o.set("Forward", "Forward")
+                    o.set("Up", "Up")
+            else:
+                continue
+            seen.add(n)
+            done += 1
+    if done:
+        tree.write(out, encoding="utf-8", xml_declaration=True)
+    return done
+
+
+def _seal_ends(out, gi, kl, lo_l, hi_l, ka, lo_a, hi_a):
     """A height bulge's ends: where a cell at the section's end row doesn't hold air in on its outer face (fore of the
     first station, aft of the last) and the hull piece beyond it is a slope or corner (the roof's or keel's edge
     chamfer, still at its old height), that piece becomes a full cube in its colour: the face of the step. Returns
@@ -266,9 +630,16 @@ def _seal_ends(out, gi, kl, lo_l, hi_l):
     elem = {id(b): e for b, e in zip(g.blocks, elems)}
     done = 0
     seen = set()
-    lo =[min(c[i] for c in g.occ) for i in range(3)]
+    filled = set()                                        # (cells taken: every block's min too, the model's occupancy
+    for e_ in elems:                                      # may miss one it doesn't know, a vent with no subtype)
+        m_ = e_.find("Min")
+        if m_ is not None:
+            filled.add(tuple(int(m_.get(a_, 0)) for a_ in "xyz"))
+    lo = [min(c[i] for c in g.occ) for i in range(3)]
     hi = [max(c[i] for c in g.occ) for i in range(3)]
-    for end, dl in ((lo_l, -1), (hi_l, 1)):
+    aired = {tuple(c) for r in air_mod.analyse(m)["rooms"] for c in r}   # (a room's air at the end: any height, the
+    rows = [(e, dl) for end, dl in ((lo_l, -1), (hi_l, 1)) for e in (end - dl, end, end + dl)]   # (the end row and
+    for end, dl in rows:                                  # one either side: the span may have taken in a block)
         for x in range(lo[0] - 1, hi[0] + 2) if kl != 0 else (end,):
             for y in range(lo[1] - 1, hi[1] + 2) if kl != 1 else (end,):
                 for z in range(lo[2] - 1, hi[2] + 2) if kl != 2 else (end,):
@@ -280,10 +651,40 @@ def _seal_ends(out, gi, kl, lo_l, hi_l):
                     if b is None or id(b) in seen or len(b.cells()) != 1:
                         continue
                     fam = b.lib.get("family")
+                    if (fam in ("walls and pillars", "corridors and passages") and c not in g.occ
+                            and c not in filled and lo_a - 1 <= c[ka] <= hi_a + 1
+                            and air_mod._open_between(g, n, c)):
+                        # a flange's passage wall (it seals its back and top only, and it shapes the flange: it
+                        # stays): the cell it lets air into is closed with a cube beside it, in its neighbours' colour
+                        like = next((x for x in (g.occ.get(_add(c, d)) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0),
+                                                                              (0, -1, 0), (0, 0, 1), (0, 0, -1)))
+                                     if x is not None and x.lib.get("family") in CUBE), None) or next(
+                            (x for x in g.blocks if x.lib.get("family") in CUBE and len(x.cells()) == 1), None)
+                        if like is not None:
+                            e2 = copy.deepcopy(elem[id(like)])
+                            e2.find("SubtypeName").text = CUBE[like.lib.get("family")]
+                            o2 = e2.find("BlockOrientation")
+                            if o2 is not None:
+                                o2.set("Forward", "Forward")
+                                o2.set("Up", "Up")
+                            mn2 = e2.find("Min")
+                            for a_, v in zip("xyz", c):
+                                mn2.set(a_, str(int(v)))
+                            eid2 = e2.find("EntityId")
+                            if eid2 is not None:
+                                eid2.text = str(int(eid2.text) + 1299709 * (done + 1))
+                            main.find("CubeBlocks").append(e2)
+                            seen.add(id(b))
+                            filled.add(c)
+                            done += 1
+                        continue
                     if fam not in CUBE or b.subtype in ("LargeBlockArmorBlock", "LargeHeavyBlockArmorBlock"):
                         continue
                     if not air_mod._open_between(g, n, c):
                         continue                          # (its face toward the section seals)
+                    if not lo_a <= c[ka] <= hi_a and c not in aired:
+                        continue                          # (beside the bulge's band and no room's air: nothing it
+                                                          # opened; a room grown up past the band's top is)
                     ib = g.occ.get(c)
                     if ib is not None and ib.lib.get("airtight") is True:
                         continue
@@ -325,7 +726,7 @@ def _carry(prev, dest, kw, cuts, mid, span, by, zone):
         return
     for comp in comps.get("compartments") or []:
         cells = [out_(c) for c in comp.get("cells") or []]
-        if comp.get("zone") == zone:
+        if comp.get("zone") in zone.split("+"):
             extra = []
             for c in comp.get("cells") or []:
                 c = [int(v) for v in c]

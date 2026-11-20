@@ -5664,6 +5664,40 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
   - **Next:** the room's sides 4 cells tall (the deck's wall only at the hull's true edge), the section widened for
     the refineries beside the bridge, then the refineries, the modules on every port, grated catwalks at the upper level, the container as the
     wall to engineering.
+- **The IV batch, all items in one request** (the owner's cards, 2026-11-19: two stretches, the living section 1 up +
+  1 down; "why did the bottom flange move, but not the top flange? That feels like part of the problem and a bug"):
+  - **Several stretches in one request** (`--stretch "A | B"`, `reproduce.stretch_arg`): each cut where the hull suits
+    it, every station read on the source's hull (a later cut's station moved past an earlier cut's new cells, same
+    axis only; `stretch.make(..., info=)` says where it cut). Bulge and bulgeh act on each stretch's own zones (the
+    production zone, else all of them joined with "+": `bulge.bulge` takes "a+b"); cockpit, decks and deckzones on
+    the whole ship; fit and prop single-stretch only. A second stretch keeps the first's side files: its zoned
+    compartments (`stretch._zone` carries the source's grow.json, cells beyond the cut moved on, marked "carried" so
+    the later stretch neither walls nor levels them) and its floor lines to rejoin (`_merge_side` from the source; the
+    mirrored cut's explicit merge folded into it). Helps any grown or stretched source stretched again.
+  - **An open interior** (`--stretch ...:interior=open`, `stretch._open_interior`): the new section's interior on the
+    walk's level opened into its zones out to the hull's skin (one-cell armour of any shape and the void's dead space;
+    never the skin, another room's air, a machine or door; only where every face the opened cells show seals; walled
+    zones walls=across). A narrow corridor through a filled hull becomes rooms as wide as the hull.
+  - **Height bulge for rooms on a deck** (`bulge.py`): a tall zone (decks.TALL, production) still grows through its
+    own middle row; other zones grow up from their top row and down from the floor under them, so their floor stays
+    level with the deck beyond (a single cut row put the living rooms' floor a step below the corridor). What sticks
+    out of the hull on a cut row (a flange, open space above or below it, no face on a room's air) moves out with the
+    half of the hull it's on, as its twin across the middle does: the owner's top flange. At the ends, a slope facing
+    a room's air is squared at any height (a room grown past the band's top leaked at the fore end: `bulge_test`).
+  - **Zone levelling is opt-in** (`--stretch ...:level=walk`): flooring a zone to the walk's level walled a block off
+    from its user in q6 (the office at station 4, usable 16 of 17), so the regression's cut moved to station 3.
+  - **Dead space counts as dead space** (`verify.variant_check`): an unreached pocket of 4 cells or fewer is no room
+    even when it's open (a replaced machine's cells, a conveyor duct laid beside them); the sealed share still counts it.
+  - **No galley minimum:** `ZONE_MIN` keeps production 4 (layout B's rows), quarters 2, mess hall 3 (a 2x2 table with
+    free sides); the galley's kit fits one station, so a galley minimum only cost q6/q7 a cell.
+  - **The IV request** (`research/tools/ofsv_iv_test.py`): `4:6:moulded:zone=production:bulge=1:bulgeh=1:cockpit=5 |
+    9:9:moulded:zone=quarters+galley+mess hall:rooms=quarters:walls=across:interior=open:bulge=1:bulgeh=1`, refineries
+    and assemblers industrial with their modules, farms 4 + 4, solar twice the III's, the old beds relocated. Every
+    item passes together: layout B with the bridge, 8+ modules, both sections 1 up + 1 down with their flanges moved
+    out, the cockpit 5 wide, the living rooms 2 tall on the deck's level (quarters walled, the galley open onto the
+    mess hall: a table and window desks, couches), variant check ok, check-bp clean. Untested in game.
+  - **Tests:** `stretch_multi_test.py` (A | B, the carried zone), `ofsv_iv_test.py`, `bulge_test.py`; the full
+    regression set as recorded (q1 2381/2381).
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

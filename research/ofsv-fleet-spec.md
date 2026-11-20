@@ -142,6 +142,25 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
     other areas of the ship too;
   - **better angled armour on the exterior**: take the Lormar's practice for 1:2 armour placement (it had modded
     blocks too); **no mods** here, vanilla and DLC blocks only.
+- **The IV batch** (the owner, 2026-11-18: "spec all of the todo items at once, and fix until they all pass", since
+  each item may need fixes to earlier ones). One request, one test (`research/tools/ofsv_iv_test.py`), rebuilt and
+  rerun after every fix, the current build on the shared viewer:
+  1. **The production section** as built: zone production, bulge 1 a side, 1 up + 1 down, the refineries facing each
+     other, modules on the ports, the bridge (kept passing).
+  2. **The cockpit 5 cells wide inside** (measured from the old OFSV IVa-f, interior width only, no styling): room for
+     crew stations beside the pilot's. The landing-gear (magnetic-plate) pistons and the 2 side tool pistons (welder,
+     grinder) move further out to the side to make room; the drill stays centred.
+  3. **Algae and oxygen farms** (counts a knob; the batch's setting: 4 of each).
+  4. **More solar on the solar wings** (a knob; the batch's setting: twice the III's panels).
+  5. **The other rooms:** crew quarters, galley and mess hall (the mess hall a lounge: corner-desk tables, desks at
+     windows, couches), the old beds relocated; the bulge grows in other areas of the ship as they need room.
+  6. **Better angled armour** (the Lormar's 1:2 practice, vanilla and DLC blocks only, no mods).
+  7. Later: airlock cycling automation, more airlocks.
+
+  Items 1 to 5 pass together (2026-11-19, `ofsv_iv_test.py`): two stretches, production at station 4 (6 cells) and
+  the living rooms at station 9 (9 cells, the interior opened to the hull's skin), each bulged a cell a side and
+  1 up + 1 down, the flanges moved out with their halves (the owner's card: the living section 1 up + 1 down, so the
+  mess hall's windows look out clear of the flange). Item 6 is next.
 - **The deck's rooms** (the owner, 2026-11-18):
   - **Mess hall:** SE has no dining table; four corner desks with chairs (LargeBlockDeskCorner) set in a circle make a
     2x2 table seating 4, in the middle of the room; the regular desks with chairs (LargeBlockDesk) stand against

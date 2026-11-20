@@ -54,6 +54,9 @@ def summary(cats):
     return m, n, 100.0 * m / n if n else 100.0
 
 
+SMALL_VOID = 4      # an unsealed pocket nobody walks this small is dead space (a big unreached open space stays a room)
+
+
 def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0, networks=True, walk=True):
     """A variant (built below fidelity 1, or stretched: grow=True lets its room and walk cells grow; furnished: pieces
     placed in rooms, which may take that many walk and room cells) checked against its source where it must not
@@ -65,7 +68,7 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0, 
     (ok, [lines])."""
     from . import analyze
 
-    def facts(path):
+    def facts(path, voids_as=None):
         r = analyze.analyse("file:" + path)
         a, w = r.get("air") or {}, r.get("walk") or {}
         nets = ((r.get("networks") or {}).get("conveyors") or {}).get("networks") or []
@@ -73,14 +76,22 @@ def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0, 
         rows = a.get("rooms") or []
         leak = {"leaking": sum(1 for x in rows if not x.get("sealed")),
                 "sealed cells": sum(x.get("cells", 0) for x in rows if x.get("sealed"))}
-        # sealed air nobody can walk into is dead space, not a room (a stretch's void interior: the owner, 2026-11-17)
+        # air nobody can walk into is dead space, not a room (a stretch's void interior: the owner, 2026-11-17), sealed
+        # or not (a pocket a replaced machine left that a conveyor duct laid beside lets out: the sealed share still
+        # counts its air)
         reach = w.get("rooms_reached") or []
-        voids = sum(1 for i, x in enumerate(rows) if x.get("sealed") and i < len(reach) and not reach[i])
-        return {"_leak": leak, "rooms": len(a.get("rooms") or []) - voids,
+        voids = sum(1 for i, x in enumerate(rows) if i < len(reach) and not reach[i] and x.get("cells", 0) <= SMALL_VOID
+                    or x.get("sealed") and i < len(reach) and not reach[i])
+        if voids_as is not None:                           # (the walk not held here: the source's dead space)
+            voids = voids_as
+        return {"_voids": voids, "_leak": leak, "rooms": len(a.get("rooms") or []) - voids,
                 "compartments": a.get("compartments", len(a.get("rooms") or [])) - voids, "sealed share": a.get("sealed_share"), "room cells": a.get("room_cells"),
                 "walk cells": w.get("reached_cells"), "usable in person": w.get("usable"),
                 "networks with machines": len(working), "largest network": max((n["blocks"] for n in working), default=0)}
-    got, want = facts(generated), facts(reference)
+    want = facts(reference)
+    got = facts(generated, voids_as=None if walk else want["_voids"])
+    got.pop("_voids")
+    want.pop("_voids")
     gl, wl = got.pop("_leak"), want.pop("_leak")
     lines, ok = [], True
     for k, v in want.items():

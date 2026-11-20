@@ -815,9 +815,27 @@ def stretch_arg(text):
     (stretch._side_room), the hull's notch beside it filled to make it a cell wider (widen=1, the default; widen=0
     keeps the outline); walls=across walls the corridor itself, and such a zone takes a bulkhead station at each end
     facing open air as well as its floor (stretch._split), so the section must be long enough (stretch.min_cells):
-    too short is refused, and :fit starts there."""
+    too short is refused, and :fit starts there.
+    Several stretches join with "|" (the owner, 2026-11-19: the OFSV IV's production and living rooms each cut where
+    the hull suits them): "A | B" is A, then B, each station read on the source's hull (a later cut's station moved
+    past an earlier one's new cells: _build); the first is the main ({"then": [B ...]}); bulge, bulgeh act on each
+    one's own zone; cockpit, decks and deckzones on the whole ship, from whichever names them; fit and prop are for a
+    single stretch."""
     if not text:
         return None
+    if "|" in text:
+        parts_ = [stretch_arg(t_.strip()) for t_ in text.split("|") if t_.strip()]
+        if len(parts_) > 1:
+            if any(p_.get("fit") or p_.get("prop") for p_ in parts_):
+                raise SystemExit("--stretch A | B: fit and prop are for a single stretch")
+            first = dict(parts_[0])
+            for p_ in parts_[1:]:
+                for k_ in ("cockpit", "decks", "deckzones"):
+                    if p_.get(k_) and not first.get(k_):
+                        first[k_] = p_.pop(k_)
+            first["then"] = parts_[1:]
+            return first
+        return parts_[0] if parts_ else None
     fit = None
     parts = text.split(":")
     zones = [z for p in parts if p.startswith("zone=") for z in p[5:].split("+") if z]
@@ -825,15 +843,19 @@ def stretch_arg(text):
     enclosure = [p[6:] for p in parts if p.startswith("rooms=")]
     runs = [p[5:] for p in parts if p.startswith("runs=")]
     walls = [p[6:] for p in parts if p.startswith("walls=")]
+    inner = [p[9:] for p in parts if p.startswith("interior=")]
+    levels = [p[6:] for p in parts if p.startswith("level=")]
     widen = [p[6:] for p in parts if p.startswith("widen=")]
     axes = [p[5:] for p in parts if p.startswith("axis=")]
     mirrors = [p[7:] for p in parts if p.startswith("mirror=")]
     deck_n = [p[6:] for p in parts if p.startswith("decks=")]
     bulge_n = [p[6:] for p in parts if p.startswith("bulge=")]
     bulgeh_n = [p[7:] for p in parts if p.startswith("bulgeh=")]
+    cockpit_n = [p[8:] for p in parts if p.startswith("cockpit=")]
     deck_z = [z for p in parts if p.startswith("deckzones=") for z in p[10:].split("+") if z]
     parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs=", "walls=", "widen=", "axis=",
-                                                    "mirror=", "decks=", "bulge=", "bulgeh=", "deckzones="))]
+                                                    "mirror=", "decks=", "bulge=", "bulgeh=", "cockpit=", "deckzones=",
+                                                    "interior=", "level="))]
     prop = "prop" in parts                                # grow to fit in the source's proportions (_build_fit)
     parts = [p for p in parts if p != "prop"]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
@@ -847,11 +869,15 @@ def stretch_arg(text):
         out = {"at": at or "auto", "by": int(by), "moulded": moulded, "fit": (fit or 0) if moulded else 0}
         if bulge_n:
             if not bulge_n[-1].isdigit() or not 1 <= int(bulge_n[-1]) <= 3:
-                raise SystemExit("--stretch ...:bulge=N takes 1 to 3 (the new section's production zone, else its first, "
+                raise SystemExit("--stretch ...:bulge=N takes 1 to 3 (the new section's production zone, else all its zones, "
                                  "bulged out N cells a side: bulge.py)")
             if not zones:
                 raise SystemExit("--stretch ...:bulge=N needs a zone in the new section (zone=...)")
             out["bulge"] = int(bulge_n[-1])
+        if cockpit_n:                                     # the cockpit's room widened (bulge.cockpit)
+            if not cockpit_n[-1].isdigit() or not 1 <= int(cockpit_n[-1]) <= 15:
+                raise SystemExit("--stretch ...:cockpit=N takes 1 to 15 (the cockpit's room N cells wide inside)")
+            out["cockpit"] = int(cockpit_n[-1])
         if bulgeh_n:                                      # the same section grown up and down (bulge.py, axis height)
             if not bulgeh_n[-1].isdigit() or not 1 <= int(bulgeh_n[-1]) <= 3:
                 raise SystemExit("--stretch ...:bulgeh=N takes 1 to 3 (the new section's zone grown N cells up and N "
@@ -899,6 +925,19 @@ def stretch_arg(text):
                 raise SystemExit("--stretch ...:walls= takes side (a walled zone is a room beside the corridor, the "
                                  "default) or across (bulkheads across the section, a door each end)")
             out["walls"] = walls[-1]
+        if levels:                                        # living zones floored to the walk's level (stretch._level_zones)
+            if levels[-1] != "walk" or not zones:
+                raise SystemExit("--stretch ...:level=walk floors the new section's living zones to the walk's level "
+                                 "(a cut through a two-level space); it needs zones (zone=...)")
+            out["level"] = "walk"
+        if inner:                                         # the new section's interior (stretch._make_one)
+            if inner[-1] not in ("void", "fill", "open"):
+                raise SystemExit("--stretch ...:interior= takes void (filler left out: dead space, the default), fill "
+                                 "(the cut's filler repeated) or open (the zones opened out to the hull's skin on the "
+                                 "walk's level: stretch._open_interior; walled zones walls=across)")
+            if inner[-1] == "open" and not zones:
+                raise SystemExit("--stretch ...:interior=open needs zones (zone=...)")
+            out["interior"] = inner[-1]
         if axes:
             a_ = axes[-1].strip().lower()
             if len(a_) != 2 or a_[0] not in "xyz" or a_[1] not in "+-":
@@ -1175,21 +1214,39 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         if hull_grow and stretch.get("moulded") and not stretch.get("interior"):
             stretch = dict(stretch, interior="fill")
         wide = int(stretch.get("wide") or 0)             # grown to fit in proportion: widened first (_build_fit)
-        steps = ([{"at": "auto", "by": wide, "moulded": True, "axis": stretch["wide_axis"]}] if wide else []) + (
-            [{kk: v for kk, v in stretch.items() if kk not in ("decks", "wide", "wide_axis", "prop", "bulge",
-                                                               "bulgeh", "deckzones")}]
-            if int(stretch.get("by") or 0) > 0 else []) + (
+        cut_keys = ("decks", "wide", "wide_axis", "prop", "bulge", "bulgeh", "cockpit", "deckzones", "then")
+        parts_ = [stretch] + list(stretch.get("then") or [])       # (several stretches: "A | B", stretch_arg)
+        steps = ([{"at": "auto", "by": wide, "moulded": True, "axis": stretch["wide_axis"]}] if wide else []) + [
+            dict({kk: v for kk, v in p_.items() if kk not in cut_keys}, sun=stretch.get("sun"),
+                 interior=p_.get("interior") or stretch.get("interior"), source_station=len(parts_) > 1)
+            for p_ in parts_ if int(p_.get("by") or 0) > 0] + (
             [{"at": "bay", "by": int(stretch["bay"]), "moulded": True}] if int(stretch.get("bay") or 0) > 0 else [])
-        notes = []
-        if int(stretch.get("bulge") or 0) > 0:          # the section's zone bulged out, before any deck (bulge.py)
-            z_ = "production" if "production" in (stretch.get("zone") or []) else (stretch.get("zone") or [None])[0]
-            steps += [{"bulge": int(stretch["bulge"]), "bulge_zone": z_}]
-        if int(stretch.get("bulgeh") or 0) > 0:          # and up and down (the owner, 2026-11-18: 1 up + 1 down)
-            z_ = "production" if "production" in (stretch.get("zone") or []) else (stretch.get("zone") or [None])[0]
-            steps += [{"bulge": int(stretch["bulgeh"]), "bulge_zone": z_, "axis": "height"}]
+        for st_ in steps:                                 # (None values dropped: the stretch's own defaults)
+            for kk in [kk for kk, v in st_.items() if v is None or v is False and kk == "source_station"]:
+                del st_[kk]
+        notes, cuts_done = [], []
+        for p_ in parts_:                                 # each stretch's zone bulged out, before any deck (bulge.py)
+            # (the production zone, else every zone of this stretch: its section bulged as one)
+            z_ = "production" if "production" in (p_.get("zone") or []) else "+".join(p_.get("zone") or [])
+            if int(p_.get("bulge") or 0) > 0:
+                steps += [{"bulge": int(p_["bulge"]), "bulge_zone": z_}]
+            if int(p_.get("bulgeh") or 0) > 0:          # and up and down (the owner, 2026-11-18: 1 up + 1 down)
+                steps += [{"bulge": int(p_["bulgeh"]), "bulge_zone": z_, "axis": "height"}]
+        if int(stretch.get("cockpit") or 0) > 0:         # the cockpit's room widened (the owner: crew stations)
+            steps += [{"cockpit": int(stretch["cockpit"])}]
         steps += [{"decks": int(stretch["decks"]), "deckzones": stretch.get("deckzones") or []}] if int(
             stretch.get("decks") or 0) > 0 else []
         for i, spec in enumerate(steps):
+            if spec.get("cockpit"):
+                from . import bulge as bulge_mod
+                try:
+                    path, n = bulge_mod.cockpit(src, spec["cockpit"])
+                except ValueError as e:
+                    return {"name": src, "src": src, "status": "cant", "message": "the cockpit: %s" % e, "stages": {},
+                            "anchors": 0}
+                notes.append(n)
+                src = "file:" + path
+                continue
             if spec.get("bulge"):
                 from . import bulge as bulge_mod
                 try:
@@ -1220,8 +1277,17 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                 except (OSError, ValueError):
                     pass
                 continue
+            spec = dict(spec)
+            if spec.pop("source_station", False) and str(spec.get("at", "")).lstrip("-").isdigit():
+                t_ = int(spec["at"])                      # a station on the source's hull: past the earlier cuts
+                for ax0, t0, by0, k0, s0 in cuts_done:     # (the cells on the moving side of a cut moved on; cuts
+                    if ax0 == (spec.get("axis") or "")[:1] and (t_ - t0) * s0 > 0:   # along the same axis)
+                        t_ += by0 * s0
+                spec["at"] = str(t_)
+            info_ = {}
             try:
-                path, n = stretch_mod.make(src, spec)
+                path, n = stretch_mod.make(src, spec, info=info_)
+                cuts_done += [((spec.get("axis") or "")[:1],) + tuple(c_) for c_ in info_.get("cuts") or []]
             except ValueError as e:
                 if spec["at"] == "bay" and "no slice" in str(e):
                     # a bay that can't grow is skipped, said so (the build goes on: machinery in rooms may take it)

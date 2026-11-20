@@ -364,15 +364,20 @@ def _shift_vec(e, k, by):
 BRIDGE = {False: ("Conveyor", "LargeBlockConveyor"), True: ("ConveyorConnector", "ConveyorTubeSmall")}
 
 
-def make(src, spec, out_root=None):
+def make(src, spec, out_root=None, info=None):
     """The stretched blueprint for a source: (path, note). spec: {"at": "auto" | 0..1 (bow to stern) | station,
     "by": cells (1 to 20), "moulded": repair what the cut breaks (the docstring), "axis": the way the hull grows
     ("x+", "y-" ...: an axis of the main grid and its sign; default its forward axis, the length), "mirror": "both"
     (a cut on the design's mirrored axis made on the other side too, growing the other way, so the hull grows alike
     on both sides and its mirror plane stays put: the default there) or "one"}. The owner, 2026-10-04: the stretch
-    vector and the cut plane chosen by hand, and whether the cut honours mirroring."""
+    vector and the cut plane chosen by hand, and whether the cut honours mirroring.
+    info: a dict given is filled with the cuts made, "cuts": [(station, cells, axis index, sign)], so a request of
+    several stretches can say where an earlier one's stations went (reproduce._build)."""
     out, note, t = _make_one(src, spec, out_root)
     note = _axis_words(note, spec)
+    k0, sign0 = _axis(frame.analyse(Model("file:" + out)), spec.get("axis"))
+    if info is not None:
+        info["cuts"] = [(t, int(spec.get("by", 1)), k0, sign0)]
     mir = _mirrored_axis(src, spec)
     if mir is None:
         return out, note
@@ -381,15 +386,37 @@ def make(src, spec, out_root=None):
     spec2 = {kk: v for kk, v in spec.items() if kk not in ("zone", "rooms", "enclose", "walls", "widen", "fit")}
     spec2.update(at=str(t2), axis="xyz"[k] + ("-" if sign > 0 else "+"), mirror="one")
     out2, note2, _t = _make_one("file:" + out, spec2, out_root, exact=True)
-    note2 = _axis_words(note2, spec2)
-    _merge_side(out, out2, t2, int(spec.get("by", 1)), k, -sign)
+    note2 = _axis_words(note2, spec2)                     # (its side files carried from the first: _make_one)
+    if info is not None:
+        info["cuts"].append((t2, int(spec.get("by", 1)), k, -sign))
     return out2, note + "; mirrored across the %s plane at %s: %s" % ("xyz"[k], plane, note2)
+
+
+def _prev_bp(src):
+    """The blueprint file a source reads (its side files beside it), else None."""
+    from . import blueprint
+    try:
+        return blueprint.find(src).split("#")[0]
+    except (OSError, ValueError, KeyError, StopIteration):
+        return None
+
+
+def _prev_comps(src):
+    """The zoned compartments a source carries (grow.json beside it: an earlier stretch's or growth's), else []."""
+    import json
+    p = _prev_bp(src)
+    try:
+        return json.load(open(os.path.join(os.path.dirname(p), "grow.json"), encoding="utf-8")).get("compartments") or []
+    except (OSError, ValueError, TypeError):
+        return []
 
 
 def _merge_side(first, second, t, by, k, sign):
     """The first cut's stretch.json (its floor's fill cells, the lines to rejoin) carried into the second's, its cells
     moved where the second cut moved them (forward of t along sign: by cells on): both are rejoined at build."""
     import json
+    if not first or os.path.abspath(os.path.dirname(first)) == os.path.abspath(os.path.dirname(second)):
+        return
     f1 = os.path.join(os.path.dirname(first), "stretch.json")
     f2 = os.path.join(os.path.dirname(second), "stretch.json")
     try:
@@ -505,7 +532,7 @@ def _make_one(src, spec, out_root=None, exact=False):
     # the runs, enclosed rooms, sun rows) add a short tag, so two such stretches don't overwrite each other's builds
     import hashlib
     import json as _json
-    extra = {k: spec[k] for k in ("zone", "floor", "runs", "rooms", "enclose", "sun", "walls", "axis", "mirror")
+    extra = {k: spec[k] for k in ("zone", "floor", "runs", "rooms", "enclose", "sun", "walls", "axis", "mirror", "level")
              if spec.get(k)}
     # the new section's interior (the owner, 2026-11-17: "the stretch filled the interior with armor block that it
     # could have left as a void"): "void" (moulded's default) leaves the filler armour out of the copies, and walls
@@ -515,9 +542,12 @@ def _make_one(src, spec, out_root=None, exact=False):
     # is theirs, filled as before, unless the spec says void)
     side_rooms = bool(_walled(spec)) and not _across(spec)
     interior = spec.get("interior") or ("fill" if side_rooms else "void")
-    if interior not in ("void", "fill"):
-        raise ValueError("a stretch's interior is void or fill (got %r)" % interior)
-    void = moulded and interior == "void"
+    if interior not in ("void", "fill", "open"):
+        raise ValueError("a stretch's interior is void, fill or open (got %r)" % interior)
+    if interior == "open" and (not zones or side_rooms):
+        raise ValueError("interior open opens the new section's interior into its zones: it needs zones, and walled "
+                         "zones walled across (walls=across), not side rooms")
+    void = moulded and interior in ("void", "open")
     if spec.get("interior"):
         extra["interior"] = interior
     if spec.get("widen") is not None and int(spec["widen"]) != 1:
@@ -549,10 +579,21 @@ def _make_one(src, spec, out_root=None, exact=False):
             ok2, lines2 = verify.variant_check(out2, path, grow=True, networks=nets)
             if ok2:
                 out, note, ok, lines = out2, note2 + "; walled with cubes (shaped walls didn't seal here)", ok2, lines2
+        if ok and interior == "open":                    # the zones out to the hull's skin (_open_interior)
+            n_open = _open_interior(out, pick["station"], by, k, sign)
+            ok, lines = verify.variant_check(out, path, grow=True, networks=nets)
+            if not ok:
+                tried.append("station %d opened: %s" % (pick["station"], "; ".join(
+                    l.strip() for l in lines if "(source" in l)))
+                continue
+            note += "; its interior opened into the rooms on the walk's level (%d cells, the skin kept)" % n_open
         if ok:
             if not pick["strict"]:
                 note += "; a relaxed cut (%s), checked: rooms sealed, walk and networks whole" % "; ".join(pick["issues"])
-            note += _zone(out, pick["station"], by, k, sign, zones, walled, across)
+            _merge_side(_prev_bp(src), out, pick["station"], by, k, sign)   # an earlier stretch's floor lines
+            note += _zone(out, pick["station"], by, k, sign, zones, walled, across, _prev_comps(src))
+            if spec.get("level") == "walk":              # (opt-in: it can wall a block off from its user)
+                note += _level_zones(out, k)
             if spec.get("zone") and spec.get("rooms") == "enclosed":
                 n_rooms, n_note = _enclose(out, path, k, model.main.large, spec.get("enclose"),
                                            "across" if across else "side", int(spec.get("widen", 1)))
@@ -651,7 +692,8 @@ def _bulkheads(zones, walled, across=True):
     return out
 
 
-ZONE_MIN = {"captain cabin": 2, "officer cabin": 2, "cryo room": 2}    # stations of floor a zone takes at least (else 1)
+# stations of floor a zone takes at least (else 1): production layout B's 4 rows, a mess hall a table with free sides
+ZONE_MIN = {"captain cabin": 2, "officer cabin": 2, "cryo room": 2, "production": 4, "quarters": 2, "mess hall": 3}
 
 
 def min_cells(spec):
@@ -686,15 +728,26 @@ def _split(zones, walled, by, across=True):
     return out
 
 
-def _zone(out, t, by, k, sign, zones, walled=(), across=True):
+def _zone(out, t, by, k, sign, zones, walled=(), across=True, prev=()):
     """The new section's room space zoned (spec "zone": [galley, farm ...]): grow.json beside the stretched blueprint,
     one requested compartment a zone, the copied stations split between them bow to stern, so furnishing puts each
-    zone's pieces there first (stages/furnish.py), as in a grown compartment. Without zones the file is removed (a
-    rebuild of the same stretch without them). A note's tail."""
+    zone's pieces there first (stages/furnish.py), as in a grown compartment. prev: the source's own compartments (an
+    earlier stretch's zones, a growth's), carried with their cells beyond the cut moved on and marked "carried" (this
+    stretch's walls and levelling leave them be). Without either the file is removed (a rebuild of the same stretch
+    without them). A note's tail."""
     import json
     f = os.path.join(os.path.dirname(out), "grow.json")
+    kept = []
+    for c0 in prev or ():
+        c1 = dict(c0, carried=True, cells=[[int(v) for v in c] for c in c0.get("cells") or ()])
+        for c in c1["cells"]:
+            if (c[k] - t) * sign > 0:
+                c[k] += by * sign
+        kept.append(c1)
     if not zones:
-        if os.path.exists(f):
+        if kept:
+            json.dump({"compartments": kept}, open(f, "w", encoding="utf-8"), indent=1)
+        elif os.path.exists(f):
             os.remove(f)
         return ""
     m = Model("file:" + out)
@@ -707,8 +760,77 @@ def _zone(out, t, by, k, sign, zones, walled=(), across=True):
         if cells:
             comps.append({"use": "requested", "zone": z, "suggested": False, "side": "moulded", "door": None,
                           "cells": [list(c) for c in cells]})
-    json.dump({"compartments": comps}, open(f, "w", encoding="utf-8"), indent=1)
+    json.dump({"compartments": kept + comps}, open(f, "w", encoding="utf-8"), indent=1)
     return "; the new section zoned: %s" % ", ".join("%s (%d room cells)" % (c["zone"], len(c["cells"])) for c in comps)
+
+
+def _level_zones(out, k):
+    """Living zones on the walk's level (the owner, 2026-11-18: the IV's quarters, galley and mess hall; the III's
+    rooms are one cell tall on their deck; opt-in, spec "level": "walk", since a floored cell can cut a block off
+    from where it's used: the III's office at station 4): in a zone a stretch cut through a two-level space (the III's engineering
+    section: the hall's walkway a catwalk over the deck below), the cells below the walk's level in its stations
+    become floor (the design's floor block), the zone the cells at and above it. Tall zones (decks.TALL: the
+    production room) keep their height. A note's tail."""
+    import json
+    from .analyze import walk as walk_mod
+    from .analyze.shell import ship_axes
+    from .decks import TALL
+    gpath = os.path.join(os.path.dirname(out), "grow.json")
+    if not os.path.exists(gpath):
+        return ""
+    info = json.load(open(gpath, encoding="utf-8"))
+    comps = [c for c in info.get("compartments") or [] if c.get("side") == "moulded" and c.get("zone") not in TALL
+             and not c.get("carried")]                    # (an earlier stretch's zones: levelled there)
+    if not comps:
+        return ""
+    m = Model("file:" + out)
+    fr = frame.analyse(m)
+    u = np.array([int(x) for x in ship_axes(fr)[1]])
+    walk = [tuple(int(v) for v in c) for c in (walk_mod.analyse(m, fr, air.analyse(m)).get("_cells") or ())]
+    tmpl = _floor_template(m)
+    if tmpl is None:
+        return ""
+    tree = ET.parse(out)
+    main = list(tree.getroot().iter("CubeGrid"))[m.main.index]
+    cb = main.find("CubeBlocks")
+    elem = {id(b): e for b, e in zip(m.main.blocks, list(cb))}
+    used = {e.text for e in tree.getroot().iter("EntityId") if e.text}
+    rng = random.Random(len(used) + 17)
+    filled = 0
+    for comp in comps:
+        cells = [tuple(int(v) for v in c) for c in comp["cells"]]
+        st = {c[k] for c in cells}
+        levels = collections.Counter(int(np.dot(c, u)) for c in walk if c[k] in st)
+        if not levels:
+            continue
+        L = max(l_ for l_, n_ in levels.items() if n_ >= 2) if any(n_ >= 2 for n_ in levels.values()) else             levels.most_common(1)[0][0]                   # (the highest walk there: the crew deck's walkway)
+        keep = []
+        for c in cells:
+            if int(np.dot(c, u)) >= L:
+                keep.append(c)
+                continue
+            if c in m.main.occ:
+                continue
+            e = copy.deepcopy(elem[id(tmpl)])
+            mn = _min(e)
+            for a_, v in zip("xyz", c):
+                mn.set(a_, str(int(v)))
+            eid = e.find("EntityId")
+            if eid is not None:
+                while True:
+                    x = str(rng.randrange(72057594037927936, 144115188075855872))
+                    if x not in used:
+                        used.add(x)
+                        eid.text = x
+                        break
+            cb.append(e)
+            filled += 1
+        comp["cells"] = [list(c) for c in keep]
+    if not filled:
+        return ""
+    tree.write(out, encoding="utf-8", xml_declaration=True)
+    json.dump(info, open(gpath, "w", encoding="utf-8"), indent=1)
+    return "; its living zones on the walk's level (%d cells below it made floor)" % filled
 
 
 STRUCTURAL = {"light armour", "heavy armour", "armour panels", "floors and structural"}
@@ -750,8 +872,9 @@ def _enclose(out, src_path, k, large, only=None, mode="across", widen=1):
     from .analyze.shell import ship_axes
     gpath = os.path.join(os.path.dirname(out), "grow.json")
     info = json.load(open(gpath, encoding="utf-8"))
-    comps = [c for c in info.get("compartments") or [] if c.get("side") == "moulded"
-             and (not only or c.get("zone") in only)]       # only: the zones to wall (the rest stay open)
+    comps = [c for c in info.get("compartments") or [] if c.get("side") == "moulded" and not c.get("carried")
+             and (not only or c.get("zone") in only)]       # only: the zones to wall (the rest stay open; an earlier
+                                                            # stretch's zones walled there)
     if not comps:
         return 0, ""
     widened = _widen(out, comps, k) if mode == "side" and widen else []
@@ -912,6 +1035,82 @@ def _enclose(out, src_path, k, large, only=None, mode="across", widen=1):
         walls, doors, made, "" if made == 1 else "s")
 
 PLAIN = ("LargeBlockArmorBlock", "LargeHeavyBlockArmorBlock", "SmallBlockArmorBlock", "SmallHeavyBlockArmorBlock")
+
+
+def _open_interior(out, t, by, k, sign):
+    """A stretch's interior "open" (the owner, 2026-11-19: the OFSV IV's mess hall, its desks against the windows; a
+    narrow corridor through a filled hull): in each new station the cells beside the walk on its own level, out to
+    the hull's skin, opened into the walk's room: a one-cell armour piece or the void interior's dead space, never
+    a cell beside the open space outside (the skin), another room's air or any other block, and only where every face
+    the opened cells show seals (the fixed point: a cell beside unsealed space or a block that doesn't seal that face
+    stays). The blocks taken out of the blueprint; how many cells opened."""
+    from .analyze import walk as walk_mod
+    from .analyze.shell import ship_axes
+    m = Model("file:" + out)
+    g = m.main
+    fr = frame.analyse(m)
+    u, rv = (np.array([int(x) for x in v]) for v in ship_axes(fr)[1:3])
+    a = air.analyse(m)
+    space = a["space"]
+    room_cells = {tuple(c) for r in a["rooms"] for c in r}
+    walk = [tuple(int(v) for v in c) for c in (walk_mod.analyse(m, fr, a).get("_cells") or ())]
+
+    def add(c, v):
+        return tuple(int(c[i] + v[i]) for i in range(3))
+
+    def outside(c):
+        return c not in g.occ and c in space
+    opened, own = set(), set()                            # own: the walk's rooms these stations open into
+    for i in range(1, by + 1):
+        st = t + sign * i
+        wl = [c for c in walk if c[k] == st]
+        if not wl:
+            continue
+        fl = min(int(np.dot(c, u)) for c in wl)
+        stack, seen = [c for c in wl if int(np.dot(c, u)) == fl], set()
+        own |= {a["room_of"][c] for c in stack if c in a["room_of"]}
+        while stack:
+            c = stack.pop()
+            for sv in (rv, -rv):
+                n = add(c, sv)
+                if n in seen:
+                    continue
+                seen.add(n)
+                b = g.occ.get(n)
+                if any(outside(add(n, v)) for v in NEIGH):
+                    continue                              # (the skin)
+                if b is None:
+                    if n in room_cells or n in space:
+                        continue                          # (another room's air)
+                elif b.lib.get("family") not in ("light armour", "heavy armour") or len(b.cells()) != 1:
+                    continue                              # (filler armour of any shape: the stretch's walls take the
+                opened.add(n)                             # hull's shape; never a machine, a door, a conveyor)
+                stack.append(n)
+    while True:                                           # every face the opened cells show seals
+        drop = set()
+        for c in opened:
+            for v in NEIGH:
+                n = add(c, v)
+                if n in opened or a["room_of"].get(n, -1) in own:
+                    continue                              # (the walk's own room: another's would join it)
+                b = g.occ.get(n)
+                if b is None or not air.seals(b, n, tuple(-x for x in v)):
+                    drop.add(c)
+                    break
+        if not drop:
+            break
+        opened -= drop
+    if not opened:
+        return 0
+    tree = ET.parse(out)
+    main = list(tree.getroot().iter("CubeGrid"))[g.index]
+    cb = main.find("CubeBlocks")
+    gone = {id(g.occ[c]) for c in opened if c in g.occ}
+    for b, e in zip(g.blocks, list(cb)):
+        if id(b) in gone:
+            cb.remove(e)
+    tree.write(out, encoding="utf-8", xml_declaration=True)
+    return len(opened)
 
 
 def _side_room(m, stations, k, u, rvec, room_cells, taken=frozenset(), space=None):
