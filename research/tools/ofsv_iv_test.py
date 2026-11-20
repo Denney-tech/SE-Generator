@@ -117,6 +117,11 @@ if r.get("bp"):
             ahead.append(g_.occ[n_].subtype if n_ in g_.occ else None)
     check("the nose ahead of the helm row its 1:2 tips, no cubes (smooth)", ahead and all(
         a_ == "LargeBlockArmorSlope2Tip" for a_ in ahead), ahead)
+    # item 6 (the Lormar's 1:2 practice, smooth growth): the skin's seams (seams.py) no more than this build's 74, the
+    # III's own 19 among them (2026-11-19: 129 before the hull's edge moved out with its side)
+    from generator import seams
+    n_seams = len(seams.seams(g_))
+    check("the grown skin's seams: 74 at most (the III's own 19 among them)", n_seams <= 74, n_seams)
     import collections
     t0, t1 = collections.Counter(clear_thrusters("corpus:3360816659")), collections.Counter(
         clear_thrusters("file:" + r["bp"]))

@@ -5748,6 +5748,30 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     Lormar's sweep; what differs is the piece set (`shapes.nearest` picks fussy pieces where the fitter takes plain
     ones: SlopeTransition for a Corner2Base's face, SquareSlopedCornerTip, RoundSlope) and the aft cut's flange
     tips extruded as 1:2 ridges (the III's aft profile the owner liked, 2026-10-03: kept unless the owner says).
+- **Item 6, better angled armour: the grown skin's seams** (2026-11-19, the batch with the length stretch):
+  - **The measure** (`generator/seams.py`): two touching single-cell armour pieces on the skin whose shared faces
+    differ in more than a quarter of the face (a step or ridge). The Lormar's fitted hull has next to none; the III
+    has 19 of its own (its bow's and stern's 1:2 corners), the IV build had 129.
+  - **The length stretch adds next to none** (the III at station 4: 0; the frigate +6; the aft cut at 9: +16, the flange
+    tips' extruded 1:2 ridges the owner liked): its copies hold each piece's face (`_extruded`), the Lormar's sweep.
+  - **The bulge made most of them**, three causes, each fixed generically for smooth >= 1 (bulge.py):
+    - the hull's edge on a cut row (the keel's and roof's slope, a 1:2 tip outside it) was kept and swept across the
+      gap: a slope swept sideways is a half block, a step. Now the edge (up to `EDGE` pieces inward whose face toward
+      the gap isn't full) moves out with its side, as the flanges do, and the cells it leaves carry the profile of
+      the first full-faced piece inside it; faces on a room's air must stay sealed (`air.seals`, the fill's lattice);
+    - the gap's sweep held a piece's mean line, now its face toward the gap (`_sweep(occ, ka, s)`, the mean only where
+      the face is empty or seals less);
+    - `_seal_ends` squared every end slope toward the bulge's band, outside air included: now only toward a room's
+      air or enclosed cells (the moved edge's slopes stay slopes at the step).
+    The section's cross-section now carries the source's profile out (the IV's living section: slope, flat roof,
+    slope; the production section the same); the IV's seams 129 -> 74.
+  - **Tried and dropped:** a refit pass after the chain closing seams pair by pair (closest piece whose faces meet):
+    it turned the nose's 1:2 tips into inverted square corners and broke the mirror symmetry; and a fit to the hull's
+    voxel volume smoothed at a radius, which rounds deliberate corners. Fixing the growth at its source was cleaner.
+  - **Left:** the sections' ends (where the widened profile steps back: a 3D corner the chamfer doesn't shape yet),
+    the nose (the cockpit's widening meets the production section's bow end and the III's carried corner tips), the
+    living section's aft join (z 8-10). Tests: `bulge_test.py` (smooth no more seams than smooth 0, both axes),
+    `ofsv_iv_test.py` (74 at most).
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

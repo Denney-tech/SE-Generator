@@ -41,10 +41,21 @@ check("the hull's widest a cell wider each side (only the section bulges)", hw1 
 # (chamfers, or the cells left open in a thruster's flame: the III's side thrusters beside the section's ends)
 check("chamfers at its ends", " chamfers at its ends" in note and (not note.split(" chamfers")[0].endswith(" 0")
                                                                    or "left open in a thruster's flame" in note), note)
+# smooth (the default 2; the owner, 2026-11-19: the Lormar's practice): the hull's edge moved out with its side, so the
+# grown skin has no more seams than the old copies' (seams.py: touching pieces' faces disagree)
+from generator import seams  # noqa: E402
+from generator.analyze.model import Model  # noqa: E402
+out0, _ = bulge.bulge("file:" + p, smooth=0)
+s2, s0 = len(seams.seams(Model("file:" + out).main)), len(seams.seams(Model("file:" + out0).main))
+check("smooth: the hull's edge moved out with its side", "the hull's edge moved out" in note, note)
+check("smooth: no more seams on the skin than without (width)", s2 <= s0, (s2, s0))
 # the height bulge (the owner, 2026-11-18: 1 up + 1 down): the hull's height +2, the flanges' walls with the solar
 check("--stretch ...:bulgeh=N", reproduce.stretch_arg("4:6:moulded:zone=production:bulgeh=1").get("bulgeh") == 1)
 outh, noteh = bulge.bulge("file:" + p, axis="height")
 print("  ", noteh)
+outh0, _ = bulge.bulge("file:" + p, axis="height", smooth=0)
+s2, s0 = len(seams.seams(Model("file:" + outh).main)), len(seams.seams(Model("file:" + outh0).main))
+check("smooth: no more seams on the skin than without (height)", s2 <= s0, (s2, s0))
 h0, h1 = reproduce.hull_height(dm.cached("file:" + p)[0]), reproduce.hull_height(dm.cached("file:" + outh)[0])
 check("the hull a cell taller up and down", h1 == h0 + 2, (h0, h1))
 import xml.etree.ElementTree as ET  # noqa: E402
