@@ -5715,6 +5715,29 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     face is capped only where it lets air out (`_seal_room`: the helm's canopy seals its top).
   - **Tests:** `ofsv_iv_test.py` (flat panes, the helm row in helm pieces, every thruster's flame as clear as the
     source's), `bulge_test.py` (chamfers, or cells left open for a flame).
+- **Smoothness for growth; manual steps in the chain** (the owner, 2026-11-19: "a setting for the hull/skin of the SE
+  Generator to improve the growth function based on how the Lormar achieved its smoothed edges"; "oddly placed
+  full-size blocks in front of the cockpit": the nose's 1:2 tips should widen, the corner tips out at the edges like
+  the flanges, the gap the tip in front of the helm; "allow the specced build chain ... manual steps as if done
+  through build-mode"):
+  - **The Lormar's way** (`sketch.py`, the lathe and `armour()`, plan entries "Sketch 13" and "Sketch 14"): the hull
+    drawn as a target of N^3 samples a cell, its faces one plane at a slope the pieces make (axis, 1:2, 1:1, 2:1,
+    through cell corners, a chamfer's drop 2 units: 1:2), each skin cell then given the piece that fills its target
+    best, plain pieces cheaper than fussy ones. 1:1 chamfers put pyramids on 1:2 faces; 2 is clean.
+  - **`--stretch ...:smooth=N`** (0 to 3, default 0: as before; `bulge(..., smooth=)`, `bulge.cockpit(..., smooth=)`):
+    from 1, a gap a bulge opens on the hull's skin takes the swept profile of the cut's piece (`_sweep`: a corner's
+    profile made straight), fitted by the armour fitter (`lib/armorfit`); a machine in the skin at the cut (the
+    drill's ore detector) is a full cell, the surface going on flush with its face, and a block of several cells at
+    the cut has its gaps filled too (inside: hull); an end's chamfer is one plane N cells along a cell of step (2:
+    the 1:2 Slope2Base and Tip), leaning only on armour that stays (not a piston moving out); a cell a moved piston
+    leaves is backfilled only where embedded (4 of 6 neighbours, as build mode); the cockpit's widening reaches
+    through the nose ahead of the helm. The III's nose at 5 wide: corner tip, five 1:2 tips, corner tip in front of
+    the helm row; below, the side tips out at the edges and the flat face of the drill's housing carried on.
+  - **Manual steps** (`--stretch "... | edits=FILE[:after=STEP]"`, `reproduce._manual_step`): a build-mode edit list
+    (edit.apply's) applied after the stretches, the bulges, the cockpit, the decks (the default) or the build (the
+    built blueprint, before its variant check and check-bp); the chain's side files go with it, its blocks are manual
+    anchors as in build mode. A minor issue fixed by hand, the chain's later steps built on.
+  - **Tests:** `manual_step_test.py`, `ofsv_iv_test.py` (smooth 2: the nose ahead of the helm row its 1:2 tips).
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

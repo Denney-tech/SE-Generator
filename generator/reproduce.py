@@ -804,6 +804,49 @@ FIT_PATIENCE = 2  # stretch-to-fit stops after this many longer tries in a row t
 FIT = 4          # stations a moulded stretch may add beyond CELLS so added sun blocks land on the design's sun rows
 
 
+MANUAL_AFTER = ("stretch", "bulge", "cockpit", "decks", "build")
+
+
+def _manual_step(item):
+    """A manual step in a request's chain (the owner, 2026-11-19: "allow manual steps as if done through build-mode",
+    so a minor issue is fixed and new build changes follow later in the chain): "edits=FILE[:after=STEP]", FILE a
+    build-mode edit list (edit.apply's format; a list, or {"edits": [...]}), applied after STEP: stretch (the
+    stretches), bulge (the bulges), cockpit, decks (every step that shapes the hull: the default) or build (the
+    built blueprint, before its checks). Its blocks are manual anchors, as build mode's."""
+    body = item[len("edits="):]
+    after = "decks"
+    if ":after=" in body:
+        body, _, after = body.rpartition(":after=")
+    if after not in MANUAL_AFTER:
+        raise SystemExit("--stretch ...| edits=FILE:after=STEP takes a step of %s" % ", ".join(MANUAL_AFTER))
+    path = os.path.abspath(body.strip())
+    try:
+        data = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise SystemExit("--stretch ...| edits=%s: %s" % (body, e))
+    edits = data.get("edits") if isinstance(data, dict) else data
+    if not isinstance(edits, list):
+        raise SystemExit("--stretch ...| edits=%s: a list of build-mode edits, or {\"edits\": [...]}" % body)
+    return {"edits": edits, "file": path, "after": after}
+
+
+def _apply_manual(src, step, notes):
+    """A manual step applied (edit.apply) to src: the edited blueprint's path. The side files the chain carries
+    (grow.json, stretch.json) go with it; edit.apply writes its own edits.json (the manual anchors, painted zones)."""
+    import shutil
+    from . import blueprint, edit
+    path, enotes, manual = edit.apply(src, step["edits"])
+    prev = os.path.dirname(blueprint.find(src).split("#")[0])
+    for side in ("grow.json", "stretch.json"):
+        a, b = os.path.join(prev, side), os.path.join(os.path.dirname(path), side)
+        if os.path.exists(a) and os.path.abspath(a) != os.path.abspath(b):
+            shutil.copyfile(a, b)
+    notes.append("a manual step after %s (%s): %d edits applied, %d blocks hand-placed%s" % (
+        step["after"], os.path.basename(step["file"]), len(step["edits"]), len(manual),
+        "; " + "; ".join(enotes) if enotes else ""))
+    return path
+
+
 def stretch_arg(text):
     """--stretch AT:CELLS[:moulded[:fit[=N]][:prop]] -> {"at", "by", "moulded", "fit"} (None without it). :prop grows
     to fit keeping the source's proportions: length and width alike (the owner, 2026-11-17; height by whole decks
@@ -823,6 +866,15 @@ def stretch_arg(text):
     single stretch."""
     if not text:
         return None
+    items = [t_.strip() for t_ in text.split("|") if t_.strip()]
+    manual = [_manual_step(t_) for t_ in items if t_.startswith("edits=")]
+    if manual:                                            # manual steps, as in build mode (_manual_step)
+        rest = [t_ for t_ in items if not t_.startswith("edits=")]
+        if not rest:
+            raise SystemExit("--stretch ...| edits=FILE: a manual step needs a stretch to go with (AT:CELLS...)")
+        out_ = stretch_arg(" | ".join(rest))
+        out_["manual"] = manual
+        return out_
     if "|" in text:
         parts_ = [stretch_arg(t_.strip()) for t_ in text.split("|") if t_.strip()]
         if len(parts_) > 1:
@@ -845,6 +897,7 @@ def stretch_arg(text):
     walls = [p[6:] for p in parts if p.startswith("walls=")]
     inner = [p[9:] for p in parts if p.startswith("interior=")]
     levels = [p[6:] for p in parts if p.startswith("level=")]
+    smooths = [p[7:] for p in parts if p.startswith("smooth=")]
     widen = [p[6:] for p in parts if p.startswith("widen=")]
     axes = [p[5:] for p in parts if p.startswith("axis=")]
     mirrors = [p[7:] for p in parts if p.startswith("mirror=")]
@@ -855,7 +908,7 @@ def stretch_arg(text):
     deck_z = [z for p in parts if p.startswith("deckzones=") for z in p[10:].split("+") if z]
     parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs=", "walls=", "widen=", "axis=",
                                                     "mirror=", "decks=", "bulge=", "bulgeh=", "cockpit=", "deckzones=",
-                                                    "interior=", "level="))]
+                                                    "interior=", "level=", "smooth="))]
     prop = "prop" in parts                                # grow to fit in the source's proportions (_build_fit)
     parts = [p for p in parts if p != "prop"]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
@@ -925,6 +978,13 @@ def stretch_arg(text):
                 raise SystemExit("--stretch ...:walls= takes side (a walled zone is a room beside the corridor, the "
                                  "default) or across (bulkheads across the section, a door each end)")
             out["walls"] = walls[-1]
+        if smooths:                                       # the grown skin's smoothness (bulge.py: the Lormar's fit)
+            if not smooths[-1].isdigit() or not 0 <= int(smooths[-1]) <= 3:
+                raise SystemExit("--stretch ...:smooth=N takes 0 to 3 (the skin a bulge or a widened cockpit grows: 0 "
+                                 "copies and cubes as before; from 1 the gaps fitted to the swept skin, the ends' "
+                                 "chamfers N cells along a cell of step, 2 the 1:2 pieces; the nose widened with the "
+                                 "cockpit)")
+            out["smooth"] = int(smooths[-1])
         if levels:                                        # living zones floored to the walk's level (stretch._level_zones)
             if levels[-1] != "walk" or not zones:
                 raise SystemExit("--stretch ...:level=walk floors the new section's living zones to the walk's level "
@@ -1214,7 +1274,8 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         if hull_grow and stretch.get("moulded") and not stretch.get("interior"):
             stretch = dict(stretch, interior="fill")
         wide = int(stretch.get("wide") or 0)             # grown to fit in proportion: widened first (_build_fit)
-        cut_keys = ("decks", "wide", "wide_axis", "prop", "bulge", "bulgeh", "cockpit", "deckzones", "then")
+        cut_keys = ("decks", "wide", "wide_axis", "prop", "bulge", "bulgeh", "cockpit", "deckzones", "then", "smooth",
+                    "manual")
         parts_ = [stretch] + list(stretch.get("then") or [])       # (several stretches: "A | B", stretch_arg)
         steps = ([{"at": "auto", "by": wide, "moulded": True, "axis": stretch["wide_axis"]}] if wide else []) + [
             dict({kk: v for kk, v in p_.items() if kk not in cut_keys}, sun=stretch.get("sun"),
@@ -1228,19 +1289,36 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         for p_ in parts_:                                 # each stretch's zone bulged out, before any deck (bulge.py)
             # (the production zone, else every zone of this stretch: its section bulged as one)
             z_ = "production" if "production" in (p_.get("zone") or []) else "+".join(p_.get("zone") or [])
+            sm_ = int(p_.get("smooth", stretch.get("smooth")) or 0)   # (each stretch's own, else the main one's)
             if int(p_.get("bulge") or 0) > 0:
-                steps += [{"bulge": int(p_["bulge"]), "bulge_zone": z_}]
+                steps += [{"bulge": int(p_["bulge"]), "bulge_zone": z_, "smooth": sm_}]
             if int(p_.get("bulgeh") or 0) > 0:          # and up and down (the owner, 2026-11-18: 1 up + 1 down)
-                steps += [{"bulge": int(p_["bulgeh"]), "bulge_zone": z_, "axis": "height"}]
+                steps += [{"bulge": int(p_["bulgeh"]), "bulge_zone": z_, "axis": "height", "smooth": sm_}]
+        manual_ = list(stretch.get("manual") or [])
+
+        def manual_at(after):                             # (the request's manual steps after that step)
+            return [{"manual": m_} for m_ in manual_ if m_["after"] == after]
+        n_cuts = sum(1 for st_ in steps if "at" in st_)
+        steps[n_cuts:n_cuts] = manual_at("stretch")      # (after the stretches, before the bay and the bulges)
+        steps += manual_at("bulge")
         if int(stretch.get("cockpit") or 0) > 0:         # the cockpit's room widened (the owner: crew stations)
-            steps += [{"cockpit": int(stretch["cockpit"])}]
+            steps += [{"cockpit": int(stretch["cockpit"]), "smooth": int(stretch.get("smooth") or 0)}]
+        steps += manual_at("cockpit")
         steps += [{"decks": int(stretch["decks"]), "deckzones": stretch.get("deckzones") or []}] if int(
             stretch.get("decks") or 0) > 0 else []
+        steps += manual_at("decks")
         for i, spec in enumerate(steps):
+            if spec.get("manual"):                        # a manual step, as in build mode (_manual_step)
+                try:
+                    src = "file:" + _apply_manual(src, spec["manual"], notes)
+                except (OSError, ValueError, KeyError, StopIteration) as e:
+                    return {"name": src, "src": src, "status": "cant", "message": "a manual step: %s" % e,
+                            "stages": {}, "anchors": 0}
+                continue
             if spec.get("cockpit"):
                 from . import bulge as bulge_mod
                 try:
-                    path, n = bulge_mod.cockpit(src, spec["cockpit"])
+                    path, n = bulge_mod.cockpit(src, spec["cockpit"], smooth=spec.get("smooth", 0))
                 except ValueError as e:
                     return {"name": src, "src": src, "status": "cant", "message": "the cockpit: %s" % e, "stages": {},
                             "anchors": 0}
@@ -1250,7 +1328,8 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             if spec.get("bulge"):
                 from . import bulge as bulge_mod
                 try:
-                    path, n = bulge_mod.bulge(src, spec["bulge_zone"], spec["bulge"], axis=spec.get("axis", "width"))
+                    path, n = bulge_mod.bulge(src, spec["bulge_zone"], spec["bulge"], axis=spec.get("axis", "width"),
+                                              smooth=spec.get("smooth", 0))
                 except ValueError as e:
                     return {"name": src, "src": src, "status": "cant", "message": "the bulge: %s" % e, "stages": {},
                             "anchors": 0}
@@ -1500,6 +1579,11 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             warnings = list(warnings) + [{"what": "layout", "text": "not moved: " + it["text"], "note": None, "fixes": fixes}]
         warnings = list(warnings) + [{"what": "layout", "text": "not moved: " + t, "note": None, "fixes": []}
                                      for t in sorted_["left"] if t not in {i["text"] for i in sorted_.get("items") or []}]
+    post = [m_ for m_ in ((stretch or {}).get("manual") or []) if m_["after"] == "build"]
+    for m_ in post:                                       # manual steps on the built blueprint, before its checks
+        mnotes = []
+        bp = _apply_manual("file:" + bp, m_, mnotes)
+        log = list(log) + [("note", t_) for t_ in mnotes]
     res.update(status="built", bp=bp, log=log, warnings=warnings, room_taken=info.get("room_taken", 0))
     if targets:
         want = systems.targets(d, targets)

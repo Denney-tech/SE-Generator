@@ -10,8 +10,8 @@ sys.path.insert(0, ".")
 from generator import reproduce  # noqa: E402
 from generator.stages import upgrades  # noqa: E402
 
-STRETCH = ("4:6:moulded:zone=production:bulge=1:bulgeh=1:cockpit=5"
-           " | 9:9:moulded:zone=quarters+galley+mess hall:rooms=quarters:walls=across:interior=open:bulge=1:bulgeh=1")
+STRETCH = ("4:6:moulded:zone=production:bulge=1:bulgeh=1:cockpit=5:smooth=2"
+           " | 9:9:moulded:zone=quarters+galley+mess hall:rooms=quarters:walls=across:interior=open:bulge=1:bulgeh=1:smooth=2")
 III_SOLAR = 4                                             # the III's colourable solar panels
 
 fails = []
@@ -104,6 +104,19 @@ def clear_thrusters(src):
 
 
 if r.get("bp"):
+    # the nose (the owner, 2026-11-19: "oddly placed full-size blocks in front of the cockpit"): ahead of every helm-row
+    # piece (the helm, its straight canopy pieces) the nose's own 1:2 tip, no plain cube
+    import numpy as np
+    from generator.analyze.model import DIRS, Model
+    g_ = Model("file:" + r["bp"]).main
+    ahead = []
+    for b_ in g_.blocks:
+        if b_.subtype in ("LargeBlockModularBridgeCockpit", "LargeBlockModularBridgeFloor"):
+            fv = np.rint(b_.R @ np.array(DIRS["Forward"], float)).astype(int)
+            n_ = tuple(int(v) for v in np.array(b_.cells()[0]) + fv)
+            ahead.append(g_.occ[n_].subtype if n_ in g_.occ else None)
+    check("the nose ahead of the helm row its 1:2 tips, no cubes (smooth)", ahead and all(
+        a_ == "LargeBlockArmorSlope2Tip" for a_ in ahead), ahead)
     import collections
     t0, t1 = collections.Counter(clear_thrusters("corpus:3360816659")), collections.Counter(
         clear_thrusters("file:" + r["bp"]))

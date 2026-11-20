@@ -30,7 +30,7 @@ def _add(c, v, n=1):
 
 
 def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None, copy_fams=None, room=None, band=None,
-          stay=None, gap_piece=None):
+          stay=None, gap_piece=None, smooth=0):
     """The stations `zone` takes in the source's grow.json bulged out `by` cells each side: (path, note). ValueError
     when there's no such zone, a block crosses the bulge's ends, or the result breaks what a stretch must keep.
     axis "height" (the owner, 2026-11-18: the hull grows "1 cell in both directions", up and down, centred): the cut
@@ -39,6 +39,11 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     structure (armour, walls, floors) is copied into the cells they leave and the rest stays air, so the rooms
     crossing it (the zone) grow taller; blocks on the middle layer (the flank thrusters, the docking pistons) stay
     centred.
+    smooth: the skin's smoothness (the owner, 2026-11-19: the Lormar's fitted skin, sketch.armour; 0: copies, cubes
+    and a 45-degree wedge a cell long, as before): from 1, a gap cell on the hull's skin takes the swept profile of
+    the cut's piece there (a machine at the cut: of the armour beside it along the cut), fitted to the armour piece
+    that best fills it (lib/armorfit), and an end's chamfer is one plane `smooth` cells along for each cell of step
+    (2: 1:2, the Lormar's default; 1: 45 degrees).
     gap_piece(block): the piece the gap beside a block of the cut's slice takes, outside the widened room, as
     (subtype, forward, up), else None for armour (cockpit(): a helm's straight canopy piece).
     cells: the cells to bulge around instead of a zone's (a room: cockpit() below); copy: the families the cut's slice
@@ -273,12 +278,22 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
         for c in left:
             if c in landed or c in landed_all or cube is None:
                 continue
+            if smooth:                                    # (only where the cell was embedded, four or more of its
+                own = g.occ.get(c)                        # six neighbours filled, as build mode backfills: a piston
+                n_full = sum(1 for d in N6 if g.occ.get(_add(c, d)) is not None   # standing out ahead of the nose
+                             and g.occ.get(_add(c, d)) is not own)                # leaves open space)
+                if n_full < 4:
+                    continue
             near = [g.occ.get(_add(c, d)) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
             like = next((x for x in near if x is not None and x.lib.get("family") in ("light armour", "heavy armour")
                          and id(x) not in whole), cube)
             new.append(put(elem[id(like)], c, sub="LargeBlockArmorBlock", fwd="Forward", up="Up"))
             copied += 1
     # the cut's slice copied into the cells the side left (single-cell blocks; the rest of the slice stays air)
+    from .lib import armorfit
+    fit_ = armorfit.Fitter() if smooth else None
+    space_all = set(airres["space"]) | open_
+    swept = 0
     for b in g.blocks:
         cs = b.cells()
         if len(cs) != 1 or not span(cs[0]) or cs[0][ka] not in (cuts[1], cuts[-1]) or tuple(
@@ -286,6 +301,24 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
             continue                                      # (a lifted piece moved out, not copied)
         allowed = copy_fams if copy_fams is not None else (STRUCT if axis == "height" else None)
         door = b.type in ("Door", "AirtightSlideDoor", "AdvancedDoor", "AirtightHangarDoor")
+        if smooth and not door and not (gap_piece is not None and gap_piece(b)) and any(
+                _add(cs[0], d) in space_all and _add(cs[0], d) not in g.occ for d in N6):
+            prof = _profile(g, fit_, b, cs[0], ka)        # (the hull's skin: its profile swept across the gap)
+            if prof is not None:
+                src_b, occ = prof
+                tgt = _sweep(occ, ka)
+                if tgt.any():
+                    sub_, f_, u_, _ = fit_.fit(tgt)
+                    for s_ in ((1, -1) if both else (1 if cs[0][ka] == cuts[1] else -1,)):
+                        for i in range(1, by + 1):
+                            cell = list(cs[0])
+                            cell[ka] += i * s_
+                            if tuple(cell) in kept_cells or (room_cells is not None and tuple(cell) in room_cells):
+                                continue
+                            new.append(put(elem[id(src_b)], tuple(cell), sub=sub_, fwd=f_, up=u_))
+                            copied += 1
+                            swept += 1
+                continue
         if allowed is not None and b.lib.get("family") not in allowed and not door:
             if room_cells is not None:                    # (a widened room's bulge: the gap beside such a block,
                 like = next((x for x in (g.occ.get(_add(cs[0], d)) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0),
@@ -330,6 +363,40 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
                 if tuple(cell) not in kept_cells:
                     new.append(put(elem[id(b)], tuple(cell)))
                 copied += 1
+    # smooth: a block of more than one cell at the cut (the drill's ore detector under the helm, through the nose)
+    # isn't copied, but the gap beside each of its cells is filled: flush with its face in the skin, hull inside
+    if smooth:
+        for b in g.blocks:
+            cs = [tuple(int(v) for v in c) for c in b.cells()]
+            if len(cs) < 2 or id(b) in whole or id(b) in kept or any(c in lift for c in cs):
+                continue
+            for c0 in cs:
+                if not span(c0) or c0[ka] not in (cuts[1], cuts[-1]):
+                    continue
+                if any(_add(c0, d) in space_all and _add(c0, d) not in g.occ for d in N6):
+                    prof = _profile(g, fit_, b, c0, ka)
+                else:                                     # (inside: hull, painted as the armour beside it)
+                    like = next((x for x in (g.occ.get(_add(c0, d)) for d in N6) if x is not None
+                                 and x.type == "CubeBlock" and x.lib.get("family") in ("light armour", "heavy armour")),
+                                None)
+                    prof = (like, np.ones(len(fit_.occ[0]), bool)) if like is not None else None
+                if prof is None:
+                    continue
+                src_b, occ = prof
+                tgt = _sweep(occ, ka)
+                if not tgt.any():
+                    continue
+                sub_, f_, u_, _ = fit_.fit(tgt)
+                for s_ in ((1, -1) if both else (1 if c0[ka] == cuts[1] else -1,)):
+                    for i in range(1, by + 1):
+                        cell = list(c0)
+                        cell[ka] += i * s_
+                        cell = tuple(cell)
+                        if cell in kept_cells or (room_cells is not None and cell in room_cells):
+                            continue
+                        new.append(put(elem[id(src_b)], cell, sub=sub_, fwd=f_, up=u_))
+                        copied += 1
+                        swept += 1
     # the end rows keep the old side's line closed too (what stood there moved out, but the hull beyond the bulge
     # leans on it: a bow slope doesn't hold air on its inner face): a copy of the block that moved, where nothing
     # was copied into the cell
@@ -351,8 +418,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
         new.append(put(elem[id(b)], cs[0]))
         copied += 1
     # the ends: the cell beside the moved side, fore and aft of the span, where the old side goes on: a chamfer
-    from .lib import armorfit
-    fit = armorfit.Fitter()
+    fit = fit_ or armorfit.Fitter()
     lat = armorfit.lattice()                               # voxel centres of a cell, 0..1 on each axis
     chamfers = 0
     flame = _flames(g, kept, dropped, whole, beyond, side_of, span, ka, by)
@@ -363,6 +429,14 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
         cs = b.cells()
         if all(beyond(c) for c in cs) and len(cs) == 1 and b.lib.get("family") in ("light armour", "heavy armour"):
             moved_cells[cs[0]] = b
+    def holds(x):                                         # the old side's line going on there (smooth: armour that
+        ob = g.occ.get(tuple(x))                          # stays, not a piston that moves out whole)
+        if ob is None:
+            return False
+        if not smooth:
+            return True
+        return (ob.lib.get("family") in ("light armour", "heavy armour", "armour panels") and id(ob) not in whole
+                and not all(beyond(q) for q in ob.cells()))
     for c, b in moved_cells.items():
         s = side_of(c)
         if not any(_add(c, tuple(int(x) for x in (av * s))) in open_ for _ in (0,)) and \
@@ -373,29 +447,38 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
                 continue
             old_line = list(c)
             old_line[kl] += dl
-            if tuple(old_line) not in g.occ:
+            if not holds(old_line):
                 continue
             # the wedge over the whole step (by cells across, one along: a 2:1 base and tip when the step is 2):
-            # full along the third axis, in the length-width plane from the old line out to the new one
+            # full along the third axis, in the length-width plane from the old line out to the new one; smooth:
+            # one plane `smooth` cells along for each cell of step (2: the 1:2 pieces, Slope2Base and Tip)
             pts = np.asarray(lat, float) + 0.5               # 0..1 across the cell
-            for i in range(1, by + 1):
-                gap = list(c)
-                gap[ka] += i * s
-                gap[kl] += dl
-                gap = tuple(gap)
-                if gap in g.occ or gap in kept_cells_all:
-                    continue
-                if gap in flame:                          # (a thruster's flame: clear, as the build's rule keeps it)
-                    flamed += 1
-                    continue
-                wv = pts[:, ka] if s > 0 else 1 - pts[:, ka]   # 0 inner face .. 1 outer face, across this cell
-                lv = pts[:, kl] if dl < 0 else 1 - pts[:, kl]  # 0 far end .. 1 the bulge's end, along
-                target = (i - 1 + wv) / by <= lv
-                if not target.any():
-                    continue
-                sub, fwd, up, miss = fit.fit(target)
-                new.append(put(elem[id(b)], gap, sub=sub, fwd=fwd, up=up))
-                chamfers += 1
+            run = max(1, int(smooth) * by) if smooth else 1
+            for j in range(1, run + 1):
+                if j > 1:                                 # (the old side goes on that far, or the wedge stops)
+                    ol = list(c)
+                    ol[kl] += j * dl
+                    if not holds(ol):
+                        break
+                for i in range(1, by + 1):
+                    gap = list(c)
+                    gap[ka] += i * s
+                    gap[kl] += j * dl
+                    gap = tuple(gap)
+                    if gap in g.occ or gap in kept_cells_all:
+                        continue
+                    if gap in flame:                      # (a thruster's flame: clear, as the build's rule keeps it)
+                        flamed += 1
+                        continue
+                    wv = pts[:, ka] if s > 0 else 1 - pts[:, ka]   # 0 inner face .. 1 outer face, across this cell
+                    lv = pts[:, kl] if dl < 0 else 1 - pts[:, kl]  # 0 far end .. 1 the bulge's end, along
+                    along = (j - 1) + (1 - lv)            # the distance from the bulge's end, cells
+                    target = (i - 1 + wv) <= by * (1 - along / run)
+                    if not target.any():
+                        continue
+                    sub, fwd, up, miss = fit.fit(target)
+                    new.append(put(elem[id(b)], gap, sub=sub, fwd=fwd, up=up))
+                    chamfers += 1
     cb = main.find("CubeBlocks")
     for e in new:
         cb.append(e)
@@ -427,7 +510,8 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
             for a, xx in zip("xyz", v):
                 p.set(a, repr(float(xx)))
             shifted += 1
-    dest = os.path.join(work, "bulge-%s-%d%s" % (zone.replace(" ", "_"), by, "-h" if axis == "height" else ""))
+    dest = os.path.join(work, "bulge-%s-%d%s%s" % (zone.replace(" ", "_"), by, "-h" if axis == "height" else "",
+                                                 "-s%d" % smooth if smooth else ""))
     os.makedirs(dest, exist_ok=True)
     out = os.path.join(dest, "bp.sbc")
     tree.write(out, encoding="utf-8", xml_declaration=True)
@@ -451,6 +535,8 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
                                              "xyz"[ka], cuts[1], cuts[-1])) if axis == "height"
                      else "a side", lo_l, hi_l, "xyz"[kl], moved, copied, chamfers, shifted)) + (
         "; %d chamfer cells left open in a thruster's flame" % flamed if flamed else "") + (
+        "; smooth %d: %d gap cells fitted to the swept skin, chamfers %d cells along a cell of step" % (
+            smooth, swept, max(1, int(smooth))) if smooth else "") + (
         "; %d pieces sticking out on a cut row moved out with their half of the hull" % len(
             {id(g.occ[c]) for c in lift}) if lift else "") + (
         "; %d slopes at its ends made full cubes (the step's face)" % squared if squared else "")
@@ -459,13 +545,15 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
 CUBE = {"light armour": "LargeBlockArmorBlock", "heavy armour": "LargeHeavyBlockArmorBlock"}
 
 
-def cockpit(src, width, out_root=None):
+def cockpit(src, width, out_root=None, smooth=0):
     """The cockpit's room widened to `width` cells inside (the owner, 2026-11-18: the OFSV IV's cockpit as wide as the
     old IV references measure, 5 cells, room for crew stations beside the pilot; a knob): the bow-most cockpit's room
     found, the hull bulged out around it by half the difference each side over the room's stations, the room's own
     middle column copied into the gap only as structure and glass (floor, ceiling, the canopy: never the helm), the
     side walls, canopy corners and what they carry moved out. (path, note); the source unchanged when it's wide enough.
-    ValueError as bulge()."""
+    smooth (bulge()'s): from 1 the bulge reaches through the nose ahead of the helm too (the owner, 2026-11-19: the
+    nose's 1:2 tips widen with it, the corner tips out at the new edges like the flanges, the gap the tip in front
+    of the helm swept across), its skin fitted. ValueError as bulge()."""
     from . import design as design_mod
     from .paths import BUILD
     name = convert.work_name(src)
@@ -536,7 +624,15 @@ def cockpit(src, width, out_root=None):
     lv_lo = min(c[ku] for c in rm | cc)
     doors_ = {tuple(int(v) for v in c) for c in rm
               if g.occ.get(c) is not None and g.occ[c].type in ("Door", "AirtightSlideDoor", "AdvancedDoor")}
-    span_cells = sorted(rm | cc)                          # (the door's row too: its bulkhead goes on as wall)
+    span = rm | cc                                        # (the door's row too: its bulkhead goes on as wall)
+    if smooth:                                            # the nose ahead of the helm, to the bow
+        fv = tuple(int(x) for x in f)
+        for c in cc:
+            k = 1
+            while _add(c, fv, k) in g.occ:
+                span.add(_add(c, fv, k))
+                k += 1
+    span_cells = sorted(span)
     # a helm of a modular set (the Bridge Helm, the III's: its corners Bridge Corner 2x1 Base): the helm counts as skin
     # (the owner, 2026-11-19: "treat helm blocks like valid skin, so that when the cockpit is widened, it uses helm
     # blocks instead of armor"): its corners move out with the walls and the gap beside the helm takes the set's
@@ -550,7 +646,7 @@ def cockpit(src, width, out_root=None):
     helm_at = (cp.subtype, tuple(int(v) for v in cp.min))   # (bulge reads the blueprint again: the helm by place)
     out, note = bulge(src, zone="cockpit", by=by, out_root=out_root, cells=span_cells, copy_fams=struct,
                       room=room, gap_piece=(lambda b: straight if (b.subtype, tuple(int(v) for v in b.min)) == helm_at
-                                            else None) if straight else None,
+                                            else None) if straight else None, smooth=smooth,
                       stay=lambda b: ((b.type in ("Cockpit", "ButtonPanel") and (b.subtype or "").startswith(
                           "LargeBlockModularBridge")) or (straight is None and (b.subtype or "").startswith(
                               "LargeBlockModularBridge")) or b.type == "CryoChamber"))
@@ -653,6 +749,42 @@ def _seal_room(out, gi, room, ka=None, by=0, mid=0.0):
     if done:
         tree.write(out, encoding="utf-8", xml_declaration=True)
     return done
+
+
+N6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+
+
+def _profile(g, fit_, b, c, ka):
+    """(the block whose element the gap's piece copies, its occupancy N^3 in the grid frame) of the skin at a cut's
+    cell: an armour piece the fitter knows, its own; anything else in the skin (a machine at the cut: the drill's ore
+    detector in a nose), a full cell, the hull's surface going on flush with its face (the armour beside it along
+    the cut is the row's edge, a tip that moves out), painted as the armour nearest it along the cut's axis; None
+    without such armour."""
+    def occ_of(x):
+        for f_, u_, o in fit_.all.get(x.subtype, ()):
+            if f_ == x.fwd and u_ == x.up:
+                return o
+        return None
+    if b.subtype in fit_.all:
+        o = occ_of(b)
+        return (b, o) if o is not None else None
+    for k in (1, 2):
+        for sg in (1, -1):
+            n = list(c)
+            n[ka] += k * sg
+            x = g.occ.get(tuple(n))
+            if x is not None and len(x.cells()) == 1 and x.subtype in fit_.all and x.type == "CubeBlock":
+                return x, np.ones(len(fit_.occ[0]), bool)
+    return None
+
+
+def _sweep(occ, ka):
+    """An occupancy swept along a grid axis: each line along it all filled where at least half of it is (a corner's
+    profile made straight: the gap a bulge opens carries the hull's section on)."""
+    from .lib.armorfit import N as N_
+    o = np.asarray(occ, bool).reshape(N_, N_, N_)
+    m = o.mean(axis=ka, keepdims=True) >= 0.5
+    return np.broadcast_to(m, o.shape).reshape(-1)
 
 
 def _flames(g, kept, dropped, whole, beyond, side_of, span, ka, by):
