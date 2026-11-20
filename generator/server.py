@@ -1008,6 +1008,16 @@ def api_catalogue():
     return jsonify(out)
 
 
+@app.route("/api/dlcs-owned")
+def api_dlcs_owned():
+    """The DLCs this computer's Steam user owns (dlcowned.py: cached; refresh=1 asks Steam again)."""
+    from . import dlcowned
+    try:
+        return jsonify(dlcowned.owned(request.args.get("refresh") == "1"))
+    except dlcowned.NotAvailable as e:
+        return jsonify({"error": str(e)}), 409
+
+
 @app.route("/api/blocks")
 def api_blocks():
     """Build mode: every grid's blocks (cells, settings) and frame (edit.blocks)."""

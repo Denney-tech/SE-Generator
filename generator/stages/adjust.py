@@ -2806,11 +2806,19 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     vents(site, auto, tier(fidelity_of("zoning")), changes)  # air vents by room, as the knobs ask (none: as the design)
     if airlock.pending(design):                            # once its vent stands: the airlock's automation
         airlock.automate(site, changes)
-    if routing.conveyor_pieces(auto) == "reinforced":     # the routes' junctions as reinforced tubes, where they can
-        n_r = routing.reinforce(site, changes)
-        if n_r:
-            site.notes.append("%d conveyor junctions made reinforced conveyor tubes (--conveyor-pieces reinforced: "
-                              "only the ports they use, every face toward a room's air sealed)" % n_r)
+    sets_ = routing.conveyor_pieces(auto)                  # the routes' pieces by where they run (--conveyor-pieces)
+    n_r, w_r = routing.piece_sets(site, changes, sets_)
+    if n_r:
+        site.notes.append("conveyor pieces by where they run (--conveyor-pieces %s): %s changed to their set's piece "
+                          "for the ports they use, every face toward a room's air sealed" % (
+                              ",".join("%s=%s" % kv for kv in sets_.items()),
+                              ", ".join("%d %s" % (n, {"room": "bounding a room (the hull's set)"}.get(c, c))
+                                        for c, n in sorted(n_r.items()))))
+    for w in w_r:
+        site.warnings.append({"what": "conveyor pieces", "fixes": [], "note": None,
+                              "text": "conveyor pieces: " + w + "; the routing style's pieces stand there. To allow "
+                                      "it: allow that DLC (--dlcs), or another set for that context (--conveyor-pieces "
+                                      "CTX=reinforced|junction)"})
     n_o = routing.face_out(site, changes)                 # (the added pieces' armoured faces toward open space)
     if n_o:
         site.notes.append("%d conveyor pieces turned about their ports to face their armour out" % n_o)

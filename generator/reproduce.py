@@ -3,7 +3,7 @@
   python -m generator reproduce <source> [--fidelity F] [--stage S=F] [--target T=SPEC] [--no-symmetry] [--auto OPT]
       (--auto layout:sort moves rooms standing against the layout before the build: autosort.py; --auto
        layout:KIND=DECK or layout:KIND=any widens a layout rule)
-                                        [--dlcs all|none|ID,..] [--style S] [--style-family FAMILY=S]
+                                        [--dlcs all|none|owned|ID,..] [--style S] [--style-family FAMILY=S]
   build(src, ...) -> result dict            the same, for the viewer (/api/build)
 
 A build writes build/designs/<name>/<tag>/bp.sbc (tag: the fidelity, and a hash of the targets, stage
@@ -821,6 +821,30 @@ def thrust_fill_arg(items):
                 ", ".join(dirs), ", ".join(types), x))
         out.append("fill:%s=%s" % (d, ts))
     return tuple(out)
+
+
+def conveyor_pieces_arg(items):
+    """--conveyor-pieces CTX=SET ... | SET -> the auto entry "conveyorpieces:..." (routing.conveyor_pieces)."""
+    from .stages import routing
+    if not items:
+        return ()
+    if len(items) == 1 and "=" not in items[0]:
+        if items[0] not in routing.PIECE_SETS or items[0] in routing.EXPOSED_SETS:
+            raise SystemExit("--conveyor-pieces: one set for every context is one of source, junction, reinforced "
+                             "(got %r; the industrial pipes can't be the hull: name the contexts, e.g. "
+                             "inside=industrial outside=industrial)" % items[0])
+        return ("conveyorpieces:" + items[0],)
+    out = []
+    for x in items:
+        k, _, v = x.partition("=")
+        if k not in routing.CONTEXTS or v not in routing.PIECE_SETS:
+            raise SystemExit("--conveyor-pieces takes CTX=SET ..., CTX one of %s, SET one of %s (got %r)" % (
+                ", ".join(routing.CONTEXTS), ", ".join(routing.PIECE_SETS), x))
+        if k == "hull" and v in routing.EXPOSED_SETS:
+            raise SystemExit("--conveyor-pieces: hull=%s: the %s pieces aren't airtight or a full cube, so they can't "
+                             "stand in the hull (hull=reinforced|junction|source)" % (v, v))
+        out.append("%s=%s" % (k, v))
+    return ("conveyorpieces:" + ",".join(out),)
 
 
 def bank_arg(items):
@@ -1729,11 +1753,17 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
 
 
 def blocks_arg(dlcs=None, style=None, layers=()):
-    """The CLI's block preferences: --dlcs all|none|ID,.. (none: base game only), --style S (the global layer),
+    """The CLI's block preferences: --dlcs all|none|owned|ID,.. (none: base game only; owned: those the Steam user
+    owns, dlcowned.py, as a list so the build's settings replay anywhere), --style S (the global layer),
     --style-at LAYER:NAME=S (a more specific layer: class, size, grid, family, purpose, type, block)."""
     spec = {}
     if dlcs:
-        spec["dlcs"] = "all" if dlcs == "all" else [] if dlcs == "none" else [x.strip() for x in dlcs.split(",") if x.strip()]
+        if dlcs == "owned":
+            from . import dlcowned
+            spec["dlcs"] = dlcowned.owned_ids()
+        else:
+            spec["dlcs"] = ("all" if dlcs == "all" else [] if dlcs == "none" else
+                            [x.strip() for x in dlcs.split(",") if x.strip()])
     st = {}
     if style:
         st["global"] = style

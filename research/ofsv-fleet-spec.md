@@ -195,9 +195,9 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   nose's top and bottom searchlights taken out and the hull run through them (`:drop=Searchlight@top+bottom`); the
   armour beside the aft camera continues its row's 1:2 tips (plan.md, round 12). Otherwise the fairing stays as it
   is.
-- **Conveyors for the IV-VI** (the owner, 2026-11-20): the Industrial conveyor pipes wherever the reinforced and
-  base junctions aren't needed; reinforced tubes through the hull (queued in plan.md, "conveyor pieces by where they
-  run").
+- **Conveyors for the IV-VI** (the owner, 2026-11-20; plan.md, round 14): the Industrial conveyor pipes wherever
+  the reinforced and base junctions aren't needed; reinforced tubes through the hull. The request's
+  `--conveyor-pieces reinforced` becomes `--conveyor-pieces hull=reinforced inside=industrial outside=industrial`.
 - **Thruster banks** (the owner, 2026-11-20; plan.md, round 13): the rear as 4 banks by type, mirrored; 6 ion
   thrusters more for a 2x3 ion bank a side, 4 hydrogen more for a 1x3 hydrogen bank a side just outboard of it, the
   hull grown to shroud them as the III's are. The request adds `--target thrusters.forward.ion=+6

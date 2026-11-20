@@ -16,7 +16,9 @@ kept within MARGIN cells of the hull, and never farther from a goal than the len
 longer than MAX_LEN (a share of the design's length, at least MIN_LEN cells) isn't taken: the build pauses
 instead of filling a volume with conveyor.
 Pieces are the source's own style: per kind of cell (inside, hull, outside), the straight, bend and
-junction pieces it uses most (an armoured duct in the hull; a junction for any piece the style lacks).
+junction pieces it uses most (an armoured duct in the hull; a junction for any piece the style lacks). Once every
+route is laid, --conveyor-pieces sets each context's pieces (piece_sets: reinforced tubes, the heavy industry pipes,
+the full junction) and face_out turns the armoured ones' faces out.
 """
 import collections
 import heapq
@@ -261,13 +263,209 @@ REINFORCED = {"Large": {"straight": "ConveyorConnector/ConveyorTubeDuct", "bend"
                         "bend": "ConveyorConnector/ConveyorTubeDuctSmallCurved", "t": "Conveyor/ConveyorTubeDuctSmallT"}}
 
 
+# the heavy industry pipes: exposed pieces, not airtight and not a full cube (never hull, wall, floor or ceiling); large
+# grid only
+INDUSTRIAL = {"Large": {"straight": "ConveyorConnector/LargeBlockConveyorPipeSeamless",
+                        "bend": "ConveyorConnector/LargeBlockConveyorPipeCorner", "t": "Conveyor/LargeBlockConveyorPipeT",
+                        "cross": "Conveyor/LargeBlockConveyorPipeIntersection",
+                        "junction": "Conveyor/LargeBlockConveyorPipeJunction"}}
+PIECE_SETS = ("source", "junction", "reinforced", "industrial")
+CONTEXTS = ("hull", "inside", "outside")
+EXPOSED_SETS = ("industrial",)                            # (sets that may not stand in the hull or bound a room's air)
+
+
 def conveyor_pieces(auto):
-    """--conveyor-pieces reinforced|junction ("conveyorpieces:..." in auto): the pieces a build's conveyor routes end as
-    (junction, the default: the routing style's, often the full junction; reinforced: see reinforce)."""
+    """--conveyor-pieces ("conveyorpieces:..." in auto): the piece set conveyor routes end as, by where each piece runs:
+    {"hull": set, "inside": set, "outside": set}. hull: in the hull's armour (a piece in place of plating); inside: within
+    the hull (dead space, or beside a room's air: then it is the room's wall, floor or ceiling and takes the hull's set,
+    an exposed set never); outside: in open space outside the hull. Sets: source (the routing style's pieces, the
+    default), junction (the full junction), reinforced (the reinforced conveyor tubes: straight, curved, T; a junction
+    where those can't), industrial (the heavy industry pipes: straight, corner, T, cross, junction; inside or outside
+    only). Written CTX=SET,... or one SET for all three (the bare word junction keeps its first meaning: the routing
+    style's)."""
+    out = dict.fromkeys(CONTEXTS, "source")
     for x in auto or ():
-        if x.startswith("conveyorpieces:"):
-            return x.split(":", 1)[1]
+        if not x.startswith("conveyorpieces:"):
+            continue
+        v = x.split(":", 1)[1]
+        if "=" not in v:
+            out = dict.fromkeys(CONTEXTS, "source" if v == "junction" else v)
+            continue
+        for part in v.replace(":", ",").split(","):
+            k, _, s_ = part.partition("=")
+            if k in CONTEXTS and s_ in PIECE_SETS:
+                out[k] = s_
+    return out
+
+
+def _shape(used):
+    """A piece's shape from the port directions it uses: straight, bend, t, cross or junction (any other)."""
+    opp = [v for v in used if (-v[0], -v[1], -v[2]) in used]
+    if len(used) == 2:
+        return "straight" if opp else "bend"
+    if len(used) == 3 and len(opp) == 2:
+        return "t"
+    if len(used) == 4 and len(opp) == 4:
+        return "cross"
     return "junction"
+
+
+def _orients(key, dirs):
+    """Every orientation (fwd, up) of piece key whose ports are exactly the directions dirs, or include them where the
+    piece has more ports than the shape asks (a junction)."""
+    d = defs()[key]
+    want = set(dirs)
+    out = []
+    for f, u, R in armorfit.orientations():
+        got = {tuple(int(x) for x in np.rint(R @ np.array(armorfit.DIRS[p["dir"]], float))) for p in d["conveyor_ports"]}
+        if got == want or (len(got) > len(want) and want <= got):
+            out.append((f, u))
+    return out
+
+
+def _context(site, a, cell):
+    """Where an added piece runs: hull (in place of plating), inside or outside the hull (the route's own word, else
+    the cell's)."""
+    k = a.get("route_kind")
+    if k in CONTEXTS:
+        return k
+    if not site.inside(cell):
+        return "outside"
+    return "hull" if any(site.free_out((cell[0] + d[0], cell[1] + d[1], cell[2] + d[2])) for d in NEIGH) else "inside"
+
+
+def _set_xml(a, key, f, u):
+    e = ET.fromstring(a["xml"])
+    e.set("{http://www.w3.org/2001/XMLSchema-instance}type", "MyObjectBuilder_" + key.split("/")[0])
+    e.find("SubtypeName").text = key.split("/", 1)[1]
+    bo = e.find("BlockOrientation")
+    if bo is None:
+        bo = ET.SubElement(e, "BlockOrientation")
+    bo.set("Forward", f)
+    bo.set("Up", u)
+    a.update(key=key, fwd=f, up=u, xml=ET.tostring(e, encoding="unicode"))
+
+
+def piece_sets(site, changes, sets):
+    """--conveyor-pieces (the owner, 2026-11-20: "prefer armored conveyors when they run through hull/armor unless it
+    would cause an air leak regardless of orientation (then use junction to seal the leak opening) or if the additional
+    ports are needed. Outside of the hull/skin armor placement, prefer DLC style choices, such as using the Industrial
+    conveyors ... The armored conveyors can also serve as floor/wall/ceiling, so long as the floor is the flat armor
+    surface ... The industrial conveyor ... is not a full-size block, so it is not suitable for hull/skin/wall/floor/
+    ceiling"): once every route is laid, each one-cell conveyor piece the build added takes its context's set (sets:
+    conveyor_pieces) in the shape of the ports it uses (straight, bend, T, cross, junction). A piece beside a room's air
+    bounds the room and takes the hull's set. Every face a piece turns to air inside the hull must seal unless the set
+    is exposed and that air no room's; where no orientation of the set's piece does (or the set lacks the shape: a
+    reinforced cross), the full junction, armoured all round. No neighbour is left joined by nothing, and a swap is kept
+    only where the rooms stay as sealed. A set the grid or the DLC filter doesn't allow (the pipes: large grid, Heavy
+    Industry) leaves the routing style's pieces and warns. Returns ({context: pieces changed}, [warnings])."""
+    size = "Small" if getattr(site, "size", "Large") == "Small" else "Large"
+    if all(v == "source" for v in sets.values()):
+        return collections.Counter(), []
+    prefs = site.ctx.get("prefs")
+    warns = collections.defaultdict(list)                # {reason: [contexts]}
+    table = {"reinforced": REINFORCED[size], "industrial": INDUSTRIAL.get(size) or {}}
+    usable = {}
+    for ctx, set_ in sets.items():
+        if set_ in table:
+            keys = [k for k in table[set_].values() if k in defs()]
+            if not keys:
+                warns["the %s set has no %s-grid pieces" % (set_, size.lower())].append(ctx)
+                usable[ctx] = "source"
+                continue
+            if prefs is not None and not all(prefs.allowed(k) for k in keys):
+                warns["the %s set needs %s, which the DLC filter leaves out" % (
+                    set_, ", ".join(sorted({x for k in keys for x in (defs()[k].get("dlcs") or [])})))].append(ctx)
+                usable[ctx] = "source"
+                continue
+        usable[ctx] = set_
+    removed = {id(a) for k, a in changes if k == "remove"}
+    from ..analyze import air as air_mod
+    from .furnish import _model
+    outside = set(air_mod.envelope(_model(site).main)["open"])   # (open space outside the hull: no air to hold)
+    rooms = set(getattr(site, "rooms", ()))
+    junction = prefer(site, JUNCTION[size])
+
+    def held_air():                                       # (the air sealed rooms hold)
+        a_ = air_mod.analyse(_model(site))
+        return sum(len(r) for r, sl in zip(a_["rooms"], a_["sealed"]) if sl)
+    air0 = held_air()
+    swaps = []                                            # (the piece, its fields before, after, context)
+    for k, a in changes:
+        if k != "add" or id(a) in removed or a.get("stage") != "networks" or len(cells_of(a)) != 1:
+            continue
+        if a["key"].split("/")[0] not in ("Conveyor", "ConveyorConnector") or a["key"] not in defs():
+            continue
+        cell = tuple(int(v) for v in a["min"])
+        if site.occ.get(cell) is not a:
+            continue
+        used = []
+        for pc, pv, _ in ports_of(a):
+            n = (pc[0] + pv[0], pc[1] + pv[1], pc[2] + pv[2])
+            b = site.occ.get(n)
+            if b is not None and b is not a and any(q == n and qv == (-pv[0], -pv[1], -pv[2])
+                                                    for q, qv, _ in ports_of(b)):
+                used.append(pv)
+        if len(used) < 2:
+            continue
+        ctx = _context(site, a, cell)
+        air_in = [d for d in NEIGH if d not in used for n in [(cell[0] + d[0], cell[1] + d[1], cell[2] + d[2])]
+                  if n not in site.occ and n not in outside and n not in getattr(site, "others", ())]
+        bounds = ctx == "inside" and any((cell[0] + d[0], cell[1] + d[1], cell[2] + d[2]) in rooms for d in air_in)
+        set_ = usable["hull"] if bounds else usable[ctx]
+        if set_ in EXPOSED_SETS and (ctx == "hull" or bounds):
+            set_ = "source"
+        if set_ == "source":
+            continue
+        shape = _shape(used)
+        key = table[set_].get(shape) if set_ in table else None
+        if key is not None and set_ not in EXPOSED_SETS:
+            key = prefer(site, key)
+            if key not in table[set_].values():
+                key = None                                # (the build's style keeps the junction)
+        cands = []
+        for key_ in ([key] if key else []) + [junction]:
+            if key_ not in defs():
+                continue
+            for o in _orients(key_, used):
+                if any(not _seals_face(key_, o[0], o[1], d) for d in air_in
+                       if set_ not in EXPOSED_SETS or key_ == junction
+                       or (cell[0] + d[0], cell[1] + d[1], cell[2] + d[2]) in rooms):
+                    continue                              # (a face toward air inside the hull: it must seal)
+                if _strands(site, cell, key_, o, set()):
+                    continue
+                cands.append((key_, o))
+            if cands:
+                break
+        if not cands:
+            continue
+        if any(c_ == (a["key"], (a["fwd"], a["up"])) for c_ in cands):
+            continue                                      # (already the set's piece: as it stands)
+        ports_ = set(used)
+        best = max(cands, key=lambda c_: _face_score(site, dict(a, key=c_[0]), c_[1][0], c_[1][1], ports_)
+                   if c_[0] != junction else 0)
+        before = {k_: a[k_] for k_ in ("key", "fwd", "up", "xml")}
+        _set_xml(a, best[0], best[1][0], best[1][1])
+        swaps.append((a, before, {k_: a[k_] for k_ in ("key", "fwd", "up", "xml")}, "room" if bounds else ctx))
+    if swaps and held_air() < air0:
+        # a tube's faces toward its conveyor neighbours pass air along a run of them (a room's air out through two
+        # tubes in the hull, the face checks above don't see): each kept only where the rooms stay as sealed
+        for a, before, _, _ in swaps:
+            a.update(before)
+        kept = []
+        for sw in swaps:
+            sw[0].update(sw[2])
+            if held_air() < air0:
+                sw[0].update(sw[1])
+            else:
+                kept.append(sw)
+        swaps = kept
+    return collections.Counter(sw[3] for sw in swaps), ["%s: %s" % (" and ".join(c), w) for w, c in warns.items()]
+
+
+def reinforce(site, changes):
+    """The reinforced tubes in every context (--conveyor-pieces reinforced, round 11): how many pieces changed."""
+    return sum(piece_sets(site, changes, dict.fromkeys(CONTEXTS, "reinforced"))[0].values())
 
 
 def _seals_face(key, fwd, up, d):
@@ -280,84 +478,6 @@ def _seals_face(key, fwd, up, d):
     name = next((n for n, v in armorfit.DIRS.items() if tuple(v) == loc), None)
     faces = (dd.get("pressurized") or {}).get("0,0,0") or {}
     return name in (faces.get("always") or ())
-
-
-def reinforce(site, changes):
-    """--conveyor-pieces reinforced (the owner, 2026-11-20: the farms' feeds "would look better as armored conveyor
-    blocks where the conveyor network doesn't need the junction's ports"): once every route is laid, each conveyor
-    junction the build added that uses two or three of its ports in a line, a bend or a T becomes the reinforced
-    conveyor tube of that shape (straight, curved, T), where every face it turns to air inside the hull seals (a
-    junction seals all six: the owner's choice beside a room, 2026-11-17) and no neighbour is left joined by nothing.
-    Returns how many."""
-    size = "Small" if getattr(site, "size", "Large") == "Small" else "Large"
-    junction = JUNCTION[size]
-    removed = {id(a) for k, a in changes if k == "remove"}
-    from ..analyze import air as air_mod
-    from .furnish import _model
-    outside = set(air_mod.envelope(_model(site).main)["open"])   # (open space outside the hull: no air to hold)
-
-    def held_air():                                       # (the air sealed rooms hold)
-        a_ = air_mod.analyse(_model(site))
-        return sum(len(r) for r, sl in zip(a_["rooms"], a_["sealed"]) if sl)
-    air0 = held_air()
-    swaps = []                                            # (the junction, its fields before, after)
-    done = 0
-    for k, a in changes:
-        if k != "add" or id(a) in removed or a["key"] != junction:
-            continue
-        cell = tuple(int(v) for v in a["min"])
-        if site.occ.get(cell) is not a:
-            continue
-        used = []
-        for pc, pv, _ in ports_of(a):
-            n = (pc[0] + pv[0], pc[1] + pv[1], pc[2] + pv[2])
-            b = site.occ.get(n)
-            if b is not None and b is not a and any(q == n and qv == (-pv[0], -pv[1], -pv[2])
-                                                    for q, qv, _ in ports_of(b)):
-                used.append(pv)
-        opp = [v for v in used if (-v[0], -v[1], -v[2]) in used]
-        if len(used) == 2:
-            shape = "straight" if opp else "bend"
-        elif len(used) == 3 and len(opp) == 2:
-            shape = "t"
-        else:
-            continue
-        key = prefer(site, REINFORCED[size][shape])
-        if key not in REINFORCED[size].values() or key not in defs():
-            continue                                      # (the build's style or DLC choice keeps the junction)
-        o = _orient(key, set(used))
-        if o is None:
-            continue
-        if any(n not in site.occ and n not in outside and not _seals_face(key, o[0], o[1], d)
-               for d in NEIGH if d not in used for n in [(cell[0] + d[0], cell[1] + d[1], cell[2] + d[2])]):
-            continue                                      # (a face toward air inside the hull: it must seal)
-        if _strands(site, cell, key, o, set()):
-            continue
-        e = ET.fromstring(a["xml"])
-        e.set("{http://www.w3.org/2001/XMLSchema-instance}type", "MyObjectBuilder_" + key.split("/")[0])
-        e.find("SubtypeName").text = key.split("/", 1)[1]
-        bo = e.find("BlockOrientation")
-        if bo is None:
-            bo = ET.SubElement(e, "BlockOrientation")
-        bo.set("Forward", o[0])
-        bo.set("Up", o[1])
-        before = {k_: a[k_] for k_ in ("key", "fwd", "up", "xml")}
-        a.update(key=key, fwd=o[0], up=o[1], xml=ET.tostring(e, encoding="unicode"))
-        swaps.append((a, before, {k_: a[k_] for k_ in ("key", "fwd", "up", "xml")}))
-        done += 1
-    if swaps and held_air() < air0:
-        # a tube's faces toward its conveyor neighbours pass air along a run of them (a room's air out through two
-        # tubes in the hull, the face checks above don't see): each kept only where the rooms stay as sealed
-        for a, before, _ in swaps:
-            a.update(before)
-        done = 0
-        for a, before, after in swaps:
-            a.update(after)
-            if held_air() < air0:
-                a.update(before)
-            else:
-                done += 1
-    return done
 
 
 def _face_score(site, a, f, u, ports):
@@ -425,6 +545,8 @@ def face_out(site, changes):
             continue
         if a["key"].split("/")[0] not in ("Conveyor", "ConveyorConnector") or a["key"] not in defs():
             continue
+        if any(a["key"] in t.values() for t in INDUSTRIAL.values()):
+            continue                                      # (an exposed piece: meant to show)
         cell = tuple(int(v) for v in a["min"])
         if site.occ.get(cell) is not a:
             continue
@@ -603,5 +725,5 @@ def build_pieces(site, route_, pal, size, new_eid):
         if built_by:
             ET.SubElement(e, "BuiltBy").text = built_by
         out.append({"grid": site.gi, "stage": "networks", "key": key, "min": list(cell), "fwd": o[0], "up": o[1],
-                    "xml": ET.tostring(e, encoding="unicode")})
+                    "xml": ET.tostring(e, encoding="unicode"), "route_kind": kind})
     return out, replaced

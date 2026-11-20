@@ -25,7 +25,7 @@
   python -m generator convert <file> [--out DIR]          any file with grids (prefab, .sbcB5, .bin, folder) as blueprints
   python -m generator gamedata refresh|check             the game's prefabs and world grids as blueprints (build/game)
   python -m generator reproduce <source> [--fidelity F] [--stage S=F] [--target T=SPEC] [--no-symmetry] [--auto OPT] [--no-check]
-                                  [--dlcs all|none|ID,..] [--style source|base|DLC|mod:NAME] [--style-at LAYER:NAME=STYLE]
+                                  [--dlcs all|none|owned|ID,..] [--style source|base|DLC|mod:NAME] [--style-at LAYER:NAME=STYLE]
                                   [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] [--ceiling ZONE=N]
   python -m generator exposure <source>                  which blocks the walk reaches and which are seen, by type
   python -m generator rooms <source> | --corpus           rooms' walk, open air and ceiling heights (the ceiling knob's statistics)
@@ -70,6 +70,10 @@ def main():
     tu.add_argument("--apply", metavar="KNOB=VALUE")
     tu.add_argument("--reset", nargs="?", const="", metavar="KNOB")
     tu.add_argument("--sample", type=int, default=12)
+    dl = sub.add_parser("dlcs", help="the game's DLCs that gate blocks; owned: which this computer's Steam user owns, "
+                                      "asked as the game asks (dlcowned.py; cached in build/, --refresh asks again)")
+    dl.add_argument("action", nargs="?", choices=("owned",))
+    dl.add_argument("--refresh", action="store_true")
     bd = sub.add_parser("blockdefs", help="read the installed game's block definitions (cached by their files); "
                                           "--check compares the computed airtightness with the stored dump")
     bd.add_argument("--check", action="store_true")
@@ -178,10 +182,15 @@ def main():
     rp.add_argument("--sun-edges", action="append", default=[],
                     help="KIND=take: a sun block may take the hull's edge pieces it overlaps (a chamfer's slope or "
                          "corner on the outside, no room's air beside it), e.g. algae=take")
-    rp.add_argument("--conveyor-pieces", choices=("junction", "reinforced"), default=None,
-                    help="the pieces conveyor routes end as: junction (the routing style's, the default) or reinforced "
-                         "(each junction using two or three of its ports in a line, bend or T made the reinforced "
-                         "conveyor tube of that shape, where its faces toward a room's air seal)")
+    rp.add_argument("--conveyor-pieces", nargs="+", default=None, metavar="CTX=SET",
+                    help="the pieces conveyor routes end as, by where each runs: hull (in the hull's armour), inside "
+                         "(within the hull; a piece beside a room's air is its wall, floor or ceiling and takes the "
+                         "hull's set), outside (open space outside the hull). Sets: source (the routing style's, the "
+                         "default), junction (the full junction), reinforced (the reinforced conveyor tubes: straight, "
+                         "curved, T, where every face toward a room's air seals; a junction where none can), "
+                         "industrial (the heavy industry pipes, large grid: straight, corner, T, cross, junction; "
+                         "inside and outside only). E.g. --conveyor-pieces hull=reinforced inside=industrial "
+                         "outside=industrial; one SET alone sets all three (reinforced: the tubes everywhere)")
     rp.add_argument("--sun-point", action="append", default=[],
                     help="KIND=out|along: a long sun block (a farm) lies with its length pointing out from the hull's "
                          "side, or along the ship")
@@ -251,7 +260,8 @@ def main():
                          "single: a mirrored bank one short (default down, warned). Where no bank has room, the row "
                          "rule places the rest and warns. E.g. --bank forward.ion:size=2x3:grow=out --bank "
                          "forward.hydrogen:size=1x3:beside=ion@out --bank forward:cover")
-    rp.add_argument("--dlcs", help="DLCs the build may use: all (default), none, or a comma-separated list of ids")
+    rp.add_argument("--dlcs", help="DLCs the build may use: all (default), none, owned (those this computer's Steam "
+                                   "user owns: python -m generator dlcs owned), or a comma-separated list of ids")
     rp.add_argument("--style", help="the global block style: source (default), base, a DLC id or mod:NAME")
     rp.add_argument("--access", action="append", default=[],
                     help="placement rule, global=RULE or LAYER:NAME=RULE; RULE: any|pathable|hidden[:COUNT][/REST][!], "
@@ -344,6 +354,23 @@ def main():
         sys.exit(tuning.main((["--apply", a.apply] if a.apply else []) + (["--reset", a.reset] if a.reset else
                                                                           ["--reset"] if a.reset == "" else [])
                              + ["--sample", str(a.sample)]))
+    elif a.cmd == "dlcs":
+        from . import blockstyle
+        if a.action == "owned":
+            from . import dlcowned
+            try:
+                r = dlcowned.owned(a.refresh)
+            except dlcowned.NotAvailable as e:
+                sys.exit("error: " + str(e))
+            gate = {d["id"]: d for d in blockstyle.dlcs()}
+            print("checked %s%s" % (r["checked"], " (Steam couldn't be asked now: the last answer)" if r.get("stale") else ""))
+            for i in r["owned"]:
+                print("  owned      %-22s %s" % (i, gate[i]["name"] if i in gate else "(gates no block)"))
+            for i in r["not_owned"]:
+                print("  not owned  %-22s %s" % (i, gate[i]["name"] if i in gate else "(gates no block)"))
+        else:
+            for d in blockstyle.dlcs():
+                print("  %-22s %-28s %4d blocks %3d skins" % (d["id"], d["name"], d["blocks"], d["skins"]))
     elif a.cmd == "blockdefs":
         from . import blockdefs
         sys.exit(blockdefs.main(["--check"] if a.check else []))
@@ -450,7 +477,7 @@ def main():
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
                                + reproduce.vents_arg(a.vents, a.airlock_vents)
                                + reproduce.machinery_hosts_arg(a.machinery_hosts)
-                               + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.mirror_arg(a.mirror) + reproduce.complement_arg(a.crew, a.passengers) + __import__("generator.stages.upgrades", fromlist=["arg"]).arg(a.upgrades) + tuple("replace:" + x for x in a.replace) + tuple("mix:" + x for x in a.mix) + tuple("relocate:" + x for x in a.relocate) + reproduce.ships_arg(a.ships, a.remove_ship, a.ship_name) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces, a.sun_place, a.sun_point, a.sun_edges) + (("conveyorpieces:" + a.conveyor_pieces,) if a.conveyor_pieces else ())
+                               + reproduce.airlock_arg(a.airlock_tank, a.airlock_automation) + reproduce.symmetry_arg(a.symmetry) + reproduce.mirror_arg(a.mirror) + reproduce.complement_arg(a.crew, a.passengers) + __import__("generator.stages.upgrades", fromlist=["arg"]).arg(a.upgrades) + tuple("replace:" + x for x in a.replace) + tuple("mix:" + x for x in a.mix) + tuple("relocate:" + x for x in a.relocate) + reproduce.ships_arg(a.ships, a.remove_ship, a.ship_name) + reproduce.sun_wings_arg(a.sun_wings, a.sun_wing_ends, a.sun_surfaces, a.sun_place, a.sun_point, a.sun_edges) + reproduce.conveyor_pieces_arg(a.conveyor_pieces)
                                + reproduce.sun_zone_arg(a.sun_zone),
                                blocks=reproduce.blocks_arg(a.dlcs, a.style, a.style_at),
                                placement=reproduce.placement_arg(a.access, a.visibility, a.ceiling),

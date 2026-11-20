@@ -5846,7 +5846,7 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     the View tab's Stations panel highlights and numbers them as it does stations (`/api/stations` adds `buttocks`
     and `waterlines`), with the rulers ahead of the bow (buttock lines under the keel line, waterlines off the port
     side).
-- **Queued: conveyor pieces by where they run, and the DLCs owned** (the owner, 2026-11-20; builds on the DLC
+- **Built 2026-11-20 (round 14 below): conveyor pieces by where they run, and the DLCs owned** (the owner, 2026-11-20; builds on the DLC
   filter, "Block style and DLCs" above, and on `--conveyor-pieces reinforced`, round 11):
   - **DLCs:** a toggleable list of DLCs, with a smart filter of the ones the user owns, detected the way the game
     detects them (research how: the game asks Steam; offline, Steam's local data).
@@ -5862,6 +5862,39 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
   - **Abstract rules:** they must work for ships, stations and ground buildings alike. The grid classification
     phase may be where the conveyor behaviour is tuned per class.
   - **The OFSV IV-VI:** the Industrial conveyor pipes wherever the reinforced and base junctions aren't needed.
+- **Round 14: conveyor pieces by where they run, and the DLCs owned** (built 2026-11-20; `ofsv_iv_test.py`):
+  - **DLCs owned:** `python -m generator dlcs owned [--refresh]` (`dlcowned.py`) asks Steam as the game does
+    (`MySessionComponentDLC` -> `MyGameService.IsDlcInstalled` -> `ISteamApps::BIsDlcInstalled` with each DLC's app id
+    from `DLCs.sbc`), through the game's own `steam_api64.dll` as app 244850, in a child process (Steam shows Space
+    Engineers playing for a moment). The answer is cached in `build/generator/dlcs-owned.json` (never committed), and
+    nothing else about the user is kept. With the game running the check is skipped (the cache, else an error). Used
+    by `--dlcs owned` (resolved to a list, so the build's settings replay anywhere) and the viewer's **Owned** button
+    beside All and None (`/api/dlcs-owned`; shift-click asks Steam again). All DLCs stay the default.
+  - **Found on the way:** the DLC list was a game update behind (Warfare 3 missing): `blockstyle.data()` now re-reads
+    `DLCs.sbc` when it names a DLC the list lacks. The live block reader (`blockdefs.parse`) now reads each block's
+    `<DLC>`; before, the 73 blocks the dump doesn't know (35 Warfare 3, 21 Wasteland and others) counted as base game,
+    so the DLC filter and the blueprint's `<DLC>` list missed them. No block the dump knows changed.
+  - **`--conveyor-pieces CTX=SET ...`** (`routing.piece_sets`, run once every route is laid; auto
+    `conveyorpieces:hull=...,inside=...,outside=...`): each one-cell conveyor piece the build added takes its context's
+    set in the shape of the ports it uses (straight, bend, T, cross, junction). Contexts: **hull** (a piece in place
+    of plating or a stretch's floor filler), **inside** (within the hull; a piece beside a room's air bounds the room
+    as its wall, floor or ceiling and takes the hull's set), **outside** (open space beyond the hull). Sets:
+    `source` (the routing style's, the default: no change), `junction`, `reinforced` (straight, curved, T tubes; a
+    junction where no orientation seals every face toward air inside the hull, or for a cross), `industrial` (the
+    heavy industry pipes: straight, corner, T, cross, junction; never `hull`, refused at the command line). A set the
+    grid or the DLC filter can't use (the pipes: large grid, Heavy Industry) leaves the routing style's pieces and
+    warns. Every swap is kept only where the rooms stay as sealed; `face_out` then turns the armoured pieces' faces out
+    and leaves the pipes (meant to show). One word still sets all three (`reinforced`, round 11; the bare `junction`
+    keeps its first meaning, the routing style's).
+  - **Floors:** a tube's open (support) face never faces a room's air, so a floor's top is always armour. The owner
+    allowed the open face as a wall or ceiling (not preferred); it isn't airtight, so the build never uses it there.
+  - **On the IV** (`--conveyor-pieces hull=reinforced inside=industrial outside=industrial`): the neck's bottom farm
+    feeds run outside the hull as pipes (T, cross and corner pieces, 10 in all), the rest in the hull as reinforced
+    tubes (35 changed), the rooms as sealed as with `reinforced` alone (12 rooms, 310 cells of air).
+    Helps every build that routes conveyors: ships, stations and bases alike.
+  - **Still open:** the routes themselves aren't mirrored (at x ±3 one side runs outside as pipes, the other through
+    the plating as tubes); conveyor tuning by grid class; a viewer control for the sets (the command line and
+    settings files only). **Not yet tested in game.**
 - **The IV's exterior, round 11** (the owner's card and notes, 2026-11-20; `ofsv_iv_test.py`):
   - **Thrusters under a grown end's chamfer move out with the skin** (the owner: "the top/bottom thrusters are sunk
     into the armor again"): a thruster within the end chamfer's run of stations past a bulge's span, its nozzle level

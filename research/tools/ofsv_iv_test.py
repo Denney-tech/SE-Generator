@@ -37,7 +37,10 @@ REQ = dict(
     # (round 11, the owner's card, 2026-11-20: the 4 left over at station -5 "same y/x position and orientation as
     # their neighbors" (--sun-edges: over the production section's end chamfer); oxygen on top, algae underneath;
     # the feeds' junctions "as armored conveyor blocks where the network doesn't need the junction's ports")
-    + ("relocate:solar panels", "conveyorpieces:reinforced")
+    # (round 14, the owner, 2026-11-20: "For the OFSV IV-VI, I would like to use Industrial conveyor pipes wherever the
+    # armored and base conveyor junction are not needed": the reinforced tubes in the hull, the pipes inside and outside)
+    + ("relocate:solar panels",)
+    + reproduce.conveyor_pieces_arg(["hull=reinforced", "inside=industrial", "outside=industrial"])
     + reproduce.sun_wings_arg(6, None, ["algae=bottom", "oxygen=top"],
                               ["algae=neck", "oxygen=neck", "solar=flanges+not-neck"],
                               ["algae=out", "oxygen=out", "solar=along"], ["algae=take", "oxygen=take"])
@@ -218,7 +221,41 @@ if r.get("bp"):
     check("round 11: the neck's feeds in its hull (roof, keel, flanges): none in its rooms' rows (y 0..1) but the "
           "III's own line", not inner_, inner_)
     check("round 11: the feeds' junctions made reinforced conveyor tubes where they can", any(
-        "conveyor junctions made reinforced conveyor tubes" in t for t in notes), [t for t in notes if "reinforced" in t])
+        "--conveyor-pieces hull=reinforced" in t and " hull" in t.split("):", 1)[-1] for t in notes),
+          [t for t in notes if "conveyor pieces" in t])
+    # round 14 (the owner, 2026-11-20): conveyor pieces by where they run: "prefer armored conveyors when they run
+    # through hull/armor unless it would cause an air leak regardless of orientation (then use junction ...)"; the
+    # industrial pipes "useful as exposed conveyor blocks that run through open spaces in interiors or along the hull's
+    # exterior", "not suitable for hull/skin/wall/floor/ceiling"
+    from generator.analyze import air as air_
+    from generator.analyze.model import defs as defs_
+    air14 = air_.analyse(m_)
+    room14 = {tuple(int(v) for v in c) for rr in air14["rooms"] for c in rr}
+    pipes_ = [b_ for b_ in g_.blocks if "ConveyorPipe" in b_.subtype]
+    check("round 14: industrial pipes where routes run inside or outside the hull", len(pipes_) >= 4 and any(
+        "industrial" in t and " outside" in t.split("):", 1)[-1] for t in notes),
+          (len(pipes_), [t for t in notes if "conveyor pieces" in t]))
+    occ14 = {tuple(int(v) for v in c): b_ for c, b_ in g_.occ.items()}
+    beside_air, loose_port = [], []
+    for b_ in pipes_:
+        c_ = tuple(int(v) for v in b_.cells()[0])
+        for d_ in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+            n_ = (c_[0] + d_[0], c_[1] + d_[1], c_[2] + d_[2])
+            if n_ in room14:
+                beside_air.append((b_.subtype, c_, n_))
+        for q in defs_()[b_.key].get("conveyor_ports") or []:
+            v_ = tuple(int(x) for x in np.rint(b_.R @ np.array(DIRS[q["dir"]], float)))
+            n_ = (c_[0] + v_[0], c_[1] + v_[1], c_[2] + v_[2])
+            o_ = occ14.get(n_)
+            if o_ is None or not any(
+                    tuple(int(x) for x in np.rint(o_.R @ np.array(DIRS[q2["dir"]], float))) == (-v_[0], -v_[1], -v_[2])
+                    for q2 in defs_()[o_.key].get("conveyor_ports") or []):
+                loose_port.append((b_.subtype, c_, v_))
+    check("round 14: no pipe bounds a room's air (never a wall, floor or ceiling)", not beside_air, beside_air)
+    check("round 14: every pipe's ports joined (each one's shape for the ports it uses)", not loose_port, loose_port)
+    check("round 14: the reinforced tubes still in the hull", sum(
+        1 for b_ in g_.blocks if b_.subtype.startswith("ConveyorTubeDuct")) >= 20,
+          collections.Counter(b_.subtype for b_ in g_.blocks if "Conveyor" in b_.subtype))
     check("round 11: no farm off the neck (no --sun-place warning)", not any(
         "as --sun-place asks first" in t for t in notes), [t for t in notes if "sun-place" in t])
     # (the owner, 2026-11-20: "the top/bottom thrusters are sunk into the armor again"): every up and down thruster's
@@ -341,6 +378,21 @@ if r.get("bp") and "--quick" not in sys.argv:
         print("    bank notes:", [t[:300] for t in notes2 if "bank" in t or "pushing forward" in t])
     else:
         check("round 13: the banks build", False, [r2.get("status"), r2.get("message")])
+if r.get("bp") and "--quick" not in sys.argv:
+    # round 14: the pipes need Heavy Industry; a DLC filter without it leaves the routing style's pieces and warns
+    from generator import blockstyle as bs_
+    REQ3 = dict(REQ, blocks=reproduce.blocks_arg(",".join(d["id"] for d in bs_.dlcs() if d["id"] != "HeavyIndustry")))
+    REQ3["auto"] = tuple(x for x in REQ["auto"] if not x.startswith("replace:"))
+    r3 = reproduce.build("corpus:3360816659", **REQ3)
+    if r3.get("bp"):
+        g3 = Model("file:" + r3["bp"]).main
+        notes3 = [t for _, t in r3.get("log") or []]
+        check("round 14: without Heavy Industry no pipe, and a warning naming it", not any(
+            "ConveyorPipe" in b_.subtype for b_ in g3.blocks) and any(
+            "industrial set needs HeavyIndustry" in t for t in notes3), [t for t in notes3 if "conveyor pieces" in t])
+    else:
+        check("round 14: the build without Heavy Industry", False, [r3.get("status"), r3.get("message")])
+
 if "--show" in sys.argv and r.get("bp"):
     import os
     import subprocess

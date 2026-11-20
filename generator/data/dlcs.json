@@ -63,7 +63,7 @@
   {
    "app": "1475830",
    "id": "Warfare1",
-   "name": "Warfare 1",
+   "name": "Warfare 1 Pack",
    "order": 8
   },
   {
@@ -75,7 +75,7 @@
   {
    "app": "1783760",
    "id": "Warfare2",
-   "name": "Warfare 2",
+   "name": "Warfare 2 Pack",
    "order": 10
   },
   {
@@ -137,6 +137,12 @@
    "id": "Prosperity",
    "name": "Prosperity Pack",
    "order": 19
+  },
+  {
+   "app": "5070970",
+   "id": "Warfare3",
+   "name": "Warfare 3 Pack",
+   "order": 20
   }
  ],
  "skins": {

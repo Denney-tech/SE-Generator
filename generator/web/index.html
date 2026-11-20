@@ -582,11 +582,12 @@
             what a block does, its size or its conveyor ports.</p>
           <div id="style-layers"></div>
           <div class="row" style="margin-top:8px"><span style="color:var(--muted)">DLCs allowed</span>
-            <button id="dlc-all">All</button><button id="dlc-none">None</button><span class="note" id="dlc-count"></span></div>
+            <button id="dlc-all">All</button><button id="dlc-none">None</button><button id="dlc-owned"
+            title="the DLCs this computer's Steam user owns, asked as the game asks (Steam shows Space Engineers playing for a moment); shift-click asks again">Owned</button><span class="note" id="dlc-count"></span></div>
           <div id="dlc-list"></div>
-          <p class="note">All are allowed by default: the generator doesn't know what a player owns, and the game refuses
-            to paste a blueprint that needs a DLC they lack. Narrow it to build for players without some. ● marks the
-            DLCs this design uses.</p>
+          <p class="note">All are allowed by default, and the game refuses to paste a blueprint that needs a DLC its
+            player lacks. Owned narrows it to the DLCs the server computer's Steam user owns; narrow it by hand to build
+            for players without some. ● marks the DLCs this design uses.</p>
         </details>
         <details id="ceilings"><summary>Rooms and ceilings <span class="note" id="ceil-sum"></span></summary>
           <p class="note">A room's open air over its walk is room space, never dead space: a production hall's

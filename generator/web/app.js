@@ -2911,6 +2911,16 @@ function setDlcs(ids) {                 // "all", "none" or a list of allowed id
 }
 document.getElementById("dlc-all").addEventListener("click", () => setDlcs("all"));
 document.getElementById("dlc-none").addEventListener("click", () => setDlcs("none"));
+document.getElementById("dlc-owned").addEventListener("click", async ev => {
+  const note = document.getElementById("dlc-count");
+  note.textContent = "asking Steam…";
+  try {
+    const r = await (await fetch("/api/dlcs-owned" + (ev.shiftKey ? "?refresh=1" : ""))).json();
+    if (r.error) { note.textContent = r.error; return; }
+    setDlcs(r.owned);
+    note.textContent += ` · owned, checked ${r.checked.replace("T", " ")}${r.stale ? " (Steam not reachable: the last answer)" : ""}`;
+  } catch (e) { note.textContent = "the owned check failed: " + e; }
+});
 
 // ---- placement rules (stages/exposure.py): access (the walk reaches it) and visibility (the fallback), in layers
 const RULE_OPTIONS = {

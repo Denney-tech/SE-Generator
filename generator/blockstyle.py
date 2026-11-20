@@ -8,7 +8,7 @@
   apply(design, placed, ctx, prefs, fidelity_of, generated, auto)   restyle and filter the placed blocks
   refresh()            re-read the game's DLC list and skin DLCs into generator/data/dlcs.json
 
-The generator doesn't know which DLCs a user owns. Every DLC is allowed by default: the game refuses to paste a
+Which DLCs this computer's Steam user owns: dlcowned.py (--dlcs owned). Every DLC is allowed by default: the game refuses to paste a
 blueprint whose blocks need a DLC the player lacks, and the blueprint's <DLC> list (written from its blocks, as
 the game does) says which. The DLC filter narrows what a build may use.
 
@@ -107,9 +107,18 @@ def refresh():
 def data():
     global _DATA
     if _DATA is None:
+        sbc = os.path.join(paths.GAME_DATA, "Game", "DLCs.sbc")
         if os.path.exists(DATA_FILE):
             _DATA = json.load(open(DATA_FILE, encoding="utf-8"))
-        elif os.path.exists(os.path.join(paths.GAME_DATA, "Game", "DLCs.sbc")):
+            if os.path.exists(sbc):                       # a game update's new DLC: read the list again
+                try:
+                    with open(sbc, encoding="utf-8") as fh:
+                        ids = set(re.findall(r"<SubtypeId>([^<]+)</SubtypeId>", fh.read()))
+                except OSError:
+                    ids = set()
+                if ids - {d["id"] for d in _DATA["dlcs"]}:
+                    refresh()
+        elif os.path.exists(sbc):
             refresh()
         else:
             _DATA = {"dlcs": [], "skins": {}}
@@ -158,7 +167,8 @@ def name_of(style):
 
 def dlcs():
     """The DLCs that gate a block or a skin, in the game's order, with how many of each."""
-    blocks = collections.Counter(x for k, d in _defs().items() if k in _lib() for x in (d.get("dlcs") or []))
+    blocks = collections.Counter(x for k, d in _defs().items() if k in _lib() or d.get("partial")   # (or the game's,
+                                 for x in (d.get("dlcs") or []))                                 # newer than the dump)
     skins = collections.Counter(data()["skins"].values())
     known = {d["id"]: d for d in data()["dlcs"]}
     ids = [d["id"] for d in sorted(data()["dlcs"], key=lambda d: (d["order"], d["id"]))]
