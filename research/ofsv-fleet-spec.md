@@ -191,6 +191,11 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   become reinforced conveyor tubes where they don't need a junction's ports; no thruster sunk into the armour. The
   request adds `--sun-surfaces oxygen=top algae=bottom`, `--sun-edges algae=take oxygen=take` and
   `--conveyor-pieces reinforced` (plan.md, round 11).
+- **Conveyors for the IV-VI** (the owner, 2026-11-20): the Industrial conveyor pipes wherever the reinforced and
+  base junctions aren't needed; reinforced tubes through the hull (queued in plan.md, "conveyor pieces by where they
+  run").
+- **More thrust waits for thruster banks** (the owner, 2026-11-20): the rear as 2 banks (3 ion + 1 hydrogen a side)
+  or 4, added thrusters beside their bank's own, mirrored (queued in plan.md under "banks").
 - **The deck's rooms** (the owner, 2026-11-18):
   - **Mess hall:** SE has no dining table; four corner desks with chairs (LargeBlockDeskCorner) set in a circle make a
     2x2 table seating 4, in the middle of the room; the regular desks with chairs (LargeBlockDesk) stand against

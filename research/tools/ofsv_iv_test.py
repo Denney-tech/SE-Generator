@@ -235,7 +235,9 @@ if r.get("bp"):
         if any(tuple(f1_[i] + d[i] for i in range(3)) in g_.occ for d in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1))):
             pits_.append((noz_, b_.subtype))
     check("round 11: no up or down thruster sunk in a pit (its flame's first cell open on every side)", not pits_, pits_)
-if r.get("bp") and "--quick" not in sys.argv:
+# (the owner, 2026-11-20: more thrust on the IV waits for thruster banks: "bank only", a later pass; the x1.2 build
+# put its fifth thruster in the keel's tail tip. Run it again with --thrust once banks exist)
+if r.get("bp") and "--quick" not in sys.argv and "--thrust" in sys.argv:
     # round 9, item 3 (the owner, 2026-11-19: "increasing thruster count can reclaim old positions from growth movement
     # so long as they aren't in the way or sunk into hull"): the same request with more thrust forward; the rear bank's
     # new thrusters in its nozzle plane, among the places the stern's growth freed, every flame clear

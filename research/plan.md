@@ -2534,6 +2534,14 @@ rule).
 - **Open questions, not asked yet:** whether sun blocks (solar rows, farms) and cargo are banks too; whether a
   bank is tied to a zone or room (reactors on the keel deck) or stands on its own; how a bank's mirror twin is
   counted (one bank or two).
+- **The owner, 2026-11-20 (after the IV's x1.2 forward thrust put a thruster in the keel's tail tip):** bank
+  controls come before more thrust on the IV ("bank only"; a later pass).
+  - A bank is defined like a room: its arrangement, orientation, cluster size and shape (linear, rectangular,
+    square ...), and composition (thruster type and style).
+  - The IV's rear is 2 banks (3 ion and 1 hydrogen on each of the left and right rear), or 4 (2 hydrogen, 2 ion).
+  - Added thrusters go adjacent to the bank's own.
+  - Banks optionally honour mirroring; on the IV the thruster changes are mirrored.
+  - Until then the IV test's x1.2 build is skipped.
 
 ### Built: Phase 1b, the pass framework and the overview pass (2026-10-08)
 - **Step 1.1, the inventory:** `layout.py` read in full; every hard call, its thresholds (25 named, about 12
@@ -5835,6 +5843,22 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     the View tab's Stations panel highlights and numbers them as it does stations (`/api/stations` adds `buttocks`
     and `waterlines`), with the rulers ahead of the bow (buttock lines under the keel line, waterlines off the port
     side).
+- **Queued: conveyor pieces by where they run, and the DLCs owned** (the owner, 2026-11-20; builds on the DLC
+  filter, "Block style and DLCs" above, and on `--conveyor-pieces reinforced`, round 11):
+  - **DLCs:** a toggleable list of DLCs, with a smart filter of the ones the user owns, detected the way the game
+    detects them (research how: the game asks Steam; offline, Steam's local data).
+  - **Through hull or armour:** the reinforced (armoured) conveyor tubes, unless a leak would follow in every
+    orientation (then a junction seals the opening) or the extra ports are needed.
+  - **Outside the hull's skin and armour:** the DLC style chosen, e.g. the Industrial conveyor pipes over the base or
+    reinforced pieces when asked for.
+  - **Reinforced tubes as floor, wall or ceiling:** the flat armour face as a floor, never the exposed side; the
+    exposed side is acceptable as a wall or ceiling but not preferred. On a tie, the exterior hull's preferences win.
+  - **Industrial conveyor pipes** have their own junction, but it isn't a full-size block, so it never replaces
+    hull, skin, wall, floor or ceiling. They suit exposed runs through open interiors or along a hull's outside,
+    and linking several "buildings" of one grid like a utility pipeline (a military ground compound).
+  - **Abstract rules:** they must work for ships, stations and ground buildings alike. The grid classification
+    phase may be where the conveyor behaviour is tuned per class.
+  - **The OFSV IV-VI:** the Industrial conveyor pipes wherever the reinforced and base junctions aren't needed.
 - **The IV's exterior, round 11** (the owner's card and notes, 2026-11-20; `ofsv_iv_test.py`):
   - **Thrusters under a grown end's chamfer move out with the skin** (the owner: "the top/bottom thrusters are sunk
     into the armor again"): a thruster within the end chamfer's run of stations past a bulge's span, its nozzle level
@@ -5852,9 +5876,9 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     conveyor tube of that shape, where every face toward air inside the hull seals and no neighbour is left joined by
     nothing (`routing.reinforce`). On the IV: 49 junctions. Helps any build whose added conveyors should look like
     armour.
-  - **The second build (forward thrust x1.2)** puts its fifth new rear thruster in the keel's tail tip under the
-    beacon, a cell past the bank's nozzle plane (the round 9 check fails): the width-only stern frees fewer places in
-    the bank. Shown to the owner; open.
+  - **The second build (forward thrust x1.2)** put its fifth new rear thruster in the keel's tail tip under the
+    beacon, a cell past the bank's nozzle plane: the width-only stern frees fewer places in the bank. The owner:
+    bank only, and bank controls first (queued under "banks"); the test skips that build until then.
   - **Left as found:** the replaced refinery under the neck leaves three sealed one- and two-cell voids in the keel's
     armour (the replace step plugs only cells that would open a room or the outside).
 
