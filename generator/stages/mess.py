@@ -1,12 +1,14 @@
 """The mess hall's layout (the owner, 2026-11-18; research/ofsv-fleet-spec.md, round 8 "The deck's rooms"): SE has no
 dining table, so four corner desks with chairs (LargeBlockDeskCorner), each turned with its quarter of tabletop toward a
 shared centre, make a 2x2 table seating 4, in the middle of the room; the regular desks with chairs (LargeBlockDesk)
-stand against the hull's wall, facing out through a window set in it (Window1x1Face, airtight, in place of the wall's
-armour cube) for the view; couches come from the zone's kit (furnish.ZONE_KITS "mess hall"), placed after these.
+stand against the hull's wall, facing out through a window set in it (in place of the wall's armour cube) for the
+view: a flat pane (the owner, 2026-11-19: the corner face panes don't suit a straight wall), the design's own flat
+window when it has one, else WINDOW; couches come from the zone's kit (furnish.ZONE_KITS "mess hall"), placed after these.
 
 Every piece keeps the room's free floor in one piece (the galley's and the mess hall's together, as they're one open
 room) and stays off a way up's landing and the edge of a tall room's void. Knobs (auto): "mess:tables=N" (default
-TABLES), "mess:desks=N" (default DESKS), "mess:windows=no" (desks against the plain wall).
+TABLES), "mess:desks=N" (default DESKS), "mess:windows=no" (desks against the plain wall), "mess:window=SUBTYPE"
+(the window block, e.g. Window1x1FlatInv).
 """
 import numpy as np
 
@@ -14,11 +16,25 @@ ZONE = "mess hall"
 OPEN_WITH = ("galley",)                       # zones open into the mess hall: one room's floor
 TABLE = "Cockpit/LargeBlockDeskCorner"
 DESK = "Cockpit/LargeBlockDesk"
-WINDOW = "CubeBlock/Window1x1Face"
+WINDOW = "CubeBlock/Window1x1Flat"
+FLAT = ("Window1x1Flat", "Window1x1FlatInv")       # flat panes for a straight wall (Face and Slope are corner pieces)
 TABLES = 2
 DESKS = 4
 PLAIN = ("LargeBlockArmorBlock", "LargeHeavyBlockArmorBlock")
 _POSE = {}
+
+
+def window_key(site, auto=()):
+    """The window block the desks look out through: the knob's, else the design's own flat pane, else WINDOW."""
+    from ..analyze.model import lib
+    v = _knob(auto, "window", None)
+    if v:
+        key = v if "/" in str(v) else "CubeBlock/%s" % v
+        if key not in lib():
+            raise ValueError("mess:window=%s isn't a block the game has" % v)
+        return key
+    own = sorted({a["key"] for a in site.anchors if a.get("grid") == site.gi and a["key"].split("/")[-1] in FLAT})
+    return own[0] if own else WINDOW
 
 
 def _knob(auto, name, default):
@@ -165,6 +181,7 @@ def layout(site, changes, auto=()):
     # tables' rings, its chair side free; the desk faces the wall, the cube becomes a window
     n_desks = int(_knob(auto, "desks", DESKS))
     windows = _knob(auto, "windows", "yes") != "no"
+    win_key = window_key(site, auto)
     desks = wins = 0
     spots = []
     for c in sorted(zone, key=lambda c: tuple(c)):
@@ -189,11 +206,11 @@ def layout(site, changes, auto=()):
         place(DESK, c, f_, up_name)
         desks += 1
         if windows:
-            pose = next(((pf, pu) for pf, pu, _ in armorfit.orientations() if _pane_side(WINDOW, pf, pu) == tuple(d)),
+            pose = next(((pf, pu) for pf, pu, _ in armorfit.orientations() if _pane_side(win_key, pf, pu) == tuple(d)),
                         None)
             if pose is not None:
                 site.remove(b, changes)
-                a = furnish._place(furnish._template(site, WINDOW, b), WINDOW, w, pose[0], pose[1], site,
+                a = furnish._place(furnish._template(site, win_key, b), win_key, w, pose[0], pose[1], site,
                                    fresh_id=True)
                 a["order"] = b.get("order", 2_650_000)
                 site.add(a, changes)

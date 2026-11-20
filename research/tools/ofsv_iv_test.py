@@ -78,6 +78,37 @@ mw = next((re.search(r"(\d+) desks? against the hull's wall, (\d+) windows?", t)
 check("the mess hall's desks at windows", bool(mw) and int(mw.group(1)) >= 1 and int(mw.group(2)) >= 1,
       [t for t in notes if t.startswith("the mess hall laid out")][:1])
 check("living section 1 up + 1 down", "quarters+galley+mess hall section bulged +1 up and down" in stretch_note)
+check("the mess hall's windows flat panes, no corner faces (the owner, 2026-11-19)",
+      any(s in ("Window1x1Flat", "Window1x1FlatInv") for s in subs) and "Window1x1Face" not in subs,
+      sorted({s for s in subs if "Window" in s}))
+check("the helm row widened in helm pieces (the owner, 2026-11-19)", "the helm row went on in" in stretch_note
+      and "LargeBlockModularBridgeFloor" in subs, stretch_note[-300:])
+
+
+def clear_thrusters(src):
+    """(direction, min) of each main-grid thruster whose flame (adjust.FLAME cells) is clear."""
+    import numpy as np
+    from generator.analyze.model import DIRS, Model
+    from generator.stages.adjust import FLAME
+    g = Model(src).main
+    out = []
+    for b in g.blocks:
+        if b.type != "Thrust":
+            continue
+        fv = np.rint(b.R @ np.array(DIRS["Forward"], float)).astype(int)
+        cs = {tuple(int(v) for v in c) for c in b.cells()}
+        if all(tuple(int(v) for v in np.array(c) + fv * k) not in g.occ or tuple(int(v) for v in np.array(c) + fv * k)
+               in cs for c in cs for k in range(1, FLAME + 1)):
+            out.append(b.fwd)
+    return sorted(out)
+
+
+if r.get("bp"):
+    import collections
+    t0, t1 = collections.Counter(clear_thrusters("corpus:3360816659")), collections.Counter(
+        clear_thrusters("file:" + r["bp"]))
+    check("every thruster's flame as clear as the source's (the owner, 2026-11-19: the side thrusters)",
+          all(t1[k] >= v for k, v in t0.items()), (dict(t0), dict(t1)))
 if "--show" in sys.argv and r.get("bp"):
     import os
     import subprocess

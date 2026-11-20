@@ -38,7 +38,9 @@ w0, w1 = zone_width(p), zone_width(out)
 check("the production zone a cell wider each side", w1 == w0 + 2, (w0, w1))
 hw0, hw1 = reproduce.hull_dims(dm.cached("file:" + p)[0])[1], reproduce.hull_dims(dm.cached("file:" + out)[0])[1]
 check("the hull's widest a cell wider each side (only the section bulges)", hw1 == hw0 + 2, (hw0, hw1))
-check("chamfers at its ends", " chamfers at its ends" in note and not note.split(" chamfers")[0].endswith(" 0"), note)
+# (chamfers, or the cells left open in a thruster's flame: the III's side thrusters beside the section's ends)
+check("chamfers at its ends", " chamfers at its ends" in note and (not note.split(" chamfers")[0].endswith(" 0")
+                                                                   or "left open in a thruster's flame" in note), note)
 # the height bulge (the owner, 2026-11-18: 1 up + 1 down): the hull's height +2, the flanges' walls with the solar
 check("--stretch ...:bulgeh=N", reproduce.stretch_arg("4:6:moulded:zone=production:bulgeh=1").get("bulgeh") == 1)
 outh, noteh = bulge.bulge("file:" + p, axis="height")

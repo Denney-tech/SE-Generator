@@ -5698,6 +5698,23 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     mess hall: a table and window desks, couches), variant check ok, check-bp clean. Untested in game.
   - **Tests:** `stretch_multi_test.py` (A | B, the carried zone), `ofsv_iv_test.py`, `bulge_test.py`; the full
     regression set as recorded (q1 2381/2381).
+- **Windows, thrusters' flames, the helm as skin** (the owner, 2026-11-19, after viewing the IV: "Those corner window
+  panes don't work there"; "what happened to the side thrusters?"; "Can we treat helm blocks like valid skin, so that
+  when the cockpit is widened, it uses helm blocks instead of armor?"):
+  - **The mess hall's window** (`stages/mess.window_key`, knob `mess:window=SUBTYPE`): a flat pane, the design's own
+    flat window when it has one, else Window1x1Flat (Window1x1Face is the game's corner face piece).
+  - **Flames kept clear by a bulge** (`bulge._flames`): the end chamfers never go in a thruster's flame (adjust.FLAME
+    cells ahead of its nozzle, where the bulge leaves the thruster); a thruster straddling a widened room's end moves
+    out whole with its side (as a piston does) instead of staying behind the moved-out hull. The IV had 2 of 4 side
+    thrusters a side behind the production and living sections' chamfers, and the bow's 2 outer forward thrusters
+    behind the widened cockpit's sides.
+  - **A helm's set as skin** (`bulge.cockpit`, `HELM_STRAIGHT`, `bulge(..., gap_piece=)`): a helm of a modular set
+    (the Bridge Helm) widens in its own pieces: its corners (Bridge Corner 2x1 Base) move out with the walls, the gap
+    beside the helm takes the set's straight canopy piece in the helm's pose (Bridge Floor, the helm's profile without
+    the console; Bridge Floorless beside floorless corners); only the helm and its button panel stay. A widened room's
+    face is capped only where it lets air out (`_seal_room`: the helm's canopy seals its top).
+  - **Tests:** `ofsv_iv_test.py` (flat panes, the helm row in helm pieces, every thruster's flame as clear as the
+    source's), `bulge_test.py` (chamfers, or cells left open for a flame).
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

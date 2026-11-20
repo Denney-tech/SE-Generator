@@ -29,7 +29,8 @@ def _add(c, v, n=1):
     return tuple(int(c[i] + n * v[i]) for i in range(3))
 
 
-def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None, copy_fams=None, room=None, band=None, stay=None):
+def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None, copy_fams=None, room=None, band=None,
+          stay=None, gap_piece=None):
     """The stations `zone` takes in the source's grow.json bulged out `by` cells each side: (path, note). ValueError
     when there's no such zone, a block crosses the bulge's ends, or the result breaks what a stretch must keep.
     axis "height" (the owner, 2026-11-18: the hull grows "1 cell in both directions", up and down, centred): the cut
@@ -38,6 +39,8 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     structure (armour, walls, floors) is copied into the cells they leave and the rest stays air, so the rooms
     crossing it (the zone) grow taller; blocks on the middle layer (the flank thrusters, the docking pistons) stay
     centred.
+    gap_piece(block): the piece the gap beside a block of the cut's slice takes, outside the widened room, as
+    (subtype, forward, up), else None for armour (cockpit(): a helm's straight canopy piece).
     cells: the cells to bulge around instead of a zone's (a room: cockpit() below); copy: the families the cut's slice
     copies into the gap (default: all for width, structure for height)."""
     from . import design as design_mod, stretch, verify
@@ -134,8 +137,9 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
         cs = b.cells()
         inn = [span(c) for c in cs]
         if any(inn) and not all(inn) and all(beyond(c) for c in cs if span(c)):
-            if b.lib.get("family") == "mechanisms" or cells is None:
-                whole.add(id(b))                          # (a piston: out with what it carries)
+            if b.lib.get("family") == "mechanisms" or b.type == "Thrust" or cells is None:
+                whole.add(id(b))                          # (a piston: out with what it carries; a thruster: out with
+                                                          # its side, its flame clear of the side moved out)
             else:
                 kept.add(id(b))                           # (a widened room's neighbour, a side thruster: it stays
                                                           # where it is, its in-span cells hull)
@@ -287,14 +291,20 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
                 like = next((x for x in (g.occ.get(_add(cs[0], d)) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0),
                                                                               (0, -1, 0), (0, 0, 1), (0, 0, -1)))
                              if x is not None and x.lib.get("family") in ("light armour", "heavy armour")), None)
+                piece = gap_piece(b) if gap_piece is not None else None
                 for s in ((1, -1) if both else (1 if cs[0][ka] == cuts[1] else -1,)):   # outside the room, is
                     for i in range(1, by + 1):            # hull: armour, not a pocket of air)
                         cell = list(cs[0])
                         cell[ka] += i * s
-                        if tuple(cell) not in room_cells and like is not None:
-                            if tuple(cell) not in kept_cells:
-                                new.append(put(elem[id(like)], tuple(cell), sub="LargeBlockArmorBlock",
-                                               fwd="Forward", up="Up"))
+                        if tuple(cell) in kept_cells or tuple(cell) in room_cells:
+                            continue
+                        tmpl = like or next((x for x in g.blocks if x.type == "CubeBlock"), None)
+                        if piece is not None and tmpl is not None:   # (a helm's straight canopy piece: its row
+                            new.append(put(elem[id(tmpl)], tuple(cell), sub=piece[0], fwd=piece[1], up=piece[2]))
+                            copied += 1                       # goes on)
+                        elif like is not None:
+                            new.append(put(elem[id(like)], tuple(cell), sub="LargeBlockArmorBlock",
+                                           fwd="Forward", up="Up"))
                             copied += 1
             continue                                      # (a light, a machine: once is enough; air beside)
         c = cs[0]
@@ -345,6 +355,8 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     fit = armorfit.Fitter()
     lat = armorfit.lattice()                               # voxel centres of a cell, 0..1 on each axis
     chamfers = 0
+    flame = _flames(g, kept, dropped, whole, beyond, side_of, span, ka, by)
+    flamed = 0
     kept_cells_all = kept_cells if cells is not None else set()
     moved_cells = {}
     for b in g.blocks:
@@ -372,6 +384,9 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
                 gap[kl] += dl
                 gap = tuple(gap)
                 if gap in g.occ or gap in kept_cells_all:
+                    continue
+                if gap in flame:                          # (a thruster's flame: clear, as the build's rule keeps it)
+                    flamed += 1
                     continue
                 wv = pts[:, ka] if s > 0 else 1 - pts[:, ka]   # 0 inner face .. 1 outer face, across this cell
                 lv = pts[:, kl] if dl < 0 else 1 - pts[:, kl]  # 0 far end .. 1 the bulge's end, along
@@ -435,6 +450,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
                                          "up and down (up from %s %d, down from %d: the floor kept level)" % (
                                              "xyz"[ka], cuts[1], cuts[-1])) if axis == "height"
                      else "a side", lo_l, hi_l, "xyz"[kl], moved, copied, chamfers, shifted)) + (
+        "; %d chamfer cells left open in a thruster's flame" % flamed if flamed else "") + (
         "; %d pieces sticking out on a cut row moved out with their half of the hull" % len(
             {id(g.occ[c]) for c in lift}) if lift else "") + (
         "; %d slopes at its ends made full cubes (the step's face)" % squared if squared else "")
@@ -507,6 +523,8 @@ def cockpit(src, width, out_root=None):
             if b_ is not None and b_.type in ("Door", "AirtightSlideDoor", "AdvancedDoor", "AirtightHangarDoor"):
                 continue                                  # (the door's row is the bulkhead: wall across the gap)
             out_.add(c)
+            if c in cc and straight is not None:
+                continue                                  # (the helm's row goes on as helm pieces: gap_piece)
             if c[kw_] == cuts[1]:
                 for s_ in (1, -1):
                     for i in range(1, by_ + 1):
@@ -519,15 +537,34 @@ def cockpit(src, width, out_root=None):
     doors_ = {tuple(int(v) for v in c) for c in rm
               if g.occ.get(c) is not None and g.occ[c].type in ("Door", "AirtightSlideDoor", "AdvancedDoor")}
     span_cells = sorted(rm | cc)                          # (the door's row too: its bulkhead goes on as wall)
+    # a helm of a modular set (the Bridge Helm, the III's: its corners Bridge Corner 2x1 Base): the helm counts as skin
+    # (the owner, 2026-11-19: "treat helm blocks like valid skin, so that when the cockpit is widened, it uses helm
+    # blocks instead of armor"): its corners move out with the walls and the gap beside the helm takes the set's
+    # straight canopy piece in the helm's pose (Bridge Floor; Bridge Floorless beside floorless corners)
+    straight = None
+    sets = [k for k in HELM_STRAIGHT if (cp.subtype or "").startswith(k)]
+    if sets:
+        corners = [b for b in g.blocks if (b.subtype or "").startswith(sets[0]) and b.type == "CubeBlock"]
+        floorless = bool(corners) and all("Floorless" in (b.subtype or "") for b in corners)
+        straight = (HELM_STRAIGHT[sets[0]][1 if floorless else 0], cp.fwd, cp.up)
+    helm_at = (cp.subtype, tuple(int(v) for v in cp.min))   # (bulge reads the blueprint again: the helm by place)
     out, note = bulge(src, zone="cockpit", by=by, out_root=out_root, cells=span_cells, copy_fams=struct,
-                      room=room,
-                      stay=lambda b: (b.subtype or "").startswith("LargeBlockModularBridge") or b.type == "CryoChamber")
-                                          # (the consoles stay beside the pilot, the new floor opening outboard of
-                                          # them; the cryo pods in the bulkhead's row stay reachable where they were)
+                      room=room, gap_piece=(lambda b: straight if (b.subtype, tuple(int(v) for v in b.min)) == helm_at
+                                            else None) if straight else None,
+                      stay=lambda b: ((b.type in ("Cockpit", "ButtonPanel") and (b.subtype or "").startswith(
+                          "LargeBlockModularBridge")) or (straight is None and (b.subtype or "").startswith(
+                              "LargeBlockModularBridge")) or b.type == "CryoChamber"))
+                                          # (the helm and its consoles stay beside the pilot, the new floor opening
+                                          # outboard of them; the cryo pods in the bulkhead's row stay reachable)
                                           # (the whole cross-section: the owner, 2026-11-18: the landing-gear and
                                           # side tool pistons move out to make room; the drill stays centred)
-    return out, "the cockpit's room widened from %d to %d cells (%s): %s" % (
-        have, have + 2 * by, cp.subtype, note.replace("the cockpit section ", ""))
+    return out, "the cockpit's room widened from %d to %d cells (%s): %s%s" % (
+        have, have + 2 * by, cp.subtype, note.replace("the cockpit section ", ""),
+        "; the helm row went on in %s (its corners moved out)" % straight[0] if straight else "")
+
+
+# a helm's modular set: its subtype prefix -> its straight canopy piece (with a floor, floorless)
+HELM_STRAIGHT = {"LargeBlockModularBridge": ("LargeBlockModularBridgeFloor", "LargeBlockModularBridgeEmpty")}
 
 
 def _seal_room(out, gi, room, ka=None, by=0, mid=0.0):
@@ -552,6 +589,8 @@ def _seal_room(out, gi, room, ka=None, by=0, mid=0.0):
             if n in room or n in seen:
                 continue
             b = g.occ.get(n)
+            if b is None and c in g.occ and air_mod.seals(g.occ[c], c, d):
+                continue                                  # (the room cell's own block seals that face: a helm's canopy)
             if b is None:
                 like = next((g.occ[_add(n, d2)] for d2 in n6 if _add(n, d2) in g.occ
                              and g.occ[_add(n, d2)].lib.get("family") in CUBE and len(g.occ[_add(n, d2)].cells()) == 1),
@@ -614,6 +653,26 @@ def _seal_room(out, gi, room, ka=None, by=0, mid=0.0):
     if done:
         tree.write(out, encoding="utf-8", xml_declaration=True)
     return done
+
+
+def _flames(g, kept, dropped, whole, beyond, side_of, span, ka, by):
+    """The cells ahead of every thruster's flame face (stages/adjust.FLAME deep, the build's clearance rule), where the
+    bulge leaves the thruster: moved out with its side, or where it stands."""
+    from .analyze.model import DIRS
+    from .stages.adjust import FLAME
+    out = set()
+    for t in g.blocks:
+        if t.type != "Thrust":
+            continue
+        fv = tuple(int(x) for x in np.rint(t.R @ np.array(DIRS["Forward"], float)))
+        cs = [tuple(int(v) for v in c) for c in t.cells()]
+        sh = [0, 0, 0]
+        if id(t) not in kept and id(t) not in dropped and (id(t) in whole or all(beyond(c) for c in cs)):
+            sh[ka] = by * side_of(next(c for c in cs if span(c)) if id(t) in whole else cs[0])
+        for c in cs:
+            for k in range(1, FLAME + 1):
+                out.add(tuple(c[j] + sh[j] + fv[j] * k for j in range(3)))
+    return out
 
 
 def _seal_ends(out, gi, kl, lo_l, hi_l, ka, lo_a, hi_a):
