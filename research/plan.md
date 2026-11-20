@@ -5772,6 +5772,37 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     the nose (the cockpit's widening meets the production section's bow end and the III's carried corner tips), the
     living section's aft join (z 8-10). Tests: `bulge_test.py` (smooth no more seams than smooth 0, both axes),
     `ofsv_iv_test.py` (74 at most).
+- **The IV's exterior, round 9** (the owner's notes and card, 2026-11-19; spec: `ofsv-fleet-spec.md`): one request,
+  `ofsv_iv_test.py`, 31 checks pass. All generator input, no build-mode corrections.
+  - **The viewer** (asked first): the View tab highlights stations (a list, the ranked cuts, the zones' spans, a
+    ruler), and "Screens and lights" lights every block's emissive parts as the game does (`emissive.py`).
+  - **A station range grows** (`--stretch ...:bulge=N@A..B`, `bulgeh=N@A..B`; the card's pick): the source's stations,
+    carried past the cuts as a station is. Cut as a zone of the *sealed* rooms there would be (their outermost
+    columns; up from their top row, down from under their floor), else through the hull's middle between rows no
+    block crosses. Tried first: the middle always (it parted the stern airlock's walkway and lifted its floor
+    against the living section's door) and every room (a nook between the stern's catwalks counted, keeping the roof
+    from moving). Where nothing beyond the range's end would move (the tail's antenna), the range runs on to the
+    hull's end; a gap cell at its ends facing a room's air takes armour (`_seal_room_ends`). Helps any blueprint: a
+    hull grown over any stations, no zone needed.
+  - **Fittings ride with the skin** (generic, every bulge): a thruster crossing a cut, its flame facing out that way
+    (flush with the roof), moves out whole and the cell it leaves is hull; a chamfer keeps clear of a light's or
+    camera's face as of a thruster's flame (the IV's inset light at station 9 had been covered by the living
+    section's end chamfer). The end step's face is squared only where the neighbouring station doesn't enclose the
+    section column by column (a bigger neighbour shows no step). Helps every bulge with fittings on its skin.
+  - **Added thrusters reclaim freed places** with the existing rules (a bank's nozzle plane, the flame clear): the IV
+    with forward thrust x1.2 puts its four new rear thrusters where the stern's growth freed room, none behind a
+    thruster that moved out.
+  - **Solar wings:** the existing `--sun-wings N` in the IV request; the panels continue the flange rows outward a
+    column at a time, mirrored four ways (scoring already prefers the design's own sun planes).
+  - **Farms, neck first:** a new knob, `--sun-place KIND=neck+sides` (`sunplace:` in auto), ranked above the design's
+    own sun planes; "neck" is the hull's waist (`furnish.waist`: stations narrower than the hull fore and aft of them,
+    sun blocks not counted), so it follows the hull when a section grows. On the IV the neck's sides are the flange
+    passages' outer walls, whose open face holds no sun block: the farms go on the sides facing outward and the build
+    warns, naming the refusals and the knob. Helps any design whose farms or panels belong at a waist.
+  - **Seams:** 102 (74 before): the stern's growth adds its own at z 7-11, and 11 of the III's own on the production
+    roof are no longer hidden under the farms' ducts. Fore of the living section's end: 51 (the 11 among them).
+  - **Open:** the aft ridges question (station 9's extruded 1:2 ridges), and item 6's leftovers (the sections' ends,
+    the nose, the stern's joins).
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

@@ -161,6 +161,22 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   the living rooms at station 9 (9 cells, the interior opened to the hull's skin), each bulged a cell a side and
   1 up + 1 down, the flanges moved out with their halves (the owner's card: the living section 1 up + 1 down, so the
   mess hall's windows look out clear of the flange). Item 6 is next.
+- **The IV's exterior, round 9** (the owner's notes on the build, 2026-11-19, and the card that followed). One batch,
+  one request, all generator input (no build-mode corrections: growing the neck later must not break them):
+  1. **Fittings move with the skin:** thrusters (the rear ones too), lights and cameras mounted on the hull move out
+     with the face that holds them when it grows, never sunk into the hull (station 9's lights and cameras).
+  2. **Added thrusters may reclaim freed places** where nothing is in the way and they aren't sunk into the hull.
+  3. **Stations 9-12 grow** with the living section (a station-range bulge, a generic token: the card's pick), the
+     angled corners pushed out by the default smoothing.
+  4. **Solar wings:** the panels on the flanges, spreading outward from them as wings as their number rises (the
+     card: outward from the flanges, a row at a time, mirrored), the generator's solar wings style.
+  5. **Algae and oxygen farms on the neck first** (the card), then the hull's sides, facing outward like the solar
+     wings. The neck: the stations between two grown sections where the hull is narrower than both (on the IV, the
+     III's flange section between production and the living rooms).
+  The request (2026-11-19, `ofsv_iv_test.py`, all pass): the living section's stretch adds
+  `bulge=1@9..12:bulgeh=1@9..12`; `--sun-wings 6`; `--sun-surfaces algae=sides oxygen=sides`;
+  `--sun-place algae=neck+sides oxygen=neck+sides`. The neck's sides here are the flange passages' outer walls, which
+  hold no sun block, so the farms face outward on the hull's sides and the build warns (plan.md, round 9).
 - **The deck's rooms** (the owner, 2026-11-18):
   - **Mess hall:** SE has no dining table; four corner desks with chairs (LargeBlockDeskCorner) set in a circle make a
     2x2 table seating 4, in the middle of the room; the regular desks with chairs (LargeBlockDesk) stand against

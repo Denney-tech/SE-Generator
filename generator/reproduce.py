@@ -17,6 +17,7 @@ verify {category: [matched, total]}, check {ok, text}, report (paused: lines, op
 import collections
 import hashlib
 import json
+import re
 import os
 import shutil
 import sys
@@ -115,8 +116,9 @@ def sun_zone_arg(items):
     return tuple(out)
 
 
-def sun_wings_arg(n, ends=None, surfaces=()):
-    """--sun-wings N, --sun-wing-ends MODE, --sun-surfaces KIND=SURFACES ... -> auto entries."""
+def sun_wings_arg(n, ends=None, surfaces=(), places=()):
+    """--sun-wings N, --sun-wing-ends MODE, --sun-surfaces KIND=SURFACES, --sun-place KIND=PLACES ... -> auto
+    entries."""
     out = ["sunwings:%d" % int(n)] if n else []
     if ends:
         if ends not in ("square", "angled", "stepped"):
@@ -130,7 +132,17 @@ def sun_wings_arg(n, ends=None, surfaces=()):
             raise SystemExit("--sun-surfaces takes KIND=SURFACE[+SURFACE], KIND solar, algae, oxygen or all, SURFACE "
                              "top, bottom, sides or ends (got %r)" % x)
         out.append("sunsurf:%s=%s" % (k, v))
+    for x in places or ():
+        k, _, v = x.strip().lower().partition("=")
+        parts = v.split("+")
+        if k not in ("solar", "algae", "oxygen", "all") or not v or any(p not in SUN_PLACES for p in parts):
+            raise SystemExit("--sun-place takes KIND=PLACE[+PLACE], KIND solar, algae, oxygen or all, PLACE %s, first "
+                             "preferred (got %r)" % (", ".join(SUN_PLACES), x))
+        out.append("sunplace:%s=%s" % (k, v))
     return tuple(out)
+
+
+SUN_PLACES = ("neck", "top", "bottom", "sides", "ends")   # (stages/furnish.sun_places)
 
 
 def airlock_grow(grow, auto):
@@ -902,8 +914,19 @@ def stretch_arg(text):
     axes = [p[5:] for p in parts if p.startswith("axis=")]
     mirrors = [p[7:] for p in parts if p.startswith("mirror=")]
     deck_n = [p[6:] for p in parts if p.startswith("decks=")]
-    bulge_n = [p[6:] for p in parts if p.startswith("bulge=")]
-    bulgeh_n = [p[7:] for p in parts if p.startswith("bulgeh=")]
+    bulge_n = [p[6:] for p in parts if p.startswith("bulge=") and "@" not in p]
+    bulgeh_n = [p[7:] for p in parts if p.startswith("bulgeh=") and "@" not in p]
+    # a station range grown (the owner, 2026-11-19: "stations 9-12 should grow and push the angled corners out"):
+    # bulge=N@A..B (bulgeh too), the source's stations along the length, past the earlier cuts as a station is
+    ranges = []
+    for p in parts:
+        m_ = re.match(r"(bulgeh?)=(\d+)@(-?\d+)\.\.(-?\d+)$", p) if p.startswith("bulge") and "@" in p else None
+        if p.startswith("bulge") and "@" in p and not (m_ and 1 <= int(m_.group(2)) <= 3):
+            raise SystemExit("--stretch ...:bulge=N@A..B takes N 1 to 3 and the source's stations A..B along the length "
+                             "(the hull there grown N cells a side through its middle: bulge.py)")
+        if m_:
+            ranges.append({"axis": "height" if m_.group(1) == "bulgeh" else "width", "by": int(m_.group(2)),
+                           "stations": sorted((int(m_.group(3)), int(m_.group(4))))})
     cockpit_n = [p[8:] for p in parts if p.startswith("cockpit=")]
     deck_z = [z for p in parts if p.startswith("deckzones=") for z in p[10:].split("+") if z]
     parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs=", "walls=", "widen=", "axis=",
@@ -938,6 +961,8 @@ def stretch_arg(text):
             if not zones:
                 raise SystemExit("--stretch ...:bulgeh=N needs a zone in the new section (zone=...)")
             out["bulgeh"] = int(bulgeh_n[-1])
+        if ranges:
+            out["ranges"] = ranges
         if deck_n:
             if not deck_n[-1].isdigit() or not 0 <= int(deck_n[-1]) <= 4:
                 raise SystemExit("--stretch ...:decks=N takes 0 to 4 (whole new decks on top: decks.py)")
@@ -1274,7 +1299,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         if hull_grow and stretch.get("moulded") and not stretch.get("interior"):
             stretch = dict(stretch, interior="fill")
         wide = int(stretch.get("wide") or 0)             # grown to fit in proportion: widened first (_build_fit)
-        cut_keys = ("decks", "wide", "wide_axis", "prop", "bulge", "bulgeh", "cockpit", "deckzones", "then", "smooth",
+        cut_keys = ("decks", "wide", "wide_axis", "prop", "bulge", "bulgeh", "cockpit", "deckzones", "then", "smooth", "ranges",
                     "manual")
         parts_ = [stretch] + list(stretch.get("then") or [])       # (several stretches: "A | B", stretch_arg)
         steps = ([{"at": "auto", "by": wide, "moulded": True, "axis": stretch["wide_axis"]}] if wide else []) + [
@@ -1295,6 +1320,9 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                 steps += [{"bulge": int(p_["bulge"]), "bulge_zone": z_, "smooth": sm_}]
             if int(p_.get("bulgeh") or 0) > 0:          # and up and down (the owner, 2026-11-18: 1 up + 1 down)
                 steps += [{"bulge": int(p_["bulgeh"]), "bulge_zone": z_, "axis": "height", "smooth": sm_}]
+            for r_ in p_.get("ranges") or []:           # a station range, through the hull's middle (bulge.py)
+                steps += [dict({"bulge": r_["by"], "bulge_zone": "", "range": r_["stations"], "smooth": sm_},
+                               **({"axis": "height"} if r_["axis"] == "height" else {}))]
         manual_ = list(stretch.get("manual") or [])
 
         def manual_at(after):                             # (the request's manual steps after that step)
@@ -1329,9 +1357,17 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                 continue
             if spec.get("bulge"):
                 from . import bulge as bulge_mod
+                rng = None
+                if spec.get("range"):                     # the source's stations, past the cuts (as a station is)
+                    rng = []
+                    for t_ in spec["range"]:
+                        for ax0, t0, by0, k0, s0 in cuts_done:
+                            if ax0 == "" and (t_ - t0) * s0 > 0:
+                                t_ += by0 * s0
+                        rng.append(t_)
                 try:
-                    path, n = bulge_mod.bulge(src, spec["bulge_zone"], spec["bulge"], axis=spec.get("axis", "width"),
-                                              smooth=spec["smooth"])
+                    path, n = bulge_mod.bulge(src, spec["bulge_zone"] or None, spec["bulge"],
+                                              axis=spec.get("axis", "width"), smooth=spec["smooth"], stations=rng)
                 except ValueError as e:
                     return {"name": src, "src": src, "status": "cant", "message": "the bulge: %s" % e, "stages": {},
                             "anchors": 0}

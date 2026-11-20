@@ -739,7 +739,19 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         cell_memo[k_] = r
         return r
 
+    first_why = collections.Counter()                     # (--sun-place: why its first place refused them)
+
     def place_ok(mn, fwd, upd, taken):
+        if not places:
+            return _place_ok(mn, fwd, upd, taken)
+        w0 = collections.Counter(why)
+        r_ = _place_ok(mn, fwd, upd, taken)
+        if r_ is None and place_rank(cells_of({"key": key, "min": list(mn), "fwd": fwd, "up": upd}),
+                                     tuple(int(v) for v in armorfit.DIRS[fwd])) == len(places):
+            first_why.update(why - w0)
+        return r_
+
+    def _place_ok(mn, fwd, upd, taken):
         cells = cells_of({"key": key, "min": list(mn), "fwd": fwd, "up": upd})
         face = tuple(int(v) for v in armorfit.DIRS[fwd])
         backed = 0
@@ -830,6 +842,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     wings = sun_wings(site.ctx.get("auto"))
     ends = sun_wing_ends(site.ctx.get("auto"))
     surfaces = sun_surfaces(site.ctx.get("auto"), target)
+    places = sun_places(site.ctx.get("auto"), target)
     fvec = next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "forward")
     t_cells = cells_of({"key": key, "min": [0, 0, 0], "fwd": "Up", "up": "Forward"})    # a panel lying flat, along
     col_w = max(1, len({c[0] for c in t_cells}))                                         # across: its width
@@ -849,6 +862,17 @@ def add_sun(site, target, want, have, symmetric, t, changes):
             row_extent[k_] = (min(lo_, al), max(hi_, al))
     rvec = next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "right")
     side_bound = {s_: max(int(np.dot(c, rvec)) * s_ for c in site.original) for s_ in (1, -1)}
+    neck = waist([c for c in site.original if c not in sun_cells], fvec, rvec,
+                 next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "up")) if "neck" in places else set()
+
+    def place_rank(cells, n):
+        """--sun-place: the first place listed that this one is (the neck: every cell at the waist's stations), its
+        rank from the top (higher first); 0 where none is."""
+        surf = SURFACE_OF.get(site.ship(np.array(n)))
+        for i, p in enumerate(places):
+            if p == "neck" and neck and all(int(np.dot(c, fvec)) in neck for c in cells) or p == surf:
+                return len(places) - i
+        return 0
     held_of = {}
     backed_of = {}                                         # a place's cells held by solid faces: more is less overhang
     added_on = collections.Counter()                       # sun blocks added a surface (its outward normal)
@@ -890,7 +914,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                     if (x := (c[0] + v[0], c[1] + v[1], c[2] + v[2])) in sun_cells}
             if mine is not None and any(long_axis(cells_of(a_)) == mine for a_ in near.values()):
                 aligned = 1
-        return (plug, preferred(cells, n), held_of.get(tuple(cells), True), share, row > 0, row, aligned,
+        return (plug, place_rank(cells, n), preferred(cells, n), held_of.get(tuple(cells), True), share, row > 0, row,
+                aligned,
                 backed_of.get(tuple(cells), 0), beside > 0, own_surface.get(n, 0), level,
                 prior.get(site.ship(np.array(n)), 0))
 
@@ -1101,7 +1126,10 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                 zone_of_id[id(a)] = z_                    # it joins its zone: rows continue it
         for a in placed_now:
             fa_ = np.array(armorfit.DIRS[a["fwd"]])
-            off += not preferred(cells_of(a), tuple(int(v) for v in fa_))
+            if places:                                     # (--sun-place: its first place the preferred one)
+                off += place_rank(cells_of(a), tuple(int(v) for v in fa_)) < len(places)
+            else:
+                off += not preferred(cells_of(a), tuple(int(v) for v in fa_))
             taken.update(cells_of(a))
             for c in cells_of(a):
                 sun_cells[c] = a
@@ -1121,6 +1149,25 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         n_ = max(WINGS_FIX, now_ + WINGS_FIX)
         return fix("Let the sun rows hang outward as wings, %d cells past the hull's sides (as the IIIc's decks)" % n_,
                    {"sun_wings": n_}, "--sun-wings %d" % n_, True)
+    if places:                                            # (--sun-place: its first place, and what refused it)
+        first = places[0]
+        k_ = int(np.argmax(np.abs(fvec)))                 # (the design's own stations: its length axis's coordinate)
+        raw_ = sorted(int(t * fvec[k_]) for t in neck)
+        if first != "neck":
+            where_ = "the %s" % first
+        elif neck:
+            where_ = "the neck (the hull's waist: stations %d..%d along %s)" % (raw_[0], raw_[-1], "xyz"[k_])
+        else:
+            where_ = "the neck (none: no station narrower than the hull fore and aft)"
+        site.warn_off(off, added, "%s (%s)" % (target, key.split("/", 1)[1]),
+                      "on %s, as --sun-place asks first" % where_,
+                      ["room there (refused: %s)" % ", ".join("%s, %d" % kv for kv in first_why.most_common(3)) if first_why else
+                       "room there (no place to try)",
+                       "a sun block is held by a solid face behind half its cells (armour, a wall whose face seals: "
+                       "a passage's open side doesn't)",
+                       "another first place (--sun-place KIND=%s)" % "+".join(places[1:] + places[:1])],
+                      fixes=[count_fix(target, int(round(have + added - off)), int(round(have)))])
+        return short
     site.warn_off(off, added, "%s (%s)" % (target, key.split("/", 1)[1]),
                   "beside the design's own sun blocks, on their planes (the flange decks' rows)",
                   ["wings: the rows hang outward past the hull's sides (--sun-wings N)",
@@ -1252,6 +1299,41 @@ def sun_surfaces(auto, target):
             k, _, v = x[8:].partition("=")
             out[k] = {s for s in v.split("+") if s in ("top", "bottom", "sides", "ends")}
     return out.get(kind) or out.get("all")
+
+
+def sun_places(auto, target):
+    """The places a kind of sun block goes first (--sun-place KIND=neck+sides, "sunplace:<kind|all>=..." in auto; the
+    kind's own over all), in order: a list of neck, top, bottom, sides, ends, or [] (as the design's own)."""
+    kind, out = SUN_KIND.get(target), {}
+    for x in auto or ():
+        if x.startswith("sunplace:"):
+            k, _, v = x[9:].partition("=")
+            out[k] = [s for s in v.split("+") if s in ("neck", "top", "bottom", "sides", "ends")]
+    return out.get(kind) or out.get("all") or []
+
+
+def waist(cells, fvec, rvec, uvec):
+    """The hull's waist (the owner, 2026-11-19: the farms "in the neck between the fore/aft sections"): the stations
+    along the length whose hull (cells: its blocks, not its sun blocks) is narrower than somewhere fore of them
+    and somewhere aft of them, so the neck between two wider sections; it follows the hull when a section grows. A
+    set of stations (dot with fvec)."""
+    ext = {}
+    for c in cells:
+        t = int(np.dot(c, fvec))
+        w, h = int(np.dot(c, rvec)), int(np.dot(c, uvec))
+        lo_w, hi_w, lo_h, hi_h = ext.get(t, (w, w, h, h))
+        ext[t] = (min(lo_w, w), max(hi_w, w), min(lo_h, h), max(hi_h, h))
+    size = {t: (e[1] - e[0], e[3] - e[2]) for t, e in ext.items()}
+    ts = sorted(size)
+    out = set()
+    for i, t in enumerate(ts):
+        fore, aft = ts[:i], ts[i + 1:]
+        if not fore or not aft:
+            continue
+        mw_f, mw_a = max(size[x][0] for x in fore), max(size[x][0] for x in aft)
+        if size[t][0] < min(mw_f, mw_a):                  # (narrower than the hull both ways: its width the measure;
+            out.add(t)                                    # the height alone makes a step, not a waist)
+    return out
 
 
 def sun_wing_ends(auto=()):

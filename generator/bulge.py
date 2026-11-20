@@ -33,7 +33,7 @@ def _add(c, v, n=1):
 
 
 def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None, copy_fams=None, room=None, band=None,
-          stay=None, gap_piece=None, smooth=SMOOTH):
+          stay=None, gap_piece=None, smooth=SMOOTH, stations=None):
     """The stations `zone` takes in the source's grow.json bulged out `by` cells each side: (path, note). ValueError
     when there's no such zone, a block crosses the bulge's ends, or the result breaks what a stretch must keep.
     axis "height" (the owner, 2026-11-18: the hull grows "1 cell in both directions", up and down, centred): the cut
@@ -49,6 +49,13 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     (2: 1:2, the Lormar's default and SMOOTH's; 1: 45 degrees).
     gap_piece(block): the piece the gap beside a block of the cut's slice takes, outside the widened room, as
     (subtype, forward, up), else None for armour (cockpit(): a helm's straight canopy piece).
+    stations (a, b): a station-range bulge (the owner, 2026-11-19: "stations 9-12 should grow and push the angled
+    corners out"; --stretch ...:bulge=N@A..B): no zone, the span those stations along the length, cut as a zone of
+    the rooms there would be (their outermost columns; their top row and under their floor), else through the hull's
+    middle (one row copied both ways as structure, or the rows a block crosses there kept between two cuts), so the
+    skin, the angled corners and the fittings on them move out with their side. Where nothing beyond the range's
+    end would move (the hull's tail), the range runs on to the hull's end; a gap cell at its ends facing a room's air
+    beyond it takes armour (_seal_room_ends).
     cells: the cells to bulge around instead of a zone's (a room: cockpit() below); copy: the families the cut's slice
     copies into the gap (default: all for width, structure for height)."""
     from . import design as design_mod, stretch, verify
@@ -59,6 +66,10 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     prev = os.path.dirname(path)
     if cells is not None:
         zcells = [tuple(int(v) for v in c) for c in cells]
+    elif not zone and stations is not None:
+        zcells = None                                     # (a station-range bulge: no zone)
+        copy_fams = copy_fams if copy_fams is not None else {"light armour", "heavy armour", "armour panels",
+                                                              "walls and pillars", "floors and structural"}
     else:
         try:
             comps = json.load(open(os.path.join(prev, "grow.json"), encoding="utf-8"))
@@ -67,7 +78,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
         zcells = [tuple(int(v) for v in c) for comp in comps.get("compartments") or [] if comp.get("zone") in
                   zone.split("+")                         # (zones joined by +: a section of several, bulged as one)
                   for c in comp.get("cells") or ()]
-    if not zcells:
+    if zcells is not None and not zcells:
         raise ValueError("no %s zone to bulge in %s" % (zone, src))
     model = Model("file:" + path)
     g = model.main
@@ -75,7 +86,10 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     f, u, r = (np.array([int(x) for x in v]) for v in ship_axes(fr))
     kl, kw = int(np.argmax(np.abs(f))), int(np.argmax(np.abs(r)))
     ka, av = (int(np.argmax(np.abs(u))), u) if axis == "height" else (kw, r)
-    lo_l, hi_l = min(c[kl] for c in zcells), max(c[kl] for c in zcells)
+    if zcells:
+        lo_l, hi_l = min(c[kl] for c in zcells), max(c[kl] for c in zcells)
+    else:
+        lo_l, hi_l = min(stations), max(stations)
     if band is None:
         span = lambda c: lo_l <= c[kl] <= hi_l           # noqa: E731
     else:                                                 # (only a band of the hull: band = (axis, lo, hi))
@@ -83,10 +97,32 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     airres = air.analyse(model)
     open_ = set(airres["env"]["open"])
     cuts = {}
-    if axis == "height":                                  # the hull's middle layer in those stations, both ways
+    if zcells is None:                                    # a station range: cut as a zone of its rooms would be (a
+        zcells = [tuple(int(v) for v in c) for r_, sl_ in zip(airres["rooms"], airres["sealed"]) if sl_
+                  for c in r_ if lo_l <= int(c[kl]) <= hi_l]   # compartment's walkway and lockers whole, its floor
+                                                               # level with the deck beyond; sealed rooms: not a nook
+                                                               # between catwalks outside), else:
+    if not zcells:                                        # (no room there) through the hull's middle
+        vs = [int(c[ka]) for c in g.occ if lo_l <= c[kl] <= hi_l]
+        if not vs:
+            raise ValueError("no hull at stations %d..%d to bulge in %s" % (lo_l, hi_l, src))
+        # (between rows no block crosses, nearest the hull's centre: the rows between stay, the top one copied up and
+        # the bottom one down, one row copied both ways where it can; a hatch two cells tall stays whole)
+        spans_ = [(min(int(c[ka]) for c in cs), max(int(c[ka]) for c in cs))
+                  for cs in (b_.cells() for b_ in g.blocks) if any(lo_l <= c[kl] <= hi_l for c in cs)]
+        open_above = {r for r in range(min(vs), max(vs) + 1) if not any(a <= r < b for a, b in spans_)}
+        open_below = {r for r in range(min(vs), max(vs) + 1) if not any(a < r <= b for a, b in spans_)}
+        c0 = (min(vs) + max(vs)) / 2.0
+        pairs = [(d, u) for u in open_above for d in open_below if d <= u]
+        if not pairs:
+            raise ValueError("every row of the hull at stations %d..%d has a block crossing it: no middle to bulge "
+                             "through in %s" % (lo_l, hi_l, src))
+        d_, u_ = min(pairs, key=lambda p: (max(abs(p[0] - c0), abs(p[1] - c0)), p[1] - p[0], -p[1]))
+        cuts = {1: u_, -1: d_}
+    elif axis == "height":                                  # the hull's middle layer in those stations, both ways
         hs = [c[ka] for c in zcells]
         from .decks import TALL
-        if any(z_ in TALL for z_ in zone.split("+")):     # a tall room (production): its own middle row, both ways
+        if any(z_ in TALL for z_ in (zone or "").split("+")):   # a tall room (production): its own middle row, both ways
             m_ = int(np.floor((min(hs) + max(hs)) / 2.0))  # (the layout's bridge carries the walk across)
             cuts = {1: m_, -1: m_}
         else:                                             # rooms on the deck: up from their top row, down from the
@@ -95,6 +131,14 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     else:
         for s in (1, -1):
             cuts[s] = max(c[ka] * s for c in zcells) * s  # the zone's outermost column that side
+    if zone is None and stations is not None:            # a station range: where nothing beyond its end would move
+        for s_ in (1, -1):                                # (the hull's tail, an antenna on its middle), the range runs
+            past = [c for c in g.occ if (c[kl] - (hi_l if s_ > 0 else lo_l)) * s_ > 0]   # on to the hull's end: no
+            if past and all(cuts[-1] <= c[ka] <= cuts[1] for c in past):              # step there to chamfer
+                if s_ > 0:
+                    hi_l = max(int(c[kl]) for c in past)
+                else:
+                    lo_l = min(int(c[kl]) for c in past)
     mid = (cuts[1] + cuts[-1]) / 2.0
     both = cuts[1] == cuts[-1]                            # (the middle layer copied both ways)
     STRUCT = {"light armour", "heavy armour", "armour panels", "walls and pillars", "floors and structural"}
@@ -195,6 +239,9 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
         s = side_of(c)
         return span(c) and (c[ka] - cuts[s]) * s > 0
 
+    def wside(cs):                                        # (the side a block moving out whole goes: its cells beyond)
+        return side_of(next((c for c in cs if beyond(c)), None) or next(c for c in cs if span(c)))
+
     # a block straddling the span's end whose cells inside it lie beyond the cut (a magnetic-plate piston beside the
     # helm, a side thruster) moves out whole, with what it carries; the cells it leaves outside the span take armour
     whole, kept = set(), set()
@@ -208,6 +255,15 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
             else:
                 kept.add(id(b))                           # (a widened room's neighbour, a side thruster: it stays
                                                           # where it is, its in-span cells hull)
+        elif b.type == "Thrust" and all(inn) and any(beyond(c) for c in cs) and not all(beyond(c) for c in cs):
+            # a thruster crossing the cut, its flame facing out that way (flush with the roof, the cut row its body):
+            # out whole with the skin it's mounted in (the owner, 2026-11-19: "the thrusters should move with the
+            # hull/skin when it grows"), the cell it leaves on the cut row hull
+            from .analyze.model import DIRS as _D
+            fv_ = np.rint(b.R @ np.array(_D["Forward"], float)).astype(int)
+            s_out = side_of(next(c for c in cs if beyond(c)))
+            if fv_[ka] == s_out:
+                whole.add(id(b))
     if stay is not None:                                  # (blocks a widened room keeps where they are: the
         kept |= {id(b) for b in g.blocks if stay(b) and any(span(c) for c in b.cells())}   # cockpit's consoles)
     kept_cells = {tuple(int(v) for v in c) for b in g.blocks if id(b) in kept for c in b.cells()}
@@ -264,7 +320,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     if True:                                              # (every bulge: a whole move that lands on what stays)
         def dest(b):
             cs = b.cells()
-            s_ = side_of(next(c for c in cs if span(c)) if id(b) in whole else cs[0])
+            s_ = wside(cs) if id(b) in whole else side_of(cs[0])
             out_ = []
             for c in cs:
                 x = [int(v) for v in c]
@@ -297,7 +353,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
         if id(b) in kept:
             continue
         if all(beyond(c) for c in cs) or id(b) in whole:
-            s_ = side_of(next(c for c in cs if span(c)) if id(b) in whole else cs[0])
+            s_ = wside(cs) if id(b) in whole else side_of(cs[0])
             dest_ = []
             for c in cs:
                 x = [int(v) for v in c]
@@ -312,7 +368,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
             moved += 1
             landed_all.update(dest_)
             if id(b) in whole:
-                left += [tuple(int(v) for v in c) for c in cs if not span(c)]
+                left += [tuple(int(v) for v in c) for c in cs if not span(c) or not beyond(c)]
     # a block that stays (beyond the cut, in the span) leaves the place it would have gone to empty: hull there
     for b in g.blocks:
         if id(b) not in kept:
@@ -329,7 +385,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
         landed = set()
         for b in g.blocks:
             if id(b) in whole:
-                s_ = side_of(next(c for c in b.cells() if span(c)))
+                s_ = wside(b.cells())
                 for c in b.cells():
                     x = [int(v) for v in c]
                     x[ka] += by * s_
@@ -495,7 +551,7 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
     fit = fit_ or armorfit.Fitter()
     lat = armorfit.lattice()                               # voxel centres of a cell, 0..1 on each axis
     chamfers = 0
-    flame = _flames(g, kept, dropped, whole, beyond, side_of, span, ka, by)
+    flame = _flames(g, kept, dropped, whole, beyond, wside, ka, by)
     flamed = 0
     kept_cells_all = kept_cells if cells is not None else set()
     moved_cells = {}
@@ -540,7 +596,8 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
                     gap = tuple(gap)
                     if gap in g.occ or gap in kept_cells_all:
                         continue
-                    if gap in flame:                      # (a thruster's flame: clear, as the build's rule keeps it)
+                    if gap in flame:                      # (a thruster's flame: clear, as the build's rule keeps it;
+                                                          # a light's or a camera's face)
                         flamed += 1
                         continue
                     wv = pts[:, ka] if s > 0 else 1 - pts[:, ka]   # 0 inner face .. 1 outer face, across this cell
@@ -585,13 +642,17 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
             for a, xx in zip("xyz", v):
                 p.set(a, repr(float(xx)))
             shifted += 1
-    dest = os.path.join(work, "bulge-%s-%d%s%s" % (zone.replace(" ", "_"), by, "-h" if axis == "height" else "",
-                                                 "-s%d" % smooth if smooth else ""))
+    label = zone or "stations %d..%d" % (lo_l, hi_l)
+    dest = os.path.join(work, "bulge-%s-%d%s%s" % (label.replace(" ", "_").replace("..", "-"), by,
+                                                 "-h" if axis == "height" else "", "-s%d" % smooth if smooth else ""))
     os.makedirs(dest, exist_ok=True)
     out = os.path.join(dest, "bp.sbc")
     tree.write(out, encoding="utf-8", xml_declaration=True)
     _carry(prev, dest, ka, cuts, mid, span, by, zone)
     squared = _seal_ends(out, g.index, kl, lo_l, hi_l, ka, cuts[-1] - by, cuts[1] + by, smooth)
+    if zone is None:                                      # (a station range's ends may meet a room: its air held)
+        squared += _seal_room_ends(out, g.index, kl, lo_l, hi_l, ka, cuts, by,
+                                   {c for c in airres["room_of"] if not lo_l <= c[kl] <= hi_l})
     edge_cells = {c for c in lift if c in landed_edge_from}
     n_edge = len(edge_cells)
     n_stick = len({id(g.occ[c]) for c in lift if c not in edge_cells})
@@ -608,11 +669,13 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
             model.name, "; ".join(l.strip() for l in lines if "(source" in l)))
     return out, ("the %s section bulged +%d %s (stations %d..%d along %s): %d blocks moved out, %d copied into the "
                  "gap, %d chamfers at its ends, %d grids moved" % (
-                     zone, by, ("up and down (the middle layer at %s %d)" % ("xyz"[ka], cuts[1]) if both else
+                     label, by,
+                     ("up and down (the middle layer at %s %d)" % ("xyz"[ka], cuts[1]) if both else
                                          "up and down (up from %s %d, down from %d: the floor kept level)" % (
                                              "xyz"[ka], cuts[1], cuts[-1])) if axis == "height"
                      else "a side", lo_l, hi_l, "xyz"[kl], moved, copied, chamfers, shifted)) + (
-        "; %d chamfer cells left open in a thruster's flame" % flamed if flamed else "") + (
+        "; %d chamfer cells left open in a thruster's flame or before a light's or camera's face" % flamed
+        if flamed else "") + (
         "; smooth %d: %d gap cells fitted to the swept skin, chamfers %d cells along a cell of step" % (
             smooth, swept, max(1, int(smooth))) if smooth else "") + (
         "; %d pieces sticking out on a cut row moved out with their half of the hull" % n_stick
@@ -893,22 +956,27 @@ def _sweep(occ, ka, s=None):
     return held.reshape(-1)
 
 
-def _flames(g, kept, dropped, whole, beyond, side_of, span, ka, by):
-    """The cells ahead of every thruster's flame face (stages/adjust.FLAME deep, the build's clearance rule), where the
-    bulge leaves the thruster: moved out with its side, or where it stands."""
+FACING = ("InteriorLight", "ReflectorLight", "LightingBlock", "CameraBlock")   # (a face kept clear: _flames)
+
+
+def _flames(g, kept, dropped, whole, beyond, wside, ka, by):
+    """The cells ahead of every thruster's flame face (stages/adjust.FLAME deep, the build's clearance rule), and the
+    cell before a light's or a camera's face (the owner, 2026-11-19: the lights and cameras on the hull's outside
+    "should move with the hull/skin", not be covered), where the bulge leaves the block: moved out with its side, or
+    where it stands."""
     from .analyze.model import DIRS
     from .stages.adjust import FLAME
     out = set()
     for t in g.blocks:
-        if t.type != "Thrust":
+        if t.type not in ("Thrust",) + FACING:
             continue
         fv = tuple(int(x) for x in np.rint(t.R @ np.array(DIRS["Forward"], float)))
         cs = [tuple(int(v) for v in c) for c in t.cells()]
         sh = [0, 0, 0]
         if id(t) not in kept and id(t) not in dropped and (id(t) in whole or all(beyond(c) for c in cs)):
-            sh[ka] = by * side_of(next(c for c in cs if span(c)) if id(t) in whole else cs[0])
+            sh[ka] = by * wside(cs)
         for c in cs:
-            for k in range(1, FLAME + 1):
+            for k in range(1, (FLAME if t.type == "Thrust" else 1) + 1):
                 out.add(tuple(c[j] + sh[j] + fv[j] * k for j in range(3)))
     return out
 
@@ -937,7 +1005,21 @@ def _seal_ends(out, gi, kl, lo_l, hi_l, ka, lo_a, hi_a, smooth=0):
     hi = [max(c[i] for c in g.occ) for i in range(3)]
     aired = {tuple(c) for r in air_mod.analyse(m)["rooms"] for c in r}
     outside = air_mod.envelope(g)["open"] if smooth else set()   # (a room's air at the end: any height, the
-    rows = [(e, dl) for end, dl in ((lo_l, -1), (hi_l, 1)) for e in (end - dl, end, end + dl)]   # (the end row and
+    kw_ = 3 - kl - ka                                     # (the third axis: a station's columns along the bulge's)
+
+    def ext(t):                                           # (each column's extent along the bulge's axis at a station)
+        out_ = {}
+        for c in g.occ:
+            if c[kl] == t:
+                lo_, hi_ = out_.get(c[kw_], (c[ka], c[ka]))
+                out_[c[kw_]] = (min(lo_, c[ka]), max(hi_, c[ka]))
+        return out_
+
+    def enclosed(end, dl):                                # (the station beyond the end at least as big in every
+        a_, b_ = ext(end), ext(end + dl)                  # column: no step face; a mast alone doesn't make it so)
+        return bool(a_) and all(w in b_ and b_[w][0] <= v[0] and b_[w][1] >= v[1] for w, v in a_.items())
+    rows = [(e, dl) for end, dl in ((lo_l, -1), (hi_l, 1)) if not enclosed(end, dl)
+            for e in (end - dl, end, end + dl)]           # (the end row and
     for end, dl in rows:                                  # one either side: the span may have taken in a block)
         for x in range(lo[0] - 1, hi[0] + 2) if kl != 0 else (end,):
             for y in range(lo[1] - 1, hi[1] + 2) if kl != 1 else (end,):
@@ -1002,6 +1084,59 @@ def _seal_ends(out, gi, kl, lo_l, hi_l, ka, lo_a, hi_a, smooth=0):
     return done
 
 
+def _seal_room_ends(out, gi, kl, lo_l, hi_l, ka, cuts, by, room_air):
+    """A station range's ends: a gap cell at the span's first or last station facing a room's air beyond the span (the
+    hull piece that sealed that room moved out with its side) takes an armour cube, in its neighbours' colour, unless
+    what the gap holds there seals that face. Returns how many."""
+    from .analyze import air as air_mod
+    m = Model("file:" + out)
+    g = m.main
+    tree = ET.parse(out)
+    main = list(tree.getroot().iter("CubeGrid"))[gi]
+    cbs = main.find("CubeBlocks")
+    elems = list(cbs)
+    elem = {id(b): e for b, e in zip(g.blocks, elems)}
+    done = 0
+    for end, dl in ((lo_l, -1), (hi_l, 1)):
+        for c in sorted({c for c in room_air if c[kl] == end + dl}):
+            for s in (1, -1):
+                for i in range(1, by + 1):
+                    x = list(c)
+                    x[kl] = end
+                    x[ka] = cuts[s] + i * s
+                    x = tuple(x)
+                    if not (x[ka] - cuts[s]) * s > 0 or c[ka] != x[ka]:
+                        continue
+                    d = [0, 0, 0]
+                    d[kl] = dl
+                    b = g.occ.get(x)
+                    if b is not None and (len(b.cells()) != 1 or air_mod.seals(b, x, tuple(d))):
+                        continue
+                    like = next((y for y in (g.occ.get(_add(x, v)) for v in N6)
+                                 if y is not None and y.lib.get("family") in CUBE), None) or next(
+                        (y for y in g.blocks if y.lib.get("family") in CUBE and len(y.cells()) == 1), None)
+                    if like is None:
+                        continue
+                    e2 = copy.deepcopy(elem[id(like)])
+                    e2.find("SubtypeName").text = CUBE[like.lib.get("family")]
+                    o2 = e2.find("BlockOrientation")
+                    if o2 is not None:
+                        o2.set("Forward", "Forward")
+                        o2.set("Up", "Up")
+                    for a_, v in zip("xyz", x):
+                        e2.find("Min").set(a_, str(int(v)))
+                    eid2 = e2.find("EntityId")
+                    if eid2 is not None:
+                        eid2.text = str(int(eid2.text) + 7919 * (done + 1) + 104729)
+                    if b is not None:
+                        cbs.remove(elem[id(b)])
+                    cbs.append(e2)
+                    done += 1
+    if done:
+        tree.write(out, encoding="utf-8", xml_declaration=True)
+    return done
+
+
 def _carry(prev, dest, kw, cuts, mid, span, by, zone):
     """stretch.json and grow.json carried: cells beyond a cut moved out; the zone widened by its cut columns' copies."""
     def side_of(c):
@@ -1027,10 +1162,12 @@ def _carry(prev, dest, kw, cuts, mid, span, by, zone):
         return
     for comp in comps.get("compartments") or []:
         cells = [out_(c) for c in comp.get("cells") or []]
-        if comp.get("zone") in zone.split("+"):
+        if (comp.get("zone") in zone.split("+")) if zone else True:   # (a station range: every room it crosses)
             extra = []
             for c in comp.get("cells") or []:
                 c = [int(v) for v in c]
+                if not span(c):
+                    continue
                 for s in ((1, -1) if cuts[1] == cuts[-1] else (side_of(c),)):
                     if c[kw] == cuts[s]:
                         for i in range(1, by + 1):
