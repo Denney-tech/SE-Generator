@@ -186,6 +186,11 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   `--sun-place algae=neck oxygen=neck solar=flanges+not-neck`; `--sun-point algae=out oxygen=out solar=along`. The
   neck takes 16 farms (4 stations x 4 flanges): 10 oxygen and 6 algae there, the other 4 algae on the sections' roofs
   and keels, warned (plan.md, round 10).
+- **Round 11** (the owner's card and notes, 2026-11-20): the 4 farms left over go at station -5 like their
+  neighbours (over the production section's end chamfer), oxygen on top and algae underneath; the feeds' junctions
+  become reinforced conveyor tubes where they don't need a junction's ports; no thruster sunk into the armour. The
+  request adds `--sun-surfaces oxygen=top algae=bottom`, `--sun-edges algae=take oxygen=take` and
+  `--conveyor-pieces reinforced` (plan.md, round 11).
 - **The deck's rooms** (the owner, 2026-11-18):
   - **Mess hall:** SE has no dining table; four corner desks with chairs (LargeBlockDeskCorner) set in a circle make a
     2x2 table seating 4, in the middle of the room; the regular desks with chairs (LargeBlockDesk) stand against

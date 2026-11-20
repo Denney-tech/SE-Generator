@@ -267,6 +267,39 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
             s_out = side_of(next(c for c in cs if beyond(c)))
             if fv_[ka] == s_out:
                 whole.add(id(b))
+    # a thruster just past the span's end, under the end's chamfer (within its run of stations), its flame facing out
+    # the way its side grows and the skin beside it at the end station moving out: out with the skin too, so its
+    # nozzle stays flush with the grown face, not sunk in a pit the chamfer wraps round its flame (the owner,
+    # 2026-11-20: "the top/bottom thrusters are sunk into the armor again"; the IV's production and stern ends)
+    from .analyze.model import DIRS as _D2
+    run_ = max(1, int(smooth) * by) if smooth else 1
+    end_movers = set()
+    for b in g.blocks:
+        if b.type != "Thrust" or id(b) in whole or id(b) in kept:
+            continue
+        cs = [tuple(int(v) for v in c) for c in b.cells()]
+        if any(span(c) for c in cs):
+            continue
+        fv_ = tuple(int(x) for x in np.rint(b.R @ np.array(_D2["Forward"], float)))
+        s_ = fv_[ka]
+        if not s_ or any(fv_[i] for i in range(3) if i != ka):
+            continue
+        noz = max(cs, key=lambda c: c[ka] * s_)
+        if _add(noz, fv_) not in open_:
+            continue                                      # (its flame doesn't leave the hull's outer face)
+        near = None
+        for end, dl in ((lo_l, -1), (hi_l, 1)):
+            if all(1 <= (c[kl] - end) * dl <= run_ for c in cs):
+                near = end
+        if near is None:
+            continue
+        x_ = list(noz)
+        x_[kl] = near
+        x_ = tuple(x_)                                    # (the end station's cell level with its nozzle: the outer
+        if not (x_ in g.occ and beyond(x_) and side_of(x_) == s_ and _add(x_, fv_) not in g.occ):   # skin there,
+            continue                                      # moving out its way; else it isn't in the chamfer's pit)
+        end_movers.add(id(b))
+        lift.update({c: s_ for c in cs})
     if stay is not None:                                  # (blocks a widened room keeps where they are: the
         kept |= {id(b) for b in g.blocks if stay(b) and any(span(c) for c in b.cells())}   # cockpit's consoles)
     kept_cells = {tuple(int(v) for v in c) for b in g.blocks if id(b) in kept for c in b.cells()}
@@ -373,6 +406,8 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
             landed_all.update(dest_)
             if id(b) in whole:
                 left += [tuple(int(v) for v in c) for c in cs if not span(c) or not beyond(c)]
+            elif id(b) in end_movers:                     # (the cells it leaves under the chamfer: hull)
+                left += [tuple(int(v) for v in c) for c in cs]
     # a block that stays (beyond the cut, in the span) leaves the place it would have gone to empty: hull there
     for b in g.blocks:
         if id(b) not in kept:
@@ -615,8 +650,8 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
                     gap[ka] += i * s
                     gap[kl] += j * dl
                     gap = tuple(gap)
-                    if gap in g.occ or gap in kept_cells_all:
-                        continue
+                    if gap in g.occ or gap in kept_cells_all or gap in landed_all:
+                        continue                          # (a thruster moved out under the chamfer stands there)
                     if gap in flame:                      # (a thruster's flame: clear, as the build's rule keeps it;
                                                           # a light's or a camera's face)
                         flamed += 1

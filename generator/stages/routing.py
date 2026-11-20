@@ -255,6 +255,91 @@ def prefer(site, key):
     return (prefs.choose(key, site.gi) if prefs is not None else None) or key
 
 
+REINFORCED = {"Large": {"straight": "ConveyorConnector/ConveyorTubeDuct", "bend": "ConveyorConnector/ConveyorTubeDuctCurved",
+                        "t": "Conveyor/ConveyorTubeDuctT"},
+              "Small": {"straight": "ConveyorConnector/ConveyorTubeDuctSmall",
+                        "bend": "ConveyorConnector/ConveyorTubeDuctSmallCurved", "t": "Conveyor/ConveyorTubeDuctSmallT"}}
+
+
+def conveyor_pieces(auto):
+    """--conveyor-pieces reinforced|junction ("conveyorpieces:..." in auto): the pieces a build's conveyor routes end as
+    (junction, the default: the routing style's, often the full junction; reinforced: see reinforce)."""
+    for x in auto or ():
+        if x.startswith("conveyorpieces:"):
+            return x.split(":", 1)[1]
+    return "junction"
+
+
+def _seals_face(key, fwd, up, d):
+    """Whether a one-cell piece posed (fwd, up) seals its face toward world direction d (the definition's airtight
+    faces, as air.seals reads a block's)."""
+    dd = defs().get(key) or {}
+    if dd.get("airtight") is not None:
+        return bool(dd["airtight"])
+    loc = tuple(int(v) for v in np.rint(blueprint.block_basis(fwd, up).T @ np.array(d, float)))
+    name = next((n for n, v in armorfit.DIRS.items() if tuple(v) == loc), None)
+    faces = (dd.get("pressurized") or {}).get("0,0,0") or {}
+    return name in (faces.get("always") or ())
+
+
+def reinforce(site, changes):
+    """--conveyor-pieces reinforced (the owner, 2026-11-20: the farms' feeds "would look better as armored conveyor
+    blocks where the conveyor network doesn't need the junction's ports"): once every route is laid, each conveyor
+    junction the build added that uses two or three of its ports in a line, a bend or a T becomes the reinforced
+    conveyor tube of that shape (straight, curved, T), where every face it turns to air inside the hull seals (a
+    junction seals all six: the owner's choice beside a room, 2026-11-17) and no neighbour is left joined by nothing.
+    Returns how many."""
+    size = "Small" if getattr(site, "size", "Large") == "Small" else "Large"
+    junction = JUNCTION[size]
+    removed = {id(a) for k, a in changes if k == "remove"}
+    from ..analyze import air as air_mod
+    from .furnish import _model
+    outside = set(air_mod.envelope(_model(site).main)["open"])   # (open space outside the hull: no air to hold)
+    done = 0
+    for k, a in changes:
+        if k != "add" or id(a) in removed or a["key"] != junction:
+            continue
+        cell = tuple(int(v) for v in a["min"])
+        if site.occ.get(cell) is not a:
+            continue
+        used = []
+        for pc, pv, _ in ports_of(a):
+            n = (pc[0] + pv[0], pc[1] + pv[1], pc[2] + pv[2])
+            b = site.occ.get(n)
+            if b is not None and b is not a and any(q == n and qv == (-pv[0], -pv[1], -pv[2])
+                                                    for q, qv, _ in ports_of(b)):
+                used.append(pv)
+        opp = [v for v in used if (-v[0], -v[1], -v[2]) in used]
+        if len(used) == 2:
+            shape = "straight" if opp else "bend"
+        elif len(used) == 3 and len(opp) == 2:
+            shape = "t"
+        else:
+            continue
+        key = prefer(site, REINFORCED[size][shape])
+        if key not in REINFORCED[size].values() or key not in defs():
+            continue                                      # (the build's style or DLC choice keeps the junction)
+        o = _orient(key, set(used))
+        if o is None:
+            continue
+        if any(n not in site.occ and n not in outside and not _seals_face(key, o[0], o[1], d)
+               for d in NEIGH if d not in used for n in [(cell[0] + d[0], cell[1] + d[1], cell[2] + d[2])]):
+            continue                                      # (a face toward air inside the hull: it must seal)
+        if _strands(site, cell, key, o, set()):
+            continue
+        e = ET.fromstring(a["xml"])
+        e.set("{http://www.w3.org/2001/XMLSchema-instance}type", "MyObjectBuilder_" + key.split("/")[0])
+        e.find("SubtypeName").text = key.split("/", 1)[1]
+        bo = e.find("BlockOrientation")
+        if bo is None:
+            bo = ET.SubElement(e, "BlockOrientation")
+        bo.set("Forward", o[0])
+        bo.set("Up", o[1])
+        a.update(key=key, fwd=o[0], up=o[1], xml=ET.tostring(e, encoding="unicode"))
+        done += 1
+    return done
+
+
 def _face_mount(key, fwd, up, d):
     """The share of a block's face toward world direction d that has mount points (blockfaces.coverage)."""
     from .. import blockfaces

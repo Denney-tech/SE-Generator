@@ -34,10 +34,13 @@ REQ = dict(
     # hull or in the neck ... all facing outwards" (--sun-place neck first, then the sides; --sun-surfaces sides)
     # (the owner's second look: the farms "on the neck, pointing outward instead of hugging the hull, and moving the
     # solar panels to the fore and aft flanges"; the card: the neck's flanges, a row of 5 each, 10 of each kind)
-    + ("relocate:solar panels",)
-    + reproduce.sun_wings_arg(6, None, ["algae=top+bottom", "oxygen=top+bottom"],
+    # (round 11, the owner's card, 2026-11-20: the 4 left over at station -5 "same y/x position and orientation as
+    # their neighbors" (--sun-edges: over the production section's end chamfer); oxygen on top, algae underneath;
+    # the feeds' junctions "as armored conveyor blocks where the network doesn't need the junction's ports")
+    + ("relocate:solar panels", "conveyorpieces:reinforced")
+    + reproduce.sun_wings_arg(6, None, ["algae=bottom", "oxygen=top"],
                               ["algae=neck", "oxygen=neck", "solar=flanges+not-neck"],
-                              ["algae=out", "oxygen=out", "solar=along"])
+                              ["algae=out", "oxygen=out", "solar=along"], ["algae=take", "oxygen=take"])
     + upgrades.arg(["refineries=effectiveness+productivity", "assemblers=productivity+energy"]),
     targets={"farm plots": "+2", "irrigation": "+1", "algae farms": "=10", "oxygen farms": "=10",
              "solar panels": "=%d" % (2 * III_SOLAR), "food processors": "+1", "kitchens": "+1", "couches": "+2"},
@@ -176,11 +179,12 @@ if r.get("bp"):
     # round 10 (the owner, 2026-11-19: the farms "on the neck, pointing outward instead of hugging the hull, and moving
     # the solar panels to the fore and aft flanges"; the card: the neck's flanges, 10 of each kind; "the farms placed on
     # the neck should be able to route a conveyor connection to the neck turrets, which shouldn't impede the interior")
-    # The neck holds 4 stations (z -4..-1; z -5 is the production section's end chamfer) on 4 flanges: 16 farms, mirrored
-    # both ways, each fed from the flange layer (|y| = 2) onto the turrets' network; the 4 algae farms left over warned
+    # The neck: 5 stations (z -5..-1, the fifth over the production section's end chamfer, round 11) on 4 flanges: 20
+    # farms, mirrored both ways, oxygen on top and algae underneath, each fed onto the turrets' network through the
+    # hull, no feed facing a room's air
     import numpy as np
     from generator.analyze import networks as nets_
-    NECK = range(-4, 0)
+    NECK = range(-5, 0)
     sol = [b_ for b_ in g_.blocks if b_.type == "SolarPanel"]
     def ext(b_, k):
         return max(c[k] for c in b_.cells()) - min(c[k] for c in b_.cells())
@@ -192,10 +196,13 @@ if r.get("bp"):
     farms = [b_ for b_ in g_.blocks if b_.subtype in ("LargeBlockAlgaeFarm", "LargeBlockOxygenFarm")]
     neck_f = [b_ for b_ in farms if all(int(c[2]) in NECK for c in b_.cells())]
     spots = {(int(np.sign(b_.cells()[0][0])), int(b_.cells()[0][1]), int(b_.cells()[0][2])) for b_ in neck_f}
-    check("round 10: 16 farms on the neck's flanges, pointing out, every place filled both sides, top and bottom",
-          len(neck_f) == 16 and all(ext(b_, 0) == 2 and abs(int(b_.cells()[0][1])) == 2 for b_ in neck_f)
+    check("round 11: 20 farms on the neck's flanges, pointing out, every place filled both sides, top and bottom",
+          len(neck_f) == 20 and all(ext(b_, 0) == 2 and abs(int(b_.cells()[0][1])) == 2 for b_ in neck_f)
           and spots == {(sx, sy, z) for sx in (1, -1) for sy in (2, -2) for z in NECK},
           [(b_.subtype, b_.min.tolist(), b_.fwd) for b_ in farms])
+    check("round 11: oxygen farms on top, algae farms underneath", all(
+        (b_.subtype == "LargeBlockOxygenFarm") == (b_.cells()[0][1] > 0) for b_ in neck_f),
+          [(b_.subtype, b_.min.tolist()) for b_ in neck_f])
     m_ = Model("file:" + r["bp"])
     main_ = max(nets_.conveyors(m_)["_nets"], key=len)
     ids_ = {id(b_) for b_ in main_}
@@ -205,12 +212,29 @@ if r.get("bp"):
                                                                                  "LargeBlockOxygenFarm")] + turrets_),
           [(b_.subtype, b_.min.tolist()) for b_ in m_.main.blocks if ("Farm" in b_.subtype or "Turret" in b_.subtype)
            and id(b_) not in ids_])
-    inner_ = [(c, b_.subtype) for c, b_ in g_.occ.items() if int(c[2]) in NECK and abs(int(c[1])) <= 1 and
-              "Conveyor" in b_.subtype]               # (conveyors and ducts: the III's pistons have ports too)
-    check("round 10: the neck's feeds in its flange layer: inside (|y| <= 1) only the III's own line (4 pieces)",
-          len(inner_) <= 4, inner_)
-    check("round 10: the farms off the neck warned, naming --sun-place (the 4 algae farms left over)", sum(
-        1 for t in notes if "as --sun-place asks first" in t) == 1, [t for t in notes if "sun-place" in t])
+    III_LINE = {(-1, 0, -3), (0, 0, -3), (1, 0, -3)}       # (the III's own conveyor line across the neck's rooms)
+    inner_ = [(c, b_.subtype) for c, b_ in g_.occ.items() if int(c[2]) in NECK and 0 <= int(c[1]) <= 1
+              and "Conveyor" in b_.subtype and tuple(int(v) for v in c) not in III_LINE]
+    check("round 11: the neck's feeds in its hull (roof, keel, flanges): none in its rooms' rows (y 0..1) but the "
+          "III's own line", not inner_, inner_)
+    check("round 11: the feeds' junctions made reinforced conveyor tubes where they can", any(
+        "conveyor junctions made reinforced conveyor tubes" in t for t in notes), [t for t in notes if "reinforced" in t])
+    check("round 11: no farm off the neck (no --sun-place warning)", not any(
+        "as --sun-place asks first" in t for t in notes), [t for t in notes if "sun-place" in t])
+    # (the owner, 2026-11-20: "the top/bottom thrusters are sunk into the armor again"): every up and down thruster's
+    # nozzle flush with the hull, nothing beside the cell its flame first meets, as on the III
+    pits_ = []
+    for b_ in g_.blocks:
+        if b_.type != "Thrust":
+            continue
+        fv_ = np.rint(b_.R @ np.array(DIRS["Forward"], float)).astype(int)
+        if not fv_[1] or fv_[0] or fv_[2]:
+            continue
+        noz_ = max((tuple(int(v) for v in c) for c in b_.cells()), key=lambda c: c[1] * fv_[1])
+        f1_ = tuple(noz_[i] + fv_[i] for i in range(3))
+        if any(tuple(f1_[i] + d[i] for i in range(3)) in g_.occ for d in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1))):
+            pits_.append((noz_, b_.subtype))
+    check("round 11: no up or down thruster sunk in a pit (its flame's first cell open on every side)", not pits_, pits_)
 if r.get("bp") and "--quick" not in sys.argv:
     # round 9, item 3 (the owner, 2026-11-19: "increasing thruster count can reclaim old positions from growth movement
     # so long as they aren't in the way or sunk into hull"): the same request with more thrust forward; the rear bank's

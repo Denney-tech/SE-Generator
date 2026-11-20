@@ -714,8 +714,9 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         r = cell_memo.get(k_)
         if r is not None:
             return r
-        if c in refused or not site.free_out(c) or c in keep:
-            r = "not free outside" if not site.free_out(c) else "kept clear: " + keep[c] if c in keep else "refused"
+        free_ = site.free_out(c) or edge_ok(c)            # (--sun-edges: an edge piece it may take)
+        if c in refused or not free_ or c in keep:
+            r = "not free outside" if not free_ else "kept clear: " + keep[c] if c in keep else "refused"
         else:
             ahead = [(c[0] + face[0] * j, c[1] + face[1] * j, c[2] + face[2] * j) for j in range(1, SHADE + 1)]
             if any(not site.free_out(x) for x in ahead):
@@ -888,6 +889,27 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     places = [p for p in places_all if not p.startswith("not-")]
     avoid = [p[4:] for p in places_all if p.startswith("not-")]
     point = sun_point(site.ctx.get("auto"), target)
+    edges = sun_edges(site.ctx.get("auto"), target)
+    rooms_ = getattr(site, "rooms", ()) or ()
+
+    def edge_ok(c):
+        """--sun-edges: the cell holds an edge piece a sun block may take (see sun_edges)."""
+        if not edges or c in sun_cells:
+            return False
+        a_, b_ = site.occ.get(c), blocks_at.get(c)
+        if a_ is None or b_ is None or b_.key != a_["key"] or len(cells_of(a_)) != 1:
+            return False
+        if b_.lib.get("family") not in ("light armour", "heavy armour") or b_.subtype in (
+                "LargeBlockArmorBlock", "LargeHeavyBlockArmorBlock", "SmallBlockArmorBlock", "SmallHeavyBlockArmorBlock"):
+            return False
+        n6 = [(c[0] + v[0], c[1] + v[1], c[2] + v[2]) for v in NEIGH]
+        return not any(x in rooms_ for x in n6) and any(site.free_out(x) for x in n6)
+
+    def take_edges(cells):
+        """--sun-edges: the edge pieces under a sun block's cells removed before it's placed."""
+        for c in cells:
+            if edge_ok(c):
+                site.remove(site.occ[c], changes)
     fvec = next(np.array(v) for v in NEIGH if site.ship(np.array(v)) == "forward")
     t_cells = cells_of({"key": key, "min": [0, 0, 0], "fwd": "Up", "up": "Forward"})    # a panel lying flat, along
     col_w = max(1, len({c[0] for c in t_cells}))                                         # across: its width
@@ -1019,6 +1041,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
         extents()
         cands = []
         _t0 = _time.time()
+        edge_seeds = [c for c in site.occ if edge_ok(c)] if edges else []
         for f in dirs:
             n = tuple(f)
             if surfaces is not None and SURFACE_OF.get(site.ship(np.array(n))) not in surfaces:
@@ -1030,6 +1053,8 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                 upd = VEC2DIR[tuple(u2)]
                 offs = cells_of({"key": key, "min": [0, 0, 0], "fwd": fwd, "up": upd})
                 seeds = [tuple(sc[i] + f[i] for i in range(3)) for sc in surface]
+                if edges:                                   # (--sun-edges: an edge piece's cell seeds a place too)
+                    seeds += edge_seeds
                 if wings:                                   # wing cells hang beside a row: nothing under them
                     seeds += [tuple(int(x) for x in np.array(c) + s_ * rvec * j) for c in sun_cells
                               for s_ in (1, -1) for j in range(1, wings + 1)]
@@ -1119,6 +1144,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                 state, mark = site.snapshot(), len(changes)
                 placed_now = []
                 for mn_, f_, u_ in group:
+                    take_edges(cells_of({"key": key, "min": list(mn_), "fwd": f_, "up": u_}))
                     a = _place(tmpl, key, mn_, f_, u_, site, fresh_id=True)
                     a["order"] = 2_600_000 + len(changes)
                     site.add(a, changes)
@@ -1190,6 +1216,7 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                 break
             placed_now = []                               # the best place: over the outside if the policy avoids
             for mn_, f_, u_ in fallback:                  # rather than forbids it, else worked by hand (said so)
+                take_edges(cells_of({"key": key, "min": list(mn_), "fwd": f_, "up": u_}))
                 a = _place(tmpl, key, mn_, f_, u_, site, fresh_id=True)
                 a["order"] = 2_600_000 + len(changes)
                 site.add(a, changes)
@@ -1407,6 +1434,19 @@ def sun_places(auto, target):
             k, _, v = x[9:].partition("=")
             out[k] = [s for s in v.split("+") if s.replace("not-", "", 1) in PLACES]
     return out.get(kind) or out.get("all") or []
+
+
+def sun_edges(auto, target):
+    """--sun-edges KIND=take ("sunedges:<kind|all>=take" in auto): a sun block may take the hull's edge pieces it
+    overlaps (a chamfer's slope or corner: armour that isn't a cube, on the outside, no room's air beside it), which go
+    (the owner, 2026-11-20: the neck's fifth row of farms "same y/x position and orientation as their neighbors",
+    over the production section's end chamfer)."""
+    kind, out = SUN_KIND.get(target), {}
+    for x in auto or ():
+        if x.startswith("sunedges:"):
+            k, _, v = x[9:].partition("=")
+            out[k] = v == "take"
+    return out.get(kind, out.get("all", False))
 
 
 def sun_point(auto, target):

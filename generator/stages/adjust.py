@@ -2284,6 +2284,11 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     vents(site, auto, tier(fidelity_of("zoning")), changes)  # air vents by room, as the knobs ask (none: as the design)
     if airlock.pending(design):                            # once its vent stands: the airlock's automation
         airlock.automate(site, changes)
+    if routing.conveyor_pieces(auto) == "reinforced":     # the routes' junctions as reinforced tubes, where they can
+        n_r = routing.reinforce(site, changes)
+        if n_r:
+            site.notes.append("%d conveyor junctions made reinforced conveyor tubes (--conveyor-pieces reinforced: "
+                              "only the ports they use, every face toward a room's air sealed)" % n_r)
     removed = {id(a) for kind, a in changes if kind == "remove"}
     for stage in list(placed):
         placed[stage] = [a for a in placed[stage] if id(a) not in removed]

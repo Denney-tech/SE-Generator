@@ -116,7 +116,7 @@ def sun_zone_arg(items):
     return tuple(out)
 
 
-def sun_wings_arg(n, ends=None, surfaces=(), places=(), points=()):
+def sun_wings_arg(n, ends=None, surfaces=(), places=(), points=(), edges=()):
     """--sun-wings N, --sun-wing-ends MODE, --sun-surfaces KIND=SURFACES, --sun-place KIND=PLACES ... -> auto
     entries."""
     out = ["sunwings:%d" % int(n)] if n else []
@@ -145,6 +145,11 @@ def sun_wings_arg(n, ends=None, surfaces=(), places=(), points=()):
         if k not in ("solar", "algae", "oxygen", "all") or v not in ("out", "along"):
             raise SystemExit("--sun-point takes KIND=out|along, KIND solar, algae, oxygen or all (got %r)" % x)
         out.append("sunpoint:%s=%s" % (k, v))
+    for x in edges or ():
+        k, _, v = x.strip().lower().partition("=")
+        if k not in ("solar", "algae", "oxygen", "all") or v not in ("take", "keep"):
+            raise SystemExit("--sun-edges takes KIND=take|keep, KIND solar, algae, oxygen or all (got %r)" % x)
+        out.append("sunedges:%s=%s" % (k, v))
     return tuple(out)
 
 

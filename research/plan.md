@@ -5835,6 +5835,28 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     the View tab's Stations panel highlights and numbers them as it does stations (`/api/stations` adds `buttocks`
     and `waterlines`), with the rulers ahead of the bow (buttock lines under the keel line, waterlines off the port
     side).
+- **The IV's exterior, round 11** (the owner's card and notes, 2026-11-20; `ofsv_iv_test.py`):
+  - **Thrusters under a grown end's chamfer move out with the skin** (the owner: "the top/bottom thrusters are sunk
+    into the armor again"): a thruster within the end chamfer's run of stations past a bulge's span, its nozzle level
+    with the end station's outer face and its flame facing the way that side grows, moves out with the side; the cell
+    it leaves is armour, and the chamfer never fills where it lands (`bulge`, `end_movers`). On the IV: the
+    production section's four up/down thrusters at station -5 (sunk since round 9), the stern's four at station 9
+    (sunk again once round 10 undid the stations 9-12 height growth), and the neck's side thrusters under the two
+    sections' width chamfers. Helps every bulge with thrusters just past its ends.
+  - **Farms over the end chamfer:** a new knob, `--sun-edges KIND=take` (`sunedges:`): a sun block may take the hull's
+    edge pieces it overlaps (armour that isn't a cube, on the outside, no room's air beside it), which seed places and
+    go when it's placed. The neck's fifth row (station -5) now holds farms like its neighbours: 20 on the neck,
+    oxygen on top and algae underneath (`--sun-surfaces oxygen=top algae=bottom`), none off it.
+  - **Reinforced conveyor tubes:** a new knob, `--conveyor-pieces reinforced` (`conveyorpieces:`): once every route
+    is laid, each junction the build added that uses two or three ports in a line, bend or T becomes the reinforced
+    conveyor tube of that shape, where every face toward air inside the hull seals and no neighbour is left joined by
+    nothing (`routing.reinforce`). On the IV: 49 junctions. Helps any build whose added conveyors should look like
+    armour.
+  - **The second build (forward thrust x1.2)** puts its fifth new rear thruster in the keel's tail tip under the
+    beacon, a cell past the bank's nozzle plane (the round 9 check fails): the width-only stern frees fewer places in
+    the bank. Shown to the owner; open.
+  - **Left as found:** the replaced refinery under the neck leaves three sealed one- and two-cell voids in the keel's
+    armour (the replace step plugs only cells that would open a room or the outside).
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all
