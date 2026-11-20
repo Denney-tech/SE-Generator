@@ -95,6 +95,126 @@ function drawScreens() {
   wakeRender();
 }
 
+// ---- stations (the owner, 2026-11-19: "I don't know where station 9 sits"): the hull's slices along its length as a
+// stretch names them (/api/stations), highlighted by the View tab's filters: a list or ranges, a stretch's ranked
+// cuts, the zones a stretch added, and a numbered ruler. Settings are this browser's.
+let stationGroup = null;
+const stationCache = new Map();                       // src -> the /api/stations answer (a promise)
+const stSettings = { list: link.get("stations") ?? stored("se-st-list", ""),   // (a link may set them: ?stations=4,9)
+  cuts: (link.get("stcuts") ?? stored("se-st-cuts", "0")) === "1", zones: (link.get("stzones") ?? stored("se-st-zones", "0")) === "1",
+  ruler: (link.get("struler") ?? stored("se-st-ruler", "0")) === "1" };
+function stationList(text) {                          // "4, 9, -2..3" -> the stations
+  const out = new Set();
+  for (const part of String(text).split(/[,\s]+/).filter(Boolean)) {
+    const m = part.match(/^(-?\d+)(?:\.\.|:)(-?\d+)$/);
+    if (m) { const a = +m[1], b = +m[2]; for (let t = Math.min(a, b); t <= Math.max(a, b); t++) out.add(t); }
+    else if (/^-?\d+$/.test(part)) out.add(+part);
+  }
+  return out;
+}
+function textSprite(text, colour, height) {
+  const c = document.createElement("canvas"), ctx = c.getContext("2d");
+  ctx.font = "bold 44px system-ui, sans-serif";
+  const w = Math.ceil(ctx.measureText(text).width) + 28;
+  c.width = w; c.height = 64;
+  ctx.font = "bold 44px system-ui, sans-serif";
+  ctx.fillStyle = "rgba(10, 12, 16, 0.78)"; ctx.fillRect(0, 0, w, 64);
+  ctx.strokeStyle = colour; ctx.lineWidth = 4; ctx.strokeRect(2, 2, w - 4, 60);
+  ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(text, 14, 34);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+  s.scale.set(height * w / 64, height, 1);
+  s.renderOrder = 10;
+  return s;
+}
+function clearStations() {
+  if (!stationGroup) return;
+  scene.remove(stationGroup);
+  stationGroup.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
+  stationGroup = null;
+}
+async function drawStations() {
+  clearStations();
+  const note = document.getElementById("st-note");
+  const listed = stationList(stSettings.list);
+  if (!currentSrc || (!listed.size && !stSettings.cuts && !stSettings.zones && !stSettings.ruler)) { if (note) note.textContent = ""; return; }
+  const src = currentSrc;
+  if (!stationCache.has(src)) stationCache.set(src, fetch("/api/stations?src=" + encodeURIComponent(src)).then(r => r.json()));
+  const d = await stationCache.get(src);
+  if (src !== currentSrc) return;
+  clearStations();
+  if (d.error) { if (note) note.textContent = d.error; return; }
+  const k = "xyz".indexOf(d.axis), S = d.size, R = d.R, P = d.pos;
+  const toScene = c => new THREE.Vector3(...[0, 1, 2].map(i => R[i][0] * c[0] * S + R[i][1] * c[1] * S + R[i][2] * c[2] * S + P[i]));
+  const byT = new Map(d.stations.map(s => [s.t, s]));
+  const all = d.stations.map(s => s.t), lo = Math.min(...all), hi = Math.max(...all);
+  // the box of slices a..b (cell bounds), across the slices' own extent
+  const boxOf = (a, b, pad = 0.5) => {
+    const ss = d.stations.filter(s => s.t >= a && s.t <= b);
+    if (!ss.length) return null;
+    const mn = [0, 1, 2].map(i => Math.min(...ss.map(s => s.lo[i]))), mx = [0, 1, 2].map(i => Math.max(...ss.map(s => s.hi[i])));
+    mn[k] = a; mx[k] = b;
+    const box = new THREE.Box3();
+    for (const cx of [mn[0] - pad, mx[0] + pad]) for (const cy of [mn[1] - pad, mx[1] + pad]) for (const cz of [mn[2] - pad, mx[2] + pad]) box.expandByPoint(toScene([cx, cy, cz]));
+    return box;
+  };
+  stationGroup = new THREE.Group();
+  const up = designUp.clone().normalize();
+  const slab = (a, b, colour, label, opacity = 0.22) => {
+    const box = boxOf(a, b, 0.5);
+    if (!box) return;
+    const size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+    const geo = new THREE.BoxGeometry(size.x, size.y, size.z);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.copy(mid);
+    m.renderOrder = 5;
+    stationGroup.add(m);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: 0.9, depthTest: false }));
+    e.position.copy(mid);
+    e.renderOrder = 6;
+    stationGroup.add(e);
+    if (label) {
+      const s = textSprite(label, "#" + new THREE.Color(colour).getHexString(), S * 0.7);
+      s.position.copy(mid).addScaledVector(up, Math.abs(size.dot(up)) / 2 + S * 0.8);
+      stationGroup.add(s);
+    }
+  };
+  const notes = [];
+  if (stSettings.zones) {
+    const zs = Object.entries(d.zones || {});
+    zs.forEach(([z, [a, b]], i) => slab(a, b, [0xb07cff, 0xff7ce0, 0x7cd6ff, 0xffd27c][i % 4], `${z}: ${a}..${b}`, 0.12));
+    notes.push(zs.length ? "zones: " + zs.map(([z, [a, b]]) => `${z} ${a}..${b}`).join(", ") : "no zones added by a stretch here");
+  }
+  if (stSettings.cuts) {
+    (d.cuts || []).slice(0, 6).forEach((c, i) => slab(c.station, c.station, c.strict ? 0x5ad17a : 0xffb347, `${c.station} (#${i + 1})`));
+    notes.push("best cuts: " + (d.cuts || []).slice(0, 6).map(c => c.station + (c.strict ? "" : "*")).join(", ") + " (* a block crosses it)");
+  }
+  const missing = [];
+  for (const t of listed) { if (byT.has(t)) slab(t, t, 0x4aa3ff, "station " + t); else missing.push(t); }
+  if (stSettings.ruler) {
+    const under = boxOf(lo, hi, 0.5);
+    const below = Math.min(under.min.dot(up), under.max.dot(up)) - S * 0.6;   // (under the whole hull)
+    for (const t of all) {
+      if (t % (all.length > 60 ? 5 : 1)) continue;
+      const mid = boxOf(t, t, 0.5).getCenter(new THREE.Vector3());
+      const s = textSprite(String(t), "#9aa4b2", S * 0.45);
+      s.position.copy(mid).addScaledVector(up, below - mid.dot(up));
+      stationGroup.add(s);
+    }
+  }
+  scene.add(stationGroup);
+  if (note) note.textContent = `Stations ${lo} to ${hi} along ${d.axis.toUpperCase()}, the bow toward ${d.bow < 0 ? "−" : "+"}${d.axis}. ` +
+    notes.join("; ") + (missing.length ? `; not in this hull: ${missing.join(", ")}` : "");
+  wakeRender();
+}
+function showStationSettings() {
+  document.getElementById("st-list").value = stSettings.list;
+  document.getElementById("st-cuts").checked = stSettings.cuts;
+  document.getElementById("st-zones").checked = stSettings.zones;
+  document.getElementById("st-ruler").checked = stSettings.ruler;
+}
+
 // ---- the game's look: complete models (their materials) shaded as the game's own shader does
 // (Content/Shaders/Geometry/Materials/PixelUtilsMaterials.hlsli), with textures read from the game install by
 // the server (/api/texture). Settings are this browser's.
@@ -170,6 +290,8 @@ function gameTexture(path, srgb, size = texSize) {
 
 const SE_GLSL = `
 uniform sampler2D seMask;
+uniform vec3 seMul;
+uniform float seEmis;
 // (the paint functions stood here; they are read from the installed game since 2026-12-23)
 `;
 
@@ -179,6 +301,8 @@ uniform sampler2D seMask;
 // on metal (RemoveMetalnessFromColoring).
 function gameShader(shader, f) {
   shader.uniforms.seMask = { value: f.mask };
+  shader.uniforms.seMul = { value: new THREE.Vector3(...(f.mul || [1, 1, 1])) };
+  shader.uniforms.seEmis = { value: f.emis ?? 1 };
   if (f.pattern) {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec2 seOffset;")
@@ -210,24 +334,34 @@ function gameShader(shader, f) {
   ${f.mask ? "if (texture2D(seMask, vMapUv).r < 0.5) discard;" : ""}
 #ifdef USE_COLOR
 #endif
-  diffuseColor.rgb *= seBase;`)
+  diffuseColor.rgb *= seBase * seMul;`)
     .replace("#include <color_fragment>", "")
     .replace("#include <metalnessmap_fragment>", "float metalnessFactor = " + (f.textured ? "seMetal" : "metalness") + ";")
     .replace("#include <roughnessmap_fragment>", "float roughnessFactor = " +
       (f.gloss ? "clamp(1.0 - texture2D(normalMap, vNormalMapUv).a, 0.04, 1.0)" : "roughness") + ";")
     .replace("#include <emissivemap_fragment>", f.add ?
-      "totalEmissiveRadiance = emissive * max(texture2D(emissiveMap, vEmissiveMapUv).g - 1.0 / 255.0, 0.0);" : "");
+      // the game's (PixelUtilsMaterials FeedOutputInternal, LightDir): the part's colour (its texture times its
+      // state's ColorMul) glowing by the add map's emissive mask times the state's emissivity
+      `totalEmissiveRadiance = diffuseColor.rgb * seEmis * ${SE_GLOW.toFixed(2)} * max(texture2D(emissiveMap, vEmissiveMapUv).g - 1.0 / 255.0, 0.0);` : "");
   dropBackFacesOnCut(shader);
 }
 
-// one material a game material, skin, design load and pass (solid, or the cutaway's faded side). A skin swaps
-// textures by material name (the game's AssetModifiers) and may let paint cover metal.
+// one material a game material, skin, design load, pass (solid, or the cutaway's faded side) and emissive state. A
+// skin swaps textures by material name (the game's AssetModifiers) and may let paint cover metal. emit: the block's
+// named emissive parts as the game lights them ({material name: [r, g, b, emissivity]}: emissive.py); a material
+// it doesn't name keeps the game's default, its own colour at full emissivity (MyModelProperties).
+const SE_GLOW = 1.6;                                  // the emissive glow's strength (the game's bloom emissiveness)
+function emitOf(v) {                                  // a key's emissive parts for the Screens setting
+  if (!v.emit || screensMode === "off") return null;
+  return v.emit[screensMode] ?? v.emit.auto ?? null;
+}
 let gameMats = new Map();
 let sceneSkins = {};
-function gameMaterial(id, faded, pattern = false, skin = "") {
-  const k = id + (faded ? "f" : "s") + (pattern ? "p" : "") + "|" + skin;
-  if (gameMats.has(k)) return gameMats.get(k);
+function gameMaterial(id, faded, pattern = false, skin = "", emit = null) {
   const md = meshMaterials[id] || { technique: "MESH", textures: {} };
+  const part = emit && emit[md.name];                 // (this material a named emissive part of the block)
+  const k = id + (faded ? "f" : "s") + (pattern ? "p" : "") + "|" + skin + (part ? "|" + part.join(",") : "");
+  if (gameMats.has(k)) return gameMats.get(k);
   const sk = sceneSkins[skin];
   const tx = texSize ? Object.assign({}, md.textures, sk?.textures?.[md.name] || {}) : {};
   const cm = tx.ColorMetalTexture || tx.DiffuseTexture, ng = tx.NormalGlossTexture || tx.NormalTexture;
@@ -241,12 +375,13 @@ function gameMaterial(id, faded, pattern = false, skin = "") {
   const size = pattern ? Math.min(4096, texSize * 8) : texSize;
   if (cm) mat.map = gameTexture(cm, true, size);
   if (ng) mat.normalMap = gameTexture(ng, false, size);
-  if (add) { mat.emissiveMap = mat.aoMap = gameTexture(add, false, size); mat.emissive.setRGB(0.55, 1.0, 0.6); }
+  if (add) { mat.emissiveMap = mat.aoMap = gameTexture(add, false, size); mat.emissive.setRGB(1, 1, 1); }
   if (glass) Object.assign(mat, { transparent: true, opacity: faded ? fadeOpacity : 0.3, depthWrite: false, roughness: 0.05, metalness: 0.0 });
   if (holo) Object.assign(mat, { transparent: true, opacity: 0.25, depthWrite: false });
   if (decal) Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   const f = { textured: !!cm, metal: !!tx.ColorMetalTexture, gloss: !!tx.NormalGlossTexture, add: !!add,
-    mask: am ? gameTexture(am, false) : null, pattern, metalPaint: !!sk?.metal };
+    mask: am ? gameTexture(am, false) : null, pattern, metalPaint: !!sk?.metal,
+    mul: part ? part.slice(0, 3) : [1, 1, 1], emis: part ? part[3] : 1 };
   if (screen) mat.visible = false;                    // a screen area: drawn apart, with its own texture (drawScreens)
   mat.onBeforeCompile = shader => gameShader(shader, f);
   mat.customProgramCacheKey = () => ["se", f.textured, f.metal, f.gloss, f.add, !!f.mask, f.pattern, f.metalPaint].join();
@@ -1816,7 +1951,7 @@ async function load(src, opts = {}) {
       geo = g;
     }
     let mat;
-    if (game) mat = geo.userData.matIds.map(id => gameMaterial(id, false, pattern, v.skin || ""));
+    if (game) mat = geo.userData.matIds.map(id => gameMaterial(id, false, pattern, v.skin || "", emitOf(v)));
     else {
       mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: !geo.userData.smooth,
         side: THREE.DoubleSide, transparent: v.glass, opacity: v.glass ? 0.45 : 1, clippingPlanes: solidPlanes });
@@ -1824,7 +1959,7 @@ async function load(src, opts = {}) {
       solidMats.push(mat);
     }
     let fmat;
-    if (game) fmat = geo.userData.matIds.map(id => gameMaterial(id, true, pattern, v.skin || ""));
+    if (game) fmat = geo.userData.matIds.map(id => gameMaterial(id, true, pattern, v.skin || "", emitOf(v)));
     else {
       fmat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15, flatShading: !geo.userData.smooth,
         side: THREE.DoubleSide, transparent: true, opacity: fadeOpacity, depthWrite: true,
@@ -1886,6 +2021,7 @@ async function load(src, opts = {}) {
   const turned = setDesignFrame(s.frame);
   if (!opts.keepCamera || turned) frame();
   drawScreens();
+  drawStations();
   rangeCutaway(sameDesign);
   // automatic, by the setting (kept per view: analysisCache); a kept analysis shows again whatever the setting
   if (autoAnalyse === "always" || (autoAnalyse === "limit" && s.blocks <= autoLimit) || analysisCache.has(viewKey || currentSrc)) analyse();
@@ -3708,6 +3844,17 @@ for (const [id, key, set] of [["detail", "se-detail", v => { detail = +v; }], ["
     reloadView();
   });
 }
+for (const [id, key, read] of [["st-list", "se-st-list", el => el.value], ["st-cuts", "se-st-cuts", el => el.checked],
+  ["st-zones", "se-st-zones", el => el.checked], ["st-ruler", "se-st-ruler", el => el.checked]]) {
+  const el = document.getElementById(id);
+  el.addEventListener(el.type === "text" ? "input" : "change", () => {
+    const v = read(el);
+    stSettings[id.slice(3)] = v;
+    store(key, typeof v === "boolean" ? (v ? "1" : "0") : v);
+    drawStations();
+  });
+}
+showStationSettings();
 document.getElementById("quality").addEventListener("change", e => {
   const q = QUALITY[e.target.value];
   if (!q) { showGraphics(); return; }                 // Custom: as the three settings stand

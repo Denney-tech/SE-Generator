@@ -281,15 +281,30 @@ def scene():
     inst = blueprint.instances(model, sdefs, skip=drawn, look=look)
     keys = {}
 
+    from . import emissive, screens as screens_mod        # emissive parts as the game lights them (emissive.py)
+    pw = screens_mod.powered(model)
+
+    def lit(b):
+        """(auto, on, offline) emissive parts of a block, as the viewer's Screens setting picks them."""
+        if not isinstance(b, dict):
+            return (None, None, None)
+        return tuple(emissive.parts(b, pw, m_) for m_ in ("auto", "on", "offline"))
+
     def group(key, rows, **extra):
-        """Instances by model and skin (a skin swaps the model's textures, so it's drawn apart)."""
+        """Instances by model, skin (a skin swaps the model's textures, so it's drawn apart) and emissive state."""
         by = {}
         for r in rows:
-            by.setdefault(r[4], []).append(r)
-        for skin, rs in by.items():
-            keys[key + ("#" + skin if skin else "")] = dict(
+            e = lit(r[5]) if len(r) > 5 else (None, None, None)
+            by.setdefault((r[4], json.dumps(e, sort_keys=True)), (e, []))[1].append(r)
+        n_ = 0
+        for (skin, sig), (e, rs) in by.items():
+            k_ = key + ("#" + skin if skin else "") + ("~%d" % n_ if any(e) else "")
+            n_ += 1 if any(e) else 0
+            keys[k_] = dict(
                 {"model": key, "skin": skin, "m": [r[0] for r in rs], "c": [r[1] for r in rs], "k": [r[3] for r in rs],
                  "cell": rs[0][2]}, **{k: (v(rs) if callable(v) else v) for k, v in extra.items()})
+            if any(e):
+                keys[k_]["emit"] = {"auto": e[0], "on": e[1], "offline": e[2]}
 
     for key, rows in tiles.items():
         group(key, rows, mesh=True, size=[1, 1, 1], glass=False,
@@ -313,6 +328,63 @@ def scene():
     if len(_scenes) > 16:
         _scenes.pop(next(iter(_scenes)))
     _scenes[stamp] = (out, ids, mods_print(ids))
+    return jsonify(out)
+
+
+_stations = {}                                       # (path, mtime) -> the stations answer
+
+
+@app.route("/api/stations")
+def stations():
+    """The main grid's stations (the owner, 2026-11-19: "I don't know where station 9 sits"): the slices along the
+    axis a stretch cuts (stretch._axis: the forward axis), as a stretch spec names them (--stretch 9:...: station 9).
+    {axis, bow (the sign toward the bow), size, R, pos (the main grid in the scene: a cell c sits at R c size + pos),
+    stations [{t, lo, hi (the slice's cell bounds), cells}], cuts [{station, score, strict, room, fraction}] (the
+    moulded stretch's candidates, best first), zones {zone: [first, last station]} (grow.json beside the blueprint)}."""
+    src = request.args.get("src", "")
+    try:
+        path = blueprint.find(src)
+        key = (path, os.path.getmtime(path.split("#")[0]) if os.path.exists(path.split("#")[0]) else 0)
+        if key in _stations:
+            return jsonify(_stations[key])
+        from . import stretch
+        from .analyze import frame, model as model_mod
+        raw = blueprint.read(path)
+        m = model_mod.Model(src, raw)
+        fr = frame.analyse(m)
+        g = m.main
+        k, sign = stretch._axis(fr)
+        by = collections.defaultdict(list)
+        for c in g.occ:
+            by[int(c[k])].append(c)
+        rows = []
+        for t in sorted(by):
+            cs = np.array(by[t])
+            rows.append({"t": t, "lo": [int(v) for v in cs.min(0)], "hi": [int(v) for v in cs.max(0)], "cells": len(cs)})
+        try:
+            cands = [{kk: c[kk] for kk in ("station", "score", "strict", "room", "fraction")}
+                     for c in stretch._ranked(m, fr, True)[:12]]
+        except Exception:                                # noqa: BLE001 - no candidates: the stations alone
+            cands = []
+        zones = {}
+        try:
+            comps = json.load(open(os.path.join(os.path.dirname(path.split("#")[0]), "grow.json"), encoding="utf-8"))
+            for comp in comps.get("compartments") or []:
+                ts = [int(c[k]) for c in comp.get("cells") or []]
+                if ts and comp.get("zone"):
+                    lo_, hi_ = zones.get(comp["zone"], (min(ts), max(ts)))
+                    zones[comp["zone"]] = (min(lo_, min(ts)), max(hi_, max(ts)))
+        except (OSError, ValueError):
+            pass
+        gr = raw["grids"][g.index]
+        out = {"axis": "xyz"[k], "bow": sign, "size": gr["size"], "R": np.asarray(gr["R"], float).tolist(),
+               "pos": [float(v) for v in gr["pos"]], "stations": rows, "cuts": cands,
+               "zones": {z: list(v) for z, v in zones.items()}}
+    except (OSError, StopIteration, ValueError) as e:
+        return jsonify({"error": "could not read %s: %s" % (src, e)}), 400
+    if len(_stations) > 16:
+        _stations.pop(next(iter(_stations)))
+    _stations[key] = out
     return jsonify(out)
 
 

@@ -295,11 +295,23 @@
       <select id="detail"><option value="0">Full</option><option value="2">Medium</option><option value="3">Low</option></select></div>
     <div class="knob"><label for="tex-size">Textures, from the game install (pixels a side)</label>
       <select id="tex-size"><option value="0">Off</option><option value="256">256</option><option value="512">512</option><option value="1024">1024</option><option value="2048">2048</option></select></div>
-    <div class="knob"><label for="screens">Screens (LCDs, cockpit and console displays, drawn as the game draws them)</label>
-      <select id="screens"><option value="off">Off (the models' placeholder)</option><option value="auto">As in game (offline if unpowered)</option><option value="on">All powered</option><option value="offline">All offline</option></select></div>
+    <div class="knob"><label for="screens" title="Every block's screens (LCDs, cockpits, consoles, any block with screen areas) and emissive parts (status lights by the game's colour presets: green working, red off or unpowered, black damaged, yellow and blue as each block uses them; battery and tank bars by charge; lights in their colour; button panels' buttons), drawn as the game draws them">Screens and lights (every block's screens and status lights, as the game lights them)</label>
+      <select id="screens"><option value="off">Off (the models' own look)</option><option value="auto">As in game (the blueprint's power and on/off)</option><option value="on">All powered and on</option><option value="offline">All unpowered</option></select></div>
     <p class="note" id="screens-note"></p>
     <div class="knob"><label for="surround">Surroundings (what shows behind, and what metal reflects)</label>
       <select id="surround"><option value="studio">Studio</option><option value="space">Space (the game's sky)</option></select></div>
+    <h2>Stations</h2>
+    <p class="note">A station is one slice of the hull along its length, as a stretch names it: <code>--stretch 9:4</code>
+      cuts at station 9 and inserts 4 slices there. Numbers are the blueprint's own grid rows along the fore-aft axis.</p>
+    <div class="knob"><label for="st-list">Highlight these stations (e.g. 4, 9 or -2..3)</label>
+      <input type="text" id="st-list" placeholder="none" style="width:9em"></div>
+    <div class="knob"><label for="st-cuts" title="The cuts a moulded stretch would choose from, best first: green where no block crosses the cut, amber where one does (it is moved aside)">A stretch's best cuts (ranked)</label>
+      <input type="checkbox" id="st-cuts"></div>
+    <div class="knob"><label for="st-zones" title="The zones a stretch added to this build (its grow.json): the stations each takes">Zones a stretch added</label>
+      <input type="checkbox" id="st-zones"></div>
+    <div class="knob"><label for="st-ruler">Number every station (a ruler under the hull)</label>
+      <input type="checkbox" id="st-ruler"></div>
+    <p class="note" id="st-note"></p>
     <h2>Cutaway</h2>
     <div id="cutaway">
       <div class="cut"><input type="checkbox" id="cut-x"><label for="cut-x">X</label>

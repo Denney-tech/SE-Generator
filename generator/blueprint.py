@@ -271,6 +271,22 @@ def read(path):
                     blk["stored"] = 0.0
                 cm = (b.findtext("ChargeMode") or "0").strip()
                 blk["charge_mode"] = {"Auto": 0, "Recharge": 1, "Discharge": 2}.get(cm, int(cm) if cm.isdigit() else 0)
+            if t == "OxygenTank":                              # its fill (emissive.py: the tank's bars)
+                try:
+                    blk["filled"] = float(b.findtext("FilledRatio") or 0)
+                except ValueError:
+                    blk["filled"] = 0.0
+                blk["stockpile"] = b.findtext("IsStockpiling") == "true"
+            if b.find("Intensity") is not None and b.find("Falloff") is not None:   # a light: colour and intensity
+                try:
+                    blk["light"] = [float(b.findtext(c_) or 1) for c_ in ("ColorRed", "ColorGreen", "ColorBlue")] + [
+                        float(b.findtext("Intensity"))]
+                except ValueError:
+                    pass
+            if t == "ButtonPanel":                             # its assigned buttons (emissive.py: their colours)
+                tb = b.find("Toolbar")
+                blk["buttons"] = sorted(int(sl.findtext("Index") or 0) for sl in (tb.iter("Slot") if tb is not None else [])
+                                        if sl.find("Data") is not None)
             if t == "AirVent":                                 # set to draw the air out of its room
                 blk["depressurize"] = b.findtext("IsDepressurizing") == "true"
             if b.findtext("IsMainCockpit") == "true":          # the seat the builder set to fly the grid
