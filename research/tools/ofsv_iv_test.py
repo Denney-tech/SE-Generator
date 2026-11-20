@@ -12,7 +12,7 @@ from generator.stages import upgrades  # noqa: E402
 from generator import verify  # noqa: E402
 
 STRETCH = ("4:6:moulded:zone=production:bulge=1:bulgeh=1:cockpit=5:smooth=2"
-           " | 9:9:moulded:zone=quarters+galley+mess hall:rooms=quarters:walls=across:interior=open:bulge=1:bulgeh=1:bulge=1@9..12:smooth=2")
+           " | 9:9:moulded:zone=quarters+galley+mess hall:rooms=quarters:walls=across:interior=open:bulge=1:bulgeh=1:bulge=1@9..12:smooth=2:fair")
 III_SOLAR = 4                                             # the III's colourable solar panels
 
 fails = []

@@ -944,7 +944,8 @@ def stretch_arg(text):
                                                     "mirror=", "decks=", "bulge=", "bulgeh=", "cockpit=", "deckzones=",
                                                     "interior=", "level=", "smooth="))]
     prop = "prop" in parts                                # grow to fit in the source's proportions (_build_fit)
-    parts = [p for p in parts if p != "prop"]
+    fair_ = "fair" in parts                               # the grown skin faired at the chain's end (fair.py)
+    parts = [p for p in parts if p not in ("prop", "fair")]
     while parts and (parts[-1] == "fixed" or parts[-1].startswith("fit")):
         p = parts.pop()
         fit = 0 if p == "fixed" else int(p.partition("=")[2] or FIT)
@@ -1021,6 +1022,8 @@ def stretch_arg(text):
                                  "chamfers N cells along a cell of step, 2 the 1:2 pieces; the nose widened with the "
                                  "cockpit)")
             out["smooth"] = int(smooths[-1])
+        if fair_:
+            out["fair"] = True
         if levels:                                        # living zones floored to the walk's level (stretch._level_zones)
             if levels[-1] != "walk" or not zones:
                 raise SystemExit("--stretch ...:level=walk floors the new section's living zones to the walk's level "
@@ -1311,7 +1314,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             stretch = dict(stretch, interior="fill")
         wide = int(stretch.get("wide") or 0)             # grown to fit in proportion: widened first (_build_fit)
         cut_keys = ("decks", "wide", "wide_axis", "prop", "bulge", "bulgeh", "cockpit", "deckzones", "then", "smooth", "ranges",
-                    "manual")
+                    "manual", "fair")
         parts_ = [stretch] + list(stretch.get("then") or [])       # (several stretches: "A | B", stretch_arg)
         steps = ([{"at": "auto", "by": wide, "moulded": True, "axis": stretch["wide_axis"]}] if wide else []) + [
             dict({kk: v for kk, v in p_.items() if kk not in cut_keys}, sun=stretch.get("sun"),
@@ -1348,6 +1351,9 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         steps += [{"decks": int(stretch["decks"]), "deckzones": stretch.get("deckzones") or []}] if int(
             stretch.get("decks") or 0) > 0 else []
         steps += manual_at("decks")
+        if any(p_.get("fair") for p_ in parts_):          # the grown skin faired, last (fair.py)
+            steps += [{"fair": True}]
+        src0 = src                                        # (the chain's source: its own skin shapes and seams)
         for i, spec in enumerate(steps):
             if spec.get("manual"):                        # a manual step, as in build mode (_manual_step)
                 try:
@@ -1355,6 +1361,16 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
                 except (OSError, ValueError, KeyError, StopIteration) as e:
                     return {"name": src, "src": src, "status": "cant", "message": "a manual step: %s" % e,
                             "stages": {}, "anchors": 0}
+                continue
+            if spec.get("fair"):
+                from . import fair as fair_mod
+                try:
+                    path, n = fair_mod.fair(src, orig=src0)
+                except (ValueError, OSError) as e:
+                    return {"name": src, "src": src, "status": "cant", "message": "the fairing: %s" % e, "stages": {},
+                            "anchors": 0}
+                notes.append(n)
+                src = "file:" + path
                 continue
             if spec.get("cockpit"):
                 from . import bulge as bulge_mod
