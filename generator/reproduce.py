@@ -921,6 +921,7 @@ def stretch_arg(text):
     inner = [p[9:] for p in parts if p.startswith("interior=")]
     levels = [p[6:] for p in parts if p.startswith("level=")]
     smooths = [p[7:] for p in parts if p.startswith("smooth=")]
+    drops = [p[5:] for p in parts if p.startswith("drop=")]   # fittings taken out before the fairing (fair.py)
     widen = [p[6:] for p in parts if p.startswith("widen=")]
     axes = [p[5:] for p in parts if p.startswith("axis=")]
     mirrors = [p[7:] for p in parts if p.startswith("mirror=")]
@@ -942,7 +943,7 @@ def stretch_arg(text):
     deck_z = [z for p in parts if p.startswith("deckzones=") for z in p[10:].split("+") if z]
     parts = [p for p in parts if not p.startswith(("zone=", "floor=", "rooms=", "runs=", "walls=", "widen=", "axis=",
                                                     "mirror=", "decks=", "bulge=", "bulgeh=", "cockpit=", "deckzones=",
-                                                    "interior=", "level=", "smooth="))]
+                                                    "interior=", "level=", "smooth=", "drop="))]
     prop = "prop" in parts                                # grow to fit in the source's proportions (_build_fit)
     fair_ = "fair" in parts                               # the grown skin faired at the chain's end (fair.py)
     parts = [p for p in parts if p not in ("prop", "fair")]
@@ -1024,6 +1025,17 @@ def stretch_arg(text):
             out["smooth"] = int(smooths[-1])
         if fair_:
             out["fair"] = True
+        if drops:
+            dl_ = []
+            for d_ in drops:
+                t_, _, pl_ = d_.partition("@")
+                pl_ = [x for x in pl_.split("+") if x]
+                if not t_ or not pl_ or not fair_ or any(x not in ("top", "bottom", "sides", "ends") for x in pl_):
+                    raise SystemExit("--stretch ...:drop=TYPE@PLACES takes a block type (Searchlight, CameraBlock ...) and "
+                                     "the surfaces its blocks face out of, top, bottom, sides or ends joined by +, with "
+                                     ":fair (the fittings taken out, their cells the skin's run: fair.py)")
+                dl_.append((t_, pl_))
+            out["drop"] = dl_
         if levels:                                        # living zones floored to the walk's level (stretch._level_zones)
             if levels[-1] != "walk" or not zones:
                 raise SystemExit("--stretch ...:level=walk floors the new section's living zones to the walk's level "
@@ -1314,7 +1326,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             stretch = dict(stretch, interior="fill")
         wide = int(stretch.get("wide") or 0)             # grown to fit in proportion: widened first (_build_fit)
         cut_keys = ("decks", "wide", "wide_axis", "prop", "bulge", "bulgeh", "cockpit", "deckzones", "then", "smooth", "ranges",
-                    "manual", "fair")
+                    "manual", "fair", "drop")
         parts_ = [stretch] + list(stretch.get("then") or [])       # (several stretches: "A | B", stretch_arg)
         steps = ([{"at": "auto", "by": wide, "moulded": True, "axis": stretch["wide_axis"]}] if wide else []) + [
             dict({kk: v for kk, v in p_.items() if kk not in cut_keys}, sun=stretch.get("sun"),
@@ -1352,7 +1364,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             stretch.get("decks") or 0) > 0 else []
         steps += manual_at("decks")
         if any(p_.get("fair") for p_ in parts_):          # the grown skin faired, last (fair.py)
-            steps += [{"fair": True}]
+            steps += [{"fair": True, "drop": [d_ for p_ in parts_ for d_ in p_.get("drop") or []]}]
         src0 = src                                        # (the chain's source: its own skin shapes and seams)
         for i, spec in enumerate(steps):
             if spec.get("manual"):                        # a manual step, as in build mode (_manual_step)
@@ -1365,7 +1377,7 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
             if spec.get("fair"):
                 from . import fair as fair_mod
                 try:
-                    path, n = fair_mod.fair(src, orig=src0)
+                    path, n = fair_mod.fair(src, orig=src0, drop=spec.get("drop") or ())
                 except (ValueError, OSError) as e:
                     return {"name": src, "src": src, "status": "cant", "message": "the fairing: %s" % e, "stages": {},
                             "anchors": 0}

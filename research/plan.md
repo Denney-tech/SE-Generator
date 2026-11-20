@@ -5881,6 +5881,31 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     bank only, and bank controls first (queued under "banks"); the test skips that build until then.
   - **Left as found:** the replaced refinery under the neck leaves three sealed one- and two-cell voids in the keel's
     armour (the replace step plugs only cells that would open a room or the outside).
+- **The IV's exterior, round 12: fairing the corners and edges** (the owner's cards, 2026-11-20: "corners/edges of
+  the ship", deferred until after the Lormar-inspired smoothing; "All three, one batch": the nose, the sections' ends,
+  the stern; on the build with the farms and solar; `ofsv_iv_test.py`):
+  - **A new chain step, `--stretch ...:fair`** (`generator/fair.py`, last in the chain): every seam growth made
+    (seams.py) has its pieces refitted to the grid's armour occupancy blurred a cell wide and cut at half, and to
+    their neighbours' faces, in the light armour shapes the source's own skin uses. A seam whose shape pair and
+    direction also form a seam in the chain's source is the design's own (the III's 1:2 bow and stern corners) and
+    stays. A refit is kept only where it scores better and seams no more, its faces toward blocks that stay, inside
+    air or rooms as solid as before, and every piece still mounted. On the IV: seams 94 -> 23, 12 of them the III's.
+    Helps any grown hull (bulges, widened cockpits, stretches).
+  - **Fittings set in the skin don't bend its run** (the owner: the armour beside the aft camera should "use the 1:2
+    tips and orient like the armor around it instead of facing the base at the camera's sides", and the same around
+    the searchlights): after the seam passes, each piece beside a one-cell fitting in the skin (lights, cameras,
+    searchlights: `fair.FITTINGS`) takes the pose of the piece beyond it along that line, if it seams no more there
+    and stays mounted; then the seam passes run again with those pieces held. A face toward a block that stays may
+    change only where the copied piece already meets a block the same way (a 1:2 tip's thin edge). On the IV: the
+    aft camera's two side pieces become 1:2 tips like the row, and the stern's side lights stay as they were (the
+    copies would have added seams).
+  - **A new token, `--stretch ...:fair:drop=TYPE@PLACES`** (the owner: "remove the 2 search lights, and get the hull
+    to smooth the area around them better"): the main grid's one-cell blocks of that type facing out of the named
+    surfaces (top, bottom, sides, ends, by the ship's axes) are taken out before the fairing. Each cell is first a
+    cube, then takes the run's piece where its two sides along a line agree. On the IV:
+    `drop=Searchlight@top+bottom` takes the nose's top and bottom searchlights, and their rows run through as 1:2
+    pieces; the two flush in the sides stay.
+  - **Not yet tested in game.**
 
 - **Tests:** `mirror_settings_test.py` (on a copy of the III: the pass, the plan, the site, `--mirror`, the report's
   owner hypothesis; corrections removed after), `bm_test.py` (the panel saved, shown as yours, taken back; all

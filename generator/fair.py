@@ -2,7 +2,7 @@
 Lormar-inspired smoothing): the seams growth leaves where its copied, swept and chamfered pieces meet (seams.py), each
 seam's pieces refitted to the hull's surface smoothed and to their neighbours' faces, in the source's own skin shapes.
 
-  fair(src, orig=None, out_root=None) -> (path, note)
+  fair(src, orig=None, out_root=None, drop=()) -> (path, note)
 
 A generic pass for any grown hull, a chain step (--stretch ...:fair):
 - **Which seams:** those growth made; a seam whose two pieces (shape, pose, direction) form a seam somewhere in the
@@ -13,6 +13,11 @@ A generic pass for any grown hull, a chain step (--stretch ...:fair):
 - **A refit is kept** only where it scores better on the target and the faces together (W), seams no more, every face
   toward a block that stays, toward air inside the hull or toward a room as solid as before (rooms stay sealed, nothing
   is exposed), and a mounted face meeting a neighbour's, its neighbours still joined (verify.loose).
+- **Fittings in the skin** (FITTINGS: lights, cameras, searchlights): after the seam passes, each piece beside one takes
+  the pose of the piece beyond it along that line (seaming no more, still mounted), and the passes run again with those
+  pieces held: a fitting doesn't bend the run it sits in.
+- **drop** (--stretch ...:fair:drop=TYPE@PLACES): fittings of a type facing out of the named surfaces taken out first;
+  each cell takes the run's piece where its two sides along a line agree.
 """
 import os
 import shutil
@@ -43,8 +48,60 @@ def _mount(key, f, u, d):
     return blockfaces.coverage(key).get(loc, 0.0)
 
 
-def fair(src, orig=None, out_root=None):
-    """src's main grid's skin faired (see the module): (path, note)."""
+FITTINGS = ("InteriorLight", "ReflectorLight", "LightingBlock", "CameraBlock", "Searchlight")   # set into the skin
+
+
+def _drop(path, m, drop, out):
+    """--stretch ...:drop=TYPE@PLACES: the main grid's one-cell blocks of a type (Searchlight, CameraBlock ...) facing
+    out of the named surfaces (top, bottom, sides, ends) taken out, a cube of the armour beside them in each cell (the
+    fairing then gives it the run's piece). Returns the cells."""
+    import copy
+    from .analyze import frame
+    from .analyze.shell import ship_axes
+    g = m.main
+    f_, u_, r_ = (tuple(int(x) for x in v) for v in ship_axes(frame.analyse(m)))
+    place_of = {u_: "top", tuple(-x for x in u_): "bottom", r_: "sides", tuple(-x for x in r_): "sides",
+                f_: "ends", tuple(-x for x in f_): "ends"}
+    opn = set(air.envelope(g)["open"])
+    cells = set()
+    for b in g.blocks:
+        if len(b.cells()) != 1:
+            continue
+        c = tuple(int(v) for v in b.cells()[0])
+        places = next((pl for t, pl in drop if t.lower() == b.type.lower()), None)
+        if places is None:
+            continue
+        faces = {place_of.get(d) for d in N6 if (c[0] + d[0], c[1] + d[1], c[2] + d[2]) in opn}
+        if faces & set(places):
+            cells.add(c)
+    if not cells:
+        return set()
+    tree = ET.parse(path)
+    grid = list(tree.getroot().iter("CubeGrid"))[g.index]
+    cbs = grid.find("CubeBlocks")
+    elems = list(cbs)
+    elem = {id(b): e for b, e in zip(g.blocks, elems)}
+    for c in cells:
+        like = next((g.occ[n] for n in ((c[0] + d[0], c[1] + d[1], c[2] + d[2]) for d in N6)
+                     if n in g.occ and "Armor" in g.occ[n].subtype and len(g.occ[n].cells()) == 1), None)
+        if like is None:
+            continue
+        e2 = copy.deepcopy(elem[id(like)])
+        e2.find("SubtypeName").text = "LargeBlockArmorBlock" if g.large else "SmallBlockArmorBlock"
+        bo = e2.find("BlockOrientation")
+        if bo is not None:
+            bo.set("Forward", "Forward")
+            bo.set("Up", "Up")
+        for a, v in zip("xyz", c):
+            e2.find("Min").set(a, str(v))
+        cbs.remove(elem[id(g.occ[c])])
+        cbs.append(e2)
+    tree.write(out, encoding="utf-8", xml_declaration=True)
+    return cells
+
+
+def fair(src, orig=None, out_root=None, drop=()):
+    """src's main grid's skin faired (see the module): (path, note). drop: [(block type, [places])] taken out first."""
     from . import design as design_mod
     from .paths import BUILD
     name = convert.work_name(src)
@@ -52,6 +109,15 @@ def fair(src, orig=None, out_root=None):
     path = design_mod.source_blueprint(src, os.path.join(work, "source"))
     prev = os.path.dirname(path)
     m = Model("file:" + path)
+    dest = os.path.join(work, "fair")
+    os.makedirs(dest, exist_ok=True)
+    dropped = set()
+    if drop:
+        pre = os.path.join(dest, "dropped.sbc")
+        dropped = _drop(path, m, drop, pre)
+        if dropped:
+            path = pre
+            m = Model("file:" + path)
     g = m.main
     fit = armorfit.Fitter()
     env = air.envelope(g)
@@ -155,32 +221,94 @@ def fair(src, orig=None, out_root=None):
 
     before = len(seams_mod.seams(g))
     changed = {}
-    for _ in range(PASSES):
-        n_ch = 0
-        for c in sorted(seam_cells() - own_cells):
-            o0 = state[c][3]
-            base = cost(c, o0)
-            if base is None:
-                continue
-            tgt = target(c)
-            best = None
-            for s, f, u, o in cands:
-                r = cost(c, o)
-                if r is None or r[0] > base[0]:
-                    continue
-                key = float((o != tgt).mean()) + W * r[1] / 6.0
-                if best is not None and key >= best[0]:
-                    continue
-                if not mount_ok(c, s, f, u):
-                    continue
-                best = (key, s, f, u, o)
-            if best and best[0] < float((o0 != tgt).mean()) + W * base[1] / 6.0 - 1e-6 and best[1:4] != state[c][:3]:
-                state[c] = best[1:]
-                changed[c] = best[1:4]
-                n_ch += 1
-        if not n_ch:
-            break
 
+    # a fitting set into a run of armour (a light, a camera, a searchlight) doesn't bend the run (the owner,
+    # 2026-11-20: the armour around the aft camera "use the 1:2 tips and orient like the armor around it instead of
+    # facing the base at the camera's sides"): each piece beside one takes the pose of the piece beyond it along that
+    # line, and a dropped fitting's cell the run's piece where both sides of it agree
+    fits_ = {tuple(int(v) for v in c) for c, b in g.occ.items() if b.type in FITTINGS and len(b.cells()) == 1
+             and tuple(int(v) for v in c) in skin}
+
+    def solid_ok(c, o, far):
+        """Faces toward air inside as solid as before; toward a block that stays too, unless the piece copied (at
+        far) meets a block the same way (the run already shows that face: a 1:2 tip's thin edge)."""
+        for d in N6:
+            n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+            if n in state or n in fits_ or n in dropped:
+                continue
+            nf = (far[0] + d[0], far[1] + d[1], far[2] + d[2])
+            if n in g.occ and nf in g.occ and nf not in state:
+                continue
+            if (n in g.occ or n not in opn) and (_face(state[c][3], d) & ~_face(o, d)).any():
+                return False
+        return True
+
+    def seams_at(c, o):                               # (seams with the skin's armour neighbours)
+        return sum(float((_face(o, d) != _face(state[n][3], tuple(-x for x in d))).mean()) > seams_mod.SEAM
+                   for d in N6 for n in [(c[0] + d[0], c[1] + d[1], c[2] + d[2])] if n in state)
+
+    def take(c, pose_, far):
+        s, f, u = pose_
+        o = next((oo for ff, uu, oo in fit.all[s] if ff == f and uu == u), None)
+        if o is None:
+            return False
+        o = o.reshape(N, N, N)
+        if (s, f, u) == state[c][:3] or not solid_ok(c, o, far) or not mount_ok(c, s, f, u) or (
+                c not in dropped and seams_at(c, o) > seams_at(c, state[c][3])):
+            return False
+        state[c] = (s, f, u, o)
+        changed[c] = (s, f, u)
+        return True
+
+    def passes(held):                                 # (the seam passes, the pieces in held left)
+        for _ in range(PASSES):
+            n_ch = 0
+            for c in sorted(seam_cells() - own_cells - held):
+                o0 = state[c][3]
+                base = cost(c, o0)
+                if base is None:
+                    continue
+                tgt = target(c)
+                best = None
+                for s, f, u, o in cands:
+                    r = cost(c, o)
+                    if r is None or r[0] > base[0]:
+                        continue
+                    key = float((o != tgt).mean()) + W * r[1] / 6.0
+                    if best is not None and key >= best[0]:
+                        continue
+                    if not mount_ok(c, s, f, u):
+                        continue
+                    best = (key, s, f, u, o)
+                if best and best[0] < float((o0 != tgt).mean()) + W * base[1] / 6.0 - 1e-6 and best[1:4] != state[c][:3]:
+                    state[c] = best[1:]
+                    changed[c] = best[1:4]
+                    n_ch += 1
+            if not n_ch:
+                break
+
+    passes(set())
+
+    # (after the fairing: the run beside a fitting is the faired run)
+    runs = 0
+    for fc in sorted(fits_ | dropped):
+        for d in N6:
+            c = (fc[0] + d[0], fc[1] + d[1], fc[2] + d[2])
+            far = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
+            if c in state and c not in dropped and far in state and far not in dropped:
+                runs += take(c, state[far][:3], far)
+    for c in sorted(dropped):
+        if c not in state:
+            continue
+        for d in N6[::2]:
+            a_, b_ = (c[0] + d[0], c[1] + d[1], c[2] + d[2]), (c[0] - d[0], c[1] - d[1], c[2] - d[2])
+            if a_ in state and b_ in state and state[a_][:3] == state[b_][:3] and take(c, state[a_][:3], a_):
+                runs += 1
+                break
+    held_ = {c for c in changed if c in dropped or any(
+        (c[0] + d[0], c[1] + d[1], c[2] + d[2]) in fits_ | dropped for d in N6)}
+    if runs:
+        passes(held_)                                 # (the skin around them faired again, those pieces held)
     tree = ET.parse(path)
     grid = list(tree.getroot().iter("CubeGrid"))[g.index]
     for e in grid.find("CubeBlocks"):
@@ -194,15 +322,15 @@ def fair(src, orig=None, out_root=None):
                 bo = ET.SubElement(e, "BlockOrientation")
             bo.set("Forward", f)
             bo.set("Up", u)
-    dest = os.path.join(work, "fair")
-    os.makedirs(dest, exist_ok=True)
     out = os.path.join(dest, "bp.sbc")
     tree.write(out, encoding="utf-8", xml_declaration=True)
     for side in ("grow.json", "stretch.json"):         # (the cells are where they were: carried as they are)
         if os.path.exists(os.path.join(prev, side)):
             shutil.copyfile(os.path.join(prev, side), os.path.join(dest, side))
     after = len(seams_mod.seams(Model("file:" + out).main))
-    note = ("the skin faired: %d pieces refitted to the hull's surface smoothed and their neighbours' faces (%s), "
+    note = (("%d fittings taken out (--stretch ...:drop); " % len(dropped) if dropped else "") +
+            "%d pieces beside a fitting continue their run; " % runs +
+            "the skin faired: %d pieces refitted to the hull's surface smoothed and their neighbours' faces (%s), "
             "seams %d -> %d (%d the design's own kept)" % (
                 len(changed), "the source's skin shapes" if style else "every armour shape", before, after, len(own)))
     return out, note

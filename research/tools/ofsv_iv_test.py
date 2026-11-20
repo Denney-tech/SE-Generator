@@ -12,7 +12,7 @@ from generator.stages import upgrades  # noqa: E402
 from generator import verify  # noqa: E402
 
 STRETCH = ("4:6:moulded:zone=production:bulge=1:bulgeh=1:cockpit=5:smooth=2"
-           " | 9:9:moulded:zone=quarters+galley+mess hall:rooms=quarters:walls=across:interior=open:bulge=1:bulgeh=1:bulge=1@9..12:smooth=2:fair")
+           " | 9:9:moulded:zone=quarters+galley+mess hall:rooms=quarters:walls=across:interior=open:bulge=1:bulgeh=1:bulge=1@9..12:smooth=2:fair:drop=Searchlight@top+bottom")
 III_SOLAR = 4                                             # the III's colourable solar panels
 
 fails = []
@@ -235,6 +235,22 @@ if r.get("bp"):
         if any(tuple(f1_[i] + d[i] for i in range(3)) in g_.occ for d in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1))):
             pits_.append((noz_, b_.subtype))
     check("round 11: no up or down thruster sunk in a pit (its flame's first cell open on every side)", not pits_, pits_)
+    # (the owner, 2026-11-20: "remove the 2 search lights, and get the hull to smooth the area around them better";
+    # the armour around the aft camera "use the 1:2 tips and orient like the armor around it"): drop=Searchlight@top+
+    # bottom; every piece beside a fitting set in the skin posed like the piece beyond it along that line
+    sl_ = [b_.min.tolist() for b_ in g_.blocks if b_.type == "Searchlight" and abs(int(b_.min[1])) >= 3]
+    check("round 12: no searchlight on the top or bottom (drop=Searchlight@top+bottom)", not sl_, sl_)
+    check("round 12: the fairing's note names the fittings taken out", "2 fittings taken out" in stretch_note,
+          stretch_note[-300:])
+    cam_ = [b_ for b_ in g_.blocks if b_.type == "CameraBlock" and b_.fwd == "Backward"]
+    bad_ = []
+    for b_ in cam_:
+        c0 = tuple(int(v) for v in b_.min)
+        for sx in (1, -1):
+            a1, a2 = g_.occ.get((c0[0] + sx, c0[1], c0[2])), g_.occ.get((c0[0] + 2 * sx, c0[1], c0[2]))
+            if a1 and a2 and (a1.subtype, a1.fwd, a1.up) != (a2.subtype, a2.fwd, a2.up):
+                bad_.append((c0, sx, a1.subtype, a1.fwd, a1.up, a2.subtype, a2.fwd, a2.up))
+    check("round 12: the aft camera's side pieces continue the run beyond them", cam_ and not bad_, bad_)
 # (the owner, 2026-11-20: more thrust on the IV waits for thruster banks: "bank only", a later pass; the x1.2 build
 # put its fifth thruster in the keel's tail tip. Run it again with --thrust once banks exist)
 if r.get("bp") and "--quick" not in sys.argv and "--thrust" in sys.argv:

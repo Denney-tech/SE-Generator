@@ -191,6 +191,10 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   become reinforced conveyor tubes where they don't need a junction's ports; no thruster sunk into the armour. The
   request adds `--sun-surfaces oxygen=top algae=bottom`, `--sun-edges algae=take oxygen=take` and
   `--conveyor-pieces reinforced` (plan.md, round 11).
+- **Round 12** (the owner's cards, 2026-11-20): the grown corners and edges faired (`--stretch ...:fair`); the
+  nose's top and bottom searchlights taken out and the hull run through them (`:drop=Searchlight@top+bottom`); the
+  armour beside the aft camera continues its row's 1:2 tips (plan.md, round 12). Otherwise the fairing stays as it
+  is.
 - **Conveyors for the IV-VI** (the owner, 2026-11-20): the Industrial conveyor pipes wherever the reinforced and
   base junctions aren't needed; reinforced tubes through the hull (queued in plan.md, "conveyor pieces by where they
   run").
