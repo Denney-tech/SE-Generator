@@ -720,6 +720,14 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
         raise ValueError("%s: the bulge puts two blocks in one cell (%s)" % (model.name, clash[:3]))
     # (height: a deck running through the section steps up inside it until the production layout's aisle catwalk
     # carries the walk across, so the walk is held to the build's own check, not here)
+    after_g = Model("file:" + out).grids[g.index]
+    _follow_blocks(prev, dest, g, after_g)
+    parted = _parted_joints(g, after_g)
+    if parted:                                            # (the lines the bulge parted: rejoined at build, as a
+        side_f = os.path.join(dest, "stretch.json")       # stretch's are: adjust._rejoin)
+        side = json.load(open(side_f, encoding="utf-8"))
+        side["rejoin"] = (side.get("rejoin") or []) + [p for p in parted if p not in (side.get("rejoin") or [])]
+        json.dump(side, open(side_f, "w", encoding="utf-8"), indent=1)
     ok, lines = verify.variant_check(out, path, grow=True, networks=False, walk=axis != "height")
     if not ok:
         raise ValueError("%s: the bulge changed what a stretch must keep (%s)" % (
@@ -741,7 +749,78 @@ def bulge(src, zone="production", by=1, out_root=None, axis="width", cells=None,
         if n_stick else "") + (
         "; the hull's edge moved out with its side in %d rows (%d pieces), the profile inside it carried on" % (
             len(edge), n_edge) if edge else "") + (
-        "; %d slopes at its ends made full cubes (the step's face)" % squared if squared else "")
+        "; %d slopes at its ends made full cubes (the step's face)" % squared if squared else "") + (
+        "; %d conveyor joints it parted, to rejoin at build" % len(parted) if parted else "")
+
+
+def _joined(b, nb):
+    """Whether blocks b and nb meet port to port."""
+    occ = {tuple(int(v) for v in c) for c in nb.cells()}
+    for cell, v, _ in b.ports():
+        n = tuple(int(cell[i] + v[i]) for i in range(3))
+        if n in occ and any(tuple(int(x) for x in c2) == n and tuple(-x for x in v2) == tuple(v)
+                            for c2, v2, _ in nb.ports()):
+            return True
+    return False
+
+
+def _follow_blocks(prev, dest, before, after):
+    """stretch.json's cells (a filled floor's cells, the ends of the lines to rejoin) moved with the blocks that stood
+    there (by entity id), where _carry's rule (a cell beyond the cut moves out) misses how the block moved: a piece
+    lifted out with its half of the hull, an edge moved with its side. Cells with no single block to follow keep
+    _carry's place."""
+    try:
+        one = json.load(open(os.path.join(prev, "stretch.json"), encoding="utf-8"))
+        two = json.load(open(os.path.join(dest, "stretch.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    by_id = {}
+    for b in after.blocks:
+        if getattr(b, "eid", None):
+            by_id.setdefault(b.eid, []).append(b)
+
+    def follow(c, carried):
+        b = before.occ.get(tuple(int(v) for v in c))
+        a = by_id.get(getattr(b, "eid", None)) if b is not None else None
+        if not a or len(a) > 1:
+            return carried
+        d = [int(a[0].cells()[0][i]) - int(b.cells()[0][i]) for i in range(3)]
+        return [int(c[i]) + d[i] for i in range(3)]
+    if len(one.get("fill") or []) == len(two.get("fill") or []):
+        two["fill"] = [follow(c, c2) for c, c2 in zip(one.get("fill") or [], two.get("fill") or [])]
+    if len(one.get("rejoin") or []) == len(two.get("rejoin") or []):
+        two["rejoin"] = [[follow(a, a2), follow(b, b2)]
+                         for (a, b), (a2, b2) in zip(one.get("rejoin") or [], two.get("rejoin") or [])]
+    json.dump(two, open(os.path.join(dest, "stretch.json"), "w", encoding="utf-8"), indent=1)
+
+
+def _parted_joints(before, after):
+    """The conveyor joints of a grid that a reshaping parted: two blocks that met port to port before and both stand
+    after (by entity id), no longer meeting. [[a cell, b cell]] in the after grid's cells (stretch.json "rejoin")."""
+    by_id = {}
+    for b in after.blocks:
+        if getattr(b, "eid", None):
+            by_id.setdefault(b.eid, []).append(b)
+    occ = before.occ
+    out, seen = [], set()
+    for b in before.blocks:
+        if not getattr(b, "eid", None) or not b.ports():
+            continue
+        for cell, v, _ in b.ports():
+            n = tuple(int(cell[i] + v[i]) for i in range(3))
+            nb = occ.get(n)
+            if nb is None or nb is b or not getattr(nb, "eid", None) or (nb.eid, b.eid) in seen:
+                continue
+            if not any(tuple(int(x) for x in c2) == n and tuple(-x for x in v2) == tuple(v) for c2, v2, _ in nb.ports()):
+                continue
+            seen.add((b.eid, nb.eid))
+            a2, b2 = by_id.get(b.eid), by_id.get(nb.eid)
+            if not a2 or not b2 or len(a2) > 1 or len(b2) > 1 or _joined(a2[0], b2[0]):
+                continue
+            pair = sorted([[int(x) for x in a2[0].cells()[0]], [int(x) for x in b2[0].cells()[0]]])
+            if pair not in out:
+                out.append(pair)
+    return out
 
 
 CUBE = {"light armour": "LargeBlockArmorBlock", "heavy armour": "LargeHeavyBlockArmorBlock"}

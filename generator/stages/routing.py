@@ -383,7 +383,13 @@ def piece_sets(site, changes, sets):
     from ..analyze import air as air_mod
     from .furnish import _model
     outside = set(air_mod.envelope(_model(site).main)["open"])   # (open space outside the hull: no air to hold)
-    rooms = set(getattr(site, "rooms", ()))
+    # a room's air as it stands now: every air volume the walk reaches (a room's pockets and the air a moved block left
+    # too), and the cells the build started as room
+    lived = set(getattr(site, "lived", ()) or ())
+    a0_ = air_mod.analyse(_model(site))
+    rooms = set(getattr(site, "rooms", ())) | {tuple(int(v) for v in c) for r in a0_["rooms"]
+                                               if not lived or any(tuple(int(v) for v in c) in lived for c in r)
+                                               for c in r}
     junction = prefer(site, JUNCTION[size])
 
     def held_air():                                       # (the air sealed rooms hold)
@@ -411,7 +417,8 @@ def piece_sets(site, changes, sets):
         ctx = _context(site, a, cell)
         air_in = [d for d in NEIGH if d not in used for n in [(cell[0] + d[0], cell[1] + d[1], cell[2] + d[2])]
                   if n not in site.occ and n not in outside and n not in getattr(site, "others", ())]
-        bounds = ctx == "inside" and any((cell[0] + d[0], cell[1] + d[1], cell[2] + d[2]) in rooms for d in air_in)
+        bounds = ctx == "inside" and (cell in rooms or any(                # (a piece in a room's pocket, or beside
+            (cell[0] + d[0], cell[1] + d[1], cell[2] + d[2]) in rooms for d in NEIGH if d not in used))   # its air)
         set_ = usable["hull"] if bounds else usable[ctx]
         if set_ in EXPOSED_SETS and (ctx == "hull" or bounds):
             set_ = "source"

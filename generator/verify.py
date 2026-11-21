@@ -6,6 +6,7 @@ rules; then the game's own check (SE Offline check-bp).
   compare(generated, reference) -> {category: (matched, total)}, diffs
   check_bp(path) -> (ok, text)
 """
+import collections
 import os
 import subprocess
 
@@ -89,6 +90,70 @@ def summary(cats):
 
 
 SMALL_VOID = 4      # an unsealed pocket nobody walks this small is dead space (a big unreached open space stays a room)
+
+
+def network_check(generated, reference, apart=()):
+    """Everything that needs the conveyor network has it (the owner, 2026-11-20: "a conveyor network check that ensures
+    everything that needs a route, has a route"): the build's conveyor networks against its source's. A network holding
+    machines (analyze.networks' kinds: cargo, production, tools, gas, power, thrust, weapons, connectors, crew, food)
+    besides the largest is one the source keeps apart too (the same kinds, matched one for one: a sorter's section,
+    an isolated tank), or one the request asks for (apart: a set of kinds a network may hold alone, once each: an
+    airlock's own tank and vent, {"gas"}), or its blocks are cut off. (ok, lines, [(subtype, cell, kinds)] cut off)."""
+    from .analyze.model import Model
+    from .analyze import networks as nets_
+
+    def rows(path):
+        m = Model("file:" + path)
+        out = []
+        for bs in nets_.conveyors(m)["_nets"]:
+            kinds = collections.Counter(k for b in bs for k, t in nets_.SECTION_KINDS if t(b))
+            out.append((bs, kinds))
+        out.sort(key=lambda x: -len(x[0]))
+        return out
+    src, got = rows(reference), rows(generated)
+    apart_ = collections.Counter(frozenset(k.items()) for _, k in src[1:] if k)
+    wanted = [set(x) for x in apart]
+    cut = []
+    for bs, kinds in got[1:]:
+        if not kinds:
+            continue
+        sig = frozenset(kinds.items())
+        if apart_[sig] > 0:
+            apart_[sig] -= 1
+            continue
+        asked = next((i for i, ks in enumerate(wanted) if set(kinds) <= set(ks)), None)
+        if asked is not None:
+            wanted.pop(asked)
+            continue
+        for b in bs:
+            ks = [k for k, t in nets_.SECTION_KINDS if t(b)]
+            if ks:
+                cut.append((b.subtype, tuple(int(v) for v in b.min), ks))
+    lines = ["conveyor networks        %d with machines (source %d)%s" % (
+        sum(1 for _, k in got if k), sum(1 for _, k in src if k),
+        "" if not cut else "; cut off: " + ", ".join("%s at %s" % (s_, c_) for s_, c_, _ in cut[:8]) + (
+            " and %d more" % (len(cut) - 8) if len(cut) > 8 else ""))]
+    return not cut, lines, cut
+
+
+def network_fixes(request):
+    """The fixes a cut-off block's warning offers (stages.adjust.fix): the knobs that let more routes through, those
+    the request doesn't already set."""
+    from .stages.adjust import fix
+    out = []
+    auto = tuple((request or {}).get("auto") or ())
+    if not any(x == "conveyors:allow" for x in auto):
+        out.append(fix("Let conveyor routes run over the hull's outside", {"conveyor_outside": "allow"},
+                       "--conveyor-outside allow", True))
+    nf = ((request or {}).get("stage_fidelity") or {}).get("networks", (request or {}).get("fidelity", 1.0))
+    if nf is None or float(nf) > 0.7:
+        out.append(fix("Let routes swap hull plating for armoured ducts (the networks stage at the swap tier)",
+                       {"stages": {"networks": 0.7}}, "--stage networks=0.7", not out))
+    st = (request or {}).get("stretch") or {}
+    if st and any((s_ or {}).get("floor", "fill") == "fill" for s_ in [st] + list(st.get("then") or [])):
+        out.append(fix("Copy each cut's conveyors into its new section instead of filling its floor",
+                       {"stretch_floor": "copy"}, "--stretch AT:CELLS:moulded:floor=copy"))
+    return out
 
 
 def variant_check(generated, reference, grow=False, furnished=0, rooms_added=0, networks=True, walk=True):

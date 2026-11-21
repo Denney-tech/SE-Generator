@@ -6224,7 +6224,55 @@ function drawView() {
   document.addEventListener("visibilitychange", () => wakeRender());
   wakeRender(3000);
 }
+// ---- flying the camera as the game's spectator or a character's jetpack (the owner, 2026-11-20: "use asdwc and the
+// space bar to move the camera around the same way I would as a character or spectator camera in the game"): W and S
+// along the view, A and D sideways, Space up and C down, Shift faster. The orbit's centre moves with the camera, so
+// the mouse still orbits the point ahead. Not while typing, nor in build mode with a block selected (those keys
+// move the block there).
+const FLY = { KeyW: [0, 0, -1], KeyS: [0, 0, 1], KeyA: [-1, 0, 0], KeyD: [1, 0, 0], Space: [0, 1, 0], KeyC: [0, -1, 0] };
+const FLY_SPEED = 10, FLY_FAST = 5;                            // metres a second; Shift's multiple
+const flyKeys = new Set();
+let flyShift = false, flyLast = 0;
+function flyOwns(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  const t = e.target;
+  if (t && t.closest && t.closest("input, select, textarea, [contenteditable]")) return false;
+  return !(typeof bm !== "undefined" && bm.on && (bm.sel || (typeof bp !== "undefined" && bp.key)));
+}
+window.addEventListener("keydown", e => {
+  if (e.key === "Shift") flyShift = true;
+  if (!FLY[e.code] || !flyOwns(e)) return;
+  e.preventDefault();                                          // (Space never scrolls the page or presses a button)
+  if (!flyKeys.size) flyLast = performance.now();
+  flyKeys.add(e.code);
+  wakeRender(300);
+});
+window.addEventListener("keyup", e => {
+  if (e.key === "Shift") flyShift = false;
+  if (FLY[e.code] && flyKeys.delete(e.code) && e.code === "Space") e.preventDefault();
+});
+window.addEventListener("blur", () => { flyKeys.clear(); flyShift = false; });
+function flyStep() {
+  if (!flyKeys.size) return;
+  const now = performance.now(), dt = Math.min(0.1, (now - flyLast) / 1000);
+  flyLast = now;
+  const fwd = new THREE.Vector3(), right = new THREE.Vector3();
+  camera.getWorldDirection(fwd);
+  right.crossVectors(fwd, camera.up).normalize();
+  const up = camera.up.clone().normalize();
+  const v = new THREE.Vector3();
+  for (const k of flyKeys) {
+    const [x, y, z] = FLY[k];
+    v.addScaledVector(right, x).addScaledVector(up, y).addScaledVector(fwd, -z);
+  }
+  if (v.lengthSq() === 0) return;
+  v.normalize().multiplyScalar(FLY_SPEED * (flyShift ? FLY_FAST : 1) * dt);
+  camera.position.add(v);
+  controls.target.add(v);
+  wakeRender(300);
+}
 renderer.setAnimationLoop(() => {
+  flyStep();
   controls.update();                                           // (damping: the camera glides on after a drag)
   if (renderOnce || performance.now() <= renderUntil) drawView();
 });

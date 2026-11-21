@@ -1737,7 +1737,23 @@ def _build(src, fidelity=1.0, seed=1, stage_fidelity=None, targets=None, symmetr
         furnished += int(res.get("room_taken") or 0)        # machinery in rooms, false walls: room floor taken
         ok, lines = verify.variant_check(bp, src_bp, grow=bool(stretch or grow), furnished=int(furnished),
                                          rooms_added=rooms_added + rooms_stretch)
-        res["variant"] = {"ok": ok, "lines": lines}
+        gl_ = grow if isinstance(grow, (list, tuple)) else [grow] if grow else []
+        n_tank = max(sum(1 for g_ in gl_ if isinstance(g_, dict) and g_.get("tank")),
+                     1 if "airlock:isolated" in (auto or ()) else 0)
+        ok_n, lines_n, cut_n = verify.network_check(bp, src_bp, apart=[{"gas"}] * n_tank)   # (every machine joined;
+        # an airlock's own tank and vent on a network of their own, as asked)
+        res["variant"] = {"ok": ok and ok_n, "lines": lines + lines_n}
+        res["networks"] = {"ok": ok_n, "cut_off": [{"block": s_, "at": list(c_), "kinds": k_} for s_, c_, k_ in cut_n]}
+        if not ok_n:
+            res["warnings"] = list(res.get("warnings") or []) + [{
+                "what": "conveyor networks", "note": "the build's warnings above name why each found no route",
+                "fixes": verify.network_fixes({"auto": auto, "stage_fidelity": stage_fidelity, "fidelity": fidelity,
+                                               "stretch": stretch}),
+                "text": "conveyor networks: %d block%s that need%s the conveyors cut off from the main network (%s). To "
+                        "allow a route: the fixes below, or move %s" % (
+                            len(cut_n), "" if len(cut_n) == 1 else "s", "s" if len(cut_n) == 1 else "",
+                            ", ".join("%s at %s" % (s_, c_) for s_, c_, _ in cut_n[:6]),
+                            "it" if len(cut_n) == 1 else "them")}]
     if check:
         good, text, problems = verify.check_bp(bp)
         if good is False:

@@ -361,6 +361,15 @@ def symmetry_for(target, master, auto=()):
     return master
 
 
+def _swap_knob(site):
+    """The networks stage's swap tier as a knob that would help a route, where the build isn't there already."""
+    try:
+        f = float(site.fid("networks"))
+    except (AttributeError, TypeError, KeyError, ValueError):
+        return []
+    return ["routes that may swap hull plating for ducts (--stage networks=0.7)"] if f > 0.7 else []
+
+
 def fix(label, patch, cli, recommended=False):
     """An adjustment a placement warning offers: patch is the build request's change (stretch {moulded, fit} merged
     into the stretch, targets {target: spec} merged, symmetric, grow {...}); cli the same as reproduce flags."""
@@ -536,6 +545,9 @@ class Site:
         self.pal = None
         self.notes = []
         self.warnings = []
+        # pieces left off the main conveyor network: (anchors, emit(those still apart)), warned at the end of adjust,
+        # once the network repair (_rejoin_networks) has had its try
+        self.unrouted = []
         self.conveyor_outside = conveyor_policy(design, ctx.get("auto"))
         self.feeds = set()                 # a sun block's feed junction: the one outside cell any policy allows
         side = stretch_side(design)
@@ -655,7 +667,43 @@ class Site:
         """The conveyor pieces of a route over the hull's outside (a feed junction aside)."""
         return [p for p in pieces if any(not self.inside(c) and c not in self.feeds for c in cells_of(p))]
 
+    def _walk_keeps(self, c):
+        """Whether the walk stays in as many pieces with cell c taken (furnish's own test)."""
+        from .furnish import _components
+        walk = set(self.walk or ())
+        if c not in walk:
+            return True
+        return _components(walk - {c}) <= _components(walk)
+
+    def nooks(self):
+        """A room's pockets: cells of its air with a block on every face (under a cryo pod beside a crate, where a
+        widened room's moved block stood: no way in but through a block), or on five and the walk never reaching
+        them: a conveyor piece there takes no space anyone uses. A route may pass them only where Site.nook_routes is
+        set (_rejoin: a line a reshaping parted)."""
+        walk = self.walk or set()
+        u = tuple(int(x) for x in self.u)
+        out = set()
+        for c in self.rooms:
+            if c in self.occ:
+                continue
+            open_ = sum(1 for d in routing.NEIGH for n in [(c[0] + d[0], c[1] + d[1], c[2] + d[2])]
+                        if n not in self.occ and n not in self.others and self.inside(n))
+            if open_ == 0 or (open_ == 1 and c not in walk):
+                out.add(c)
+            elif getattr(self, "dead_air_routes", False):     # (the network repair only: _rejoin_networks)
+                over = (c[0] + u[0], c[1] + u[1], c[2] + u[2])
+                under = (c[0] - u[0], c[1] - u[1], c[2] - u[2])
+                if ((c not in walk and under not in walk and (self.occ.get(over) is not None or over in walk))
+                        or (c in walk and under not in self.occ and self.occ.get(over) is not None
+                            and self._walk_keeps(c))):
+                    # the dead air under a piece hung beside a raised walk: off the walk and no one's headroom, a block
+                    # or a footprint's overlap over it; or that overlap itself (nothing under it to stand on, a block
+                    # over it) where the walk keeps whole without it
+                    out.add(c)
+        return out
+
     def _connect(self, a, joins, t, outside, max_len, feed, outside_cost=None):
+        rooms_ = frozenset(self.rooms) - self.nooks() if getattr(self, "nook_routes", False) else frozenset(self.rooms)
         if t == "keep":                                    # a route is the networks stage's: it may swap hull plating
             try:                                           # for ducts when that stage's tier allows, whatever stage
                 t = tier(self.fid("networks"))             # owns the block being joined
@@ -687,15 +735,46 @@ class Site:
                 if (t != "keep" and b.get("stage") == "skin" and len(cells_of(b)) == 1) or routing._filler(self, f, b):
                     starts.append((f, v))
                 continue
-            if f not in self.rooms and f not in self.others:
+            if f not in rooms_ and f not in self.others:
                 starts.append((f, v))
         if self.pal is None:
             self.pal = routing.style(self, self.size)
         if not hasattr(self, "no_swap"):
             self.no_swap = set()
+        if getattr(self, "nook_routes", False):
+            # a parted line's port boxed in by the build's own pieces (the walled cell at the port, a route's ducts all
+            # round it): a junction at the port's cell and the route piece beside it made one too, as a route passing a
+            # port does (above)
+            jk = routing.prefer(self, routing.JUNCTION["Small" if str(self.size).startswith("Small") else "Large"])
+            # (and a port facing a room: one junction in the cell before it, against the wall as furniture stands,
+            # where it meets the network there and the walk stays whole)
+            stubs = []
+            for cell, v, _small in routing.ports_of(a):
+                f = (cell[0] + v[0], cell[1] + v[1], cell[2] + v[2])
+                if f not in self.occ and f not in self.others and f in rooms_ and self.inside(f):
+                    stubs.append((f, v))
+            for f, v in list(starts) + stubs:
+                for d in routing.NEIGH:
+                    n = (f[0] + d[0], f[1] + d[1], f[2] + d[2])
+                    nb = self.occ.get(n)
+                    if (nb is None or nb is a or net.of.get(id(nb)) not in nets or nb.get("stage") != "networks"
+                            or len(cells_of(nb)) != 1 or nb["key"].split("/")[0] not in ("Conveyor", "ConveyorConnector")):
+                        continue
+                    if (f, v) in stubs and not self._walk_keeps(f):
+                        continue
+                    meets = any(pc == n and pv == (-d[0], -d[1], -d[2]) for pc, pv, _ in routing.ports_of(nb))
+                    made = []
+                    for c_ in ((f,) if meets else (f, n)):
+                        e_ = ET.fromstring(blockstyle._swap_xml(nb["xml"], jk))
+                        e_.set("{http://www.w3.org/2001/XMLSchema-instance}type", "MyObjectBuilder_" + jk.split("/")[0])
+                        made.append(_block(dict(nb, xml=ET.tostring(e_, encoding="unicode")), jk, tuple(c_), "Forward",
+                                           "Up", self, stage="networks"))
+                    built = (made, [c_ for c_ in ((f,) if meets else (f, n)) if c_ in self.occ])
+                    if not self._unseals(built):
+                        return built
         for _try in range(4):
             starts_ = [(c, v) for c, v in starts if c not in self.no_swap]
-            r = routing.route(self, starts_, net.open_ports(nets, self, t), t, frozenset(self.rooms),
+            r = routing.route(self, starts_, net.open_ports(nets, self, t), t, rooms_,
                               max_len=max_len, outside=outside, feed=feed, outside_cost=outside_cost)
             if r is None:
                 return None
@@ -708,7 +787,10 @@ class Site:
         return None
 
     def _unseals(self, built):
-        """Whether swapping hull cells for the route's ducts leaves fewer sealed rooms (or less sealed air)."""
+        """Whether swapping hull cells for the route's ducts leaves fewer sealed rooms (or less sealed air): the cells
+        the route's own pieces fill (a room's pocket: Site.nooks) aside, as no air lost."""
+        own = {tuple(int(v) for v in c) for p in built[0] for c in cells_of(p)}
+
         def state():
             from ..analyze import air as air_mod
             from .furnish import _model
@@ -721,6 +803,12 @@ class Site:
             after = state()
         finally:
             self.restore(snap)
+        if after < before and own & set(self.rooms):
+            from ..analyze import air as air_mod
+            from .furnish import _model
+            a = air_mod.analyse(_model(self))
+            held = set().union(*[set(map(tuple, r)) for r, sl in zip(a["rooms"], a["sealed"]) if sl]) if a["rooms"] else set()
+            after += len(own & held)                       # (the pocket's air, now the route's pieces: not a leak)
         return after < before
 
     def apply_route(self, route_, changes):
@@ -2479,11 +2567,107 @@ def _rejoin(site, changes, t):
     for armoured ducts at any tier) or, from the swap tier, other hull plating. (joined, routes, [unjoined])."""
     from .. import trace
     joined, pieces, missed = 0, 0, []
+    site.nook_routes = True                               # (a parted line may pass a room's pockets: Site.nooks)
+    try:
+        return _rejoin_lines(site, changes, t, trace, joined, pieces, missed)
+    finally:
+        site.nook_routes = False
+
+
+REPAIR_TRIES = 12                     # blocks of a split-off network a repair route is tried from
+
+
+def _rejoin_networks(site, changes, t):
+    """Once the build stands: each conveyor network with machines (not the main, the largest) that the reshaping or
+    this build split off (a parted line's end on it, or a block this build added) joined to the main one, from its
+    blocks nearest the main network, as a parted line is (Site.nooks, the ports' one-cell armour). It mends what no
+    line names: a line whose end the build replaced (an old refinery that linked the network's halves), a furnished
+    piece no route reached when it was placed. Networks the design keeps apart and the build never touched stay
+    apart, and so does any the route would merge besides (the owner, 2026-11-20: everything that needs a route has a
+    route). (networks joined, conveyor pieces)."""
+    if not site.rejoin and not any(op == "add" for op, _ in changes):
+        return 0, 0
+    joined = pieces = 0
+    fill0 = set(getattr(site, "fill", ()) or ())
+    site.nook_routes = site.dead_air_routes = True
+    try:
+        tried = set()
+        while True:
+            net = routing.Networks(site)
+            members = collections.defaultdict(list)
+            for a in net.blocks:
+                members[net.of[id(a)]].append(a)
+            if len(members) < 2:
+                break
+            main = max(members, key=lambda n_: len(members[n_]))
+            added = {id(a) for op, a in changes if op == "add"}
+            ends = {tuple(int(v) for v in c) for p_ in site.rejoin or [] for c in p_[:2]}
+
+            def machine(a):
+                return a["key"].split("/")[0] not in ("Conveyor", "ConveyorConnector", "ConveyorTube")
+
+            def made(n_):                                  # (a network the build set apart on purpose, an airlock's
+                if any(a.get("apart") for a in members[n_]):  # own tank: never)
+                    return False
+                return any(id(a) in added or any(c in ends for c in cells_of(a)) for a in members[n_])
+            cands = [n_ for n_ in members if n_ != main and n_ not in tried and any(machine(a) for a in members[n_])
+                     and made(n_)]
+            if not cands:
+                break
+            n_ = max(cands, key=lambda x: len(members[x]))
+            tried.add(n_)
+            m_cells = np.array([c for a in members[main] for c in cells_of(a)], float)
+            m0 = members[main][0]
+
+            def dist(a):
+                return float(np.min(np.abs(m_cells - np.array(cells_of(a)[0], float)).sum(axis=1)))
+            before = len(members)
+            for a in sorted(members[n_], key=dist)[:REPAIR_TRIES]:
+                site.fill = fill0 | _port_walls(site, a)
+                r = site.connect(a, lambda x, m0=m0: x is m0, t)
+                site.fill = fill0
+                if not r:
+                    continue
+                state, mark = site.snapshot(), len(changes)
+                site.apply_route(r, changes)
+                net2 = routing.Networks(site)
+                mine = net2.of.get(id(m0))
+                extra = {net.of[i] for i, x in net2.of.items() if x == mine and i in net.of} - {main, n_}
+                if len(set(net2.of.values())) < before - 1 and not all(made(x) for x in extra):
+                    # (it joined a third network the design keeps apart: left as it was)
+                    site.restore(state)
+                    del changes[mark:]
+                    continue
+                joined += 1
+                pieces += len(r[0])
+                break
+    finally:
+        site.nook_routes = site.dead_air_routes = False
+        site.fill = fill0
+    return joined, pieces
+
+
+def _port_walls(site, a):
+    """The one-cell armour standing in front of a block's conveyor ports inside the hull (a stretch's wall where its
+    cut parted a room, put up where the line ran): a parted line's route may take it, as the floor's filler."""
+    out = set()
+    for cell, v, _ in routing.ports_of(a):
+        f = (cell[0] + v[0], cell[1] + v[1], cell[2] + v[2])
+        w = site.occ.get(f)
+        if (w is not None and w is not a and len(cells_of(w)) == 1 and lib_family(w) in ("light armour", "heavy armour")
+                and site.inside(f)):
+            out.add(f)
+    return out
+
+
+def _rejoin_lines(site, changes, t, trace, joined, pieces, missed):
+    fill0 = set(getattr(site, "fill", ()) or ())
     for a_cell, b_cell in site.rejoin:
         a, b = site.occ.get(a_cell), site.occ.get(b_cell)
         if a is None or b is None:
             missed.append((a_cell, b_cell, "a block of the line isn't there"))
             continue
+        site.fill = fill0 | _port_walls(site, a) | _port_walls(site, b)
         net = routing.Networks(site)
         if net.of.get(id(a)) is not None and net.of.get(id(a)) == net.of.get(id(b)):
             joined += 1
@@ -2498,9 +2682,14 @@ def _rejoin(site, changes, t):
         # a rejoin joins these two networks and no other: networks the design keeps apart on purpose (a sorter's
         # section, an isolated tank) stay apart (the owner, 2026-10-03)
         before = len(set(net.of.values()))
+        parted = {net.of.get(id(site.occ[c])) for p_ in site.rejoin for c in p_ if c in site.occ} - {None}
         state, mark = site.snapshot(), len(changes)
         site.apply_route(r, changes)
-        if len(set(routing.Networks(site).of.values())) < before - 1:
+        net2 = routing.Networks(site)
+        mine = net2.of.get(id(a))
+        merged = {net.of[i] for i, n_ in net2.of.items() if n_ == mine and i in net.of}
+        if len(set(net2.of.values())) < before - 1 and not merged <= parted:
+            # (more than these two networks joined: fine where each was parted by the reshaping too)
             site.restore(state)
             del changes[mark:]
             missed.append((a_cell, b_cell, "its route would join a network the design keeps apart"))
@@ -2509,6 +2698,7 @@ def _rejoin(site, changes, t):
         pieces += len(r[0])
         joined += 1
         trace.t(1, "rejoin", "line %s - %s: joined (%d pieces)", a_cell, b_cell, len(r[0]))
+    site.fill = fill0
     # a line with no route of its own may be joined all the same, through the lines rejoined after it (both its
     # blocks on one network): that's whole, not a miss
     net = routing.Networks(site)
@@ -2612,6 +2802,7 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             len(old), tgt, ", ".join(sorted({a["key"].split("/")[1] for a in old})), zone_r,
             "; %d cells where they held air armoured" % patched if patched else ""))
     upgraded = False
+    lay = []
     if "refineries" in site.replaced and "assemblers" in site.replaced:
         # the production room laid out as the owner's layout B (stages/production.py): pairs across the aisle
         from . import production
@@ -2631,14 +2822,25 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         joined, pieces, missed = _rejoin(site, changes, tier(fidelity_of("networks")))
         site.notes.append("rejoined %d of %d conveyor line%s the stretch's filled floor parted (%d conveyor pieces)" % (
             joined, len(site.rejoin), "" if len(site.rejoin) == 1 else "s", pieces))
-        if missed:
-            site.warnings.append({"what": "conveyor lines", "note": None, "fixes": [
-                fix("Copy the cut's conveyors into the new section instead of filling its floor",
-                    {"stretch_floor": "copy"}, "--stretch AT:CELLS:moulded:floor=copy", True)],
-                "text": "conveyor lines: %d the stretch parted couldn't be rejoined (%s): their blocks work apart. To "
-                        "allow it: copy the cut's conveyors (floor=copy), or lower the networks stage's fidelity so "
-                        "routes may swap hull plating for ducts (--stage networks=0.9)" % (
-                            len(missed), "; ".join("%s-%s: %s" % m for m in missed[:3]))})
+        site.rejoin_missed = missed                       # (warned at the end, those still apart then)
+    if lay:                                                # the production room's machines on the main network (once
+        t_ = tier(fidelity_of("networks"))                 # the parted lines are whole: "main" is the ship's)
+        alone = []
+        for kind_, a_ in lay:
+            joins_ = _joins(site, KINDS[kind_]["join"], a_["key"])
+            r_ = site.connect(a_, joins_, t_) if joins_ is not None and routing.ports_of(a_) else []
+            if r_:
+                site.apply_route(r_, changes)
+            elif r_ is None:
+                alone.append(a_)
+        if alone:
+            n_lay = len(lay)
+            site.unrouted.append((alone, lambda still, n_lay=n_lay: site.warn_off(
+                len(still), n_lay, "the production room's machines", "on the main conveyor network",
+                ["routes over the hull's outside (--conveyor-outside allow)", *_swap_knob(site)],
+                note="%s stand%s on a network of %s own" % (
+                    ", ".join("%s at %s" % (a_["key"].split("/")[1], tuple(a_["min"])) for a_ in still),
+                    "s" if len(still) == 1 else "", "its" if len(still) == 1 else "their"))))
     site.mass = now["mass"]
     symmetric = symmetric and "asymmetric" not in auto and site.mirror_on    # (the design's axis switched off)
     unmet = []
@@ -2806,6 +3008,36 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
     vents(site, auto, tier(fidelity_of("zoning")), changes)  # air vents by room, as the knobs ask (none: as the design)
     if airlock.pending(design):                            # once its vent stands: the airlock's automation
         airlock.automate(site, changes)
+    n_rep, p_rep = _rejoin_networks(site, changes, tier(fidelity_of("networks")))
+    if n_rep:
+        site.notes.append("%d conveyor network%s the reshaping or this build split off joined to the main one once the "
+                          "build stood (%d conveyor pieces)" % (n_rep, "" if n_rep == 1 else "s", p_rep))
+    if site.unrouted:                                      # the pieces still apart now: warned
+        net_ = routing.Networks(site)
+        sizes_ = collections.Counter(net_.of.values())
+        main_ = max(sizes_, key=sizes_.get) if sizes_ else None
+        here_ = {id(a) for a in site.anchors}
+        for group_, emit_ in site.unrouted:
+            still_ = [a for a in group_ if id(a) in here_ and net_.of.get(id(a)) != main_]
+            if still_:
+                emit_(still_)
+    missed = getattr(site, "rejoin_missed", None) or []
+    if missed:                                             # a parted line whose blocks no later route joined either
+        net_ = routing.Networks(site)
+        missed = [m_ for m_ in missed if site.occ.get(m_[0]) is not None and site.occ.get(m_[1]) is not None
+                  and routing.ports_of(site.occ[m_[0]]) and routing.ports_of(site.occ[m_[1]])   # (an end taken out
+                  and net_.of.get(id(site.occ[m_[0]])) != net_.of.get(id(site.occ[m_[1]]))]        # since: no line)
+    if missed:
+        site.warnings.append({"what": "conveyor lines", "note": None, "fixes": [
+            fix("Copy the cut's conveyors into the new section instead of filling its floor",
+                {"stretch_floor": "copy"}, "--stretch AT:CELLS:moulded:floor=copy", True)] + ([
+            fix("Let routes swap hull plating for armoured ducts (the networks stage at the swap tier)",
+                {"stages": {"networks": 0.7}}, "--stage networks=0.7")] if fidelity_of("networks") > 0.7 else []),
+            "text": "conveyor lines: %d the stretch parted couldn't be rejoined (%s): their blocks work apart. To "
+                    "allow it: copy the cut's conveyors (floor=copy)%s" % (
+                        len(missed), "; ".join("%s-%s: %s" % m for m in missed[:3]),
+                        ", or let routes swap hull plating for ducts (--stage networks=0.7)"
+                        if fidelity_of("networks") > 0.7 else "")})
     sets_ = routing.conveyor_pieces(auto)                  # the routes' pieces by where they run (--conveyor-pieces)
     n_r, w_r = routing.piece_sets(site, changes, sets_)
     if n_r:

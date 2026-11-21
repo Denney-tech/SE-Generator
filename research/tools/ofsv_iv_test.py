@@ -64,6 +64,9 @@ if r.get("bp"):                                           # every note beside th
 check("built, the variant keeps what a variant must, check-bp clean", r.get("status") == "built"
       and (r.get("variant") or {}).get("ok") and (r.get("check") or {}).get("ok") is not False,
       [r.get("status"), r.get("message"), (r.get("variant") or {}).get("lines"), r.get("report")])
+check("round 15: every block that needs the conveyors on the main network (the network check)",
+      (r.get("networks") or {}).get("ok"), [(r.get("networks") or {}).get("cut_off"),
+                                            [w.get("fixes") for w in r.get("warnings") or [] if w.get("what") == "conveyor networks"]])
 subs = [e.text or "" for e in ET.parse(r["bp"]).getroot().iter("SubtypeName")] if r.get("bp") else []
 # 1. production
 check("production: layout B, the refineries facing each other", any("the refineries facing each other" in t

@@ -1,88 +1,60 @@
-"""Which of the game's DLCs this computer's Steam user owns, asked the way the game asks.
+"""Which of the game's DLCs this computer's Steam user owns, asked as the game asks, by Space Engineers Offline.
 
 The game (MySessionComponentDLC -> MyGameService.IsDlcInstalled) calls Steam's ISteamApps::BIsDlcInstalled with each
-DLC's app id (DLCs.sbc). This does the same through the game's own steam_api64.dll (Bin64), as app 244850, in a
-child process so Steam's client library is loaded only for the check: while it runs, Steam shows its user playing
-Space Engineers for a moment. Nothing about the user is kept but the answer:
+DLC definition's app id (DLCs.sbc). `SEOffline dlcs-owned` does the same with the game's own definitions and Steam
+library (DlcCheck.cs), as app 244850, so while it runs Steam shows its user playing Space Engineers for a moment.
+Nothing about the user is kept but the answer (Steam's own console lines, which name the account, are dropped):
 
   owned(refresh=False)   {"owned": [DLC ids], "not_owned": [...], "checked": ISO time} cached in build/generator/
                          dlcs-owned.json (local, never committed); refresh asks Steam again
   python -m generator dlcs owned [--refresh]
 
-It needs Steam running and signed in; with the game itself running the check is skipped (the cache, else an error),
-so the game's own Steam session is left alone.
+It needs Steam running and signed in; with the game itself running SE Offline refuses (the game's own Steam session
+is left alone) and the cache answers, else an error.
 """
-import ctypes
 import json
 import os
 import subprocess
-import sys
+import tempfile
 import time
 
-from . import blockstyle, paths
+from . import paths
 
 CACHE = os.path.join(paths.BUILD, "dlcs-owned.json")
-GAME_PROCS = ("SpaceEngineers.exe", "Interim.exe")
+TIMEOUT = 300
 
 
 class NotAvailable(Exception):
     pass
 
 
-def _probe(apps):
-    """In the child: {app id: owned} from Steam, or an error string."""
-    dll_path = os.path.join(paths.game_dir(), "Bin64", "steam_api64.dll")
-    if not os.path.exists(dll_path):
-        return "Space Engineers' steam_api64.dll wasn't found at " + dll_path
-    os.environ["SteamAppId"] = paths.APP_ID
-    os.environ["SteamGameId"] = paths.APP_ID
-    os.add_dll_directory(os.path.dirname(dll_path))
-    dll = ctypes.CDLL(dll_path)
-    init = getattr(dll, "SteamAPI_InitSafe", None) or dll.SteamAPI_Init
-    init.restype = ctypes.c_bool
-    if not init():
-        return "Steam didn't answer (is it running and signed in?)"
-    try:
-        dll.SteamAPI_SteamApps_v008.restype = ctypes.c_void_p
-        h = dll.SteamAPI_SteamApps_v008()
-        f = dll.SteamAPI_ISteamApps_BIsDlcInstalled
-        f.restype = ctypes.c_bool
-        f.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
-        return {a: bool(f(h, a)) for a in apps}
-    finally:
-        dll.SteamAPI_Shutdown()
-
-
-def _game_running():
-    if os.name != "nt":
-        return False
-    try:
-        out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True, timeout=20).stdout
-    except (OSError, subprocess.SubprocessError):
-        return False
-    return any('"%s"' % p.lower() in out.lower() for p in GAME_PROCS)
-
-
 def _ask():
-    known = [d for d in blockstyle.data()["dlcs"] if str(d.get("app") or "").isdigit()]
-    gating = {d["id"] for d in blockstyle.dlcs()}
-    apps = sorted({int(d["app"]) for d in known})
-    if not apps:
-        raise NotAvailable("no DLC app ids in generator/data/dlcs.json (python -m generator gamedata refreshes them)")
-    if _game_running():
-        raise NotAvailable("Space Engineers is running; the check is left until it's closed")
-    p = subprocess.run([sys.executable, "-m", "generator.dlcowned", "--child"] + [str(a) for a in apps],
-                       capture_output=True, text=True, timeout=60, cwd=paths.ROOT)
+    if not paths.SE_OFFLINE or not os.path.exists(paths.SE_OFFLINE):
+        raise NotAvailable("Space Engineers Offline isn't built (python -m generator doctor)")
+    fd, out = tempfile.mkstemp(suffix=".json", prefix="seoffline-dlcs-")
+    os.close(fd)
     try:
-        ans = json.loads(p.stdout.strip().splitlines()[-1])
-    except (ValueError, IndexError):
-        raise NotAvailable("the Steam check failed: " + (p.stderr.strip()[-300:] or "no answer"))
-    if isinstance(ans, str):
-        raise NotAvailable(ans)
-    ans = {int(k): v for k, v in ans.items()}
-    own = sorted(d["id"] for d in known if ans.get(int(d["app"])))
-    return {"owned": own, "not_owned": sorted(d["id"] for d in known if d["id"] not in own),
-            "gating": sorted(gating), "checked": time.strftime("%Y-%m-%dT%H:%M:%S"), "source": "steam"}
+        r = subprocess.run([paths.SE_OFFLINE, "dlcs-owned", out], capture_output=True, text=True, timeout=TIMEOUT,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if r.returncode == 4:
+            raise NotAvailable("Space Engineers is running; the check is left until it's closed")
+        if r.returncode == 3:
+            raise NotAvailable("Steam didn't answer (is it running and signed in?)")
+        if r.returncode != 0:
+            why = [ln for ln in (r.stderr or "").splitlines() if "steam id" not in ln.lower()]
+            raise NotAvailable("SE Offline's DLC check failed (%d): %s" % (r.returncode, " ".join(why)[-300:]))
+        data = json.load(open(out, encoding="utf-8"))
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        raise NotAvailable("SE Offline's DLC check failed: %s" % e)
+    finally:
+        try:
+            os.remove(out)
+        except OSError:
+            pass
+    rows = data.get("dlcs") or []
+    return {"owned": sorted(d["name"] for d in rows if d.get("owned")),
+            "not_owned": sorted(d["name"] for d in rows if not d.get("owned")),
+            "checked": time.strftime("%Y-%m-%dT%H:%M:%S"), "source": "steam (SE Offline dlcs-owned)"}
 
 
 def owned(refresh=False):
@@ -112,11 +84,3 @@ def owned_ids(refresh=False):
         return owned(refresh)["owned"]
     except NotAvailable as e:
         raise SystemExit("error: --dlcs owned: " + str(e) + "; name them instead: --dlcs ID,..")
-
-
-if __name__ == "__main__" and sys.argv[1:2] == ["--child"]:
-    try:
-        r = _probe([int(a) for a in sys.argv[2:]])
-    except OSError as e:
-        r = "couldn't load Steam's library: %s" % e
-    print(json.dumps(r))

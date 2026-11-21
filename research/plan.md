@@ -5865,8 +5865,11 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
 - **Round 14: conveyor pieces by where they run, and the DLCs owned** (built 2026-11-20; `ofsv_iv_test.py`):
   - **DLCs owned:** `python -m generator dlcs owned [--refresh]` (`dlcowned.py`) asks Steam as the game does
     (`MySessionComponentDLC` -> `MyGameService.IsDlcInstalled` -> `ISteamApps::BIsDlcInstalled` with each DLC's app id
-    from `DLCs.sbc`), through the game's own `steam_api64.dll` as app 244850, in a child process (Steam shows Space
-    Engineers playing for a moment). The answer is cached in `build/generator/dlcs-owned.json` (never committed), and
+    from `DLCs.sbc`). Space Engineers Offline does it on the generator's behalf (the owner, 2026-11-20: SE Offline is
+    the game's stand-in for every tool): `SEOffline dlcs-owned OUT.json` (`DlcCheck.cs`) reads `MyDLCs` from the
+    definitions it loads and calls Steamworks as app 244850 (`SteamAPI.Init`, without `MySteamService`'s
+    `RestartAppIfNecessary`, which could launch the game); Steam shows Space Engineers playing for a moment, and
+    Steam's console lines (they name the account) are dropped. The answer is cached in `build/generator/dlcs-owned.json` (never committed), and
     nothing else about the user is kept. With the game running the check is skipped (the cache, else an error). Used
     by `--dlcs owned` (resolved to a list, so the build's settings replay anywhere) and the viewer's **Owned** button
     beside All and None (`/api/dlcs-owned`; shift-click asks Steam again). All DLCs stay the default.
@@ -5892,9 +5895,81 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     feeds run outside the hull as pipes (T, cross and corner pieces, 10 in all), the rest in the hull as reinforced
     tubes (35 changed), the rooms as sealed as with `reinforced` alone (12 rooms, 310 cells of air).
     Helps every build that routes conveyors: ships, stations and bases alike.
-  - **Still open:** the routes themselves aren't mirrored (at x ±3 one side runs outside as pipes, the other through
-    the plating as tubes); conveyor tuning by grid class; a viewer control for the sets (the command line and
-    settings files only). **Not yet tested in game.**
+  - **Routes needn't mirror** (the owner, 2026-11-20: "Mirroring is convenient when the blocks they network to
+    (thrusters, weapons, containers, etc) are already mirrored, but asymmetry is allowed, especially if it makes way for
+    additional interior space"): the IV's x ±3 runs (pipes outside one side, tubes in the plating the other) stand.
+  - **Still open:** conveyor tuning by grid class; a viewer control for the sets (the command line and settings files
+    only). **Not yet tested in game.**
+- **Round 15: everything that needs a route has a route** (the owner, 2026-11-20: "there is supposed to be a conveyor
+  network check that ensures everything that needs a route, has a route, and that tool needs to suggest repair options
+  when the test fails. The OFSV IV build presently has at least one farm plot without a conveyor connected"):
+  - **Found:** the IV's build had 13 networks with machines where the III has 1: both refineries and assemblers, two
+    containers, both cryo rooms, the medical room, the welder, the grinder and a farm plot each alone. The variant
+    check let it pass (a stretch's parted lines and furnished pieces were excused), and so did the IV test.
+  - **The check** (`verify.network_check`, in every variant build's checks; `r["networks"]`): a network holding
+    machines (cargo, production, tools, gas, power, thrust, weapons, connectors, crew, food) besides the largest must
+    match one the source keeps apart too (the same kinds, one for one) or one the request asks for (an airlock's own
+    tank, `--grow ...tank` or `auto=airlock:isolated`: a gas-only network each), else its blocks are cut off: the variant check
+    fails, and a "conveyor networks" warning names them with fixes (`verify.network_fixes`: routes over the outside,
+    the networks stage at the swap tier, a stretch's floor copied, each only where the request doesn't set it).
+  - **Generic causes fixed:**
+    - a bulge (the cockpit widening above all) records each conveyor joint it parts as a line to rejoin at build, as
+      a stretch does (`bulge._parted_joints`, by entity id);
+    - a line a reshaping parted may pass a room's pockets (air with a block on every face, or on five and off the
+      walk: `Site.nooks`), may swap the one-cell armour at its own blocks' ports (a stretch's wall where the line ran),
+      may join every network the reshaping parted at once, and where a port is boxed in by the build's own pieces it
+      takes a junction there and makes the route piece beside it one, or, where the port's front is taken, a junction
+      in the room's air before the port when the walk keeps clear (`_rejoin`); a line still missed at the end of adjust
+      (both blocks still there, on different networks) is warned with fixes;
+    - a route's pieces filling a pocket of a room's air are no leak (`Site._unseals`);
+    - the production layout's machines are routed to the main network once the parted lines are whole (they never
+      were), warning where one can't be;
+    - a furnished piece no route reaches is taken back and placed again among the places ranked as well as its first
+      (up to `NO_ROUTE_TRIES`; a room's pieces don't leave their room); when none routes, the build is restored from a
+      snapshot taken before the first try and the piece stands alone, warned with fixes (it was a note: "works by
+      hand").
+    - **Assemblers turn to meet the refinery** (the owner's card, 2026-11-20, "Turn to meet refinery"): where an
+      assembler's plate pose leaves every port facing the room's air (the Industrial assembler has only its two end
+      ports; a third, in the game's own data, points into itself), the production layout turns it lengthwise so a port
+      meets the refinery's port to port, per side, trying rows with the turn first and keeping the plate pose where it
+      already joins (`production._meeting`). Helps every production room with the Industrial assembler or any
+      machine whose ports miss the floor's conveyor.
+    - **The network repair** (`adjust._rejoin_networks`, once the build stands): each network with machines the
+      reshaping or this build split off (a parted line's end on it, or a block this build added) is joined to the main
+      one from its blocks nearest it, as a parted line is; one the design keeps apart and nothing touched stays apart,
+      and so does any a route would merge besides. It mends what no line names: on the IV the second cut's lines ended
+      on the old refineries, which linked the network's halves and which the production room replaced.
+    - **A bulge carries a stretch's lines with their blocks** (`bulge._follow_blocks`, by entity id): the lines' ends
+      and the filled floor's cells move as the blocks there moved (a piece lifted with its half of the hull), not only
+      by the rule a cell beyond the cut moves out.
+    - **The pieces left off the main network are warned at the end** (`Site.unrouted`): the production room's
+      machines and furnished pieces no route reached are warned only if the repair can't join them either.
+    - **A mending route may pass the dead air under a hung piece** (`Site.nooks`, only for parted lines and the
+      repair): air off the walk and no one's headroom with a block or a footprint's overlap over it, and that overlap
+      itself (the walk model's cells include a 1 m footprint's spill beside a raised catwalk, over open air) where the
+      walk stays whole. On the IV two farm plots hung beside the production aisle's catwalk, their ports into that air.
+    - **Placed again for want of a route, a piece goes only where a port faces something a route can start from** (a
+      port, the filled floor's armour, plating); the filled floor's armour now counts as such in its place's score.
+    - **An airlock's own tank and its vent are marked apart** (`"apart"`): the repair never joins their network.
+    - **A sun block's feed may start at a route piece this build laid** (`furnish.plugged`): a farm's port facing the
+      duct its neighbour's feed just laid scored as unfed and lost its place (the router makes that piece a junction,
+      as for a mirrored twin). On the IV the right flange's farm at station -5 went off the neck for it.
+
+  - **On the IV:** one conveyor network with machines (the pistons' own aside), as the III; the second cut's
+    lines the repair joins (the old refineries that linked the halves are gone), both farm plots in the production
+    room. `ofsv_iv_test.py` (round 15 check added): 3 failures left, all in the pieces of the new routes: an armoured
+    duct feeding the irrigation system through a wall cell in the neck's room rows (it faces no air: the round 11
+    check counts any conveyor there), and two industrial pipe pieces the round 14 checks flag (a junction left with
+    three of its six ports used, and a T beside ducts the air analysis counts as room).
+  - **Copying a cut's conveyors (`floor=copy`) is no fix for the IV:** on both cuts it broke the mess hall's windows,
+    round 9, round 11's farms and round 14's pipes; on the second cut alone it joined the networks but kept those
+    breaks. The fill floor stays, and the generic fixes above join it.
+  - **Tests:** `regress4.sh` unchanged (q1-q7 and its tests as before; q5's airlock tank stays apart);
+    `production_test` passes (its cut-off assembler and farm plots now joined); `deckrooms_test` still fails: in its
+    short production room one Industrial assembler can't turn (its turned cells reach the room's end hull) and no
+    route reaches its ports, now caught by the network check where it passed unseen before; `stretch_multi`,
+    `manual_step` pass. **Not tested in game.**
+
 - **The IV's exterior, round 11** (the owner's card and notes, 2026-11-20; `ofsv_iv_test.py`):
   - **Thrusters under a grown end's chamfer move out with the skin** (the owner: "the top/bottom thrusters are sunk
     into the armor again"): a thruster within the end chamfer's run of stations past a bulge's span, its nozzle level

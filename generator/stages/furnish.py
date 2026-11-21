@@ -110,6 +110,12 @@ KEY_HAS = {"beds": "Bed", "cryo pods": "BlockCryo", "farm plots": "FarmPlot", "p
            "lab equipment": "Lab"}
 SUN = ("algae farms", "oxygen farms", "solar panels")
 MAX_TRIES = 120                      # places a sun block is tried at in all, a step (each runs the air analysis)
+def _swap_knob(site):
+    from .adjust import _swap_knob as k
+    return k(site)
+
+
+NO_ROUTE_TRIES = 6                   # places a furnished piece with ports is taken back from for want of a route
 ROUTE_TRIES = 40                     # places a sun block with ports is tried at for a conveyor route through the inside
 SUN_ROUTE = 25                       # the longest such route, in cells
 # what a sun block may rest on: structure, never a mechanism, a machine or a weapon (the owner, 2026-10-02: no sun
@@ -552,6 +558,7 @@ def _own_tank(site, vent, t, changes, taken, walk, base, tmpl, door_front=frozen
     got = _beside_tank(site, vent, changes, taken, tmpl, cells_room, door_front, up)
     if got:
         tank, was = got
+        tank["apart"] = vent["apart"] = True             # (a network apart on purpose: adjust._rejoin_networks)
         taken.difference_update(was)
         taken.update(cells_of(vent))
         taken.update(cells_of(tank))
@@ -598,6 +605,7 @@ def _own_tank(site, vent, t, changes, taken, walk, base, tmpl, door_front=frozen
             del changes[mark:]
             continue
         taken.update(cells_of(tank))
+        tank["apart"] = vent["apart"] = True             # (a network apart on purpose: adjust._rejoin_networks)
         site.notes.append("the airlock's vent at %s has a tank of its own at %s, on a conveyor network apart from the "
                           "ship's (%d pieces)" % (tuple(vent["min"]), tuple(mn), len(r[0])))
         return True
@@ -878,8 +886,12 @@ def add_sun(site, target, want, have, symmetric, t, changes):
                     return False
                 continue
             meets = any(pc == f and pv == (-v[0], -v[1], -v[2]) for pc, pv, _ in routing_mod.ports_of(b))
-            if not meets and not routing_mod.plating(site, b, f):
-                return False                              # neither a port nor plating a duct can replace
+            laid = (b.get("stage") == "networks" and len(cells_of(b)) == 1
+                    and b["key"].split("/")[0] in ("Conveyor", "ConveyorConnector"))
+            if not meets and not laid and not routing_mod.plating(site, b, f):
+                return False                              # neither a port nor plating a duct can replace (a route
+                                                          # this build laid there: its piece made a junction, as the
+                                                          # router joins a port behind it: Site._connect)
         return True
 
     wings = sun_wings(site.ctx.get("auto"))
@@ -1643,8 +1655,10 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                 # blocks (not one just placed: a row of pieces down a corridor's middle isn't beside it)
                 edge = any((x[0] + v[0], x[1] + v[1], x[2] + v[2]) in site.original and
                            (x[0] + v[0], x[1] + v[1], x[2] + v[2]) not in cells for x in cells for v in sides)
-                out.append((10 * spill + (0 if edge else 6) + 2 * ported(f, u, mn) + (0 if bv in walls else 1),
-                            f, u, mn))
+                p_ = ported(f, u, mn)
+                if p_ == 2 and retry_rank[0] is not None:
+                    continue                             # (placed again for want of a route: only where one can start)
+                out.append((10 * spill + (0 if edge else 6) + 2 * p_ + (0 if bv in walls else 1), f, u, mn))
         return sorted(out)
 
     def ported(f, u, mn):
@@ -1662,6 +1676,8 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                 continue
             if any(pc == fc and pv == (-v[0], -v[1], -v[2]) for pc, pv, _ in routing.ports_of(b)):
                 return 0
+            if routing._filler(site, fc, b):              # (a filled floor's armour: the router swaps it at any tier)
+                return 0
             if b.get("stage") == "skin" and len(cells_of(b)) == 1:
                 outer = any((fc[0] + n[0], fc[1] + n[1], fc[2] + n[2]) not in site.occ and not
                             site.inside((fc[0] + n[0], fc[1] + n[1], fc[2] + n[2])) for n in routing.NEIGH)
@@ -1675,6 +1691,10 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
     voids = 0
     taken, refused = set(), set()
     added = turned_down = off_room = 0
+    no_route = [0]                                        # places taken back for want of a conveyor route
+    retry_rank = [None]                                   # (while retrying: no place ranked worse than the first)
+    saved = []                                            # (the build as it stood when the first piece was taken
+                                                          # back: restored when no place as good routes)
     pending = []                                         # pieces placed since the last walk-model check
     near = [c for a in site.anchors if a["grid"] == site.gi and counts_as(a, target) for c in cells_of(a)]
 
@@ -1690,6 +1710,7 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
             newly = blocked_now - base_blocked
             if not lost and not newly:
                 base_walk, base_blocked = cells_now, blocked_now
+                unjoined = []                            # (a piece no route reaches: its place tried again elsewhere)
                 for grp in pending:                      # joined to the conveyors once they stand
                     for a in grp:
                         if d.get("conveyor_ports"):
@@ -1714,8 +1735,46 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                             if r:
                                 site.apply_route(r, changes)
                             elif r is None:
-                                site.notes.append("%s at %s: no conveyor route to the main network (it works by hand)" % (
-                                    key.split("/", 1)[1], tuple(a["min"])))
+                                unjoined.append((grp, a))
+                if not unjoined and saved:               # (a retried piece joined: the retry is over)
+                    saved.clear()
+                    retry_rank[0] = None
+                r_un = [rank(tuple(int(v) for v in x)) for g_, _ in unjoined for a_ in g_ for x in cells_of(a_)]
+                r_un = min((x for x in r_un if x is not None), default=None)
+                own_ = {tuple(int(v) for v in x) for g_, _ in unjoined for a_ in g_ for x in cells_of(a_)}
+                as_good = r_un is not None and any(
+                    c not in taken and c not in refused and c not in own_ and rank(c) is not None and rank(c) <= r_un
+                    for c in walk)
+                if unjoined and no_route[0] < NO_ROUTE_TRIES and as_good:
+                    # (the owner, 2026-11-20: everything that needs a route has one): taken back, its place ruled out,
+                    # and placed again where a route reaches, in a place ranked as well (its room, its zone)
+                    retry_rank[0] = r_un if retry_rank[0] is None else min(retry_rank[0], r_un)
+                    if not saved:
+                        saved.append({"state": site.snapshot(), "mark": len(changes), "taken": set(taken),
+                                      "refused": set(refused), "added": added, "turned_down": turned_down,
+                                      "base_walk": set(base_walk), "base_blocked": set(base_blocked),
+                                      "unjoined": [a_ for _, a_ in unjoined]})
+                    for grp in {id(g_): g_ for g_, _ in unjoined}.values():
+                        for a in grp:
+                            site.remove(a, changes)
+                            for x in cells_of(a):
+                                taken.discard(x)
+                                refused.add(x)
+                        added -= len(grp)
+                        out += len(grp)
+                        no_route[0] += 1
+                    pending.clear()
+                    return out
+                for grp, a in unjoined:                  # no place a route reaches: it stands, warned (at the end of
+                    from .adjust import fix              # adjust, if the network repair can't join it either)
+                    n_tries = no_route[0] + 1
+                    site.unrouted.append(([a], lambda still, a=a, n_tries=n_tries, key=key, target=target: site.warn_off(
+                        1, 1, "%s at %s" % (key.split("/", 1)[1], tuple(a["min"])), "on the main conveyor network", [
+                            "routes over the hull's outside (--conveyor-outside allow)",
+                            *_swap_knob(site), "a lower %s target" % target],
+                        [fix("Let conveyor routes run over the hull's outside", {"conveyor_outside": "allow"},
+                             "--conveyor-outside allow", True)],
+                        note="no route reached it from %d places; it stands on a network of its own" % n_tries)))
                 pending.clear()
                 return out
             # the piece nearest the damage is taken back first, and the walk checked again (others may be innocent)
@@ -1747,7 +1806,7 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
         cands = []
         for c in walk:
             r = rank(c)
-            if r is None or c in taken or c in refused:
+            if r is None or c in taken or c in refused or (retry_rank[0] is not None and r > retry_rank[0]):
                 continue
             opts = options(c, taken | refused)
             if not opts:
@@ -1815,6 +1874,31 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
             continue
         if pending and verify():
             continue                                     # pieces were taken back: their neighbours may fit
+        if saved:                                        # no place as good that a route reaches: the build as it
+            s_ = saved.pop()                             # stood at the first take-back, those pieces alone, warned
+            site.restore(s_["state"])
+            del changes[s_["mark"]:]
+            taken.clear()
+            taken.update(s_["taken"])
+            refused.clear()
+            refused.update(s_["refused"])
+            added, turned_down = s_["added"], s_["turned_down"]
+            base_walk, base_blocked = s_["base_walk"], s_["base_blocked"]
+            pending.clear()
+            from .adjust import fix
+            n_tries = no_route[0] + 1
+            site.unrouted.append((list(s_["unjoined"]), lambda still, n_tries=n_tries, key=key, target=target: site.warn_off(
+                len(still), len(still), "%s (%s)" % (target, key.split("/", 1)[1]), "on the main conveyor network", [
+                    "routes over the hull's outside (--conveyor-outside allow)",
+                    *_swap_knob(site), "a lower %s target" % target],
+                [fix("Let conveyor routes run over the hull's outside", {"conveyor_outside": "allow"},
+                     "--conveyor-outside allow", True)],
+                note="no route reached %s from %d places as good; %s on a network of %s own" % (
+                    ", ".join("%s" % (tuple(a_["min"]),) for a_ in still), n_tries,
+                    "it stands" if len(still) == 1 else "they stand", "its" if len(still) == 1 else "their"))))
+            retry_rank[0] = None
+            no_route[0] = NO_ROUTE_TRIES                 # (no more tries this target)
+            continue
         if voids < MAX_VOIDS:
             opened = open_void(site, changes, base_walk, base_blocked)
             if opened is not None:

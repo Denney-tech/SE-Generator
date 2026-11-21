@@ -198,6 +198,9 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
 - **Conveyors for the IV-VI** (the owner, 2026-11-20; plan.md, round 14): the Industrial conveyor pipes wherever
   the reinforced and base junctions aren't needed; reinforced tubes through the hull. The request's
   `--conveyor-pieces reinforced` becomes `--conveyor-pieces hull=reinforced inside=industrial outside=industrial`.
+  Routes needn't mirror (asymmetry is fine, above all where it makes room inside). Every block that needs the
+  conveyors on the main network (plan.md, round 15); the cuts keep their fill floor, and the production room's
+  Industrial assemblers turn to meet their refineries.
 - **Thruster banks** (the owner, 2026-11-20; plan.md, round 13): the rear as 4 banks by type, mirrored; 6 ion
   thrusters more for a 2x3 ion bank a side, 4 hydrogen more for a 1x3 hydrogen bank a side just outboard of it, the
   hull grown to shroud them as the III's are. The request adds `--target thrusters.forward.ion=+6

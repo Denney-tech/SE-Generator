@@ -115,6 +115,36 @@ def _names():
     return VEC2DIR
 
 
+def _joined(p, q):
+    """Whether two posed blocks (key, min, fwd, up, cells) meet port to port."""
+    from . import routing
+    pa = routing.ports_of({"key": p[0], "min": list(p[1]), "fwd": p[2], "up": p[3]})
+    pb = routing.ports_of({"key": q[0], "min": list(q[1]), "fwd": q[2], "up": q[3]})
+    return any((c[0] + v[0], c[1] + v[1], c[2] + v[2]) == c2 and v2 == (-v[0], -v[1], -v[2])
+               for c, v, _ in pa for c2, v2, _ in pb)
+
+
+def _meeting(block, key, ref, w_plate, l_plate, l_turned, fwd_plate, in_room=None):
+    """The assembler beside its refinery: the plate's pose (across the room, facing the aisle) where its ports meet
+    the refinery's, or where a port reaches out of the room (the base assembler's Down port onto the floor's line); else
+    turned lengthwise (one column across, two along), the pose whose end port meets the refinery's port to port (the owner, 2026-11-20: the Industrial assembler's ports are its two ends, which face the room's air
+    across it: "Turn to meet refinery"); else the plate's."""
+    from . import routing
+    plate = block(key, w_plate, l_plate, 2, fwd_plate)
+    if plate is None or ref is None or in_room is None or _joined(plate, ref):
+        return plate
+    fronts = [(c[0] + v[0], c[1] + v[1], c[2] + v[2]) for c, v, _ in routing.ports_of(
+        {"key": plate[0], "min": list(plate[1]), "fwd": plate[2], "up": plate[3]})]
+    if not all(in_room(f) and f not in plate[4] or f in plate[4] for f in fronts):
+        return plate                                      # (a port reaching past the room: the floor's line feeds it)
+    for w in w_plate:
+        for f_ in ("Forward", "Backward"):
+            p = block(key, [w], l_turned, 2, f_)
+            if p is not None and _joined(p, ref):
+                return p
+    return plate
+
+
 def layout(site, changes, ref_key, asm_key, pairs=1):
     """Layout B in the production zone: (placed [(kind, anchor)], note). Nothing placed when there's no zone or no row
     fits (the generic placement takes over)."""
@@ -164,27 +194,42 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
     taken = set()
     from . import upgrades
     specced = upgrades.knob((getattr(site, "ctx", None) or {}).get("auto")) or {}
-    for l0 in ls:                                         # rows bow to stern: the first that fits
+    # rows bow to stern: the first that fits with every machine meeting its refinery (an assembler turned), else the
+    # first that fits as the plate stands
+    for l0, turn in ([(l, (True, True)) for l in ls] + [(l, t_) for l in ls for t_ in ((True, False), (False, True))]
+                     + [(l, (False, False)) for l in ls]):
         # the owner (2026-11-18): the refineries face each other across the aisle, their rears (every upgrade port)
         # outboard; each pair is the owner's pairing plate turned so: the assembler beside its refinery along the
         # ship's length, facing the aisle too (port side: aft of it; starboard, the pair turned 180 degrees: fore)
         rv = tuple(int(x) for x in r)
         lv_ = tuple(-int(x) for x in r)
         row = (l0, l0 - 1)
-        plan = [
-            ("refineries", block(ref_key, [aisle - 2, aisle - 1], row, 4, rv)),
-            ("assemblers", block(asm_key, [aisle - 2, aisle - 1], [l0 - 2], 2, rv)),
-            ("refineries", block(ref_key, [aisle + 1, aisle + 2], row, 4, lv_)),
-            ("assemblers", block(asm_key, [aisle + 1, aisle + 2], [l0 + 1], 2, lv_)),
-        ][: 4 * pairs]
-        if any(p is None for _, p in plan):
-            continue
+        ref_p = block(ref_key, [aisle - 2, aisle - 1], row, 4, rv)
+        ref_s = block(ref_key, [aisle + 1, aisle + 2], row, 4, lv_)
+        def plan_of(turn):
+            return [
+                ("refineries", ref_p),
+                ("assemblers", _meeting(block, asm_key, ref_p, [aisle - 2, aisle - 1], [l0 - 2], [l0 - 2, l0 - 3], rv,
+                                        in_room if turn[0] else None)),
+                ("refineries", ref_s),
+                ("assemblers", _meeting(block, asm_key, ref_s, [aisle + 1, aisle + 2], [l0 + 1], [l0 + 1, l0 + 2], lv_,
+                                        in_room if turn[1] else None)),
+            ][: 4 * pairs]
+
+        def fits_row(plan_):
+            if any(p is None for _, p in plan_):
+                return False
+            cells_ = [c for _, p in plan_ for c in p[4]]
+            if any(c in site.others or c in taken or not in_room(c) for c in cells_):
+                return False
+            return all(clearable(site.occ[c]) for c in cells_ if c in site.occ)
+        plan = plan_of(turn)
+        plate_ = plan_of((False, False))
+        if (not fits_row(plan) or (turn[0] and plan[1] == plate_[1])
+                or (turn[1] and len(plan) > 3 and plan[3] == plate_[3])):
+            continue                                      # (turned: only where a turn joins them)
         cells = [c for _, p in plan for c in p[4]]
-        if any(c in site.others or c in taken or not in_room(c) for c in cells):
-            continue
         in_way = {id(site.occ[c]): site.occ[c] for c in cells if c in site.occ}
-        if any(not clearable(b) for b in in_way.values()):
-            continue
         for b in in_way.values():
             site.remove(b, changes)
         cleared = len(in_way)
