@@ -147,6 +147,12 @@ the grid.
 | doorway | (either) | a door's own cell |
 | room floor | (not circulation) | walkable in a room of another use, off its routes: where you go to use the room; also a use's part of a hall (an open galley), off the hall's ways between its doors |
 
+**Block names: corridor blocks and passage blocks** (the owner, 2026-11-21: "Not passage, corridor blocks were what
+I meant"). In the owner's words a **corridor block** is the square one-cell corridor set from the Signal pack
+(`CubeBlock/Corridor`, `CorridorCorner`, `CorridorT`, `CorridorX`, walled on four sides, open at its ends).
+**Passage blocks** are the game's `Passage` and the Warfare 1 `Passage 3` family. The round corridor pieces are
+Fieldwork's (`CorridorRound*`). "Square passage blocks" in a request means the corridor blocks.
+
 ## Names for what each reading covers (the owner asked whether "zone" still fits; proposal, 2026-10-09)
 "Zone" has covered three different things. Architecture and ship practice give each a name of its own:
 

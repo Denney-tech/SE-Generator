@@ -202,6 +202,13 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   conveyors on the main network (plan.md, round 15); the cuts keep their fill floor, and the production room's
   Industrial assemblers turn to meet their refineries, the machines placed in one pass (a refinery moves along the
   room to make way; the pairs needn't stand opposite: interior symmetry matters far less than the exterior's).
+- **Round 17** (the owner, 2026-11-21; plan.md, round 17): the port assembler on stations -8..-7, its modules
+  outboard on buttock -3, the port refinery on -11..-10 (`--production-rows`); the side searchlights at station -12
+  dropped (`:drop=Searchlight@top+bottom+sides`); every small cargo container out, two bulk cargo containers at
+  stations 1..6, waterlines -3..-1, buttocks -3..-1 and 1..3, the cargo room's aisle between them at buttock 0
+  reached from the production room by a tunnel of corridor blocks at waterline -2 and a ladder (manual steps:
+  `research/tools/ofsv_iv_cargo_spec.py`); the irrigation in the production room in view, the 2 farm plots on it
+  (`--irrigation visible`).
 - **Thruster banks** (the owner, 2026-11-20; plan.md, round 13): the rear as 4 banks by type, mirrored; 6 ion
   thrusters more for a 2x3 ion bank a side, 4 hydrogen more for a 1x3 hydrogen bank a side just outboard of it, the
   hull grown to shroud them as the III's are. The request adds `--target thrusters.forward.ion=+6

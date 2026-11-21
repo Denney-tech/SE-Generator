@@ -108,11 +108,16 @@ def _ladder_links(w, g):
         if len(decks) < 2:
             continue
         columns += 1
+        # every footprint by the column on each deck reaches every other's, through each deck's first footprint (a
+        # walk arriving by any of them climbs: before 2026-11-21 only the first footprint of the upper decks led down)
+        for d in decks:
+            for fa in d[1:]:
+                w.links.setdefault(fa, []).append(d[0])
+                w.links.setdefault(d[0], []).append(fa)
         for i, a in enumerate(decks):
             for bdeck in decks[i + 1:]:
-                for fa in a:
-                    w.links.setdefault(fa, []).append(bdeck[0])
-                    w.links.setdefault(bdeck[0], []).append(fa)
+                w.links.setdefault(a[0], []).append(bdeck[0])
+                w.links.setdefault(bdeck[0], []).append(a[0])
     return columns
 
 

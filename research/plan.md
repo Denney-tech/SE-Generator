@@ -5970,6 +5970,46 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     route reaches its ports, now caught by the network check where it passed unseen before; `stretch_multi`,
     `manual_step` pass. **Not tested in game.**
 
+- **Round 17: the port pair's rows, the side lights, the cargo room, the irrigation in view** (the owner, 2026-11-21:
+  "The port side assembler should be at stations -7..-8, and the port side refinery should be at station -10..-11.
+  The assembler should rotate 180 degrees so that its 2 upgrade modules on buttock -1 also rotate 180 degrees and move
+  to buttock -3. Please remove the search lights on the port and starboard sides at station -12. Remove all of the
+  small cargo containers (fill appropriately, re-route conveyor network including removing unnecessary conveyor
+  branches). Then place 2 bulk cargo containers at stations 1..6, waterline -3..-1, and buttock -3..-1, 1..3. Carve
+  out a path down to waterline -2 buttock 0 so that this becomes the cargo room. ... connect the cargo room to the
+  production room through the neck at waterline -2 without breaching an airleak. Move the irrigation to the
+  production room where it's visible and put the 2 farm plots directly on top of it"; the cards: the cargo room as a
+  manual step; "Not passage, corridor blocks were what I meant": research/terminology.md):
+  - **The IV's request** (`ofsv_iv_test.py`): `--production-rows port.assembler=-8..-7 port.refinery=-11..-10`,
+    `--irrigation visible`, and two manual steps written by `research/tools/ofsv_iv_cargo_spec.py`: at `after=decks`
+    the small containers out (`fill`, `prune`) and the two bulk containers in (the build's routing joins them); at
+    `after=build` the aisle, the tunnel of Signal corridor blocks along buttock 1 at waterline -2 and a ladder shaft
+    up onto the production room's walk (the source's refineries and assembler stand under the neck until the build
+    moves them: carving there at `after=decks` took one out and let the air out). Each step's cells are checked
+    against the blueprint that step edits.
+  - **Generic changes (each helps any request that uses them):**
+    - `--production-rows SIDE.KIND=A..B` (production.py): the stations a side's refinery or assembler stands on; the
+      side it doesn't name keeps the place it takes without it; rows that don't fit warn and fall back. The modules
+      outboard (round 16's inboard rank) turned the port assembler as asked.
+    - `--irrigation visible` (furnish.py): the irrigation stands on a room's floor off the walk where every cell on
+      top of it is free room air and one is beside the walk (a catwalk laid since the walk was found counts), on a
+      block, never hung over air; the farm plots take its tops (the far one reached from the near one); its side
+      port facing the room, it keeps its place and the network repair joins it.
+    - Manual-step removals (edit.py, reproduce._apply_manual): pruning stops at a machine's own feed; the lines a
+      removal cuts are rejoined at build as a stretch's are (stretch.json "rejoin"), and parted-line ends the edit took
+      out are remapped to what's left of their run; every cell of a removed block is backfilled (pruned pipes only
+      where embedded) and listed as fill a duct may take, not as hand-placed.
+    - Fairing (fair.py) carries a manual step's hand-placed blocks and painted zones (they were lost after a
+      `:fair`, so no repair knew the containers were hand-placed); `drop=` sees a fitting behind another fitting on
+      that face (the side lights behind their thrusters).
+    - The network repair (adjust._buried) may route a hand-placed block's feed through the interior armour round
+      its ports (off the skin, no room's wall): the starboard container, set in solid hull.
+    - The walk model's ladders (analyze/walk.py): every footprint by a column on each deck it spans reaches the
+      others (only the first footprint of the upper decks led down: a shaft entered from the walk's side was a dead
+      end).
+  - **Results:** `ofsv_iv_test.py` passes in full (62 checks: one conveyor network with machines, sealed share 0.95,
+    the aisle walked to and sealed). Regression: see the commit. **Not tested in game.**
+
 - **Round 16: the production room in one pass, the checks counting what shows** (the owner's card, 2026-11-20):
   - **Only what shows counts** ("Count only visible ones"): round 11's neck-feed check flags a conveyor piece in the
     neck's room rows only where it faces a room's open air (a duct buried in a wall cell is in the hull); round 14's

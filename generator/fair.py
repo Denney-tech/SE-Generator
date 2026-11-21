@@ -19,6 +19,7 @@ A generic pass for any grown hull, a chain step (--stretch ...:fair):
 - **drop** (--stretch ...:fair:drop=TYPE@PLACES): fittings of a type facing out of the named surfaces taken out first;
   each cell takes the run's piece where its two sides along a line agree.
 """
+import json
 import os
 import shutil
 import xml.etree.ElementTree as ET
@@ -51,6 +52,19 @@ def _mount(key, f, u, d):
 FITTINGS = ("InteriorLight", "ReflectorLight", "LightingBlock", "CameraBlock", "Searchlight")   # set into the skin
 
 
+def _out_toward(g, opn, c, d, reach=3):
+    """The open space outside the hull is that way from c: the next cell, or beyond fittings bolted over that face
+    (a thruster over a side light), never through armour."""
+    for k in range(1, reach + 1):
+        n = (c[0] + d[0] * k, c[1] + d[1] * k, c[2] + d[2] * k)
+        if n in opn:
+            return True
+        b = g.occ.get(n)
+        if b is None or "Armor" in b.subtype:
+            return False
+    return False
+
+
 def _drop(path, m, drop, out):
     """--stretch ...:drop=TYPE@PLACES: the main grid's one-cell blocks of a type (Searchlight, CameraBlock ...) facing
     out of the named surfaces (top, bottom, sides, ends) taken out, a cube of the armour beside them in each cell (the
@@ -71,7 +85,7 @@ def _drop(path, m, drop, out):
         places = next((pl for t, pl in drop if t.lower() == b.type.lower()), None)
         if places is None:
             continue
-        faces = {place_of.get(d) for d in N6 if (c[0] + d[0], c[1] + d[1], c[2] + d[2]) in opn}
+        faces = {place_of.get(d) for d in N6 if _out_toward(g, opn, c, d)}
         if faces & set(places):
             cells.add(c)
     if not cells:
@@ -223,7 +237,7 @@ def fair(src, orig=None, out_root=None, drop=()):
     name = convert.work_name(src)
     work = os.path.join(out_root or os.path.join(BUILD, "designs"), name)
     path = design_mod.source_blueprint(src, os.path.join(work, "source"))
-    prev = os.path.dirname(path)
+    prev, src_path = os.path.dirname(path), path
     m = Model("file:" + path)
     dest = os.path.join(work, "fair")
     os.makedirs(dest, exist_ok=True)
@@ -443,6 +457,19 @@ def fair(src, orig=None, out_root=None, drop=()):
     for side in ("grow.json", "stretch.json"):         # (the cells are where they were: carried as they are)
         if os.path.exists(os.path.join(prev, side)):
             shutil.copyfile(os.path.join(prev, side), os.path.join(dest, side))
+    # a manual step's hand-placed blocks and painted zones, carried as a build carries them (a dropped fitting's
+    # cell is the hull's now: its anchor goes)
+    from . import edit as edit_mod
+    manual = [m_ for m_ in edit_mod.manual_of(src_path)
+              if tuple(int(v) for v in m_["min"]) not in dropped]
+    zones = edit_mod.zones_of(src_path)
+    for name, key, val in (("manual.json", "manual", manual), ("zones.json", "zones", zones)):
+        f_ = os.path.join(dest, name)
+        if val:
+            json.dump({key: val, "from": "file:" + src_path}, open(f_, "w", encoding="utf-8"),
+                      indent=1)
+        elif os.path.exists(f_):
+            os.remove(f_)
     after = len(seams_mod.seams(Model("file:" + out).main))
     note = (("%d fittings taken out (--stretch ...:drop); " % len(dropped) if dropped else "") +
             "%d pieces beside a fitting continue their run; " % runs +

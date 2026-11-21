@@ -238,6 +238,12 @@ def main():
     rp.add_argument("--machinery-hosts", help="the rooms machinery may stand in, comma-separated labels (default "
                                               "engineering,production,cargo,refinery,workshop,hangar,storage; hall, "
                                               "passage, quarters ... too)")
+    rp.add_argument("--production-rows", action="append", default=[], metavar="SIDE.KIND=A..B",
+                    help="the stations a production room's machine stands on (stages/production.py): SIDE port or "
+                         "starboard, KIND refinery or assembler; e.g. port.assembler=-8..-7 (several)")
+    rp.add_argument("--irrigation", choices=("hidden", "visible"),
+                    help="where an added irrigation system goes: hidden (the default: as machinery, in engineering or "
+                         "the hull's dead space) or visible (furnished where the farm plots go, the plots on top of it)")
     rp.add_argument("--conveyor-outside", choices=("never", "avoid", "allow"),
                     help="conveyor runs over the hull's outside: never, avoid (inside first; outside with a warning where "
                          "no inside route is found) or allow (normal: bases joining structures, side modules); the "
@@ -474,6 +480,8 @@ def main():
                                targets=dict(t.split("=", 1) for t in a.target), symmetric=not a.no_symmetry,
                                auto=tuple(a.auto) + reproduce.thrust_fill_arg(a.thrust_fill) + reproduce.bank_arg(a.bank)
                                + reproduce.conveyor_outside_arg(a.conveyor_outside)
+                               + reproduce.irrigation_arg(a.irrigation)
+                               + __import__("generator.stages.production", fromlist=["rows_arg"]).rows_arg(a.production_rows)
                                + reproduce.machinery_rooms_arg(a.machinery_rooms)
                                + reproduce.vents_arg(a.vents, a.airlock_vents)
                                + reproduce.machinery_hosts_arg(a.machinery_hosts)

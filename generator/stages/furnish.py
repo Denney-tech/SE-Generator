@@ -1559,6 +1559,50 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
     for i, r in enumerate(site.room_sets):
         for c in r:
             room_of.setdefault(c, i)
+    visible_irr = target == "irrigation" and "irrigation:visible" in (site.ctx.get("auto") or ())
+    walk0 = set(walk)                                     # (the walk as found: extend_walk() sets it)
+    passing = {"catwalks", "stairs and ramps", "corridors and passages", "passages", "ladders"}
+    irr_tops = set()                                      # the tops of an irrigation row reached from the walk
+
+    def beside_walk(n):                                   # (the walk, or a catwalk this build laid since it was found)
+        b_ = site.occ.get(n)
+        return n in walk0 or (b_ is not None and lib().get(b_["key"], {}).get("family") in passing)
+
+    def top_free(x):                                      # (free room air: a farm plot fits there)
+        return x not in site.occ and x not in site.others and x in room_of
+
+    def plot_top(x):
+        """A cell a farm plot can stand in on top of a piece: free room air with the walk beside it."""
+        return top_free(x) and any(beside_walk((x[0] + v[0], x[1] + v[1], x[2] + v[2])) for v in sides)
+
+    def extend_walk(w):
+        """The walk the pieces stand on, w, with what an irrigation system and its farm plots add (in place)."""
+        walk0.clear()
+        walk0.update(w)
+        if visible_irr:
+            # --irrigation visible (the owner, 2026-11-21: "Move the irrigation to the production room where it's
+            # visible and put the 2 farm plots directly on top of it"): conveyor-fed, nobody works it by hand, so it may
+            # stand on a room's floor off the walk (between machines, below a catwalk's level), the plots on it reached
+            # from the walk (a row of them from its end: options() asks one top beside the walk)
+            for c_ in list(room_of):
+                below_ = tuple(int(c_[i] - up[i]) for i in range(3))
+                top_ = tuple(int(c_[i] + up[i]) for i in range(3))
+                if c_ not in site.occ and c_ not in site.others and below_ in site.occ and top_free(top_):
+                    w.add(c_)
+        if target == "farm plots":
+            # the top of an irrigation system is floor a plot stands on (the owner, 2026-11-21, "put the 2 farm plots
+            # directly on top of it")
+            for a_ in site.anchors:
+                if a_["grid"] == site.gi and "Irrigation" in a_["key"]:
+                    tops_ = [tuple(int(c_[i] + up[i]) for i in range(3)) for c_ in cells_of(a_)]
+                    tops_ = [t_ for t_ in tops_ if top_free(t_)]
+                    for t_ in tops_:
+                        w.add(t_)
+                        w.update(n_ for n_ in ((t_[0] + v[0], t_[1] + v[1], t_[2] + v[2]) for v in sides)
+                                 if n_ in site.occ and beside_walk(n_))    # (its catwalk: where it's worked)
+                    if any(plot_top(t_) for t_ in tops_):
+                        irr_tops.update(tops_)            # (a plot on the row's far end is reached from its near one)
+        return w
     labels = site.room_labels
     door_front = set()
     for a in site.anchors:
@@ -1642,8 +1686,8 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                 free = [v for v in uses if any((x[0] + v[0], x[1] + v[1], x[2] + v[2]) in walk and
                                                (x[0] + v[0], x[1] + v[1], x[2] + v[2]) not in taken and
                                                (x[0] + v[0], x[1] + v[1], x[2] + v[2]) not in cells for x in cells)]
-                if not free:
-                    continue
+                if not free and not visible_irr and not (target == "farm plots" and set(cells) <= irr_tops):
+                    continue                             # (a visible irrigation system: worked by nobody, conveyor-fed)
                 back = tuple(-x for x in armorfit.DIRS["Forward"])
                 bv = tuple(int(x) for x in np.rint(R @ np.array(back, float)))
                 # a piece kept to one zone first: a cell of it in another zone (a stretch's or grown compartment's) is
@@ -1658,7 +1702,15 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                 p_ = ported(f, u, mn)
                 if p_ == 2 and retry_rank[0] is not None:
                     continue                             # (placed again for want of a route: only where one can start)
-                out.append((10 * spill + (0 if edge else 6) + 2 * p_ + (0 if bv in walls else 1), f, u, mn))
+                # a visible irrigation system: the farm plots stand on it, so every cell on top must take one (worth
+                # more than anything else)
+                tops_ = [tuple(int(x[i] + up[i]) for i in range(3)) for x in cells if np.dot(np.subtract(x, c), up) == 0]
+                if visible_irr and any(tuple(int(x[i] - up[i]) for i in range(3)) not in site.occ
+                                       for x in cells if np.dot(np.subtract(x, c), up) == 0):
+                    continue                             # (on the floor, not hung over empty air)
+                tops_bad = 0 if not visible_irr else 20 * sum(1 for x in tops_ if not top_free(x)) + (
+                    0 if any(plot_top(x) for x in tops_) else 20)
+                out.append((tops_bad + 10 * spill + (0 if edge else 6) + 2 * p_ + (0 if bv in walls else 1), f, u, mn))
         return sorted(out)
 
     def ported(f, u, mn):
@@ -1686,7 +1738,7 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
 
 
     base_walk, base_blocked = _walk_state(site)
-    walk = set(base_walk)                               # the walk model's cells: the truth the checks keep
+    walk = extend_walk(set(base_walk))                  # the walk model's cells: the truth the checks keep
     base = _components(walk)
     voids = 0
     taken, refused = set(), set()
@@ -1708,6 +1760,8 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
             own = {x for grp in pending for a in grp for x in cells_of(a)}
             lost = base_walk - cells_now - own
             newly = blocked_now - base_blocked
+            if target == "farm plots":                   # (a plot on an irrigation row's far end: reached from the
+                newly -= irr_tops                        # row's near one, beside the walk)
             if not lost and not newly:
                 base_walk, base_blocked = cells_now, blocked_now
                 unjoined = []                            # (a piece no route reaches: its place tried again elsewhere)
@@ -1734,8 +1788,12 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                             r = site.connect(a, joins, t, max_len=SUN_ROUTE) if joins else None
                             if r:
                                 site.apply_route(r, changes)
-                            elif r is None:
+                            elif r is None and not (visible_irr or (target == "farm plots" and set(
+                                    tuple(int(v) for v in x) for x in cells_of(a)) <= irr_tops)):
                                 unjoined.append((grp, a))
+                            # (a visible irrigation system's side port faces the room: it and the plots on it keep
+                            # their place, and the network repair joins them once the build stands, through the room's
+                            # nooks: adjust._rejoin_networks)
                 if not unjoined and saved:               # (a retried piece joined: the retry is over)
                     saved.clear()
                     retry_rank[0] = None
@@ -1904,7 +1962,7 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
             if opened is not None:
                 voids += 1
                 base_walk, base_blocked, _ = opened
-                walk = set(base_walk) - taken
+                walk = extend_walk(set(base_walk)) - taken
                 base = _components(walk)
                 continue                                 # furnish the new room
         return ("no more spare floor for %s after adding %d: %d of %d (a piece needs an empty walk cell against a "

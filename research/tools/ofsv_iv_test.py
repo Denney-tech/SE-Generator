@@ -8,11 +8,16 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, ".")
 from generator import reproduce  # noqa: E402
-from generator.stages import upgrades  # noqa: E402
+from generator.stages import production, upgrades  # noqa: E402
 from generator import verify  # noqa: E402
 
 STRETCH = ("4:6:moulded:zone=production:bulge=1:bulgeh=1:cockpit=5:smooth=2"
-           " | 9:9:moulded:zone=quarters+galley+mess hall:rooms=quarters:walls=across:interior=open:bulge=1:bulgeh=1:bulge=1@9..12:smooth=2:fair:drop=Searchlight@top+bottom")
+           " | 9:9:moulded:zone=quarters+galley+mess hall:rooms=quarters:walls=across:interior=open:bulge=1:bulgeh=1:bulge=1@9..12:smooth=2:fair:drop=Searchlight@top+bottom+sides"
+           # round 17 (the owner, 2026-11-21): the cargo room as manual steps (research/tools/ofsv_iv_cargo_spec.py):
+           # the containers once the hull is shaped (the build routes them), the aisle, tunnel and ladder on the built
+           # ship (the source's machines under the neck move to the production room in the build)
+           " | edits=research/specs/ofsv-iv-cargo-edits.json:after=decks"
+           " | edits=research/specs/ofsv-iv-cargo-room-edits.json:after=build")
 III_SOLAR = 4                                             # the III's colourable solar panels
 
 fails = []
@@ -44,7 +49,11 @@ REQ = dict(
     + reproduce.sun_wings_arg(6, None, ["algae=bottom", "oxygen=top"],
                               ["algae=neck", "oxygen=neck", "solar=flanges+not-neck"],
                               ["algae=out", "oxygen=out", "solar=along"], ["algae=take", "oxygen=take"])
-    + upgrades.arg(["refineries=effectiveness+productivity", "assemblers=productivity+energy"]),
+    + upgrades.arg(["refineries=effectiveness+productivity", "assemblers=productivity+energy"])
+    + reproduce.irrigation_arg("visible")                 # round 17: in the production room, the farm plots on it
+    # round 17 (the owner): "The port side assembler should be at stations -7..-8, and the port side refinery should
+    # be at station -10..-11"
+    + production.rows_arg(["port.assembler=-8..-7", "port.refinery=-11..-10"]),
     targets={"farm plots": "+2", "irrigation": "+1", "algae farms": "=10", "oxygen farms": "=10",
              "solar panels": "=%d" % (2 * III_SOLAR), "food processors": "+1", "kitchens": "+1", "couches": "+2"},
     stage_fidelity={"placement": 0.8, "zoning": 0.9, "networks": 0.7}, check=True)
@@ -279,6 +288,71 @@ if r.get("bp"):
           collections.Counter(b_.subtype for b_ in g_.blocks if "Conveyor" in b_.subtype))
     check("round 11: no farm off the neck (no --sun-place warning)", not any(
         "as --sun-place asks first" in t for t in notes), [t for t in notes if "sun-place" in t])
+    # round 17 (the owner, 2026-11-21): the production room's port pair, the side searchlights, the cargo room, the
+    # irrigation (research/tools/ofsv_iv_cargo_spec.py writes the cargo room's manual step)
+    from generator.analyze import walk as walk17, frame as frame17
+    def zs17(b_):
+        return sorted({int(c[2]) for c in b_.cells()})
+    def xs17(b_):
+        return sorted({int(c[0]) for c in b_.cells()})
+    asm_p = [b_ for b_ in g_.blocks if b_.subtype == "LargeAssemblerIndustrial" and max(xs17(b_)) < 0]
+    ref_p = [b_ for b_ in g_.blocks if b_.subtype == "LargeRefineryIndustrial" and max(xs17(b_)) < 0]
+    check("round 17: the port assembler at stations -8..-7, the port refinery at -11..-10",
+          len(asm_p) == 1 and zs17(asm_p[0]) == [-8, -7] and len(ref_p) == 1 and zs17(ref_p[0]) == [-11, -10],
+          ([(b_.subtype, xs17(b_), zs17(b_)) for b_ in asm_p + ref_p]))
+    mods_p = [b_ for b_ in g_.blocks if "Module" in b_.subtype and asm_p
+              and set(zs17(b_)) <= set(zs17(asm_p[0])) and max(xs17(b_)) < 0
+              and {int(c[1]) for c in b_.cells()} <= {-1, 0}]
+    check("round 17: the port assembler's two modules outboard (buttock -3), none on buttock -1",
+          len(mods_p) == 2 and all(xs17(b_) == [-3] for b_ in mods_p), [(b_.subtype, xs17(b_), zs17(b_)) for b_ in mods_p])
+    check("round 17: no searchlight on the sides at station -12", not any(
+        b_.type == "Searchlight" and -12 in zs17(b_) for b_ in g_.blocks),
+          [(b_.subtype, b_.min.tolist()) for b_ in g_.blocks if b_.type == "Searchlight"])
+    bulk_ = [b_ for b_ in g_.blocks if b_.subtype.startswith("LargeBlockBulkContainer")]
+    check("round 17: no small cargo container, two bulk ones at stations 1..6, waterlines -3..-1, buttocks -3..-1 and "
+          "1..3", not any(b_.subtype == "LargeBlockSmallContainer" for b_ in g_.blocks) and sorted(
+              (xs17(b_), sorted({int(c[1]) for c in b_.cells()}), zs17(b_)) for b_ in bulk_) == [
+              ([-3, -2, -1], [-3, -2, -1], list(range(1, 7))), ([1, 2, 3], [-3, -2, -1], list(range(1, 7)))],
+          [(b_.subtype, xs17(b_), zs17(b_)) for b_ in bulk_])
+    walk17_ = set(walk17.analyse(m_, frame17.analyse(m_), air14).get("_cells") or ())
+    aisle_ = [(0, -2, z) for z in range(1, 7)]
+    sealed_of = {}
+    for rr, sl in zip(air14["rooms"], air14["sealed"]):
+        for c in rr:
+            sealed_of[tuple(int(v) for v in c)] = sl
+    check("round 17: the cargo room's aisle (buttock 0, waterline -2) walked to and sealed", all(
+        c in walk17_ and sealed_of.get(c) for c in aisle_), [(c, c in walk17_, sealed_of.get(c)) for c in aisle_])
+    tunnel_ = [b_ for b_ in g_.blocks if b_.subtype.startswith("Corridor") and {int(c[1]) for c in b_.cells()} == {-2}]
+    check("round 17: the tunnel through the neck in square corridor blocks (none round)", len(tunnel_) >= 8 and not any(
+        b_.subtype.startswith("CorridorRound") for b_ in g_.blocks), [(b_.subtype, b_.min.tolist()) for b_ in tunnel_])
+    irr_ = [b_ for b_ in g_.blocks if b_.subtype == "IrrigationSystem"]
+    occ17 = {tuple(int(v) for v in c): b_ for c, b_ in g_.occ.items()}
+    def shows17(b_):
+        return any(n in room14 and n not in occ17 for c in b_.cells() for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0),
+                   (0, -1, 0), (0, 0, 1), (0, 0, -1)) for n in [tuple(int(c[i]) + d[i] for i in range(3))])
+    on_top = [occ17.get((int(c[0]), int(c[1]) + 1, int(c[2]))) for b_ in irr_ for c in b_.cells()]
+    check("round 17: the irrigation in the production room, in view, the 2 farm plots directly on top of it",
+          len(irr_) == 1 and max(zs17(irr_[0])) <= -6 and shows17(irr_[0])
+          and len({id(x) for x in on_top if x is not None and x.subtype == "LargeBlockFarmPlot"}) == 2,
+          ([(b_.min.tolist(), zs17(b_)) for b_ in irr_], [x.subtype if x is not None else None for x in on_top]))
+    gone_ = [(3, 0, -13), (-3, 0, -13), (2, 0, 9), (-2, 0, 9), (0, 0, -14), (0, 0, -13)]
+    stubs_ = []
+    for c0 in gone_:
+        for d_ in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1), (0, 0, 0)):
+            b_ = occ17.get(tuple(c0[i] + d_[i] for i in range(3)))
+            if b_ is None or b_.type not in ("Conveyor", "ConveyorConnector") or len(b_.cells()) != 1:
+                continue
+            c_ = tuple(int(v) for v in b_.cells()[0])
+            joined_ = 0
+            for q in defs_()[b_.key].get("conveyor_ports") or []:
+                v_ = tuple(int(x) for x in np.rint(b_.R @ np.array(DIRS[q["dir"]], float)))
+                o_ = occ17.get(tuple(c_[i] + v_[i] for i in range(3)))
+                if o_ is not None and any(tuple(int(x) for x in np.rint(o_.R @ np.array(DIRS[q2["dir"]], float)))
+                                          == tuple(-x for x in v_) for q2 in defs_()[o_.key].get("conveyor_ports") or []):
+                    joined_ += 1
+            if joined_ <= 1:
+                stubs_.append((b_.subtype, c_))
+    check("round 17: no conveyor branch left dead-ended where the small containers stood", not stubs_, stubs_)
     # (the owner, 2026-11-20: "the top/bottom thrusters are sunk into the armor again"): every up and down thruster's
     # nozzle flush with the hull, nothing beside the cell its flame first meets, as on the III
     pits_ = []
@@ -298,7 +372,8 @@ if r.get("bp"):
     # bottom; every piece beside a fitting set in the skin posed like the piece beyond it along that line
     sl_ = [b_.min.tolist() for b_ in g_.blocks if b_.type == "Searchlight" and abs(int(b_.min[1])) >= 3]
     check("round 12: no searchlight on the top or bottom (drop=Searchlight@top+bottom)", not sl_, sl_)
-    check("round 12: the fairing's note names the fittings taken out", "2 fittings taken out" in stretch_note,
+    # (round 17: the side lights at station -12 too, behind their thrusters: 4)
+    check("round 12: the fairing's note names the fittings taken out", "4 fittings taken out" in stretch_note,
           stretch_note[-300:])
     cam_ = [b_ for b_ in g_.blocks if b_.type == "CameraBlock" and b_.fwd == "Backward"]
     bad_ = []

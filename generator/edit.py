@@ -9,7 +9,11 @@ edits apply in order, each on the result of the ones before:
         another block: the two swap (that block takes the moved one's place, when it fits there), else refused
   {"op": "rotate", "grid": g, "at": [...], "fwd": "Forward", "up": "Up"}    in place, when the new footprint fits
   {"op": "set", "grid": g, "at": [...], "fields": {"CustomName": "...", "Enabled": "false", ...}}
-  {"op": "remove", "grid": g, "at": [...]}
+  {"op": "remove", "grid": g, "at": [...], "fill": false, "prune": false}
+        prune: the conveyor pieces that served only it (a run left dead-ended) go too; fill: each cell left that was
+        embedded (four or more of its six neighbours fill) takes a matching full block, as a pick-and-place backfill
+        (the owner, 2026-11-21: "Remove all of the small cargo containers (fill appropriately, re-route conveyor
+        network including removing unnecessary conveyor branches)")
   {"op": "add", "grid": g, "key": "Type/Subtype", "min": [...], "fwd": "...", "up": "...", "like": [x, y, z] | None}
         a new block; "like": a block whose paint and skin it takes (else the grid's most used paint)
 Groups (the owner's multi-cell select, 2026-10-03: a selection moved, turned and deleted as one, one edit, one Undo):
@@ -264,6 +268,146 @@ def is_full_fill(key):
     return is_fill(key) and (key.endswith("ArmorBlock") or key.endswith("InteriorWall"))
 
 
+N6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+CONVEYOR_PIECES = ("Conveyor", "ConveyorConnector")     # (the routes' pieces: junctions, tubes, ducts, pipes)
+
+
+def _ports_el(e):
+    from .stages import routing
+    key, mn, f, u = _block_of(e)
+    return routing.ports_of({"key": key, "min": list(mn), "fwd": f, "up": u})
+
+
+def _joined_to(e, occ):
+    """The blocks meeting e port to port."""
+    out = []
+    for c, v, _ in _ports_el(e):
+        n = (c[0] + v[0], c[1] + v[1], c[2] + v[2])
+        o = occ.get(n)
+        if o is not None and o is not e and any(pc == n and pv == (-v[0], -v[1], -v[2]) for pc, pv, _ in _ports_el(o)):
+            out.append(o)
+    return out
+
+
+def _port_fronts(e):
+    return [(c[0] + v[0], c[1] + v[1], c[2] + v[2]) for c, v, _ in _ports_el(e)]
+
+
+def _prune(gx, cb, fronts, taken=None):
+    """The conveyor pieces a removal left dead-ended, from the cells its ports faced: a one-cell route piece meeting
+    one other block port to port (or none) goes, and the piece it met is looked at in turn, until a run meets a
+    machine or branches on. The cells freed (taken: a list the pieces taken out are added to)."""
+    occ = _occ(gx)
+    queue = [occ[c] for c in fronts if c in occ]
+    freed, gone = [], set()
+    while queue:
+        e = queue.pop()
+        if id(e) in gone:
+            continue
+        key, mn, f, u = _block_of(e)
+        cells = _cells(key, mn, f, u)
+        if key.split("/")[0] not in CONVEYOR_PIECES or len(cells) != 1:
+            continue
+        met = _joined_to(e, occ)
+        if len(met) > 1 or any(_block_of(o)[0].split("/")[0] not in CONVEYOR_PIECES for o in met):
+            continue                                     # (it branches on, or it is a machine's own feed)
+        cb.remove(e)
+        gone.add(id(e))
+        if taken is not None:
+            taken.append(e)
+        for c in cells:
+            occ.pop(c, None)
+        freed.extend(cells)
+        queue.extend(met)
+    return freed
+
+
+def _backfill(gx, cb, cells, sample=None, always=()):
+    """Each cell left empty that was embedded in fill (four or more of its six neighbours), or that is in always (a
+    removed block's own cells: the owner, 2026-11-21, "fill appropriately"), takes a matching full block (the
+    neighbours' most used whole cube, else sample, else the grid's most used); a room's space beside a pruned pipe
+    stays open. The cells filled."""
+    occ = _occ(gx)
+    filled = []
+    always = set(always)
+    grid_full = [o for o in cb if is_full_fill(_block_of(o)[0])]
+    if sample is None and grid_full and always:
+        sample = max(grid_full, key=lambda o: sum(_block_of(o)[0] == _block_of(q)[0] for q in grid_full[:400]))
+    for c in sorted(set(cells) | always):
+        if c in occ:
+            continue
+        nbs = [occ.get((c[0] + d[0], c[1] + d[1], c[2] + d[2])) for d in N6]
+        fills = [o for o in nbs if o is not None and is_fill(_block_of(o)[0])]
+        if len(fills) < 4 and c not in always:
+            continue
+        full = [o for o in fills if is_full_fill(_block_of(o)[0])]
+        tpl = max(full, key=lambda o: sum(_block_of(o)[0] == _block_of(q)[0] for q in full)) if full else sample
+        if tpl is None:
+            continue
+        e2 = copy.deepcopy(tpl)
+        _set_min(e2, c)
+        cb.append(e2)
+        occ[c] = e2
+        filled.append(c)
+    return filled
+
+
+def _parted_lines(cb, occ0, gone, gi, parted):
+    """The lines a removal cut: the blocks taken out grouped as they joined port to port; each group as {grid, gone:
+    its cells, ends: a cell of each block left that met it}."""
+    gone_ids = {id(e): e for e in gone}
+    left = {id(e) for e in cb}
+    root = {k: k for k in gone_ids}
+
+    def find(k):
+        while root[k] != k:
+            root[k] = root[root[k]]
+            k = root[k]
+        return k
+    met = {id(e): _joined_to(e, occ0) for e in gone}
+    for e in gone:
+        for o in met[id(e)]:
+            if id(o) in gone_ids:
+                root[find(id(e))] = find(id(o))
+    groups = {}
+    for e in gone:
+        grp = groups.setdefault(find(id(e)), {"grid": gi, "gone": [], "ends": []})
+        key, mn, f, u = _block_of(e)
+        grp["gone"].extend([int(v) for v in c] for c in _cells(key, mn, f, u))
+        for o in met[id(e)]:
+            if id(o) not in gone_ids and id(o) in left:
+                c = [int(v) for v in _block_of(o)[1]]
+                if c not in grp["ends"]:
+                    grp["ends"].append(c)
+    ported = {find(id(e)) for e in gone if _ports_el(e)}
+    parted.extend(g for k, g in groups.items() if k in ported)     # (armour taken out cuts no line)
+
+
+def _removed(gx, cb, els, ed, manual, gi, notes, tag, parted=None, backfilled=None):
+    """A remove edit's blocks taken out, their dead-ended conveyor runs pruned and the cells backfilled as the edit
+    asks. parted: a list the conveyor lines the removal cut are added to (_parted_lines: a block it took out that a line
+    ran through, the blocks left at the run's ends, for the build to rejoin as a stretch's parted lines)."""
+    occ0 = _occ(gx)
+    fronts = [f for x in els for f in _port_fronts(x)] if ed.get("prune") else []
+    cells = []
+    for x in els:
+        key, mn, f, u = _block_of(x)
+        manual.pop((gi, mn), None)
+        cells.extend(_cells(key, mn, f, u))
+        cb.remove(x)
+    took = []
+    pruned = _prune(gx, cb, [c for c in fronts if c not in cells], took) if fronts else []
+    if parted is not None:
+        _parted_lines(cb, occ0, list(els) + took, gi, parted)
+    filled = _backfill(gx, cb, pruned, always=cells) if ed.get("fill") else []
+    if backfilled is not None:                           # (fill, not hand-placed: the router may swap it for a duct)
+        backfilled.extend([gi, [int(v) for v in c]] for c in filled)
+    if pruned or filled:
+        notes.append("%s: %d conveyor piece%s it alone used taken out, %d cell%s backfilled" % (
+            tag.replace("edit", "note", 1), len(pruned), "" if len(pruned) == 1 else "s", len(filled),
+            "" if len(filled) == 1 else "s"))
+
+
 def _set_min(e, mn):
     m = e.find("Min")
     if m is None:
@@ -462,7 +606,7 @@ def apply(src, edits):
     tree = _read(path)
     root = tree.getroot()
     grids = _grids(root)
-    notes, manual = [], {}
+    notes, manual, parted, backfilled = [], {}, [], []
     used = {x.text for x in root.iter("EntityId") if x.text}
     rng = random.Random(len(used))
 
@@ -512,9 +656,7 @@ def apply(src, edits):
                 notes.append("%s: none of the group's blocks are there" % tag)
                 continue
             if op == "remove":
-                for x in els:
-                    manual.pop((gi, _block_of(x)[1]), None)
-                    cb.remove(x)
+                _removed(gx, cb, els, ed, manual, gi, notes, tag, parted, backfilled)
                 continue
             info = [(x,) + _block_of(x) for x in els]
             mine = {id(x) for x in els}
@@ -858,8 +1000,7 @@ def apply(src, edits):
             continue
         key, mn, f, u = _block_of(e)
         if op == "remove":
-            cb.remove(e)
-            manual.pop((gi, mn), None)
+            _removed(gx, cb, [e], ed, manual, gi, notes, "edit %d (%s)" % (n + 1, op), parted, backfilled)
             continue
         if op == "set":
             for tag, val in (ed.get("fields") or {}).items():
@@ -928,6 +1069,7 @@ def apply(src, edits):
     for (g_, c), lab in sorted(painted.items()):
         by_zone.setdefault((g_, lab), []).append(list(c))
     zones = [{"grid": g_, "label": lab, "cells": cs} for (g_, lab), cs in sorted(by_zone.items())]
-    json.dump({"source": src, "edits": edits, "notes": notes, "manual": anchors, "zones": zones},
+    json.dump({"source": src, "edits": edits, "notes": notes, "manual": anchors, "zones": zones, "parted": parted,
+               "backfilled": backfilled},
               open(os.path.join(dest, "edits.json"), "w", encoding="utf-8"), indent=1)
     return out, notes, anchors

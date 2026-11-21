@@ -2594,7 +2594,7 @@ def _rejoin_networks(site, changes, t):
     piece no route reached when it was placed. Networks the design keeps apart and the build never touched stay
     apart, and so does any the route would merge besides (the owner, 2026-11-20: everything that needs a route has a
     route). (networks joined, conveyor pieces)."""
-    if not site.rejoin and not any(op == "add" for op, _ in changes):
+    if not site.rejoin and not any(op == "add" for op, _ in changes) and not any(a.get("manual") for a in site.anchors):
         return 0, 0
     joined = pieces = 0
     fill0 = set(getattr(site, "fill", ()) or ())
@@ -2618,7 +2618,8 @@ def _rejoin_networks(site, changes, t):
             def made(n_):                                  # (a network the build set apart on purpose, an airlock's
                 if any(a.get("apart") for a in members[n_]):  # own tank: never)
                     return False
-                return any(id(a) in added or any(c in ends for c in cells_of(a)) for a in members[n_])
+                return any(id(a) in added or a.get("manual") or any(c in ends for c in cells_of(a))
+                           for a in members[n_])          # (a block placed by hand, a manual step's: joined too)
             cands = [n_ for n_ in members if n_ != main and n_ not in tried and any(machine(a) for a in members[n_])
                      and made(n_)]
             if not cands:
@@ -2632,7 +2633,7 @@ def _rejoin_networks(site, changes, t):
                 return float(np.min(np.abs(m_cells - np.array(cells_of(a)[0], float)).sum(axis=1)))
             before = len(members)
             for a in sorted(members[n_], key=dist)[:REPAIR_TRIES]:
-                site.fill = fill0 | _port_walls(site, a)
+                site.fill = fill0 | _port_walls(site, a) | (_buried(site, a) if a.get("manual") else set())
                 r = site.connect(a, lambda x, m0=m0: x is m0, t)
                 site.fill = fill0
                 if not r:
@@ -2654,6 +2655,35 @@ def _rejoin_networks(site, changes, t):
         site.nook_routes = site.dead_air_routes = False
         site.fill = fill0
     return joined, pieces
+
+
+BURIED_REACH = 6                      # cells of solid hull a hand-placed block's repair route may cut through
+
+
+def _buried(site, a, reach=BURIED_REACH):
+    """The armour cubes buried in the hull round a hand-placed block's ports (a manual step's container set into
+    solid armour, the owner 2026-11-21): one-cell armour inside the hull, within reach cells of a port, off the skin
+    and not beside a room's air, so a route through it opens nothing. The repair may route through them as fill."""
+    def solid(c):
+        w = site.occ.get(c)
+        return (w is not None and w is not a and len(cells_of(w)) == 1
+                and lib_family(w) in ("light armour", "heavy armour") and site.inside(c))
+    out, front = set(), []
+    for cell, v, _ in routing.ports_of(a):
+        f = (cell[0] + v[0], cell[1] + v[1], cell[2] + v[2])
+        if solid(f):
+            front.append((f, 0))
+    while front:
+        c, k = front.pop(0)                                # (nearest first)
+        if c in out:
+            continue
+        if any(not site.inside(n) or n in site.rooms for n in ((c[0] + d[0], c[1] + d[1], c[2] + d[2]) for d in NEIGH)):
+            continue                                       # (the skin, or a room's wall: left whole)
+        out.add(c)
+        if k < reach:
+            front.extend(((c[0] + d[0], c[1] + d[1], c[2] + d[2]), k + 1) for d in NEIGH
+                         if solid((c[0] + d[0], c[1] + d[1], c[2] + d[2])))
+    return out
 
 
 def _port_walls(site, a):
@@ -2933,6 +2963,12 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             dname = target.split(".")[1]
             want_accel = wanted if fam == "accel" else wanted / max(now["mass"], 1)
             why = _thrust(site, dname, want_accel, now, sym, auto, t, changes, kinds=fill_kinds(auto, dname))
+        elif target == "irrigation" and "irrigation:visible" in (auto or ()):
+            # --irrigation visible: furnished where the farm plots go (their zone's floor), before them, so they
+            # stand on it (furnish ranks a plot on the irrigation first)
+            from . import furnish
+            have2 = sum(1 for a in site.anchors if a["grid"] == site.gi and KINDS[target]["test"](a))
+            why = furnish.add(site, target, wanted, have2, False, tier(fidelity_of("zoning")), changes)
         elif target in KINDS:
             why = _add_kind(site, target, wanted, now, sym, t, changes)
             if why and target == "irrigation":

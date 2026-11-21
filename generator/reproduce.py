@@ -800,6 +800,17 @@ def machinery_rooms_arg(value):
     return ("machinery:" + value,)
 
 
+def irrigation_arg(value):
+    """--irrigation hidden|visible -> an auto entry: hidden (the default) places it as machinery (engineering, the
+    hull's dead space); visible (the owner, 2026-11-21: "Move the irrigation to the production room where it's
+    visible and put the 2 farm plots directly on top of it") furnishes it where the farm plots go, the plots on it."""
+    if not value or value == "hidden":
+        return ()
+    if value != "visible":
+        raise SystemExit("--irrigation takes hidden or visible (got %r)" % value)
+    return ("irrigation:visible",)
+
+
 def conveyor_outside_arg(value):
     """--conveyor-outside never|avoid|allow -> an auto entry (adjust.conveyor_policy); () for the class default."""
     if not value:
@@ -920,6 +931,39 @@ def _apply_manual(src, step, notes):
         a, b = os.path.join(prev, side), os.path.join(os.path.dirname(path), side)
         if os.path.exists(a) and os.path.abspath(a) != os.path.abspath(b):
             shutil.copyfile(a, b)
+    # the conveyor lines its removals cut (edit.py _parted_lines): rejoined at build as a stretch's parted lines are
+    # (stretch.json "rejoin"; the main grid's: the one with the most blocks, as the stretch's)
+    try:
+        ej = json.load(open(os.path.join(os.path.dirname(path), "edits.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        ej = {}
+    parted, backfilled = ej.get("parted") or [], ej.get("backfilled") or []
+    if parted or backfilled:
+        from .analyze.model import Model
+        gi_main = Model("file:" + path).main.index
+        side_f = os.path.join(os.path.dirname(path), "stretch.json")
+        try:
+            side = json.load(open(side_f, encoding="utf-8"))
+        except (OSError, ValueError):
+            side = {"fill": [], "rejoin": []}
+        groups = [g_ for g_ in parted if g_["grid"] == gi_main]
+        gone = {tuple(c): g_ for g_ in groups for c in g_["gone"]}
+
+        def sub(c):                                       # a line's end the edit took out: the blocks left where the
+            g_ = gone.get(tuple(c))                       # run it stood on was cut (None: nothing left there)
+            return c if g_ is None else (g_["ends"][0] if g_["ends"] else None)
+        rejoin = []
+        for a_, b_ in side.get("rejoin") or []:           # (an end alone still marks its network a parted line's)
+            a2, b2 = sub(a_), sub(b_)
+            if a2 is not None or b2 is not None:
+                rejoin.append([a2 or b2, b2 or a2])
+        cut = [[a_, b_] for g_ in groups for a_, b_ in zip(g_["ends"], g_["ends"][1:])]
+        side["rejoin"] = [p_ for i_, p_ in enumerate(rejoin + cut) if p_ not in (rejoin + cut)[:i_]]
+        side["fill"] = (side.get("fill") or []) + [c for g_, c in backfilled if g_ == gi_main
+                                                   and c not in (side.get("fill") or [])]   # (a duct may take it)
+        json.dump(side, open(side_f, "w", encoding="utf-8"), indent=1)
+        enotes = list(enotes) + ["%d conveyor line%s its removals cut, to rejoin at build" % (
+            len(cut), "" if len(cut) == 1 else "s")]
     notes.append("a manual step after %s (%s): %d edits applied, %d blocks hand-placed%s" % (
         step["after"], os.path.basename(step["file"]), len(step["edits"]), len(manual),
         "; " + "; ".join(enotes) if enotes else ""))

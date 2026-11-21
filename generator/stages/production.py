@@ -126,6 +126,44 @@ def _joined(p, q):
                for c, v, _ in pa for c2, v2, _ in pb)
 
 
+SIDES = ("port", "starboard")
+ROW_KINDS = {"refinery": "refineries", "refineries": "refineries", "assembler": "assemblers",
+             "assemblers": "assemblers"}
+
+
+def rows_knob(auto=()):
+    """{(side, kind): (lo, hi)} from the request's production-rows entries: the stations (the grid's coordinate along
+    the ship) a side's machine stands on; later entries win."""
+    out = {}
+    for x in auto or ():
+        if not x.startswith("production-rows:"):
+            continue
+        k, _, v = x[len("production-rows:"):].partition("=")
+        side, _, kind = k.partition(".")
+        lo, _, hi = v.partition("..")
+        out[(side, ROW_KINDS[kind])] = tuple(sorted((int(lo), int(hi or lo))))
+    return out
+
+
+def rows_arg(values):
+    """--production-rows SIDE.KIND=A..B (several) -> auto entries; SystemExit on a bad one. SIDE port or starboard,
+    KIND refinery or assembler, A..B the stations it stands on (one station: A)."""
+    out = []
+    for v in values or ():
+        k, _, rows = v.partition("=")
+        side, _, kind = k.partition(".")
+        lo, _, hi = rows.partition("..")
+        try:
+            int(lo), int(hi or lo)
+        except ValueError:
+            lo = None
+        if side not in SIDES or kind not in ROW_KINDS or lo is None:
+            raise SystemExit("--production-rows takes SIDE.KIND=A..B, SIDE port or starboard, KIND refinery or "
+                             "assembler, A..B stations (got %r)" % v)
+        out.append("production-rows:" + v)
+    return tuple(out)
+
+
 def layout(site, changes, ref_key, asm_key, pairs=1):
     """Layout B in the production zone: (placed [(kind, anchor)], note). Nothing placed when there's no zone or no row
     fits (the generic placement takes over)."""
@@ -183,18 +221,32 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
             return False
         return all(clearable(site.occ[c]) for c in cells_ if c in site.occ)
 
-    def side_options(ws_, fwd_, plate_aft):
+    def stations(cells_):
+        return (min(int(c[kl]) for c in cells_), max(int(c[kl]) for c in cells_))
+
+    def side_options(ws_, fwd_, plate_aft, pin):
         """Each place for one side's pair: its refinery's rows, and its assembler beside it (aft or fore) as the plate
-        poses it, or turned lengthwise (one column across, two along) where an end port meets the refinery's."""
+        poses it, or turned lengthwise (one column across, two along) where an end port meets the refinery's. pin:
+        {kind: (lo, hi)} the stations the request puts a machine on (--production-rows): only those, the assembler there
+        whether or not it meets its refinery."""
         out = []
+        sign = int(f[kl])
         for l in ls:
             ref = block(ref_key, ws_, (l, l - 1), 4, fwd_)
             if ref is None or not fits(ref[4]):
                 continue
-            for aft in (plate_aft, not plate_aft):
-                plate = block(asm_key, ws_, [l - 2] if aft else [l + 1], 2, fwd_)
-                cands = [(plate, False)] + [(block(asm_key, [w], [l - 2, l - 3] if aft else [l + 1, l + 2], 2, f_), True)
-                                            for w in ws_ for f_ in ("Forward", "Backward")]
+            if "refineries" in pin and stations(ref[4]) != pin["refineries"]:
+                continue
+            for aft in ((plate_aft, not plate_aft) if "assemblers" not in pin else (None,)):
+                if aft is None:                               # (the asked rows: as the plate poses it on one, turned on two)
+                    lo_, hi_ = pin["assemblers"]
+                    al = sorted(s_ * sign for s_ in range(lo_, hi_ + 1))
+                    cands = ([(block(asm_key, ws_, al, 2, fwd_), False)] if len(al) == 1 else []) + [
+                        (block(asm_key, [w], al, 2, f_), True) for w in ws_ for f_ in ("Forward", "Backward")]
+                else:
+                    plate = block(asm_key, ws_, [l - 2] if aft else [l + 1], 2, fwd_)
+                    cands = [(plate, False)] + [(block(asm_key, [w], [l - 2, l - 3] if aft else [l + 1, l + 2], 2, f_),
+                                                 True) for w in ws_ for f_ in ("Forward", "Backward")]
                 for asm, turned in cands:
                     if asm is None or not fits(asm[4]) or set(asm[4]) & set(ref[4]):
                         continue
@@ -203,29 +255,60 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
                         fronts = [(c[0] + v[0], c[1] + v[1], c[2] + v[2]) for c, v, _ in routing.ports_of(
                             {"key": asm[0], "min": list(asm[1]), "fwd": asm[2], "up": asm[3]})]   # it, as the base
                         joined = any(not in_room(x) for x in fronts if x not in asm[4])          # assembler's Down port)
-                    if turned and not joined:
+                    if turned and not joined and aft is not None:
                         continue                              # (turned: only where a turn joins them)
                     out.append({"l": l, "ref": ref, "asm": asm, "joined": joined, "turned": turned,
-                                "plate": aft == plate_aft and not turned})
+                                "plate": aft is not None and aft == plate_aft and not turned, "inboard": inboard(asm, ws_)})
         return out
     from . import routing
+
+    def inboard(p_, ws_):
+        """The machine's upgrade ports facing the aisle (its modules would stand there): the owner (2026-11-18, the
+        refineries; 2026-11-21, the assemblers: "rotate 180 degrees so that its 2 upgrade modules ... also rotate")
+        wants every module outboard."""
+        toward = 1 if max(ws_) < aisle else -1          # (across the room toward the aisle, in r)
+        return sum(1 for _c, d_ in upgrades._ports_of(p_[0], p_[2], p_[3], p_[1])
+                   if int(np.dot(np.array(d_, float), r)) * toward > 0)
     # the owner (2026-11-18): the refineries face each other across the aisle, their rears (every upgrade port)
     # outboard; each pair is the owner's pairing plate turned so: the assembler beside its refinery along the ship's
     # length, facing the aisle too (port side: aft of it; starboard, the pair turned 180 degrees: fore). The owner
     # (2026-11-20): refineries and assemblers placed in one pass, every assembler meeting its refinery before the
     # interior's symmetry ("Interior symmetry is not nearly as important as exterior symmetry"): a refinery moves along
     # the room to make way for its assembler to turn, and the two pairs needn't stand opposite each other
-    port_o = side_options([aisle - 2, aisle - 1], rv, True)
-    star_o = side_options([aisle + 1, aisle + 2], lv_, False)
-    best = None
-    for a_ in port_o:
-        for b_ in star_o:
-            if (set(a_["ref"][4]) | set(a_["asm"][4])) & (set(b_["ref"][4]) | set(b_["asm"][4])):
-                continue
-            key_ = (-(a_["joined"] + b_["joined"]), a_["l"] != b_["l"], -(a_["plate"] + b_["plate"]),
-                    a_["turned"] + b_["turned"], min(a_["l"], b_["l"]), max(a_["l"], b_["l"]))
-            if best is None or key_ < best[0]:
-                best = (key_, a_, b_)
+    # the request's rows (--production-rows, the owner 2026-11-21: a side's assembler and refinery on stations of
+    # their choosing); a side whose rows don't fit is placed as the room fits it, with a warning
+    pins = rows_knob((getattr(site, "ctx", None) or {}).get("auto"))
+    pin_of = {s_: {k_: v_ for (sd, k_), v_ in pins.items() if sd == s_} for s_ in SIDES}
+    sides_ = {"port": ([aisle - 2, aisle - 1], rv, True), "starboard": ([aisle + 1, aisle + 2], lv_, False)}
+    opts = {s_: side_options(*sides_[s_], pin_of[s_]) for s_ in SIDES}
+    unpinned = [s_ for s_ in SIDES if pin_of[s_] and not opts[s_]]
+    for s_ in unpinned:
+        opts[s_] = side_options(*sides_[s_], {})
+    if unpinned:
+        site.warn_off(len(unpinned), 2, "production machines (a side's pair)", "on the stations --production-rows asks",
+                      ["rows within the production room that the machines fit, clear of each other (the %s side's)"
+                       % " and ".join(unpinned)], note="placed as the room's layout fits them")
+    def choose(port_o, star_o):
+        best_ = None
+        for a_ in port_o:
+            for b_ in star_o:
+                if (set(a_["ref"][4]) | set(a_["asm"][4])) & (set(b_["ref"][4]) | set(b_["asm"][4])):
+                    continue
+                key_ = (-(a_["joined"] + b_["joined"]), a_["inboard"] + b_["inboard"], a_["l"] != b_["l"],
+                        -(a_["plate"] + b_["plate"]),
+                        a_["turned"] + b_["turned"], min(a_["l"], b_["l"]), max(a_["l"], b_["l"]))
+                if best_ is None or key_ < best_[0]:
+                    best_ = (key_, a_, b_)
+        return best_
+    best = choose(opts["port"], opts["starboard"])
+    if any(pin_of[s_] for s_ in SIDES if s_ not in unpinned):
+        # the rows move only the side they name: the other keeps the place it takes without them, where that place
+        # is clear of the named side's (else the pair is chosen afresh)
+        free_ = choose(side_options(*sides_["port"], {}), side_options(*sides_["starboard"], {}))
+        if free_ is not None:
+            keep = {s_: [free_[1 if s_ == "port" else 2]] if not pin_of[s_] or s_ in unpinned else opts[s_]
+                    for s_ in SIDES}
+            best = choose(keep["port"], keep["starboard"]) or best
     for _once in ([best] if best is not None else []):
         _, a_, b_ = _once
         plan = [("refineries", a_["ref"]), ("assemblers", a_["asm"]),
