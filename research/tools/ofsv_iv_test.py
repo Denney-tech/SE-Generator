@@ -219,10 +219,21 @@ if r.get("bp"):
           [(b_.subtype, b_.min.tolist()) for b_ in m_.main.blocks if ("Farm" in b_.subtype or "Turret" in b_.subtype)
            and id(b_) not in ids_])
     III_LINE = {(-1, 0, -3), (0, 0, -3), (1, 0, -3)}       # (the III's own conveyor line across the neck's rooms)
+    # (the owner, 2026-11-20: only the ones that show count: a piece facing a room's open air; one buried in a wall
+    # cell, every face on a block, is in the hull as the roof's and keel's are)
+    from generator.analyze import air as air11
+    air11_ = air11.analyse(m_)
+    room11 = {tuple(int(v) for v in c) for rr in air11_["rooms"] for c in rr}
+    occ11 = {tuple(int(v) for v in c) for c in m_.main.occ}
+
+    def shows(c):
+        c = tuple(int(v) for v in c)
+        return any(n in room11 and n not in occ11 for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1),
+                                                            (0, 0, -1)) for n in [tuple(c[i] + d[i] for i in range(3))])
     inner_ = [(c, b_.subtype) for c, b_ in g_.occ.items() if int(c[2]) in NECK and 0 <= int(c[1]) <= 1
-              and "Conveyor" in b_.subtype and tuple(int(v) for v in c) not in III_LINE]
-    check("round 11: the neck's feeds in its hull (roof, keel, flanges): none in its rooms' rows (y 0..1) but the "
-          "III's own line", not inner_, inner_)
+              and "Conveyor" in b_.subtype and tuple(int(v) for v in c) not in III_LINE and shows(c)]
+    check("round 11: the neck's feeds in its hull (roof, keel, flanges): none showing in its rooms' rows (y 0..1) "
+          "but the III's own line", not inner_, inner_)
     check("round 11: the feeds' junctions made reinforced conveyor tubes where they can", any(
         "--conveyor-pieces hull=reinforced" in t and " hull" in t.split("):", 1)[-1] for t in notes),
           [t for t in notes if "conveyor pieces" in t])
@@ -244,8 +255,9 @@ if r.get("bp"):
         c_ = tuple(int(v) for v in b_.cells()[0])
         for d_ in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
             n_ = (c_[0] + d_[0], c_[1] + d_[1], c_[2] + d_[2])
-            if n_ in room14:
+            if n_ in room14 and n_ not in occ14:         # (open air: a cell holding another piece shows no face)
                 beside_air.append((b_.subtype, c_, n_))
+        joined_, loose_ = [], []
         for q in defs_()[b_.key].get("conveyor_ports") or []:
             v_ = tuple(int(x) for x in np.rint(b_.R @ np.array(DIRS[q["dir"]], float)))
             n_ = (c_[0] + v_[0], c_[1] + v_[1], c_[2] + v_[2])
@@ -253,7 +265,13 @@ if r.get("bp"):
             if o_ is None or not any(
                     tuple(int(x) for x in np.rint(o_.R @ np.array(DIRS[q2["dir"]], float))) == (-v_[0], -v_[1], -v_[2])
                     for q2 in defs_()[o_.key].get("conveyor_ports") or []):
-                loose_port.append((b_.subtype, c_, v_))
+                loose_.append((b_.subtype, c_, v_))
+            else:
+                joined_.append(v_)
+        # (a junction is the set's shape for ports on three axes: no straight, bend, T or cross takes them)
+        axes_ = {tuple(abs(x) for x in v_) for v_ in joined_}
+        if not ("Junction" in b_.subtype and len(axes_) == 3):
+            loose_port.extend(loose_)
     check("round 14: no pipe bounds a room's air (never a wall, floor or ceiling)", not beside_air, beside_air)
     check("round 14: every pipe's ports joined (each one's shape for the ports it uses)", not loose_port, loose_port)
     check("round 14: the reinforced tubes still in the hull", sum(

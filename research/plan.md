@@ -5970,6 +5970,31 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     route reaches its ports, now caught by the network check where it passed unseen before; `stretch_multi`,
     `manual_step` pass. **Not tested in game.**
 
+- **Round 16: the production room in one pass, the checks counting what shows** (the owner's card, 2026-11-20):
+  - **Only what shows counts** ("Count only visible ones"): round 11's neck-feed check flags a conveyor piece in the
+    neck's room rows only where it faces a room's open air (a duct buried in a wall cell is in the hull); round 14's
+    checks likewise: a pipe bounds a room only where it faces open air (not a cell holding another piece, which the
+    air analysis counts as room), and a junction is the set's shape for ports on three axes (no straight, bend, T or
+    cross takes them).
+  - **Refineries and assemblers in one pass** (the owner: "The refineries and assemblers should be placed in the same
+    pass. The OFSV IV could move the refinery to make room for the assembler to rotate, and the farm plots can move
+    elsewhere to make room for the refinery (or assembler). Interior symmetry is not nearly as important as exterior
+    symmetry for the OFSV series. So the refineries do not need to be placed directly opposite to each other"):
+    `production.layout` takes each side's places (its refinery's rows along the room; its assembler aft or fore of
+    it, as the plate poses it or turned lengthwise where an end port meets the refinery's) and picks the pair of
+    sides with the most assemblers joined, then the refineries opposite, then the plate's arrangement, then the
+    row nearest the room's aft end. The farm plots come after (furnish), so they already give way.
+  - **Grow the room** (the owner: "offer to grow the room (and in turn apply a bulge or stretch at the appropriate
+    place to shift the adjacent blocks)"): a production machine, or a furnished piece, no route reaches is warned with
+    a longer stretch among its fixes (`:fit`, recommended for the production room's machines), and `:fit` counts
+    them again (round 15's warnings had stopped naming it: the III variant's irrigation, routed at 6 cells, not 5).
+  - **Generic fix found on the way:** machinery placement (`adjust._grow`) re-applied its best place without checking
+    the route came out the same (the router keeps what it learnt in its tries) and kept the block unjoined when it
+    didn't: deckrooms' irrigation. Now the next best place that joins is taken.
+  - **Results:** `ofsv_iv_test.py` passes in full (one conveyor network with machines, as the III);
+    `regress4.sh` unchanged; `production_test`, `deckrooms_test` (its short room: both assemblers joined, its
+    irrigation on the network), `stretch_multi`, `manual_step` pass. **Not tested in game.**
+
 - **The IV's exterior, round 11** (the owner's card and notes, 2026-11-20; `ofsv_iv_test.py`):
   - **Thrusters under a grown end's chamfer move out with the skin** (the owner: "the top/bottom thrusters are sunk
     into the armor again"): a thruster within the end chamfer's run of stations past a bulge's span, its nozzle level

@@ -949,7 +949,7 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
             if per[cls] < (ROUTE_TRIES if nets is not None or accept is not None else 1):
                 per[cls] += 1
                 tries.append(o)
-        best = None
+        best, joined_ = None, []
         for rank, (sc, mn, cells, pair, fwd, up) in enumerate(tries):
             state, mark = site.snapshot(), len(changes)
             used, blocks = attempt(mn, pair, fwd, up)
@@ -958,13 +958,21 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
             if used is None:
                 continue
             k_ = ((sc[0] if prefer_first else 0), used, rank)   # (prefer_first: a preferred place that joins wins)
+            joined_.append((k_, mn, pair, fwd, up))
             if best is None or k_ < best[0]:
                 best = (k_, mn, pair, fwd, up)
             if used == 0 or (nets is not None and rank >= CHOOSE_FROM and best is not None):
                 break
         placed_one = False
-        if best is not None:
+        # the best again, for good; where its route doesn't come out the same (the router keeps what it learnt in the
+        # tries: cells a duct would unseal), the next best: never a block kept unjoined
+        for best in sorted(joined_, key=lambda x: x[0]):
+            state, mark = site.snapshot(), len(changes)
             used, blocks = attempt(best[1], best[2], best[3], best[4])
+            if used is None:
+                site.restore(state)
+                del changes[mark:]
+                continue
             if preferred is not None and off is not None and not preferred(
                     cells_of({"key": key, "min": list(best[1]), "fwd": best[3], "up": best[4]})):
                 off[0] += len(blocks)
@@ -974,6 +982,7 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
             placed_one = True
             trace.t(1, "grow", "%s: placed %d at %s (%d conveyor pieces, %d tries)", key.split("/")[-1], len(blocks),
                     tuple(best[1]), used or 0, len(tries))
+            break
         if not placed_one:
             why = ("no more room" if not opts else NO_PLACE_KEPT if refused_by[0] and nets is None
                    else "no placement could be joined to its conveyor network")
@@ -2837,7 +2846,10 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
             n_lay = len(lay)
             site.unrouted.append((alone, lambda still, n_lay=n_lay: site.warn_off(
                 len(still), n_lay, "the production room's machines", "on the main conveyor network",
-                ["routes over the hull's outside (--conveyor-outside allow)", *_swap_knob(site)],
+                ["a longer production room lets each machine meet the next (--stretch AT:CELLS:moulded, :fit tries "
+                 "longer)", "routes over the hull's outside (--conveyor-outside allow)", *_swap_knob(site)],
+                fixes=[fit_fix(True), fix("Let conveyor routes run over the hull's outside", {"conveyor_outside": "allow"},
+                                          "--conveyor-outside allow")],
                 note="%s stand%s on a network of %s own" % (
                     ", ".join("%s at %s" % (a_["key"].split("/")[1], tuple(a_["min"])) for a_ in still),
                     "s" if len(still) == 1 else "", "its" if len(still) == 1 else "their"))))

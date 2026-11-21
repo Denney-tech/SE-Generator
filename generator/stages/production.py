@@ -4,8 +4,10 @@ refinery/assembler pairs across a central aisle, refineries inward, the second p
 
     [assembler | refinery refinery] aisle [refinery refinery | assembler]
 
-The plate's axes onto the ship's: its x along the ship's width (right), its front (-z) toward the bow, up as up. The
-first row along the room's length where every machine's cells are free takes them. A full-width grated catwalk one
+The plate's axes onto the ship's: its x along the ship's width (right), its front (-z) toward the bow, up as up. Both
+pairs are placed in one pass (the owner, 2026-11-20): each assembler meeting its refinery first (turned lengthwise
+where its ports would face the room's air, its refinery moved along the room to make way), then the refineries opposite
+each other, then the plate's arrangement, then the row nearest the room's aft end. A full-width grated catwalk one
 cell up (the stairs' landing and the assemblers' platforms) runs across the pairs' fronts and along the aisle (the
 walkway's bridge, where it stands already); the backs are left open for the refineries' upgrade modules
 (stages/upgrades.py). The machines' own stairs and platforms are the way between the levels.
@@ -124,27 +126,6 @@ def _joined(p, q):
                for c, v, _ in pa for c2, v2, _ in pb)
 
 
-def _meeting(block, key, ref, w_plate, l_plate, l_turned, fwd_plate, in_room=None):
-    """The assembler beside its refinery: the plate's pose (across the room, facing the aisle) where its ports meet
-    the refinery's, or where a port reaches out of the room (the base assembler's Down port onto the floor's line); else
-    turned lengthwise (one column across, two along), the pose whose end port meets the refinery's port to port (the owner, 2026-11-20: the Industrial assembler's ports are its two ends, which face the room's air
-    across it: "Turn to meet refinery"); else the plate's."""
-    from . import routing
-    plate = block(key, w_plate, l_plate, 2, fwd_plate)
-    if plate is None or ref is None or in_room is None or _joined(plate, ref):
-        return plate
-    fronts = [(c[0] + v[0], c[1] + v[1], c[2] + v[2]) for c, v, _ in routing.ports_of(
-        {"key": plate[0], "min": list(plate[1]), "fwd": plate[2], "up": plate[3]})]
-    if not all(in_room(f) and f not in plate[4] or f in plate[4] for f in fronts):
-        return plate                                      # (a port reaching past the room: the floor's line feeds it)
-    for w in w_plate:
-        for f_ in ("Forward", "Backward"):
-            p = block(key, [w], l_turned, 2, f_)
-            if p is not None and _joined(p, ref):
-                return p
-    return plate
-
-
 def layout(site, changes, ref_key, asm_key, pairs=1):
     """Layout B in the production zone: (placed [(kind, anchor)], note). Nothing placed when there's no zone or no row
     fits (the generic placement takes over)."""
@@ -194,40 +175,64 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
     taken = set()
     from . import upgrades
     specced = upgrades.knob((getattr(site, "ctx", None) or {}).get("auto")) or {}
-    # rows bow to stern: the first that fits with every machine meeting its refinery (an assembler turned), else the
-    # first that fits as the plate stands
-    for l0, turn in ([(l, (True, True)) for l in ls] + [(l, t_) for l in ls for t_ in ((True, False), (False, True))]
-                     + [(l, (False, False)) for l in ls]):
-        # the owner (2026-11-18): the refineries face each other across the aisle, their rears (every upgrade port)
-        # outboard; each pair is the owner's pairing plate turned so: the assembler beside its refinery along the
-        # ship's length, facing the aisle too (port side: aft of it; starboard, the pair turned 180 degrees: fore)
-        rv = tuple(int(x) for x in r)
-        lv_ = tuple(-int(x) for x in r)
-        row = (l0, l0 - 1)
-        ref_p = block(ref_key, [aisle - 2, aisle - 1], row, 4, rv)
-        ref_s = block(ref_key, [aisle + 1, aisle + 2], row, 4, lv_)
-        def plan_of(turn):
-            return [
-                ("refineries", ref_p),
-                ("assemblers", _meeting(block, asm_key, ref_p, [aisle - 2, aisle - 1], [l0 - 2], [l0 - 2, l0 - 3], rv,
-                                        in_room if turn[0] else None)),
-                ("refineries", ref_s),
-                ("assemblers", _meeting(block, asm_key, ref_s, [aisle + 1, aisle + 2], [l0 + 1], [l0 + 1, l0 + 2], lv_,
-                                        in_room if turn[1] else None)),
-            ][: 4 * pairs]
+    rv = tuple(int(x) for x in r)
+    lv_ = tuple(-int(x) for x in r)
 
-        def fits_row(plan_):
-            if any(p is None for _, p in plan_):
-                return False
-            cells_ = [c for _, p in plan_ for c in p[4]]
-            if any(c in site.others or c in taken or not in_room(c) for c in cells_):
-                return False
-            return all(clearable(site.occ[c]) for c in cells_ if c in site.occ)
-        plan = plan_of(turn)
-        plate_ = plan_of((False, False))
-        if (not fits_row(plan) or (turn[0] and plan[1] == plate_[1])
-                or (turn[1] and len(plan) > 3 and plan[3] == plate_[3])):
-            continue                                      # (turned: only where a turn joins them)
+    def fits(cells_):
+        if any(c in site.others or c in taken or not in_room(c) for c in cells_):
+            return False
+        return all(clearable(site.occ[c]) for c in cells_ if c in site.occ)
+
+    def side_options(ws_, fwd_, plate_aft):
+        """Each place for one side's pair: its refinery's rows, and its assembler beside it (aft or fore) as the plate
+        poses it, or turned lengthwise (one column across, two along) where an end port meets the refinery's."""
+        out = []
+        for l in ls:
+            ref = block(ref_key, ws_, (l, l - 1), 4, fwd_)
+            if ref is None or not fits(ref[4]):
+                continue
+            for aft in (plate_aft, not plate_aft):
+                plate = block(asm_key, ws_, [l - 2] if aft else [l + 1], 2, fwd_)
+                cands = [(plate, False)] + [(block(asm_key, [w], [l - 2, l - 3] if aft else [l + 1, l + 2], 2, f_), True)
+                                            for w in ws_ for f_ in ("Forward", "Backward")]
+                for asm, turned in cands:
+                    if asm is None or not fits(asm[4]) or set(asm[4]) & set(ref[4]):
+                        continue
+                    joined = _joined(asm, ref)
+                    if not turned and not joined:             # (a port reaching past the room: the floor's line feeds
+                        fronts = [(c[0] + v[0], c[1] + v[1], c[2] + v[2]) for c, v, _ in routing.ports_of(
+                            {"key": asm[0], "min": list(asm[1]), "fwd": asm[2], "up": asm[3]})]   # it, as the base
+                        joined = any(not in_room(x) for x in fronts if x not in asm[4])          # assembler's Down port)
+                    if turned and not joined:
+                        continue                              # (turned: only where a turn joins them)
+                    out.append({"l": l, "ref": ref, "asm": asm, "joined": joined, "turned": turned,
+                                "plate": aft == plate_aft and not turned})
+        return out
+    from . import routing
+    # the owner (2026-11-18): the refineries face each other across the aisle, their rears (every upgrade port)
+    # outboard; each pair is the owner's pairing plate turned so: the assembler beside its refinery along the ship's
+    # length, facing the aisle too (port side: aft of it; starboard, the pair turned 180 degrees: fore). The owner
+    # (2026-11-20): refineries and assemblers placed in one pass, every assembler meeting its refinery before the
+    # interior's symmetry ("Interior symmetry is not nearly as important as exterior symmetry"): a refinery moves along
+    # the room to make way for its assembler to turn, and the two pairs needn't stand opposite each other
+    port_o = side_options([aisle - 2, aisle - 1], rv, True)
+    star_o = side_options([aisle + 1, aisle + 2], lv_, False)
+    best = None
+    for a_ in port_o:
+        for b_ in star_o:
+            if (set(a_["ref"][4]) | set(a_["asm"][4])) & (set(b_["ref"][4]) | set(b_["asm"][4])):
+                continue
+            key_ = (-(a_["joined"] + b_["joined"]), a_["l"] != b_["l"], -(a_["plate"] + b_["plate"]),
+                    a_["turned"] + b_["turned"], min(a_["l"], b_["l"]), max(a_["l"], b_["l"]))
+            if best is None or key_ < best[0]:
+                best = (key_, a_, b_)
+    for _once in ([best] if best is not None else []):
+        _, a_, b_ = _once
+        plan = [("refineries", a_["ref"]), ("assemblers", a_["asm"]),
+                ("refineries", b_["ref"]), ("assemblers", b_["asm"])][: 4 * pairs]
+        ls_used = sorted({int(np.dot(c, f)) for _, p in plan for c in p[4]})
+        l_lo, l_hi = ls_used[0], ls_used[-1]
+        joined_n, apart_rows = a_["joined"] + b_["joined"], a_["l"] != b_["l"]
         cells = [c for _, p in plan for c in p[4]]
         in_way = {id(site.occ[c]): site.occ[c] for c in cells if c in site.occ}
         for b in in_way.values():
@@ -259,7 +264,7 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
             site.add(a, changes)
             cats.append(a)
         # one cell up, along the aisle between the pairs: the assemblers' platforms and the refineries' landings face it
-        for l in range(l0 - 2, l0 + 2):
+        for l in range(l_lo, l_hi + 1):
             c = grid(aisle, floor + 1, l)
             if free(c):
                 cat(c)
@@ -290,7 +295,7 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
             else:
                 ends.append("open")
         n_up = 0
-        stairs = sorted((e for e in ends if isinstance(e, tuple)), key=lambda e: abs(e[1] - l0))
+        stairs = sorted((e for e in ends if isinstance(e, tuple)), key=lambda e: abs(e[1] - (l_lo + l_hi) / 2.0))
         if stairs and "walk" not in ends:
             _, l_end, step = stairs[0]
             stair_cell = grid(aisle, top, l_end)
@@ -312,12 +317,16 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
         bridged = ends.count("walk")
         railed, edge_rails = rail(site, changes, cats, u, keep_clear=ports)
         note = ("the production room laid out (the owner's layout B, the refineries facing each other across the "
-                "aisle, their upgrade ports outboard): %d refineries and %d assemblers at %s %d, rows %d..%d along %s; "
+                "aisle, their upgrade ports outboard): %d refineries and %d assemblers at %s %d, rows %d..%d along %s%s; "
                 "%d catwalk pieces along the aisle (a cell up, and the top level the room's length: %s); %d port "
                 "cells kept clear; %d copied interior pieces cleared from their way; %d catwalk pieces railed and %d "
                 "edge railings where they drop%s" % (
                     sum(1 for k, _ in placed if k == "refineries"), sum(1 for k, _ in placed if k == "assemblers"),
-                    "xyz"[kw], aisle, l0 - 2, l0 + 1, "xyz"[kl], n_cat,
+                    "xyz"[kw], aisle, l_lo, l_hi, "xyz"[kl],
+                    ("" if not apart_rows and joined_n == 2 else
+                     " (%s%s)" % ("the pairs at different rows" if apart_rows else "",
+                                  ("; " if apart_rows else "") + "%d of 2 assemblers meeting their refinery" % joined_n
+                                  if joined_n < 2 else "")), n_cat,
                     "a bridge, the walk beyond at both ends" if bridged == 2 else
                     "the walk beyond at one end" if bridged == 1 else "the walk beyond at neither end",
                     len(ports), cleared, railed, edge_rails,

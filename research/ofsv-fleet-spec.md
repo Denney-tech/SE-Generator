@@ -200,7 +200,8 @@ not code to port; its blueprints (IVa–VIi) aren't the desired state and calibr
   `--conveyor-pieces reinforced` becomes `--conveyor-pieces hull=reinforced inside=industrial outside=industrial`.
   Routes needn't mirror (asymmetry is fine, above all where it makes room inside). Every block that needs the
   conveyors on the main network (plan.md, round 15); the cuts keep their fill floor, and the production room's
-  Industrial assemblers turn to meet their refineries.
+  Industrial assemblers turn to meet their refineries, the machines placed in one pass (a refinery moves along the
+  room to make way; the pairs needn't stand opposite: interior symmetry matters far less than the exterior's).
 - **Thruster banks** (the owner, 2026-11-20; plan.md, round 13): the rear as 4 banks by type, mirrored; 6 ion
   thrusters more for a 2x3 ion bank a side, 4 hydrogen more for a 1x3 hydrogen bank a side just outboard of it, the
   hull grown to shroud them as the III's are. The request adds `--target thrusters.forward.ion=+6

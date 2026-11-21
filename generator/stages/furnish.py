@@ -1766,14 +1766,14 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                     pending.clear()
                     return out
                 for grp, a in unjoined:                  # no place a route reaches: it stands, warned (at the end of
-                    from .adjust import fix              # adjust, if the network repair can't join it either)
+                    from .adjust import fix, fit_fix     # adjust, if the network repair can't join it either)
                     n_tries = no_route[0] + 1
                     site.unrouted.append(([a], lambda still, a=a, n_tries=n_tries, key=key, target=target: site.warn_off(
                         1, 1, "%s at %s" % (key.split("/", 1)[1], tuple(a["min"])), "on the main conveyor network", [
                             "routes over the hull's outside (--conveyor-outside allow)",
-                            *_swap_knob(site), "a lower %s target" % target],
+                            *_swap_knob(site), "a longer stretch gives the route other ways round (--stretch AT:CELLS:moulded, :fit tries longer)", "a lower %s target" % target],
                         [fix("Let conveyor routes run over the hull's outside", {"conveyor_outside": "allow"},
-                             "--conveyor-outside allow", True)],
+                             "--conveyor-outside allow", True), fit_fix()],
                         note="no route reached it from %d places; it stands on a network of its own" % n_tries)))
                 pending.clear()
                 return out
@@ -1885,14 +1885,14 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
             added, turned_down = s_["added"], s_["turned_down"]
             base_walk, base_blocked = s_["base_walk"], s_["base_blocked"]
             pending.clear()
-            from .adjust import fix
+            from .adjust import fix, fit_fix
             n_tries = no_route[0] + 1
             site.unrouted.append((list(s_["unjoined"]), lambda still, n_tries=n_tries, key=key, target=target: site.warn_off(
                 len(still), len(still), "%s (%s)" % (target, key.split("/", 1)[1]), "on the main conveyor network", [
                     "routes over the hull's outside (--conveyor-outside allow)",
-                    *_swap_knob(site), "a lower %s target" % target],
+                    *_swap_knob(site), "a longer stretch gives the route other ways round (--stretch AT:CELLS:moulded, :fit tries longer)", "a lower %s target" % target],
                 [fix("Let conveyor routes run over the hull's outside", {"conveyor_outside": "allow"},
-                     "--conveyor-outside allow", True)],
+                     "--conveyor-outside allow", True), fit_fix()],
                 note="no route reached %s from %d places as good; %s on a network of %s own" % (
                     ", ".join("%s" % (tuple(a_["min"]),) for a_ in still), n_tries,
                     "it stands" if len(still) == 1 else "they stand", "its" if len(still) == 1 else "their"))))
