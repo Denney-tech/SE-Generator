@@ -1,0 +1,141 @@
+{
+ "build-locked": {
+  "lines": [
+   "TOTAL         2381 / 2381    100.00%",
+   "check-bp: no problems found"
+  ]
+ },
+ "build-stretch-4": {
+  "lines": [
+   "warning    LargeBlockSmallModularThruster thrusters pushing left: 2 of 2 off their preferred place (in the row of a bank of the design's own (its nozzle in the bank's plane, keeping the bank's line), in the hull's wall or on it, flames clear), placed where they fit. To allow it: a longer stretch giv",
+   "variant check (what a variant keeps from its source): ok",
+   "sealed share             0.894",
+   "networks with machines   1",
+   "check-bp: no problems found",
+   "moulded +4 cells at station 4"
+  ]
+ },
+ "build-stretch-9": {
+  "lines": [
+   "variant check (what a variant keeps from its source): ok",
+   "sealed share             0.848",
+   "networks with machines   1",
+   "check-bp: no problems found",
+   "moulded +4 cells at station 9"
+  ]
+ },
+ "build-airlock-hull": {
+  "lines": [
+   "warning    airlock door interlock: 1 of 1 off their preferred place (two event controllers (full blocks) on free cells of the airlock off the way through), placed where they fit. To allow it: thicker hull beside the walk (a longer moulded stretch), or the airlock bolted on (the hull there had 0 free",
+   "variant check (what a variant keeps from its source): ok",
+   "sealed share             0.863",
+   "networks with machines   1",
+   "check-bp: no problems found",
+   "moulded +2 cells at station 4"
+  ]
+ },
+ "build-airlock-tank": {
+  "lines": [
+   "note       the airlock at (-5, 14, 14) is automated (interlock): a sensor at (-10, 14, 14), event controllers at (-10, 14, 13) and (-9, 14, 13) locking one door while the other is open; the vent opens the inner door when the room is full and the outer door when it's empty",
+   "variant check (what a variant keeps from its source): ok",
+   "sealed share             0.95",
+   "networks with machines   3",
+   "check-bp: no problems found"
+  ]
+ },
+ "build-fit-office": {
+  "lines": [
+   "variant check (what a variant keeps from its source): ok",
+   "sealed share             0.885",
+   "networks with machines   1",
+   "check-bp: no problems found",
+   "moulded +5 cells at station 4",
+   "fitted to the preferred places: 5 cells (4 cells: 1 off, 5 cells: 0 off)\n  envelope   kept 0 anchors\n  zoning     kept 6 anchors\n  systems    kept 0 anchors\n  placement  kept 147 anchors\n  networks   kept 22 pieces"
+  ]
+ },
+ "build-fit-suite": {
+  "lines": [
+   "variant check (what a variant keeps from its source): ok",
+   "sealed share             0.892",
+   "networks with machines   1",
+   "check-bp: no problems found",
+   "moulded +6 cells at station 4",
+   "fitted to the preferred places: 6 cells (4 cells: 2 off, 5 cells: 1 off, 6 cells: 0 off)\n  envelope   kept 0 anchors\n  zoning     kept 6 anchors\n  systems    kept 0 anchors\n  placement  kept 152 anchors\n  networks   kept 22 pieces"
+  ]
+ },
+ "autosort_conveyor_test": {
+  "lines": []
+ },
+ "autosort_test": {
+  "lines": []
+ },
+ "bulge_test": {
+  "lines": []
+ },
+ "clearance_test": {
+  "lines": []
+ },
+ "complement_test": {
+  "lines": []
+ },
+ "deckrooms_test": {
+  "lines": []
+ },
+ "decks_test": {
+  "lines": []
+ },
+ "fly_test": {
+  "lines": []
+ },
+ "grid_targets_test": {
+  "lines": []
+ },
+ "grid_targets_ui_test": {
+  "lines": []
+ },
+ "layout_test": {
+  "lines": []
+ },
+ "manual_step_test": {
+  "lines": []
+ },
+ "mirror_settings_test": {
+  "lines": []
+ },
+ "painted_zone_build_test": {
+  "lines": []
+ },
+ "pairing_test": {
+  "lines": []
+ },
+ "production_test": {
+  "lines": []
+ },
+ "prop_growth_test": {
+  "lines": []
+ },
+ "ship_complement_test": {
+  "lines": []
+ },
+ "stretch_axis_test": {
+  "lines": []
+ },
+ "stretch_marks_test": {
+  "lines": []
+ },
+ "stretch_multi_test": {
+  "lines": []
+ },
+ "stretch_split_test": {
+  "lines": []
+ },
+ "upgrades_test": {
+  "lines": []
+ },
+ "wall_test": {
+  "lines": []
+ },
+ "ofsv_iv_test": {
+  "lines": []
+ }
+}

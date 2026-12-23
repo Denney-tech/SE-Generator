@@ -369,7 +369,6 @@ def _mirror4(c):
 
 def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None, ghost_arms=None):
     """Lay the programme into the hull (the docstring). Returns the layout report."""
-    from .lib import sebp
     from . import variants
     n, H, _ = interior.shape
     pitch0 = prog.get("pitch", 3)
@@ -377,7 +376,6 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None, ghost_arms
     floor_key = prog.get("floor", "CubeBlock/LargeBlockArmorBlock")
     wall_key = prog.get("wall", "CubeBlock/LargeBlockArmorBlock")
     door_key = prog.get("door", "Door/")
-    ladder_key = prog.get("ladder", "Ladder2/")
     corr_col = _hsv(prog.get("corridor_colour", [70, 74, 80]))
     wall_col = _hsv(prog.get("wall_colour", [150, 150, 146]))
     colour_of = {}
@@ -411,7 +409,6 @@ def fill(prog, interior, W, hull, g, recesses=(), bp=None, arms=None, ghost_arms
     room_no = collections.Counter()
     sec_rep = {s["name"]: {"decks": [], "rooms": collections.Counter()} for s in prog["sections"]}
     city_built, room_list = [], []
-    core_cells = set()
     door_kind = {}                                                 # a room door's cell -> its room's kind
     halls_built = []                                               # (floor row, warehouse layout)
     floor_paint = {}                                               # (x, floor row, z) -> (rgb, skin)

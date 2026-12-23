@@ -192,7 +192,7 @@ def audits(path, sections=None):
             st[name] += 1
         out.append("**Storage by section:** " + ", ".join("%s %d" % kv for kv in st.most_common()))
     # reachability
-    solid, owner = set(), {}
+    solid = set()
     for b in g0["blocks"]:
         thin = b["type"] in THIN_TYPES or (b["type"] == "CubeBlock" and any(k in b["subtype"] for k in THIN_SUBS))
         cs = _cells(b)

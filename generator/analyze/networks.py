@@ -90,7 +90,6 @@ def conveyors(model):
             sorter_links.append((a, b))
         else:
             cut.union(id(a), id(b))
-    by_id = {id(b): b for b in blocks}
     nets = collections.defaultdict(list)
     for b in blocks:
         nets[whole.find(id(b))].append(b)

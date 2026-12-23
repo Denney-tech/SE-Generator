@@ -485,7 +485,7 @@ def _arm(spec, ax, sg, g, hull, put, placed, rep, door_key, light_props, marks=N
                 if c != cell(t, 0, wy):
                     place(WALL, c, "Forward", "Up")
     lo = tuple(min(p, q) for p, q in zip(cell(t_p1 + 1, -1, wy - 1), cell(t_p1 + 2, 1, wy - 1)))
-    con = place(CONNECTOR, lo, OUT, "Up", name="%s Airlock Connector" % tag)
+    place(CONNECTOR, lo, OUT, "Up", name="%s Airlock Connector" % tag)
     # the room's and the chamber's flags and vents, the doors' locks (in the walls: timers and controllers are
     # airtight)
 
@@ -562,7 +562,6 @@ def _dock_marks(tag, marks, cell, free, put, g, rep, acr, OUT, IN, t_w, t_p0, t_
     sign in the waiting room, in the arm by the room's door and on the neck's side of the neck door; a small turret
     on the pod's top (point defence and the dock's security)."""
     from . import lcdart
-    from .lib import sebp
     no = dock_number(tag)
     tm = (t_p0 + t_p1) // 2
     # number blocks on the pod's two sides, at the walking row's height, read from outside

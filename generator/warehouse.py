@@ -502,7 +502,6 @@ def plan(tpl, cells, f, clear, keep, core, recesses, hull_at, hall=None):
                             zone[c] = "aisle"
                             taken.discard(c)
                         out["report"]["corner containers"] += 1
-                        corner_ring = ring_
                         out.setdefault("corner_rings", set()).update(ring_)
                         break
     for c in cells:                                                # lattice places no container took: aisle

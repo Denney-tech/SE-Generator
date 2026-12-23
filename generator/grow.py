@@ -657,7 +657,7 @@ def _prior(src):
     import json
     from . import blueprint
     try:
-        p = blueprint.find(src).split("#")[0]
+        p = blueprint.file_of(blueprint.find(src))
         return json.load(open(os.path.join(os.path.dirname(p), "grow.json"), encoding="utf-8")).get("compartments") or []
     except (OSError, ValueError, KeyError, StopIteration):
         return []
@@ -669,7 +669,7 @@ def _carry_stretch(src, dest):
     import shutil
     from . import blueprint
     try:
-        p = os.path.join(os.path.dirname(blueprint.find(src).split("#")[0]), "stretch.json")
+        p = os.path.join(os.path.dirname(blueprint.file_of(blueprint.find(src))), "stretch.json")
     except (OSError, ValueError, KeyError, StopIteration):
         return
     if os.path.exists(p) and os.path.abspath(os.path.dirname(p)) != os.path.abspath(dest):

@@ -44,7 +44,7 @@ import json
 import os
 import sys
 
-from . import blueprint, paths
+from . import blueprint
 
 
 def main():
@@ -519,7 +519,6 @@ def main():
         from . import calibrate
         calibrate.run(write=a.write)
     elif a.cmd == "validate":
-        import json
         from . import edit, validate
         r = validate.validate(a.base, a.edited)
         for c in r["checks"]:
@@ -532,7 +531,6 @@ def main():
                 print("  " + n)
         raise SystemExit(0 if all(c["ok"] for c in r["checks"]) else 1)
     elif a.cmd == "replay":
-        import json
         from . import paths
         f = a.file or os.path.join(paths.BUILD, "viewer", "last-request.json")
         if not os.path.exists(f):

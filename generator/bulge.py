@@ -10,7 +10,6 @@ fitter's piece for the wedge between the old side's line and the new), in the mo
 and the stretch's side files (stretch.json, grow.json) are carried, the zone widened. The variant check holds the
 result to a stretch's terms.
 """
-import collections
 import copy
 import json
 import os
@@ -21,7 +20,7 @@ import numpy as np
 
 from . import convert
 from .analyze import air, frame
-from .analyze.model import Model, VEC2DIR
+from .analyze.model import Model
 from .analyze.shell import ship_axes
 
 
@@ -901,10 +900,6 @@ def cockpit(src, width, out_root=None, smooth=SMOOTH):
                         x[kw_] += i * s_
                         out_.add(tuple(x))
         return out_
-    ku = int(np.argmax(np.abs(u)))
-    lv_lo = min(c[ku] for c in rm | cc)
-    doors_ = {tuple(int(v) for v in c) for c in rm
-              if g.occ.get(c) is not None and g.occ[c].type in ("Door", "AirtightSlideDoor", "AdvancedDoor")}
     span = rm | cc                                        # (the door's row too: its bulkhead goes on as wall)
     if smooth:                                            # the nose ahead of the helm, to the bow
         fv = tuple(int(x) for x in f)

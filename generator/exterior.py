@@ -18,7 +18,6 @@ scale's own, `y` the rows the surface lies in).
 """
 import math
 
-import numpy as np
 
 from .lib import sebp
 

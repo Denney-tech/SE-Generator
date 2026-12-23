@@ -43,7 +43,6 @@ def _measures(ctx, i, r, degree, transit, craft, onto, access):
         votes[z] += w
         if w == 2:
             inside[z] += w
-    doors = L._wall_blocks(g, r)
     op = a["env"]["open"]
     near = sum(1 for c in r if any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in op for d in NEIGH))
     held = sum(1 for c in r if c in craft)

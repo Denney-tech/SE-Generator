@@ -1066,7 +1066,6 @@ def rooms(model, airres, net, up=(0, 1, 0), walk=None, forward=None, forced=None
             if w == 2:
                 inside[z] += w
         big = len(r) * vol > SPLIT_M3
-        doors = _wall_blocks(g, r)
         held = sum(1 for c in r if c in craft)
         acc = access[i]
         bay = ((big and (acc["hangar_out"] or acc["inner"]) and acc["clear"]) or (held > 0 and acc["any"]) or
@@ -1146,7 +1145,7 @@ def placement(model, fr, airres, room_rows):
     g = model.main
     f, u, r = ship_axes(fr)
     cells = np.array(list(g.occ))
-    s_, h_, w_ = cells @ f, cells @ u, cells @ r
+    s_, h_ = cells @ f, cells @ u
     mirror = fr["mirror"]["axes"][fr["left_right_axis"]]["plane"]
     lr = "xyz".index(fr["left_right_axis"])
     half = max(abs(cells[:, lr].max() - mirror), abs(cells[:, lr].min() - mirror), 1)

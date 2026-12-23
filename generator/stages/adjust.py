@@ -119,7 +119,7 @@ def new_rooms(site):
     import json
     from .. import blueprint
     try:
-        path = blueprint.find(site.design["source"]).split("#")[0]
+        path = blueprint.file_of(blueprint.find(site.design["source"]))
         info = json.load(open(os.path.join(os.path.dirname(path), "grow.json"), encoding="utf-8"))
     except (OSError, ValueError, KeyError, StopIteration):
         return []
@@ -1691,11 +1691,6 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count, c
 
     if cfg is not None:                                    # --bank: growth by bank, beside a bank's own, its shape kept
         _bmemo = [None, None]
-
-        def banks_now():
-            if _bmemo[0] != len(changes):
-                _bmemo[0], _bmemo[1] = len(changes), _Banks(_pushing(site, dname), ax, sgn, cfg)
-            return _bmemo[1]
         row_score = score
 
         def score(cells):                                  # a bank's place first; then the row rule's, warned
@@ -2098,7 +2093,7 @@ def _add_kind_(site, target, want, now, symmetric, t, changes):
             snap = site.snapshot()
             for b in blocks:
                 site.remove(b, [])
-            fm._AIR.pop(id(site), None)
+            site.air_read = None
             base.append(fm._walk_state(site))
             base.append(_air_rooms(site))
             site.restore(snap)
@@ -2143,7 +2138,7 @@ def _add_kind_(site, target, want, now, symmetric, t, changes):
     while why in ("no more room", NO_PLACE_KEPT) and mode in ("hidden", "both") and host and closets < MAX_CLOSETS:
         if not base:
             from . import furnish as fm
-            fm._AIR.pop(id(site), None)
+            site.air_read = None
             base.append(fm._walk_state(site))
             base.append(_air_rooms(site))
         need = max(1, int(np.ceil(max(want - have, 0) / max(value_each, 1e-9)))) * len(cells_of(tmpl))
@@ -2324,7 +2319,7 @@ def _air_rooms(site):
 def _walk_lost(site, base):
     """Walk cells a change cut off (not walkable now and not taken by a block) and blocks it made unusable."""
     from . import furnish as fm
-    fm._AIR.pop(id(site), None)                         # the rooms changed: the air is read again
+    site.air_read = None                         # the rooms changed: the air is read again
     now_walk, now_blocked = fm._walk_state(site)
     lost = {c for c in base[0] if c not in now_walk and c not in site.occ}
     return lost, now_blocked - base[1]
@@ -2335,7 +2330,6 @@ def _closet(site, host, need, symmetric, changes, base, fits_dead):
     wall is walled in, a cell out, full height; the run's air becomes dead space. Sized to need cells (mirrored when
     symmetric); kept only if the walk keeps every cell and block it reached, and a block fits behind it
     (fits_dead(cells) -> whether one fits there). (closet cells, wall blocks) or None."""
-    from . import furnish as fm
     tmpl = _wall_template(site)
     if tmpl is None:
         return None
@@ -2429,7 +2423,7 @@ def _closet(site, host, need, symmetric, changes, base, fits_dead):
             site.restore(state)
             del changes[mark:]
             site.rooms, site.walk = rooms0, walk0
-            fm._AIR.pop(id(site), None)
+            site.air_read = None
             continue
         return closet, made
     return None
@@ -2564,7 +2558,7 @@ def stretch_side(design):
     """A filled stretch's sidecar (stretch.py _write): {"fill": cells, "rejoin": [[cell, cell] ...]}, else {}."""
     import json
     try:
-        p = blueprint.find(design["source"]).split("#")[0]
+        p = blueprint.file_of(blueprint.find(design["source"]))
         return json.load(open(os.path.join(os.path.dirname(p), "stretch.json"), encoding="utf-8"))
     except (OSError, ValueError, KeyError, StopIteration):
         return {}
@@ -2618,8 +2612,13 @@ def _rejoin_networks(site, changes, t):
             def made(n_):                                  # (a network the build set apart on purpose, an airlock's
                 if any(a.get("apart") for a in members[n_]):  # own tank: never)
                     return False
-                return any(id(a) in added or a.get("manual") or any(c in ends for c in cells_of(a))
-                           for a in members[n_])          # (a block placed by hand, a manual step's: joined too)
+                if any(id(a) in added or any(c in ends for c in cells_of(a)) for a in members[n_]):
+                    return True
+                # a block placed by hand (a manual step's) is joined too, but not a tank and its vent put on a network
+                # of their own: an airlock's, as the build's own airlock tank
+                kinds = {a["key"].split("/")[0] for a in members[n_] if machine(a)}
+                return any(a.get("manual") for a in members[n_]) and not (
+                    {"OxygenTank", "AirVent"} <= kinds <= {"OxygenTank", "AirVent", "OxygenGenerator"})
             cands = [n_ for n_ in members if n_ != main and n_ not in tried and any(machine(a) for a in members[n_])
                      and made(n_)]
             if not cands:

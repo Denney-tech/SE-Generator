@@ -13,13 +13,15 @@ and the spawn points: medical rooms and survival kits, entered from their use si
              the owner's findings, the model's interaction detectors, else the faces left open), and
              the ones without
 Ladders join the decks they span (the walk model itself only climbs stairs): every footprint beside a
-ladder column, on each deck from its foot to one above its top, links to the others.
+ladder column, on each deck from one below its foot to one above its top, links to the others; a wall
+between the ladder and the cell beside it, or a floor over its top or under its foot, stops it.
 The one hard placement rule (plan): an entrance never obstructs pathing. `blocked` lists
 interactive blocks no footprint reaches, the cases that rule catches.
 """
 import numpy as np
 
 from ..lib import interior, walkmodel
+from . import air
 from .model import DIRS, Grid
 
 # used in person (not through a terminal or a conveyor): the III's interactive blocks, generalised by
@@ -89,9 +91,20 @@ def _near(w, y, cells):
     return out
 
 
+def _open(g, a, b):
+    """Whether a character passes between two cells side by side: no block's face seals between them (air.seals: a
+    wall, a floor), doors taken as open (as the walk does)."""
+    v = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    ba, bb = g.occ.get(a), g.occ.get(b)
+    if ba is not None and ba is bb:
+        return True
+    return not any(x is not None and x.type not in air.DOOR_TYPES and air.seals(x, c, d)
+                   for x, c, d in ((ba, a, v), (bb, b, (-v[0], -v[1], -v[2]))))
+
+
 def _ladder_links(w, g):
-    """Link the decks a ladder column spans: footprints on the ladder's cell or beside it, from the
-    column's foot to the deck above its top."""
+    """Link the decks a ladder column spans: footprints on the ladder's cell or beside it where the face between is
+    open, from the deck below its foot (where that's open) to the deck above its top (where nothing covers it)."""
     cells = {tuple(int(v) for v in c) for b in g.blocks if b.type == "Ladder2" or "Ladder" in b.subtype
              for c in b.cells()}
     done, columns = set(), 0
@@ -102,8 +115,16 @@ def _ladder_links(w, g):
         while (c[0], col[-1][1] + 1, c[2]) in cells:
             col.append((c[0], col[-1][1] + 1, c[2]))
         done |= set(col)
-        ring = [(c[0] + dx, 0, c[2] + dz) for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))]
-        decks = [_near(w, y, ring) for y in range(col[0][1], col[-1][1] + 2)]
+        rungs = list(col)
+        over = (c[0], col[-1][1] + 1, c[2])
+        if _open(g, col[-1], over):
+            rungs.append(over)
+        under = (c[0], c[1] - 1, c[2])                    # a ladder overhead is taken from the cell below its foot (the
+        if _open(g, c, under):                            # game: a ladder is used from up to 5 m, MyUseObjectLadder)
+            rungs.insert(0, under)
+        decks = [_near(w, r[1], [r] + [n for n in ((r[0] + dx, r[1], r[2] + dz)
+                                                   for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))) if _open(g, r, n)])
+                 for r in rungs]
         decks = [d for d in decks if d]
         if len(decks) < 2:
             continue

@@ -5970,6 +5970,40 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     route reaches its ports, now caught by the network check where it passed unseen before; `stretch_multi`,
     `manual_step` pass. **Not tested in game.**
 
+- **Code review and its fixes** (the owner, 2026-12-23: "run a code review/analysis to see if there are general
+  improvements or possible bugs that have been overlooked"; the card: fix all of them, leave the viewer's security as it
+  is, a test runner, the project's own Python setup, tidy the code). Each fault is a check in
+  `research/tools/review_fixes_test.py`. All generic: they help any design.
+  - **Build mode:** a swap onto a longer block left two blocks in a cell; backfill read the whole grid per block; an
+    edit of a prefab file's named prefab took the file's grids together; `#` in a folder's name broke edits
+    (`blueprint.file_of` splits the file's name alone, everywhere).
+  - **Ladder links** (`analyze/walk.py`) stop at a face a block seals (a wall between the ladder and the cell beside
+    it, a floor over its top), and a ladder overhead is taken from the open cell below its foot (the game: a ladder is
+    used from up to 5 m). On the 29 corpus and sample designs with ladders 24 changed: nearly all of what they lose is
+    the hull's outer roof, reached before through solid armour; the blocks used in person stay the same but for 4 and
+    1 on two designs, and one gains one.
+  - **A deck's ladder in the hull's wall** (`decks.py`): the old rule hid that the shaft ended one cell under the new
+    deck, a wall panel over it; it now runs up to the deck's own level and opens onto it. `deckrooms_test`'s
+    six-station production room had passed by such a ladder (which also stood before the bathroom's door); there every
+    stair's foot is where layout B's machines go, so the deck can't be reached and the build's check says so. The test
+    takes nine stations, where all of it holds, and keeps the six as the case that must be reported.
+  - **Furnishing** hands on real walk cells alone (`furnish.add`, `hand_on`): a visible irrigation left the floor pits
+    it may stand in, a farm plot the irrigation's tops, for the later stages to keep clear of.
+  - **A manual step on the built ship** (`after=build`) rejoins what its removals cut off the conveyors, as Validate
+    build does (`validate.rejoin`), and says what found no route. Before, it said they would rejoin at build.
+  - **A tank and vent joined by hand on their own** (an airlock's) stay apart (`adjust._rejoin_networks`); any other
+    block placed by hand is still joined.
+  - **Caches:** a design is read again when a pass, the walk model, the analysis's data or the tuning changes; the
+    site's air is kept with the site (it was kept by the object's id, never dropped); a mod that couldn't be read isn't
+    kept as one with no blocks; converted files are kept in `build/generator/cache/converted` (30 days) instead of a new
+    temporary folder a read. The tuning preview runs in a process of its own.
+  - **Smaller:** quotes in a blueprint's name; folder names Windows refuses; a malformed production-rows entry and an
+    unexpected fault in a viewer build are said; `generator suggest` ran into an error.
+  - **Left as it is** (the owner's choice): the viewer's screen images by path, names shown unescaped, no origin check.
+  - **Tests:** `research/tools/run_tests.py` runs the seven regression builds (the former `regress4.sh`) and every test,
+    and compares with `accepted-results.json` (`--browser`: the build-mode tests in a headless browser too). `painted_zone_build_test` expected the food processor in the galley; since
+    the owner's rule of 2026-11-17 it goes with the farm plots (the test corrected, the galley alone checked too).
+
 - **Round 17: the port pair's rows, the side lights, the cargo room, the irrigation in view** (the owner, 2026-11-21:
   "The port side assembler should be at stations -7..-8, and the port side refinery should be at station -10..-11.
   The assembler should rotate 180 degrees so that its 2 upgrade modules on buttock -1 also rotate 180 degrees and move

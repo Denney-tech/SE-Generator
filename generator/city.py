@@ -17,7 +17,6 @@ Railings and catwalks are turned to the edges they must cover, read from their m
 """
 import collections
 
-import numpy as np
 
 from .circulation import LADDER, LIGHT, NAME_OF, STAIR
 

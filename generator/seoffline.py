@@ -78,7 +78,12 @@ def run(command, mods=(), extra=(), text=None):
     if not os.path.isdir(paths.GAME_DATA):
         return _fail("Space Engineers isn't installed where Steam says (python -m generator doctor)")
     fp = _fingerprint(command, mods)
+    if extra:                                             # (the command's own arguments: another answer)
+        eh = hashlib.sha1("|".join(map(str, extra)).encode("utf-8")).hexdigest()
+        fp = hashlib.sha1((fp + eh).encode("utf-8")).hexdigest()
     name = command + ("-" + hashlib.sha1(",".join(mods).encode("utf-8")).hexdigest()[:10] if mods else "")
+    if extra:
+        name += "-x" + eh[:8]
     if text is not None:
         th = hashlib.sha1(text.encode("utf-8")).hexdigest()
         fp = hashlib.sha1((fp + th).encode("utf-8")).hexdigest()

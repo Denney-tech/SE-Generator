@@ -396,7 +396,7 @@ def _prev_bp(src):
     """The blueprint file a source reads (its side files beside it), else None."""
     from . import blueprint
     try:
-        return blueprint.find(src).split("#")[0]
+        return blueprint.file_of(blueprint.find(src))
     except (OSError, ValueError, KeyError, StopIteration):
         return None
 
@@ -622,7 +622,7 @@ def _carry_marks(src, out, t, by, k, sign, main_index):
     from . import blueprint, edit
     d = os.path.dirname(out)
     try:
-        parent = blueprint.find(src).split("#")[0]
+        parent = blueprint.file_of(blueprint.find(src))
     except (OSError, ValueError, StopIteration):
         parent = None
     zones = edit.zones_of(parent) if parent else []
@@ -1725,10 +1725,7 @@ def _mould(model, t, k, sign, by, copied, new_id, blocks_x, bridge=True, fill_ou
             else:                                         # a filled floor: the line is rejoined at build instead
                 bridges_skipped.add(plane(cell))
     armour = [b for b in g.blocks if b.lib.get("family") in ("light armour", "heavy armour") and b.cells()[0][k] == t]
-    tmpl = elem[id(armour[0])] if armour else None
     out, walled, bridged = [], 0, 0
-    axis_dir = {(0, 1, 0)[k] if False else None: None}
-    del axis_dir
     along = [0, 0, 0]
     along[k] = 1
     from .analyze.model import VEC2DIR

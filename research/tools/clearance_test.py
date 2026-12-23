@@ -83,9 +83,7 @@ check("at keep: nothing given up, the carrier whole, less thrust", got[1.0][0] =
       and got[1.0][1] == n0 and got[1.0][3] < got[0.8][3], (got[1.0], n0))
 # machinery moved at the shift tier: drone 15's build given one more block, squarely in the carrier's hydrogen tank
 # beside it (its own growth doesn't reach it); the carrier is built again without the tank, its capacity back
-from generator import engine  # noqa: E402
 from generator.stages import systems  # noqa: E402
-from generator.stages.adjust import _pose  # noqa: E402
 tank = next(a for a in carrier if a["grid"] == sh.main and a["key"].endswith("/LargeHydrogenTank")
             and np.linalg.norm(sh.box(a)[0] - pts[15].mean(axis=0)) < 15)
 check("the tank moves at the shift tier, not at swap", clearance.give_up(tank, clearance.fid_fn(0.6, {}), rooms, occ)

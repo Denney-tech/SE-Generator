@@ -42,9 +42,9 @@ import random
 import numpy as np
 
 from .. import paths
-from ..analyze.model import defs, lib
+from ..analyze.model import lib
 from . import exposure
-from .adjust import RULE_WEIGHT, tier
+from .adjust import tier
 from .restyle import Swapper, connections, facings, placements
 from .skin import cells_of
 

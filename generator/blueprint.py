@@ -335,6 +335,13 @@ def instances(model, defs, skip=(), look=None):
     return out
 
 
+def file_of(path):
+    """The file of a found path: a "#Name" after the file's name (a prefab or a world's group) taken off. A folder's
+    name may hold a "#" too, so only the last part is split."""
+    head, name = os.path.split(path)
+    return os.path.join(head, name.rsplit("#", 1)[0]) if "#" in name else path
+
+
 def find(src):
     """A source: 'corpus:<workshop id>' (subscribed), 'sample:<workshop id>' (the extra sample in build/sample),
     'modded:<workshop id>' (a blueprint that needs mods, with them: mods.fetch),

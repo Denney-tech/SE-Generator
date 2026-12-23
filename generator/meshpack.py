@@ -113,7 +113,7 @@ def mod_models(mod_id, lod=0):
     st = os.stat(paths.SE_OFFLINE) if os.path.exists(paths.SE_OFFLINE) else None
     fp = mods._fingerprint(d) + ("|%d" % st.st_mtime_ns if st else "")
     fpf, binf, idxf = os.path.join(out, "fingerprint"), os.path.join(out, "packed.bin"), os.path.join(out, "packed.json")
-    fresh = os.path.exists(binf) and os.path.exists(fpf) and open(fpf).read() == fp
+    fresh = os.path.exists(fpf) and open(fpf).read() == fp
     if key in _mod_stores and fresh and _mod_stores[key][0] == fp:   # held as of these files (another process
         return _mod_stores[key][1]                                   # may have repacked the disk cache since)
     if not fresh:
@@ -137,6 +137,9 @@ def mod_models(mod_id, lod=0):
                 if rel and os.path.isfile(os.path.join(d, rel.replace("/", "\\").lstrip("\\"))):
                     m["textures"][slot] = "mod:%s/%s" % (mod_id, rel)
         json.dump(src, open(src_idx, "w", encoding="utf-8"))
+        for f in (fpf, binf, idxf):                     # (an older reading of the mod: its blocks may be gone)
+            if os.path.exists(f):
+                os.remove(f)
         if src["blocks"]:
             _pack_models(src_bin, src_idx, binf, idxf)
         for f in (src_bin, src_idx):
@@ -144,9 +147,10 @@ def mod_models(mod_id, lod=0):
                 os.remove(f)
             except OSError:
                 pass
-        if not os.path.exists(binf):
-            return None
-        open(fpf, "w").write(fp)
+        with open(fpf, "w") as fh:                      # (a mod with no models too: not read again each time)
+            fh.write(fp)
+    if not os.path.exists(binf):
+        return None
     index = json.load(open(idxf, encoding="utf-8"))
     raw = np.fromfile(binf, np.uint8)
     nv = index["vertices"]

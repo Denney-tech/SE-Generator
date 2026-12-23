@@ -24,7 +24,6 @@ Fitted:
 """
 import collections
 import json
-import math
 import os
 import re
 

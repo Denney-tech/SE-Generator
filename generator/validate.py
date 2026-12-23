@@ -14,9 +14,7 @@ Checks and repairs:
 import collections
 import re
 
-import numpy as np
 
-from . import blueprint
 from .analyze import air, frame, networks
 from .analyze import walk as walk_mod
 from .analyze.model import Model
@@ -45,6 +43,42 @@ def _walk(m):
     a = air.analyse(m)
     w = walk_mod.analyse(m, frame.analyse(m), a)
     return set(map(tuple, w.get("_cells") or ())), w.get("usable"), a
+
+
+def rejoin(base, work_src, gi):
+    """The blocks on the base's main network and off it in work_src (matched by EntityId) joined to it again by the
+    router: (their EntityIds, the routes as edits on grid gi: plating out, pieces in)."""
+    work = Model(work_src)
+    main_now = _main_eids(work)
+    lost = (_main_eids(base) & {b.eid for b in work.blocks() if b.eid}) - main_now
+    routed = []
+    if not lost:
+        return lost, routed
+    from . import design as design_mod, engine
+    from .stages import adjust, routing
+    d, _ = design_mod.cached(work_src)
+    fid = {"networks": 0.9}
+    placed, _, ctx = engine.run(d, 1.0, 1, fid, None, True, (), None, None)
+    site = adjust.Site(d, placed, ctx, lambda st: fid.get(st, 1.0))
+
+    def eid_of(a):
+        return (re.search(r"<EntityId>(\d+)</EntityId>", a["xml"]) or [None, None])[1]
+    changes = []
+    for a in [a for a in site.anchors if a["grid"] == site.gi and eid_of(a) in lost]:
+        net = routing.Networks(site)                       # an earlier route may have joined it already
+        if net.of.get(id(a)) in net.members(lambda x: eid_of(x) in main_now):
+            continue
+        r = site.connect(a, lambda x: eid_of(x) in main_now, "swap")
+        if r is not None:
+            site.apply_route(r, changes)
+    for kind, a in changes:
+        if kind == "remove":
+            routed.append({"op": "remove", "grid": gi, "at": list(a["min"]), "repair": "conveyors"})
+    for kind, a in changes:
+        if kind == "add":
+            routed.append({"op": "add", "grid": gi, "key": a["key"], "min": list(a["min"]), "fwd": a["fwd"],
+                           "up": a["up"], "like": None, "repair": "conveyors"})
+    return lost, routed
 
 
 def validate(base_src, edited_src):
@@ -88,36 +122,9 @@ def validate(base_src, edited_src):
         p, _, _ = edit.apply(edited_src, repairs)
         work_src = "file:" + p
     work = Model(work_src)
-    lost = (_main_eids(base) & {b.eid for b in work.blocks() if b.eid}) - _main_eids(work)
-    joined, unjoined, routed = 0, [], []
+    lost, routed = rejoin(base, work_src, gi)
+    joined, unjoined = 0, []
     if lost:
-        from . import design as design_mod, engine
-        from .stages import adjust, routing
-        d, _ = design_mod.cached(work_src)
-        fid = {"networks": 0.9}
-        placed, _, ctx = engine.run(d, 1.0, 1, fid, None, True, (), None, None)
-        site = adjust.Site(d, placed, ctx, lambda st: fid.get(st, 1.0))
-        eid_of = lambda a: (re.search(r"<EntityId>(\d+)</EntityId>", a["xml"]) or [None, None])[1]   # noqa: E731
-        main_now = _main_eids(work)
-        changes = []
-        for a in [a for a in site.anchors if a["grid"] == site.gi and eid_of(a) in lost]:
-            net = routing.Networks(site)                   # an earlier route may have joined it already
-            if net.of.get(id(a)) in net.members(lambda x: eid_of(x) in main_now):
-                joined += 1
-                continue
-            r = site.connect(a, lambda x: eid_of(x) in main_now, "swap")
-            if r is None:
-                unjoined.append(a["key"].split("/")[1])
-                continue
-            site.apply_route(r, changes)
-            joined += 1
-        for kind, a in changes:                           # the route as edits: plating out, pieces in
-            if kind == "remove":
-                routed.append({"op": "remove", "grid": gi, "at": list(a["min"]), "repair": "conveyors"})
-        for kind, a in changes:
-            if kind == "add":
-                routed.append({"op": "add", "grid": gi, "key": a["key"], "min": list(a["min"]), "fwd": a["fwd"],
-                               "up": a["up"], "like": None, "repair": "conveyors"})
         repairs += routed
         # what's still off the main network, by the whole ship's links (sub-grids too), once the repairs are in
         from . import edit

@@ -30,6 +30,7 @@ import os
 import sys
 import threading
 import time
+import traceback
 
 import numpy as np
 from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
@@ -144,7 +145,6 @@ def subscribed():
 
 def _blueprint_file(src):
     """The shown source as a blueprint file (prefabs, binaries and worlds converted): its path, or raises."""
-    from . import design
     work = os.path.join(paths.BUILD, "converted", "save")
     return design.source_blueprint(src, work)
 
@@ -215,7 +215,7 @@ def scene_frame(src, path, raw):
     """The design's frame for the render (analyze/frame.py frames(): the main grid's up and forward in the first
     grid's frame, and every grid's), kept per file and its modification time."""
     from .analyze import frame, model as model_mod
-    key = (path, os.path.getmtime(path.split("#")[0]) if os.path.exists(path.split("#")[0]) else 0)
+    key = (path, os.path.getmtime(blueprint.file_of(path)) if os.path.exists(blueprint.file_of(path)) else 0)
     if key not in _frames:
         try:
             _frames[key] = frame.frames(model_mod.Model(src, raw))
@@ -236,7 +236,6 @@ def mods_print(ids):
 def poses(full, key, d, rows):
     """Moving parts as saved (pose.py): {subpart path: [3x4 correction as 12 floats, or None, per instance]}, or
     None when none of these instances moves."""
-    from . import pose
     entry = full[2]["blocks"].get(key) if full else None
     if not entry or not entry.get("subparts"):
         return None
@@ -255,7 +254,7 @@ def scene():
     src = request.args.get("src", "")
     try:
         path = blueprint.find(src)
-        stamp = (src, path, os.path.getmtime(path.split("#")[0]) if os.path.exists(path.split("#")[0]) else 0)
+        stamp = (src, path, os.path.getmtime(blueprint.file_of(path)) if os.path.exists(blueprint.file_of(path)) else 0)
         if stamp in _scenes and mods_print(_scenes[stamp][1]) == _scenes[stamp][2]:
             return jsonify(_scenes[stamp][0])        # the same file and mods unchanged: its scene as built before
         model = blueprint.read(path)
@@ -347,7 +346,7 @@ def stations():
     src = request.args.get("src", "")
     try:
         path = blueprint.find(src)
-        key = (path, os.path.getmtime(path.split("#")[0]) if os.path.exists(path.split("#")[0]) else 0)
+        key = (path, os.path.getmtime(blueprint.file_of(path)) if os.path.exists(blueprint.file_of(path)) else 0)
         if key in _stations:
             return jsonify(_stations[key])
         from . import stretch
@@ -381,7 +380,7 @@ def stations():
             cands = []
         zones = {}
         try:
-            comps = json.load(open(os.path.join(os.path.dirname(path.split("#")[0]), "grow.json"), encoding="utf-8"))
+            comps = json.load(open(os.path.join(os.path.dirname(blueprint.file_of(path)), "grow.json"), encoding="utf-8"))
             for comp in comps.get("compartments") or []:
                 ts = [int(c[k]) for c in comp.get("cells") or []]
                 if ts and comp.get("zone"):
@@ -411,7 +410,7 @@ def mod_scene(path, raw):
     game's, with the mods' over them), the mods' model packs, registered for /api/meshes, and the mods' ids."""
     from . import blockdefs, mods as mods_mod
     keys = {b["key"] for g in raw["grids"] for b in g["blocks"]}
-    ids = blockdefs.blueprint_mods(path.split("#")[0], keys)
+    ids = blockdefs.blueprint_mods(blueprint.file_of(path), keys)
     if not ids:
         return defs(), set(), []
     d = dict(defs())
@@ -523,9 +522,7 @@ def screen():
     from . import screens
     try:
         f = screens.image(request.args.get("id", ""))
-    except Exception as e:                           # noqa: BLE001 - a screen that can't be drawn: the viewer goes without
-        import sys
-        import traceback
+    except Exception:                                # noqa: BLE001 - a screen that can't be drawn: the viewer goes without
         traceback.print_exc(file=sys.stderr)
         abort(500)
     if f is None:
@@ -541,10 +538,10 @@ _analyses = {}
 @app.route("/api/analysis")
 def api_analysis():
     """A source's analysis and overlay, kept per file and its modification time (`fresh=1` redoes it)."""
-    from . import analyze, report
+    from . import report
     src = request.args.get("src", "")
     try:
-        path = blueprint.find(src).split("#")[0]
+        path = blueprint.file_of(blueprint.find(src))
         from . import corrections
         cp = corrections.path(src)                         # a correction is a new analysis
         from . import tuning
@@ -819,6 +816,11 @@ def _build(b, report, reproduce):
     except (OSError, ValueError, KeyError) as e:
         _log_build(b, {"status": "error", "message": str(e)})
         return jsonify({"status": "error", "message": str(e)}), 400
+    except Exception as e:                                # noqa: BLE001 (a fault in the generator: said, and logged)
+        traceback.print_exc()
+        text = "the generator failed: %s: %s (the server's console has the trace)" % (type(e).__name__, e)
+        _log_build(b, {"status": "error", "message": text, "trace": traceback.format_exc()[-4000:]})
+        return jsonify({"status": "error", "message": text}), 500
     if r.get("status") == "built":
         r["scene_src"] = "file:" + r["bp"]
         ch = b.get("chain")
@@ -1033,8 +1035,7 @@ _layout_reports = {}
 
 def _report(src):
     """A source's analysis with its overlay, kept while its file and the edits beside it stand."""
-    from . import analyze
-    path = blueprint.find(src).split("#")[0]
+    path = blueprint.file_of(blueprint.find(src))
     d = os.path.dirname(path)
     key = (src, os.path.getmtime(path)) + tuple(os.path.getmtime(os.path.join(d, n)) if os.path.exists(os.path.join(d, n))
                                                 else 0 for n in ("edits.json", "zones.json"))
@@ -1184,7 +1185,7 @@ def api_tuning():
     b = request.get_json(force=True) or {}
     try:
         if b.get("action") == "preview":
-            return jsonify(tuning.preview())
+            return jsonify(tuning.preview_apart())
         if b.get("action") == "apply":
             return jsonify({"tuned": tuning.apply(b["knob"], b["value"])})
         if b.get("action") == "reset":

@@ -128,8 +128,13 @@ def _settings(e):
 
 
 def _read(path):
-    tree = ET.parse(convert.readable(path.split("#")[0]))
-    return tree
+    """The blueprint's XML tree: a prefab file's or a world's grids as a blueprint of the one that's shown (the one
+    named after "#", else the first, as blueprint.read takes it)."""
+    f = blueprint.file_of(path)
+    if convert.detect(f) in ("prefabs", "world"):
+        from . import design
+        f = design.source_blueprint(path, os.path.join(paths.BUILD, "converted", "edit", convert.work_name(path)))
+    return ET.parse(convert.readable(f))
 
 
 def blocks(src):
@@ -330,9 +335,13 @@ def _backfill(gx, cb, cells, sample=None, always=()):
     occ = _occ(gx)
     filled = []
     always = set(always)
-    grid_full = [o for o in cb if is_full_fill(_block_of(o)[0])]
-    if sample is None and grid_full and always:
-        sample = max(grid_full, key=lambda o: sum(_block_of(o)[0] == _block_of(q)[0] for q in grid_full[:400]))
+    if sample is None and any(c not in occ for c in always):
+        by_key = {}                                       # the grid's most used whole cube: {key: [count, the first]}
+        for o in cb:
+            k = _block_of(o)[0]
+            if is_full_fill(k):
+                by_key.setdefault(k, [0, o])[0] += 1
+        sample = max(by_key.values(), key=lambda v: v[0])[1] if by_key else None
     for c in sorted(set(cells) | always):
         if c in occ:
             continue
@@ -431,7 +440,7 @@ def zones_of(path):
     a painted parent: reproduce._carry_sidecars). The owner, 2026-11-15: painted zones persist like a generation
     chain: a build from a painted generation keeps them, and so does a later step of a kept chain; a build from the
     source has none, as the source has none."""
-    d = os.path.dirname(path.split("#")[0])
+    d = os.path.dirname(blueprint.file_of(path))
     for name in ("edits.json", "zones.json"):
         try:
             z = json.load(open(os.path.join(d, name), encoding="utf-8")).get("zones")
@@ -448,7 +457,7 @@ def manual_of(path):
     it in manual.json (a build made from an edited parent). They persist as painted zones do (zones_of): a build
     from an edited generation keeps them as anchors no stage regenerates (design.extract marks them; engine.py), and
     a build from the source has none."""
-    d = os.path.dirname(path.split("#")[0])
+    d = os.path.dirname(blueprint.file_of(path))
     for name in ("edits.json", "manual.json"):
         try:
             z = json.load(open(os.path.join(d, name), encoding="utf-8")).get("manual")
@@ -1046,7 +1055,8 @@ def apply(src, edits):
             o = next(iter(others.values()))                # a swap: the other block takes the moved one's place
             okey, omn, of, ou = _block_of(o)
             rest = {c: x for c, x in occ.items() if x is not o}
-            if any(c in rest for c in _cells(okey, mn, of, ou)) or any(c in rest for c in cells):
+            theirs = _cells(okey, mn, of, ou)              # (nor may the two overlap each other once swapped)
+            if any(c in rest for c in theirs) or any(c in rest for c in cells) or set(theirs) & set(cells):
                 notes.append("%s: %s and %s can't swap: one doesn't fit the other's place" % (
                     tag, key.split("/")[1], okey.split("/")[1]))
                 continue

@@ -62,7 +62,7 @@ def _carry_sidecars(src, dest):
     chain) still knows them."""
     import json
     try:
-        d = os.path.dirname(blueprint.find(src).split("#")[0])
+        d = os.path.dirname(blueprint.file_of(blueprint.find(src)))
     except (OSError, ValueError, StopIteration):
         return
     if os.path.abspath(d) == os.path.abspath(dest):
@@ -920,13 +920,38 @@ def _manual_step(item):
     return {"edits": edits, "file": path, "after": after}
 
 
+def _rejoin_built(src, path):
+    """A step on the built ship cut conveyor lines (path, from src): the blocks it cut off the main network joined
+    again, as Validate build does (validate.rejoin). (the repaired blueprint's path, notes); the side files go along."""
+    import shutil
+    from . import edit, validate
+    from .analyze.model import Model
+    base = Model(src)
+    lost, routed = validate.rejoin(base, "file:" + path, Model("file:" + path).main.index)
+    if not lost:
+        return path, []
+    out = path
+    if routed:
+        out, _, _ = edit.apply("file:" + path, routed)
+        for side in ("grow.json", "stretch.json"):
+            a = os.path.join(os.path.dirname(path), side)
+            if os.path.exists(a):
+                shutil.copyfile(a, os.path.join(os.path.dirname(out), side))
+    after = Model("file:" + out)
+    still = lost - validate._main_eids(after)
+    names = sorted(b.subtype or b.type for b in after.blocks() if b.eid in still)
+    return out, ["%d block%s its removals cut off the conveyors: %d joined again (%d conveyor pieces)%s" % (
+        len(lost), "" if len(lost) == 1 else "s", len(lost) - len(still),
+        sum(1 for x in routed if x["op"] == "add"), "; no route for %s" % ", ".join(names) if names else "")]
+
+
 def _apply_manual(src, step, notes):
     """A manual step applied (edit.apply) to src: the edited blueprint's path. The side files the chain carries
     (grow.json, stretch.json) go with it; edit.apply writes its own edits.json (the manual anchors, painted zones)."""
     import shutil
     from . import blueprint, edit
     path, enotes, manual = edit.apply(src, step["edits"])
-    prev = os.path.dirname(blueprint.find(src).split("#")[0])
+    prev = os.path.dirname(blueprint.file_of(blueprint.find(src)))
     for side in ("grow.json", "stretch.json"):
         a, b = os.path.join(prev, side), os.path.join(os.path.dirname(path), side)
         if os.path.exists(a) and os.path.abspath(a) != os.path.abspath(b):
@@ -938,7 +963,11 @@ def _apply_manual(src, step, notes):
     except (OSError, ValueError):
         ej = {}
     parted, backfilled = ej.get("parted") or [], ej.get("backfilled") or []
-    if parted or backfilled:
+    if step["after"] == "build":                          # (no build comes after it: what it cut off is joined here)
+        if parted:
+            path, told = _rejoin_built(src, path)
+            enotes = list(enotes) + told
+    elif parted or backfilled:
         from .analyze.model import Model
         gi_main = Model("file:" + path).main.index
         side_f = os.path.join(os.path.dirname(path), "stretch.json")

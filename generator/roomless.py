@@ -16,7 +16,6 @@ import re
 import glob
 import json
 import os
-import time
 
 from . import paths, report
 
@@ -72,7 +71,6 @@ def run(only=None, refresh=False):
     rows = []
     for src in srcs:
         kind, i = src.split(":", 1)
-        t = time.time()
         try:
             r = report.one(src, os.path.join(OUT, report.out_name(kind, i)))
         except Exception as e:                    # noqa: BLE001 - an unreadable blueprint is reported, not fatal

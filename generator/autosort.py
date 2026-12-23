@@ -23,7 +23,6 @@ Nothing here grows the hull or retailors a room yet: those are the next versions
 """
 import time
 
-import numpy as np
 
 from . import analyze, blueprint, edit, layout, walls
 
@@ -37,7 +36,7 @@ def root_of(src):
     while src not in seen:
         seen.add(src)
         try:
-            d = os.path.dirname(blueprint.find(src).split("#")[0])
+            d = os.path.dirname(blueprint.file_of(blueprint.find(src)))
         except (OSError, ValueError, StopIteration):
             break
         nxt = None

@@ -1,0 +1,32 @@
+# The generator's Python environment: `uv sync` makes .venv from it (uv.lock pins every version), then run
+# .venv/Scripts/python.exe -m generator <cmd>, or `uv run python -m generator <cmd>`.
+[project]
+name = "se-generator"
+version = "0"
+description = "Space Engineers grids generated, reverse-engineered and shown in a viewer"
+requires-python = ">=3.14"
+dependencies = [
+    "flask>=3.1",             # the viewer's server
+    "matplotlib>=3.10",       # render: the offline rasteriser's sheets
+    "numpy>=2.5",
+    "pillow>=12.3",
+    "scipy>=1.18",
+    "texture2ddecoder>=1.0",  # the game's textures
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.14",
+    "websocket-client>=1.9",  # the browser tests (research/tools/bm_*, fly_test)
+]
+
+[tool.uv]
+package = false               # run from the repository's root, never installed
+
+[tool.ruff]
+line-length = 160
+extend-exclude = ["build", "tools", "reference"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]          # faults only: undefined, unused and redefined names
+ignore = ["F541"]

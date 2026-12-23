@@ -225,7 +225,6 @@ def measure(model, airres, layout):
 
 def read(m):
     """(crew {count, tier, why}, passengers {count, tier, why}) from measure()'s counts."""
-    cr = m["crew_range"]
     beds, cryo = m["beds"], m["cryo"]
     # people the berths sleep: a bed and a pod each where there are both (the III: 2 and 2, a crew of 2), else one each;
     # the crew's unless they far outnumber the work stations (a colony ship's cryo pods: its colonists)

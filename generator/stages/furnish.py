@@ -296,7 +296,6 @@ def _model(site):
     return Model("furnishing", raw=raw)
 
 
-_AIR = {}                            # the site's air analysis, reused across tries until a door opens
 
 
 def _walk_state(site, model=None, airres=None):
@@ -304,9 +303,10 @@ def _walk_state(site, model=None, airres=None):
     from ..analyze import air, walk as walk_mod
     m = model or _model(site)
     # furniture doesn't change the rooms or their doors: the air is analysed once a site and after a door opens
-    a = airres or _AIR.get(id(site))
+    # (site.air_read, kept with the site: None once a door or a wall changes)
+    a = airres or getattr(site, "air_read", None)
     if a is None:
-        a = _AIR[id(site)] = air.analyse(m)
+        a = site.air_read = air.analyse(m)
     else:                                                   # the doors, as this model's blocks (the walk finds them so)
         by = {(b.key, tuple(int(x) for x in b.min)): b for b in m.main.blocks}
         a = dict(a, doors=[dict(d, block=by[(d["block"].key, tuple(int(x) for x in d["block"].min))])
@@ -365,7 +365,7 @@ def open_void(site, changes, base_walk, base_blocked):
         door["order"] = 2_400_000 + len(changes)
         site.remove(b, changes)
         site.add(door, changes)
-        _AIR.pop(id(site), None)                          # a door changes the air: analyse it afresh
+        site.air_read = None                          # a door changes the air: analyse it afresh
         cells_now, blocked_now = _walk_state(site)
         if c in cells_now and (base_walk - cells_now) <= {tuple(b["min"])} and blocked_now <= base_blocked:
             site.notes.append("opened an unused enclosed space of %d cells with a door (%s) at %s" % (
@@ -373,7 +373,7 @@ def open_void(site, changes, base_walk, base_blocked):
             return cells_now, blocked_now, size
         site.restore(state)
         del changes[mark:]
-        _AIR.pop(id(site), None)
+        site.air_read = None
     return None
 
 
@@ -427,7 +427,7 @@ def vent_in_wall(site, room, t, changes):
         vent["order"] = 2_500_000 + len(changes)
         site.remove(b, changes)
         site.add(vent, changes)
-        _AIR.pop(id(site), None)
+        site.air_read = None
         a2 = air.analyse(_model(site))
         cells_now, blocked_now = _walk_state(site)
         if (len(a2["rooms"]), sum(a2["sealed"])) == base_n and base_walk <= cells_now and blocked_now <= base_blocked:
@@ -442,7 +442,7 @@ def vent_in_wall(site, room, t, changes):
             return vent
         site.restore(state)
         del changes[mark:]
-        _AIR.pop(id(site), None)
+        site.air_read = None
     return "every wall or ceiling place tried changed the air or the walk"
 
 
@@ -617,7 +617,7 @@ def grown_compartments(design):
     import json
     from .. import blueprint
     try:
-        path = blueprint.find(design["source"]).split("#")[0]
+        path = blueprint.file_of(blueprint.find(design["source"]))
         info = json.load(open(os.path.join(os.path.dirname(path), "grow.json"), encoding="utf-8"))
     except (OSError, ValueError, KeyError, StopIteration):
         return {}
@@ -661,13 +661,11 @@ def add_sun(site, target, want, have, symmetric, t, changes):
     fr = site.design["plan"]["frame"]
     keep = grow.keep_out(model, fr, air_mod.analyse(model))
     blocks_at = model.main.occ                            # analysis blocks: what a face of each seals
-    up = tuple(int(x) for x in site.u)
     tmpl = own if own is not None else _template(site, key, next(
         (a for a in site.anchors if a["grid"] == site.gi and family(a) in ("solar", "farms")), None))
     sunny = [a for a in site.anchors if a["grid"] == site.gi and family(a) in ("solar", "farms")
              and lib().get(a["key"], {}).get("family") and a["key"].split("/")[0] in ("SolarPanel", "OxygenFarm", "FunctionalBlock")]
     sun_cells = {c: a for a in sunny for c in cells_of(a)}
-    faces = collections.Counter(tuple(int(v) for v in np.array(armorfit.DIRS[a["fwd"]])) for a in sunny)
     planes = {(tuple(abs(int(v)) for v in np.array(armorfit.DIRS[a["fwd"]])),
                int(np.dot(cells_of(a)[0], np.abs(np.array(armorfit.DIRS[a["fwd"]]))))) for a in sunny}
     planes0 = set(planes)                                  # the design's own sun planes, before any is added
@@ -1740,6 +1738,10 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
     base_walk, base_blocked = _walk_state(site)
     walk = extend_walk(set(base_walk))                  # the walk model's cells: the truth the checks keep
     base = _components(walk)
+
+    def hand_on():
+        """The walk the later stages work with: this target's own additions to it (extend_walk) taken off again."""
+        site.walk = (walk & walk0) - taken
     voids = 0
     taken, refused = set(), set()
     added = turned_down = off_room = 0
@@ -1965,12 +1967,13 @@ def add(site, target, want, have, symmetric, t, changes, rooms=None):
                 walk = extend_walk(set(base_walk)) - taken
                 base = _components(walk)
                 continue                                 # furnish the new room
+        hand_on()
         return ("no more spare floor for %s after adding %d: %d of %d (a piece needs an empty walk cell against a "
                 "wall, off doorways, facing the walk; the walk model turned down %d pieces: they cut part of the walk "
                 "off or left a block unusable; no unused enclosed space beside the walk was left to open (%d opened); "
                 "more floor needs the hull to grow (--grow FLOOR::::ZONE, grow.py) or a stretch)" % (target, added, have + added, want, turned_down,
                                                                       voids))
-    site.walk = walk - taken
+    hand_on()
     has_zone = any(rank(c) is not None and rank(c) <= 0 for c in base_walk)
     where = {(("the new section (%s)" if grown[c].get("side") == "moulded" else "the grown compartment (%s)")
                   % (grown[c]["zone"] or grown[c]["use"])) if c in grown

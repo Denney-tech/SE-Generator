@@ -17,3 +17,5 @@ build/converted/
 build/modded/
 build/mods/
 build/sources/
+.venv/
+.ruff_cache/

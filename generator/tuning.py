@@ -18,6 +18,8 @@ kept in data/tuning.json and set over the analysis's own at import (analyze/__in
 import importlib
 import json
 import os
+import subprocess
+import sys
 import time
 
 from . import paths
@@ -149,13 +151,33 @@ def preview(sample=SAMPLE, progress=None):
     return {"corrections": n, "agree": agree0, "sources": srcs, "rows": rows, "seconds": round(time.time() - t0, 1)}
 
 
+def preview_apart():
+    """preview() in a process of its own: it sets the analysis's thresholds while it runs, which the viewer's other
+    requests would read meanwhile (and keep the results of)."""
+    r = subprocess.run([sys.executable, "-m", "generator", "tune", "--json"], cwd=paths.ROOT, capture_output=True,
+                       text=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"),
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if r.returncode != 0:
+        raise ValueError("the preview failed: %s" % ((r.stderr or r.stdout).strip()[-400:] or "exit %d" % r.returncode))
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def _save(t):
+    tmp = FILE + ".part"
+    os.makedirs(os.path.dirname(FILE), exist_ok=True)
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(t, fh, indent=1)
+    os.replace(tmp, FILE)
+
+
 def apply(knob, value):
     if knob not in KNOBS:
         raise ValueError("no tunable knob %r (tunable: %s)" % (knob, ", ".join(KNOBS)))
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < float("inf"):
+        raise ValueError("%s takes a number above 0 (got %r)" % (knob, value))
     t = load()
     t[knob] = value
-    os.makedirs(os.path.dirname(FILE), exist_ok=True)
-    json.dump(t, open(FILE, "w", encoding="utf-8"), indent=1)
+    _save(t)
     _set(knob, value)
     return t
 
@@ -166,17 +188,17 @@ def reset(knob=None):
         t.pop(k, None)
         if k in _DEFAULTS:
             _set(k, _DEFAULTS[k])
-    json.dump(t, open(FILE, "w", encoding="utf-8"), indent=1)
+    _save(t)
     return t
 
 
 def main(argv=None):
     import argparse
-    import sys
     ap = argparse.ArgumentParser(prog="python -m generator tune")
     ap.add_argument("--apply", metavar="KNOB=VALUE")
     ap.add_argument("--reset", nargs="?", const="", metavar="KNOB")
     ap.add_argument("--sample", type=int, default=SAMPLE)
+    ap.add_argument("--json", action="store_true", help="the preview as one line of JSON")
     a = ap.parse_args(argv)
     install()
     if a.apply:
@@ -193,6 +215,9 @@ def main(argv=None):
         print("tuned values dropped: %s" % (a.reset or "all"))
         return 0
     p = preview(a.sample, progress=lambda s: print("  trying " + s, file=sys.stderr))
+    if a.json:
+        print(json.dumps(p))
+        return 0
     print("%d corrections in %d source%s; the analysis agrees with %d (%.0f s)" % (
         p["corrections"], len(p["sources"]), "" if len(p["sources"]) == 1 else "s", p["agree"], p["seconds"]))
     if not p["rows"]:

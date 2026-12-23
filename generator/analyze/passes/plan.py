@@ -54,7 +54,7 @@ import math
 import numpy as np
 
 from .. import layout as L
-from ..networks import AUTOMATION, DOOR_TYPES
+from ..networks import AUTOMATION
 from . import analysis_pass, hyp
 
 CONTROL = set(AUTOMATION) - {"Cockpit", "RemoteControl"}   # a seat's toolbar acts on things; a seat isn't a control block

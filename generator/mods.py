@@ -25,6 +25,7 @@ import json
 import os
 import shutil
 import sys
+import time
 
 from . import paths
 
@@ -173,6 +174,10 @@ def weaponcore_parts(d):
     return out
 
 
+RETRY = 300                                       # seconds before a mod that couldn't be read is tried again
+_failed = {}                                      # {mod id: (its fingerprint, when it couldn't be read)}
+
+
 def library(mod_id):
     """({key: definition}, {key: library entry}) of the mod's blocks, or ({}, {}) when it can't be read."""
     from . import catalogue, seoffline
@@ -188,7 +193,12 @@ def library(mod_id):
             return c["defs"], c["lib"]
     except (OSError, ValueError, KeyError):
         pass
-    raw = seoffline.run("dump-blocks-ext", (d,)) or {}
+    if _failed.get(mod_id, ("", 0))[0] == fp and time.time() - _failed[mod_id][1] < RETRY:
+        return {}, {}
+    raw = seoffline.run("dump-blocks-ext", (d,))
+    if raw is None:                                          # (not read: tried again later, never kept as "no blocks")
+        _failed[mod_id] = (fp, time.time())
+        return {}, {}
     mine = {k: v for k, v in raw.items() if isinstance(v, dict) and v.get("mod")}
     scripted = _scripted(d)
     wc = weaponcore_parts(d) if scripted else {}

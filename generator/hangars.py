@@ -16,7 +16,6 @@ import itertools
 
 import numpy as np
 
-from .lib import sebp
 
 FIELDS = {6: "AdvancedDoor/GFA_LG_IMP_FieldSmall", 7: "AdvancedDoor/GFA_LG_IMP_FieldSmall_Uneven",
           13: "AdvancedDoor/GFA_LG_REB_Field13"}

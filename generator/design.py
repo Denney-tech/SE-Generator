@@ -25,6 +25,7 @@ anchors and a seed").
 At fidelity 1 the engine keeps every anchor (an exact reproduction); lower fidelity releases the anchors of
 stage after stage for the engine to regenerate from the profile (engine.py).
 """
+import glob
 import json
 import os
 import xml.etree.ElementTree as ET
@@ -200,17 +201,26 @@ def load(path):
     return json.load(open(path, encoding="utf-8"))
 
 
+def _code_files():
+    """The files a design depends on besides its source: the analysis (its passes too), the library modules it reads
+    blocks with, its data, and the owner's tuning."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = [os.path.join(here, f) for f in ("design.py", "aggregate.py", "blueprint.py")]
+    out += glob.glob(os.path.join(here, "analyze", "**", "*.py"), recursive=True)
+    out += glob.glob(os.path.join(here, "lib", "*.py"))
+    out += [os.path.join(paths.DATA, f) for f in ("roles.json", "classes.json", "zone_schemes.json", "tuning.json")]
+    return [f for f in out if os.path.exists(f)]
+
+
 def cached(src):
     """The design of a source, extracted once: re-extracted only when the source file or the generator's own
-    analysis and design code changed since."""
+    analysis, its data, tuning or design code changed since."""
     name = convert.work_name(src)
     out_dir = os.path.join(DESIGNS, name)
     path = os.path.join(out_dir, "design.json")
     if os.path.exists(path):
-        src_path = blueprint.find(src).split("#")[0]
-        here = os.path.dirname(os.path.abspath(__file__))
-        code = [os.path.join(here, "design.py")] + [os.path.join(here, "analyze", f) for f in os.listdir(os.path.join(here, "analyze"))
-                                                    if f.endswith(".py")]
+        src_path = blueprint.file_of(blueprint.find(src))
+        code = _code_files()
         from . import corrections                           # the owner's corrections change what the design is
         code += [f for f in [corrections.path(src)] if os.path.exists(f)]
         code += [f for f in [os.path.join(os.path.dirname(src_path), n) for n in ("edits.json", "manual.json", "zones.json")]

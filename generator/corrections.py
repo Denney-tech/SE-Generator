@@ -57,7 +57,7 @@ def parent_of(src):
     (source.json, and the zones.json / manual.json it carried, "from")."""
     from . import blueprint
     try:
-        d = os.path.dirname(blueprint.find(src).split("#")[0])
+        d = os.path.dirname(blueprint.file_of(blueprint.find(src)))
     except (OSError, ValueError, StopIteration):
         return None
     for name, key in (("edits.json", "source"), ("source.json", "from"), ("zones.json", "from"), ("manual.json", "from")):

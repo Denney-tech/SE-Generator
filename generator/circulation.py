@@ -457,7 +457,7 @@ def _elevator(bp, g, e, put, placed, sebp):
     top_grid.place(PLATFORM, (-1, 1, -1), "Forward", "Up")
     placed[PLATFORM] += 1
     # a door and a call panel at every stop, on the plaza side (toward the corridor along x)
-    doors, mount = [], []
+    doors = []
     for k, r in enumerate(stops):
         d_at = (cx - 2 * sx, r, cz)
         g.remove(g.at(d_at)) if g.at(d_at) is not None else None

@@ -13,7 +13,7 @@ Rules (research/interior-surfaces.md, the se-interior-surfaces memory):
   - the twins (Mirror) mirror about a wall's middle, so opposite walls and the four quadrants match;
   - the half walls only beside a transition or another half wall (no column style uses them).
 """
-from .interior_samples import face_pose, NZ, Z, X, Y, _v, _defs
+from .interior_samples import face_pose, NZ, Z, X, _v, _defs
 from .lib import sebp
 
 GW, GWM = "CubeBlock/GFA_LG_IMP_InteriorWall", "CubeBlock/GFA_LG_IMP_InteriorWall_Mirror"

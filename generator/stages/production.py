@@ -141,7 +141,11 @@ def rows_knob(auto=()):
         k, _, v = x[len("production-rows:"):].partition("=")
         side, _, kind = k.partition(".")
         lo, _, hi = v.partition("..")
-        out[(side, ROW_KINDS[kind])] = tuple(sorted((int(lo), int(hi or lo))))
+        try:
+            out[(side, ROW_KINDS[kind])] = tuple(sorted((int(lo), int(hi or lo))))
+        except (KeyError, ValueError):
+            raise ValueError("production rows take SIDE.KIND=A..B, KIND refinery or assembler, A..B stations (got %r)"
+                             % x[len("production-rows:"):]) from None
     return out
 
 
@@ -175,7 +179,6 @@ def layout(site, changes, ref_key, asm_key, pairs=1):
     names = _names()
     f, u, r = (np.array([int(x) for x in v]) for v in (site.f, site.u, site.r))
     kl, kw = int(np.argmax(np.abs(f))), int(np.argmax(np.abs(r)))
-    up_ = int(np.argmax(np.abs(u)))
     floor = min(int(np.dot(c, u)) for c in zone)
     ws = sorted({int(np.dot(c, r)) for c in zone if int(np.dot(c, u)) == floor})
     aisle = int(round((ws[0] + ws[-1]) / 2.0))

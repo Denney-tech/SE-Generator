@@ -18,7 +18,6 @@ stretch's terms, the new deck counted as a room added.
 """
 import collections
 import copy
-import hashlib
 import json
 import os
 import random
@@ -659,20 +658,21 @@ def _stairs_sites(walk, t, k, cols, body, g, dirs, upv, by, key):
 def _wall_shaft_sites(level, cols, body, g, dirs, upv):
     """Ladder shafts in the hull's wall (the owner, 2026-11-18: "the ladder shaft can share the hull wall to make
     room"): a single-cell wall piece of the top deck's side, a walk cell beside it whose column takes the deck's floor
-    and air, takes a shaft two high opening toward the walk; the piece it replaces comes out. [way ...]"""
+    and air, takes a shaft opening toward the walk, up to the new deck's own level (the wall's next piece would close
+    its top: the climber steps off onto the deck through the shaft's front); the piece it replaces comes out. [way ...]"""
     up_name = VEC2DIR[tuple(upv)]
     out = []
     for c, (what, b) in sorted(cols.items()):
         if what != "wall" or b is None or len(b.cells()) != 1 or b.lib.get("family") not in (
                 "light armour", "heavy armour", "armour panels", "walls and pillars"):
             continue
-        above1 = _add(c, upv, 1)
-        if above1 in body:
+        rungs = [_add(c, upv, i) for i in range(DECK + 1)]
+        if any(r_ in body for r_ in rungs[1:]):
             continue
         for d in dirs:
             n_ = _add(c, d)
             if n_ in level and cols.get(n_, ("x",))[0] == "inside" and _connected_without(level | {c}, c, dirs):
-                out.append({"blocks": [(SHAFT, c, VEC2DIR[tuple(d)], up_name), (SHAFT, above1, VEC2DIR[tuple(d)], up_name)],
+                out.append({"blocks": [(SHAFT, r_, VEC2DIR[tuple(d)], up_name) for r_ in rungs],
                             "holes": [], "remove": [c],
                             "note": "a ladder shaft in a wall at %s, opening %s" % ([int(v) for v in c], VEC2DIR[tuple(d)])})
                 break

@@ -18,11 +18,14 @@ A converted prefab is a normal blueprint: the grids unchanged under a ShipBluepr
 load it too. Errors are reported (ValueError), never shown as dialogs.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
-import tempfile
+import threading
+import time
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -62,6 +65,34 @@ def detect(path):
     return "xml"
 
 
+CACHE = os.path.join(paths.BUILD, "cache", "converted")
+KEPT_DAYS = 30                             # a converted copy nothing has read for this long is dropped
+
+
+def _kept(path, what):
+    """A folder for what `path` converts to (what: which part of it), the same one while the file is unchanged: the
+    copy is made once and read again, instead of a new temporary folder for every read."""
+    st = os.stat(path)
+    key = hashlib.sha1(("%s|%d|%d|%s" % (os.path.abspath(path), st.st_size, st.st_mtime_ns, what)).encode("utf-8")).hexdigest()
+    d = os.path.join(CACHE, key[:16])
+    if not os.path.isdir(d):
+        os.makedirs(CACHE, exist_ok=True)
+        for old in os.scandir(CACHE):
+            if time.time() - old.stat().st_mtime > KEPT_DAYS * 86400:
+                shutil.rmtree(old.path, ignore_errors=True)
+        os.makedirs(d, exist_ok=True)
+    os.utime(d)
+    return d
+
+
+def _put(out, data):
+    """data written to out whole or not at all (another request may be reading the same copy)."""
+    tmp = "%s.%d-%d.part" % (out, os.getpid(), threading.get_ident())
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+    os.replace(tmp, out)
+
+
 def _xml_of_binary(path):
     """An XML file with the binary file's content: its twin beside it, else SE Offline pb2xml."""
     stem = path[:-2] if path.lower().endswith("b5") else path          # X.sbcB5 -> X.sbc
@@ -70,17 +101,23 @@ def _xml_of_binary(path):
     if not os.path.exists(OFFLINE_BAKER):
         raise ValueError("%s is a binary (.sbcB5) file with no XML beside it, and Space Engineers Offline isn't built "
                          "(%s) to decode it" % (path, OFFLINE_BAKER))
-    out = os.path.join(tempfile.mkdtemp(prefix="se-convert-"), "decoded.sbc")
-    p = subprocess.run([OFFLINE_BAKER, "pb2xml", path, out], capture_output=True, text=True, timeout=600)
-    if p.returncode != 0 or not os.path.exists(out):
+    out = os.path.join(_kept(path, "decoded"), "decoded.sbc")
+    if os.path.exists(out):
+        return out
+    tmp = os.path.join(os.path.dirname(out), "decoding-%d-%d.sbc" % (os.getpid(), threading.get_ident()))
+    p = subprocess.run([OFFLINE_BAKER, "pb2xml", path, tmp], capture_output=True, text=True, timeout=600)
+    if p.returncode != 0 or not os.path.exists(tmp):
         raise ValueError("Space Engineers Offline couldn't decode %s: %s" % (path, (p.stderr or p.stdout).strip()[-400:]))
+    os.replace(tmp, out)
     return out
 
 
 def _gunzip(path):
     import gzip
-    out = os.path.join(tempfile.mkdtemp(prefix="se-convert-"), os.path.basename(path))
-    open(out, "wb").write(gzip.open(path).read())
+    out = os.path.join(_kept(path, "unzipped"), os.path.basename(path))
+    if not os.path.exists(out):
+        with gzip.open(path) as z:
+            _put(out, z.read())
     return out
 
 
@@ -94,8 +131,14 @@ def xml_file(path):
     return path
 
 
+DEVICES = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", re.I)
+
+
 def safe(name):
-    return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip() or "unnamed"
+    """A name as a folder's: no character Windows refuses, no "." or ".." (another folder), no dot or space at the end
+    (Windows drops it), no device's name."""
+    n = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip().rstrip(". ")
+    return ("_" + n if DEVICES.fullmatch(n) else n) or "unnamed"
 
 
 def work_name(src):
@@ -202,10 +245,10 @@ def to_blueprints(path, out_dir, prefab=None, origin=None):
         names = [n for n in z.namelist() if n.lower().endswith((".sbc", ".sbcb5"))]
         if not names:
             raise ValueError("%s is a zip with no .sbc in it" % path)
-        tmp = tempfile.mkdtemp(prefix="se-convert-")
         pick = next((n for n in names if n.lower().endswith("bp.sbc")), names[0])
-        p = os.path.join(tmp, os.path.basename(pick))
-        open(p, "wb").write(z.read(pick))
+        p = os.path.join(_kept(path, "zip|" + pick), os.path.basename(pick))
+        if not os.path.exists(p):
+            _put(p, z.read(pick))
         return to_blueprints(p, out_dir, prefab, origin)
     if kind == "binary":
         return to_blueprints(_xml_of_binary(path), out_dir, prefab, origin)
@@ -270,11 +313,19 @@ def readable(path):
 
 def world_group(path, name=None):
     """One group of grids of a world save as a blueprint file (the named one, else the largest)."""
-    got = to_blueprints(path, tempfile.mkdtemp(prefix="se-world-"), name)
+    d = _kept(path, "world|" + (name or ""))
+    done = os.path.join(d, "group.txt")                    # (written last: which of the grids it was)
+    if os.path.exists(done):
+        p = open(done, encoding="utf-8").read()
+        if os.path.exists(p):
+            return p
+    got = to_blueprints(path, d, name)
 
     def blocks(bp):
         return open(bp, "rb").read().count(b"<MyObjectBuilder_CubeBlock")
-    return max(got, key=lambda g: blocks(g[1]))[1]
+    best = max(got, key=lambda g: blocks(g[1]))[1]
+    _put(done, best.encode("utf-8"))
+    return best
 
 
 def main(argv=None):

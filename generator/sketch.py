@@ -694,7 +694,7 @@ def lathe(spec):
             cross.sort(key=lambda v: v[0])
             sides = sides_at(yv)
             for k in range(0, len(cross) - 1, 2):                  # inside between pairs of crossings (r_in, r_out)
-                (ri, r_in), (ro, r_out) = cross[k], cross[k + 1]
+                (ri, r_in), (_, r_out) = cross[k], cross[k + 1]
                 key = (r_in if isinstance(r_in, tuple) else round(r_in, 3),
                        r_out if isinstance(r_out, tuple) else round(r_out, 3), sides)
                 if key not in plans:                               # the last few only (walls repeat them)
@@ -1205,7 +1205,6 @@ def _wing(bp, g, base, name, w, extra=1.0):
     filler"): full panels on the lattice that fits the most, triangular ones along the edges they match, small light
     armour only for the angles the panels can't make; a decoy in place of the armour block at the wing's tip.
     Returns (grid, the plate's cells' world centres)."""
-    from .lib import sebp
     # the head: sebp's rule (model offset + motor dummy; a small head has no displacement: 0.42 m along Up from
     # the stator's -Up cell, measured on the corpus)
     dummy = next(np.array(x["pos"]) for x in base.d["dummies"] if x.get("name", "").lower().startswith("electric_motor"))

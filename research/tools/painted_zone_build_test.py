@@ -1,6 +1,7 @@
 """The generator acting on painted zones: the III stretched 4 cells (no zones), galley and farm painted on the new
 section in that generation (build mode's zone op), and a build from the painted generation asked for a food
-processor and a farm plot: each goes into its painted zone. Two builds, about two minutes.
+processor and a farm plot: both go into the painted farm (the owner, 2026-11-17: the food processor in the farm
+plots' room when there's space). With the galley alone painted, the food processor goes there. Three builds.
 Run from the repository's root: python research/tools/painted_zone_build_test.py"""
 import os
 import sys
@@ -38,8 +39,12 @@ b = reproduce.build("file:" + p, targets={"food processors": "+1", "farm plots":
                     stage_fidelity={"zoning": 0.9}, auto=("most",))
 n = notes(b)
 check("the build from the painted generation built", b.get("status") == "built", b.get("message"))
-check("the food processor went into the painted galley", any("furnished 1 food processors" in x and x.endswith("in galley")
-                                                              for x in n), n)
+check("the food processor went into the painted farm, by the plot", any("furnished 1 food processors" in x
+                                                                        and x.endswith("in farm") for x in n), n)
 check("the farm plot went into the painted farm", any("furnished 1 farm plots" in x and x.endswith("in farm") for x in n), n)
+p, _, _ = edit.apply("file:" + path_a, [{"op": "zone", "grid": m.main.index, "cells": galley, "label": "galley"}])
+c = reproduce.build("file:" + p, targets={"food processors": "+1"}, stage_fidelity={"zoning": 0.9}, auto=("most",))
+check("with no farm the food processor went into the painted galley", any(
+    "furnished 1 food processors" in x and x.endswith("in galley") for x in notes(c)), notes(c))
 print("FAILED: %s" % fails if fails else "all passed")
 sys.exit(1 if fails else 0)

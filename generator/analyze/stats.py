@@ -63,7 +63,6 @@ import math
 
 import numpy as np
 
-from .model import DIRS
 from .shell import ship_axes, ship_dir
 
 LOAD_DENSITY = 1 / 0.37 * 1000     # kg a m3: iron ore (1 kg in 0.37 L)
