@@ -8,6 +8,7 @@ using Sandbox.Game.GameSystems.Conveyors;
 using SEOffline;
 using VRage.Game;
 using VRage.Game.Components;
+using VRage.Game.Components.Interfaces;
 using VRage.Game.Entity.UseObject;
 using VRage.Game.ObjectBuilders.ComponentSystem;
 using VRageMath;
@@ -139,7 +140,10 @@ namespace SEGenerator.Blueprints
         {
             if (saved?.Components == null || was == null || was == now)
                 return saved;
-            bool Has(IEnumerable<MyObjectBuilder_ComponentContainer.ComponentData> all, MyObjectBuilder_ComponentContainer.ComponentData p) => all.Any(o => o.Component?.TypeId == p.Component?.TypeId);
+            // (as MyComponentContainer.Deserialize finds them: by kind, and by name where a block has several of one)
+            string Named(MyObjectBuilder_ComponentContainer.ComponentData p) => p.Component == null ? null
+                : p.Component.TypeId + (typeof(IMySubtypedComponent).IsAssignableFrom(MyComponentFactory.Static.TryGetCreatedInstanceType(p.Component.TypeId)) ? "/" + p.Component.SubtypeName : "");
+            bool Has(IEnumerable<MyObjectBuilder_ComponentContainer.ComponentData> all, MyObjectBuilder_ComponentContainer.ComponentData p) => all.Any(o => Named(o) == Named(p));
             return new MyObjectBuilder_ComponentContainer
             {
                 Components = saved.Components.Where(p => Has(now.Parts, p) || !Has(was.Parts, p)).Concat(now.Parts.Where(p => !Has(saved.Components, p))).ToList(),
@@ -181,7 +185,7 @@ namespace SEGenerator.Blueprints
         }
 
         /// <summary>A block of the loaded game or its mods by its key, or null.</summary>
-        public static BlockDef Find(string key) => MyDefinitionManager.Static.TryGetCubeBlockDefinition(MyDefinitionId.Parse("MyObjectBuilder_" + key), out var game) ? Of(game) : null;
+        public static BlockDef Find(string key) => MyDefinitionId.TryParse("MyObjectBuilder_" + key, out var id) && MyDefinitionManager.Static.TryGetCubeBlockDefinition(id, out var game) ? Of(game) : null;
 
         public static BlockDef Of(MyCubeBlockDefinition game)
         {
