@@ -48,7 +48,7 @@ def _mod_dir(m):
 
 def _fingerprint(command, mods):
     h = hashlib.sha1(("seoffline %d|%s|%s|" % (VERSION, command, ",".join(map(str, mods)))).encode("utf-8"))
-    files = [paths.SE_OFFLINE]
+    files = [paths.SE_OFFLINE, os.path.join(os.path.dirname(paths.SE_OFFLINE), "SEOffline.Engine.dll")]    # the program and its library
     files += [os.path.join(paths.game_dir(), "Bin64", b) for b in BINARIES]
     files += sorted(glob.glob(os.path.join(paths.GAME_DATA, "**", "*.sbc"), recursive=True))
     from . import mods as mods_mod

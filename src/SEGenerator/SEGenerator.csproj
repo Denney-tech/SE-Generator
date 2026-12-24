@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The SE Generator on the game's own runtime: Space Engineers' assemblies are referenced where they're installed (never
+       copied) and Space Engineers Offline brings the engine up. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>SEGenerator</AssemblyName>
+    <RootNamespace>SEGenerator</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <SEOfflineDir Condition="'$(SEOfflineDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\SE-Offline</SEOfflineDir>
+    <AppConfig>$(SEOfflineDir)\App.config</AppConfig>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- SE Offline's library as built (`dotnet build -c Release` there), not built from here: it's the Python's cache key.
+         Copied on its own: Private="true" would bring the game's assemblies along. -->
+    <Reference Include="$(SEOfflineDir)\bin\Release\SEOffline.Engine.dll" Private="false" />
+    <None Include="$(SEOfflineDir)\bin\Release\SEOffline.Engine.dll" Link="SEOffline.Engine.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <!-- the game's own copy -->
+    <Reference Include="$(SEBin64)\System.Text.Json.dll" Private="false" />
+    <Reference Include="$(SEBin64)\System.Memory.dll" Private="false" />
+  </ItemGroup>
+  <Import Project="$(SEOfflineDir)\Game.props" />
+</Project>

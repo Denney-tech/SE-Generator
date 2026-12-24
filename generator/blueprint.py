@@ -125,7 +125,7 @@ def _wheel(b):
 # blocks whose settings say what a grid is for (analyze/passes/roomless.py): control, autopilot, AI, payload, signal,
 # how it parts from another grid
 CONFIG_TYPES = {"RemoteControl", "Cockpit", "CryoChamber", "Warhead", "MyProgrammableBlock", "Beacon", "RadioAntenna",
-                "LaserAntenna", "ShipMergeBlock", "ShipConnector", "Parachute", "Decoy", "OffensiveCombatBlock",
+                "LaserAntenna", "MergeBlock", "ShipConnector", "Parachute", "Decoy", "OffensiveCombatBlock",
                 "DefensiveCombatBlock", "FlightMovementBlock", "BasicMissionBlock", "PathRecorderBlock",
                 "EmotionControllerBlock", "TurretControlBlock", "SearchlightBlock", "Gyro", "TimerBlock"}
 NOISE = {"SubtypeName", "EntityId", "Owner", "BuiltBy", "ShareMode", "ShowOnHUD", "ShowInTerminal",

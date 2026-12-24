@@ -12,7 +12,7 @@ understand them roughly at first, with an "unknown" kind for blocks that do some
                         naming its mods, which blockdefs.blueprint_mods reads), the mods in build/mods/<id>/
   library(mod_id)       the mod's blocks as the game loads them (SEOffline dump-blocks-ext --mod: size, mass, ports,
                         dummies, stats) and their library entries (catalogue.suggest: a family from the block's
-                        game type), cached in build/generator/cache/mods/ by the mod's files
+                        game type)
 
 Unknown kinds: a modded block whose game type says little of what it does (an upgrade module, a terminal block, a
 plain cube carrying a script, the way shield and many weapon mods are built: UNKNOWN_TYPES) when its mod carries
@@ -31,8 +31,7 @@ from . import paths
 
 COPIES = os.path.join(paths.ROOT, "build", "mods")            # kept copies of mods (Steam may clean up downloads)
 MODDED = os.path.join(paths.ROOT, "build", "modded")          # blueprints that need mods: <id>/bp.sbc, mods.json
-CACHE = os.path.join(paths.BUILD, "cache", "mods")
-VERSION = 2                                                    # 2: WeaponCore parts read
+CACHE = os.path.join(paths.BUILD, "cache", "mods")             # what each blueprint requires
 UNKNOWN_TYPES = {"UpgradeModule", "TerminalBlock", "CubeBlock", "Decoy", "ConveyorSorter", "Beacon", "Collector",
                  "Projector", "SensorBlock", "VirtualMass", "SpaceBall"}
 MCP = os.path.join(os.path.expanduser("~"), "Projects", "Steam-Workshop-MCP")
@@ -44,7 +43,7 @@ def folder(mod_id):
         return mod_id
     for root in (paths.WORKSHOP, COPIES, paths.LOCAL_MODS):
         d = os.path.join(root, mod_id)
-        if os.path.isdir(d):
+        if os.path.isdir(os.path.join(d, "Data")):           # (one without holds nothing to load, so it never hides a copy that does)
             return d
     return None
 
@@ -144,9 +143,16 @@ def files(d):
 
 
 def _fingerprint(d):
-    h = hashlib.sha1(("mods %d|" % VERSION).encode("utf-8"))
-    for f in files(d):
-        st = os.stat(f)
+    h = hashlib.sha1()
+    # (its scripts too: they say which of its blocks are WeaponCore's weapons)
+    scripts = sorted(glob.glob(os.path.join(d, "Data", "Scripts", "**", "*.cs"), recursive=True))
+    for f in files(d) + scripts:
+        try:
+            st = os.stat(f)
+        except OSError:
+            if f in scripts:                               # (one that can't be read is skipped, as weaponcore_parts does)
+                continue
+            raise
         h.update(("%s|%d|%d\n" % (os.path.relpath(f, d), st.st_size, st.st_mtime_ns)).encode("utf-8"))
     return h.hexdigest()
 
@@ -175,6 +181,8 @@ def weaponcore_parts(d):
 
 
 RETRY = 300                                       # seconds before a mod that couldn't be read is tried again
+_LIBRARIES = {}                                   # {mod folder: (its fingerprint, library()'s answer)}, for this run: the game's own
+                                                  # answers are what's kept on disk (seoffline.py), where a new version renews them
 _failed = {}                                      # {mod id: (its fingerprint, when it couldn't be read)}
 
 
@@ -185,14 +193,7 @@ def library(mod_id):
     if d is None:
         return {}, {}
     mod_id = os.path.basename(os.path.normpath(d))
-    cf = os.path.join(CACHE, "lib-%s.json" % mod_id)
     fp = _fingerprint(d)
-    try:
-        c = json.load(open(cf, encoding="utf-8"))
-        if c.get("fingerprint") == fp:
-            return c["defs"], c["lib"]
-    except (OSError, ValueError, KeyError):
-        pass
     if _failed.get(mod_id, ("", 0))[0] == fp and time.time() - _failed[mod_id][1] < RETRY:
         return {}, {}
     try:
@@ -200,12 +201,16 @@ def library(mod_id):
     except blockdefs.NoGame:                                 # (not read: tried again later, never kept as "no blocks")
         _failed[mod_id] = (fp, time.time())
         return {}, {}
+    had = _LIBRARIES.get(d)
+    if had and had[0] == fp and had[1][0] is mine:           # (blockdefs answers anew once the game or SE Offline changed)
+        return had[1]
     scripted = _scripted(d)
     wc = weaponcore_parts(d) if scripted else {}
-    vanilla_types = {k.split("/")[0] for k, e in catalogue.load().items() if e.get("source") == "vanilla"}
+    known = catalogue.load()
+    vanilla_types = {k.split("/")[0] for k, e in known.items() if e.get("source") == "vanilla"}
     lib = {}
     for key, v in sorted(mine.items()):
-        guess = catalogue.suggest(key)
+        guess = catalogue.suggest(key, known)
         t = key.split("/")[0]
         entry = {"grid": v.get("cube_size", "Large"), "size": v.get("size"), "mass": v.get("mass"),
                  "dlcs": v.get("dlcs", []), "ports": len(v.get("conveyor_ports") or []), "airtight": v.get("airtight"),
@@ -224,6 +229,5 @@ def library(mod_id):
         if not v.get("public", True):
             entry["excluded"] = "not public (the mod hides it from the build menu)"
         lib[key] = entry
-    os.makedirs(CACHE, exist_ok=True)
-    json.dump({"fingerprint": fp, "mod": mod_id, "defs": mine, "lib": lib}, open(cf, "w", encoding="utf-8"))
+    _LIBRARIES[d] = (fp, (mine, lib))
     return mine, lib

@@ -98,7 +98,7 @@ def features(model):
                     "weapons": sum(n for k, n in fams.items() if k in WEAPON_FAMILIES),
                     "tools": sum(types[t] for t in TOOLS), "cargo": types["CargoContainer"],
                     "signal": sum(types[t] for t in SIGNAL), "decoys": types["Decoy"], "parachutes": types["Parachute"]}
-    f["parting"] = {"merge blocks": types["ShipMergeBlock"], "connectors": types["ShipConnector"],
+    f["parting"] = {"merge blocks": types["MergeBlock"], "connectors": types["ShipConnector"],
                     "heads": sum(1 for b in model.main.blocks if b.type in HEADS)}   # a head of its own, its base elsewhere
     f["power"] = dict(collections.Counter(POWER[b.type] for b in blocks if b.type in POWER))
     f["functional"] = sum(n for k, n in fams.items() if k not in STRUCTURE)

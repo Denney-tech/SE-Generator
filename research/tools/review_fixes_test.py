@@ -1,6 +1,7 @@
 """The faults the code review of 2026-12-23 found, each as a check: a swap onto a longer block, ladder links through a
 wall, the walk handed on after a visible irrigation, lines cut by a step on the built ship, backfill's speed, "#" in a
-folder's name, folder names Windows refuses, temporary copies, a design kept past a change, an unread mod's library,
+folder's name, folder names Windows refuses, temporary copies, a design kept past a change, an unread mod's library, a
+mod's folder without data, a library kept past a change of the game,
 tuning's values, quotes in a name, an airlock's tank and vent put by hand. Four builds, about three minutes.
 Run from the repository's root: python research/tools/review_fixes_test.py WORKDIR"""
 import glob
@@ -13,7 +14,7 @@ import time
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, ".")
-from generator import convert, design, edit, mods, reproduce, seoffline, tuning, verify  # noqa: E402
+from generator import blockdefs, convert, design, edit, mods, reproduce, seoffline, tuning, verify  # noqa: E402
 from generator.analyze import networks, walk  # noqa: E402
 from generator.analyze.model import Model  # noqa: E402
 from generator.lib import sebp, walkmodel  # noqa: E402
@@ -211,16 +212,51 @@ def unread_mod():
     d = os.path.join(work, "123456789")
     os.makedirs(os.path.join(d, "Data"), exist_ok=True)
     open(os.path.join(d, "Data", "a.sbc"), "w").write("<Definitions/>")
-    run, folder, cache = seoffline.run, mods.folder, mods.CACHE
-    mods.CACHE = os.path.join(work, "modcache")
+    run, folder = seoffline.run, mods.folder
     mods.folder = lambda m: d
     seoffline.run = lambda *a, **k: None
     try:
         got = mods.library("123456789")
         check("a mod that couldn't be read isn't kept as one with no blocks", got == ({}, {})
-              and not glob.glob(os.path.join(mods.CACHE, "lib-*.json")))
+              and d not in mods._LIBRARIES)
     finally:
-        seoffline.run, mods.folder, mods.CACHE = run, folder, cache
+        seoffline.run, mods.folder = run, folder
+    roots = mods.paths.WORKSHOP, mods.COPIES
+    mods.paths.WORKSHOP, mods.COPIES = os.path.join(work, "shop"), os.path.join(work, "copies")
+    try:
+        for x in ("shop/987654321", "copies/987654321/Data"):
+            os.makedirs(os.path.join(work, x), exist_ok=True)
+        check("a Workshop folder without data doesn't hide the kept copy", mods.folder("987654321") == os.path.join(mods.COPIES, "987654321"),
+              mods.folder("987654321"))
+    finally:
+        mods.paths.WORKSHOP, mods.COPIES = roots
+    ask, one, two = blockdefs.mod, {}, {}
+    mods._failed.clear()                                   # (the check above left it as one not to try for now)
+    try:
+        blockdefs.mod = lambda m: one
+        first = mods.library(d)
+        blockdefs.mod = lambda m: two                      # (what it gives once the game or SE Offline changed)
+        check("a mod's library is read again when the game changed", first[0] is one and mods.library(d)[0] is two)
+        before = mods.library(d)[1]
+        os.makedirs(os.path.join(d, "Data", "Scripts"), exist_ok=True)
+        open(os.path.join(d, "Data", "Scripts", "w%d.cs" % time.time_ns()), "w").write("// MountPointDef")
+        check("and when its scripts changed", mods.library(d)[1] is not before)
+        real = mods.glob.glob
+        mods.glob.glob = lambda p, **k: real(p, **k) + ([os.path.join(d, "Data", "Scripts", "gone.cs")] if "Scripts" in p else [])
+        try:
+            check("a script that can't be read doesn't stop the mod", mods.library(d)[0] is two)
+        except OSError as e:
+            check("a script that can't be read doesn't stop the mod", False, str(e))
+        finally:
+            mods.glob.glob = real
+    finally:
+        blockdefs.mod = ask
+        mods._LIBRARIES.pop(d, None)
+        mods._failed.clear()
+    game = {k for v in blockdefs.game().values() for k in v}
+    for f in sorted(glob.glob(os.path.join(mods.COPIES, "*")))[:1]:         # (none kept: nothing to check)
+        short = {k: sorted(game - set(v)) for k, v in mods.library(f)[0].items() if game - set(v)}
+        check("a mod's blocks say all that the game's do", not short, dict(list(short.items())[:3]))
 
 
 def tuned():
