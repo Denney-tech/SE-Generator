@@ -26,10 +26,15 @@ namespace SEGenerator
             }
             string outDir = args[1] == "--out" && args.Length > 3 ? args[2] : null;
             int bad = 0;
+            if (outDir != null)
+                Directory.CreateDirectory(outDir);
             foreach (var source in args.Skip(outDir == null ? 1 : 3))
             {
+                string to = outDir == null ? null : Path.Combine(outDir, FileName(source));
                 try
                 {
+                    if (to != null)
+                        File.Delete(to);                                    // (a design that fails leaves no old file behind)
                     var t = Stopwatch.StartNew();
                     var m = Model.Read(source);
                     Console.WriteLine("{0}: {1}, {2} grids, {3} blocks, {4} mods, {5} unknown, {6} ms", source, m.File.Name, m.Grids.Count, m.Blocks.Count(),
@@ -38,11 +43,8 @@ namespace SEGenerator
                         Console.WriteLine("  mods not installed: " + string.Join(", ", m.MissingMods));
                     foreach (var f in m.Blocks.Where(b => b.Def?.Fault != null).GroupBy(b => b.Key))
                         Console.WriteLine("  {0}: the game couldn't place it alone ({1})", f.Key, f.First().Def.Fault);
-                    if (outDir != null)
-                    {
-                        Directory.CreateDirectory(outDir);
-                        File.WriteAllText(Path.Combine(outDir, FileName(source)), Json(m));
-                    }
+                    if (to != null)
+                        File.WriteAllText(to, Json(m));
                 }
                 catch (UserError e)
                 {
