@@ -6023,8 +6023,27 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
   - **`research/tools/block_catalogue.py`** (the III's catalogue writer) reads the installed game. `--check` finds 73
     blocks newer than the committed catalogue and 20 values changed by game updates; not taken in yet, since they
     change what builds may use.
-  - **Next (the owner's pick): the whole generator ported to C#/.NET in stages**, on the game (or SE Offline) as a
-    dependency, the viewer staying JavaScript for now, the regression builds as referee.
+  - **Next (the owner's pick): the whole generator ported to C#/.NET in stages** (below).
+
+- **The C# port** (the owner's cards, 2026-12-23):
+  - **Runtime:** .NET Framework 4.8, the game's own: one program using the game's block, grid and maths types directly,
+    SE Offline as a library.
+  - **Order:** bottom up: the blueprint model, the analysis, reproduction, stretching, then the viewer's server. The
+    viewer stays JavaScript for now.
+  - **A piece is done when** its result is "exactly the same or better. Anything that is different because we got real
+    information from the game instead of ported code is an improvement ... Game code sets the standard. This also
+    applies to mods." So every difference from the Python is traced: the game's answer is kept, anything else is a bug.
+  - **Features wait for the port:** the Python gets bug fixes only; the IV's next items come once the parts they need are
+    in C#.
+  - **Layer 1, the blueprint model: built** (`src/SEGenerator`, `dotnet build -c Release src/SEGenerator`; SE Offline
+    built first). The game's own deserializer reads every kind of file, its own upgrade step turns old blocks into
+    today's, a mod is loaded as the game loads it, and conveyor and upgrade ports are read off a live block.
+    - **Against the Python** (`research/tools/port_model_compare.py`): 237 designs (corpus, sample, modded, 150 of the
+      game's grids), 786,097 blocks. All the same but for the game's answers: an interior turret has no conveyor port
+      (the Python took a marker in its model for one; 171 blocks), old neon tubes are today's emissive blocks (34).
+    - 13 of the corpus's 49 blueprints are no longer in the Workshop folder, so they weren't compared. World saves are
+      read but weren't compared either.
+    - The game's reader takes 8 s for a 34 MB blueprint (the III: 0.14 s): a faster kept copy is open.
 
 - **Round 17: the port pair's rows, the side lights, the cargo room, the irrigation in view** (the owner, 2026-11-21:
   "The port side assembler should be at stations -7..-8, and the port side refinery should be at station -10..-11.

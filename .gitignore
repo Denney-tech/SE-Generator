@@ -8,3 +8,5 @@ local/
 *.sbc
 *.sbcB5
 *.vx2
+bin/
+obj/

@@ -1,0 +1,103 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Sandbox.Definitions;
+using Sandbox.Game.GameSystems.Conveyors;
+using SEOffline;
+using VRage.Game;
+using VRageMath;
+
+namespace SEGenerator.Blueprints
+{
+    /// <summary>A face of a block's cell where something joins: the cell from the block's Center, both in the block's own axes.</summary>
+    public readonly struct Port
+    {
+        public readonly Vector3I Cell;
+        public readonly Base6Directions.Direction Direction;
+        public readonly bool Small;
+
+        public Port(Vector3I cell, Base6Directions.Direction direction, bool small)
+        {
+            Cell = cell;
+            Direction = direction;
+            Small = small;
+        }
+    }
+
+    /// <summary>
+    /// A block as the game defines it, with what only a placed block tells (asked once, of a live block alone on a grid).
+    /// </summary>
+    public sealed class BlockDef
+    {
+        static readonly Dictionary<MyDefinitionId, BlockDef> s_known = new Dictionary<MyDefinitionId, BlockDef>(MyDefinitionId.Comparer);
+
+        public readonly MyCubeBlockDefinition Game;
+        public readonly string Key;
+        /// <summary>Where conveyors join: a machine's ports, a tube's two ends.</summary>
+        public readonly IReadOnlyList<Port> Ports = new Port[0];
+        /// <summary>Where upgrade modules join.</summary>
+        public readonly IReadOnlyList<Port> UpgradePorts = new Port[0];
+        /// <summary>Why the live block couldn't be asked, or null.</summary>
+        public readonly string Fault;
+
+        BlockDef(MyCubeBlockDefinition game)
+        {
+            Game = game;
+            Key = KeyOf(game.Id);
+            try
+            {
+                var grid = GridScene.Single(game);
+                try
+                {
+                    var block = grid.CubeBlocks.First();
+                    Port From(ConveyorLinePosition p, bool small) => new Port(p.LocalGridPosition - block.Position, p.Direction, small);
+                    bool Small(MyConveyorLine line) => line != null && line.Type == MyObjectBuilder_ConveyorLine.LineType.SMALL_LINE;
+                    // a machine's conveyors are the block's own or a component's (the farms'), as MyCubeGridSystems registers them
+                    var machine = block.FatBlock as IMyConveyorEndpointBlock;
+                    if (machine == null)
+                        block.FatBlock?.Components.TryGet(out machine);
+                    if (machine?.ConveyorEndpoint != null)
+                        Ports = Enumerable.Range(0, machine.ConveyorEndpoint.GetLineCount())
+                            .Select(i => From(machine.ConveyorEndpoint.GetPosition(i), Small(machine.ConveyorEndpoint.GetConveyorLine(i)))).ToList();
+                    else if (block.FatBlock is IMyConveyorSegmentBlock tube && tube.ConveyorSegment?.ConveyorLine != null)
+                        Ports = new[] { tube.ConveyorSegment.ConnectingPosition1, tube.ConveyorSegment.ConnectingPosition2 }
+                            .Select(p => From(p.GetConnectingPosition(), Small(tube.ConveyorSegment.ConveyorLine))).ToList();   // (kept on the neighbours' side)
+                    if (block.FatBlock != null && !string.IsNullOrEmpty(game.Model))
+                        UpgradePorts = MyMultilineConveyorEndpoint.GetLinePositions(block.FatBlock, "detector_upgrade")
+                            .Select(p => new Port(p.LocalGridPosition, p.Direction, false)).ToList();
+                }
+                finally
+                {
+                    GridScene.Close(grid);
+                }
+            }
+            catch (Exception e)
+            {
+                while (e.InnerException != null)
+                    e = e.InnerException;
+                Fault = e.GetType().Name + ": " + e.Message;
+            }
+        }
+
+        public static BlockDef Of(MyCubeBlockDefinition game)
+        {
+            if (game == null)
+                return null;
+            lock (s_known)
+            {
+                if (!s_known.TryGetValue(game.Id, out var d))
+                    s_known[game.Id] = d = new BlockDef(game);
+                return d;
+            }
+        }
+
+        public static string KeyOf(MyDefinitionId id) => id.TypeId.ToString().Replace("MyObjectBuilder_", "") + "/" + id.SubtypeName;
+
+        /// <summary>The definitions were loaded anew.</summary>
+        internal static void Forget()
+        {
+            lock (s_known)
+                s_known.Clear();
+        }
+    }
+}
