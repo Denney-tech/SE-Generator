@@ -71,7 +71,7 @@ namespace SEGenerator
                 Directory.CreateDirectory(outDir);
             foreach (var source in args.Skip(outDir == null ? 1 : 3))
             {
-                string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : ""));
+                string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : args[0] == "check" ? ".check" : ""));
                 try
                 {
                     if (args[0] == "reproduce")

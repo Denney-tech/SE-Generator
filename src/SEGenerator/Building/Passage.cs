@@ -22,7 +22,7 @@ namespace SEGenerator.Building
         HashSet<Vector3I> m_places, m_standing;         // (never changed: another takes its place); and their cells, once asked for
         readonly Dictionary<Vector3I, int> m_was;       // how many places each cell had
         readonly Dictionary<int, int> m_rooms;          // how many cells of each room were walked
-        readonly HashSet<(Block, int)> m_blind = new HashSet<(Block, int)>();       // the ways to look at blocks that something stands in by now
+        readonly Dictionary<(Block, int), List<Block>> m_blind = new Dictionary<(Block, int), List<Block>>();       // the ways to look at blocks that something was put in, and what
         readonly HashSet<Block> m_gone = new HashSet<Block>();                      // the blocks nobody needs to get at any more
 
         public Passage(Site site, Design design)
@@ -72,31 +72,36 @@ namespace SEGenerator.Building
             }
             // (another look of a block is still the one people use)
             var went = (gone ?? new Block[0]).Where(g => m_walk.Ways.ContainsKey(g) && !added.Any(b => IsSame(b, g) || g.Data.EntityId == 0 && b.Type == g.Type)).Where(g => !m_gone.Contains(g)).ToList();
-            var blind = new List<(Block, int)>();
+            var blind = new List<((Block, int) way, Block by)>();
             foreach (var w in m_walk.Ways.Where(w => !m_gone.Contains(w.Key) && !went.Contains(w.Key)))
             {
                 bool any = false;
                 for (int i = 0; i < w.Value.Count; i++)
                 {
                     var (place, eyes, point) = w.Value[i];
-                    if (!left.Contains(place) || m_blind.Contains((w.Key, i)))
+                    if (!left.Contains(place))
                         continue;
-                    if (added.Any(b => !IsSame(b, w.Key) && IsNear(b, eyes, point) && Meets(b, (eyes, point, 0.01))))
-                        blind.Add((w.Key, i));
-                    else
-                        any = true;
+                    int before = blind.Count;
+                    blind.AddRange(added.Where(b => !IsSame(b, w.Key) && IsNear(b, eyes, point) && Meets(b, (eyes, point, 0.01))).Select(b => ((w.Key, i), b)));
+                    any |= blind.Count == before && !(m_blind.TryGetValue((w.Key, i), out var by) && by.Any(b => m_site.Cells.TryGetValue(b.Min, out var there) && there == b));     // (what was put there may have gone again)
                 }
                 if (!any)
                     return false;
             }
-            m_blind.UnionWith(blind);
+            foreach (var (way, by) in blind)
+            {
+                if (!m_blind.TryGetValue(way, out var all))
+                    m_blind[way] = all = new List<Block>();
+                all.Add(by);
+            }
             m_gone.UnionWith(went);
             var were = (m_places, m_standing);
             (m_places, m_standing) = (left, left == m_places ? m_standing : null);
             m_site.OnBack(() =>
             {
                 (m_places, m_standing) = were;
-                m_blind.ExceptWith(blind);
+                foreach (var (way, by) in blind)
+                    m_blind[way].Remove(by);
                 m_gone.ExceptWith(went);
             });
             return true;

@@ -206,6 +206,7 @@ namespace SEGenerator.Building
             Restyle();
             if (m_locked.Count > 0)
                 throw new UserError("these need DLCs the build may not use:\n  " + string.Join("\n  ", m_locked));
+            bool IsMet(double have, double value) => Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9);
             bool IsThrust(string t) => t.StartsWith("accel.") || t.StartsWith("thrust.");
             var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
             var thrust = wanted.Where(t => IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
@@ -216,7 +217,7 @@ namespace SEGenerator.Building
                     return;
                 var now = new Measures(m_build, m_design.Frame);
                 double have = Value(now, target);
-                if (Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9))
+                if (IsMet(have, value))
                     return;
                 string why = m_request.Of(Stage.Placement) == Freedom.StyleOnly ? "the placement stage keeps only the design's style, so there's nothing to add to"
                     : IsThrust(target) ? Thrust(target, value, now) : Machines(Kind.All.First(k => k.Name == target), value, now);
@@ -243,13 +244,19 @@ namespace SEGenerator.Building
                 }
                 if (pass < ThrustPasses)
                     continue;
-                foreach (var (target, value) in changed.Where(t => !failed.Contains(t.target)))
+                var end = new Measures(m_build, m_design.Frame);
+                foreach (var (target, value) in changed.Where(t => !failed.Contains(t.target) && !IsMet(Value(end, t.target), t.value)).ToList())
                     Fail(target, value, "it and " + string.Join(", ", changed.Select(t => t.target).Where(t => t != target).DefaultIfEmpty("its mirrored twin")) + " undo each other");
                 break;
             }
+            var built = new Measures(m_build, m_design.Frame);
             foreach (var (target, value) in wanted)
-                Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} in the source, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value,
-                    Value(new Measures(m_build, m_design.Frame), target)));
+            {
+                double have = Value(built, target);
+                Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} in the source, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have));
+                if (!failed.Contains(target) && !IsMet(have, value))
+                    Warnings.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} is as near to {2:0.##} as whole blocks{3} come", target, have, value, Mirror != null ? ", in mirrored pairs," : ""));
+            }
             if (Unmet.Count > 0 && !m_request.Most)
                 throw new UserError("not as asked (--most takes what goes):\n  " + string.Join("\n  ", Unmet));
         }

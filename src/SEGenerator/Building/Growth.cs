@@ -219,11 +219,14 @@ namespace SEGenerator.Building
             var pair = twin == null ? new[] { first } : new[] { first, twin };
             double weighed = m_site.Mass;
             var added = new List<Block>();                              // (the pieces that join them too)
+            var held = new List<Block>();                               // what hung on blocks they take the place of
             foreach (var b in pair)
             {
                 if (b != first && !(b.Cells().All(Open) && Fits(b)))    // (the first stands in its way)
                     return null;
-                foreach (var gone in Displaces(b).ToList())
+                var displaced = Displaces(b).ToList();
+                held.AddRange(displaced.SelectMany(gone => Mounts.Of(gone, m_site.Cells)));
+                foreach (var gone in displaced)
                     m_site.Remove(gone);
                 m_site.Add(b, Among ?? m_like);
                 blocks.Add(b);
@@ -245,6 +248,8 @@ namespace SEGenerator.Building
                 m_refusal();
                 return null;
             }
+            if (held.Distinct().Any(h => m_site.Cells.TryGetValue(h.Min, out var at) && at == h && !m_site.HoldsTogether(h, first)))
+                return null;
             if (!m_site.Hang(added.Where(b => m_site.Cells[b.Min] == b)))       // (a piece may have made room for a junction)
                 return null;
             double have = Have, mass = Mass;
