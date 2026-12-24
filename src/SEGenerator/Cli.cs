@@ -28,7 +28,8 @@ namespace SEGenerator
                 return 2;
             }
             bool walk = args.Contains("--walk") && args[0] == "analyse", stats = args.Contains("--stats") && args[0] == "analyse", uses = args.Contains("--uses") && args[0] == "analyse";
-            args = args.Where(a => a != "--walk" && a != "--stats" && a != "--uses").ToArray();
+            if (args[0] == "analyse")
+                args = args.Where(a => a != "--walk" && a != "--stats" && a != "--uses").ToArray();
             string outDir = args.Length > 1 && args[1] == "--out" && args.Length > 3 ? args[2] : null;
             if (args.Length < 2 || args[1] == "--out" && outDir == null)
             {

@@ -79,13 +79,13 @@ namespace SEGenerator.Analysis
                     if (!slots.TryGetValue(b, out var its))
                         continue;
                     var times = (b, of, when.delay > 0);
-                    bool passes = passed[times] < Passes;
-                    passed.Add(times);
+                    bool passes = passed[times] < Passes, goesOn = false;
                     foreach (var (slot, target, action) in its)
                     {
                         int? at = of ?? (b.Type == "SensorBlock" || b.Type == "EventControllerBlock" ? slot : (int?)null);
                         if (target.Type == "TimerBlock" && Starts(action) && target != trigger && !via.Contains(target))
                         {
+                            goesOn |= passes;
                             if (passes)
                                 next.Add((when.delay + (action == "Start" ? ((MyObjectBuilder_TimerBlock)target.Data).Delay / 1000.0 : 0), nr++), (target, at, via.Concat(new[] { target }).ToList()));
                         }
@@ -93,6 +93,8 @@ namespace SEGenerator.Analysis
                             all.Add(new Command { Trigger = trigger, Slot = at, Part = target, Delay = when.delay, Via = via,
                                 Does = Actions.TryGetValue(action, out var does) ? does : action });
                     }
+                    if (goesOn)                                       // (one with no way on used none up)
+                        passed.Add(times);
                 }
             }
             foreach (var b in slots.Keys.Where(b => !started.Contains(b)))      // (a timer runs through what starts it)
