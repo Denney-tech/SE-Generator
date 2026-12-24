@@ -145,8 +145,14 @@ def files(d):
 def _fingerprint(d):
     h = hashlib.sha1()
     # (its scripts too: they say which of its blocks are WeaponCore's weapons)
-    for f in files(d) + sorted(glob.glob(os.path.join(d, "Data", "Scripts", "**", "*.cs"), recursive=True)):
-        st = os.stat(f)
+    scripts = sorted(glob.glob(os.path.join(d, "Data", "Scripts", "**", "*.cs"), recursive=True))
+    for f in files(d) + scripts:
+        try:
+            st = os.stat(f)
+        except OSError:
+            if f in scripts:                               # (one that can't be read is skipped, as weaponcore_parts does)
+                continue
+            raise
         h.update(("%s|%d|%d\n" % (os.path.relpath(f, d), st.st_size, st.st_mtime_ns)).encode("utf-8"))
     return h.hexdigest()
 

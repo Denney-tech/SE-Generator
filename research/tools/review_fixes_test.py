@@ -241,6 +241,14 @@ def unread_mod():
         os.makedirs(os.path.join(d, "Data", "Scripts"), exist_ok=True)
         open(os.path.join(d, "Data", "Scripts", "w%d.cs" % time.time_ns()), "w").write("// MountPointDef")
         check("and when its scripts changed", mods.library(d)[1] is not before)
+        real = mods.glob.glob
+        mods.glob.glob = lambda p, **k: real(p, **k) + ([os.path.join(d, "Data", "Scripts", "gone.cs")] if "Scripts" in p else [])
+        try:
+            check("a script that can't be read doesn't stop the mod", mods.library(d)[0] is two)
+        except OSError as e:
+            check("a script that can't be read doesn't stop the mod", False, str(e))
+        finally:
+            mods.glob.glob = real
     finally:
         blockdefs.mod = ask
         mods._LIBRARIES.pop(d, None)
