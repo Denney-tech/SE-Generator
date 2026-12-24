@@ -6047,6 +6047,21 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       game's 33 world saves with grids (200,117 blocks) are the same too, but for more interior turrets and one empty
       entry in a save, which the Python counted as a block.
     - The game's reader takes 8 s for a 34 MB blueprint (the III: 0.14 s): a faster kept copy is open.
+  - **Layer 2, the analysis: under way** (`src/SEGenerator/Analysis`, `SEGenerator analyse SOURCE`; `Design` runs the
+    stages). Ported: frame, lifts, air and rooms, shell, class, roles and crew, conveyors, airlocks, modules and docked
+    craft, stock, style. To do: the walk, the statistics, the room labels (layout) and the passes.
+    - **Asked of the game now:** the faces that hold air, conveyor ports, inventories, masses, thrust, screens and colours,
+      each from its live block or its loaded definition, a mod's too. What a block is for (its family) stays the
+      generator's own data (`generator/data/blocks`).
+    - **Against the Python** (`research/tools/port_analysis_compare.py`, the same 237 designs): the differences are the
+      game's rules and a few choices the Python made in no fixed order.
+      - A block built too little holds no air (`MyGridGasSystem.IsAirtightFromDefinition`): 1,626 blocks in 68 designs,
+        which changed the rooms of about 20. With that rule given to the Python too, every room is the same.
+      - A block saved without a colour has the game's default one; the Python left it out of the palette.
+      - Items in a container's old save format are gone, as in the game (11 prefabs).
+      - The game says which blocks hold items: crates, barrels, beds and freezers do, a hydrogen engine doesn't.
+      - Of mirror planes that score the same to three places, the better one is taken.
+    - Time: a station of 13,702 blocks takes 0.15 s for the frame, lifts, air and shell, once the game is up.
 
 - **Round 17: the port pair's rows, the side lights, the cargo room, the irrigation in view** (the owner, 2026-11-21:
   "The port side assembler should be at stations -7..-8, and the port side refinery should be at station -10..-11.

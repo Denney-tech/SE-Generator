@@ -25,6 +25,8 @@ namespace SEGenerator
         /// <summary>The project's folder: the one above that holds generator/ (SE_GENERATOR_DIR overrides).</summary>
         public static readonly string Root = Environment.GetEnvironmentVariable("SE_GENERATOR_DIR") ?? FindRoot();
         public static readonly string Build = Path.Combine(Root, "build");
+        /// <summary>The generator's own data: what a block is for, the knobs, the roles.</summary>
+        public static readonly string Data = Path.Combine(Root, "generator", "data");
 
         static string FindLibrary()
         {

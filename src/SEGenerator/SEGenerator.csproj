@@ -22,6 +22,9 @@
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System.IO.Compression" />
+    <!-- the game's own copy -->
+    <Reference Include="$(SEBin64)\System.Text.Json.dll" Private="false" />
+    <Reference Include="$(SEBin64)\System.Memory.dll" Private="false" />
   </ItemGroup>
   <Import Project="$(SEOfflineDir)\Game.props" />
 </Project>
