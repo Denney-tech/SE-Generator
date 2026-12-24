@@ -6142,6 +6142,17 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       the game no longer reads (it spawns those containers empty; the Python copied the dead text).
     - **What holds a grid together** (`Mounts`): the game's own mount point test. On 60 designs all 903,436 links are
       those of the live game's blocks. A few designs hold loose blocks as published.
+    - **Mirroring** (`Symmetry`) asks the game's symmetry mode for a block's twin. On 79 designs 53,308 of 59,624 twins
+      (89 %) are turned as it turns them; most of the rest stand in another pose that looks the same.
+    - **Flames** (`Flame`, `Bodies`) are the game's damage capsule against each block's collision shape, not whole cells:
+      counted by cells, 46 of 66 thrusters of a published design burned something.
+    - **Conveyors** (`Router`): a machine cut off is joined to its network again through dead space, never through a room
+      or where a person brushes past, and only where no room loses its air (`RoomSpace`). Of 537 machines of the 79
+      designs whose lines were taken out, 487 or more were joined; the rest had only refused ways left.
+    - **Targets** (`--target NAME=SPEC`): cargo, power, storage, gases, refineries, assemblers, turrets, weapons, thrust
+      and acceleration, by copies of what the design has, in mirrored pairs where it is mirrored, each change checked and
+      taken back whole when it fails (`SEGenerator check` tries it all on a design). **Still the Python's alone:**
+      machines set in a room's wall or a closet, so a design without dead space misses its machine targets.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

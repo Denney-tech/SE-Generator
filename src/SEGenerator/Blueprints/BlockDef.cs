@@ -51,6 +51,8 @@ namespace SEGenerator.Blueprints
         public readonly IReadOnlyList<Base6Directions.Direction> UseFaces = new Base6Directions.Direction[0];
         /// <summary>It's used from its own space only, as a medical room is.</summary>
         public readonly bool UsedInside;
+        /// <summary>The m3 its inventories hold, in a world that doesn't enlarge them.</summary>
+        public readonly double Holds;
         /// <summary>It can hold items.</summary>
         public readonly bool HasInventory;
         /// <summary>What its flames burn at full thrust, a thruster.</summary>
@@ -72,6 +74,8 @@ namespace SEGenerator.Blueprints
                     Port From(ConveyorLinePosition p, bool small) => new Port(p.LocalGridPosition - block.Position, p.Direction, small);
                     bool Small(MyConveyorLine line) => line != null && line.Type == MyObjectBuilder_ConveyorLine.LineType.SMALL_LINE;
                     HasInventory = block.FatBlock?.HasInventory == true;
+                    if (HasInventory)
+                        Holds = Enumerable.Range(0, block.FatBlock.InventoryCount).Sum(i => (double)(block.FatBlock.GetInventoryBase(i)?.MaxVolume ?? 0)) / Sandbox.Game.World.MySession.Static.BlocksInventorySizeMultiplier;
                     // a machine's conveyors are the block's own or a component's (the farms'), as MyCubeGridSystems registers them
                     var machine = block.FatBlock as IMyConveyorEndpointBlock;
                     if (machine == null)
@@ -138,6 +142,9 @@ namespace SEGenerator.Blueprints
                 return m;
             }
         }
+
+        /// <summary>A block of the loaded game or its mods by its key, or null.</summary>
+        public static BlockDef Find(string key) => MyDefinitionManager.Static.TryGetCubeBlockDefinition(MyDefinitionId.Parse("MyObjectBuilder_" + key), out var game) ? Of(game) : null;
 
         public static BlockDef Of(MyCubeBlockDefinition game)
         {

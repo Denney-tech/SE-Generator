@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Sandbox.Definitions;
 using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
-using VRage.Game;
 using VRageMath;
 using Direction = VRageMath.Base6Directions.Direction;
 
@@ -84,7 +82,7 @@ namespace SEGenerator.Building
             m_hull = design.Air.Envelope.Volume;
             prefer = prefer ?? (d => d);
             bool large = site.Grid.Large;
-            m_junction = prefer(Piece("Conveyor", large ? "LargeBlockConveyor" : "SmallBlockConveyor"));
+            m_junction = prefer(BlockDef.Find(large ? "Conveyor/LargeBlockConveyor" : "Conveyor/SmallBlockConveyor"));
             var pieces = site.Blocks.Where(IsPiece).ToList();
             foreach (Run run in Enum.GetValues(typeof(Run)))
             {
@@ -95,20 +93,20 @@ namespace SEGenerator.Building
                     straight = bend = used[0];
                 if (run == Run.Hull)
                 {
-                    straight = straight ?? Piece("ConveyorConnector", large ? "ConveyorTubeDuct" : "ConveyorTubeDuctSmall");
-                    bend = bend ?? Piece("ConveyorConnector", large ? "ConveyorTubeDuctCurved" : "ConveyorTubeDuctSmallCurved");
+                    straight = straight ?? BlockDef.Find(large ? "ConveyorConnector/ConveyorTubeDuct" : "ConveyorConnector/ConveyorTubeDuctSmall");
+                    bend = bend ?? BlockDef.Find(large ? "ConveyorConnector/ConveyorTubeDuctCurved" : "ConveyorConnector/ConveyorTubeDuctSmallCurved");
                 }
                 m_style[run] = (prefer(straight ?? m_junction), prefer(bend ?? m_junction));
             }
             m_paint = (pieces.Count > 0 ? pieces : site.Blocks).GroupBy(b => (b.Data.ColorMaskHSV.ToString(), b.Data.SkinSubtypeId)).OrderByDescending(g => g.Count()).First().First();
         }
 
-        static BlockDef Piece(string type, string subtype) => BlockDef.Of(MyDefinitionManager.Static.GetCubeBlockDefinition(MyDefinitionId.Parse("MyObjectBuilder_" + type + "/" + subtype)));
         static bool IsStraight(BlockDef d) => d.Ports.Count == 2 && d.Ports[0].Direction == Base6Directions.GetFlippedDirection(d.Ports[1].Direction);
         /// <summary>A conveyor block of one cell.</summary>
         public static bool IsPiece(Block b) => (b.Type == "Conveyor" || b.Type == "ConveyorConnector") && b.Extent == Vector3I.One && b.Def != null;
 
         bool IsOpenOutside(Vector3I c) => m_site.IsFree(c) && !m_hull.Contains(c);
+        internal bool IsOutside(Block piece) => !m_hull.Contains(piece.Min);
         Run RunOf(Vector3I c) => !m_hull.Contains(c) ? Run.Outside : c.Neighbours().Any(IsOpenOutside) ? Run.Hull : Run.Inside;
 
         /// <summary>

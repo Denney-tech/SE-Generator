@@ -1,0 +1,233 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using SEGenerator.Analysis;
+using SEGenerator.Blueprints;
+using VRageMath;
+
+namespace SEGenerator.Building
+{
+    /// <summary>
+    /// Adds copies of a block, in mirrored pairs where asked, until a value is as near its target as whole blocks get. Of the places
+    /// that bring it equally near, the one that joins the conveyors with the fewest pieces is taken, then the one that scores best.
+    /// </summary>
+    sealed class Growth
+    {
+        const int Routes = 30;                  // places tried for a way to the conveyors before giving up
+        const int Compared = 8;                 // ... and compared for the fewest pieces once one has a way
+        const int OutsidePiece = 20;            // a piece over the outside counts as this many more, where it's to be avoided
+        public const double Tolerance = 0.02;   // a target this near is met
+
+        readonly Site m_site;
+        readonly Router m_router;
+        readonly Block m_like;
+        readonly HashSet<(Vector3I, MyBlockOrientation)> m_refused = new HashSet<(Vector3I, MyBlockOrientation)>();
+
+        /// <summary>The poses a copy may take.</summary>
+        public IReadOnlyList<MyBlockOrientation> Poses;
+        /// <summary>The least cells copies may start at, and whether one may stand in a cell.</summary>
+        public Func<IEnumerable<Vector3I>> Places;
+        public Func<Vector3I, bool> Open;
+        /// <summary>Whether a copy may stand where it does, all told.</summary>
+        public Func<Block, bool> Fits;
+        /// <summary>How far a place, by its least and most cell, is from a good one: less is better.</summary>
+        public Func<Vector3I, Vector3I, double> Score;
+        /// <summary>Where the design would have it; others are used and counted (Astray).</summary>
+        public Func<Block, bool> Preferred = b => true;
+        /// <summary>What a copy takes the place of.</summary>
+        public Func<Block, IEnumerable<Block>> Displaces = b => new Block[0];
+        /// <summary>The blocks one of whose networks a copy must join; null when it needs none.</summary>
+        public Func<Block, bool> Joins;
+        /// <summary>Whether copies, placed and joined, may stay.</summary>
+        public Func<IReadOnlyList<Block>, bool> Accept = b => true;
+        /// <summary>The mirror's axis and plane; null for single blocks.</summary>
+        public (int axis, double plane)? Mirror;
+        /// <summary>Whether a mirrored twin turned so counts toward the target too.</summary>
+        public Func<MyBlockOrientation, bool> TwinCounts = p => true;
+        /// <summary>What one copy adds, and the target's value from what's had and the mass.</summary>
+        public double Each;
+        public Func<double, double, double> Value = (have, mass) => have;
+        public double Within = Tolerance;
+
+        public readonly List<Block> Added = new List<Block>();
+        public int Astray { get; private set; }
+        public double Have { get; private set; }
+        public double Mass { get; private set; }
+
+        public Growth(Site site, Router router, Block like, double have, double mass)
+        {
+            m_site = site;
+            m_router = router;
+            m_like = like;
+            Have = have;
+            Mass = mass;
+        }
+
+        readonly struct Spot
+        {
+            public readonly Vector3I Min;
+            public readonly int Pose;
+            /// <summary>How far the target is with it, in hundredths; the place's score.</summary>
+            public readonly double Near, Score;
+
+            public Spot(Vector3I min, int pose, double near, double score)
+            {
+                Min = min;
+                Pose = pose;
+                Near = near;
+                Score = score;
+            }
+        }
+
+        /// <summary>Adds what brings the value to its target; why it stopped short, or null.</summary>
+        public string To(double wanted)
+        {
+            double each = m_like.Def.Game.Mass;
+            while (true)
+            {
+                double now = Value(Have, Mass);
+                double Off(double v) => Math.Abs(v - wanted);
+                if (now >= wanted * (1 - Within) || Off(Value(Have + Each, Mass + each)) >= Off(now))      // (even one more would overshoot by more)
+                    return null;
+                bool any = false;                                       // room, though every step from it overshoots
+                var spots = new List<Spot>();
+                var starts = Places().ToList();
+                for (int i = 0; i < Poses.Count; i++)
+                {
+                    var reach = Reach(m_like.Def, Poses[i]);
+                    if (!Twin(Poses[i], out var twin))
+                        continue;
+                    foreach (var min in starts)
+                    {
+                        var max = min + reach;
+                        if (m_refused.Contains((min, Poses[i])) || !AllOpen(min, max))
+                            continue;
+                        bool pair = Mirror is (int axis, double plane) && min[axis] + max[axis] != (int)Math.Round(2 * plane);
+                        if (pair && !AllOpen(Image(min, max), Image(min, max) + reach))
+                            continue;
+                        any = true;
+                        double after = Value(Have + (pair && TwinCounts(twin) ? 2 : 1) * Each, Mass + (pair ? 2 : 1) * each);
+                        if (Off(after) < Off(now))
+                            spots.Add(new Spot(min, i, Math.Round(Off(after) / Math.Max(Math.Abs(wanted) * 0.01, 1e-12)), Score(min, max)));
+                    }
+                }
+                if (spots.Count == 0)
+                    return any ? null : "no more room";
+                int tried = 0;
+                var ways = new List<(int pieces, int rank, Spot spot)>();
+                foreach (var s in spots.OrderBy(s => s.Near).ThenBy(s => s.Score))
+                {
+                    int mark = m_site.Mark;
+                    var placed = Try(s, out int pieces, out bool stood);
+                    m_site.Back(mark);
+                    if (!stood)
+                    {
+                        m_refused.Add((s.Min, Poses[s.Pose]));
+                        continue;
+                    }
+                    if (placed != null)
+                        ways.Add((pieces, tried, s));
+                    tried++;
+                    if (placed != null && pieces == 0 || ways.Count > 0 && tried > Compared || tried >= Routes)
+                        break;
+                }
+                if (tried == 0)
+                    return "no more room";
+                // (the router remembers what leaked, so a way may come out otherwise the second time: then the next best)
+                var best = ways.OrderBy(w => w.pieces).ThenBy(w => w.rank).Select(w =>
+                {
+                    int mark = m_site.Mark;
+                    var placed = Try(w.spot, out _, out _);
+                    if (placed == null)
+                        m_site.Back(mark);
+                    return placed;
+                }).FirstOrDefault(p => p != null);
+                if (best == null)
+                    return Joins != null ? "no place could be joined to its conveyor network" : "no place keeps the rooms' air";
+                Added.AddRange(best);
+                Astray += best.Count(b => !Preferred(b));
+            }
+        }
+
+        static Vector3I Reach(BlockDef def, MyBlockOrientation pose)
+        {
+            Vector3I min = Vector3I.Zero;
+            Sandbox.Game.Entities.Cube.MySlimBlock.ComputeMax(def.Game, pose, ref min, out var max);
+            return max;
+        }
+
+        bool AllOpen(Vector3I min, Vector3I max)
+        {
+            for (var it = new Vector3I_RangeIterator(ref min, ref max); it.IsValid(); it.MoveNext())
+                if (!Open(it.Current))
+                    return false;
+            return true;
+        }
+
+        /// <summary>The pose a mirrored twin takes; whether it can have one that fills the mirrored cells.</summary>
+        bool Twin(MyBlockOrientation pose, out MyBlockOrientation twin)
+        {
+            twin = pose;
+            if (Mirror == null)
+                return true;
+            if (!(m_like.Def.Across(Mirror.Value.axis, pose) is Mirrored m))
+                return false;
+            twin = m.Orientation;
+            return Reach(m.Def, twin) == Reach(m_like.Def, pose);
+        }
+
+        /// <summary>The least cell of a box's mirror image.</summary>
+        Vector3I Image(Vector3I min, Vector3I max)
+        {
+            min[Mirror.Value.axis] = (int)Math.Round(2 * Mirror.Value.plane) - max[Mirror.Value.axis];
+            return min;
+        }
+
+        /// <summary>Places a copy, and its twin after it, each joined to its network as it stands: a twin's way may join its sibling's.
+        /// Null, and the site as far as it got, when they can't stay; stood tells whether they had room.</summary>
+        List<Block> Try(Spot s, out int pieces, out bool stood)
+        {
+            pieces = 0;
+            stood = false;
+            var blocks = new List<Block>();
+            var first = m_site.Sketch(m_like, m_like.Def, s.Min, Poses[s.Pose]);
+            if (!Fits(first))
+                return null;
+            var twin = Mirror is (int axis, double plane) && first.Min[axis] + first.Max[axis] != (int)Math.Round(2 * plane) ? m_site.Mirror(first, axis, plane) : null;
+            if (twin != null && !Fits(twin))
+                return null;
+            first = m_site.Like(m_like, first.Def, first.Min, first.Orientation);
+            var pair = twin == null ? new[] { first } : new[] { first, twin };
+            double lost = 0;
+            foreach (var b in pair)
+            {
+                if (b != first && !Fits(b))                             // (the first stands in its way)
+                    return null;
+                foreach (var gone in Displaces(b).ToList())
+                {
+                    lost += gone.Def?.Game.Mass ?? 0;
+                    m_site.Remove(gone);
+                }
+                m_site.Add(b, m_like);
+                blocks.Add(b);
+                stood = b == pair[pair.Length - 1];
+                if (Joins == null)
+                    continue;
+                var way = m_router.Connect(b, Joins);
+                if (way == null)
+                {
+                    stood = true;
+                    return null;
+                }
+                pieces += way.Count + (m_router.Outside == Router.Over.Avoid ? OutsidePiece * way.Count(m_router.IsOutside) : 0);
+            }
+            if (!Accept(blocks) || !blocks.All(m_site.Holds))
+                return null;
+            double have = Have, mass = Mass;
+            Have += Each * (pair.Length == 2 && TwinCounts(pair[1].Orientation) ? 2 : 1);
+            Mass += blocks.Sum(b => (double)b.Def.Game.Mass) - lost;
+            m_site.OnBack(() => (Have, Mass) = (have, mass));
+            return blocks;
+        }
+    }
+}

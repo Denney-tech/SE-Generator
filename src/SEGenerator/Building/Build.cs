@@ -130,7 +130,7 @@ namespace SEGenerator.Building
         }
 
         /// <summary>A copy that shares everything it holds with the original: only fields of its own are set.</summary>
-        static T Copy<T>(T of) where T : class => (T)Clone(of);
+        internal static T Copy<T>(T of) where T : class => (T)Clone(of);
 
         static readonly Func<object, object> Clone = (Func<object, object>)Delegate.CreateDelegate(typeof(Func<object, object>),
             typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic));

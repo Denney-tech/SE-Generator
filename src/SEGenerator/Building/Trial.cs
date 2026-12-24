@@ -24,6 +24,37 @@ namespace SEGenerator.Building
             return wrong;
         }
 
+        /// <summary>What's wrong with a build brought to its targets, as it reads back: blocks lost or in each other, pieces come loose, air let out, blocks burnt.</summary>
+        internal static List<string> Of(Targets targets, Model source, Model build)
+        {
+            var wrong = new List<string>();
+            var site = targets.Site;
+            var main = build.Grids[site.Grid.Index];
+            if (main.Blocks.Count != site.Blocks.Count)
+                wrong.Add(site.Blocks.Count + " blocks built, " + main.Blocks.Count + " read back");
+            var was = new HashSet<Block>(site.Grid.Blocks);
+            var added = site.Blocks.Where(b => !was.Contains(b)).ToList();
+            foreach (var b in added.Where(b => b.Cells().Any(c => site.Cells[c] != b || site.Others.Contains(c))))
+                wrong.Add(b + " stands in another block");
+            int before = Mounts.Parts(site.Grid.Blocks, site.Grid.Cells).Count, now = Mounts.Parts(main.Blocks, main.Cells).Count;
+            if (now > before)
+                wrong.Add("the grid falls into " + now + " pieces, " + before + " in the source");
+            Air airWas = new Air(site.Grid, new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer)), air = new Air(main, new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer));
+            int lost = airWas.Rooms.Where(r => r.Sealed).SelectMany(r => r.Cells).Count(c => air.Space.Contains(c));
+            if (lost > 0)
+                wrong.Add(lost + " cells of sealed rooms open to space");
+            foreach (var b in added)
+                foreach (var burnt in site.Burnt(b))
+                    wrong.Add(b + " burns " + burnt);
+            foreach (var b in added.SelectMany(b => b.Cells().SelectMany(site.FlamesIn).Distinct().Where(e => was.Contains(e) && e.Burns(b)).Select(e => (e, b))))
+                wrong.Add(b.b + " is burnt by " + b.e);
+            var nets = new Networks(site.Blocks);
+            var sizes = nets.Of.GroupBy(o => o.Value).ToDictionary(g => g.Key, g => g.Count());
+            foreach (var b in added.Where(b => b.Def.Ports.Count > 0 && sizes[nets.Of[b]] < 2))
+                wrong.Add(b + " joins no conveyors");
+            return wrong;
+        }
+
         /// <summary>A design flies as published, so few of its thrusters should burn it.</summary>
         static void Flames(Site site, Action<string> say)
         {

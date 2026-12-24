@@ -20,7 +20,9 @@ namespace SEGenerator
             + "  SEGenerator model --out DIR SOURCE...     ... every block as read, one JSON file a design (the port's comparisons)\n"
             + "  SEGenerator analyse [--walk] [--stats] [--uses] [--out DIR] SOURCE... what the analysis makes of a design; the walk, the statistics and the rooms' uses on asking\n"
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
-            + "  SEGenerator reproduce --out DIR SOURCE... builds a design again and checks the blueprint against it; one folder a design\n"
+            + "  SEGenerator reproduce --out DIR [--target NAME=SPEC] [--stage STAGE=FIDELITY] [--no-symmetry] [--most] SOURCE...\n"
+            + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
+            + "                                            (cargo=x1.5, accel.forward=+20%, turrets=+2, power==12; --most takes what fits of one that can't be met)\n"
             + "  SEGenerator check --out DIR SOURCE...     the building's own test on a design: its flames, its mirrored blocks, blocks taken out and put back\n"
             + "  SEGenerator compare SOURCE BUILD          what a blueprint has otherwise than its source\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several)";
@@ -38,6 +40,17 @@ namespace SEGenerator
             bool walk = args.Contains("--walk") && args[0] == "analyse", stats = args.Contains("--stats") && args[0] == "analyse", uses = args.Contains("--uses") && args[0] == "analyse";
             if (args[0] == "analyse")
                 args = args.Where(a => a != "--walk" && a != "--stats" && a != "--uses").ToArray();
+            Request request = null;
+            try
+            {
+                if (builds)
+                    args = Asked(args, out request);
+            }
+            catch (UserError e)
+            {
+                Console.Error.WriteLine(e.Message);
+                return 2;
+            }
             string outDir = args.Length > 1 && args[1] == "--out" && args.Length > 3 ? args[2] : null;
             if (args.Length < 2 || outDir == null && (args[1] == "--out" || builds))
             {
@@ -64,7 +77,7 @@ namespace SEGenerator
                         Console.WriteLine("  {0}: the game couldn't place it alone ({1})", f.Key, f.First().Def.Fault);
                     if (args[0] == "reproduce")
                     {
-                        if (!Reproduce(m, to))
+                        if (!(request.Targets.Count > 0 ? BringTo(m, request, to) : Reproduce(m, to)))
                             bad++;
                         continue;
                     }
@@ -117,6 +130,53 @@ namespace SEGenerator
                 }
             }
             return bad == 0 ? 0 : 1;
+        }
+
+        /// <summary>Takes what a build is asked for out of the arguments.</summary>
+        static string[] Asked(string[] args, out Request request)
+        {
+            request = new Request();
+            var left = new List<string>();
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "--no-symmetry")
+                    request.Mirrored = false;
+                else if (args[i] == "--most")
+                    request.Most = true;
+                else if (args[i] == "--target" || args[i] == "--stage")
+                {
+                    string said = i + 1 < args.Length ? args[i + 1] : "", name = said.Split('=')[0], value = said.Substring(Math.Min(said.Length, name.Length + 1));
+                    if (value == "")
+                        throw new UserError(args[i] + " takes NAME=VALUE, not \"" + said + "\"");
+                    if (args[i] == "--target")
+                        request.Targets[name] = value;
+                    else if (Enum.TryParse(name, true, out Stage stage) && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double f) && f >= 0 && f <= 1)
+                        request.Fidelity[stage] = f;
+                    else
+                        throw new UserError("--stage takes " + string.Join(", ", Enum.GetNames(typeof(Stage)).Select(s => s.ToLowerInvariant())) + " and 0 to 1, not \"" + said + "\"");
+                    i++;
+                }
+                else
+                    left.Add(args[i]);
+            }
+            return left.ToArray();
+        }
+
+        /// <summary>Builds a design brought to its targets and writes it; whether it met them and holds together as its source does.</summary>
+        static bool BringTo(Model source, Request request, string folder)
+        {
+            var t = Stopwatch.StartNew();
+            var build = new Build(source);
+            var targets = new Targets(build, new Design(source), request);
+            targets.Meet();
+            foreach (var line in targets.Notes.Concat(targets.Warnings.Select(w => "warning: " + w)).Concat(targets.Unmet.Select(u => "not met: " + u)))
+                Console.WriteLine("  " + line);
+            string path = build.Save(folder);
+            Console.WriteLine("  {0} ms, written to {1}", t.ElapsedMilliseconds, path);
+            var wrong = Trial.Of(targets, source, Model.Read(path));
+            foreach (var w in wrong.Take(20))
+                Console.Error.WriteLine("  WRONG " + w);
+            return wrong.Count == 0;
         }
 
         /// <summary>Builds a design, writes it and reads it back; whether it came out the same.</summary>

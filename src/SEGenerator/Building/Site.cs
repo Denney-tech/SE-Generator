@@ -4,6 +4,7 @@ using System.Linq;
 using Sandbox.Common.ObjectBuilders;
 using SEGenerator.Blueprints;
 using VRage.Game;
+using VRage.ObjectBuilders.Private;
 using VRageMath;
 
 namespace SEGenerator.Building
@@ -89,6 +90,17 @@ namespace SEGenerator.Building
                 dock.MasterToSlaveGrid = null;
                 dock.IsMaster = null;
             }
+            return new Block(Grid, data);
+        }
+
+        /// <summary>A block for trying a place with: quick to make, and not to be built.</summary>
+        internal Block Sketch(Block like, BlockDef def, Vector3I min, MyBlockOrientation orientation)
+        {
+            var data = def.Game.Id.TypeId == like.Data.TypeId ? Build.Copy(like.Data) : (MyObjectBuilder_CubeBlock)MyObjectBuilderSerializerKeen.CreateNewObject(def.Game.Id);
+            data.SubtypeName = def.Game.Id.SubtypeName;
+            data.Min = min;
+            data.BlockOrientation = orientation;
+            data.IntegrityPercent = data.BuildPercent = 1;
             return new Block(Grid, data);
         }
 
