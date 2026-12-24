@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Sandbox.Definitions;
+using SEGenerator.Analysis;
+using SEGenerator.Blueprints;
+using VRageMath;
+using Direction = VRageMath.Base6Directions.Direction;
+
+namespace SEGenerator.Building
+{
+    /// <summary>How a bank of thrusters grows: as the design has it; as a row; as a rectangle; as near a square as it gets; or any way beside its own.</summary>
+    public enum BankShape { Keep, Linear, Rect, Square, Cluster }
+
+    /// <summary>
+    /// The thrusters asked for, each way they push: which types a target adds, and how they stand in banks. A setting for one way goes
+    /// before one for all of them, and one for a type of thruster before both.
+    /// </summary>
+    public sealed class ThrustRequest
+    {
+        public static readonly IReadOnlyList<string> Types = new[] { "Ion", "Hydrogen", "Atmospheric" };
+        const string All = "all";
+        static readonly Regex s_bank = new Regex(@"^(?<way>[a-z]+)(\.(?<type>[a-z]+))?(:(?<field>[a-z]+)=(?<value>[a-z0-9]+))*$");
+
+        /// <summary>One bank's settings, those given.</summary>
+        public sealed class Bank
+        {
+            public BankShape? Shape;
+            public int? Most;
+            public bool? Mirrored;
+            /// <summary>Each type of thruster has banks of its own.</summary>
+            public bool? ByType;
+
+            internal Bank Over(Bank under) => under == null ? this : new Bank { Shape = Shape ?? under.Shape, Most = Most ?? under.Most, Mirrored = Mirrored ?? under.Mirrored, ByType = ByType ?? under.ByType };
+        }
+
+        readonly Dictionary<(string way, string type), Bank> m_banks = new Dictionary<(string, string), Bank>();
+        readonly Dictionary<string, IReadOnlyList<string>> m_fill = new Dictionary<string, IReadOnlyList<string>>();
+
+        static string WayOf(string said) => said == All || Stats.Ways.Contains(said) ? said : throw new UserError("thrusters push " + string.Join(", ", Stats.Ways) + ", or all, not \"" + said + "\"");
+        internal static string TypeOf(string said) => Types.FirstOrDefault(t => t.Equals(said, StringComparison.OrdinalIgnoreCase)) ?? throw new UserError("a thruster is one of " + string.Join(", ", Types).ToLowerInvariant() + ", not \"" + said + "\"");
+
+        /// <param name="said">WAY[.TYPE][:split=type|none][:shape=...][:max=N][:mirror=yes|no]</param>
+        public void SetBank(string said)
+        {
+            var m = s_bank.Match(said.ToLowerInvariant());
+            UserError Wrong() => new UserError("a bank is WAY[.TYPE] with :split=type|none, :shape=" + string.Join("|", Enum.GetNames(typeof(BankShape))).ToLowerInvariant() + ", :max=N or :mirror=yes|no, not \"" + said + "\"");
+            if (!m.Success)
+                throw Wrong();
+            var bank = new Bank();
+            for (int i = 0; i < m.Groups["field"].Captures.Count; i++)
+            {
+                string field = m.Groups["field"].Captures[i].Value, value = m.Groups["value"].Captures[i].Value;
+                if (field == "split" && (value == "type" || value == "none"))
+                    bank.ByType = value == "type";
+                else if (field == "shape" && !char.IsDigit(value[0]) && Enum.TryParse(value, true, out BankShape shape))
+                    bank.Shape = shape;
+                else if (field == "max" && int.TryParse(value, out int most) && most > 0)
+                    bank.Most = most;
+                else if (field == "mirror" && (value == "yes" || value == "no"))
+                    bank.Mirrored = value == "yes";
+                else
+                    throw Wrong();
+            }
+            var at = (WayOf(m.Groups["way"].Value), m.Groups["type"].Success ? TypeOf(m.Groups["type"].Value) : null);
+            m_banks[at] = bank.Over(m_banks.TryGetValue(at, out var before) ? before : null);
+        }
+
+        /// <param name="types">TYPE[+TYPE]: what's added, the next where the last finds no more room.</param>
+        public void SetFill(string way, string types) => m_fill[WayOf(way)] = types.Split('+').Select(TypeOf).ToList();
+
+        /// <summary>The types a way's target adds; null for the design's own.</summary>
+        public IReadOnlyList<string> Fill(string way) => m_fill.TryGetValue(way, out var types) || m_fill.TryGetValue(All, out types) ? types : null;
+
+        /// <summary>How thrusters of a type stand that push one way; null where nothing was asked.</summary>
+        public Bank For(string way, string type)
+        {
+            Bank bank = null;
+            foreach (var at in new[] { (All, null), (way, null), (All, type), (way, type) })
+                if (m_banks.TryGetValue(at, out var own))
+                    bank = own.Over(bank);
+            if (bank != null && bank.ByType == null && m_banks.Keys.Any(k => k.type != null && (k.way == way || k.way == All)))
+                bank = new Bank { ByType = true }.Over(bank);
+            return bank;
+        }
+    }
+
+    /// <summary>The thrusters that fire one way as they stand, in banks: those within a cell's gap of each other.</summary>
+    sealed class ThrustBanks
+    {
+        const int Gap = 1;
+        const double Filled = 0.7;              // a bank that fills less of its rectangle is a cluster (Analysis.Bank)
+
+        sealed class Group
+        {
+            public List<Block> Blocks;
+            /// <summary>Its cells across the flame's axis, their place along it 0; and the rectangle they span.</summary>
+            public HashSet<Vector3I> Foot;
+            public Vector3I Low, High;
+            public HashSet<int> Nozzles;
+            public BankShape Shape;
+            /// <summary>The axis a row runs along; null for one alone, which may go on either way.</summary>
+            public int? Along;
+        }
+
+        readonly int m_axis;
+        readonly int[] m_across;
+        readonly Direction m_flame;
+        readonly List<Group> m_groups = new List<Group>();
+
+        /// <param name="engines">The thrusters whose flames go that way.</param>
+        public ThrustBanks(IReadOnlyList<Block> engines, Direction flame, ThrustRequest.Bank asked)
+        {
+            m_flame = flame;
+            m_axis = Enumerable.Range(0, 3).First(i => Base6Directions.GetIntVector(flame)[i] != 0);
+            m_across = new[] { 0, 1, 2 }.Where(i => i != m_axis).ToArray();
+            bool Near(Block a, Block b) => (Vector3I.Max(a.Min, b.Min) - Vector3I.Min(a.Max, b.Max)).IsInsideInclusiveEnd(new Vector3I(int.MinValue), new Vector3I(Gap + 1));
+            foreach (var blocks in CraftSpace.Groups(engines.ToList(), Near))
+            {
+                var g = new Group { Blocks = blocks, Foot = blocks.SelectMany(b => Foot(b.Min, b.Max)).Set(), Nozzles = new HashSet<int>(blocks.Select(b => Nozzle(b.Min, b.Max))) };
+                g.Low = g.Foot.Aggregate(Vector3I.Min);
+                g.High = g.Foot.Aggregate(Vector3I.Max);
+                ShapeOf(g, asked.Shape ?? BankShape.Keep);
+                m_groups.Add(g);
+            }
+        }
+
+        int Nozzle(Vector3I min, Vector3I max) => Base6Directions.GetIntVector(m_flame)[m_axis] > 0 ? max[m_axis] : min[m_axis];
+
+        IEnumerable<Vector3I> Foot(Vector3I min, Vector3I max)
+        {
+            min[m_axis] = max[m_axis] = 0;
+            for (var it = new Vector3I_RangeIterator(ref min, ref max); it.IsValid(); it.MoveNext())
+                yield return it.Current;
+        }
+
+        void ShapeOf(Group g, BankShape asked)
+        {
+            g.Shape = asked;
+            if (asked != BankShape.Keep && asked != BankShape.Linear)
+                return;
+            // the axis its thrusters all span alike: they stand in a row along the other
+            int kept = Array.FindIndex(m_across, i => g.Blocks.All(b => b.Min[i] == g.Blocks[0].Min[i] && b.Max[i] == g.Blocks[0].Max[i]));
+            if (kept >= 0)
+            {
+                g.Shape = BankShape.Linear;
+                g.Along = g.Blocks.Count == 1 ? (int?)null : m_across[1 - kept];
+            }
+            else
+            {
+                var size = g.High - g.Low + 1;
+                int a = size[m_across[0]], b = size[m_across[1]];
+                g.Shape = asked == BankShape.Linear || g.Foot.Count < Filled * a * b ? BankShape.Cluster : a == b ? BankShape.Square : BankShape.Rect;       // (a bank that's no row grows any way)
+            }
+        }
+
+        /// <summary>How well a thruster in a box would go on a bank, beside its own with its nozzle in line: how far from its shape, then from its middle; null off every bank.</summary>
+        public (int off, double away)? Fits(Vector3I min, Vector3I max, int? most)
+        {
+            (int off, double away)? best = null;
+            var foot = Foot(min, max).ToList();
+            int nozzle = Nozzle(min, max);
+            foreach (var g in m_groups)
+            {
+                if (!g.Nozzles.Contains(nozzle) || g.Blocks.Count >= most || foot.Any(g.Foot.Contains) || !foot.Any(c => c.Neighbours().Any(g.Foot.Contains)))
+                    continue;
+                int off = 0;
+                if (g.Shape == BankShape.Linear)
+                {
+                    // a row keeps its width
+                    if (g.Along is int along && m_across.First(i => i != along) is int width && (min[width] < g.Low[width] || max[width] > g.High[width]))
+                        continue;
+                }
+                else if (g.Shape != BankShape.Cluster && m_across.Any(i => min[i] < g.Low[i] || max[i] > g.High[i]))
+                {
+                    var size = Vector3I.Max(g.High, max) - Vector3I.Min(g.Low, min) + 1;
+                    off = 1 + (g.Shape == BankShape.Square ? Math.Abs(size[m_across[0]] - size[m_across[1]]) : 0);
+                }
+                var middle = g.Foot.Aggregate(Vector3.Zero, (s, c) => s + c) / g.Foot.Count;
+                double away = foot.Min(c => m_across.Sum(i => Math.Abs(c[i] - middle.GetDim(i))));
+                if (best == null || (off, away).CompareTo(best.Value) < 0)
+                    best = (off, away);
+            }
+            return best;
+        }
+    }
+}

@@ -70,6 +70,9 @@ namespace SEGenerator.Building
             Mass = mass;
         }
 
+        /// <summary>Tries every place again: what it asks of one has changed.</summary>
+        public void Forget() => m_refused.Clear();
+
         Action m_refusal;
 
         readonly struct Spot

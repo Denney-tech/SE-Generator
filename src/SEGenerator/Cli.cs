@@ -23,9 +23,10 @@ namespace SEGenerator
             + "  SEGenerator reproduce --out DIR [--target NAME=SPEC] [--stage STAGE=FIDELITY] [--no-symmetry] [--most]\n"
             + "                        [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
             + "                        [--fidelity F] [--dlcs all|none|owned|NAME,NAME] [--style LOOK|LAYER:NAME=LOOK]\n"
+            + "                        [--bank WAY[.TYPE][:shape=keep|linear|rect|square|cluster][:split=type|none][:max=N][:mirror=yes|no]] [--thrust-fill WAY=TYPE[+TYPE]]\n"
             + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] SOURCE...\n"
             + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
-            + "                                            (cargo=x1.5, accel.forward=+20%, turrets=+2, power==12; --most takes what fits of one that can't be met;\n"
+            + "                                            (cargo=x1.5, accel.forward=+20%, thrusters.up.ion=+2, turrets=+2, power==12; --most takes what fits of one that can't be met;\n"
             + "                                            machines stand against the walls of engineering rooms, holds and the like, or behind false ones, where the hull has no dead space;\n"
             + "                                            what's added is on the walk or seen as the rules say: type:Assembler=pathable:1/hidden, style:dlc=visible!, global=any;\n"
             + "                                            blocks come in a DLC's look, base, mod:NAME or their own, source, where --fidelity or their --stage is below 0.95)\n"
@@ -232,6 +233,17 @@ namespace SEGenerator
                         request.Master = f;
                     else
                         throw new UserError("--fidelity takes 0 to 1, not \"" + said + "\"");
+                }
+                else if (args[i] == "--bank" || args[i] == "--thrust-fill")
+                {
+                    string option = args[i], said = ++i < args.Length ? args[i] : "";
+                    var parts = said.Split('=');
+                    if (option == "--bank")
+                        request.Thrust.SetBank(said);
+                    else if (parts.Length == 2)
+                        request.Thrust.SetFill(parts[0].ToLowerInvariant(), parts[1]);
+                    else
+                        throw new UserError("--thrust-fill takes WAY=TYPE[+TYPE], not \"" + said + "\"");
                 }
                 else if (args[i] == "--access" || args[i] == "--visibility")
                 {

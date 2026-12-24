@@ -6179,6 +6179,12 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       can't load the grid. The Python kept them, for its hydrogen engines (fixed there: `blockstyle.rename`).
       24 designs in the game's own look, in Heavy Industry's, and with a DLC filter: no fault read back.
       Not built yet: fitting a look of another shape on a sub-grid.
+    - **Thruster banks** (`ThrustBanks`; `--bank WAY[.TYPE][:shape=|:split=|:max=|:mirror=]`, `--thrust-fill
+      WAY=TYPE[+TYPE]`, targets `thrusters.WAY.TYPE`): the Python's rules, but for what goes first: the placement rules,
+      then the bank's shape, then the fewest conveyor pieces. Where no bank takes more the row rule goes on, and the
+      warning says why. 24 designs under four settings: no fault read back, and by the bank analysis every bank whose
+      arrangement changed had been warned of. Beside most banks stands the hull's own plating, so they grow only with
+      `--stage placement=0.9`. Not built yet: `size=`, `grow=`, `beside=`, `odd=`, `cover`.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

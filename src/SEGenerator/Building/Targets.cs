@@ -46,6 +46,8 @@ namespace SEGenerator.Building
         public PlacementRules Placement = new PlacementRules();
         /// <summary>The looks its blocks come in, and the DLCs it may need.</summary>
         public readonly LookPreferences Looks = new LookPreferences();
+        /// <summary>Which thrusters are added, and how they stand.</summary>
+        public readonly ThrustRequest Thrust = new ThrustRequest();
         /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
         public double Master = 1;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
@@ -117,6 +119,8 @@ namespace SEGenerator.Building
         /// <summary>{(way, type): thrusters}.</summary>
         public readonly Dictionary<(string, string), int> Thrusters = new Dictionary<(string, string), int>();
 
+        public int Count(string way, string type) => Thrusters.TryGetValue((way, type), out int n) ? n : 0;
+
         public Measures(Build build, Frame frame)
         {
             var main = build.Source.Main;
@@ -145,6 +149,7 @@ namespace SEGenerator.Building
     /// <summary>
     /// Brings a build to its targets: adds copies of the design's own blocks where the design would have them, or takes blocks away.
     ///   accel.WAY (m/s2), thrust.WAY (N)    thrusters pushing forward, back, left, right, up or down
+    ///   thrusters.WAY.TYPE (a count)           ... ion, hydrogen or atmospheric ones
     ///   cargo, power, storage, h2, o2, refineries, assemblers, turrets, weapons
     /// </summary>
     public sealed partial class Targets
@@ -207,7 +212,7 @@ namespace SEGenerator.Building
             if (m_locked.Count > 0)
                 throw new UserError("these need DLCs the build may not use:\n  " + string.Join("\n  ", m_locked));
             bool IsMet(double have, double value) => Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9);
-            bool IsThrust(string t) => t.StartsWith("accel.") || t.StartsWith("thrust.");
+            bool IsThrust(string t) => t.StartsWith("accel.") || t.StartsWith("thrust.") || t.StartsWith("thrusters.");
             var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
             var thrust = wanted.Where(t => IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
             var failed = new HashSet<string>();
@@ -279,11 +284,15 @@ namespace SEGenerator.Building
             var parts = target.Split('.');
             if (parts.Length == 2 && m.Thrust.TryGetValue(parts[1], out v) && (parts[0] == "accel" || parts[0] == "thrust"))
                 return parts[0] == "thrust" ? v : v / Math.Max(m.Mass, 1);
-            throw new UserError("no target \"" + target + "\": " + string.Join(", ", m.Kinds.Keys.Concat(m.Thrust.Keys.SelectMany(w => new[] { "accel." + w, "thrust." + w }))));
+            if (parts.Length == 3 && parts[0] == "thrusters" && m.Thrust.ContainsKey(parts[1]))
+                return m.Count(parts[1], ThrustRequest.TypeOf(parts[2]));
+            throw new UserError("no target \"" + target + "\": " + string.Join(", ", m.Kinds.Keys.Concat(m.Thrust.Keys.SelectMany(w => new[] { "accel." + w, "thrust." + w, "thrusters." + w + ".TYPE" }))));
         }
 
         static double Distance(Vector3I min, Vector3I max, IReadOnlyList<Vector3I> to)
         {
+            if (to.Count == 0)
+                return 0;
             double least = double.MaxValue;
             foreach (var c in to)
             {
