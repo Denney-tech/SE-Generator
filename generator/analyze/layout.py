@@ -775,7 +775,7 @@ def _faces_room(b, r):
     interaction detectors) open onto it, or it has none known. The pirate towship's cryo pod faces up into its crew
     module, not down into the maintenance space under it (the owner, 2026-10-10)."""
     from ..lib import interior
-    if b.key not in interior.USE_FACES and b.key not in interior.DETECTOR_FACES:
+    if b.key not in interior.USE_FACES and b.key not in interior.detector_faces():
         return True
     rset = r if isinstance(r, (set, frozenset)) else set(r)
     return any((c[0] + d[0], c[1] + d[1], c[2] + d[2]) in rset for c in b.cells() for d in interior.access_dirs(b))

@@ -155,9 +155,8 @@ def _tiles(b, k):
     key = (b.key, b.fwd, b.up, k)
     if key not in _extent:
         if _meshes is None:
-            import json
-            from .paths import REFERENCE
-            _meshes = json.load(open(os.path.join(REFERENCE, "meshes.json"), encoding="utf-8"))
+            from . import blockdefs
+            _meshes = blockdefs.meshes()
         m = _meshes.get(b.key)
         if not m or not m.get("tris"):
             _extent[key] = False

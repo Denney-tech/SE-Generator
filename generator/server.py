@@ -36,7 +36,7 @@ import numpy as np
 from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
 
 from . import blueprint, meshpack, paths, schema
-from . import analyze, appearance, armor, design, pose   # noqa: F401 - imported up front: two request threads
+from . import analyze, design, look as look_mod   # noqa: F401 - imported up front: two request threads
 #                                                         importing a package at once can deadlock (seen)
 
 app = Flask(__name__, static_folder=None)
@@ -233,13 +233,13 @@ def mods_print(ids):
     return tuple(mods_mod._fingerprint(mods_mod.folder(m)) if mods_mod.folder(m) else None for m in ids)
 
 
-def poses(full, key, d, rows):
-    """Moving parts as saved (pose.py): {subpart path: [3x4 correction as 12 floats, or None, per instance]}, or
+def poses(seen, full, key, d, rows):
+    """Moving parts as saved (look.py): {subpart path: [3x4 correction as 12 floats, or None, per instance]}, or
     None when none of these instances moves."""
     entry = full[2]["blocks"].get(key) if full else None
-    if not entry or not entry.get("subparts"):
+    if not seen or not entry or not entry.get("subparts"):
         return None
-    per = [pose.corrections(entry["subparts"], r[5], d, (d or {}).get("model_offset") or [0, 0, 0]) for r in rows]
+    per = [seen.corrections(r[5], entry["subparts"], (d or {}).get("model_offset") or [0, 0, 0]) for r in rows]
     if not any(per):
         return None
     out = {}
@@ -265,29 +265,26 @@ def scene():
     full = meshpack.models(0)
     sdefs, modded, ids = mod_scene(path, model)         # the blueprint's mods: their definitions and models
     drawn, tiles, look = set(), {}, None
+    from . import screens as screens_mod
+    pw = screens_mod.powered(model)
+    seen = look_mod.of(path, model, ids, pw)            # as the game draws it: armour, stages, moving parts, lights
     if full:
         index = set(index) | set(full[2]["blocks"])
-        from . import appearance, armor              # armour as the game draws it; construction stages
+    if full and seen:
         lower = model_keys()
-        tiles, drawn = armor.instances(model, lambda k: lower.get(k.lower()))
-        table = armor.table()
+        tiles, drawn = seen.tiles(model, lambda k: lower.get(k.lower()))
 
         def look(b):                                 # a part-built block: its construction stage's model
-            st = appearance.stage(b, table)
+            st = seen.stage(b)
             k = lower.get(("Model/" + st[0]).lower()) if st else None
             return (k, st[1], (sdefs.get(b["key"]) or {}).get("model_offset") or [0, 0, 0]) if k else None
     index = set(index) | modded
     inst = blueprint.instances(model, sdefs, skip=drawn, look=look)
     keys = {}
 
-    from . import emissive, screens as screens_mod        # emissive parts as the game lights them (emissive.py)
-    pw = screens_mod.powered(model)
-
     def lit(b):
         """(auto, on, offline) emissive parts of a block, as the viewer's Screens setting picks them."""
-        if not isinstance(b, dict):
-            return (None, None, None)
-        return tuple(emissive.parts(b, pw, m_) for m_ in ("auto", "on", "offline"))
+        return seen.lit(b) if seen and isinstance(b, dict) else (None, None, None)
 
     def group(key, rows, **extra):
         """Instances by model, skin (a skin swaps the model's textures, so it's drawn apart) and emissive state."""
@@ -311,15 +308,13 @@ def scene():
     for key, rows in inst.items():
         d = sdefs.get(key)
         group(key, rows, mesh=key in index, size=d["size"] if d else [1, 1, 1],
-              glass="Window" in key or "Glass" in key, poses=lambda rs, key=key, d=d: poses(full, key, d, rs))
+              glass="Window" in key or "Glass" in key, poses=lambda rs, key=key, d=d: poses(seen, full, key, d, rs))
     used = {v["skin"] for v in keys.values() if v["skin"]}
     skins = {}
     if used:
-        from . import appearance
-        skins = {k: v for k, v in appearance.skins().items() if k in used}
-    from . import screens                                # LCD and console screens, as the game draws them
+        skins = {k: v for k, v in look_mod.skins().items() if k in used}
     mat_of = {id(r[5]): r[0] for rows in inst.values() for r in rows}
-    scr = screens.listing(model, sdefs, lambda b: mat_of.get(id(b)))
+    scr = screens_mod.listing(model, seen, lambda b: mat_of.get(id(b)))
     out = {"name": model["name"], "author": model["author"], "grids": len(model["grids"]), "screens": scr,
            "blocks": sum(len(g["blocks"]) for g in model["grids"]), "keys": keys,
            "types": len({b["key"] for g in model["grids"] for b in g["blocks"]}),
@@ -498,6 +493,16 @@ def sky():
     r = send_from_directory(os.path.dirname(f), os.path.basename(f), mimetype="image/png")
     r.headers["Cache-Control"] = "max-age=86400"
     return r
+
+
+@app.route("/api/paint-shader")
+def paint_shader():
+    """The game's paint shader as the browser compiles it (gameshader.py), read from the install."""
+    from . import gameshader
+    text = gameshader.paint()
+    if text is None:
+        abort(404)
+    return app.response_class(text, mimetype="text/plain")
 
 
 @app.route("/api/texture")
@@ -1240,4 +1245,6 @@ def serve(port=8765, open_browser=False, shared_instance=False, host="127.0.0.1"
         webbrowser.open("http://127.0.0.1:%d/" % port)
     if host != "127.0.0.1":
         print("serving on %s:%d: reachable from other computers, with no sign-in" % (host, port))
+    from . import seoffline
+    threading.Thread(target=seoffline.warm, daemon=True).start()     # the game's engine up before the first scene asks
     app.run(host=host, port=port, debug=False, threaded=True)

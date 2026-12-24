@@ -18,7 +18,11 @@ added, removed or updated runs the command again.
   events(mods=())                   dump-events: the event controller's events by selection id (EventDump.cs)
   wheel_bench(rig)                  wheel-bench: a rover in the game's physics, its springs' load and its acceleration,
                                     as set and at the settings' maximums (WheelBench.cs; cached by the rig)
+  look(sbc, mods=(), powered=True)  grid-look: how the game draws a blueprint's grids (GridLook.cs), asked of a live
+                                    SEOffline kept up for the next question
 """
+import atexit
+import collections
 import glob
 import hashlib
 import json
@@ -26,6 +30,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 
 from . import paths
 
@@ -131,6 +136,116 @@ def run(command, mods=(), extra=(), text=None):
     os.replace(tmp, cf)
     _MEMO[name] = (fp, data)
     return data
+
+
+class _Live:
+    """A Space Engineers Offline kept up (its serve command) for one set of mods: the game starts once, and each question
+    after that takes a second or so. It ends with this process (its input closes), and is started anew once it has
+    answered ROUNDS questions (its memory grows a little with each grid)."""
+    ROUNDS = 40
+
+    def __init__(self, mods):
+        args = [paths.SE_OFFLINE, "serve"]
+        for m in mods:
+            args += ["--mod", _mod_dir(m)]
+        self.log, self.rounds = collections.deque(maxlen=20), 0
+        self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                  encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        atexit.register(self.close)
+        self.answer()
+
+    def answer(self):
+        clock = threading.Timer(TIMEOUT, self.p.kill)
+        clock.start()
+        try:
+            for line in self.p.stdout:
+                if line.startswith("@ok"):
+                    return
+                if line.startswith("@error"):
+                    raise RuntimeError(line[7:].strip())
+                self.log.append(line)
+        finally:
+            clock.cancel()
+        raise EOFError("it stopped: " + "".join(self.log).strip()[-400:])
+
+    def ask(self, *fields):
+        self.rounds += 1
+        self.p.stdin.write("\t".join(fields) + "\n")
+        self.p.stdin.flush()
+        self.answer()
+
+    def close(self):
+        atexit.unregister(self.close)
+        try:
+            self.p.stdin.close()
+            self.p.wait(10)
+        except (OSError, subprocess.SubprocessError):
+            self.p.kill()
+
+
+_live, _live_lock = {}, threading.Lock()              # mods -> (the fingerprint it was started under, its _Live)
+LOOKS = 60                                            # looks kept on disk
+
+
+def _ask(mods, fp, *fields):
+    """A question to the live SEOffline for these mods, started (again) when it isn't up or the game or a mod changed."""
+    with _live_lock:
+        for again in (False, True):
+            had = _live.get(tuple(mods))
+            if had and (had[0] != fp or had[1].p.poll() is not None or had[1].rounds >= _Live.ROUNDS):
+                had[1].close()
+                had = None
+            if not had:
+                for k in [k for k in _live if len(_live) > 1 or k == tuple(mods)]:       # (at most two at a time)
+                    _live.pop(k)[1].close()
+                had = _live[tuple(mods)] = (fp, _Live(mods))
+            try:
+                return had[1].ask(*fields)
+            except (EOFError, OSError):
+                _live.pop(tuple(mods))[1].close()
+                if again:
+                    raise
+
+
+def warm(mods=()):
+    """Starts the live SEOffline ahead of the first question (the viewer's server, in the background)."""
+    if paths.SE_OFFLINE and os.path.exists(paths.SE_OFFLINE) and os.path.isdir(paths.GAME_DATA):
+        mods = sorted(str(m) for m in mods)
+        with _live_lock:
+            if tuple(mods) not in _live:
+                try:
+                    _live[tuple(mods)] = (_fingerprint("serve", mods), _Live(mods))
+                except (EOFError, OSError, RuntimeError) as e:
+                    _fail("serve failed: %s" % e)
+
+
+def look(sbc, mods=(), powered=True):
+    """grid-look of a blueprint file's text: how the game draws its grids (GridLook.cs), kept while nothing changed."""
+    mods = sorted(str(m) for m in mods)
+    if not paths.SE_OFFLINE or not os.path.exists(paths.SE_OFFLINE):
+        return _fail("Space Engineers Offline isn't built (python -m generator doctor)")
+    if not os.path.isdir(paths.GAME_DATA):
+        return _fail("Space Engineers isn't installed where Steam says (python -m generator doctor)")
+    fp = _fingerprint("serve", mods)
+    d = os.path.join(CACHE, "looks")
+    out = os.path.join(d, hashlib.sha1(("%s|%d|" % (fp, bool(powered)) + sbc).encode("utf-8")).hexdigest() + ".json")
+    if not os.path.exists(out):
+        os.makedirs(d, exist_ok=True)
+        inp, tmp = "%s.%d.sbc" % (out, os.getpid()), "%s.%d.tmp" % (out, os.getpid())
+        with open(inp, "w", encoding="utf-8") as fh:
+            fh.write(sbc)
+        try:
+            _ask(mods, fp, "look", tmp, inp, "1" if powered else "0")
+            os.replace(tmp, out)
+        except (EOFError, OSError, RuntimeError) as e:
+            return _fail("grid-look failed: %s" % e)
+        finally:
+            os.remove(inp)
+        for old in sorted(glob.glob(os.path.join(d, "*.json")), key=os.path.getmtime)[:-LOOKS]:
+            os.remove(old)
+    os.utime(out)
+    with open(out, encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 def fuel(mods=()):

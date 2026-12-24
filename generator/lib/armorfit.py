@@ -1,6 +1,6 @@
 """Armour shape fitting: pick the armour block and orientation that best fills each hull cell.
 
-Each armour shape's solid volume is measured once from its real mesh (reference/meshes.json,
+Each armour shape's solid volume is measured once from its real mesh (blockdefs.meshes,
 assembled from the game's topology tiles) on an N x N x N lattice of sample points in its
 cell, using the generalised winding number (robust to the small seams between tiles). The
 lattice is symmetric, so the 24 block orientations are exact permutations of it.
@@ -9,15 +9,13 @@ fit(target) takes a boolean N^3 occupancy of the wanted hull inside one grid cel
 axes X right, Y up, Z backward) and returns (subtype, forward, up, mismatch).
 """
 
-import json
 import os
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))            # the repository root (generator/lib -> ../..)
-MESHES = os.path.join(ROOT, "reference", "meshes.json")
-CACHE = os.path.join(ROOT, "build", "armor_occupancy.npz")
+from generator import blockdefs, paths
+
+CACHE = os.path.join(paths.BUILD, "armor_occupancy.npz")
 
 N = 8
 DIRS = {"Forward": (0, 0, -1), "Backward": (0, 0, 1), "Left": (-1, 0, 0), "Right": (1, 0, 0),
@@ -83,7 +81,7 @@ def winding(points, tris):
 
 
 def build_cache():
-    data = json.load(open(MESHES, encoding="utf-8"))
+    data = blockdefs.meshes()
     pts = lattice() * 2.5
     occ = {}
     for s in SHAPES:

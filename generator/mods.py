@@ -180,7 +180,7 @@ _failed = {}                                      # {mod id: (its fingerprint, w
 
 def library(mod_id):
     """({key: definition}, {key: library entry}) of the mod's blocks, or ({}, {}) when it can't be read."""
-    from . import catalogue, seoffline
+    from . import blockdefs, catalogue
     d = folder(mod_id)
     if d is None:
         return {}, {}
@@ -195,11 +195,11 @@ def library(mod_id):
         pass
     if _failed.get(mod_id, ("", 0))[0] == fp and time.time() - _failed[mod_id][1] < RETRY:
         return {}, {}
-    raw = seoffline.run("dump-blocks-ext", (d,))
-    if raw is None:                                          # (not read: tried again later, never kept as "no blocks")
+    try:
+        mine = blockdefs.mod(d)
+    except blockdefs.NoGame:                                 # (not read: tried again later, never kept as "no blocks")
         _failed[mod_id] = (fp, time.time())
         return {}, {}
-    mine = {k: v for k, v in raw.items() if isinstance(v, dict) and v.get("mod")}
     scripted = _scripted(d)
     wc = weaponcore_parts(d) if scripted else {}
     vanilla_types = {k.split("/")[0] for k, e in catalogue.load().items() if e.get("source") == "vanilla"}

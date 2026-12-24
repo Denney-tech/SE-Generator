@@ -75,6 +75,7 @@ function drawScreens() {
     const live = screensMode === "on" || (screensMode === "auto" && sceneScreens.powered && sc.able);
     const id = live ? sc.on : sc.off;
     if (!live) off++;
+    if (!id) continue;                                // (the game leaves this one dark)
     if (!mats.has(id)) {
       const mat = new THREE.MeshBasicMaterial({ map: screenTexture(id), side: THREE.DoubleSide, toneMapped: false,
         clippingPlanes: solidPlanes, transparent: !!sc.transparent, opacity: sc.transparent ? 0.85 : 1 });
@@ -90,8 +91,7 @@ function drawScreens() {
   }
   design.add(screenGroup);
   if (note) note.textContent = drawn ? `${drawn} screen${drawn === 1 ? "" : "s"} drawn, ${off} offline. ` +
-    (screensMode === "auto" ? (sceneScreens.powered ? "The blueprint has a working power source." : "The blueprint has no working power source: every screen is offline.") : "") +
-    " Built-in scripts show a labelled placeholder." : "";
+    (screensMode === "auto" ? (sceneScreens.powered ? "The blueprint has a working power source." : "The blueprint has no working power source: every screen is offline.") : "") : "";
   wakeRender();
 }
 
@@ -257,7 +257,7 @@ function showStationSettings() {
 }
 
 // ---- the game's look: complete models (their materials) shaded as the game's own shader does
-// (Content/Shaders/Geometry/Materials/PixelUtilsMaterials.hlsli), with textures read from the game install by
+// (read from the install: gameshader.py), with textures read from the game install by
 // the server (/api/texture). Settings are this browser's.
 function stored(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }
 function store(k, v) { try { localStorage.setItem(k, v); } catch { /* private window: not kept */ } }
@@ -329,17 +329,18 @@ function gameTexture(path, srgb, size = texSize) {
   return t;
 }
 
+const PAINT_GLSL = await fetch("/api/paint-shader").then(r => r.ok ? r.text() : null).catch(() => null) ??
+  "vec3 ColorizeGray(vec3 c, vec3 paint, float share) { return c; }\n" +
+  "float RemoveMetalnessFromColoring(float metal, float share) { return share; }\n";
 const SE_GLSL = `
 uniform sampler2D seMask;
 uniform vec3 seMul;
 uniform float seEmis;
-// (the paint functions stood here; they are read from the installed game since 2026-12-23)
-`;
+` + PAINT_GLSL;
 
 // The game's material on three's standard (physically based) one: colour-metal on map, normal-gloss on normalMap,
 // extensions (ao, emissive, paint mask) on emissiveMap and aoMap. The paint is the block's ColorMaskHSV, carried
-// in the instance colour, applied as ColorizeGray does (with the frame's ColorizeHSV offset 0, 0.8, -0.1), less
-// on metal (RemoveMetalnessFromColoring).
+// in the instance colour, applied by the game's own shader functions (/api/paint-shader reads them from the install).
 function gameShader(shader, f) {
   shader.uniforms.seMask = { value: f.mask };
   shader.uniforms.seMul = { value: new THREE.Vector3(...(f.mul || [1, 1, 1])) };
@@ -364,7 +365,7 @@ function gameShader(shader, f) {
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", "#include <common>\n" + SE_GLSL)
     .replace("#include <map_fragment>", `
-  vec3 seBase = seToLinear(vec3(0.5647));            // the game's paintable grey, untextured
+  vec3 seBase = vec3(0.2789);                        // the game's paintable grey (sRGB 144), untextured
   float seMetal = 0.0, sePaint = 1.0;
 #ifdef USE_MAP
   vec4 seCm = texture2D(map, vMapUv);
@@ -373,7 +374,9 @@ function gameShader(shader, f) {
   sePaint = ${f.add ? "texture2D(emissiveMap, vEmissiveMapUv).a" : "0.0"};
 #endif
   ${f.mask ? "if (texture2D(seMask, vMapUv).r < 0.5) discard;" : ""}
+  ${f.metalPaint ? "" : "sePaint = RemoveMetalnessFromColoring(seMetal, sePaint);"}
 #ifdef USE_COLOR
+  seBase = ColorizeGray(seBase, vColor, sePaint);
 #endif
   diffuseColor.rgb *= seBase * seMul;`)
     .replace("#include <color_fragment>", "")
@@ -381,7 +384,7 @@ function gameShader(shader, f) {
     .replace("#include <roughnessmap_fragment>", "float roughnessFactor = " +
       (f.gloss ? "clamp(1.0 - texture2D(normalMap, vNormalMapUv).a, 0.04, 1.0)" : "roughness") + ";")
     .replace("#include <emissivemap_fragment>", f.add ?
-      // the game's (PixelUtilsMaterials FeedOutputInternal, LightDir): the part's colour (its texture times its
+      // the part's colour (its texture times its
       // state's ColorMul) glowing by the add map's emissive mask times the state's emissivity
       `totalEmissiveRadiance = diffuseColor.rgb * seEmis * ${SE_GLOW.toFixed(2)} * max(texture2D(emissiveMap, vEmissiveMapUv).g - 1.0 / 255.0, 0.0);` : "");
   dropBackFacesOnCut(shader);
@@ -389,7 +392,7 @@ function gameShader(shader, f) {
 
 // one material a game material, skin, design load, pass (solid, or the cutaway's faded side) and emissive state. A
 // skin swaps textures by material name (the game's AssetModifiers) and may let paint cover metal. emit: the block's
-// named emissive parts as the game lights them ({material name: [r, g, b, emissivity]}: emissive.py); a material
+// named emissive parts as the game lights them ({material name: [r, g, b, emissivity]}: look.py); a material
 // it doesn't name keeps the game's default, its own colour at full emissivity (MyModelProperties).
 const SE_GLOW = 1.6;                                  // the emissive glow's strength (the game's bloom emissiveness)
 function emitOf(v) {                                  // a key's emissive parts for the Screens setting
@@ -2007,7 +2010,7 @@ async function load(src, opts = {}) {
         clippingPlanes: fadedPlanes, clipIntersection: true });
       fadedMats.push(fmat);
     }
-    // Moving parts posed as saved (pose.py): each subpart with a correction is drawn on its own, its instances'
+    // Moving parts posed as saved (look.py): each subpart with a correction is drawn on its own, its instances'
     // matrices times their corrections; the rest of the model as one.
     const views = [];
     if (v.poses && geo.userData.parts) {

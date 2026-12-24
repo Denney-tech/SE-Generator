@@ -10,14 +10,13 @@ measured from its real mesh.
     exact                 occupancy bytes -> candidate index
     heavy_of, light_of    light and heavy twins, paired by identical geometry (not by name)
 Occupancies are cached per grid size in build/generator/armour_shapes_<size>.npz (built once from
-reference/meshes.json; a few minutes).
+blockdefs.meshes; a few minutes).
 """
-import json
 import os
 
 import numpy as np
 
-from .. import paths
+from .. import blockdefs, paths
 from ..analyze.model import defs, lib
 from ..lib import armorfit
 
@@ -37,7 +36,7 @@ def subtypes(size):
 
 
 def build_cache(size):
-    meshes = json.load(open(os.path.join(paths.REFERENCE, "meshes.json"), encoding="utf-8"))
+    meshes = blockdefs.meshes()
     cell = 2.5 if size == "Large" else 0.5
     pts = armorfit.lattice() * cell
     occ = {}

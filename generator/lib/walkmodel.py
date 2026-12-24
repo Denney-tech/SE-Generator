@@ -1,6 +1,6 @@
 """The walk model: where a character can stand and step, from the blocks' real shapes.
 
-Every block's model (reference/meshes.json, dumped from the game) is sampled into 0.25 m voxels.
+Every block's model (blockdefs.meshes) is sampled into 0.25 m voxels.
 Per deck (cell level y) a 0.25 m column is somewhere to stand when there is floor under it (the top
 of what is below, or a grate at the bottom of its own cell) and nothing at body height above it
 (0.5 to 1.75 m). A character's footprint is 0.5 m square; it steps between neighbouring footprints.
@@ -11,15 +11,11 @@ The stern gangway outside the airlock hatch is walked on magboots: whole cells, 
 hatch.
 """
 
-import json
-import os
-
 import numpy as np
 
 import sebp
+from generator import blockdefs
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))            # the repository root (generator/lib -> ../..)
 N = 10                          # voxels per cell edge
 VOX = 2.5 / N                   # 0.25 m
 BODY = (2, 7)                   # voxel rows above a floor a standing character fills (0.5 .. 1.75 m)
@@ -44,7 +40,7 @@ def points(key):
     if key in _PTS:
         return _PTS[key]
     if _MESH is None:
-        _MESH = json.load(open(os.path.join(ROOT, "reference", "meshes.json"), encoding="utf-8"))
+        _MESH = blockdefs.meshes()
     m = _MESH.get(key)
     if not m or not m["tris"]:
         _PTS[key] = None

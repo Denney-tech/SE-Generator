@@ -156,13 +156,13 @@ def blocks(src):
                          "skin": b.get("skin") or ""})
         out.append({"index": gi, "size": g["size"], "R": np.asarray(g["R"]).tolist(),
                     "pos": [float(v) for v in g["pos"]], "blocks": rows})
-    from . import appearance, paint
+    from . import look, paint
     cnt = collections.Counter((tuple(b["colour"]), b["skin"]) for g in out for b in g["blocks"] if b["colour"] is not None)
     palette = [{"hsv": list(c), "skin": sk, "n": n,
                 "hex": "#%02x%02x%02x" % tuple(int(v * 255) for v in paint.hsv_to_rgb(c))}
                for (c, sk), n in cnt.most_common()]
     try:
-        skins = sorted(appearance.skins())
+        skins = sorted(look.skins())
     except OSError:
         skins = sorted({p["skin"] for p in palette if p["skin"]})
     return {"grids": out, "zones": zones_of(path), "palette": palette, "skins": skins, "manual": manual_of(path)}

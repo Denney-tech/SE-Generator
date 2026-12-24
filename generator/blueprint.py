@@ -177,10 +177,8 @@ def _trigger(b, t):
     return None
 
 
-def read(path):
-    """The model of a bp.sbc, a prefab .sbc, a zip holding one (a legacy Workshop .bin), or a binary
-    .sbcB5 of any of them (auto-converted: convert.py). A prefab file holding several prefabs is read one
-    prefab at a time: `file.sbc#PrefabName`, else its first."""
+def _open(path):
+    """(the file's root, its ShipBlueprint or Prefab element or None) of any file read takes."""
     from . import convert
     want = None
     if "#" in os.path.basename(path):
@@ -201,6 +199,25 @@ def read(path):
         holder = next((pf for pf in prefabs if want and convert.prefab_id(pf) == want), prefabs[0] if prefabs else None)
         if want and (holder is None or convert.prefab_id(holder) != want):
             raise ValueError("no prefab %s in %s" % (want, path))
+    return root, holder
+
+
+def plain(path):
+    """Any file read takes, as the text of a blueprint file with the same grids in the same order (what the game reads)."""
+    root, holder = _open(path)
+    ET.register_namespace("xsi", XSI[1:].split("}")[0])
+    top = ET.Element("Definitions")
+    bp = ET.SubElement(ET.SubElement(top, "ShipBlueprints"), "ShipBlueprint", {XSI: "MyObjectBuilder_ShipBlueprintDefinition"})
+    ET.SubElement(bp, "Id", {"Type": "MyObjectBuilder_ShipBlueprintDefinition", "Subtype": "look"})
+    ET.SubElement(bp, "CubeGrids").extend((holder if holder is not None else root).iter("CubeGrid"))
+    return ET.tostring(top, encoding="unicode")
+
+
+def read(path):
+    """The model of a bp.sbc, a prefab .sbc, a zip holding one (a legacy Workshop .bin), or a binary
+    .sbcB5 of any of them (auto-converted: convert.py). A prefab file holding several prefabs is read one
+    prefab at a time: `file.sbc#PrefabName`, else its first."""
+    root, holder = _open(path)
     name = author = ""
     if holder is not None:
         i = holder.find("Id")
@@ -260,10 +277,6 @@ def read(path):
                                  "types": [x.text for x in b.find("DefinitionTypes") or []]}
             if t == "MotorSuspension":                         # a wheel's settings, read as the game reads them
                 blk["wheel"] = _wheel(b)
-            from . import screens                              # its saved screens (LCDs, cockpits, consoles)
-            sc = screens.saved(b, t)
-            if sc:
-                blk["screen"] = sc
             if t == "BatteryBlock":                            # charge held, and its mode (1: recharge only)
                 try:
                     blk["stored"] = float(b.findtext("CurrentStoredPower") or 0)
@@ -271,22 +284,6 @@ def read(path):
                     blk["stored"] = 0.0
                 cm = (b.findtext("ChargeMode") or "0").strip()
                 blk["charge_mode"] = {"Auto": 0, "Recharge": 1, "Discharge": 2}.get(cm, int(cm) if cm.isdigit() else 0)
-            if t == "OxygenTank":                              # its fill (emissive.py: the tank's bars)
-                try:
-                    blk["filled"] = float(b.findtext("FilledRatio") or 0)
-                except ValueError:
-                    blk["filled"] = 0.0
-                blk["stockpile"] = b.findtext("IsStockpiling") == "true"
-            if b.find("Intensity") is not None and b.find("Falloff") is not None:   # a light: colour and intensity
-                try:
-                    blk["light"] = [float(b.findtext(c_) or 1) for c_ in ("ColorRed", "ColorGreen", "ColorBlue")] + [
-                        float(b.findtext("Intensity"))]
-                except ValueError:
-                    pass
-            if t == "ButtonPanel":                             # its assigned buttons (emissive.py: their colours)
-                tb = b.find("Toolbar")
-                blk["buttons"] = sorted(int(sl.findtext("Index") or 0) for sl in (tb.iter("Slot") if tb is not None else [])
-                                        if sl.find("Data") is not None)
             if t == "AirVent":                                 # set to draw the air out of its room
                 blk["depressurize"] = b.findtext("IsDepressurizing") == "true"
             if b.findtext("IsMainCockpit") == "true":          # the seat the builder set to fly the grid
@@ -306,13 +303,13 @@ def instances(model, defs, skip=(), look=None):
     The matrix maps the block's mesh (model-offset applied, metres) into the first grid's frame; paint is the raw
     ColorMaskHSV the game's shader colourises with (unpainted blocks: the game's default grey), then the skin.
     look(block) may draw a block as another model: (model key, (fwd, up), model offset), e.g. a construction stage
-    (appearance.py); its key then groups it."""
+    (look.py); its key then groups it."""
     from .paint import hsv_to_rgb
     out = {}
     for g in model["grids"]:
         S = g["size"]
         for b in g["blocks"]:
-            if id(b) in skip:                        # drawn otherwise (armour as tiles: armor.py)
+            if id(b) in skip:                        # drawn otherwise (armour as tiles: look.py)
                 continue
             d = defs.get(b["key"])
             size = np.array(d["size"], float) if d else np.ones(3)

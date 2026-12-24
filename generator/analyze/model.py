@@ -6,24 +6,19 @@
          defines), lib (its block-library entry), R (local axes in grid axes), ext (cells it spans per grid
          axis), cells, centre (cell units)
 
-Definitions (blockdefs.py; the owner, 2026-10-09): read from the installed game, with its size, airtightness and
-per-face airtightness as the game computes them, over the stored dump (reference/blocks_ext.json, which keeps
-what only a running game gives: mass, conveyor ports, dummies, stats). The game's files are checked whenever a
-model is built, and read again when they changed. A blueprint's mods (blockdefs.blueprint_mods: a save's list
-beside it, else the downloaded mods defining blocks the game doesn't) overlay the game's for that blueprint only;
-Model.mods names them. A block known only from its definition (a mod nobody added to the library) gets its size
-and air from it, with defaults for the rest (d["partial"]).
+Definitions (blockdefs.py; the owner, 2026-10-09): the installed game's, asked of the game itself. Its files are
+checked whenever a model is built, and it's asked again when they changed. A blueprint's mods (blockdefs.blueprint_mods:
+a save's list beside it, else the downloaded mods defining blocks the game doesn't) overlay the game's for that
+blueprint only; Model.mods names them.
 
-A block with no definition at all takes one cell and is listed in Model.unknown (with the partial ones), so an
-analysis names what it couldn't read instead of guessing.
+A block with no definition takes one cell and is listed in Model.unknown, so an analysis names what it couldn't read
+instead of guessing.
 """
 import collections
-import json
-import os
 
 import numpy as np
 
-from .. import blueprint, catalogue, paths
+from .. import blueprint, catalogue
 
 DIRS = blueprint.DIRS
 VEC2DIR = {v: k for k, v in DIRS.items()}
@@ -36,8 +31,8 @@ _LIB_OVERLAY = {}                 # ... and its mods' library entries (mods.libr
 
 
 def defs():
-    """The block definitions: the dump and the added mods' (catalogue.add_mod), with the installed game's own
-    reading over them. Built at first use; refresh_defs() checks the game's files again (each model build)."""
+    """The block definitions: the added mods' (catalogue.add_mod) and the installed game's over them. Built at first use;
+    refresh_defs() checks the game's files again (each model build)."""
     if _DEFS is None:
         refresh_defs()
     return _DEFS
@@ -49,9 +44,8 @@ def refresh_defs():
     from .. import blockdefs
     live = blockdefs.game()
     if _DEFS is None or live is not _DEFS_GAME:
-        d = json.load(open(os.path.join(paths.REFERENCE, "blocks_ext.json"), encoding="utf-8"))
-        d.update(catalogue.mod_defs()[0])             # added mods' blocks (catalogue.add_mod)
-        blockdefs.apply(d, live)
+        d = dict(catalogue.mod_defs()[0])             # added mods' blocks (catalogue.add_mod)
+        d.update(live)
         _DEFS, _DEFS_GAME = d, live
     return _DEFS
 
@@ -102,25 +96,11 @@ class Block:
         return out
 
     def upgrade_ports(self):
-        """Upgrade ports (the model's detector_upgrade_* dummies): [(cell, outward direction in grid axes)]. A dummy
-        lies on (or just inside) the face its axis reaches furthest toward; its cell is the block's cell there."""
+        """Upgrade ports: [(cell, outward direction in grid axes)]."""
         out = []
-        if not self.d:
-            return out
-        half = np.array(self.d["size"], float) * 1.25
-        off = np.array(self.d.get("model_offset") or [0, 0, 0], float)
-        for du in self.d.get("dummies") or []:
-            if "upgrade" not in str(du.get("name", "")).lower():
-                continue
-            p = np.array(du["pos"], float) + off
-            ax = int(np.argmax(np.abs(p) / half))
-            sg = 1 if p[ax] > 0 else -1
-            local = np.clip(np.floor(p / 2.5 + np.array(self.d["size"], float) / 2.0), 0, np.array(self.d["size"]) - 1)
-            local[ax] = self.d["size"][ax] - 1 if sg > 0 else 0
-            v = np.zeros(3)
-            v[ax] = sg
-            cell = tuple(np.rint(self.centre + self.R @ (local - (np.array(self.d["size"], float) - 1) / 2.0)).astype(int))
-            out.append((cell, tuple(int(x) for x in np.rint(self.R @ v))))
+        for p in (self.d or {}).get("upgrades") or []:
+            c = np.array(p["cell"], float) - (self.size - 1) / 2.0
+            out.append((tuple(np.rint(self.centre + self.R @ c).astype(int)), self.vec(p["dir"])))
         return out
 
     def __repr__(self):
@@ -195,8 +175,7 @@ class Model:
         from .. import mods as mods_mod
         d, g = defs(), blockdefs.game()
         for m in mods:
-            # the mod as the game loads it (SEOffline: mass, ports, dummies, stats), over the definitions read from its
-            # files; its blocks' library entries for this model only
+            # the mod's blocks as the game loads them, and their library entries: for this model only
             full, entries = mods_mod.library(m)
             for k, v in full.items():
                 if k in keys:
@@ -207,16 +186,7 @@ class Model:
                     entry.update(lib().get(k, {}))
                     entry.update(e)
                     _LIB_OVERLAY[k] = entry
-            md = blockdefs.mod(m)
-            blockdefs.apply(d, {k: v for k, v in md.items() if k not in g and (k not in d or d[k].get("partial"))})
-            for k, v in md.items():
-                if k in g and k in keys:
-                    over = {k: dict(_OVERLAY.get(k) or d[k])}
-                    blockdefs.apply(over, {k: v})
-                    _OVERLAY[k] = over[k]
-                elif k in keys and k in _OVERLAY:
-                    over = {k: _OVERLAY[k]}
-                    blockdefs.apply(over, {k: v})            # the file's airtightness over the dump's
+            d.update({k: v for k, v in full.items() if k not in g and k not in d})
         return mods
 
     @staticmethod

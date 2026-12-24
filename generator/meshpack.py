@@ -1,4 +1,4 @@
-"""Packs the block meshes (reference/meshes.json, from SE Offline dump-meshes) for the browser viewer.
+"""Packs the block meshes (blockdefs.meshes) for the browser viewer.
 
   build/generator/meshes.bin    float32 triangle vertices, block frame, model offset applied (metres)
   build/generator/meshes.json   {key: [first vertex, vertex count]}
@@ -19,7 +19,7 @@ import sys
 
 import numpy as np
 
-from . import paths
+from . import blockdefs, paths, seoffline
 
 LODS = (0, 2, 3)                           # the levels worth keeping: the game's LOD1 is mostly LOD0 again
 STRIDE = 8                                 # floats a vertex: position, normal, uv
@@ -29,10 +29,10 @@ def pack(force=False):
     os.makedirs(paths.BUILD, exist_ok=True)
     binf = os.path.join(paths.BUILD, "meshes.bin")
     idxf = os.path.join(paths.BUILD, "meshes.json")
-    src = os.path.join(paths.REFERENCE, "meshes.json")
-    if not force and os.path.exists(binf) and os.path.getmtime(binf) >= os.path.getmtime(src):
+    stampf, stamp = os.path.join(paths.BUILD, "meshes.stamp"), seoffline._fingerprint("dump-meshes", ())
+    if not force and os.path.exists(binf) and os.path.exists(stampf) and open(stampf).read() == stamp:
         return binf, idxf
-    meshes = json.load(open(src, encoding="utf-8"))
+    meshes = blockdefs.meshes()
     chunks, index, at = [], {}, 0
     for key, m in sorted(meshes.items()):
         t = np.asarray(m["tris"], np.float32).reshape(-1, 3)
@@ -42,6 +42,8 @@ def pack(force=False):
         at += len(t)
     np.concatenate(chunks).astype(np.float32).tofile(binf)
     json.dump(index, open(idxf, "w", encoding="utf-8"))
+    with open(stampf, "w") as fh:
+        fh.write(stamp)
     return binf, idxf
 
 
@@ -51,7 +53,7 @@ def models_dir(lod):
 
 def dump_models(lods=LODS):
     """Dump complete block models from the game install with SE Offline, one directory a detail level, with each
-    armour face tile and edge model on its own ("Model/<path>"), and the armour tables (armor.py)."""
+    armour face tile and edge model on its own ("Model/<path>": where they go is look.py's)."""
     from .convert import OFFLINE_BAKER
     if not os.path.exists(OFFLINE_BAKER):
         raise SystemExit("error: Space Engineers Offline isn't built (%s; dotnet build -c Release in ~/Projects/SE-Offline, or python -m generator doctor): it reads the game's models" % OFFLINE_BAKER)
@@ -64,8 +66,6 @@ def dump_models(lods=LODS):
         print(r.stdout.strip().splitlines()[-1])
         _stores.pop(lod, None)
         models(lod)
-    from . import armor
-    armor.dump()                                     # where armour tiles and edges go (armor.py)
 
 
 _stores = {}

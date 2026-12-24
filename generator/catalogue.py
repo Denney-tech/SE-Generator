@@ -5,8 +5,7 @@ modded blocks are added by entry files with the same fields.
 
 Sources (vanilla):
   reference/block_catalogue.json   families, themes, zones, placement roles, exclusions (the III branch's catalogue)
-  reference/blocks_ext.json        size, conveyor ports, airtight faces, dummies, mass, DLC
-  reference/block_orientation.json per-face use (interaction detectors), seats, flames
+  the game's own blocks (blockdefs.py)   size, conveyor ports, airtightness, mass, DLC, per-face use, seats, flames
   game Data/BlockVariantGroups.sbc the game's style sets (e.g. the light-armour shapes)
   game Data/BlockTags.sbc          the game's functional groups (Turrets, Refineries ...)
   game Data/BlockCategories.sbc    the build menu's categories
@@ -16,11 +15,11 @@ Entry (one per "Type/Subtype"):
    use_faces, ports, airtight, sealed_faces, mass, dlcs, excluded, mesh: bool, source: "vanilla" | mod name}
 
 Modded blocks: generator/data/blocks/mods/<mod>.json holds {"Type/Subtype": entry} with the fields above
-(any missing field takes a default), and <mod>.ext.json the blocks' definitions in blocks_ext's layout (size,
+(any missing field takes a default), and <mod>.ext.json the blocks' definitions in blockdefs' layout (size,
 centre, conveyor ports, dummies, airtightness, DLCs, stats), which analysis.model.defs() merges with the
-game's. `add_mod()` writes both from an SE Offline dump with the mod loaded (`dump-blocks-ext --mod`):
+game's. `add_mod()` writes both from what the game says with the mod loaded (blockdefs.mod):
 
-  python -m generator catalogue --add-mod <mod folder | workshop id> [--name NAME] [--dump FILE]
+  python -m generator catalogue --add-mod <mod folder | workshop id> [--name NAME]
 
 `suggest()` proposes each new block's family and themes from its type and name, for the user to confirm (an
 entry the user already edited keeps its family, themes and zones). Added blocks get every feature vanilla
@@ -113,10 +112,8 @@ def _as_list(v):
 
 def build():
     cat = json.load(open(os.path.join(paths.REFERENCE, "block_catalogue.json"), encoding="utf-8"))
-    ext = json.load(open(os.path.join(paths.REFERENCE, "blocks_ext.json"), encoding="utf-8"))
-    orient = json.load(open(os.path.join(paths.REFERENCE, "block_orientation.json"), encoding="utf-8"))
-    meshes = set(json.load(open(os.path.join(paths.BUILD, "meshes.json"), encoding="utf-8"))) \
-        if os.path.exists(os.path.join(paths.BUILD, "meshes.json")) else set()
+    from . import blockdefs
+    ext, orient, meshes = blockdefs.game(), blockdefs.orientation(), blockdefs.meshes()
     groups = game_groups()
     out = {}
     for key, d in sorted(ext.items()):
@@ -174,33 +171,22 @@ def mod_defs():
     return defs, meta
 
 
-def _dump(mod, out):
-    import subprocess
-    from .convert import OFFLINE_BAKER
-    if not os.path.exists(OFFLINE_BAKER):
-        raise SystemExit("error: Space Engineers Offline isn't built (%s; dotnet build -c Release in ~/Projects/SE-Offline, or python -m generator doctor): it loads the mod to read its blocks" % OFFLINE_BAKER)
-    r = subprocess.run([OFFLINE_BAKER, "dump-blocks-ext", out, "--mod", mod], capture_output=True, text=True)
-    if r.returncode != 0:
-        raise SystemExit("error: Space Engineers Offline couldn't load the mod: %s" % (r.stderr or r.stdout).strip())
-    return out
-
-
-def add_mod(mod=None, name=None, dump=None):
+def add_mod(mod, name=None):
     """A mod's blocks into the library: <name>.ext.json (definitions) and <name>.json (entries). mod: its folder
-    or Workshop id (dumped with SE Offline), or dump: an existing dump-blocks-ext file."""
-    if dump is None:
-        os.makedirs(paths.BUILD, exist_ok=True)
-        dump = _dump(mod, os.path.join(paths.BUILD, "mod_dump_%s.json" % re.sub(r"\W+", "_", str(mod))[-40:]))
-    raw = json.load(open(dump, encoding="utf-8"))
-    mine = {k: v for k, v in raw.items() if v.get("mod")}
+    or Workshop id."""
+    from . import blockdefs
+    try:
+        mine = blockdefs.mod(mod)
+    except blockdefs.NoGame as e:
+        raise SystemExit("error: " + str(e)) from None
     if not mine:
-        raise SystemExit("error: the dump holds no mod blocks (was it made with --mod?)")
+        raise SystemExit("error: %s defines no blocks (a mod folder holds a Data folder)" % mod)
     ids = sorted({v["mod"] for v in mine.values()})
     name = name or re.sub(r"[^\w.-]+", "_", ids[0])
     os.makedirs(MODS, exist_ok=True)
     ext_path, lib_path = os.path.join(MODS, name + ".ext.json"), os.path.join(MODS, name + ".json")
     defs = dict(mine)
-    defs["_mod"] = {"name": name, "ids": ids, "source": str(mod or dump), "blocks": len(mine)}
+    defs["_mod"] = {"name": name, "ids": ids, "source": str(mod), "blocks": len(mine)}
     json.dump(defs, open(ext_path, "w", encoding="utf-8"), indent=0, sort_keys=True)
     old = json.load(open(lib_path, encoding="utf-8")) if os.path.exists(lib_path) else {}
     groups = game_groups()

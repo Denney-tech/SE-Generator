@@ -74,9 +74,7 @@ def main():
                                       "asked as the game asks (dlcowned.py; cached in build/, --refresh asks again)")
     dl.add_argument("action", nargs="?", choices=("owned",))
     dl.add_argument("--refresh", action="store_true")
-    bd = sub.add_parser("blockdefs", help="read the installed game's block definitions (cached by their files); "
-                                          "--check compares the computed airtightness with the stored dump")
-    bd.add_argument("--check", action="store_true")
+    sub.add_parser("blockdefs", help="ask the installed game for its blocks now (kept until it changes)")
     sd = sub.add_parser("shared", help="the shared instance: what's loaded there; show SOURCE loads one in every page")
     sd.add_argument("action", nargs="?", choices=("show",))
     sd.add_argument("value", nargs="?", help="with show: the source")
@@ -116,7 +114,6 @@ def main():
     cg = sub.add_parser("catalogue")
     cg.add_argument("--add-mod", help="a mod folder or Workshop id")
     cg.add_argument("--name", help="the mod's name in the library (default: its id)")
-    cg.add_argument("--dump", help="an existing SE Offline dump-blocks-ext file with the mod loaded")
     sub.add_parser("convert", add_help=False)
     sub.add_parser("gamedata", add_help=False)
     rp = sub.add_parser("reproduce")
@@ -379,16 +376,19 @@ def main():
                 print("  %-22s %-28s %4d blocks %3d skins" % (d["id"], d["name"], d["blocks"], d["skins"]))
     elif a.cmd == "blockdefs":
         from . import blockdefs
-        sys.exit(blockdefs.main(["--check"] if a.check else []))
+        try:
+            print("%d blocks, %d meshes, %d use-face profiles" % (len(blockdefs.game()), len(blockdefs.meshes()), len(blockdefs.orientation())))
+        except blockdefs.NoGame as e:
+            sys.exit("error: " + str(e))
     elif a.cmd == "info":
         m = blueprint.read(blueprint.find(a.source))
         print("%s by %s: %d grids" % (m["name"], m["author"], len(m["grids"])))
         for g in m["grids"]:
             print("  %-30s %s grid, %s, %d blocks" % (g["name"][:30], "large" if g["size"] == 2.5 else "small",
                                                     "static" if g["static"] else "dynamic", len(g["blocks"])))
-    elif a.cmd == "catalogue" and (a.add_mod or a.dump):
+    elif a.cmd == "catalogue" and a.add_mod:
         from . import blockstyle, catalogue
-        name, entries = catalogue.add_mod(a.add_mod, a.name, a.dump)
+        name, entries = catalogue.add_mod(a.add_mod, a.name)
         from .analyze import model
         model._DEFS = model._LIB = None
         swaps = {k: blockstyle.swaps(k) for k in entries}

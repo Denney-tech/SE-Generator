@@ -37,26 +37,9 @@ def _reach(free, start):
     return seen
 
 
-def upgrade_ports(d, key=None):
-    """A block's upgrade ports in its own frame, as the game makes them (MyMultilineConveyorEndpoint
-    .GetLinePositions over the "detector_upgrade" dummies): each dummy moved into the block's box (+ ModelOffset +
-    half its size), the cell it falls in (clamped to the block), and the face of that cell it lies toward (the
-    dominant axis of its offset from the cell's middle): [((i, j, k) cell from the min corner, (dx, dy, dz))]."""
-    import numpy as np
-    size = np.array(d["size"], float)
-    off = np.array(d.get("model_offset") or [0, 0, 0], float)
-    out = []
-    for dm in d.get("dummies", []):
-        if "detector_upgrade" not in dm.get("name", "").lower():
-            continue
-        v = np.array(dm["pos"], float) + off + size * 0.5 * 2.5
-        c = np.clip(np.floor(v / 2.5), 0, size - 1).astype(int)
-        r = v - (c + 0.5) * 2.5
-        a = int(np.argmax(np.abs(r)))
-        dv = [0, 0, 0]
-        dv[a] = 1 if r[a] > 0 else -1
-        out.append((tuple(int(x) for x in c), tuple(dv)))
-    return out
+def upgrade_ports(d):
+    """A block's upgrade ports in its own frame: [((i, j, k) cell from the min corner, (dx, dy, dz))]."""
+    return [(tuple(p["cell"]), sebp.DIRS[p["dir"]]) for p in d.get("upgrades") or []]
 
 
 def _module_spots(g, b, key):

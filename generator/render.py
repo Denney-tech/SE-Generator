@@ -1,11 +1,10 @@
 """Headless renders: the same instances the web viewer draws, rasterised offline to a PNG (six views).
 The rasteriser comes from the III branch's tools/bpview.py (a z-buffer over the real block meshes)."""
 import json
-import os
 
 import numpy as np
 
-from . import blueprint, meshpack, paths
+from . import blockdefs, blueprint, meshpack
 
 VIEWS = [("Top (forward = up)", 0, 90), ("Right side (forward = right)", -90, 0), ("Front", 180, 0),
          ("Rear", 0, 0), ("Front 3/4", 215, 25), ("Rear 3/4", 35, 25)]
@@ -54,7 +53,7 @@ def rasterise(tris, cols, R, ppm, pad=6):
 
 
 def triangles(model):
-    defs = json.load(open(os.path.join(paths.REFERENCE, "blocks_ext.json"), encoding="utf-8"))
+    defs = blockdefs.game()
     binf, idxf = meshpack.pack()
     verts = np.fromfile(binf, np.float32).reshape(-1, 3)
     index = json.load(open(idxf, encoding="utf-8"))
