@@ -61,14 +61,14 @@ namespace SEGenerator.Building
     public sealed class Seal
     {
         readonly Site m_site;
-        readonly RoomSpace m_rooms;
+        readonly HashSet<Vector3I> m_kept;              // what holds air: where people are, and every sealed room beside
         readonly HashSet<Vector3I> m_space;             // what the air outside reaches
         readonly Vector3I m_low, m_high;
 
         public Seal(Site site, RoomSpace rooms, Design design)
         {
             m_site = site;
-            m_rooms = rooms;
+            m_kept = rooms.Open.Concat(design.Air.Rooms.Where(r => r.Sealed).SelectMany(r => r.Cells)).Set();
             m_space = design.Air.Space.Set();
             m_low = site.Grid.Min - 1;
             m_high = site.Grid.Max + 1;
@@ -86,7 +86,7 @@ namespace SEGenerator.Building
                     grown.Add(c);
             for (int i = 0; i < grown.Count; i++)
             {
-                if (m_rooms.Open.Contains(grown[i]) && !IsSpace(grown[i]))
+                if (m_kept.Contains(grown[i]) && !IsSpace(grown[i]))
                     return false;
                 foreach (var d in Cells.Around)
                 {

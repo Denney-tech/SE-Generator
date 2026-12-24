@@ -44,9 +44,13 @@ namespace SEGenerator.Building
         public bool AgainstWalls = true, InClosets = true;
         /// <summary>Whether what's added is reached by walking, or seen.</summary>
         public PlacementRules Placement = new PlacementRules();
+        /// <summary>The looks its blocks come in, and the DLCs it may need.</summary>
+        public readonly LookPreferences Looks = new LookPreferences();
+        /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
+        public double Master = 1;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
 
-        public Freedom Of(Stage s) => !Fidelity.TryGetValue(s, out double f) || f >= 0.95 ? Freedom.Keep : f >= 0.7 ? Freedom.Swap : f >= 0.5 ? Freedom.Shift : f >= 0.3 ? Freedom.RePlace : Freedom.StyleOnly;
+        public Freedom Of(Stage s) => (Fidelity.TryGetValue(s, out double f) ? f : f = Master) >= 0.95 ? Freedom.Keep : f >= 0.7 ? Freedom.Swap : f >= 0.5 ? Freedom.Shift : f >= 0.3 ? Freedom.RePlace : Freedom.StyleOnly;
 
         /// <summary>A target's value from the design's own.</summary>
         public static double Apply(double value, string spec)
@@ -155,7 +159,7 @@ namespace SEGenerator.Building
         readonly Seal m_seal;
         readonly Router m_router;
         readonly HashSet<Vector3I> m_hull;
-        readonly HashSet<Block> m_named;                // blocks a toolbar names, one by one
+        readonly HashSet<long> m_named;                 // blocks a toolbar names, one by one
         readonly HashSet<Vector3I> m_first;             // the cells the design's own blocks stand in
         readonly (int axis, double plane) m_mirror;
         Passage m_passage;
@@ -177,15 +181,15 @@ namespace SEGenerator.Building
             m_site = new Site(build, design.Model.Main);
             m_rooms = new RoomSpace(m_site, design);
             m_seal = new Seal(m_site, m_rooms, design);
-            m_router = new Router(m_site, m_rooms, m_seal, design)
+            m_main = new GridKind(design.Model, m_site.Grid, design.Signals.Class);
+            m_router = new Router(m_site, m_rooms, m_seal, design, d => request.Looks.IsDefault ? d : request.Looks.Choose(d, m_main) ?? d)
             {
                 MaySwap = request.Of(Stage.Networks) < Freedom.Keep,
                 Outside = design.Signals.Class == "station" || design.Signals.Class == "base" ? Router.Over.Allow : Router.Over.Avoid,
             };
             m_hull = design.Air.Envelope.Volume;
             m_first = m_site.Cells.Keys.Set();
-            var ids = new HashSet<long>(design.Model.Blocks.SelectMany(b => Automation.Items(b.Data)).OfType<MyObjectBuilder_ToolbarItemTerminalBlock>().Select(i => i.BlockEntityId));
-            m_named = new HashSet<Block>(m_site.Blocks.Where(b => ids.Contains(b.Data.EntityId)));
+            m_named = new HashSet<long>(design.Model.Blocks.SelectMany(b => Automation.Items(b.Data)).OfType<MyObjectBuilder_ToolbarItemTerminalBlock>().Select(i => i.BlockEntityId));
             int side = Bank.MirrorAxis(design);
             m_mirror = (side, design.PlaneOf(side));
         }
@@ -198,6 +202,9 @@ namespace SEGenerator.Building
         {
             var source = new Measures(m_build, m_design.Frame);
             var wanted = m_request.Targets.Select(t => (target: t.Key, value: Request.Apply(Value(source, t.Key), t.Value))).ToList();
+            Restyle();
+            if (m_locked.Count > 0)
+                throw new UserError("these need DLCs the build may not use:\n  " + string.Join("\n  ", m_locked));
             bool IsThrust(string t) => t.StartsWith("accel.") || t.StartsWith("thrust.");
             var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
             var thrust = wanted.Where(t => IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
@@ -221,7 +228,7 @@ namespace SEGenerator.Building
                 Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} in the source, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value,
                     Value(new Measures(m_build, m_design.Frame), target)));
             if (Unmet.Count > 0 && !m_request.Most)
-                throw new UserError("targets not met:\n  " + string.Join("\n  ", Unmet));
+                throw new UserError("not as asked (--most takes what goes):\n  " + string.Join("\n  ", Unmet));
         }
 
         static double Value(Measures m, string target)
@@ -367,14 +374,17 @@ namespace SEGenerator.Building
         /// <summary>Behind false walls, one closet after another while each takes some; one that takes none goes again.</summary>
         string InClosets(Kind kind, List<Block> model, List<Block> own, double wanted, bool strict)
         {
-            if (Exposed.MustBeSeen(model[0].Def))
-                return "nobody sees them behind a false wall (" + BarredBy(Exposed.RulesOf(model[0].Def)) + ")";
+            var like = Styled(model[0], out string locked);
+            if (like == null)
+                return locked;
+            if (Exposed.MustBeSeen(like.Def))
+                return "nobody sees them behind a false wall (" + BarredBy(Exposed.RulesOf(like.Def)) + ")";
             string why = "no closet has room";
             for (int i = 0; i < ClosetsMost && Passage != null; i++)
             {
-                double have = new Measures(m_build, m_design.Frame).Kinds[kind.Name], each = kind.Of(model[0]);
+                double have = new Measures(m_build, m_design.Frame).Kinds[kind.Name], each = kind.Of(like);
                 int copies = Math.Max(1, (int)Math.Round((wanted - have) / each)), mark = m_site.Mark, notes = Notes.Count, warnings = Warnings.Count;
-                var closet = Closet(model[0].Def, Upright(model[0]), Mirror != null ? (copies + 1) / 2 : copies);
+                var closet = Closet(like.Def, Upright(like), Mirror != null ? (copies + 1) / 2 : copies);
                 if (closet == null)
                     break;
                 why = Machines(kind, model, own, Where.Closet, wanted, new Measures(m_build, m_design.Frame), strict);
@@ -400,12 +410,15 @@ namespace SEGenerator.Building
         {
             bool rooms = where == Where.Walls;
             double have = now.Kinds[kind.Name];
-            var like = model[0];
+            var like = Styled(model[0], out string locked);
+            if (like == null)
+                return locked;
             var near = own.SelectMany(b => b.Cells()).ToList();
             bool inside = kind.Where == Kind.Place.Inside;
-            var side = MountedBy(like);
+            var side = MountedBy(model[0]);
             var growth = new Growth(m_site, m_router, like, have, now.Mass)
             {
+                Among = model[0],
                 Each = kind.Of(like),
                 Mirror = Mirror,
                 Joins = like.Def.Ports.Count > 0 ? On(like.Type == "HydrogenEngine" ? Kind.Net.Hydrogen : kind.Joins) : null,
@@ -507,7 +520,7 @@ namespace SEGenerator.Building
                     double less = n * blocks.Sum(each), lighter = n * blocks.Sum(x => (double)x.Def.Game.Mass), off = Math.Abs(value(have - less, mass - lighter) - wanted);
                     if (off >= Math.Abs(now - wanted))
                         continue;
-                    if (alone || blocks.Any(m_named.Contains))
+                    if (alone || blocks.Any(x => m_named.Contains(x.Data.EntityId)))
                         kept = true;
                     else
                         steps.Add((off, (b.Centre - middle).Length(), blocks, less, lighter));

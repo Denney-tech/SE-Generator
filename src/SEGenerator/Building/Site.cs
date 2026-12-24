@@ -63,7 +63,10 @@ namespace SEGenerator.Building
                 data = other;
             }
             else
+            {
                 data.SubtypeName = id.SubtypeName;
+                data.ComponentContainer = BlockDef.PartsFor(data.ComponentContainer, like.Def, def);
+            }
             data.Min = min;
             data.BlockOrientation = orientation;
             data.EntityId = id.TypeId == typeof(MyObjectBuilder_CubeBlock) ? 0 : Build.NewId();     // (the game saves none for armour)
@@ -93,6 +96,23 @@ namespace SEGenerator.Building
                 dock.MasterToSlaveGrid = null;
                 dock.IsMaster = null;
             }
+            return new Block(Grid, data);
+        }
+
+        /// <summary>A block in another look, with all that's its own: its id, settings, name and what it holds.</summary>
+        /// <param name="bare">Without its armour skin.</param>
+        internal Block Restyled(Block b, BlockDef def, Vector3I min, MyBlockOrientation orientation, bool bare = false)
+        {
+            var data = Build.Copy(b.Data);
+            if (def != null && def != b.Def)
+            {
+                data.SubtypeName = def.Game.Id.SubtypeName;
+                data.ComponentContainer = BlockDef.PartsFor(data.ComponentContainer, b.Def, def);
+            }
+            data.Min = min;
+            data.BlockOrientation = orientation;
+            if (bare)
+                data.SkinSubtypeId = null;
             return new Block(Grid, data);
         }
 
@@ -128,6 +148,20 @@ namespace SEGenerator.Building
 
         /// <summary>Whether a block on this grid, or about to be, joins one that stands.</summary>
         public bool Holds(Block b) => Mounts.Of(b, Cells).Any();
+
+        /// <summary>Whether two blocks on the grid still hang together, one way or another.</summary>
+        internal bool HoldsTogether(Block a, Block b)
+        {
+            var seen = new HashSet<Block> { a };
+            var todo = new Queue<Block>(seen);
+            while (todo.Count > 0)
+                foreach (var o in Mounts.Of(todo.Dequeue(), Cells))
+                    if (o == b)
+                        return true;
+                    else if (seen.Add(o))
+                        todo.Enqueue(o);
+            return a == b;
+        }
 
         /// <summary>Puts a block on the grid, in the terminal groups another is in.</summary>
         public void Add(Block b, Block grouped = null)

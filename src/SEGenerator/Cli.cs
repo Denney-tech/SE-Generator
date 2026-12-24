@@ -22,24 +22,29 @@ namespace SEGenerator
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
             + "  SEGenerator reproduce --out DIR [--target NAME=SPEC] [--stage STAGE=FIDELITY] [--no-symmetry] [--most]\n"
             + "                        [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
+            + "                        [--fidelity F] [--dlcs all|none|owned|NAME,NAME] [--style LOOK|LAYER:NAME=LOOK]\n"
             + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] SOURCE...\n"
             + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
             + "                                            (cargo=x1.5, accel.forward=+20%, turrets=+2, power==12; --most takes what fits of one that can't be met;\n"
             + "                                            machines stand against the walls of engineering rooms, holds and the like, or behind false ones, where the hull has no dead space;\n"
-            + "                                            what's added is on the walk or seen as the rules say: type:Assembler=pathable:1/hidden, style:dlc=visible!, global=any)\n"
+            + "                                            what's added is on the walk or seen as the rules say: type:Assembler=pathable:1/hidden, style:dlc=visible!, global=any;\n"
+            + "                                            blocks come in a DLC's look, base, mod:NAME or their own, source, where --fidelity or their --stage is below 0.95)\n"
             + "  SEGenerator check --out DIR SOURCE...     the building's own test on a design: its flames, its mirrored blocks, blocks taken out and put back\n"
             + "  SEGenerator compare SOURCE BUILD          what a blueprint has otherwise than its source\n"
+            + "  SEGenerator looks all|TYPE/SUBTYPE...     the other looks the game's blocks come in, by the DLC each needs\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several)";
 
         public static int Run(string[] args)
         {
-            if (args.Length < 2 || args[0] != "model" && args[0] != "analyse" && args[0] != "reproduce" && args[0] != "check" && (args[0] != "compare" || args.Length != 3))
+            if (args.Length < 2 || args[0] != "model" && args[0] != "analyse" && args[0] != "reproduce" && args[0] != "check" && args[0] != "looks" && (args[0] != "compare" || args.Length != 3))
             {
                 Console.Error.WriteLine(Usage);
                 return 2;
             }
             if (args[0] == "compare")
                 return Compare(args);
+            if (args[0] == "looks")
+                return ListLooks(args.Skip(1).ToList());
             bool builds = args[0] == "reproduce" || args[0] == "check";
             bool walk = false, stats = false, uses = false;
             if (args[0] == "analyse")
@@ -81,7 +86,7 @@ namespace SEGenerator
                         Console.WriteLine("  {0}: the game couldn't place it alone ({1})", f.Key, f.First().Def.Fault);
                     if (args[0] == "reproduce")
                     {
-                        if (!(request.Targets.Count > 0 ? BringTo(m, request, to) : Reproduce(m, to)))
+                        if (!(request.Targets.Count > 0 || !request.Looks.IsDefault ? BringTo(m, request, to) : Reproduce(m, to)))
                             bad++;
                         continue;
                     }
@@ -136,6 +141,22 @@ namespace SEGenerator
             return bad == 0 ? 0 : 1;
         }
 
+        /// <summary>The other looks of the game's blocks named, or of all that have any.</summary>
+        static int ListLooks(IReadOnlyList<string> keys)
+        {
+            Game.Use(new string[0]);
+            string Named(BlockDef d) => d.Key + (d.Game.DLCs?.Length > 0 ? " (" + string.Join(", ", d.Game.DLCs) + ")" : "");
+            bool all = keys.Count == 1 && keys[0] == "all";
+            foreach (var key in all ? Game.Blocks.Select(BlockDef.KeyOf).OrderBy(k => k, StringComparer.Ordinal).ToList() : keys)
+            {
+                var block = BlockDef.Find(key) ?? throw new UserError("the game has no block " + key);
+                var looks = Looks.Of(block);
+                if (looks.Count > 0 || !all)
+                    Console.WriteLine(Named(block) + ": " + (looks.Count == 0 ? "no other look" : string.Join(", ", looks.Select(Named))));
+            }
+            return 0;
+        }
+
         /// <summary>Takes what a build is asked for out of the arguments.</summary>
         static string[] Asked(string[] args, out Request request)
         {
@@ -156,6 +177,21 @@ namespace SEGenerator
                         (request.AgainstWalls, request.InClosets) = (said == "walls" || said == "both", said == "hidden" || said == "both");
                     else
                         throw new UserError("--machinery-rooms takes dead, walls, hidden or both, --machinery-hosts the names of rooms (engineering,cargo,hall)");
+                }
+                else if (args[i] == "--dlcs" || args[i] == "--style" || args[i] == "--fidelity")
+                {
+                    string option = args[i], said = ++i < args.Length ? args[i] : "";
+                    int at = said.LastIndexOf('=');
+                    if (said == "" || option == "--style" && at == said.Length - 1)
+                        throw new UserError("--dlcs takes all, none, owned or names, --style a look or LAYER:NAME=LOOK, --fidelity 0 to 1");
+                    if (option == "--dlcs")
+                        request.Looks.Allow(said);
+                    else if (option == "--style")
+                        request.Looks.Set(at < 0 ? Layered<string>.Global : said.Substring(0, at), said.Substring(at + 1));
+                    else if (double.TryParse(said, NumberStyles.Float, CultureInfo.InvariantCulture, out double f) && f >= 0 && f <= 1)
+                        request.Master = f;
+                    else
+                        throw new UserError("--fidelity takes 0 to 1, not \"" + said + "\"");
                 }
                 else if (args[i] == "--access" || args[i] == "--visibility")
                 {

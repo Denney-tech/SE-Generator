@@ -9,6 +9,7 @@ using SEOffline;
 using VRage.Game;
 using VRage.Game.Components;
 using VRage.Game.Entity.UseObject;
+using VRage.Game.ObjectBuilders.ComponentSystem;
 using VRageMath;
 
 namespace SEGenerator.Blueprints
@@ -109,6 +110,42 @@ namespace SEGenerator.Blueprints
             }
         }
 
+        IReadOnlyList<MyObjectBuilder_ComponentContainer.ComponentData> m_parts;
+
+        /// <summary>The parts (inventories, screens, what turns) the game saves with one newly built.</summary>
+        IReadOnlyList<MyObjectBuilder_ComponentContainer.ComponentData> Parts
+        {
+            get
+            {
+                if (m_parts != null)
+                    return m_parts;
+                if (Fault != null)
+                    return m_parts = new MyObjectBuilder_ComponentContainer.ComponentData[0];
+                var grid = GridScene.Single(Game);
+                try
+                {
+                    return m_parts = grid.CubeBlocks.First().GetObjectBuilder().ComponentContainer?.Components?.ToList() ?? new List<MyObjectBuilder_ComponentContainer.ComponentData>();
+                }
+                finally
+                {
+                    GridScene.Close(grid);
+                }
+            }
+        }
+
+        /// <summary>A block's saved parts for another definition of its type: one only the old block has stops the game loading the new, and
+        /// one only the new has isn't made unless it's saved.</summary>
+        internal static MyObjectBuilder_ComponentContainer PartsFor(MyObjectBuilder_ComponentContainer saved, BlockDef was, BlockDef now)
+        {
+            if (saved?.Components == null || was == null || was == now)
+                return saved;
+            bool Has(IEnumerable<MyObjectBuilder_ComponentContainer.ComponentData> all, MyObjectBuilder_ComponentContainer.ComponentData p) => all.Any(o => o.Component?.TypeId == p.Component?.TypeId);
+            return new MyObjectBuilder_ComponentContainer
+            {
+                Components = saved.Components.Where(p => Has(now.Parts, p) || !Has(was.Parts, p)).Concat(now.Parts.Where(p => !Has(saved.Components, p))).ToList(),
+            };
+        }
+
         static List<Base6Directions.Direction> FacesUsed(MyCubeBlock block, out bool inside)
         {
             const double OnFace = 0.7;                          // of the way from the middle to the face; deeper, it's used from the block's own space
@@ -167,6 +204,7 @@ namespace SEGenerator.Blueprints
                 s_known.Clear();
             Library.Forget();
             Bodies.Forget();
+            Looks.Forget();
         }
     }
 }

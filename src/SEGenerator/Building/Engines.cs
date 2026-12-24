@@ -37,6 +37,10 @@ namespace SEGenerator.Building
             string type = bank.GroupBy(TypeOf).OrderByDescending(g => g.Count()).First().Key;
             bank = bank.Where(b => TypeOf(b) == type).ToList();
             var like = bank.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).First().First();
+            var original = like;
+            like = Styled(like, out string locked);
+            if (like == null)
+                return locked;
             bool hydrogen = ((MyThrustDefinition)like.Def.Game).FuelConverter?.FuelId.SubtypeName == "Hydrogen";
             if (hydrogen && !m_site.Blocks.Any(Kind.HasHydrogen))
                 return "they burn hydrogen, and the design keeps none";
@@ -68,6 +72,7 @@ namespace SEGenerator.Building
             int asOf = -1;
             growth = new Growth(m_site, m_router, like, have, now.Mass)
             {
+                Among = original,
                 Each = ((MyThrustDefinition)like.Def.Game).ForceMagnitude,
                 Value = value,
                 Mirror = Mirror,

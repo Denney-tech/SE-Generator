@@ -6165,6 +6165,17 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       what it allows, with a warning. A count holds for visibility too, and the walk asked is the one left by what was built.
       Five designs under four access rules, each finished build walked afresh: every added block stood on or off the walk
       as the rule or its warning said. A DLC's block is no longer put behind a false wall, as it must be seen by default.
+    - **Looks and DLCs** (`Looks`, `LookPreferences`, `Restyle`; `--dlcs`, `--style LOOK|LAYER:NAME=LOOK`, `--fidelity`,
+      `SEGenerator looks`): which blocks are one another in another look comes from the game's definitions. It agrees with
+      the Python's list on every block the catalogue covers. The catalogue's "DLC not owned" (94 blocks) is out of date and
+      isn't asked: `--dlcs` decides. `--dlcs owned` reads the Python's answer from Steam (asked in this process, Steam would
+      print the account's number). A swap has to hold what the old block held, keep the rooms' air, the walk (what stood on
+      the old block too), the flames and the networks, or the block stays as it is, with the reason. The Python swapped
+      blocks of one size and ports unasked: a full conveyor block that sealed a wall became an open pipe junction.
+      A swapped block saves the parts its new look has: with the old look's (a hydrogen engine's turning part) the game
+      can't load the grid. The Python's restyled blueprints may have that fault too.
+      24 designs in the game's own look, in Heavy Industry's, and with a DLC filter: no fault read back.
+      Not built yet: fitting a look of another shape on a sub-grid.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

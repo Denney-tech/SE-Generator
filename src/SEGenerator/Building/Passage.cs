@@ -42,7 +42,8 @@ namespace SEGenerator.Building
         /// <summary>Whether people still get everywhere in the hull they did but for the cells the blocks stand in, still use every block they did, and
         /// every room stays one. If so, that's how it is from now on.</summary>
         /// <param name="closed">Cells they needn't get to any more.</param>
-        public bool Keeps(IReadOnlyList<Block> added, HashSet<Vector3I> closed = null)
+        /// <param name="gone">Blocks taken away: nobody stands on them now, but where something else holds them up as high.</param>
+        public bool Keeps(IReadOnlyList<Block> added, HashSet<Vector3I> closed = null, IReadOnlyList<Block> gone = null)
         {
             int tall = (int)Math.Ceiling(m_walk.Height / m_site.Grid.CellSize) + 1;
             var taken = new HashSet<Vector3I>(added.SelectMany(b =>
@@ -50,6 +51,11 @@ namespace SEGenerator.Building
                 Vector3I low = b.Min - tall, high = b.Max + tall;
                 return m_places.Where(p => m_walk.CellOf(p).IsInsideInclusiveEnd(low, high)).Where(p => Meets(b, m_walk.BodyAt(p))).ToList();
             }), Vector3I.Comparer);
+            foreach (var g in gone ?? new Block[0])
+            {
+                Vector3I low = g.Min - tall, high = g.Max + tall;
+                taken.UnionWith(m_places.Where(p => m_walk.CellOf(p).IsInsideInclusiveEnd(low, high)).Where(p => Meets(g, SoleAt(p)) && !StandsOn(p)).ToList());
+            }
             if (closed != null)
                 taken.UnionWith(m_places.Where(p => closed.Contains(m_walk.CellOf(p))));
             var left = taken.Count == 0 ? m_places : m_walk.Again(m_places, taken);
@@ -62,13 +68,35 @@ namespace SEGenerator.Building
                 if (m_rooms.Any(r => (rooms.TryGetValue(r.Key, out int n) ? n : 0) < RoomKeeps * r.Value))
                     return false;
             }
-            if (!m_walk.Ways.All(w => w.Value.Any(way => left.Contains(way.place) && !added.Any(b => b != w.Key && Meets(b, (way.eyes, way.point, 0.01))))))
+            if (!m_walk.Ways.All(w => w.Value.Any(way => left.Contains(way.place) && !added.Any(b => !IsSame(b, w.Key) && Meets(b, (way.eyes, way.point, 0.01))))))
                 return false;
             var were = (m_places, m_standing);
             (m_places, m_standing) = (left, left == m_places ? m_standing : null);
             m_site.OnBack(() => (m_places, m_standing) = were);
             return true;
         }
+
+        /// <summary>What holds a character up at a place: a little below its feet, as wide as they are.</summary>
+        (Vector3D from, Vector3D to, double radius) SoleAt(Vector3I p)
+        {
+            const double Under = 0.25;                  // metres: a place stands no more than a step over its floor
+            var (feet, head, radius) = m_walk.BodyAt(p);
+            var under = Vector3D.Normalize(feet - head) * Under;
+            return (feet + under, feet + under, radius);
+        }
+
+        bool StandsOn(Vector3I p)
+        {
+            var sole = SoleAt(p);
+            Vector3I low = m_walk.CellOf(p) - 1, high = low + 2;
+            for (var it = new Vector3I_RangeIterator(ref low, ref high); it.IsValid(); it.MoveNext())
+                if (m_site.Cells.TryGetValue(it.Current, out var b) && Meets(b, sole))
+                    return true;
+            return false;
+        }
+
+        /// <summary>A block in another look is still the one people use.</summary>
+        static bool IsSame(Block a, Block b) => a == b || a.Data.EntityId != 0 && a.Data.EntityId == b.Data.EntityId;
 
         /// <summary>Whether a capsule in the grid's metres meets a block's shape.</summary>
         bool Meets(Block b, (Vector3D from, Vector3D to, double radius) capsule)

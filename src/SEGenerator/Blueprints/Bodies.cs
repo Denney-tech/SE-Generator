@@ -53,16 +53,14 @@ namespace SEGenerator.Blueprints
             var block = (MyObjectBuilder_CubeBlock)MyObjectBuilderSerializerKeen.CreateNewObject(def.Game.Id);
             block.BlockOrientation = MyBlockOrientation.Identity;
             var at = new Vector3D(Away + place % Row * Apart, place / Row % Row * Apart, place / Row / Row * Apart);
-            var grids = new List<MyCubeGrid>();
-            GridScene.Scene(new[]
+            // (without a paste's new ids: there are none, and the game trips over a timer that has no toolbar yet)
+            var grid = GridScene.Load(new MyObjectBuilder_CubeGrid
             {
-                new MyObjectBuilder_CubeGrid
-                {
-                    GridSizeEnum = def.Game.CubeSize, IsStatic = true, DisplayName = "body", CubeBlocks = new List<MyObjectBuilder_CubeBlock> { block },
-                    PositionAndOrientation = new VRage.MyPositionAndOrientation(at, Vector3.Forward, Vector3.Up),
-                },
-            }, grids);
-            return grids[0];
+                GridSizeEnum = def.Game.CubeSize, IsStatic = true, DisplayName = "body", CubeBlocks = new List<MyObjectBuilder_CubeBlock> { block },
+                PositionAndOrientation = new VRage.MyPositionAndOrientation(at, Vector3.Forward, Vector3.Up),
+            }, true);
+            MyEntities.Add(grid, true);
+            return grid;
         }
 
         /// <summary>The definitions were loaded anew, and every grid is gone.</summary>

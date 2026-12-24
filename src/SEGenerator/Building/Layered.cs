@@ -74,7 +74,7 @@ namespace SEGenerator.Building
         }
 
         /// <summary>The looks a block has: its mod's by name or number, its DLCs' and "dlc", or "base".</summary>
-        static IEnumerable<string> StylesOf(MyDefinitionBase game)
+        internal static IEnumerable<string> StylesOf(MyDefinitionBase game)
         {
             bool modded = game.Context != null && !game.Context.IsBaseGame, dlc = game.DLCs?.Length > 0;
             if (modded)

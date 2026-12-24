@@ -33,8 +33,16 @@ namespace SEGenerator.Building
             if (main.Blocks.Count != site.Blocks.Count)
                 wrong.Add(site.Blocks.Count + " blocks built, " + main.Blocks.Count + " read back");
             var was = new HashSet<Block>(site.Grid.Blocks);
+            // a block in another look is the one it was, and may burn, be burnt or stand alone as that did
+            var ids = site.Grid.Blocks.Where(b => b.Data.EntityId != 0).GroupBy(b => b.Data.EntityId).ToDictionary(g => g.Key, g => g.First());
+            Block Was(Block b) => was.Contains(b) ? b : ids.TryGetValue(b.Data.EntityId, out var o) ? o : null;
+            bool Burnt(Block engine, Block b) => Was(engine) is Block e && Was(b) is Block o && e.Burns(o);
+            var first = new Networks(site.Grid.Blocks);
+            var firstSizes = first.Of.GroupBy(o => o.Value).ToDictionary(g => g.Key, g => g.Count());
             var added = site.Blocks.Where(b => !was.Contains(b)).ToList();
-            foreach (var b in added.Where(b => b.Cells().Any(c => site.Cells[c] != b || site.Others.Contains(c))))
+            // (some designs were published with two blocks in a cell, or another grid's in it)
+            var shared = site.Grid.Blocks.SelectMany(b => b.Cells()).GroupBy(c => c, Vector3I.Comparer).Where(g => g.Skip(1).Any()).Select(g => g.Key).Concat(site.Others.Where(site.Grid.Cells.ContainsKey)).Set();
+            foreach (var b in added.Where(b => b.Cells().Any(c => !shared.Contains(c) && (site.Cells[c] != b || site.Others.Contains(c)))))
                 wrong.Add(b + " stands in another block");
             int before = Mounts.Parts(site.Grid.Blocks, site.Grid.Cells).Count, now = Mounts.Parts(main.Blocks, main.Cells).Count;
             if (now > before)
@@ -44,24 +52,25 @@ namespace SEGenerator.Building
             if (lost > 0)
                 wrong.Add(lost + " cells of sealed rooms open to space");
             foreach (var b in added)
-                foreach (var burnt in site.Burnt(b))
+                foreach (var burnt in site.Burnt(b).Where(o => !Burnt(b, o)))
                     wrong.Add(b + " burns " + burnt);
-            foreach (var b in added.SelectMany(b => b.Cells().SelectMany(site.FlamesIn).Distinct().Where(e => was.Contains(e) && e.Burns(b)).Select(e => (e, b))))
+            foreach (var b in added.SelectMany(b => b.Cells().SelectMany(site.FlamesIn).Distinct().Where(e => was.Contains(e) && e.Burns(b) && !Burnt(e, b)).Select(e => (e, b))))
                 wrong.Add(b.b + " is burnt by " + b.e);
             if (targets.Walked)
             {
                 // the whole walk again, in the game's physics
                 var walk = new Design(build).Walk;
                 var walked = targets.Design.Walk;
-                int cut = walked.Reached.Count(c => targets.Design.Air.Envelope.Volume.Contains(c) && !walk.Reached.Contains(c) && !main.Cells.ContainsKey(c));
-                if (cut > 0)
-                    wrong.Add(cut + " cells people walked in are cut off");
+                var down = Base6Directions.GetFlippedDirection(targets.Design.Frame.Up);        // (on a slimmer floor their feet are in the cell below)
+                var cut = walked.Reached.Where(c => targets.Design.Air.Envelope.Volume.Contains(c) && !walk.Reached.Contains(c) && !walk.Reached.Contains(c.Next(down)) && !main.Cells.ContainsKey(c)).ToList();
+                if (cut.Count > 0)
+                    wrong.Add(cut.Count + " cells people walked in are cut off, one at " + cut[0]);
                 foreach (var b in walked.Uses.Where(u => !double.IsInfinity(u.Value)).Select(u => u.Key).Where(b => main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double at) && double.IsInfinity(at)))
                     wrong.Add(b + " can't be used any more");
             }
             var nets = new Networks(site.Blocks);
             var sizes = nets.Of.GroupBy(o => o.Value).ToDictionary(g => g.Key, g => g.Count());
-            foreach (var b in added.Where(b => b.Def.Ports.Count > 0 && sizes[nets.Of[b]] < 2))
+            foreach (var b in added.Where(b => b.Def.Ports.Count > 0 && sizes[nets.Of[b]] < 2 && !(Was(b) is Block o && first.Of.TryGetValue(o, out var net) && firstSizes[net] < 2)))
                 wrong.Add(b + " joins no conveyors");
             return wrong;
         }

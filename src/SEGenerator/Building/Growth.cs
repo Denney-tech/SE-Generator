@@ -23,6 +23,8 @@ namespace SEGenerator.Building
         readonly Block m_like;
         readonly HashSet<(Vector3I, MyBlockOrientation)> m_refused = new HashSet<(Vector3I, MyBlockOrientation)>();
 
+        /// <summary>The block whose terminal groups copies join: the one copied, or the design's own it is another look of.</summary>
+        public Block Among;
         /// <summary>The poses a copy may take.</summary>
         public IReadOnlyList<MyBlockOrientation> Poses;
         /// <summary>The least cells copies may start at, and whether one may stand in a cell.</summary>
@@ -225,7 +227,7 @@ namespace SEGenerator.Building
                     lost += gone.Def?.Game.Mass ?? 0;
                     m_site.Remove(gone);
                 }
-                m_site.Add(b, m_like);
+                m_site.Add(b, Among ?? m_like);
                 blocks.Add(b);
                 stood = b == pair[pair.Length - 1];
                 if (Joins == null)
