@@ -7,6 +7,7 @@ using System.Runtime.Serialization;
 using Sandbox.Game.Gui;
 using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
+using VRage;
 using VRage.Game;
 using VRage.ObjectBuilders.Private;
 
@@ -41,15 +42,35 @@ namespace SEGenerator.Building
         public readonly string Name;
         /// <summary>Each grid's blocks, in the order they're written: the source's as saved, then those added.</summary>
         public readonly IReadOnlyList<List<Block>> Grids;
+        /// <summary>Each grid's terminal groups: a name and a cell of each block (the game saves the one its Center falls on). One is
+        /// changed by putting another in its place.</summary>
+        public readonly IReadOnlyList<List<MyObjectBuilder_BlockGroup>> Groups;
+        readonly HashSet<long> m_ids;
+        readonly Random m_random = new Random(1);           // (a request built twice gives the same blueprint)
 
         public Build(Model source)
         {
             Source = source;
             Name = source.File.Name;
             Grids = source.Grids.Select(g => g.Blocks.ToList()).ToList();
+            Groups = source.Grids.Select(g => g.Data.BlockGroups?.ToList() ?? new List<MyObjectBuilder_BlockGroup>()).ToList();
+            m_ids = new HashSet<long>(source.Blocks.Select(b => b.Data.EntityId).Concat(source.Grids.Select(g => g.Data.EntityId)));
         }
 
         public IEnumerable<Block> Blocks => Grids.SelectMany(g => g);
+
+        /// <summary>An entity id nothing in the design has.</summary>
+        public long NewId()
+        {
+            var bytes = new byte[8];
+            while (true)
+            {
+                m_random.NextBytes(bytes);
+                long id = MyEntityIdentifier.ConstructId(MyEntityIdentifier.ID_OBJECT_TYPE.ENTITY, BitConverter.ToInt64(bytes, 0) & 0xFFFFFFFFFFFFFF);
+                if (m_ids.Add(id))
+                    return id;
+            }
+        }
 
         static readonly HashSet<string> Finish = new HashSet<string>(Style.Clutters) { "exterior lights", "armour panels", "windows" };
 
@@ -81,6 +102,8 @@ namespace SEGenerator.Building
             {
                 var grid = Copy(g.Data);
                 grid.CubeBlocks = Grids[i].Select(b => b.AsSaved).ToList();
+                if (Groups[i].Count > 0)
+                    grid.BlockGroups = Groups[i].ToList();
                 return grid;
             }).ToArray();
             bp.DLCs = NecessaryDlcs(bp.CubeGrids);

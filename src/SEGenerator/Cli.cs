@@ -21,23 +21,25 @@ namespace SEGenerator
             + "  SEGenerator analyse [--walk] [--stats] [--uses] [--out DIR] SOURCE... what the analysis makes of a design; the walk, the statistics and the rooms' uses on asking\n"
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
             + "  SEGenerator reproduce --out DIR SOURCE... builds a design again and checks the blueprint against it; one folder a design\n"
+            + "  SEGenerator check --out DIR SOURCE...     the building's own test on a design: its flames, its mirrored blocks, blocks taken out and put back\n"
             + "  SEGenerator compare SOURCE BUILD          what a blueprint has otherwise than its source\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several)";
 
         public static int Run(string[] args)
         {
-            if (args.Length < 2 || args[0] != "model" && args[0] != "analyse" && args[0] != "reproduce" && (args[0] != "compare" || args.Length != 3))
+            if (args.Length < 2 || args[0] != "model" && args[0] != "analyse" && args[0] != "reproduce" && args[0] != "check" && (args[0] != "compare" || args.Length != 3))
             {
                 Console.Error.WriteLine(Usage);
                 return 2;
             }
             if (args[0] == "compare")
                 return Compare(args);
+            bool builds = args[0] == "reproduce" || args[0] == "check";
             bool walk = args.Contains("--walk") && args[0] == "analyse", stats = args.Contains("--stats") && args[0] == "analyse", uses = args.Contains("--uses") && args[0] == "analyse";
             if (args[0] == "analyse")
                 args = args.Where(a => a != "--walk" && a != "--stats" && a != "--uses").ToArray();
             string outDir = args.Length > 1 && args[1] == "--out" && args.Length > 3 ? args[2] : null;
-            if (args.Length < 2 || outDir == null && (args[1] == "--out" || args[0] == "reproduce"))
+            if (args.Length < 2 || outDir == null && (args[1] == "--out" || builds))
             {
                 Console.Error.WriteLine(Usage);
                 return 2;
@@ -50,7 +52,7 @@ namespace SEGenerator
                 string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : ""));
                 try
                 {
-                    if (to != null && args[0] != "reproduce")
+                    if (to != null && !builds)
                         File.Delete(to);                                    // (a design that fails leaves no old file behind)
                     var t = Stopwatch.StartNew();
                     var m = Model.Read(source);
@@ -64,6 +66,14 @@ namespace SEGenerator
                     {
                         if (!Reproduce(m, to))
                             bad++;
+                        continue;
+                    }
+                    if (args[0] == "check")
+                    {
+                        var wrong = Trial.Run(m, to, line => Console.WriteLine("  " + line));
+                        foreach (var w in wrong.Take(20))
+                            Console.Error.WriteLine("{0}: WRONG {1}", source, w);
+                        bad += wrong.Count > 0 ? 1 : 0;
                         continue;
                     }
                     Design design = null;

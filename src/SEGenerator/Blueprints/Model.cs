@@ -147,6 +147,19 @@ namespace SEGenerator.Blueprints
         public IEnumerable<Port> Ports => (Def?.Ports ?? new Port[0]).Select(InGrid);
         public IEnumerable<Port> UpgradePorts => (Def?.UpgradePorts ?? new Port[0]).Select(InGrid);
 
+        /// <summary>The cells its flames reach into at full thrust, its own left out: none but a thruster's.</summary>
+        public IEnumerable<Vector3I> FlameCells
+        {
+            get
+            {
+                Vector3I min = Min, max = Max;
+                return (Def?.Flames ?? new Flame[0]).SelectMany(f => f.Reach(Centre, Orientation)).Distinct(Vector3I.Comparer).Where(c => !c.IsInsideInclusiveEnd(min, max));
+            }
+        }
+
+        /// <summary>Whether its flames burn a block of its grid at full thrust.</summary>
+        public bool Burns(Block b) => b != this && Def?.Flames.Count > 0 && Def.Flames.Any(f => f.Burns(this, b));
+
         public override string ToString() => Key + " at " + Min;
 
         delegate MyObjectBuilder_CubeBlock Upgrader(MyObjectBuilder_CubeBlock block, out MyCubeBlockDefinition definition);

@@ -197,15 +197,19 @@ namespace SEGenerator.Analysis
         Block At(Vector3I c) => Grid.Cells.TryGetValue(c, out var b) ? b : null;
 
         /// <summary>No air enters its block. (A door's faces are asked one by one; a door nobody defines is solid.)</summary>
-        bool IsSolid(Vector3I c) => At(c) is Block b && (b.Def == null ? b.IsDoor : b.Airtight == true);
+        bool IsSolid(Vector3I c) => IsSolid(Grid.Cells, c);
+        internal static bool IsSolid(Dictionary<Vector3I, Block> cells, Vector3I c) => cells.TryGetValue(c, out var b) && (b.Def == null ? b.IsDoor : b.Airtight == true);
 
         bool CanBeIn(Vector3I c) => At(c) is var b && (b == null || Occupiable.Contains(b.Family));
 
         /// <summary>Whether air passes from a cell to the next.</summary>
-        public bool Passes(Vector3I from, Direction d)
+        public bool Passes(Vector3I from, Direction d) => Passes(Grid.Cells, from, d);
+
+        internal static bool Passes(Dictionary<Vector3I, Block> cells, Vector3I from, Direction d)
         {
             var to = from.Next(d);
-            Block a = At(from), b = At(to);
+            cells.TryGetValue(from, out var a);
+            cells.TryGetValue(to, out var b);
             if (a != null && a == b)
                 return a.Airtight != true;
             return a?.Seals(from, d) != true && b?.Seals(to, Base6Directions.GetFlippedDirection(d)) != true;

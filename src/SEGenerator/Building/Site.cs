@@ -1,0 +1,254 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Sandbox.Common.ObjectBuilders;
+using SEGenerator.Blueprints;
+using VRage.Game;
+using VRageMath;
+
+namespace SEGenerator.Building
+{
+    /// <summary>A grid being altered: what stands in each cell, what mustn't be built on, and every change with its way back.</summary>
+    public sealed class Site
+    {
+        public readonly Build Build;
+        public readonly Grid Grid;
+        /// <summary>The block in each cell (the last, where two claim one).</summary>
+        public readonly Dictionary<Vector3I, Block> Cells;
+        /// <summary>The cells blocks of the design's other grids reach into, as saved: what its joints carry, docked craft, a carrier.</summary>
+        public readonly HashSet<Vector3I> Others;
+        // the thrusters whose flames reach into a cell
+        readonly Dictionary<Vector3I, List<Block>> m_flames = new Dictionary<Vector3I, List<Block>>(Vector3I.Comparer);
+        // the blocks beneath another in one cell
+        readonly Dictionary<Vector3I, List<Block>> m_beneath = new Dictionary<Vector3I, List<Block>>(Vector3I.Comparer);
+        readonly Stack<Action> m_back = new Stack<Action>();
+
+        public Site(Build build, Grid grid)
+        {
+            Build = build;
+            Grid = grid;
+            Cells = new Dictionary<Vector3I, Block>(Vector3I.Comparer);
+            foreach (var b in Blocks)
+                Stand(b);
+            Others = Reached(build, grid);
+        }
+
+        public IReadOnlyList<Block> Blocks => Build.Grids[Grid.Index];
+
+        /// <summary>No block of any grid stands in a cell.</summary>
+        public bool IsFree(Vector3I c) => !Cells.ContainsKey(c) && !Others.Contains(c);
+
+        /// <summary>The thrusters of the grid whose flames reach into a cell: what stands there may be burnt, or clear of them.</summary>
+        public IReadOnlyList<Block> FlamesIn(Vector3I c) => m_flames.TryGetValue(c, out var engines) ? engines : (IReadOnlyList<Block>)new Block[0];
+
+        /// <summary>
+        /// A block like another, for a place on this grid: its settings, colour and name, whole, with an id of its own. It carries
+        /// nothing and is joined to nothing, as a rotor's top or a docked craft stays the other's.
+        /// </summary>
+        /// <param name="plain">Only its colour, skin and owner are the other's.</param>
+        public Block Like(Block like, BlockDef def, Vector3I min, MyBlockOrientation orientation, bool plain = false)
+        {
+            var id = def.Game.Id;
+            var data = (MyObjectBuilder_CubeBlock)like.Data.Clone();
+            if (plain || id.TypeId != data.TypeId)
+            {
+                var other = MyObjectBuilder_CubeBlock.Upgrade(data, id.TypeId, id.SubtypeName);     // (what any two kinds share)
+                if (!plain && other is MyObjectBuilder_TerminalBlock named && like.OwnName != null)
+                    named.CustomName = like.OwnName;
+                other.ComponentContainer = null;                    // (one kind's inventory isn't another's)
+                data = other;
+            }
+            else
+                data.SubtypeName = id.SubtypeName;
+            data.Min = min;
+            data.BlockOrientation = orientation;
+            data.EntityId = id.TypeId == typeof(MyObjectBuilder_CubeBlock) ? 0 : Build.NewId();     // (the game saves none for armour)
+            data.Name = null;
+            data.IntegrityPercent = data.BuildPercent = 1;
+            data.DeformationRatio = 0;
+            data.ConstructionStockpile = null;
+            data.SubBlocks = null;
+            data.MultiBlockId = 0;
+            data.MultiBlockDefinition = null;
+            data.MultiBlockIndex = -1;
+            if (data is MyObjectBuilder_MechanicalConnectionBlock joint)
+            {
+                joint.TopBlockId = null;
+                joint.MasterToSlaveTransform = null;
+                joint.IsWelded = false;
+            }
+            if (data is MyObjectBuilder_MotorBase motor)
+                motor.RotorEntityId = motor.WeldedEntityId = null;
+            if (data is MyObjectBuilder_AttachableTopBlockBase top)
+                top.ParentEntityId = 0;
+            if (data is MyObjectBuilder_ShipConnector dock)
+            {
+                dock.Connected = false;
+                dock.ConnectedEntityId = 0;
+                dock.MasterToSlaveTransform = null;
+                dock.MasterToSlaveGrid = null;
+                dock.IsMaster = null;
+            }
+            return new Block(Grid, data);
+        }
+
+        /// <summary>The block that mirrors another across a plane normal to an axis (a cell's middle or face), as the game's symmetry
+        /// mode turns it; null for one it can't place, or that doesn't take the image of the cells it stands in.</summary>
+        public Block Mirror(Block b, int axis, double plane)
+        {
+            if (!(b.Def?.Across(axis, b.Orientation) is Mirrored m))
+                return null;
+            var min = b.Min;
+            min[axis] = (int)Math.Round(2 * plane) - b.Max[axis];
+            var image = Like(b, m.Def, min, m.Orientation);
+            return image.Extent == b.Extent ? image : null;
+        }
+
+        /// <summary>Whether a block has room: free cells, clear of every flame, its own flames burning nothing and reaching no other grid.</summary>
+        public bool Clear(Block b) => b.Cells().All(IsFree) && !b.Cells().SelectMany(FlamesIn).Distinct().Any(e => e.Burns(b))
+            && !b.FlameCells.Any(Others.Contains) && !Burnt(b).Any();
+
+        /// <summary>The grid's blocks a block's flames burn.</summary>
+        public IEnumerable<Block> Burnt(Block engine) => engine.FlameCells.Where(Cells.ContainsKey).Select(c => Cells[c]).Distinct().Where(engine.Burns);
+
+        /// <summary>Whether a block on this grid, or about to be, joins one that stands.</summary>
+        public bool Holds(Block b) => Mounts.Of(b, Cells).Any();
+
+        /// <summary>Puts a block on the grid, in the terminal groups another is in.</summary>
+        public void Add(Block b, Block grouped = null)
+        {
+            var blocks = Build.Grids[Grid.Index];
+            blocks.Add(b);
+            Stand(b);
+            m_back.Push(() =>
+            {
+                blocks.RemoveAt(blocks.Count - 1);
+                Leave(b);
+            });
+            if (grouped != null)
+                Regroup(cells => cells.Any(c => IsOf(c, grouped)) ? cells.Append(b.Position) : null);
+        }
+
+        /// <summary>Takes a block off the grid, and out of its terminal groups.</summary>
+        public void Remove(Block b)
+        {
+            var blocks = Build.Grids[Grid.Index];
+            int at = blocks.IndexOf(b);
+            if (at < 0)
+                throw new ArgumentException(b + " isn't on the grid");
+            Regroup(cells => cells.Any(c => IsOf(c, b)) ? cells.Where(c => !IsOf(c, b)) : null);
+            blocks.RemoveAt(at);
+            Leave(b);
+            m_back.Push(() =>
+            {
+                blocks.Insert(at, b);
+                Stand(b);
+            });
+        }
+
+        /// <summary>How many steps the changes made so far take; Back(it) undoes those made since.</summary>
+        public int Mark => m_back.Count;
+
+        public void Back(int mark)
+        {
+            while (m_back.Count > mark)
+                m_back.Pop()();
+        }
+
+        /// <summary>Something else to undo along with the changes made last.</summary>
+        internal void OnBack(Action undo) => m_back.Push(undo);
+
+        bool IsOf(Vector3I c, Block b) => Cells.TryGetValue(c, out var at) && at == b;
+
+        /// <summary>Changes the groups the change answers for with new cells.</summary>
+        void Regroup(Func<IReadOnlyList<Vector3I>, IEnumerable<Vector3I>> change)
+        {
+            var groups = Build.Groups[Grid.Index];
+            for (int i = 0; i < groups.Count; i++)
+            {
+                if (!(change(groups[i].Blocks) is IEnumerable<Vector3I> cells))
+                    continue;
+                int at = i;
+                var was = groups[i];
+                groups[i] = new MyObjectBuilder_BlockGroup { Name = was.Name, Blocks = cells.ToList() };
+                m_back.Push(() => groups[at] = was);
+            }
+        }
+
+        void Stand(Block b)
+        {
+            foreach (var c in b.Cells())
+            {
+                if (Cells.TryGetValue(c, out var there))
+                {
+                    if (!m_beneath.TryGetValue(c, out var under))
+                        m_beneath[c] = under = new List<Block>();
+                    under.Add(there);
+                }
+                Cells[c] = b;
+            }
+            foreach (var c in b.FlameCells)
+            {
+                if (!m_flames.TryGetValue(c, out var engines))
+                    m_flames[c] = engines = new List<Block>();
+                engines.Add(b);
+            }
+        }
+
+        void Leave(Block b)
+        {
+            foreach (var c in b.Cells())
+            {
+                m_beneath.TryGetValue(c, out var under);
+                if (Cells[c] != b)
+                    under.Remove(b);
+                else if (under?.Count > 0)
+                {
+                    Cells[c] = under[under.Count - 1];
+                    under.RemoveAt(under.Count - 1);
+                }
+                else
+                    Cells.Remove(c);
+            }
+            foreach (var c in b.FlameCells)
+            {
+                m_flames[c].Remove(b);
+                if (m_flames[c].Count == 0)
+                    m_flames.Remove(c);
+            }
+        }
+
+        static HashSet<Vector3I> Reached(Build build, Grid grid)
+        {
+            const double Touch = 0.05;              // metres: docked craft and joints touch, or sit a little into each other
+            const int Near = 8;                     // cells round the grid that are looked at
+            var cells = new HashSet<Vector3I>(Vector3I.Comparer);
+            var bounds = new BoundingBoxD(new Vector3D(grid.Min - Near), new Vector3D(grid.Max + Near));
+            foreach (var other in build.Source.Grids.Where(g => g != grid))
+            {
+                double size = other.CellSize / (double)grid.CellSize;
+                MatrixD pose = other.Pose * MatrixD.Invert(grid.Pose);
+                pose.Translation /= grid.CellSize;
+                foreach (var b in build.Grids[other.Index])
+                {
+                    var half = new Vector3D(b.Extent) * size / 2 - Touch / grid.CellSize;
+                    var middle = Vector3D.Transform(new Vector3D(b.Centre) * size, pose);
+                    if (bounds.Distance(middle) > half.Length())
+                        continue;
+                    var box = new MyOrientedBoundingBoxD(middle, half, Quaternion.CreateFromRotationMatrix(pose));
+                    var about = box.GetAABB();
+                    Vector3I low = Vector3I.Max(Vector3I.Round(about.Min), grid.Min - Near), high = Vector3I.Min(Vector3I.Round(about.Max), grid.Max + Near);
+                    if (low.X > high.X || low.Y > high.Y || low.Z > high.Z)
+                        continue;
+                    for (var it = new Vector3I_RangeIterator(ref low, ref high); it.IsValid(); it.MoveNext())
+                    {
+                        var cell = new BoundingBoxD(new Vector3D(it.Current) - 0.5, new Vector3D(it.Current) + 0.5);
+                        if (box.Intersects(ref cell))
+                            cells.Add(it.Current);
+                    }
+                }
+            }
+            return cells;
+        }
+    }
+}

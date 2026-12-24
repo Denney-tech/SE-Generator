@@ -53,6 +53,9 @@ namespace SEGenerator.Blueprints
         public readonly bool UsedInside;
         /// <summary>It can hold items.</summary>
         public readonly bool HasInventory;
+        /// <summary>What its flames burn at full thrust, a thruster.</summary>
+        public readonly IReadOnlyList<Flame> Flames = new Flame[0];
+        readonly Dictionary<(MyBlockOrientation, int), Mirrored?> m_mirrored = new Dictionary<(MyBlockOrientation, int), Mirrored?>();
         /// <summary>Why the live block couldn't be asked, or null.</summary>
         public readonly string Fault;
 
@@ -82,6 +85,8 @@ namespace SEGenerator.Blueprints
                     for (var it = new Vector3I_RangeIterator(ref block.Min, ref block.Max); it.IsValid(); it.MoveNext())
                         m_seals[it.Current - block.Position] = Base6Directions.EnumDirections
                             .Where(d => MyGridGasSystem.IsAirtightBlock(block, it.Current, Base6Directions.GetVector(d))).Aggregate(0, (bits, d) => bits | 1 << (int)d);
+                    if (block.FatBlock is MyThrust engine)
+                        Flames = Flame.Of(engine);
                     UseFaces = FacesUsed(block.FatBlock, out UsedInside);
                     if (block.FatBlock != null && !string.IsNullOrEmpty(game.Model))
                         UpgradePorts = MyMultilineConveyorEndpoint.GetLinePositions(block.FatBlock, "detector_upgrade")
@@ -123,6 +128,17 @@ namespace SEGenerator.Blueprints
         /// <summary>Whether a face holds air, a door closed: the cell from the block's Center, both in the block's own axes.</summary>
         public bool Seals(Vector3I cell, Base6Directions.Direction face) => m_seals.TryGetValue(cell, out int bits) && (bits >> (int)face & 1) != 0;
 
+        /// <summary>The block symmetry mode places across a plane normal to an axis (0 X, 1 Y, 2 Z), or null.</summary>
+        public Mirrored? Across(int axis, MyBlockOrientation orientation)
+        {
+            lock (m_mirrored)
+            {
+                if (!m_mirrored.TryGetValue((orientation, axis), out var m))
+                    m_mirrored[(orientation, axis)] = m = Mirrored.Ask(this, orientation, axis);
+                return m;
+            }
+        }
+
         public static BlockDef Of(MyCubeBlockDefinition game)
         {
             if (game == null)
@@ -143,6 +159,7 @@ namespace SEGenerator.Blueprints
             lock (s_known)
                 s_known.Clear();
             Library.Forget();
+            Bodies.Forget();
         }
     }
 }
