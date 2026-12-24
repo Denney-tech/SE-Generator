@@ -72,12 +72,12 @@ namespace SEGenerator.Analysis
                 CrewTier = Crewing == "cockpit" ? "cockpit only" : Crewing == "day crew" ? "none (day crew)" : "none";
             foreach (var r in d.Corrections.Of("complement").Where(r => r.Value.ValueKind == JsonValueKind.Object))
             {
-                int count = (int)(Corrections.NumberOf(r.Field("count")) ?? -1);
+                int? count = Corrections.CountOf(r.Field("count"));
                 string tier = Corrections.TextOf(r.Field("tier"));
                 if (r.Subject == "crew")
-                    (Crew, CrewTier) = (count < 0 ? Crew : count, tier ?? CrewTier);
+                    (Crew, CrewTier) = (count ?? Crew, tier ?? CrewTier);
                 else if (r.Subject == "passengers")
-                    (Passengers, PassengerTier) = (count < 0 ? Passengers : count, tier ?? PassengerTier);
+                    (Passengers, PassengerTier) = (count ?? Passengers, tier ?? PassengerTier);
             }
         }
     }

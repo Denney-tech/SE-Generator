@@ -43,8 +43,9 @@ namespace SEGenerator.Blueprints
         public readonly IReadOnlyList<Port> UpgradePorts = new Port[0];
         // the faces that hold air, a door closed: {cell from the block's Center: a bit per direction}
         readonly Dictionary<Vector3I, int> m_seals = new Dictionary<Vector3I, int>(Vector3I.Comparer);
-        /// <summary>What it's for.</summary>
-        public readonly BlockUse Use;
+        BlockUse m_use;
+        /// <summary>What it's for: looked up on asking, as reading a design doesn't need the generator's own catalogue.</summary>
+        public BlockUse Use => m_use ?? (m_use = Library.Of(Game, Key));
         /// <summary>The faces a character uses it from, in its own directions: where its model has something to use, but for its conveyor
         /// ports (they open its inventory too).</summary>
         public readonly IReadOnlyList<Base6Directions.Direction> UseFaces = new Base6Directions.Direction[0];
@@ -59,7 +60,6 @@ namespace SEGenerator.Blueprints
         {
             Game = game;
             Key = KeyOf(game.Id);
-            Use = Library.Of(game, Key);
             try
             {
                 var grid = GridScene.Single(game);

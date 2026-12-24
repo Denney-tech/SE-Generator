@@ -100,7 +100,13 @@ for src in sys.argv[2:]:
     told = {h["subject"]: h["value"] for h in ctx.hyps if h["kind"] == "complement" and h["by"] == "owner" and isinstance(h["value"], dict)}
     check("crewing", (comp["crewing"]["kind"], comp["crewing"]["remote"], comp["crewing"]["ai"]), (c["crewing"], c["remote"], c["ai"]))
     for who, n_, t_ in (("crew", c["crew"], c["crew_tier"]), ("passengers", c["passengers"], c["passenger_tier"])):
-        v = dict(comp[who], **told.get(who, {}))
+        said = told.get(who, {})                            # (only what the C# takes: a whole count, a text for the tier)
+        n, t = said.get("count"), said.get("tier")
+        v = dict(comp[who])
+        if isinstance(n, (int, float)) and not isinstance(n, bool) and 0 <= n < 2 ** 31 and n == int(n):
+            v["count"] = int(n)
+        if isinstance(t, str):
+            v["tier"] = t
         check(who, (v["count"], v["tier"]), (n_, t_))
     n = comp["crew"]["counts"]
     check("berths", (n["seats"], n["cabins"], n["en-suite"], n["beds by room"]), (c["seats"], c["cabins"], c["ensuite"], c["beds"]))

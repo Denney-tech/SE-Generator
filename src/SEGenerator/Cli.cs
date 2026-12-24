@@ -17,6 +17,7 @@ namespace SEGenerator
             + "  SEGenerator model SOURCE...               a design's grids, blocks and mods, in brief\n"
             + "  SEGenerator model --out DIR SOURCE...     ... every block as read, one JSON file a design (the port's comparisons)\n"
             + "  SEGenerator analyse [--walk] [--stats] [--uses] [--out DIR] SOURCE... what the analysis makes of a design; the walk, the statistics and the rooms' uses on asking\n"
+            + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several)";
 
         public static int Run(string[] args)

@@ -103,14 +103,14 @@ namespace SEGenerator.Analysis
                     Thrust[place].Add(t.Way, t.Draw[place]);
             }
 
+            // (those that burn no longer idle)
+            double Burning((double draw, string[] ways, Stats.Place place) worst) => worst.draw - worst.ways.Sum(w => resting[w]);
             (double draw, string[] ways, Stats.Place place) Worst(IEnumerable<string[]> choices) =>
-                (from place in Stats.Places from ways in choices select (ways.Sum(w => Thrust[place][w]), ways, place)).OrderByDescending(x => x.Item1).First();
+                (from place in Stats.Places from ways in choices select (draw: ways.Sum(w => Thrust[place][w]), ways, place)).OrderByDescending(Burning).First();
             string In(Stats.Place place) => place == Stats.Place.Space ? "in space" : "in air";
             var one = Worst(Stats.Ways.Select(w => new[] { w }));
             var three = Worst(Stats.Diagonals);
             double rest = Idle.Total;
-            // (those that burn no longer idle)
-            double Burning((double draw, string[] ways, Stats.Place place) worst) => worst.draw - worst.ways.Sum(w => resting[w]);
             if (one.draw > 0)
                 Most.Add("thrusters (" + one.ways[0] + " at full burn)", one.draw);
             string burn = three.draw > 0 ? string.Join(" + ", three.ways) + " at full burn " + In(three.place) : "no thrusters";

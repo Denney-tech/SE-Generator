@@ -36,19 +36,24 @@ namespace SEGenerator.Blueprints
         static readonly HashSet<string> Weapons = new HashSet<string> { "LargeGatlingTurret", "LargeMissileTurret", "InteriorTurret", "SmallGatlingGun",
             "SmallMissileLauncher", "SmallMissileLauncherReload", "TurretControlBlock" };
 
-        static readonly Dictionary<string, BlockUse> s_vanilla = Read(Path.Combine(Paths.Data, "blocks", "vanilla.json"));
-        static readonly Dictionary<string, BlockUse> s_added = Added();
-        static readonly Dictionary<string, BlockUse> s_byType = s_vanilla.GroupBy(e => TypeOf(e.Key)).ToDictionary(t => t.Key, t =>
+        /// <summary>The library's files, read when the first block is asked for: reading a design does without them.</summary>
+        static class Known
         {
-            var most = t.GroupBy(e => e.Value.Family).OrderByDescending(f => f.Count()).First();
-            return new BlockUse { Family = most.Key, Themes = most.SelectMany(e => e.Value.Themes).Distinct().ToList() };
-        });
+            public static readonly Dictionary<string, BlockUse> Vanilla = Read(Path.Combine(Paths.Data, "blocks", "vanilla.json"));
+            public static readonly Dictionary<string, BlockUse> Added = Library.Added();
+            public static readonly Dictionary<string, BlockUse> ByType = Vanilla.GroupBy(e => TypeOf(e.Key)).ToDictionary(t => t.Key, t =>
+            {
+                var most = t.GroupBy(e => e.Value.Family).OrderByDescending(f => f.Count()).First();
+                return new BlockUse { Family = most.Key, Themes = most.SelectMany(e => e.Value.Themes).Distinct().ToList() };
+            });
+        }
+
         static readonly Dictionary<string, Scripts> s_scripts = new Dictionary<string, Scripts>();
 
         /// <summary>game: the block's definition as loaded, or null for a block nobody defines.</summary>
         public static BlockUse Of(MyCubeBlockDefinition game, string key)
         {
-            if (s_added.TryGetValue(key, out var known) || s_vanilla.TryGetValue(key, out known))
+            if (Known.Added.TryGetValue(key, out var known) || Known.Vanilla.TryGetValue(key, out known))
                 return known;
             var use = new BlockUse { Purposes = Purposes(key) };
             if (game?.Context == null || game.Context.IsBaseGame)
@@ -59,7 +64,7 @@ namespace SEGenerator.Blueprints
                 use.Family = weapon;
                 return use;
             }
-            bool usual = s_byType.TryGetValue(TypeOf(key), out var type);
+            bool usual = Known.ByType.TryGetValue(TypeOf(key), out var type);
             use.Family = !usual || scripts.Any && Vague.Contains(TypeOf(key)) ? Unknown : type.Family;
             use.Themes = usual ? type.Themes : use.Themes;
             return use;
@@ -115,7 +120,7 @@ namespace SEGenerator.Blueprints
             string mods = Path.Combine(Paths.Data, "blocks", "mods");
             if (Directory.Exists(mods))
                 foreach (var f in Directory.GetFiles(mods, "*.json").Where(f => !f.EndsWith(".ext.json")).OrderBy(f => f, StringComparer.Ordinal))
-                    foreach (var e in Read(f, k => all.TryGetValue(k, out var had) || s_vanilla.TryGetValue(k, out had) ? had : null))
+                    foreach (var e in Read(f, k => all.TryGetValue(k, out var had) || Known.Vanilla.TryGetValue(k, out had) ? had : null))
                         all[e.Key] = e.Value;
             return all;
         }
@@ -162,13 +167,26 @@ namespace SEGenerator.Blueprints
             }
         }
 
+        /// <summary>A mod's script files; none without such a folder. (Directory.Exists also says no to one that can't be looked at.)</summary>
+        static string[] FilesIn(string folder)
+        {
+            try
+            {
+                return Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories);
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return new string[0];
+            }
+        }
+
         static Scripts ScriptsOf(string mod)
         {
             if (s_scripts.TryGetValue(mod, out var s))
                 return s;
             s_scripts[mod] = s = new Scripts();
             string folder = Path.Combine(mod, "Data", "Scripts");
-            foreach (var f in Try(folder, () => Directory.Exists(folder) ? Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories) : new string[0], s) ?? new string[0])
+            foreach (var f in Try(folder, () => FilesIn(folder), s) ?? new string[0])
             {
                 s.Any = true;
                 string text = Try(f, () => File.ReadAllText(f), s);

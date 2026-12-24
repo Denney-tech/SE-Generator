@@ -61,7 +61,7 @@ namespace SEGenerator.Analysis
             foreach (string name in new[] { "edits.json", "zones.json" })
                 if (Json(Path.Combine(folder, name)) is JsonElement file && file.ValueKind == JsonValueKind.Object && file.TryGetProperty("zones", out var zones) && zones.ValueKind == JsonValueKind.Array)
                 {
-                    foreach (var z in zones.EnumerateArray().Where(z => (NumberOf(Field(z, "grid")) ?? 0) == model.Main.Index && Field(z, "cells").ValueKind == JsonValueKind.Array && TextOf(Field(z, "label")) != null))
+                    foreach (var z in zones.EnumerateArray().Where(z => (Field(z, "grid") is var g && g.ValueKind == JsonValueKind.Undefined ? 0 : NumberOf(g)) == model.Main.Index && Field(z, "cells").ValueKind == JsonValueKind.Array && TextOf(Field(z, "label")) != null))
                         Painted.AddRange(Cells.Parts(z.GetProperty("cells").EnumerateArray().Select(CellOf).Where(c => c != null).Select(c => c.Value).Set()).Select(p => (TextOf(Field(z, "label")), p)));
                     break;
                 }
@@ -70,6 +70,8 @@ namespace SEGenerator.Analysis
         internal static JsonElement Field(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object && of.TryGetProperty(name, out var v) ? v : default;
         /// <summary>A text or a number, or null for anything else.</summary>
         internal static string TextOf(JsonElement v) => v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        /// <summary>A count, or null: a number that's whole and not below zero.</summary>
+        internal static int? CountOf(JsonElement v) => NumberOf(v) is double n && n >= 0 && n <= int.MaxValue && n == Math.Floor(n) ? (int)n : (int?)null;
         internal static double? NumberOf(JsonElement v) => v.ValueKind == JsonValueKind.Number ? v.GetDouble() : (double?)null;
 
         /// <summary>Where the owner puts the mirror plane across an axis (0 to 2), in cells; or null.</summary>
