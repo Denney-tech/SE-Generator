@@ -21,7 +21,7 @@ namespace SEGenerator.Building
     {
         public static readonly IReadOnlyList<string> Types = new[] { "Ion", "Hydrogen", "Atmospheric" };
         const string All = "all";
-        static readonly Regex s_bank = new Regex(@"^(?<way>[a-z]+)(\.(?<type>[a-z]+))?(:(?<field>[a-z]+)=(?<value>[a-z0-9]+))*$");
+        static readonly Regex s_bank = new Regex(@"^(?<way>[a-z]+)(\.(?<type>[a-z]+))?(:(?<field>[a-z]+)=(?<value>[a-z0-9@]+))*$");
 
         /// <summary>One bank's settings, those given.</summary>
         public sealed class Bank
@@ -31,21 +31,39 @@ namespace SEGenerator.Building
             public bool? Mirrored;
             /// <summary>Each type of thruster has banks of its own.</summary>
             public bool? ByType;
+            /// <summary>Its place across the flames, in cells: the horizontal way, and up.</summary>
+            public (int wide, int high)? Size;
+            /// <summary>Where it grows to that size: out, away from the mirror plane, in, up or down; or the type whose bank it stands beside, and on which side.</summary>
+            public string Grow;
+            public (string type, string side)? Beside;
+            /// <summary>What a mirrored bank one thruster short does: down, stay short; up, a pair more; single, one on the mirror plane.</summary>
+            public string Odd;
+            /// <summary>Armour goes round it.</summary>
+            public bool? Cover;
 
-            internal Bank Over(Bank under) => under == null ? this : new Bank { Shape = Shape ?? under.Shape, Most = Most ?? under.Most, Mirrored = Mirrored ?? under.Mirrored, ByType = ByType ?? under.ByType };
+            internal Bank Over(Bank under) => under == null ? this : new Bank
+            {
+                Shape = Shape ?? under.Shape, Most = Most ?? under.Most, Mirrored = Mirrored ?? under.Mirrored, ByType = ByType ?? under.ByType, Size = Size ?? under.Size, Grow = Grow ?? under.Grow, Beside = Beside ?? under.Beside,
+                Odd = Odd ?? under.Odd, Cover = Cover ?? under.Cover,
+            };
         }
 
         readonly Dictionary<(string way, string type), Bank> m_banks = new Dictionary<(string, string), Bank>();
+        static readonly string[] s_sides = { "out", "in", "up", "down" };
+        /// <summary>Banks were asked for a place or a cover of their own, whatever the targets.</summary>
+        public bool Lays => m_banks.Values.Any(b => b.Size != null || b.Cover == true);
+        public bool Covers(string way) => Types.Any(t => For(way, t)?.Cover == true);
+
         readonly Dictionary<string, IReadOnlyList<string>> m_fill = new Dictionary<string, IReadOnlyList<string>>();
 
         static string WayOf(string said) => said == All || Stats.Ways.Contains(said) ? said : throw new UserError("thrusters push " + string.Join(", ", Stats.Ways) + ", or all, not \"" + said + "\"");
         internal static string TypeOf(string said) => Types.FirstOrDefault(t => t.Equals(said, StringComparison.OrdinalIgnoreCase)) ?? throw new UserError("a thruster is one of " + string.Join(", ", Types).ToLowerInvariant() + ", not \"" + said + "\"");
 
-        /// <param name="said">WAY[.TYPE][:split=type|none][:shape=...][:max=N][:mirror=yes|no]</param>
+        /// <param name="said">WAY[.TYPE][:split=type|none][:shape=...][:max=N][:mirror=yes|no][:size=WxH][:grow=SIDE][:beside=TYPE[@SIDE]][:odd=down|up|single][:cover=cubes|no]</param>
         public void SetBank(string said)
         {
             var m = s_bank.Match(said.ToLowerInvariant());
-            UserError Wrong() => new UserError("a bank is WAY[.TYPE] with :split=type|none, :shape=" + string.Join("|", Enum.GetNames(typeof(BankShape))).ToLowerInvariant() + ", :max=N or :mirror=yes|no, not \"" + said + "\"");
+            UserError Wrong() => new UserError("a bank is WAY[.TYPE] with :split=type|none, :shape=" + string.Join("|", Enum.GetNames(typeof(BankShape))).ToLowerInvariant() + ", :max=N, :mirror=yes|no, :size=WxH, :grow=out|in|up|down, :beside=TYPE@out|in|up|down, :odd=down|up|single or :cover=cubes|no, not \"" + said + "\"");
             if (!m.Success)
                 throw Wrong();
             var bank = new Bank();
@@ -60,6 +78,16 @@ namespace SEGenerator.Building
                     bank.Most = most;
                 else if (field == "mirror" && (value == "yes" || value == "no"))
                     bank.Mirrored = value == "yes";
+                else if (field == "size" && value.Split('x') is var by && by.Length == 2 && int.TryParse(by[0], out int wide) && int.TryParse(by[1], out int high) && wide > 0 && high > 0)
+                    bank.Size = (wide, high);
+                else if (field == "grow" && s_sides.Contains(value))
+                    bank.Grow = value;
+                else if (field == "beside" && value.Split('@') is var its && its.Length <= 2 && s_sides.Contains(its.ElementAtOrDefault(1) ?? "out"))
+                    bank.Beside = (TypeOf(its[0]), its.ElementAtOrDefault(1) ?? "out");
+                else if (field == "odd" && (value == "down" || value == "up" || value == "single"))
+                    bank.Odd = value;
+                else if (field == "cover" && (value == "cubes" || value == "no"))
+                    bank.Cover = value == "cubes";
                 else
                     throw Wrong();
             }
@@ -108,10 +136,15 @@ namespace SEGenerator.Building
         readonly int[] m_across;
         readonly Direction m_flame;
         readonly List<Group> m_groups = new List<Group>();
+        readonly IReadOnlyList<Targets.BankPlace> m_places;
+
+        public IEnumerable<IReadOnlyList<Block>> Groups => m_groups.Select(g => g.Blocks);
 
         /// <param name="engines">The thrusters whose flames go that way.</param>
-        public ThrustBanks(IReadOnlyList<Block> engines, Direction flame, ThrustRequest.Bank asked)
+        /// <param name="places">Where the banks of the type asked about stand, for those with a size: anywhere in one, and nowhere else.</param>
+        public ThrustBanks(IReadOnlyList<Block> engines, Direction flame, ThrustRequest.Bank asked, IReadOnlyList<Targets.BankPlace> places = null)
         {
+            m_places = places ?? new Targets.BankPlace[0];
             m_flame = flame;
             m_axis = Enumerable.Range(0, 3).First(i => Base6Directions.GetIntVector(flame)[i] != 0);
             m_across = new[] { 0, 1, 2 }.Where(i => i != m_axis).ToArray();
@@ -161,6 +194,9 @@ namespace SEGenerator.Building
             (int off, double away)? best = null;
             var foot = Foot(min, max).ToList();
             int nozzle = Nozzle(min, max);
+            double From(Vector3 middle) => foot.Min(c => m_across.Sum(i => Math.Abs(c[i] - middle.GetDim(i))));
+            if (m_places.Count > 0)
+                return m_places.Where(p => p.Nozzle == nozzle && p.Holds(min, max, m_axis)).Select(p => ((int, double)?)(0, From(new Vector3(p.Low + p.High) / 2))).OrderBy(p => p.Value.Item2).FirstOrDefault();
             foreach (var g in m_groups)
             {
                 if (!g.Nozzles.Contains(nozzle) || g.Blocks.Count >= most || foot.Any(g.Foot.Contains) || !foot.Any(c => c.Neighbours().Any(g.Foot.Contains)))
@@ -178,7 +214,7 @@ namespace SEGenerator.Building
                     off = 1 + (g.Shape == BankShape.Square ? Math.Abs(size[m_across[0]] - size[m_across[1]]) : 0);
                 }
                 var middle = g.Foot.Aggregate(Vector3.Zero, (s, c) => s + c) / g.Foot.Count;
-                double away = foot.Min(c => m_across.Sum(i => Math.Abs(c[i] - middle.GetDim(i))));
+                double away = From(middle);
                 if (best == null || (off, away).CompareTo(best.Value) < 0)
                     best = (off, away);
             }

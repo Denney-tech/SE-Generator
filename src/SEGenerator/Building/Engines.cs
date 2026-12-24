@@ -13,7 +13,10 @@ namespace SEGenerator.Building
     public sealed partial class Targets
     {
         const int OutOfRow = 50;                // a thruster out of its bank's rows ranks behind any in one
+        const double Unbacked = 20;             // cells nearer its bank that a block behind it is worth
         const double OutOfShape = 1000;         // any miss of the placement rules counts for more than a bank's shape
+        /// <summary>Targets a pair more was added for than comes nearest, as asked; and those that would come nearer by a single one.</summary>
+        readonly HashSet<string> m_rounded = new HashSet<string>(), m_short = new HashSet<string>();
         const string BanksFull = "no bank takes more in its shape and size";
         const int BankGap = 2;                  // cells: a bank goes on with at most a cell between
 
@@ -82,22 +85,21 @@ namespace SEGenerator.Building
             if (hydrogen && !m_site.Blocks.Any(Kind.HasHydrogen))
                 return "they burn hydrogen, and the design keeps none";
 
-            var flame = Base6Directions.GetFlippedDirection(Base6Directions.EnumDirections.First(d => m_design.Frame.Named(d) == way));
-            int axis = (int)Base6Directions.GetAxis(flame) is int a && a == (int)Base6Directions.Axis.LeftRight ? 0 : a == (int)Base6Directions.Axis.UpDown ? 1 : 2;
+            var flame = FlameOf(way);
+            int axis = AxisOf(flame);
             var across = new[] { 0, 1, 2 }.Where(i => i != axis).ToList();
-            int Nozzle(Vector3I min, Vector3I max) => Base6Directions.GetIntVector(flame)[axis] > 0 ? max[axis] : min[axis];
+            int Nozzle(Vector3I min, Vector3I max) => NozzleOf(flame, min, max);
             // the row its thrusters keep: the axes across the flame they all span alike; one alone, or a bank that keeps none, goes on either way
             var kept = bank.Count < 2 ? new List<int>() : across.Where(i => bank.All(b => b.Min[i] == bank[0].Min[i] && b.Max[i] == bank[0].Max[i])).ToList();
             bool InRow(Vector3I min, Vector3I max) => bank.Any(b => Nozzle(b.Min, b.Max) == Nozzle(min, max)
                 && (kept.Count > 0 ? kept.All(i => b.Min[i] <= min[i] && max[i] <= b.Max[i]) : across.Any(i => b.Min[i] <= min[i] && max[i] <= b.Max[i])));
 
-            bool swaps = m_request.Of(Stage.Placement) < Freedom.Keep;
-            bool IsPlating(Vector3I c) => swaps && m_first.Contains(c) && m_site.Cells.TryGetValue(c, out var b) && b.Extent == Vector3I.One && Analysis.Shell.IsArmour(b) && !b.Subtype.Contains("Panel");
-            IEnumerable<Block> Plating(Block b) => b.Cells().Where(IsPlating).Select(c => m_site.Cells[c]);
-
+            bool placed = PlacesOf(flame, type).Count > 0;  // (a bank of a size: anywhere in its place)
             var asked = m_request.Thrust.For(way, type);
-            var mirror = asked?.Mirrored == false ? null : asked?.Mirrored == true ? m_mirror : Mirror;
-            bool banked = asked != null;                    // only on a bank; then wherever there's room
+            var mirror = MirrorOf(asked);
+            bool banked = asked != null && (placed || pushing.Any(b => asked.ByType != true || TypeOf(b) == type));       // only on a bank; then wherever there's room
+            bool single = asked == null;                    // ... on the mirror plane too, where a bank wouldn't have it
+            bool IsSingle(Vector3I min, Vector3I max) => mirror is (int by, double plane) && min[by] + max[by] == (int)Math.Round(2 * plane);
             ThrustBanks[] banks = null;
             int banksOf = -1;
             (int off, double away)? OnBank(Vector3I min, Vector3I max)
@@ -107,10 +109,21 @@ namespace SEGenerator.Building
                     // (a mirrored twin of a side thruster fires the other way, and goes on a bank of its own)
                     var flames = mirror?.axis == axis ? new[] { flame, Base6Directions.GetFlippedDirection(flame) } : new[] { flame };
                     var firing = m_site.Blocks.Where(b => b.Def?.Game is MyThrustDefinition && (asked.ByType != true || TypeOf(b) == type)).ToLookup(b => b.ToGrid(Direction.Forward));
-                    banks = flames.Select(f => new ThrustBanks(firing[f].ToList(), f, asked)).ToArray();
+                    banks = flames.Select(f => new ThrustBanks(firing[f].ToList(), f, asked, PlacesOf(f, type))).ToArray();
                     banksOf = m_site.Version;
                 }
                 return banks.Select(b => b.Fits(min, max, asked.Most)).FirstOrDefault(f => f != null);
+            }
+
+            // (a thruster's sides may hold another: one with nothing behind it hangs in the open)
+            bool IsBacked(Vector3I min, Vector3I max)
+            {
+                var behind = Base6Directions.GetIntVector(Base6Directions.GetFlippedDirection(flame));
+                (min[axis], max[axis]) = behind[axis] > 0 ? (max[axis] + 1, max[axis] + 1) : (min[axis] - 1, min[axis] - 1);
+                for (var it = new Vector3I_RangeIterator(ref min, ref max); it.IsValid(); it.MoveNext())
+                    if (m_site.Cells.ContainsKey(it.Current))
+                        return true;
+                return false;
             }
 
             Growth growth = null;
@@ -121,7 +134,7 @@ namespace SEGenerator.Building
                 for (; counted < growth.Added.Count; counted++)
                     if (growth.Added[counted].ToGrid(Direction.Forward) == flame)
                         standing.Add(growth.Added[counted]);
-                return standing.SelectMany(b => b.Cells()).ToList();
+                return standing.Count > 0 ? standing.SelectMany(b => b.Cells()).ToList() : new List<Vector3I> { Vector3I.Round(m_site.Blocks.Aggregate(Vector3.Zero, (s, b) => s + b.Centre) / m_site.Blocks.Count) };
             }
             IReadOnlyList<Vector3I> cells = null;
             int asOf = -1;
@@ -135,14 +148,14 @@ namespace SEGenerator.Building
                 Joins = like.Def.Ports.Count > 0 ? On(hydrogen ? Kind.Net.Hydrogen : Kind.Net.Main) : null,
                 // (any turn about its flame: a big one's shape decides which fits)
                 Poses = Base6Directions.EnumDirections.Where(u => Frame.Square(u, flame)).Select(u => new MyBlockOrientation(flame, u)).OrderBy(p => p.Up == like.Orientation.Up ? 0 : 1).ToList(),
-                Places = () => Shell().Concat(m_first.Where(IsPlating)).Distinct(Vector3I.Comparer),
-                Open = c => IsOutside(c) || IsPlating(c),
-                Displaces = Plating,
+                Places = () => Shell().Concat(m_first.Where(IsPlating)).Concat(placed ? m_vacated.Where(m_site.IsFree) : new Vector3I[0]).Distinct(Vector3I.Comparer),
+                Open = c => IsOpenFor(c, placed),
+                Displaces = b => PlatingFor(b, placed),
                 // (the placement rules first, then the bank's shape, and only then the fewest conveyor pieces)
                 Misses = (min, max) =>
                 {
                     double ruled = Exposed.Misses(like.Def, min, max, false);
-                    return !banked ? ruled : OnBank(min, max) is var on && on == null ? Exposure.Barred : ruled * OutOfShape + on.Value.off;
+                    return !banked ? single || !IsSingle(min, max) || OnBank(min, max) != null ? ruled : Exposure.Barred : OnBank(min, max) is var on && on == null ? Exposure.Barred : ruled * OutOfShape + on.Value.off + (IsBacked(min, max) ? 0 : Unbacked);
                 },
                 Bar = asked == null ? BarOf(like.Def) : BanksFull,
                 Score = (min, max) =>
@@ -151,21 +164,14 @@ namespace SEGenerator.Building
                         return OnBank(min, max).Value.away + 2 * SticksOut(min, max);
                     if (asOf != growth.Added.Count)
                         (asOf, cells) = (growth.Added.Count, Bank());
-                    return (InRow(min, max) ? 0 : OutOfRow) + Distance(min, max, cells) + 2 * SticksOut(min, max);
+                    return (InRow(min, max) ? 0 : OutOfRow) + Distance(min, max, cells) + 2 * SticksOut(min, max) + (IsBacked(min, max) ? 0 : Unbacked);
                 },
-                Preferred = b => SticksOut(b.Min, b.Max) == 0 && (banked || InRow(b.Min, b.Max) && (kept.Count > 0 || standing.Where(o => o != b).Any(o => Vector3I.Max(Vector3I.Max(b.Min - o.Max, o.Min - b.Max), Vector3I.Zero).RectangularLength() <= BankGap))),
+                Preferred = b => SticksOut(b.Min, b.Max) == 0 && (banked || bank.Count == 0 || InRow(b.Min, b.Max) && (kept.Count > 0 || standing.Where(o => o != b).Any(o => Vector3I.Max(Vector3I.Max(b.Min - o.Max, o.Min - b.Max), Vector3I.Zero).RectangularLength() <= BankGap))),
                 Fits = b =>
                 {
                     if (banked && OnBank(b.Min, b.Max) == null)         // (its twin took the bank's last place)
                         return false;
-                    var gone = new HashSet<Block>(Plating(b));
-                    // its nozzle never opens on a room, and something that stays holds it
-                    if (gone.Count > 0 && b.Cells().Any(c => Frame.Along(c, flame) == b.Cells().Max(o => Frame.Along(o, flame)) && c.Neighbours().Any(m_rooms.Kept.Contains)))
-                        return false;
-                    if (!Mounts.Of(b, m_site.Cells).Any(o => !gone.Contains(o) && o.Def != null) || IsBurnt(b))
-                        return false;
-                    var reach = b.FlameCells.ToList();
-                    return !reach.Any(c => m_site.Others.Contains(c) || m_hull.Contains(c) && m_site.IsFree(c)) && !m_site.Burnt(b).Any(o => !gone.Contains(o));
+                    return IsClearFor(b, placed);
                 },
                 // the air of every room as it was, where a thruster took the wall's place
                 Accept = blocks => m_seal.Holds(blocks.SelectMany(b => b.Cells())) && Passage?.Keeps(blocks) != false,
@@ -176,12 +182,32 @@ namespace SEGenerator.Building
                 int onBanks = growth.Added.Count;
                 string full = why;
                 banked = false;
-                growth.Bar = BarOf(like.Def);
+                growth.Bar = Exposed.RulesOf(like.Def).Count > 0 ? BarOf(like.Def) : "no more room for a pair";
                 growth.Forget();
                 why = growth.To(wanted);
                 if (growth.Added.Count > onBanks)
                     Warnings.Add(string.Format("{0}: {1} of {2} thrusters added stand on no bank: {3}{4}", target, growth.Added.Count - onBanks, growth.Added.Count, full,
-                        full != BanksFull ? " there" : !swaps ? "; --stage placement=0.9 lets them grow through the hull's plating" : "; --bank " + way + ":shape=cluster or a higher :max= lets them grow"));
+                        full != BanksFull ? " there" : placed ? "; a bigger :size= has room for more" : m_request.Of(Stage.Placement) == Freedom.Keep ? "; --stage placement=0.9 lets them grow through the hull's plating" : "; --bank " + way + ":shape=cluster or a higher :max= lets them grow"));
+            }
+            // a mirrored bank one short: a single one would come nearer
+            double mass = like.Def.Game.Mass;
+            double Off(double v) => Math.Abs(v - wanted);
+            if (asked != null && mirror != null && why == null && value(growth.Have, growth.Mass) < wanted * (1 - Growth.Tolerance) && Off(value(growth.Have + growth.Each, growth.Mass + mass)) < Off(value(growth.Have, growth.Mass)))
+            {
+                int before = growth.Added.Count;
+                single = asked.Odd == "single";
+                growth.Forget();
+                growth.Within = 1e-6;
+                if (asked.Odd == "up")
+                {
+                    m_rounded.Add(target);
+                    growth.To(value(growth.Have + 2 * growth.Each, growth.Mass + 2 * mass));
+                }
+                else if (single)
+                    growth.To(wanted);
+                if (growth.Added.Count == before && m_short.Add(target))
+                    Warnings.Add(string.Format("{0}: its banks grow by mirrored pairs, and one more would come nearer; --bank {1}:odd={2}", target, way,
+                        asked.Odd == "up" ? "single places one on the mirror plane, as no pair has room" : asked.Odd == "single" ? "up adds a pair more, as the mirror plane has no room for one" : "up adds a pair more, odd=single one on the mirror plane"));
             }
             if (growth.Added.Count > 0)
                 Notes.Add(string.Format("{0}: {1} x {2} added", target, growth.Added.Count, like.Subtype));

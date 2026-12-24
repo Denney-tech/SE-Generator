@@ -6184,7 +6184,14 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       then the bank's shape, then the fewest conveyor pieces. Where no bank takes more the row rule goes on, and the
       warning says why. 24 designs under four settings: no fault read back, and by the bank analysis every bank whose
       arrangement changed had been warned of. Beside most banks stands the hull's own plating, so they grow only with
-      `--stage placement=0.9`. Not built yet: `size=`, `grow=`, `beside=`, `odd=`, `cover`.
+      `--stage placement=0.9`.
+    - **Banks of a size** (`BankPlaces`; `:size=WxH`, `:grow=`, `:beside=TYPE@SIDE`, `:odd=down|up|single`,
+      `:cover=cubes`), with or without a target. A thruster outside its bank's place is moved in as the block it was, with
+      its name, id and groups, where the Python took it out and placed a copy; all of a way's move, or none, with the
+      reason. A place with a block behind it goes before one that only hangs on a thruster's side. On a plain box of
+      armour they come out as asked, places, moves, odd steps and covers. On 75 designs asked for small places beside
+      each other: no fault read back, but none had room for a move. Not built yet: the cover faired into the hull's own
+      shapes, which waits for the fairing.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

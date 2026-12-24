@@ -222,7 +222,7 @@ namespace SEGenerator.Building
                     return;
                 var now = new Measures(m_build, m_design.Frame);
                 double have = Value(now, target);
-                if (IsMet(have, value))
+                if (IsMet(have, value) || have > value && m_rounded.Contains(target))
                     return;
                 string why = m_request.Of(Stage.Placement) == Freedom.StyleOnly ? "the placement stage keeps only the design's style, so there's nothing to add to"
                     : IsThrust(target) ? Thrust(target, value, now) : Machines(Kind.All.First(k => k.Name == target), value, now);
@@ -236,6 +236,7 @@ namespace SEGenerator.Building
             }
             foreach (var (target, value) in order)
                 Bring(target, value);
+            LayBanks();
             for (int pass = 1, mark = -1; mark != m_site.Mark; pass++)
             {
                 mark = m_site.Mark;
@@ -265,12 +266,13 @@ namespace SEGenerator.Building
                     Fail(t.target, t.value, changed.Contains(t.target) ? "it and " + string.Join(", ", movers[t.target]) + " undo each other" : "what was changed for " + string.Join(", ", movers[t.target]) + " undid it");
                 break;
             }
+            CoverBanks();
             var built = new Measures(m_build, m_design.Frame);
             foreach (var (target, value) in wanted)
             {
                 double have = Value(built, target);
                 Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} in the source, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have));
-                if (!failed.Contains(target) && !IsMet(have, value))
+                if (!failed.Contains(target) && !m_short.Contains(target) && !IsMet(have, value))
                     Warnings.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} is as near to {2:0.##} as whole blocks{3} come", target, have, value, Mirror != null ? ", in mirrored pairs," : ""));
             }
             if (Unmet.Count > 0 && !m_request.Most)
