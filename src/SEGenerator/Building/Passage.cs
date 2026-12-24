@@ -19,7 +19,7 @@ namespace SEGenerator.Building
         readonly Walk m_walk;
         readonly Air m_air;
         readonly HashSet<Vector3I> m_inside;            // (a walk over the hull may be built on)
-        HashSet<Vector3I> m_places;             // (never changed: another takes its place)
+        HashSet<Vector3I> m_places, m_standing;         // (never changed: another takes its place); and their cells, once asked for
         readonly Dictionary<Vector3I, int> m_was;       // how many places each cell had
         readonly Dictionary<int, int> m_rooms;          // how many cells of each room were walked
 
@@ -33,6 +33,9 @@ namespace SEGenerator.Building
             m_was = m_places.GroupBy(m_walk.CellOf, Vector3I.Comparer).ToDictionary(g => g.Key, g => g.Count(), Vector3I.Comparer);
             m_rooms = RoomsOf(m_was.Keys);
         }
+
+        /// <summary>Whether people still stand in a cell.</summary>
+        public bool Stands(Vector3I c) => (m_standing ?? (m_standing = m_places.Select(m_walk.CellOf).Set())).Contains(c);
 
         Dictionary<int, int> RoomsOf(IEnumerable<Vector3I> cells) => cells.Where(m_air.RoomOf.ContainsKey).GroupBy(c => m_air.RoomOf[c]).ToDictionary(g => g.Key, g => g.Count());
 
@@ -61,9 +64,9 @@ namespace SEGenerator.Building
             }
             if (!m_walk.Ways.All(w => w.Value.Any(way => left.Contains(way.place) && !added.Any(b => b != w.Key && Meets(b, (way.eyes, way.point, 0.01))))))
                 return false;
-            var were = m_places;
-            m_places = left;
-            m_site.OnBack(() => m_places = were);
+            var were = (m_places, m_standing);
+            (m_places, m_standing) = (left, left == m_places ? m_standing : null);
+            m_site.OnBack(() => (m_places, m_standing) = were);
             return true;
         }
 

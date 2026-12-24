@@ -21,10 +21,12 @@ namespace SEGenerator
             + "  SEGenerator analyse [--walk] [--stats] [--uses] [--out DIR] SOURCE... what the analysis makes of a design; the walk, the statistics and the rooms' uses on asking\n"
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
             + "  SEGenerator reproduce --out DIR [--target NAME=SPEC] [--stage STAGE=FIDELITY] [--no-symmetry] [--most]\n"
-            + "                        [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM] SOURCE...\n"
+            + "                        [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
+            + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] SOURCE...\n"
             + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
             + "                                            (cargo=x1.5, accel.forward=+20%, turrets=+2, power==12; --most takes what fits of one that can't be met;\n"
-            + "                                            machines stand against the walls of engineering rooms, holds and the like, or behind false ones, where the hull has no dead space)\n"
+            + "                                            machines stand against the walls of engineering rooms, holds and the like, or behind false ones, where the hull has no dead space;\n"
+            + "                                            what's added is on the walk or seen as the rules say: type:Assembler=pathable:1/hidden, style:dlc=visible!, global=any)\n"
             + "  SEGenerator check --out DIR SOURCE...     the building's own test on a design: its flames, its mirrored blocks, blocks taken out and put back\n"
             + "  SEGenerator compare SOURCE BUILD          what a blueprint has otherwise than its source\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several)";
@@ -39,9 +41,9 @@ namespace SEGenerator
             if (args[0] == "compare")
                 return Compare(args);
             bool builds = args[0] == "reproduce" || args[0] == "check";
-            bool walk = args.Contains("--walk") && args[0] == "analyse", stats = args.Contains("--stats") && args[0] == "analyse", uses = args.Contains("--uses") && args[0] == "analyse";
+            bool walk = false, stats = false, uses = false;
             if (args[0] == "analyse")
-                args = args.Where(a => a != "--walk" && a != "--stats" && a != "--uses").ToArray();
+                args = args.Where((a, i) => i > 0 && args[i - 1] == "--out" || !(a == "--walk" ? walk = true : a == "--stats" ? stats = true : a == "--uses" && (uses = true))).ToArray();     // (a folder may be named so)
             Request request = null;
             try
             {
@@ -154,6 +156,15 @@ namespace SEGenerator
                         (request.AgainstWalls, request.InClosets) = (said == "walls" || said == "both", said == "hidden" || said == "both");
                     else
                         throw new UserError("--machinery-rooms takes dead, walls, hidden or both, --machinery-hosts the names of rooms (engineering,cargo,hall)");
+                }
+                else if (args[i] == "--access" || args[i] == "--visibility")
+                {
+                    string said = i + 1 < args.Length ? args[i + 1] : "";
+                    int at = said.LastIndexOf('=');
+                    if (at < 1)
+                        throw new UserError(args[i] + " takes global=RULE or LAYER:NAME=RULE, not \"" + said + "\"");
+                    request.Placement.Set(args[i].Substring(2), said.Substring(0, at), said.Substring(at + 1));
+                    i++;
                 }
                 else if (args[i] == "--target" || args[i] == "--stage")
                 {

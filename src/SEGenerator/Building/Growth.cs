@@ -32,6 +32,9 @@ namespace SEGenerator.Building
         public Func<Block, bool> Fits;
         /// <summary>How far a place, by its least and most cell, is from a good one: less is better.</summary>
         public Func<Vector3I, Vector3I, double> Score;
+        /// <summary>How far a place is from the placement rules: less is better, and goes before the score; Exposure.Barred where they refuse it, for the reason after.</summary>
+        public Func<Vector3I, Vector3I, double> Misses = (min, max) => 0;
+        public string Bar;
         /// <summary>Where the design would have it; others are used and counted (Astray).</summary>
         public Func<Block, bool> Preferred = b => true;
         /// <summary>What a copy takes the place of.</summary>
@@ -71,14 +74,15 @@ namespace SEGenerator.Building
         {
             public readonly Vector3I Min;
             public readonly int Pose;
-            /// <summary>How far the target is with it, in hundredths; the place's score.</summary>
-            public readonly double Near, Score;
+            /// <summary>How far the target is with it, in hundredths; how far it is from the rules; the place's score.</summary>
+            public readonly double Near, Misses, Score;
 
-            public Spot(Vector3I min, int pose, double near, double score)
+            public Spot(Vector3I min, int pose, double near, double misses, double score)
             {
                 Min = min;
                 Pose = pose;
                 Near = near;
+                Misses = misses;
                 Score = score;
             }
         }
@@ -93,6 +97,7 @@ namespace SEGenerator.Building
                 double Off(double v) => Math.Abs(v - wanted);
                 if (now >= wanted * (1 - Within) || Off(Value(Have + Each, Mass + each)) >= Off(now))      // (even one more would overshoot by more)
                     return null;
+                bool barred = false;                                    // places, all refused by the rules
                 bool any = false;                                       // room, though every step from it overshoots
                 var spots = new List<Spot>();
                 var starts = Places().ToList();
@@ -109,19 +114,25 @@ namespace SEGenerator.Building
                         bool pair = Mirror is (int axis, double plane) && min[axis] + max[axis] != (int)Math.Round(2 * plane);
                         if (pair && !AllOpen(Image(min, max), Image(min, max) + reach))
                             continue;
+                        double misses = Math.Max(Misses(min, max), pair ? Misses(Image(min, max), Image(min, max) + reach) : 0);
+                        if (misses == Exposure.Barred)
+                        {
+                            barred = true;
+                            continue;
+                        }
                         any = true;
                         double after = Value(Have + (pair && TwinCounts(twin) ? 2 : 1) * Each, Mass + (pair ? 2 : 1) * each);
                         if (Off(after) < Off(now))
-                            spots.Add(new Spot(min, i, Math.Round(Off(after) / Math.Max(Math.Abs(wanted) * 0.01, 1e-12)), Score(min, max)));
+                            spots.Add(new Spot(min, i, Math.Round(Off(after) / Math.Max(Math.Abs(wanted) * 0.01, 1e-12)), misses, Score(min, max)));
                     }
                 }
                 if (spots.Count == 0)
-                    return any ? null : "no more room";
+                    return any ? null : barred ? Bar : "no more room";
                 int tried = 0;
                 bool refused = false;                                   // joined, and still not accepted
                 m_refusal = () => refused = true;
                 var ways = new List<(int pieces, int rank, Spot spot)>();
-                foreach (var s in spots.OrderBy(s => s.Near).ThenBy(s => s.Score))
+                foreach (var s in spots.OrderBy(s => s.Near).ThenBy(s => s.Misses).ThenBy(s => s.Score))
                 {
                     int mark = m_site.Mark;
                     var placed = Try(s, out int pieces, out bool stood);
@@ -140,7 +151,7 @@ namespace SEGenerator.Building
                 if (tried == 0)
                     return "no more room";
                 // (the router remembers what leaked, so a way may come out otherwise the second time: then the next best)
-                var best = ways.OrderBy(w => w.pieces).ThenBy(w => w.rank).Select(w =>
+                var best = ways.OrderBy(w => w.spot.Misses).ThenBy(w => w.pieces).ThenBy(w => w.rank).Select(w =>
                 {
                     int mark = m_site.Mark;
                     var placed = Try(w.spot, out _, out _);

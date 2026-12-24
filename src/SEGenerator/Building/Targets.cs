@@ -42,6 +42,8 @@ namespace SEGenerator.Building
         public IReadOnlyList<string> Hosts = DefaultHosts;
         /// <summary>... against their walls, or behind false ones: the first, where both.</summary>
         public bool AgainstWalls = true, InClosets = true;
+        /// <summary>Whether what's added is reached by walking, or seen.</summary>
+        public PlacementRules Placement = new PlacementRules();
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
 
         public Freedom Of(Stage s) => !Fidelity.TryGetValue(s, out double f) || f >= 0.95 ? Freedom.Keep : f >= 0.7 ? Freedom.Swap : f >= 0.5 ? Freedom.Shift : f >= 0.3 ? Freedom.RePlace : Freedom.StyleOnly;
@@ -157,6 +159,7 @@ namespace SEGenerator.Building
         readonly HashSet<Vector3I> m_first;             // the cells the design's own blocks stand in
         readonly (int axis, double plane) m_mirror;
         Passage m_passage;
+        Exposure m_exposed;
         Dictionary<Vector3I, string> m_hosts;
 
         /// <summary>What was done, what stands where the design wouldn't have it, and the targets not met, each in a line.</summary>
@@ -257,6 +260,19 @@ namespace SEGenerator.Building
         /// <summary>Where people walk, which everything added is asked about; null for a design with no rooms.</summary>
         Passage Passage => m_passage ?? (m_passage = m_design.Air.Rooms.Count > 0 ? new Passage(m_site, m_design) : null);
 
+        Exposure Exposed => m_exposed ?? (m_exposed = new Exposure(m_site, m_rooms, m_design, m_request.Placement, c => Passage?.Stands(c) != false));
+        static string BarredBy(IEnumerable<Rule> rules) => string.Join(", ", rules.Select(r => r.ToString()));
+        string BarOf(BlockDef block) => "the places left aren't as the placement rules want (" + BarredBy(Exposed.RulesOf(block)) + ")";
+
+        /// <summary>Whether the blocks added stand as the placement rules want; warns of those that don't.</summary>
+        bool WarnMissed(string target, IReadOnlyList<Block> added)
+        {
+            var missed = Exposed.Missed(added).ToList();
+            foreach (var (rule, blocks) in missed)
+                Warnings.Add(string.Format("{0}: {1} of {2} added stand where the rule {3} would rather not have them; --access and --visibility set other rules", target, blocks, added.Count, rule));
+            return missed.Count == 0;
+        }
+
         /// <summary>{free cell: its room's name} of the rooms machines may stand in, but for those in front of doors.</summary>
         Dictionary<Vector3I, string> Hosts
         {
@@ -316,30 +332,43 @@ namespace SEGenerator.Building
                 return Take(own, kind.Of, have, wanted, now.Mass, (v, m) => v, "");
             if (own.Count == 0)
                 return "the design has none to copy";
-            string why = null;
             var models = own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).Select(g => g.ToList()).ToList();
             var places = new List<Where> { Where.Usual };
             if (kind.Where == Kind.Place.Inside && m_request.Hosts.Count > 0)
                 places.AddRange(new[] { Where.Walls, Where.Closet }.Where(w => w == Where.Walls ? m_request.AgainstWalls : m_request.InClosets));
-            foreach (var place in places)
+            // as the placement rules want first, again while that adds some (a rule for so many of them asks something else of the next); then as they allow
+            bool ruled = models.Any(m => Exposed.RulesOf(m[0].Def).Count > 0);
+            for (bool strict = ruled; ; )
             {
-                if (place != Where.Usual && Hosts.Count == 0)
-                    return why + "; no room is one machines stand in (" + string.Join(", ", m_request.Hosts) + ")";
-                foreach (var model in models)
+                string why = null;
+                int added = m_site.Blocks.Count;
+                foreach (var place in places)
                 {
-                    string unmet = place == Where.Closet ? InClosets(kind, model, own, wanted) : Machines(kind, model, own, place, wanted, new Measures(m_build, m_design.Frame));
-                    if (unmet == null)
-                        return null;
-                    if (model == models[0])
-                        why = why == null ? unmet : why + "; " + unmet;
+                    if (place != Where.Usual && Hosts.Count == 0)
+                    {
+                        why += "; no room is one machines stand in (" + string.Join(", ", m_request.Hosts) + ")";
+                        break;
+                    }
+                    foreach (var model in models)
+                    {
+                        string unmet = place == Where.Closet ? InClosets(kind, model, own, wanted, strict) : Machines(kind, model, own, place, wanted, new Measures(m_build, m_design.Frame), strict);
+                        if (unmet == null)
+                            return null;
+                        if (model == models[0])
+                            why = why == null ? unmet : why + "; " + unmet;
+                    }
                 }
+                if (!strict)
+                    return why;
+                strict = m_site.Blocks.Count > added;
             }
-            return why;
         }
 
         /// <summary>Behind false walls, one closet after another while each takes some; one that takes none goes again.</summary>
-        string InClosets(Kind kind, List<Block> model, List<Block> own, double wanted)
+        string InClosets(Kind kind, List<Block> model, List<Block> own, double wanted, bool strict)
         {
+            if (Exposed.MustBeSeen(model[0].Def))
+                return "nobody sees them behind a false wall (" + BarredBy(Exposed.RulesOf(model[0].Def)) + ")";
             string why = "no closet has room";
             for (int i = 0; i < ClosetsMost && Passage != null; i++)
             {
@@ -348,7 +377,7 @@ namespace SEGenerator.Building
                 var closet = Closet(model[0].Def, Upright(model[0]), Mirror != null ? (copies + 1) / 2 : copies);
                 if (closet == null)
                     break;
-                why = Machines(kind, model, own, Where.Closet, wanted, new Measures(m_build, m_design.Frame));
+                why = Machines(kind, model, own, Where.Closet, wanted, new Measures(m_build, m_design.Frame), strict);
                 if (new Measures(m_build, m_design.Frame).Kinds[kind.Name] <= have)
                 {
                     m_site.Back(mark);
@@ -367,7 +396,7 @@ namespace SEGenerator.Building
             .OrderBy(p => p.Forward == like.Orientation.Forward ? 0 : 1).ToList();
 
         /// <summary>model: the design's own of one model, whose looks and poses the copies take; own: all of the kind.</summary>
-        string Machines(Kind kind, List<Block> model, List<Block> own, Where where, double wanted, Measures now)
+        string Machines(Kind kind, List<Block> model, List<Block> own, Where where, double wanted, Measures now, bool strict)
         {
             bool rooms = where == Where.Walls;
             double have = now.Kinds[kind.Name];
@@ -386,6 +415,8 @@ namespace SEGenerator.Building
                 Open = rooms ? c => m_site.IsFree(c) && Hosts.ContainsKey(c) : inside ? (Func<Vector3I, bool>)IsDead : IsOutside,
                 // (in a room: into its corners and nooks)
                 Score = (min, max) => Distance(min, max, near) + (rooms ? -Corner * Against(min, max) : 2 * SticksOut(min, max)),
+                Misses = (min, max) => Exposed.Misses(like.Def, min, max, strict),
+                Bar = BarOf(like.Def),
                 Preferred = b => !rooms && SticksOut(b.Min, b.Max) == 0,
                 Fits = b =>
                 {
@@ -408,9 +439,15 @@ namespace SEGenerator.Building
             string why = growth.To(wanted);
             if (growth.Added.Count > 0)
                 Notes.Add(string.Format("{0}: {1} x {2} added", kind.Name, growth.Added.Count, like.Subtype == "" ? like.Type : like.Subtype));
+            bool asRuled = WarnMissed(kind.Name, growth.Added);
             if (growth.Added.Count > 0 && rooms)
-                Warnings.Add(string.Format("{0}: {1} added stand against the walls of rooms ({2}), as the hull has no dead space left for them; --machinery-hosts names other rooms, --machinery-rooms dead keeps them out", kind.Name, growth.Added.Count,
-                    string.Join(", ", growth.Added.Select(b => Hosts[b.Min]).Distinct())));
+            {
+                string by = string.Join(", ", growth.Added.Select(b => Hosts[b.Min]).Distinct());
+                if (asRuled && Exposed.RulesOf(like.Def).Any(r => r.Want != Reach.Hidden))
+                    Notes.Add(string.Format("{0}: {1} added stand against the walls of rooms ({2}), where the placement rules want them", kind.Name, growth.Added.Count, by));
+                else
+                    Warnings.Add(string.Format("{0}: {1} added stand against the walls of rooms ({2}), as the hull has no dead space left for them; --machinery-hosts names other rooms, --machinery-rooms dead keeps them out", kind.Name, growth.Added.Count, by));
+            }
             else if (growth.Astray > 0)
                 Warnings.Add(string.Format("{0}: {1} of {2} added stand out of the hull's bounds: a longer hull or a lower target would keep them in", kind.Name, growth.Astray, growth.Added.Count));
             return why == null ? null : why + (rooms ? " against the rooms' walls" : where == Where.Closet ? " behind a false wall" : inside ? " in the hull's dead space" : " on the hull") + (growth.Mirror != null ? " for mirrored " : " for ") + like.Key + ", after adding " + growth.Added.Count;

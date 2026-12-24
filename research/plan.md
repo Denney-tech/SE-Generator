@@ -6160,6 +6160,11 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       game's physics. With no wall left to stand against, a strip of the room is walled off from floor to ceiling in the
       design's own armour, as deep as the machine, and filled. Tried on 60 designs: every build read back whole, sealed
       and walked as before. Everything else a build adds is asked about the walk inside the hull too.
+    - **Placement rules** (`Exposure`, `Layered`; `--access`, `--visibility LAYER:NAME=RULE`): the Python's rules and defaults
+      (knobs.json). What a rule wants is looked for in every place first (dead space, rooms' walls, closets), and only then
+      what it allows, with a warning. A count holds for visibility too, and the walk asked is the one left by what was built.
+      Five designs under four access rules, each finished build walked afresh: every added block stood on or off the walk
+      as the rule or its warning said. A DLC's block is no longer put behind a false wall, as it must be seen by default.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

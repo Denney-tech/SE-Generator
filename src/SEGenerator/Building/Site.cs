@@ -34,6 +34,9 @@ namespace SEGenerator.Building
             Others = Reached(build, grid);
         }
 
+        /// <summary>Another number after every change, those undone too.</summary>
+        internal int Version { get; private set; }
+
         public IReadOnlyList<Block> Blocks => Build.Grids[Grid.Index];
 
         /// <summary>No block of any grid stands in a cell.</summary>
@@ -189,6 +192,7 @@ namespace SEGenerator.Building
 
         void Stand(Block b)
         {
+            Version++;
             foreach (var c in b.Cells())
             {
                 if (Cells.TryGetValue(c, out var there))
@@ -209,6 +213,7 @@ namespace SEGenerator.Building
 
         void Leave(Block b)
         {
+            Version++;
             foreach (var c in b.Cells())
             {
                 m_beneath.TryGetValue(c, out var under);

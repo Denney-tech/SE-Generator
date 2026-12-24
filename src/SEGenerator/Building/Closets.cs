@@ -75,11 +75,13 @@ namespace SEGenerator.Building
                     foreach (var c in hosts.Keys)
                         Hosts.Remove(c);
                     m_rooms.Kept.ExceptWith(kept);
+                    m_rooms.Closed.UnionWith(closet);
                     m_site.OnBack(() =>
                     {
                         foreach (var h in hosts)
                             Hosts[h.Key] = h.Value;
                         m_rooms.Kept.UnionWith(kept);
+                        m_rooms.Closed.ExceptWith(closet);
                     });
                     Warnings.Add(string.Format("a false wall in the room ({0}) hides a closet of {1} cells for {2}: {3} blocks; --machinery-rooms walls does without", string.Join(", ", hosts.Values.Distinct()), closet.Count,
                         machine.Game.Id.SubtypeName == "" ? machine.Key : machine.Game.Id.SubtypeName, m_walls.Count));

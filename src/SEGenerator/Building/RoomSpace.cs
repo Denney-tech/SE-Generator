@@ -13,11 +13,13 @@ namespace SEGenerator.Building
     public sealed class RoomSpace
     {
         // what doesn't close a room's air off to the eye
-        static readonly HashSet<string> SeenThrough = new HashSet<string> { "catwalks", "stairs and ramps", "corridors and passages", "passages", "ladders", "railings and trim" };
+        internal static readonly HashSet<string> SeenThrough = new HashSet<string> { "catwalks", "stairs and ramps", "corridors and passages", "passages", "ladders", "railings and trim" };
 
         public readonly HashSet<Vector3I> Walk, Open;
         /// <summary>The cells nothing is built in: the walk, and the open air up to its zone's ceiling.</summary>
         public readonly HashSet<Vector3I> Kept;
+        /// <summary>Open cells walled off since.</summary>
+        public readonly HashSet<Vector3I> Closed = new HashSet<Vector3I>(Vector3I.Comparer);
         /// <summary>How many cells each open one is over the walk.</summary>
         public readonly Dictionary<Vector3I, int> Height = new Dictionary<Vector3I, int>(Vector3I.Comparer);
 
