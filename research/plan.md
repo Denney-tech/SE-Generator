@@ -6049,7 +6049,7 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - The game's reader takes 8 s for a 34 MB blueprint (the III: 0.14 s): a faster kept copy is open.
   - **Layer 2, the analysis: under way** (`src/SEGenerator/Analysis`, `SEGenerator analyse SOURCE`; `Design` runs the
     stages). Ported: frame, lifts, air and rooms, shell, class, roles and crew, conveyors, airlocks, modules and docked
-    craft, stock, style, the walk, the statistics. To do: the room labels (layout) and the passes.
+    craft, stock, style, the walk, the statistics, the room labels, the plan. To do: the other passes.
     - **Asked of the game now:** the faces that hold air, conveyor ports, inventories, masses, thrust, screens and colours,
       each from its live block or its loaded definition, a mod's too. What a block is for (its family) stays the
       generator's own data (`generator/data/blocks`).
@@ -6087,7 +6087,26 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       - **The wheel bench** gives other speeds for tiny changes of its input (rounding it to two decimals moved a top speed
         from 13 to 6 m/s): read its times and speeds as rough.
       - The Python keeps its old figures until the port replaces it.
-    - **Next in this layer:** the room labels (`layout.py`) and the passes.
+    - **The room labels** (`RoomUses`, `Zones`, `Areas`, `CraftSpaces`, `Placement`, built 2026-12-24; the owner's corrections
+      and painted zones in `Corrections`). `research/tools/port_uses_compare.py`, on the 220 of 237 designs whose rooms are
+      divided alike (the rest differ by the airtightness rule above): 2,314 rooms, 729 connectors, 48,693 placed blocks. About
+      75 rooms have another label:
+      - **Ties** (43 rooms): the Python took whichever use it met first; the C# has a fixed order.
+      - **Walls:** a block used only from its own room, through a wall that holds air, doesn't vote in the room behind it (the
+        side it's used from is the game's use point). A cargo hold no longer counts as quarters for the beds next door.
+      - Old blocks the game renames on loading (neon tubes) now have their family.
+    - **The plan** (`Plan`: `Decks`, `Sections`, `Circulation`, `Zone`; built 2026-12-24).
+      `research/tools/port_plan_compare.py`, on the same 220 designs: every room's deck, floor, height and neighbours agree.
+      Of 151,142 walked cells about 900 are tagged otherwise, nearly all of them routes: a room with many doors has several
+      equally short ways between two of them (checked on the two designs that differ most: all 1,876 are as short as can be).
+      - A small space whose doors open into two sections joins the nearer one; the Python took the first door it met.
+      - The zones were compared on 22 designs (2,389 zones). A sub-grid's zone now holds the sub-grid's own blocks (the
+        Python had only the joint on the main grid), and a scheme's zone (an airlock, a hangar) counts the ways through it.
+      - Names of levels and sections differ only where two roles weigh the same.
+    - **Next in this layer:** the judging passes (room confidence, overview, bridges, craft spaces, connectors, interior,
+      berthing, banks, roomless, mirroring, automation, refinement).
+  - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
+    component failed to load again, and `GridScene.Probe` when a grid failed to close.
 
 - **Round 17: the port pair's rows, the side lights, the cargo room, the irrigation in view** (the owner, 2026-11-21:
   "The port side assembler should be at stations -7..-8, and the port side refinery should be at station -10..-11.

@@ -15,6 +15,8 @@ namespace SEGenerator.Analysis
         public readonly IReadOnlyList<Mirror> Mirrors;
         public readonly Automation Automation;
         public readonly List<Lift> Lifts;
+        /// <summary>What the owner says of it.</summary>
+        public readonly Corrections Corrections;
         public readonly Air Air;
         public readonly Shell Shell;
         /// <summary>The design's own class, without docked craft, and the roles of all its blocks.</summary>
@@ -54,6 +56,16 @@ namespace SEGenerator.Analysis
             }
         }
 
+        Uses m_uses;
+        /// <summary>What its rooms and other parts are for; it needs the walk.</summary>
+        public Uses Uses => m_uses ?? (m_uses = new Uses(this));
+
+        Plan m_plan;
+        public Plan Plan => m_plan ?? (m_plan = new Plan(this));
+
+        List<Placement> m_placed;
+        public List<Placement> Placed => m_placed ?? (m_placed = Placement.Of(this, Uses.Rooms));
+
         public Design(Model model)
         {
             Model = model;
@@ -63,6 +75,9 @@ namespace SEGenerator.Analysis
             Automation = new Automation(model);
             Lifts = Lift.Find(model, Frame.Up, Automation);
             Air = new Air(model.Main, Lift.Shafts(Lifts));             // (a lift's shaft parts the floors it serves)
+            Corrections = new Corrections(model);
+            foreach (var r in Corrections.Of("rooms join").Where(r => r.At != null && r.Cell != null))
+                Air.Join(r.At.Value, r.Cell.Value);
             Shell = new Shell(model.Main, Frame, Air.Envelope);
             Signals = new ClassSignals(model.Main.Tree.SelectMany(g => g.Blocks).ToList(), model.Main.Data.IsStatic, model.Main);
             Roles = new Roles(model.Blocks.ToList());

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
+using System.Text.RegularExpressions;
 using Sandbox.Common.ObjectBuilders;
 using Sandbox.Definitions;
 using Sandbox.Game.Entities;
@@ -47,6 +48,16 @@ namespace SEGenerator.Blueprints
         public string Subtype => Key.Substring(Key.IndexOf('/') + 1);
 
         public string Name => (Data as MyObjectBuilder_TerminalBlock)?.CustomName;
+
+        /// <summary>The name its builder gave it, or null: not the block's own, which the game numbers.</summary>
+        public string OwnName
+        {
+            get
+            {
+                string name = Name?.Trim(), usual = Def?.Game.DisplayNameText?.Trim();
+                return string.IsNullOrEmpty(name) || !string.IsNullOrEmpty(usual) && Regex.Replace(name, @"\s*\d+$", "").Equals(usual, StringComparison.OrdinalIgnoreCase) ? null : name;
+            }
+        }
 
         /// <summary>What it's for.</summary>
         public BlockUse Use => Def?.Use ?? Library.Of(null, Key);
@@ -96,6 +107,9 @@ namespace SEGenerator.Blueprints
             Vector3I.TransformNormal(ref from, ref pose, out var own);
             return own;
         }
+
+        /// <summary>A seat that flies the design.</summary>
+        public bool IsHelm => Type == "Cockpit" && (Def?.Game as MyCockpitDefinition)?.EnableShipControl == true;
 
         public bool IsDoor => Doors.Contains(Type);
 
@@ -201,6 +215,8 @@ namespace SEGenerator.Blueprints
     /// <summary>A design: its grids with every block placed, and which grid carries which.</summary>
     public sealed class Model
     {
+        /// <summary>The name it was asked for by (Paths.Find).</summary>
+        public string Source { get; private set; }
         public readonly BlueprintFile File;
         public readonly IReadOnlyList<Grid> Grids;
         /// <summary>The design's own grid: the root of the biggest tree, counting what its joints carry, so a trailer or a docked
@@ -253,7 +269,7 @@ namespace SEGenerator.Blueprints
             Trace(t, "mods found");
             Game.Use(mods);
             Trace(t, "mods loaded");
-            var m = new Model(file) { MissingMods = missing };
+            var m = new Model(file) { Source = source, MissingMods = missing };
             Trace(t, "model");
             return m;
         }

@@ -178,14 +178,13 @@ namespace SEGenerator.Analysis
         {
             foreach (var b in Grid.Blocks)
             {
-                bool helm = b.Type == "Cockpit" && (b.Def?.Game as MyCockpitDefinition)?.EnableShipControl == true;
                 bool entrance = air.Doors.TryGetValue(b, out var rooms) && rooms.Any(r => r < 0 || !air.Rooms[r].Sealed);
                 bool spawn = b.Type == "MedicalRoom" || b.Type == "SurvivalKit";
-                if (helm || entrance || spawn)
+                if (b.IsHelm || entrance || spawn)
                     foreach (var c in b.Cells())
                     {
                         yield return c;
-                        if (helm || spawn)
+                        if (b.IsHelm || spawn)
                             foreach (var d in Sides.Where(d => Open(c, d)))
                                 yield return c.Next(d);
                     }

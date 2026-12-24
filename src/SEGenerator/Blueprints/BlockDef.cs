@@ -2,10 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Sandbox.Definitions;
+using Sandbox.Game.Entities;
 using Sandbox.Game.GameSystems;
 using Sandbox.Game.GameSystems.Conveyors;
 using SEOffline;
 using VRage.Game;
+using VRage.Game.Components;
+using VRage.Game.Entity.UseObject;
 using VRageMath;
 
 namespace SEGenerator.Blueprints
@@ -42,6 +45,11 @@ namespace SEGenerator.Blueprints
         readonly Dictionary<Vector3I, int> m_seals = new Dictionary<Vector3I, int>(Vector3I.Comparer);
         /// <summary>What it's for.</summary>
         public readonly BlockUse Use;
+        /// <summary>The faces a character uses it from, in its own directions: where its model has something to use, but for its conveyor
+        /// ports (they open its inventory too).</summary>
+        public readonly IReadOnlyList<Base6Directions.Direction> UseFaces = new Base6Directions.Direction[0];
+        /// <summary>It's used from its own space only, as a medical room is.</summary>
+        public readonly bool UsedInside;
         /// <summary>It can hold items.</summary>
         public readonly bool HasInventory;
         /// <summary>Why the live block couldn't be asked, or null.</summary>
@@ -74,6 +82,7 @@ namespace SEGenerator.Blueprints
                     for (var it = new Vector3I_RangeIterator(ref block.Min, ref block.Max); it.IsValid(); it.MoveNext())
                         m_seals[it.Current - block.Position] = Base6Directions.EnumDirections
                             .Where(d => MyGridGasSystem.IsAirtightBlock(block, it.Current, Base6Directions.GetVector(d))).Aggregate(0, (bits, d) => bits | 1 << (int)d);
+                    UseFaces = FacesUsed(block.FatBlock, out UsedInside);
                     if (block.FatBlock != null && !string.IsNullOrEmpty(game.Model))
                         UpgradePorts = MyMultilineConveyorEndpoint.GetLinePositions(block.FatBlock, "detector_upgrade")
                             .Select(p => new Port(p.LocalGridPosition, p.Direction, false)).ToList();
@@ -89,6 +98,26 @@ namespace SEGenerator.Blueprints
                     e = e.InnerException;
                 Fault = e.GetType().Name + ": " + e.Message;
             }
+        }
+
+        static List<Base6Directions.Direction> FacesUsed(MyCubeBlock block, out bool inside)
+        {
+            const double OnFace = 0.7;                          // of the way from the middle to the face; deeper, it's used from the block's own space
+            var points = new List<IMyUseObject>();
+            var uses = block?.Components.Get<MyUseObjectsComponentBase>();
+            uses?.LoadDetectorsFromModel();                     // (the game does only on a grid with physics)
+            uses?.GetInteractiveObjects(points);
+            var faces = new List<Base6Directions.Direction>();
+            points.RemoveAll(p => p.Dummy == null || p.Dummy.Name.IndexOf("conveyor", StringComparison.OrdinalIgnoreCase) >= 0);
+            foreach (var p in points)
+            {
+                var half = new Vector3(block.BlockDefinition.Size) * block.CubeGrid.GridSize / 2;
+                var at = (Vector3)Vector3D.Transform(p.ActivationMatrix.Translation, block.PositionComp.WorldMatrixInvScaled) / half;
+                if (at.AbsMax() >= OnFace)
+                    faces.Add(Base6Directions.GetClosestDirection(at));
+            }
+            inside = points.Count > 0 && faces.Count == 0;
+            return faces.Distinct().OrderBy(f => f).ToList();
         }
 
         /// <summary>Whether a face holds air, a door closed: the cell from the block's Center, both in the block's own axes.</summary>

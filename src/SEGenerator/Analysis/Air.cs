@@ -28,6 +28,31 @@ namespace SEGenerator.Analysis
             return parts;
         }
 
+        /// <summary>A person's steps: to the cells beside, over and under, and to those beside a level up or down.</summary>
+        public static List<Vector3I> Steps(Direction up)
+        {
+            var level = Around.Where(d => Frame.Square(d, up)).Select(d => Base6Directions.GetIntVector(d)).ToList();
+            var over = Base6Directions.GetIntVector(up);
+            return Around.Select(d => Base6Directions.GetIntVector(d)).Concat(level.Select(d => d + over)).Concat(level.Select(d => d - over)).ToList();
+        }
+
+        /// <summary>The parts of a set of cells that such steps join.</summary>
+        public static List<HashSet<Vector3I>> Parts(HashSet<Vector3I> cells, List<Vector3I> steps)
+        {
+            var parts = new List<HashSet<Vector3I>>();
+            var seen = new HashSet<Vector3I>(Vector3I.Comparer);
+            foreach (var s in cells.Sorted().Where(seen.Add))
+            {
+                var part = new List<Vector3I> { s };
+                for (int i = 0; i < part.Count; i++)
+                    foreach (var step in steps)
+                        if (cells.Contains(part[i] + step) && seen.Add(part[i] + step))
+                            part.Add(part[i] + step);
+                parts.Add(part.Set());
+            }
+            return parts;
+        }
+
         /// <summary>Every cell reached from one.</summary>
         public static HashSet<Vector3I> Reach(Vector3I from, Func<Vector3I, bool> within, Func<Vector3I, Direction, bool> step = null, HashSet<Vector3I> seen = null)
         {
@@ -151,6 +176,22 @@ namespace SEGenerator.Analysis
             }
             foreach (var d in doorways)
                 Doors[d.Key] = new SortedSet<int>(d.Value.Where(c => RoomOf.ContainsKey(c) || Space.Contains(c) || Envelope.Open.Contains(c)).Select(c => RoomOf.TryGetValue(c, out int i) ? i : -1));
+        }
+
+        /// <summary>The rooms of two cells made one: the lower's number stays, and the rooms after the other's move down one.</summary>
+        internal void Join(Vector3I a, Vector3I b)
+        {
+            if (!RoomOf.TryGetValue(a, out int i) || !RoomOf.TryGetValue(b, out int j) || i == j)
+                return;
+            (i, j) = (Math.Min(i, j), Math.Max(i, j));
+            Room one = Rooms[i], other = Rooms[j];
+            Rooms[i] = new Room(one.Cells.Concat(other.Cells).Set(), one.Sealed && other.Sealed, one.Compartment) { LiftShaft = one.LiftShaft };
+            Rooms.RemoveAt(j);
+            for (int k = 0; k < Rooms.Count; k++)
+                foreach (var c in Rooms[k].Cells)
+                    RoomOf[c] = k;
+            foreach (var d in Doors.Keys.ToList())
+                Doors[d] = new SortedSet<int>(Doors[d].Select(r => r == j ? i : r > j ? r - 1 : r));
         }
 
         Block At(Vector3I c) => Grid.Cells.TryGetValue(c, out var b) ? b : null;
