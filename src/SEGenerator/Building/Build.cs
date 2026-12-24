@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.Serialization;
+using Sandbox.Game.Gui;
+using SEGenerator.Analysis;
+using SEGenerator.Blueprints;
+using VRage.Game;
+using VRage.ObjectBuilders.Private;
+
+namespace SEGenerator.Building
+{
+    /// <summary>The steps of a build, each with the blocks that are its own.</summary>
+    public enum Stage
+    {
+        /// <summary>The hull's armour: its surface and its fill.</summary>
+        Skin,
+        /// <summary>Doors: what parts the rooms.</summary>
+        Zoning,
+        /// <summary>Conveyors, junctions and sorters.</summary>
+        Networks,
+        /// <summary>Lights, trim, screens, windows, armour panels and decor.</summary>
+        Finish,
+        /// <summary>The main grid's other blocks: its machines.</summary>
+        Placement,
+        /// <summary>Everything on the grids its joints carry.</summary>
+        Modules,
+        /// <summary>Everything on docked craft.</summary>
+        Docked,
+    }
+
+    /// <summary>
+    /// A design being built: it starts as its source, block for block, and the stages change it. A block itself never changes, so
+    /// changing one is putting another in its place, and the source stays as it was read.
+    /// </summary>
+    public sealed class Build
+    {
+        public readonly Model Source;
+        public readonly string Name;
+        /// <summary>Each grid's blocks, in the order they're written: the source's as saved, then those added.</summary>
+        public readonly IReadOnlyList<List<Block>> Grids;
+
+        public Build(Model source)
+        {
+            Source = source;
+            Name = source.File.Name;
+            Grids = source.Grids.Select(g => g.Blocks.ToList()).ToList();
+        }
+
+        public IEnumerable<Block> Blocks => Grids.SelectMany(g => g);
+
+        static readonly HashSet<string> Finish = new HashSet<string>(Style.Clutters) { "exterior lights", "armour panels", "windows" };
+
+        /// <summary>The stage a block belongs to.</summary>
+        public Stage StageOf(Block b)
+        {
+            var root = b.Grid;
+            while (root.Parent != null)
+                root = root.Parent;
+            if (root != Source.Main)
+                return Stage.Docked;
+            if (b.Grid != Source.Main)
+                return Stage.Modules;
+            if (Shell.IsArmour(b))
+                return b.Subtype.Contains("Panel") ? Stage.Finish : Stage.Skin;             // (a panel is too thin to be hull)
+            if (b.IsDoor)
+                return Stage.Zoning;
+            if (b.Family == "conveyors" || b.Type == "Conveyor" || b.Type == "ConveyorConnector" || b.Type == "ConveyorSorter")
+                return Stage.Networks;
+            return Finish.Contains(b.Family) ? Stage.Finish : Stage.Placement;
+        }
+
+        /// <summary>The build as the game's blueprint: the source's own fields, and a DLC list made from the blocks, as the game makes it.</summary>
+        public MyObjectBuilder_ShipBlueprintDefinition ToBlueprint()
+        {
+            var bp = Copy(Source.File.Blueprint);
+            bp.CubeGrid = null;                                          // (the oldest files' single grid)
+            bp.CubeGrids = Source.Grids.Select((g, i) =>
+            {
+                var grid = Copy(g.Data);
+                grid.CubeBlocks = Grids[i].Select(b => b.AsSaved).ToList();
+                return grid;
+            }).ToArray();
+            bp.DLCs = NecessaryDlcs(bp.CubeGrids);
+            return bp;
+        }
+
+        /// <summary>Writes the build as a blueprint's folder, and returns the file. The game's binary copy of an older one goes: it would
+        /// be read in the new file's place. The mods a world lists are kept beside it, as a blueprint can't name them.</summary>
+        public string Save(string folder)
+        {
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, "bp.sbc"), part = path + ".part", mods = Path.Combine(folder, "mods.json");
+            var defs = MyObjectBuilderSerializerKeen.CreateNewObject<MyObjectBuilder_Definitions>();
+            defs.ShipBlueprints = new[] { ToBlueprint() };
+            if (!MyObjectBuilderSerializerKeen.SerializeXML(part, false, defs))
+                throw new IOException("the game couldn't write " + path + " (its log says why)");
+            File.Delete(path + "B5");
+            File.Delete(path);
+            File.Move(part, path);
+            File.Delete(mods);
+            if (Source.File.Mods != null)
+                File.WriteAllText(mods, System.Text.Json.JsonSerializer.Serialize(Source.File.Mods));
+            return path;
+        }
+
+        /// <summary>A copy that shares everything it holds with the original: only fields of its own are set.</summary>
+        static T Copy<T>(T of) where T : class => (T)Clone(of);
+
+        static readonly Func<object, object> Clone = (Func<object, object>)Delegate.CreateDelegate(typeof(Func<object, object>),
+            typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic));
+
+        // the game's own list, made when it saves a blueprint
+        static readonly Func<MyObjectBuilder_CubeGrid[], string[]> NecessaryDlcs = (Func<MyObjectBuilder_CubeGrid[], string[]>)Delegate.CreateDelegate(
+            typeof(Func<MyObjectBuilder_CubeGrid[], string[]>), FormatterServices.GetUninitializedObject(typeof(MyGuiBlueprintScreen_Reworked)),
+            typeof(MyGuiBlueprintScreen_Reworked).GetMethod("GetNecessaryDLCs", BindingFlags.Instance | BindingFlags.NonPublic));
+    }
+}

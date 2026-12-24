@@ -6132,6 +6132,16 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **The owner's mirror plane** decides bank sides, twins and the lateral place; bridges are found again after an
       area is corrected; a corrections file with a wrong type in it is read past.
     - `analyse` writes `.analysis.json`, `model` `.json`, so one folder holds both.
+  - **Layer 3, reproduction: begun** (`src/SEGenerator/Building`, `SEGenerator reproduce --out DIR SOURCE...`):
+    - **The round trip:** `Build` holds the source's blocks as they are; a stage changes one by putting another in its
+      place. The blueprint is written by the game's serializer, with the DLC list the game makes when it saves one. It is
+      read back and compared field by field (`Comparison`, also `SEGenerator compare SOURCE BUILD`): all 237 designs of
+      the comparison come back the same, inside projectors too.
+    - **Against the files as text** (`port_build_compare.py`): what differs is what the game's reader makes of old files:
+      defaults left out or spelled out, colours in a block's name, and the items of eleven old prefabs, saved in a form
+      the game no longer reads (it spawns those containers empty; the Python copied the dead text).
+    - **What holds a grid together** (`Mounts`): the game's own mount point test. On 60 designs all 903,436 links are
+      those of the live game's blocks. A few designs hold loose blocks as published.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

@@ -20,6 +20,8 @@ namespace SEGenerator.Blueprints
         public readonly Grid Grid;
         /// <summary>The block's saved data: its settings are read here.</summary>
         public readonly MyObjectBuilder_CubeBlock Data;
+        /// <summary>... as the file has it: Data is what the game makes of an old block, and it does that again on every load.</summary>
+        public readonly MyObjectBuilder_CubeBlock AsSaved;
         /// <summary>Its definition, or null: neither the game nor a loaded mod has the block, so it takes one cell.</summary>
         public readonly BlockDef Def;
         public readonly string Key;
@@ -31,6 +33,7 @@ namespace SEGenerator.Blueprints
         public Block(Grid grid, MyObjectBuilder_CubeBlock data)
         {
             Grid = grid;
+            AsSaved = data;
             var up = Upgrade(data, out var def);
             Data = up ?? data;
             Def = up == null ? null : BlockDef.Of(def);

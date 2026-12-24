@@ -23,6 +23,8 @@ namespace SEGenerator.Blueprints
         /// before, the list kept beside them (mods.json). Null for a blueprint: it names none.</summary>
         public IReadOnlyList<string> Mods { get; private set; }
         public IReadOnlyList<MyObjectBuilder_CubeGrid> Grids { get; private set; }
+        /// <summary>The blueprint itself; for a prefab or a world's grids, one made for them.</summary>
+        public MyObjectBuilder_ShipBlueprintDefinition Blueprint { get; private set; }
 
         public static BlueprintFile Read(string source)
         {
@@ -70,6 +72,7 @@ namespace SEGenerator.Blueprints
             {
                 var bp = defs.ShipBlueprints[0];
                 Name = bp.Id.SubtypeId ?? "";
+                Blueprint = bp;
                 Grids = bp.CubeGrids ?? new[] { bp.CubeGrid };
             }
             else if (defs?.Prefabs?.Length > 0)
@@ -94,6 +97,10 @@ namespace SEGenerator.Blueprints
                     ?.Select(m => m.PublishedFileId != 0 ? m.PublishedFileId.ToString() : m.Name).Where(m => !string.IsNullOrEmpty(m)).ToList();
             }
             Grids = Grids.Where(g => g != null).ToList();
+            if (Blueprint != null)
+                return;
+            Blueprint = MyObjectBuilderSerializerKeen.CreateNewObject<MyObjectBuilder_ShipBlueprintDefinition>();       // as the game makes one
+            Blueprint.Id = new MyDefinitionId(typeof(MyObjectBuilder_ShipBlueprintDefinition), VRage.Utils.MyUtils.StripInvalidChars(Name));
         }
 
         /// <summary>A world's grids, those joined by mechanical joints together, the biggest of each group first, the biggest group first.</summary>

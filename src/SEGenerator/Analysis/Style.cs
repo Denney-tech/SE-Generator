@@ -14,7 +14,7 @@ namespace SEGenerator.Analysis
         const double Covered = 0.95, AccentLeast = 0.02;
         const int ArmourMost = 6;
 
-        static readonly HashSet<string> Clutters = new HashSet<string> { "railings and trim", "furniture", "interior lights and inset decor", "screens", "neon",
+        public static readonly HashSet<string> Clutters = new HashSet<string> { "railings and trim", "furniture", "interior lights and inset decor", "screens", "neon",
             "lab screens and billboards", "laboratory decor", "entertainment", "couches", "desks", "command furniture", "damaged conduits", "planters", "kitchen", "bathrooms" };
 
         /// <summary>A set of blocks' main colour (as saved: hue, and saturation and value from the game's middle), and its share of them.</summary>

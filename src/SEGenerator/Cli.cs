@@ -5,8 +5,10 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
+using SEGenerator.Building;
 using VRageMath;
 
 namespace SEGenerator
@@ -18,20 +20,24 @@ namespace SEGenerator
             + "  SEGenerator model --out DIR SOURCE...     ... every block as read, one JSON file a design (the port's comparisons)\n"
             + "  SEGenerator analyse [--walk] [--stats] [--uses] [--out DIR] SOURCE... what the analysis makes of a design; the walk, the statistics and the rooms' uses on asking\n"
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
+            + "  SEGenerator reproduce --out DIR SOURCE... builds a design again and checks the blueprint against it; one folder a design\n"
+            + "  SEGenerator compare SOURCE BUILD          what a blueprint has otherwise than its source\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several)";
 
         public static int Run(string[] args)
         {
-            if (args.Length < 2 || args[0] != "model" && args[0] != "analyse")
+            if (args.Length < 2 || args[0] != "model" && args[0] != "analyse" && args[0] != "reproduce" && (args[0] != "compare" || args.Length != 3))
             {
                 Console.Error.WriteLine(Usage);
                 return 2;
             }
+            if (args[0] == "compare")
+                return Compare(args);
             bool walk = args.Contains("--walk") && args[0] == "analyse", stats = args.Contains("--stats") && args[0] == "analyse", uses = args.Contains("--uses") && args[0] == "analyse";
             if (args[0] == "analyse")
                 args = args.Where(a => a != "--walk" && a != "--stats" && a != "--uses").ToArray();
             string outDir = args.Length > 1 && args[1] == "--out" && args.Length > 3 ? args[2] : null;
-            if (args.Length < 2 || args[1] == "--out" && outDir == null)
+            if (args.Length < 2 || outDir == null && (args[1] == "--out" || args[0] == "reproduce"))
             {
                 Console.Error.WriteLine(Usage);
                 return 2;
@@ -41,10 +47,10 @@ namespace SEGenerator
                 Directory.CreateDirectory(outDir);
             foreach (var source in args.Skip(outDir == null ? 1 : 3))
             {
-                string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : ".json"));
+                string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : ""));
                 try
                 {
-                    if (to != null)
+                    if (to != null && args[0] != "reproduce")
                         File.Delete(to);                                    // (a design that fails leaves no old file behind)
                     var t = Stopwatch.StartNew();
                     var m = Model.Read(source);
@@ -54,6 +60,12 @@ namespace SEGenerator
                         Console.WriteLine("  mods not installed: " + string.Join(", ", m.MissingMods));
                     foreach (var f in m.Blocks.Where(b => b.Def?.Fault != null).GroupBy(b => b.Key))
                         Console.WriteLine("  {0}: the game couldn't place it alone ({1})", f.Key, f.First().Def.Fault);
+                    if (args[0] == "reproduce")
+                    {
+                        if (!Reproduce(m, to))
+                            bad++;
+                        continue;
+                    }
                     Design design = null;
                     if (args[0] == "analyse")
                     {
@@ -95,6 +107,46 @@ namespace SEGenerator
                 }
             }
             return bad == 0 ? 0 : 1;
+        }
+
+        /// <summary>Builds a design, writes it and reads it back; whether it came out the same.</summary>
+        static bool Reproduce(Model source, string folder)
+        {
+            var t = Stopwatch.StartNew();
+            var build = new Build(source);
+            string path = build.Save(folder);
+            long written = t.ElapsedMilliseconds;
+            Console.WriteLine("  {0}; written in {1} ms to {2}", string.Join(", ", build.Blocks.GroupBy(build.StageOf).OrderBy(s => s.Key).Select(s => s.Key + " " + s.Count())), written, path);
+            foreach (var g in source.Grids)
+            {
+                var parts = Mounts.Parts(g.Blocks, g.Cells);
+                if (parts.Count > 1)
+                    Console.WriteLine("  grid {0} ({1} blocks) doesn't hold together: {2} more pieces, {3}", g.Index, g.Blocks.Count, parts.Count - 1, string.Join("; ", parts.Skip(1).Take(4).Select(p => p.Count + " with " + p[0])));
+            }
+            return Same(source, Model.Read(path));
+        }
+
+        static int Compare(string[] args)
+        {
+            try
+            {
+                return Same(Model.Read(args[1]), Model.Read(args[2])) ? 0 : 1;
+            }
+            catch (UserError e)
+            {
+                Console.Error.WriteLine(e.Message);
+                return 1;
+            }
+        }
+
+        static bool Same(Model source, Model build)
+        {
+            var t = Stopwatch.StartNew();
+            var c = new Comparison(source, build);
+            Console.WriteLine("  {0} of {1} blocks the same, {2} differences; compared in {3} ms", c.Same, c.Blocks, c.Differences.Count, t.ElapsedMilliseconds);
+            foreach (var d in c.Differences.GroupBy(d => Regex.Replace(d.What, @"\[\d+\]", "[]")).OrderByDescending(g => g.Count()).Take(20))
+                Console.WriteLine("    {0} x {1}, like {2}", d.Count(), d.Key, d.First());
+            return c.Differences.Count == 0;
         }
 
         /// <summary>A source's file: short, and another for every source (research/tools/port_names.py names them alike), and another for what each command writes.</summary>
