@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Sandbox.Definitions;
+using Sandbox.Game.Gui;
 using SEOffline;
 using VRage.Game;
+using VRage.Input;
 
 namespace SEGenerator
 {
@@ -16,12 +18,40 @@ namespace SEGenerator
         /// <summary>The blocks the game has without mods.</summary>
         public static HashSet<MyDefinitionId> Blocks { get; private set; }
 
+        static string s_logs;
+
+        /// <summary>A folder for the game's log that no other running SEGenerator writes to.</summary>
+        static string Logs()
+        {
+            for (int n = 1; ; n++)
+            {
+                string dir = Path.Combine(Path.GetTempPath(), n == 1 ? "SEGenerator" : "SEGenerator-" + n);
+                Directory.CreateDirectory(dir);
+                try
+                {
+                    using (File.Open(Path.Combine(dir, "SEOffline.log"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
+                        return dir;
+                }
+                catch (IOException) when (n < 100)
+                {
+                }
+            }
+        }
+
         /// <summary>The game with exactly these mods (folders). It holds one set of definitions at a time, so another set replaces them
         /// and everything asked of the old ones is dropped (Blueprints.BlockDef).</summary>
         public static void Use(IEnumerable<string> mods)
         {
-            if (!Headless.Use(mods, logDir: Path.Combine(Path.GetTempPath(), "SEGenerator")))
+            // a survival world's rooms: vents and farms draw nothing in a session without oxygen
+            var settings = GridLook.Settings();
+            settings.EnableOxygen = settings.EnableOxygenPressurization = true;
+            if (!Headless.Use(mods, settings, s_logs ?? (s_logs = Logs())))
                 return;
+            // where the game says that a grid has more shapes than physics takes: made as MyHud.LoadData makes it, with a server's input
+            if (MyInput.Static == null)
+                MyInput.Initialize(new MyNullInput());
+            if (MyHud.Notifications == null)
+                MyHud.Notifications = new MyHudNotifications();
             Blueprints.BlockDef.Forget();
             if (Mods.Count == 0 && Blocks == null)
                 Blocks = new HashSet<MyDefinitionId>(MyDefinitionManager.Static.GetAllDefinitions().OfType<MyCubeBlockDefinition>().Select(d => d.Id), MyDefinitionId.Comparer);

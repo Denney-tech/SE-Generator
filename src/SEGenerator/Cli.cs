@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
 using VRageMath;
 
@@ -15,22 +16,32 @@ namespace SEGenerator
         const string Usage = "usage:\n"
             + "  SEGenerator model SOURCE...               a design's grids, blocks and mods, in brief\n"
             + "  SEGenerator model --out DIR SOURCE...     ... every block as read, one JSON file a design (the port's comparisons)\n"
+            + "  SEGenerator analyse [--walk] [--stats] [--uses] [--out DIR] SOURCE... what the analysis makes of a design; the walk, the statistics and the rooms' uses on asking\n"
+            + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several)";
 
         public static int Run(string[] args)
         {
-            if (args.Length < 2 || args[0] != "model")
+            if (args.Length < 2 || args[0] != "model" && args[0] != "analyse")
             {
                 Console.Error.WriteLine(Usage);
                 return 2;
             }
-            string outDir = args[1] == "--out" && args.Length > 3 ? args[2] : null;
+            bool walk = args.Contains("--walk") && args[0] == "analyse", stats = args.Contains("--stats") && args[0] == "analyse", uses = args.Contains("--uses") && args[0] == "analyse";
+            if (args[0] == "analyse")
+                args = args.Where(a => a != "--walk" && a != "--stats" && a != "--uses").ToArray();
+            string outDir = args.Length > 1 && args[1] == "--out" && args.Length > 3 ? args[2] : null;
+            if (args.Length < 2 || args[1] == "--out" && outDir == null)
+            {
+                Console.Error.WriteLine(Usage);
+                return 2;
+            }
             int bad = 0;
             if (outDir != null)
                 Directory.CreateDirectory(outDir);
             foreach (var source in args.Skip(outDir == null ? 1 : 3))
             {
-                string to = outDir == null ? null : Path.Combine(outDir, FileName(source));
+                string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : ".json"));
                 try
                 {
                     if (to != null)
@@ -43,8 +54,34 @@ namespace SEGenerator
                         Console.WriteLine("  mods not installed: " + string.Join(", ", m.MissingMods));
                     foreach (var f in m.Blocks.Where(b => b.Def?.Fault != null).GroupBy(b => b.Key))
                         Console.WriteLine("  {0}: the game couldn't place it alone ({1})", f.Key, f.First().Def.Fault);
+                    Design design = null;
+                    if (args[0] == "analyse")
+                    {
+                        t.Restart();
+                        design = new Design(m);
+                        Console.WriteLine("  {0} forward, {1} up ({2}); {3} rooms, {4} sealed; {5} doors, {6} lifts; {7} x {8} x {9} cells; {10} ms", design.Frame.Forward, design.Frame.Up,
+                            design.Frame.Signal, design.Air.Rooms.Count, design.Air.Rooms.Count(r => r.Sealed), design.Air.Doors.Count, design.Lifts.Count, design.Shell.Length,
+                            design.Shell.Width, design.Shell.Height, t.ElapsedMilliseconds);
+                    }
+                    if (walk)
+                    {
+                        t.Restart();
+                        Console.WriteLine("  walk: {0} cells from {1} starts, {2} of {3} blocks used in person, {4} ms", design.Walk.Reached.Count, design.Walk.Starts,
+                            design.Walk.Uses.Count(u => !double.IsInfinity(u.Value)), design.Walk.Uses.Count, t.ElapsedMilliseconds);
+                    }
+                    if (stats)
+                    {
+                        t.Restart();
+                        var s = design.Stats;
+                        Console.WriteLine("  stats: {0:0} t, {1:0} m3, {2:0.0} MW from producers, idle {3:0.00} MW, {4} ms", s.Mass / 1000, s.Inventory, s.Power.Sustained, s.Power.Idle.Total, t.ElapsedMilliseconds);
+                    }
+                    if (uses)
+                    {
+                        t.Restart();
+                        Console.WriteLine("  uses: {0}, {1} ms", string.Join(", ", design.Uses.Areas.GroupBy(a => a.Label).OrderByDescending(a => a.Count()).Select(a => a.Count() + " " + a.Key)), t.ElapsedMilliseconds);
+                    }
                     if (to != null)
-                        File.WriteAllText(to, Json(m));
+                        File.WriteAllText(to, design == null ? Json(m) : Json(design, walk, stats, uses));
                 }
                 catch (UserError e)
                 {
@@ -60,15 +97,174 @@ namespace SEGenerator
             return bad == 0 ? 0 : 1;
         }
 
-        /// <summary>A source's file: short, and another for every source (research/tools/port_model_compare.py names them alike).</summary>
-        static string FileName(string source)
+        /// <summary>A source's file: short, and another for every source (research/tools/port_names.py names them alike), and another for what each command writes.</summary>
+        static string FileName(string source, string end)
         {
             using (var sha = System.Security.Cryptography.SHA1.Create())
             {
                 string hash = string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(source)).Take(6).Select(b => b.ToString("x2")));
                 string tail = System.Text.RegularExpressions.Regex.Replace(source, "[^A-Za-z0-9]+", "_");
-                return tail.Substring(Math.Max(0, tail.Length - 40)).Trim('_') + "-" + hash + ".json";
+                return tail.Substring(Math.Max(0, tail.Length - 40)).Trim('_') + "-" + hash + end;
             }
+        }
+
+        /// <summary>What the analysis found, as research/tools/port_analysis_compare.py reads it.</summary>
+        static string Json(Design d, bool walk, bool stats, bool uses)
+        {
+            int[] C(Vector3I c) => new[] { c.X, c.Y, c.Z };
+            object P(Style.Paint p) => new { hsv = new[] { p.Colour.X, p.Colour.Y, p.Colour.Z }, name = p.Name, rgb = new[] { p.Rgb.R, p.Rgb.G, p.Rgb.B }.Select(x => (int)x), share = p.Share, blocks = p.Blocks };
+            object F(Frame f) => new { forward = f.Forward.ToString(), up = f.Up.ToString(), right = f.Right.ToString(), signal = f.Signal };
+            return System.Text.Json.JsonSerializer.Serialize(new
+            {
+                frame = F(d.Frame), up_signal = d.Frame.UpSignal, helms = d.Frame.Helms, frames = d.Frames.ToDictionary(f => f.Key.ToString(), f => F(f.Value)),
+                push = d.Frame.Push.Ranked.ToDictionary(p => p.Key.ToString(), p => p.Value),
+                mirrors = d.Mirrors.Select(m => new { plane = m.Plane, score = m.Score, occupancy = m.Occupancy }),
+                lifts = d.Lifts.Select(l => new { at = C(l.Joint.Min), grid = l.Joint.Grid.Index, kind = l.Kind, travel = new[] { l.From, l.To }, now = l.At, automated = l.Automated,
+                    angle = l.Angle, platform = l.Platform.Select(C), swept = l.Swept.Select(C), positions = l.Positions.Select(p => p.Select(C)) }),
+                air = new
+                {
+                    volume = d.Air.Envelope.Volume.Count, skin = d.Air.Envelope.Skin.Count, enclosed = d.Air.Envelope.Enclosed.Count, open = d.Air.Envelope.Open.Count,
+                    space = d.Air.Space.Count, pockets = d.Air.Pockets.Count, pocket_cells = d.Air.Pockets.Sum(p => p.Count),
+                    rooms = d.Air.Rooms.Select(r => new { cells = r.Cells.Select(C), sealed_ = r.Sealed, compartment = r.Compartment, shaft = r.LiftShaft }),
+                    doors = d.Air.Doors.Select(x => new { at = C(x.Key.Min), sides = x.Value }),
+                },
+                shell = new
+                {
+                    length = d.Shell.Length, width = d.Shell.Width, height = d.Shell.Height, fill = d.Shell.Fill, section_fill = d.Shell.SectionFill, bow = d.Shell.Bow,
+                    stern = d.Shell.Stern, profile = d.Shell.Stations.Select(s => s.Area), armour = d.Shell.ArmourBlocks, heavy = d.Shell.HeavyBlocks,
+                    shapes = d.Shell.Shapes.Ranked.ToDictionary(s => s.Key, s => s.Value), skin_shapes = d.Shell.SkinShapes.Ranked.ToDictionary(s => s.Key, s => s.Value),
+                    poses = d.Shell.Poses.Ranked.Select(p => new object[] { p.Key.subtype, p.Key.forward, p.Key.up, p.Value }),
+                },
+                roles = new
+                {
+                    cls = d.Signals.Class, thrust = d.Signals.Thrust, mass = d.Signals.Mass, wheels = d.Signals.Wheels.Ranked.ToDictionary(w => w.Key, w => w.Value),
+                    lift = d.Signals.Lift, each = d.Signals.TonnesEach, low = d.Signals.Low, tells = d.Roles.Tells, mix = d.Roles.Mix.ToDictionary(r => r.Key, r => r.Value),
+                    sub = d.Roles.SubClasses(d.Signals.Class, d.Model.Blocks.Count()).Select(s => new { s.name, s.score }).First(),
+                    crew = new[] { d.Crew.Low, d.Crew.High, d.Crew.Beds, d.Crew.Pods, d.Crew.Helms, d.Crew.Stations, d.Crew.Passengers },
+                },
+                conveyors = new
+                {
+                    networks = d.Conveyors.Networks.Select(n => new { blocks = n.Blocks.Count, contents = n.Contents.Ranked.ToDictionary(c => c.Key, c => c.Value) }),
+                    sections = d.Conveyors.Sections.Select(n => new { blocks = n.Blocks.Count, contents = n.Contents.Ranked.ToDictionary(c => c.Key, c => c.Value) }),
+                    sorters = d.Conveyors.Sorters.Select(s => new { at = C(s.Block.Min), from = s.From is int f ? d.Conveyors.Sections[f].Blocks.Count : 0, to = s.To is int t ? d.Conveyors.Sections[t].Blocks.Count : 0 }),
+                    small = d.Conveyors.SmallLinks,
+                },
+                airlocks = d.Airlocks.Select(a => new { cells = d.Air.Rooms[a.Room].Cells.Select(C), outer = a.Outer.Count, inner = a.Inner.Count, by = a.By, vents = a.Vents }),
+                modules = d.Modules.Select(x => new { grid = x.Grid.Index, kind = x.Kind, joint = x.Joint, mixed = x.Mixed, depth = x.Depth, face = x.At.Face, station = x.At.Station }),
+                craft = d.Craft.Select(x => new { index = x.Grid.Index, blocks = x.Blocks, part = x.IsPart, method = x.Method, inside = x.Inside, cls = x.Signals.Class,
+                    size = new[] { x.Length, x.Height, x.Width }, face = x.At.Face, station = x.At.Station, top = x.Roles?.Mix.Select(r => r.Key).FirstOrDefault() }),
+                stock = new
+                {
+                    inventories = d.Model.Blocks.Where(b => b.Def?.HasInventory == true).Select(b => b.Key).Distinct(), stocked = d.Stock.Stocked, categories = d.Stock.ByCategory.ToDictionary(c => c.Key, c => new {
+                        items = c.Value.Items.Ranked.ToDictionary(i => i.Key, i => i.Value), holders = c.Value.Holders.Ranked.ToDictionary(i => i.Key, i => i.Value),
+                        hull = c.Value.Where["hull"] }),
+                },
+                style = new
+                {
+                    colours = d.Style.Colours.Select(P), size = d.Style.Size, armour = d.Style.Armour.Select(P), purposes = d.Style.Purposes.ToDictionary(p => p.Key, p => new {
+                        paint = P(p.Value), uses = d.Style.RoleOf(p.Value.Colour) }),
+                    rooms = d.Style.Rooms.Count, skins = d.Style.Skins.Ranked.ToDictionary(s => s.Key, s => s.Value), clutter = d.Style.Clutter, per_hundred = d.Style.ClutterPerHundred,
+                },
+                walk = !walk ? null : new { cells = d.Walk.Reached.Select(C), rooms = d.Air.Rooms.Select(d.Walk.ShareOf), starts = d.Walk.Starts, ladders = d.Walk.Ladders,
+                    uses = d.Walk.Uses.Select(u => new { at = C(u.Key.Min), key = u.Key.Key, away = double.IsInfinity(u.Value) ? -1 : u.Value }) },
+                stats = stats ? Json(d.Stats) : null,
+                uses = uses ? Json(d.Uses, d.Placed) : null, plan = uses ? Json(d.Plan) : null, judging = uses ? Json(d.Judging, d.Plan.Banks) : null,
+                unfinished = d.Model.Main.Blocks.Where(b => b.Airtight != b.Def?.Game.IsAirTight).Select(b => C(b.Min)),
+                families = d.Model.Blocks.GroupBy(b => b.Key).ToDictionary(b => b.Key, b => b.First().Family), use_faces = d.Model.Blocks.GroupBy(b => b.Key).ToDictionary(b => b.Key, b => b.First().Def?.UseFaces.Select(x => x.ToString())),
+            });
+        }
+
+        static Dictionary<string, double> Votes(Tally<string> t) => t.Ranked.ToDictionary(v => v.Key, v => v.Value);
+
+        static object Json(Judging j, List<Bank> banks)
+        {
+            int[] C(Vector3I c) => new[] { c.X, c.Y, c.Z };
+            object J(Judgement x) => new { kind = x.Kind, about = x.About, value = x.Value, sure = x.Sure, read = x.Read, read_sure = x.ReadSure, others = x.Others.Select(o => new object[] { o.value, o.sure }), why = x.Why };
+            var c1 = j.Complement;
+            return new
+            {
+                calls = new[] { j.Class, j.SubClass, j.Interior }.Concat(j.Rooms).Concat(j.Bridges).Concat(j.Spaces).Concat(j.Connectors).Select(J),
+                counts = new[] { j.Overview.Craft, j.Overview.CraftDoors, j.Overview.Landings, j.Overview.Connectors, j.Overview.OnJoints, j.Overview.Clamps },
+                priors = new[] { j.Overview.Hangar, j.Overview.Pad, j.Overview.Docking, j.Overview.Carrier }, docks = j.Docks, docks_sure = j.DocksSure,
+                review = j.Review.Select(r => new[] { r.About, r.Why, r.Text }),
+                complement = new { crewing = c1.Crewing, remote = c1.Remote, ai = c1.Automatic, crew = c1.Crew, crew_tier = c1.CrewTier, passengers = c1.Passengers, passenger_tier = c1.PassengerTier, seats = c1.Seats, cabins = c1.Cabins,
+                    ensuite = c1.EnSuite, beds = c1.Beds, serves = c1.Serves },
+                banks = banks.Select(b => new { id = b.Id, kind = b.Kind, arrangement = b.Arrangement, size = b.Size, gaps = b.Gaps, members = Votes(b.Members), side = b.Side, stations = new[] { b.Aft, b.Fore }, section = b.Section?.Name,
+                    deck = b.Deck, twin = b.Twin?.Id, beside = b.Beside.Select(o => o.Id), blocks = b.Blocks.Select(x => C(x.Min)) }),
+                airlocks = j.Airlocks.Select(a => new { room = a.Airlock.Room, works = a.Works, events = a.Events, commands = a.Commands.Select(c => new object[] { c.By, c.Slot, C(c.Part.Min), c.Does, c.Delay, c.Via.Count }) }),
+                symmetry = j.Symmetry.Select(s => new { axis = s.Axis, role = s.Role, plane = s.Plane, skin = s.Skin, inside = s.Inside, strict = s.Strict, mirrored = s.Mirrored, told = s.IsTold, saved = s.IsSaved }),
+                roomless = j.Roomless?.Kinds.Select(k => new object[] { k.kind, k.sure, k.why }),
+            };
+        }
+
+        static object Json(Plan p)
+        {
+            int[] C(Vector3I c) => new[] { c.X, c.Y, c.Z };
+            return new
+            {
+                decks = p.Decks.Levels.Values, rooms = p.Decks.Rooms.Select(r => new { deck = r.Deck, spans = r.Spans, floor = r.Floor, height = r.Height, neighbours = r.Neighbours.Select(n => new { room = n.room, by = n.by }) }),
+                spaces = p.Spaces.Select(s => new { cells = s.Cells.Count, at = C(s.Cells.First()), doors = s.DoorsTo.Count }),
+                sections = p.Sections.Select(s => new { name = s.Name, role = s.Role, stations = new[] { s.Aft, s.Fore }, levels = s.Levels.Select(l => new { level = l.Lowest, gallery = l.IsGallery, name = l.Name, role = l.Role, cells = l.Cells.Count }) }),
+                tags = p.Circulation.Tags.GroupBy(t => t.Value).ToDictionary(t => t.Key, t => t.Select(c => C(c.Key))), ways = p.Circulation.Ways.GroupBy(w => w.Tag).ToDictionary(w => w.Key, w => w.Count()),
+                zones = p.Zones.Select(z => new { id = z.Id, kind = z.Kind, type = z.Type, parent = z.Parent, members = z.Members?.Select(m => m.Id), rooms = z.Rooms, size = z.Size, deck = z.Deck, why = z.Why,
+                    ways = z.WayCells, overlaps = z.Overlaps.Select(o => o.Id), blocks = z.Blocks.Select(b => new object[] { b.Grid.Index, C(b.Min), b.Key }) }),
+                parts = p.Rooms.Select(r => new { blocks = r.Blocks.Count, walls = r.Walls.Count, structure = Votes(r.Structure) }), decks_of = p.DecksOf, levels_of = p.LevelsOf.ToDictionary(l => l.Key, l => Votes(l.Value)),
+                vents = new { policy = p.LifeSupport.Policy, min_cells = p.LifeSupport.MinCells, vented = p.LifeSupport.Vented, rooms = p.LifeSupport.Rooms, airlocks = p.LifeSupport.Airlocks, airlocks_vented = p.LifeSupport.AirlocksVented },
+                vertical = p.Circulation.Vertical, total = p.Circulation.Total, rides = p.Circulation.Rides.Select(r => new { joins = r.Joins, ends = r.Ends, levels = r.Levels }),
+            };
+        }
+
+        static object Json(Uses u, List<Placement> placed)
+        {
+            int[] C(Vector3I c) => new[] { c.X, c.Y, c.Z };
+            return new
+            {
+                rooms = u.Rooms.Rooms.Select(r => new { label = r.Label, kind = r.Kind, votes = Votes(r.Votes.Sum), own = r.Own, next = r.Next, uses = r.Uses, sign = r.Sign, doors = r.Doors, decks = r.Decks,
+                    transit = r.Transit, exterior = r.Exterior, docked = r.Docked, clear = r.Access.Clear, hangar_out = r.Access.HangarOut }),
+                areas = u.Areas.Select(a => new { label = a.Label, kind = a.Kind, room = a.Room?.Index, grid = a.Grid?.Index, open = a.Space != null, painted = a.IsPainted, blocks = a.Blocks, cells = a.Cells.Select(C) }),
+                spaces = u.Spaces.Select(s => new { label = s.Label, cells = s.Cells.Count, open = s.Open, connectors = s.Connectors.Count, positions = s.Positions }),
+                connectors = u.Connectors.Select(c => new { grid = c.Block.Grid.Index, at = C(c.Block.Min), purpose = c.Purpose }),
+                bridges = u.Rooms.Bridges.Select(b => new { label = b.Label, cells = b.Cells.Count, score = b.Score, helms = b.Helms }),
+                placed = placed.Select(p => new { at = C(p.Block.Min), key = p.Block.Key, zone = p.Zone, wall = p.WallOf, station = p.Station, height = p.Height, lateral = p.Lateral, facing = p.Facing,
+                    door = p.Door, clustered = p.Clustered }),
+            };
+        }
+
+        static object Json(Stats s)
+        {
+            object At(Func<Stats.Place, object> of) => new { space = of(Stats.Place.Space), air = of(Stats.Place.Air) };
+            object R(Wheels.Run r) => r == null ? null : new { t_to = r.To, top = r.Top, tipped = r.Tipped };
+            object B(Wheels.Bench b) => b == null ? null : new { sag = b.Sag, load_kg = b.Holds, bottomed = b.Bottomed, accel = R(b.Driven), assisted = R(b.Assisted) };
+            var w = s.Wheels;
+            return new
+            {
+                mass = s.Mass, inventory_m3 = s.Inventory, loads = s.Loads.Select(l => new { name = l.Name, mass = l.Mass, felt = l.Felt }), rated = s.Rated.ToDictionary(x => x.Key, x => Votes(x.Value)),
+                thrust = At(p => Votes(s.Thrust[p])), diagonal = new { ways = s.Diagonal, thrust = s.DiagonalThrust },
+                gyros = s.Gyros, torque = s.Torque, torque_used = s.TorqueUsed, inertia = s.Inertia, turns = s.Turns, quarter = s.Turns.Keys.ToDictionary(k => k, k => s.QuarterTurn(k).seconds),
+                top_speed = s.TopSpeed, top_turn = s.TopTurn,
+                power = new
+                {
+                    sources = Votes(s.Power.Sources), stored = s.Power.Stored, battery_out = s.Power.BatteryOut, battery_in = s.Power.BatteryIn, idle = Votes(s.Power.Idle), most = Votes(s.Power.Most),
+                    thrust = At(p => Votes(s.Power.Thrust[p])), each = s.Power.Each.ToDictionary(e => e.Key, e => new[] { e.Value.idle, e.Value.most }),
+                    budgets = s.Power.Budgets.Select(b => new { name = b.Name, what = b.What, draw = b.Draw, state = b.State.ToString(), lasts = b.Lasts }),
+                },
+                jump = s.Jumps == null ? null : new { drives = s.Jumps.Drives, one = s.Jumps.One, all = s.Jumps.All, spare = s.Jumps.Spare, shortest = s.Jumps.Shortest, longest = s.Jumps.Longest.Select(l => l.metres) },
+                fuel = new
+                {
+                    gases = s.Fuel.Gases.ToDictionary(g => g.Name, g => new { tanks = g.Tanks, stored = g.Stored, buffer = g.Buffer, made = g.Made, engines = g.Engines, thrust = Votes(g.Thrust),
+                        rates = g.Rates.Select(x => new { name = x.Name, litres = x.Litres, lasts = x.Lasts, with_generators = x.WithGenerators, sustained = x.Sustained }) }),
+                    items = s.Fuel.Items.ToDictionary(i => i.Key, i => new { reactors = i.Value.Reactors, output = i.Value.Output, per_hour = i.Value.PerHour, held = i.Value.Held }),
+                },
+                arms = new { counts = Votes(s.Arms.Counts), range = s.Arms.Range, room = s.Arms.Room, weapons = s.Arms.Weapons.ToDictionary(x => x.Key, x => new { count = x.Value.Count, shot = x.Value.Shot,
+                    burst = x.Value.Burst, sustained = x.Value.Sustained, feeds = x.Value.Feeds, range = x.Value.Range }) },
+                solar = s.Sunlight == null ? null : new { panels = s.Sunlight.Panels, rated = s.Sunlight.Rated, best = s.Sunlight.Best, average = s.Sunlight.Average, overhead = s.Sunlight.Overhead },
+                wheels = w == null ? null : w.All.Count == 0 ? (object)new { wheels = 0, mounts = Votes(w.Mounts) } : new
+                {
+                    wheels = w.All.Count, mounts = Votes(w.Mounts), driving = w.Driving.Count(), steering = w.Steering.Count(), axles = w.Axles.Count, wheelbase = w.Wheelbase, track = w.Track, steer = w.Steer,
+                    limit = w.Limit, cap = w.Cap, push = w.Push, most_push = w.MostPush, idle = w.Idle, draw = w.Draw, most_draw = w.MostDraw, assist = Votes(w.Assist), own_up = w.OwnUp, skipped = w.Skipped,
+                    set = B(w.Set), most = B(w.Most),
+                },
+            };
         }
 
         static string Json(Model m)

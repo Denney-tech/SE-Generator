@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
+using System.Text.RegularExpressions;
 using Sandbox.Common.ObjectBuilders;
 using Sandbox.Definitions;
 using Sandbox.Game.Entities;
 using Sandbox.Game.Entities.Cube;
 using VRage.Game;
+using VRage.Game.ObjectBuilders.ComponentSystem;
 using VRageMath;
 
 namespace SEGenerator.Blueprints
@@ -41,7 +43,81 @@ namespace SEGenerator.Blueprints
             Position = MySlimBlock.ComputePositionInGrid(new MatrixI(Orientation), Def.Game, Min);
         }
 
+        /// <summary>The two halves of its key.</summary>
+        public string Type => Key.Substring(0, Key.IndexOf('/'));
+        public string Subtype => Key.Substring(Key.IndexOf('/') + 1);
+
         public string Name => (Data as MyObjectBuilder_TerminalBlock)?.CustomName;
+
+        /// <summary>The name its builder gave it, or null: not the block's own, which the game numbers.</summary>
+        public string OwnName
+        {
+            get
+            {
+                string name = Name?.Trim(), usual = Def?.Game.DisplayNameText?.Trim();
+                return string.IsNullOrEmpty(name) || !string.IsNullOrEmpty(usual) && Regex.Replace(name, @"\s*\d+$", "").Equals(usual, StringComparison.OrdinalIgnoreCase) ? null : name;
+            }
+        }
+
+        /// <summary>What it's for.</summary>
+        public BlockUse Use => Def?.Use ?? Library.Of(null, Key);
+        public string Family => Use.Family;
+
+        /// <summary>Everything its inventories hold.</summary>
+        public IEnumerable<MyObjectBuilder_InventoryItem> Items => Saved.Of<MyObjectBuilder_InventoryBase>(Data).SelectMany(Saved.Items).Where(i => i.PhysicalContent != null);
+
+        /// <summary>Its middle, in cells.</summary>
+        public Vector3 Centre => new Vector3(Min + Max) / 2f;
+        public Vector3I Extent => Max - Min + 1;
+        /// <summary>Its middle in the first grid's axes (metres), and how far it reaches from there: half its longest side.</summary>
+        public Vector3D World => Vector3D.Transform(new Vector3D(Centre) * Grid.CellSize, Grid.Pose);
+        public double Reach => 0.5 * Extent.AbsMax() * Grid.CellSize;
+
+        /// <summary>A direction of the block's own as one of its grid's, and the other way round.</summary>
+        public Base6Directions.Direction ToGrid(Base6Directions.Direction own) => Orientation.TransformDirection(own);
+        public Base6Directions.Direction ToOwn(Base6Directions.Direction grid) => Orientation.TransformDirectionInverse(grid);
+
+        /// <summary>Whether it holds air as a whole, true or false, or by the face (null). A block built too little holds none.</summary>
+        public bool? Airtight => Def == null ? null : AirtightAsBuilt(Def.Game, Data.BuildPercent);
+
+        /// <summary>Whether a face in one of its cells holds air, a door closed. A door nobody defines does.</summary>
+        public bool Seals(Vector3I cell, Base6Directions.Direction face)
+        {
+            if (Def == null)
+                return IsDoor;
+            if (Airtight is bool whole)
+                return whole;
+            return Def.Seals(FromCentre(cell), ToOwn(face));
+        }
+
+        /// <summary>Whether its definition seals a face with a door open too. A cell with no marks opens at its front and back.</summary>
+        public bool AlwaysSeals(Vector3I cell, Base6Directions.Direction face)
+        {
+            if (Def?.Game.IsCubePressurized != null && Def.Game.IsCubePressurized.TryGetValue(FromCentre(cell) + Def.Game.Center, out var faces)
+                && faces.Values.Any(m => m != MyCubeBlockDefinition.MyCubePressurizationMark.NotPressurized))
+                return faces[Base6Directions.GetIntVector(ToOwn(face))] == MyCubeBlockDefinition.MyCubePressurizationMark.PressurizedAlways;
+            return Base6Directions.GetAxis(ToOwn(face)) != Base6Directions.Axis.ForwardBackward;
+        }
+
+        /// <summary>One of its cells from the one its definition's Center falls on, in its own axes.</summary>
+        Vector3I FromCentre(Vector3I cell)
+        {
+            var from = cell - Position;
+            var pose = new MatrixI(ToOwn(Base6Directions.Direction.Forward), ToOwn(Base6Directions.Direction.Up));   // (the grid's axes in its own)
+            Vector3I.TransformNormal(ref from, ref pose, out var own);
+            return own;
+        }
+
+        /// <summary>A seat that flies the design.</summary>
+        public bool IsHelm => Type == "Cockpit" && (Def?.Game as MyCockpitDefinition)?.EnableShipControl == true;
+
+        public bool IsDoor => Doors.Contains(Type);
+
+        static readonly HashSet<string> Doors = new HashSet<string> { "Door", "AdvancedDoor", "AirtightSlideDoor", "AirtightHangarDoor" };
+
+        // the game's own rule, which a half-built block fails
+        static readonly Func<MyCubeBlockDefinition, float, bool?> AirtightAsBuilt = (Func<MyCubeBlockDefinition, float, bool?>)Delegate.CreateDelegate(
+            typeof(Func<MyCubeBlockDefinition, float, bool?>), typeof(Sandbox.Game.GameSystems.MyGridGasSystem).GetMethod("IsAirtightFromDefinition", BindingFlags.Static | BindingFlags.NonPublic));
 
         public bool Enabled => (Data as MyObjectBuilder_FunctionalBlock)?.Enabled ?? true;
 
@@ -117,6 +193,9 @@ namespace SEGenerator.Blueprints
         public bool Large => Data.GridSizeEnum == MyCubeSize.Large;
         public float CellSize => MyDefinitionManager.Static.GetCubeSize(Data.GridSizeEnum);
 
+        /// <summary>This grid and every grid it carries, in turn.</summary>
+        public IEnumerable<Grid> Tree => new[] { this }.Concat(Children.SelectMany(c => c.Tree));
+
         /// <summary>Blocks on this grid and on every grid it carries.</summary>
         public int TreeBlocks => Blocks.Count + Children.Sum(c => c.TreeBlocks);
 
@@ -136,11 +215,16 @@ namespace SEGenerator.Blueprints
     /// <summary>A design: its grids with every block placed, and which grid carries which.</summary>
     public sealed class Model
     {
+        /// <summary>The name it was asked for by (Paths.Find).</summary>
+        public string Source { get; private set; }
         public readonly BlueprintFile File;
         public readonly IReadOnlyList<Grid> Grids;
         /// <summary>The design's own grid: the root of the biggest tree, counting what its joints carry, so a trailer or a docked
         /// craft never outranks it.</summary>
         public readonly Grid Main;
+
+        /// <summary>Its blocks by their entity ids.</summary>
+        public readonly Dictionary<long, Block> ById = new Dictionary<long, Block>();
 
         Model(BlueprintFile file)
         {
@@ -149,7 +233,7 @@ namespace SEGenerator.Blueprints
                 throw new UserError(file.Path + " holds no grid");
             var first = Grid.World(file.Grids[0]);
             Grids = file.Grids.Select((g, i) => new Grid(i, g, first)).ToList();
-            var byId = new Dictionary<long, Block>();
+            var byId = ById;
             foreach (var b in Blocks)
                 if (b.Data.EntityId != 0)
                     byId[b.Data.EntityId] = b;
@@ -185,7 +269,7 @@ namespace SEGenerator.Blueprints
             Trace(t, "mods found");
             Game.Use(mods);
             Trace(t, "mods loaded");
-            var m = new Model(file) { MissingMods = missing };
+            var m = new Model(file) { Source = source, MissingMods = missing };
             Trace(t, "model");
             return m;
         }

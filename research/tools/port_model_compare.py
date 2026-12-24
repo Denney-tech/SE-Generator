@@ -5,25 +5,19 @@
 A difference isn't a fault in itself: where the C# has the game's own answer, that is kept. Each kind is counted with
 examples, so every one can be traced. Run from the repository's root."""
 import collections
-import hashlib
 import json
 import os
-import re
 import sys
 
 import numpy as np
 
-sys.path.insert(0, ".")
+sys.path[:0] = [".", os.path.dirname(os.path.abspath(__file__))]
+from port_names import file_name  # noqa: E402
 from generator.analyze import model as model_mod  # noqa: E402
 
 
 def near(a, b, tol=1e-4):
     return np.allclose(np.array(a, float), np.array(b, float), atol=tol, rtol=1e-6)
-
-
-def file_name(src):
-    """The C#'s name for a source's file (Cli.FileName)."""
-    return re.sub("[^A-Za-z0-9]+", "_", src)[-40:].strip("_") + "-" + hashlib.sha1(src.encode("utf-8")).hexdigest()[:12] + ".json"
 
 
 def ports(ps):
@@ -35,7 +29,7 @@ kinds = collections.defaultdict(collections.Counter)
 where = {}
 blocks = 0
 for src in sys.argv[2:]:
-    f = os.path.join(out, file_name(src))
+    f = os.path.join(out, file_name(src, ".json"))
     if not os.path.exists(f):
         kinds["not read by the C#"][src] += 1
         continue

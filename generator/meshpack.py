@@ -16,6 +16,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 import numpy as np
 
@@ -95,14 +96,15 @@ def models(lod=0, force=False):
 
 
 _mod_stores = {}
+unread_mods = {}                                    # {mod id: (its fingerprint, when its models couldn't be read)}
 
 
-def mod_models(mod_id, lod=0):
+def mod_models(mod_id, lod=0, unread=None):
     """A mod's block models (SEOffline dump-models --mod --mod-only), packed like the game's and cached in
     build/generator/cache/mod-models/<id>/lod<N>/ while the mod's files and SEOffline are unchanged: (vertices,
     indices, index) or None. A material's texture that's in the mod's folder is named "mod:<id>/<path>" (the renderer
-    looks there first, then in the game's Content), so /api/texture reads it from the mod."""
-    import subprocess
+    looks there first, then in the game's Content), so /api/texture reads it from the mod. unread: a list the mod is added
+    to when its models couldn't be read, or are being read for another request."""
     from . import mods
     d = mods.folder(mod_id)
     if d is None:
@@ -117,6 +119,12 @@ def mod_models(mod_id, lod=0):
     if key in _mod_stores and fresh and _mod_stores[key][0] == fp:   # held as of these files (another process
         return _mod_stores[key][1]                                   # may have repacked the disk cache since)
     if not fresh:
+        if unread is not None:
+            unread.append(mod_id)                   # (until it's read)
+        was, when = unread_mods.get(mod_id, ("", 0))
+        if was == fp and time.time() - when < mods.RETRY:
+            return None
+        unread_mods[mod_id] = (fp, time.time())
         if st is None:
             print("models: Space Engineers Offline isn't built: mod %s's blocks are drawn as boxes" % mod_id, file=sys.stderr)
             return None
@@ -149,6 +157,9 @@ def mod_models(mod_id, lod=0):
                 pass
         with open(fpf, "w") as fh:                      # (a mod with no models too: not read again each time)
             fh.write(fp)
+        if unread is not None:
+            unread.remove(mod_id)
+    unread_mods.pop(mod_id, None)
     if not os.path.exists(binf):
         return None
     index = json.load(open(idxf, encoding="utf-8"))

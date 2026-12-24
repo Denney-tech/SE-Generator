@@ -263,7 +263,7 @@ def scene():
     fr = scene_frame(src, path, model)
     _, index = mesh_store()
     full = meshpack.models(0)
-    sdefs, modded, ids = mod_scene(path, model)         # the blueprint's mods: their definitions and models
+    sdefs, modded, ids, unread = mod_scene(path, model)       # the blueprint's mods: their definitions and models
     drawn, tiles, look = set(), {}, None
     from . import screens as screens_mod
     pw = screens_mod.powered(model)
@@ -319,9 +319,10 @@ def scene():
            "blocks": sum(len(g["blocks"]) for g in model["grids"]), "keys": keys,
            "types": len({b["key"] for g in model["grids"] for b in g["blocks"]}),
            "frame": fr["scene"], "frames": {str(k): v for k, v in fr["grids"].items()}, "skins": skins}
-    if len(_scenes) > 16:
-        _scenes.pop(next(iter(_scenes)))
-    _scenes[stamp] = (out, ids, mods_print(ids))
+    if not unread:                                   # (a mod that couldn't be read is drawn as boxes: not kept so)
+        if len(_scenes) > 16:
+            _scenes.pop(next(iter(_scenes)))
+        _scenes[stamp] = (out, ids, mods_print(ids))
     return jsonify(out)
 
 
@@ -402,22 +403,23 @@ _mod_meshes = {}                                     # mod id -> its packed mode
 
 def mod_scene(path, raw):
     """A blueprint's mods for its scene (blockdefs.blueprint_mods): the definitions to place its blocks by (the
-    game's, with the mods' over them), the mods' model packs, registered for /api/meshes, and the mods' ids."""
+    game's, with the mods' over them), the mods' model packs, registered for /api/meshes, the mods' ids, and those of
+    them that couldn't be read for it."""
     from . import blockdefs, mods as mods_mod
     keys = {b["key"] for g in raw["grids"] for b in g["blocks"]}
     ids = blockdefs.blueprint_mods(blueprint.file_of(path), keys)
     if not ids:
-        return defs(), set(), []
+        return defs(), set(), [], []
     d = dict(defs())
-    have = set()
+    have, unread = set(), []
     for m in ids:
-        full, _ = mods_mod.library(m)
+        full, _ = mods_mod.library(m, unread)
         d.update({k: v for k, v in full.items() if k in keys})
-        store = meshpack.mod_models(m, 0)
+        store = meshpack.mod_models(m, 0, unread)
         if store:
             _mod_meshes[str(m)] = store
             have |= set(store[2]["blocks"])
-    return d, have, ids
+    return d, have, ids, unread
 
 
 @app.route("/api/meshes")

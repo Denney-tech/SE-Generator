@@ -26,18 +26,9 @@ namespace SEGenerator.Blueprints
 
         public static BlueprintFile Read(string source)
         {
-            string path = System.IO.Path.GetFullPath(source), want = null;
+            string path = Split(source, out string want);
             if (!File.Exists(path) && !Directory.Exists(path))
-            {
-                int at = path.LastIndexOf('#');
-                if (at > path.LastIndexOf('\\') && (File.Exists(path.Substring(0, at)) || Directory.Exists(path.Substring(0, at))))
-                {
-                    want = path.Substring(at + 1);
-                    path = path.Substring(0, at);
-                }
-                else
-                    throw new UserError("there is no " + source);
-            }
+                throw new UserError("there is no " + source);
             if (Directory.Exists(path))
                 path = InFolder(path);
             var data = File.ReadAllBytes(path);
@@ -54,11 +45,23 @@ namespace SEGenerator.Blueprints
                     using (var list = System.Text.Json.JsonDocument.Parse(File.ReadAllText(side)))
                         file.Mods = list.RootElement.EnumerateArray().Select(m => m.ToString()).ToList();   // (ids, as text or numbers)
                 }
-                catch (Exception e) when (e is System.Text.Json.JsonException || e is InvalidOperationException)        // (or no list)
+                catch (Exception e) when (e is System.Text.Json.JsonException || e is InvalidOperationException || e is IOException || e is UnauthorizedAccessException)
                 {
-                    Console.Error.WriteLine("{0} isn't a list of mods, so it's left out: {1}", side, e.Message);
+                    Console.Error.WriteLine("{0} can't be read as a list of mods, so it's left out: {1}", side, e.Message);
                 }
             return file;
+        }
+
+        /// <summary>The file or folder a source names, and which of the designs in it (after a "#", unless a file's own name has it).</summary>
+        internal static string Split(string source, out string want)
+        {
+            string path = System.IO.Path.GetFullPath(source);
+            int at = path.LastIndexOf('#');
+            want = null;
+            if (File.Exists(path) || Directory.Exists(path) || at <= path.LastIndexOf('\\') || !File.Exists(path.Substring(0, at)) && !Directory.Exists(path.Substring(0, at)))
+                return path;
+            want = path.Substring(at + 1);
+            return path.Substring(0, at);
         }
 
         void Take(MyObjectBuilder_Definitions defs, Func<MyObjectBuilder_Sector> world, string want)

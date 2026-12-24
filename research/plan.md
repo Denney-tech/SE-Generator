@@ -6047,6 +6047,93 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       game's 33 world saves with grids (200,117 blocks) are the same too, but for more interior turrets and one empty
       entry in a save, which the Python counted as a block.
     - The game's reader takes 8 s for a 34 MB blueprint (the III: 0.14 s): a faster kept copy is open.
+  - **Layer 2, the analysis: built** (`src/SEGenerator/Analysis`, `SEGenerator analyse SOURCE`; `Design` runs the
+    stages). Ported: frame, lifts, air and rooms, shell, class, roles and crew, conveyors, airlocks, modules and docked
+    craft, stock, style, the walk, the statistics, the room labels, the plan, the judging passes.
+    - **Asked of the game now:** the faces that hold air, conveyor ports, inventories, masses, thrust, screens and colours,
+      each from its live block or its loaded definition, a mod's too. What a block is for (its family) stays the
+      generator's own data (`generator/data/blocks`).
+    - **Against the Python** (`research/tools/port_analysis_compare.py`, the same 237 designs): the differences are the
+      game's rules and a few choices the Python made in no fixed order.
+      - A block built too little holds no air (`MyGridGasSystem.IsAirtightFromDefinition`): 1,626 blocks in 68 designs,
+        which changed the rooms of about 20. With that rule given to the Python too, every room is the same.
+      - A block saved without a colour has the game's default one; the Python left it out of the palette.
+      - Items in a container's old save format are gone, as in the game (11 prefabs).
+      - The game says which blocks hold items: crates, barrels, beds and freezers do, a hydrogen engine doesn't.
+      - Of mirror planes that score the same to three places, the better one is taken.
+    - Time: a station of 13,702 blocks takes 0.15 s for the frame, lifts, air and shell, once the game is up.
+    - **The walk: the game's own character in the game's own physics** (`Walk`, built 2026-12-24) instead of the drawn
+      meshes. The design stands in a live scene (`Scene`); the character's shape is tried at places 0.25 m apart and 0.125 m
+      up; a step climbs no steeper than the character may; doors stand open; ladders join floors. A block is used in person
+      where its use point is in reach of a standing character's eyes with nothing between.
+      - Checked on 236 designs. The game reaches far more than the Python did (163 rooms the Python called cut off). The
+        Python alone reached 42 rooms, all of one to six cells; the four looked at are gaps between machines or armour.
+      - Planters and one kitchen have nothing to use in the game, so they no longer count as out of reach.
+      - Small grids are walked too, which the Python skipped. Time: 0.9 to 20 s, 68 s on a carrier of 75,000 blocks.
+    - **The statistics** (`Stats`, `Power`, `Fuel`, `Arms`, `Sunlight`, `Wheels`, built 2026-12-24): asked of the live blocks,
+      every block on and no grid a station. `research/tools/port_stats_compare.py` compares them; on 236 designs the thrust,
+      fuel, weapons and wheels agree, and what differs is the game's:
+      - **Turning:** MyGridGyroSystem shares the torque by each axis's part of the largest inertia, so a grid turns about
+        alike on every axis (the Python's roll could be twice too fast); the inertia is the game's own sum of boxes, not
+        points; a gyro counts at the power it's set to.
+      - **Cargo:** crates, connectors, cockpits, beds and ship tools hold items too, and refineries and assemblers have two
+        inventories. Physics weighs cargo as at 1x whatever the inventory size, so a load full at 3x or 10x only shortens
+        jumps.
+      - **Power:** gyros, lights, screens, doors, sensors and turrets draw at rest. A thruster draws by its strength where it
+        is, so each budget is for the worse of space and air: atmospheric thrusters no longer draw in space. A beacon's own
+        maximum is ignored (the game gives it in kilowatts for megawatts).
+      - **Sun:** rays in the game's physics: thin panels and tubes shade less than whole cells, and other grids shade too.
+      - **Mass:** a space ball weighs what it's set to; a block the game refuses, its cells taken, weighs nothing.
+      - **The wheel bench** gives other speeds for tiny changes of its input (rounding it to two decimals moved a top speed
+        from 13 to 6 m/s): read its times and speeds as rough.
+      - The Python keeps its old figures until the port replaces it.
+    - **The room labels** (`RoomUses`, `Zones`, `Areas`, `CraftSpaces`, `Placement`, built 2026-12-24; the owner's corrections
+      and painted zones in `Corrections`). `research/tools/port_uses_compare.py`, on the 220 of 237 designs whose rooms are
+      divided alike (the rest differ by the airtightness rule above): 2,314 rooms, 729 connectors, 48,693 placed blocks. About
+      75 rooms have another label:
+      - **Ties** (43 rooms): the Python took whichever use it met first; the C# has a fixed order.
+      - **Walls:** a block used only from its own room, through a wall that holds air, doesn't vote in the room behind it (the
+        side it's used from is the game's use point). A cargo hold no longer counts as quarters for the beds next door.
+      - Old blocks the game renames on loading (neon tubes) now have their family.
+    - **The plan** (`Plan`: `Decks`, `Sections`, `Circulation`, `Zone`; built 2026-12-24).
+      `research/tools/port_plan_compare.py`, on the same 220 designs: every room's deck, floor, height and neighbours agree.
+      Of 151,142 walked cells about 900 are tagged otherwise, nearly all of them routes: a room with many doors has several
+      equally short ways between two of them (checked on the two designs that differ most: all 1,876 are as short as can be).
+      - A small space whose doors open into two sections joins the nearer one; the Python took the first door it met.
+      - Zones (10,461 compared): a sub-grid's zone now holds the sub-grid's own blocks (the
+        Python had only the joint on the main grid), and a scheme's zone (an airlock, a hangar) counts the ways through it.
+      - Names of levels and sections differ only where two roles weigh the same.
+    - **The judging passes** (`Judging`, `Overview`, `Complement`, `Bank`, `Symmetry`, `AirlockWorks`, `Roomless`; built
+      2026-12-24): how sure each call is, what else it could be, and what's worth a second look. A room's rule is recorded
+      where the room is labelled, so scoring reads it instead of repeating the rules.
+      `research/tools/port_judging_compare.py`, on the same 220 designs: the calls and how sure they are agree wherever the
+      rooms' votes do, as do crews, passengers, banks and mirroring. What differs:
+      - Small grids have an interior now (63 designs), as the game's character walks them: a drone without a seat is no longer
+        a miner, nor a towed frame a scout rover (3 sub-classes).
+      - An airlock's vents in its walls count as its own: six airlocks read "cycles" where the Python missed the vent.
+      - Connectors within two cells of each other are one place to dock, measured between the connectors' own cells; the
+        Python measured from one rounded cell each (3 designs).
+    - **Kept for when they're needed:** a build's crew plan and cabins (berthing.py's generator half: reproduction); the
+      mirror plane in the viewer's frame, and an airlock sensor's field and what it detects (server: only shown); the
+      owner's tuned thresholds (none are set).
+  - **What layer 2's review changed** (CodeRabbit on its pull request, 2026-12-24; each checked against the game's code
+    or on real designs first). Where the C# now differs from the Python on purpose:
+    - **Banks** no longer hang on where the ship sits on its grid: the Python rounds positions into boxes of a block's
+      size, so two thrusters side by side could be "3D cluster" (banks read otherwise in a third of the designs). One
+      stands at a place when its middle is less than half the widest one from the middle of the place's first.
+    - **Block groups** belong to a terminal: grids share theirs over joints and locked connectors that don't trade, as
+      in the game; another craft's group of the same name is its own.
+    - **Airlocks:** a timer that starts itself, or timers that start each other, are read; a command names the slot of
+      the sensor or event that began it, not the timer's. Timers that all start each other are followed soonest first, each
+      passing its start on 16 times at most (at once, and again after a delay): eleven had ten million ways through.
+    - **Lift platforms** are moved before they're rounded to cells, **craft** measured over their blocks' boxes, a
+      grid's own **thrust** counts for its frame with lift or a remote beside it, and the power budgets swap a burning
+      thruster's idle draw for its full one.
+    - **The owner's mirror plane** decides bank sides, twins and the lateral place; bridges are found again after an
+      area is corrected; a corrections file with a wrong type in it is read past.
+    - `analyse` writes `.analysis.json`, `model` `.json`, so one folder holds both.
+  - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
+    component failed to load again, and `GridScene.Probe` when a grid failed to close.
 
 - **Round 17: the port pair's rows, the side lights, the cargo room, the irrigation in view** (the owner, 2026-11-21:
   "The port side assembler should be at stations -7..-8, and the port side refinery should be at station -10..-11.
