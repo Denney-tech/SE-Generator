@@ -17,7 +17,7 @@ modules.
 - The III branch reproduced the III, but each variant added rules rather than turning knobs.
 - Splicing the two would splice two sets of special cases.
 
-**The research** (branch `se-generator`, worktree `~/Projects/SE-Generator`, commit c5957b6; see
+**The research** (branch `se-generator`, worktree `~/Projects/SE-Generator`, commit 1bdaa82; see
 `research/README.md`):
 - **`rules-classification.md`:** every rule from both branches sorted into universal (engine),
   class, style knob and III-specific (data). The branches disagree mostly at the style level,
@@ -2275,7 +2275,7 @@ Not built. These tie the analysis, the generator and build mode together.
 
 ### Resume plan (2026-10-03, for when the weekly usage resets)
 The owner's order: Phase 1b first, then the build tools. State at the pause: branch `se-generator`, last commit
-b045c75 plus this plan update; the III reproduces 2381/2381 at fidelity 1; nothing tested in game.
+1c43062 plus this plan update; the III reproduces 2381/2381 at fidelity 1; nothing tested in game.
 
 **Before any new work**
 1. Restart the viewer server (`python -m generator serve --port 8765`); it stops after two hours.
@@ -4902,7 +4902,7 @@ The plan's order after Phase 1b. The cutaway pick bug was fixed on 2026-10-08. B
 - **Regressions after these changes:** the III 2381/2381; the fore stretch with solar and side thrust (as
   recorded); the aft stretch (sealed share 0.865, was 0.853); the moulded airlock (as recorded); Auto-sort and its
   conveyor test. **The frigate's bolted airlock failed** ("no compartment checks out ... rooms 25 (source 23)").
-- **Bisected and fixed (the frigate's airlock):** first bad commit 4554f1f (2026-10-09, rooms within compartments).
+- **Bisected and fixed (the frigate's airlock):** first bad commit ea43495 (2026-10-09, rooms within compartments).
   The grow check counted rooms, one a compartment, and a compartment may now hold several rooms. The variant check
   now counts compartments (air volumes: `air.compartments` in the report) and lets rooms rise by at least as many.
   That showed a real fault under it: in the one-cell-high airlock the sensor took a cell of the way through beside

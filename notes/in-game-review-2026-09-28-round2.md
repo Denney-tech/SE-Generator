@@ -1,4 +1,4 @@
-# In-game review of OFSV IIIa–IIIe, round 2 (60cac48 builds, 2026-09-28)
+# In-game review of OFSV IIIa–IIIe, round 2 (c7d3c15 builds, 2026-09-28)
 
 From game chat; the notes are the owner's, restated. Planning answers that followed:
 - New IIId (IIIe's bay length): the galley shares the farm room and food processor (door optional);
@@ -26,7 +26,7 @@ From game chat; the notes are the owner's, restated. Planning answers that follo
    the starboard side.
 3. GENERAL RULE (owner): dead space inside the hull must be accessible, not blocked off. (It becomes
    interior a character can reach; this supersedes "dead space inside added hull stays empty"
-   where that left sealed-off pockets, and the seal-armour cells listed after 60cac48 are exactly
+   where that left sealed-off pockets, and the seal-armour cells listed after c7d3c15 are exactly
    such pockets.)
 4. Refinement of #3: where dead space is sectioned off from an area, it becomes its own area, which
    must still be accessible. If it is too small to be a room of its own, fill it with something
