@@ -16,8 +16,8 @@ STRETCH = ("4:6:moulded:zone=production:bulge=1:bulgeh=1:cockpit=5:smooth=2"
            # round 17 (the owner, 2026-11-21): the cargo room as manual steps (research/tools/ofsv_iv_cargo_spec.py):
            # the containers once the hull is shaped (the build routes them), the aisle, tunnel and ladder on the built
            # ship (the source's machines under the neck move to the production room in the build)
-           " | edits=research/specs/ofsv-iv-cargo-edits.json:after=decks"
-           " | edits=research/specs/ofsv-iv-cargo-room-edits.json:after=build")
+           " | edits=local/specs/ofsv-iv-cargo-edits.json:after=decks"
+           " | edits=local/specs/ofsv-iv-cargo-room-edits.json:after=build")
 III_SOLAR = 4                                             # the III's colourable solar panels
 
 fails = []

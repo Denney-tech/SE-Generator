@@ -1,21 +1,10 @@
 __pycache__/
 *.pyc
-*.sbcB5
-build/armor_occupancy.npz
-build/*/thumb.png
-build/iii_model.json
-build/field_conventions.txt
-build/selftest.sbc
-build/*.log
-build/logs/
-build/corpus/
-build/sample/
-build/generator/
-build/game/
-build/uploads/
-build/converted/
-build/modded/
-build/mods/
-build/sources/
 .venv/
 .ruff_cache/
+# blueprints, the game's data and everything built from either stay on this computer
+build/
+local/
+*.sbc
+*.sbcB5
+*.vx2

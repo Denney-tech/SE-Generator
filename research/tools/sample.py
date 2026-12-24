@@ -12,8 +12,8 @@ the keyless Web API. A pick is:
   - chosen by subscriptions (at least MIN_SUBS) within quotas per class and grid size (QUOTAS), at most two
     per creator, so the sample varies in source and class
 Downloads without a subscription aren't kept updated and Steam may clean them up, so each blueprint is copied
-to build/sample/<id>/bp.sbc (git ignores build/). Only the list (titles, tags, counts) is committed: the
-blueprints are other creators' work.
+to build/sample/<id>/bp.sbc (git ignores build/). Only the list (titles, tags, counts) is committed, without
+who made them: the blueprints are other creators' work.
 """
 import argparse
 import json
@@ -149,7 +149,7 @@ def pick(n):
         if len(chosen) >= n:
             break
         take(d, "top-up by subscriptions")
-    rows = [{"id": d["item_id"], "title": d["title"], "creator": d["creator_steam_id"], "tags": d["tags"],
+    rows = [{"id": d["item_id"], "title": d["title"], "tags": d["tags"],
              "class_tag": klass(d["tags"], d["title"]), "subscriptions": d["subscriptions"], "favorited": d.get("favorited"),
              "updated": time.strftime("%Y-%m-%d", time.gmtime(d["time_updated"])), "file_size": int(d["file_size"] or 0),
              "why": d["why"]} for d in chosen[:n]]

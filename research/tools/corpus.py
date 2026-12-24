@@ -56,7 +56,6 @@ def parse(path):
     root = ET.parse(path).getroot()
     sb = root.find(".//ShipBlueprint")
     name = sb.find("Id").get("Subtype") if sb is not None and sb.find("Id") is not None else os.path.basename(os.path.dirname(path))
-    author = sb.findtext("DisplayName") if sb is not None else ""
     grids = []
     for g in root.iter("CubeGrid"):
         blocks = []
@@ -73,7 +72,7 @@ def parse(path):
             blocks.append((t, st, m, f, u, col))
         grids.append({"size": g.findtext("GridSizeEnum") or "Large", "static": g.findtext("IsStatic") == "true",
                       "name": g.findtext("DisplayName"), "blocks": blocks})
-    return {"name": name, "author": author, "grids": grids}
+    return {"name": name, "grids": grids}
 
 
 def hsv_to_hex(c):
@@ -145,7 +144,7 @@ def survey():
                     mins = [min(a, b) for a, b in zip(mins, m)]
                     maxs = [max(a, b) for a, b in zip(maxs, m)]
         n = sum(len(g["blocks"]) for g in bp["grids"])
-        rows.append({"id": wid, "name": bp["name"], "author": bp["author"], "class": kind, "grid": size, "scale": scale, "blocks": n,
+        rows.append({"id": wid, "name": bp["name"], "class": kind, "grid": size, "scale": scale, "blocks": n,
                      "grids": len(bp["grids"]), "small_grids": sum(1 for g in bp["grids"] if g["size"] == "Small"),
                      "dims": [b - a + 1 for a, b in zip(mins, maxs)], "joints": dict(joints),
                      "palette": [[hsv_to_hex(c), k] for c, k in colours.most_common(6)],

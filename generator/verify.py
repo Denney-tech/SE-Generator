@@ -1,7 +1,6 @@
 """Verification: a built blueprint against its source, field by field (lib/verify.py's categories: blocks,
-colour, names, settings, automation, state, inventory, grids, caches), with the names exact (the III
-branch's replica renamed "OFSV III" to "OFSV IIIa"; a reproduction keeps every name) and no III loadout
-rules; then the game's own check (SE Offline check-bp).
+colour, names, settings, automation, state, inventory, grids, caches), with
+the names exact; then the game's own check (SE Offline check-bp).
 
   compare(generated, reference) -> {category: (matched, total)}, diffs
   check_bp(path) -> (ok, text)
@@ -20,8 +19,6 @@ def compare(generated, reference):
     """The reference's DLC list is the one the game writes from its blocks (engine.export writes it so): a source
     whose own list is missing or stale (a prefab, an old blueprint) is noted, not counted against the build."""
     from . import blockstyle
-    keep = lib_verify.rename
-    lib_verify.rename = lambda s: s                   # exact names
     gen, ref = bpdump.load(generated), bpdump.load(reference)
     need = blockstyle.blueprint_dlcs(["%s/%s" % (b["type"], b["subtype"]) for g in ref["grids"] for b in g["blocks"]],
                                      ref["meta"]["dlc"])
@@ -30,10 +27,7 @@ def compare(generated, reference):
         notes.append(("note", "the source lists DLCs %s; its blocks need %s (the build lists those, as the game "
                       "would)" % (ref["meta"]["dlc"] or "none", need or "none")))
         ref["meta"]["dlc"] = need
-    try:
-        sc = lib_verify.compare(gen, ref, None)
-    finally:
-        lib_verify.rename = keep
+    sc = lib_verify.compare(gen, ref)
     return {c: sc.cats.get(c, (0, 0)) for c in CATEGORIES}, notes + sc.diffs
 
 

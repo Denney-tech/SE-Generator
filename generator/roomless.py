@@ -4,7 +4,7 @@
   python -m generator analyse --roomless [--only SRC,...] [--refresh]
 
 Sources (research/roomless/sources.json, made once and kept, --refresh to remake it): every corpus design whose last
-full analysis (build/generator/analysis/) found no rooms, and the game's props (research/corpus/game.json: kind
+full analysis (build/generator/analysis/) found no rooms, and the game's props (build/game/game.json: kind
 "prop", the world-start set pieces and legacy content the full corpus leaves out). Each is analysed with the roomless
 pass on into build/generator/analysis-roomless/; the summary (research/roomless/analysis.md and .json) sets each
 verdict beside the labels known for it, for calibration:

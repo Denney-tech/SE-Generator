@@ -1,5 +1,5 @@
 """Headless renders: the same instances the web viewer draws, rasterised offline to a PNG (six views).
-The rasteriser comes from the III branch's tools/bpview.py (a z-buffer over the real block meshes)."""
+The rasteriser comes from an earlier builder's viewer (a z-buffer over the real block meshes)."""
 import json
 
 import numpy as np

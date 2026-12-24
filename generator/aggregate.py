@@ -329,7 +329,7 @@ def markdown(o):
          "(per-blueprint reports in `build/generator/analysis/`, not committed). Values are medians with the "
          "10th–90th percentile range: the ranges the generator samples its knobs from." % len(o["designs"]), ""]
     L += ["## Designs", "", "Set: `corpus` is the owner's subscribed blueprints, `sample` the popular, recently updated extra "
-          "sample (`research/corpus/sample.json`), `game` the game's own spawned designs (`research/corpus/game.json`).", "",
+          "sample (`research/corpus/sample.json`), `game` the game's own spawned designs (`build/game/game.json, not committed`).", "",
           "| Design | Set | Class | Blocks | Sub-class | Roles (top) | Rooms |", "|---|---|---|---|---|---|---|"]
     for d in sorted(o["designs"], key=lambda d: (d["class"] or "", d["grid"] or "", d["blocks"] or 0)):
         L.append("| %s | %s | %s, %s | %s | %s | %s | %s |" % (

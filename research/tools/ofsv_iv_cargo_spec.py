@@ -2,11 +2,11 @@
 not a generator rule: the cells are the owner's, in the IV's grid (station z, bow at -z; waterline y; buttock x, port
 at -x).
 
-  decks: research/specs/ofsv-iv-cargo-edits.json, applied once the hull is shaped (--stretch "... | edits=FILE:
+  decks: local/specs/ofsv-iv-cargo-edits.json, applied once the hull is shaped (--stretch "... | edits=FILE:
     after=decks"), so the build's routing joins what it adds:
     - every small cargo container taken out, the conveyor runs only it used pruned, embedded cells backfilled
     - two bulk cargo containers (Economy2, 6x3x3) at stations 1..6, waterlines -3..-1, buttocks -3..-1 and 1..3
-  build: research/specs/ofsv-iv-cargo-room-edits.json, applied to the built blueprint (after=build): the hull under
+  build: local/specs/ofsv-iv-cargo-room-edits.json, applied to the built blueprint (after=build): the hull under
     the neck still holds the source's refineries and assembler until the build moves them to the production room
     - the cargo room's aisle carved between the containers at buttock 0, waterlines -2..-1
     - a tunnel of square corridor blocks (the Signal pack's corridors, not Fieldwork's round ones: the owner's
@@ -34,8 +34,8 @@ from generator.lib import armorfit  # noqa: E402
 from generator.stages import routing  # noqa: E402
 import walkmodel  # noqa: E402
 
-OUT = os.path.join("research", "specs", "ofsv-iv-cargo-edits.json")
-OUT_ROOM = os.path.join("research", "specs", "ofsv-iv-cargo-room-edits.json")
+OUT = os.path.join("local", "specs", "ofsv-iv-cargo-edits.json")
+OUT_ROOM = os.path.join("local", "specs", "ofsv-iv-cargo-room-edits.json")
 BULK = "CargoContainer/LargeBlockBulkContainerA"
 CORRIDOR = {2: ("CubeBlock/Corridor", "CubeBlock/CorridorCorner"), 3: ("CubeBlock/CorridorT",),
             4: ("CubeBlock/CorridorX",)}

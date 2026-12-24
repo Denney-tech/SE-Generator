@@ -1,5 +1,9 @@
 # What we can reuse (from the SE tools catalogue and our own work)
 
+> The III's builder (`tools/`), its blueprints, images and the stored game dumps named here are no longer in this
+> repository (2026-12-23): they stay on the owner's computer in the ignored `local/` folder. The generator reads the
+> game's data from the install.
+
 Sources: `~/Projects/SE-Tools-Catalog.md`, our repositories, and the game's own data.
 
 ## Ours: bring into the generator

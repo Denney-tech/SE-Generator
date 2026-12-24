@@ -1,4 +1,13 @@
-# OFSV ship blueprints
+# SE Generator
 
-Space Engineers ship blueprints generated from Python: each design is a script, so a change is an
-edit and a rebuild. Branches hold separate design lines.
+A generator for Space Engineers grids: ships, stations, ground bases and rovers. It reads a blueprint, works out how it
+is laid out, and rebuilds, stretches or changes it by turning knobs, with a live 3D viewer to see the result.
+
+- **Needs:** Space Engineers, installed, and Space Engineers Offline (`~/Projects/SE-Offline`), which runs the game's
+  own code headless. The game's data, models, textures and shaders are read from the install. None of them are in this
+  repository.
+- **Set up:** `uv sync`, then `python -m generator doctor`.
+- **Run the viewer:** `python -m generator serve`
+- **Tests:** `python research/tools/run_tests.py`. Some need blueprints that are only on the owner's computer (`local/`,
+  the Workshop folder); blueprints are never committed.
+- **Aims, design notes and the research:** `research/README.md`. The plan and every decision: `research/plan.md`.

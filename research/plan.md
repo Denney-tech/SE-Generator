@@ -6004,6 +6004,28 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     and compares with `accepted-results.json` (`--browser`: the build-mode tests in a headless browser too). `painted_zone_build_test` expected the food processor in the galley; since
     the owner's rule of 2026-11-17 it goes with the farm plots (the test corrected, the galley alone checked too).
 
+- **The game answers, and nothing of anyone else's in git** (the owner, 2026-12-23, before the first push to GitHub:
+  "Remove all steam id's, author names, and blueprints from files and commit history (full local rewrite), including my
+  own"; "any blueprints used for testing may stay cached locally, but should be in a .gitignore directory"; "treat
+  Space Engineers as a dependency ... skip porting SE's code altogether"):
+  - **Asked of the game, no longer worked out here:** block definitions, airtight faces, use points, upgrade ports,
+    mirroring and components (`blockdefs.py`: SE Offline's `dump-blocks-ext`, `dump-block-facts`), and how a design
+    looks (`look.py`: `grid-look`): armour, moved parts, build stages, lights and LCD pictures, built-in scripts
+    included. The viewer keeps one SE Offline running for it. The paint shader is read from the install
+    (`gameshader.py`). `armor.py`, `pose.py`, `emissive.py`, `appearance.py` and the stored dumps are gone.
+  - **Checked against the old code:** armour tiles the same on 13 ships (about 90,000), viewer pictures the same but for
+    searchlights, which now turn as saved; every regression as recorded. Not tested in game.
+  - **Out of git, kept in the ignored `local/`:** the III's builder with its library modules, notes and blueprints, the
+    pairing edit, every image, the IV's two edit lists. `build/` is ignored whole; the list of the game's own grids is
+    `build/game/game.json`. The survey and the sample no longer record who made a blueprint.
+  - **History rewritten:** those files, the ids and names, and the re-implemented game rules are out of every commit, so
+    builds from commits before this one don't run. Commit ids quoted in older notes were updated.
+  - **`research/tools/block_catalogue.py`** (the III's catalogue writer) reads the installed game. `--check` finds 73
+    blocks newer than the committed catalogue and 20 values changed by game updates; not taken in yet, since they
+    change what builds may use.
+  - **Next (the owner's pick): the whole generator ported to C#/.NET in stages**, on the game (or SE Offline) as a
+    dependency, the viewer staying JavaScript for now, the regression builds as referee.
+
 - **Round 17: the port pair's rows, the side lights, the cargo room, the irrigation in view** (the owner, 2026-11-21:
   "The port side assembler should be at stations -7..-8, and the port side refinery should be at station -10..-11.
   The assembler should rotate 180 degrees so that its 2 upgrade modules on buttock -1 also rotate 180 degrees and move

@@ -4,7 +4,7 @@ modded blocks are added by entry files with the same fields.
   python -m generator catalogue        rebuilds generator/data/blocks/vanilla.json
 
 Sources (vanilla):
-  reference/block_catalogue.json   families, themes, zones, placement roles, exclusions (the III branch's catalogue)
+  reference/block_catalogue.json   families, themes, zones, placement roles, exclusions (research/tools/block_catalogue.py)
   the game's own blocks (blockdefs.py)   size, conveyor ports, airtightness, mass, DLC, per-face use, seats, flames
   game Data/BlockVariantGroups.sbc the game's style sets (e.g. the light-armour shapes)
   game Data/BlockTags.sbc          the game's functional groups (Turrets, Refineries ...)

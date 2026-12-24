@@ -1,8 +1,7 @@
-"""General tools carried over from the III branch (tools/), as library modules.
+"""General tools carried over from an earlier ship builder, as library modules.
 
 They import each other by plain name (`import sebp`), so this package puts its own folder on the path.
-Their data paths point at the repository root (reference/, build/). The OFSV builders stay in tools/ as
-references; nothing here names a ship.
+Their data paths point at the repository root (reference/, build/). Nothing here names a ship.
 """
 import os
 import sys

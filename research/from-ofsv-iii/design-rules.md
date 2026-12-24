@@ -1,5 +1,9 @@
 # OFSV IIIa to IIIe: the OFSV III built from rules
 
+> The III's builder (`tools/`), its blueprints, images and the stored game dumps named here are no longer in this
+> repository (2026-12-23): they stay on the owner's computer in the ignored `local/` folder. The generator reads the
+> game's data from the install.
+
 Branch `reverse-engineer-ofsv_iii`. The generator `tools/build_ofsv3.py` builds five variants from
 one set of design rules:
 
