@@ -110,6 +110,14 @@ namespace SEGenerator.Building
             return bp;
         }
 
+        /// <summary>Takes away the blueprint an earlier build left in a folder: one that's refused leaves nothing that could pass for it.</summary>
+        public static void Clear(string folder)
+        {
+            if (Directory.Exists(folder))
+                foreach (string name in new[] { "bp.sbc", "bp.sbcB5", "mods.json" })
+                    File.Delete(Path.Combine(folder, name));
+        }
+
         /// <summary>Writes the build as a blueprint's folder, and returns the file. The game's binary copy of an older one goes: it would
         /// be read in the new file's place. The mods a world lists are kept beside it, as a blueprint can't name them.</summary>
         public string Save(string folder)

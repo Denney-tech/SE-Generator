@@ -21,7 +21,7 @@ namespace SEGenerator.Building
         {
             /// <summary>The block, as "key at cell" with its grid, or the grid, or the blueprint.</summary>
             public string About;
-            /// <summary>The field, with the path to it, or what became of the block: "missing", "extra", "turned".</summary>
+            /// <summary>The field, with the path to it, or what became of the block: "missing", "extra".</summary>
             public string What;
             public string Was, Is;
 

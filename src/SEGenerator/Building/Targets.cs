@@ -149,6 +149,7 @@ namespace SEGenerator.Building
     /// </summary>
     public sealed partial class Targets
     {
+        const int ThrustPasses = 8;
         const double Corner = 3;                        // cells nearer its own kind that a side against a wall is worth
 
         readonly Build m_build;
@@ -197,7 +198,7 @@ namespace SEGenerator.Building
         /// <summary>The mirror's axis and plane where changes come in pairs, or null.</summary>
         (int axis, double plane)? Mirror => m_request.Mirrored && m_design.Judging.Symmetry[m_mirror.axis].Mirrored ? m_mirror : ((int, double)?)null;
 
-        /// <summary>Works through the request's targets. Thrust comes last, as everything placed before it is mass, and twice, as each way's thrusters are mass for the others.</summary>
+        /// <summary>Works through the request's targets. Thrust comes last, as everything placed before it is mass, and again while that changes any, as each way's thrusters are mass for the others.</summary>
         public void Meet()
         {
             var source = new Measures(m_build, m_design.Frame);
@@ -209,20 +210,42 @@ namespace SEGenerator.Building
             var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
             var thrust = wanted.Where(t => IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
             var failed = new HashSet<string>();
-            foreach (var (target, value) in order.Concat(thrust).Concat(thrust))
+            void Bring(string target, double value)
             {
                 if (failed.Contains(target))
-                    continue;
+                    return;
                 var now = new Measures(m_build, m_design.Frame);
                 double have = Value(now, target);
                 if (Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9))
-                    continue;
+                    return;
                 string why = m_request.Of(Stage.Placement) == Freedom.StyleOnly ? "the placement stage keeps only the design's style, so there's nothing to add to"
                     : IsThrust(target) ? Thrust(target, value, now) : Machines(Kind.All.First(k => k.Name == target), value, now);
-                if (why == null)
-                    continue;
+                if (why != null)
+                    Fail(target, value, why);
+            }
+            void Fail(string target, double value, string why)
+            {
                 failed.Add(target);
                 Unmet.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##}, wanted {2:0.##}: {3}", target, Value(new Measures(m_build, m_design.Frame), target), value, why));
+            }
+            foreach (var (target, value) in order)
+                Bring(target, value);
+            for (int pass = 1, mark = -1; mark != m_site.Mark; pass++)
+            {
+                mark = m_site.Mark;
+                var changed = new List<(string target, double value)>();
+                foreach (var t in thrust)
+                {
+                    int before = m_site.Mark;
+                    Bring(t.target, t.value);
+                    if (m_site.Mark != before)
+                        changed.Add(t);
+                }
+                if (pass < ThrustPasses)
+                    continue;
+                foreach (var (target, value) in changed.Where(t => !failed.Contains(t.target)))
+                    Fail(target, value, "it and " + string.Join(", ", changed.Select(t => t.target).Where(t => t != target).DefaultIfEmpty("its mirrored twin")) + " undo each other");
+                break;
             }
             foreach (var (target, value) in wanted)
                 Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} in the source, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value,
@@ -511,13 +534,13 @@ namespace SEGenerator.Building
                     {
                         var min = b.Min;
                         min[axis] = (int)Math.Round(2 * plane) - b.Max[axis];
-                        var twin = m_site.Cells.TryGetValue(min, out var t) && t.Min == min && t.Extent == b.Extent && t != b && from.Contains(t) ? t : null;
+                        var twin = m_site.Cells.TryGetValue(min, out var t) && t.Min == min && t.Extent == b.Extent && t != b && (from.Contains(t) || IsImage(b, t)) ? t : null;     // (a side thruster's twin pushes the other way)
                         alone = twin == null;
                         if (twin != null && seen.Add(twin))
                             blocks = new[] { b, twin };
                     }
                     int n = alone ? 2 : 1;
-                    double less = n * blocks.Sum(each), lighter = n * blocks.Sum(x => (double)x.Def.Game.Mass), off = Math.Abs(value(have - less, mass - lighter) - wanted);
+                    double less = n * blocks.Where(from.Contains).Sum(each), lighter = n * blocks.Sum(x => (double)x.Def.Game.Mass), off = Math.Abs(value(have - less, mass - lighter) - wanted);
                     if (off >= Math.Abs(now - wanted))
                         continue;
                     if (alone || blocks.Any(x => m_named.Contains(x.Data.EntityId)))
@@ -525,6 +548,7 @@ namespace SEGenerator.Building
                     else
                         steps.Add((off, (b.Centre - middle).Length(), blocks, less, lighter));
                 }
+                double weighed = m_site.Mass;
                 var step = steps.OrderBy(s => s.off).ThenByDescending(s => s.far).FirstOrDefault(s => Remove(s.blocks));
                 if (step.blocks == null)
                 {
@@ -533,47 +557,62 @@ namespace SEGenerator.Building
                 }
                 from = from.Except(step.blocks).ToList();
                 have -= step.less;
-                mass -= step.lighter;
+                mass += m_site.Mass - weighed;                          // (with the armour that plugs its holes)
                 taken += step.blocks.Length;
             }
             if (taken > 0)
                 Notes.Add(string.Format("{0}{1} blocks taken away", what, taken));
-            return kept ? "after taking " + taken + " away, those a closer step needs are named by toolbars, carry others' conveyors or have no twin" : null;
+            return kept ? "after taking " + taken + " away, those a closer step needs are named by toolbars, carry others' conveyors, hold the grid, people or a room's air, or have no twin" : null;
         }
 
-        /// <summary>Removes blocks unless that parts others' conveyors or holds, or lets a room's air out past plugging.</summary>
+        bool IsImage(Block b, Block twin) => b.Type == twin.Type && m_site.Mirror(b, m_mirror.axis, m_mirror.plane) is Block image && image.Key == twin.Key && image.Orientation.Equals(twin.Orientation);
+
+        /// <summary>Removes blocks unless that parts others' conveyors or the grid, lets a room's air out past plugging, or takes people's way or footing.</summary>
         bool Remove(IReadOnlyList<Block> blocks)
         {
             int mark = m_site.Mark;
             var before = new Networks(m_site.Blocks);
             var holes = blocks.SelectMany(b => b.Cells()).ToList();
-            var held = blocks.SelectMany(b => Mounts.Of(b, m_site.Cells)).Distinct().Where(b => !blocks.Contains(b)).ToList();
+            var on = blocks.Select(b => Mounts.Of(b, m_site.Cells).ToList()).ToList();
+            if (blocks.Count == 2 && on[0].Contains(blocks[1]))
+                on = new List<List<Block>> { on[0].Union(on[1]).ToList() };
+            var held = on.Select(o => o.Where(b => !blocks.Contains(b)).ToList()).ToList();
             foreach (var b in blocks)
                 m_site.Remove(b);
             var after = new Networks(m_site.Blocks);
-            if (after.Of.GroupBy(o => before.Of[o.Key]).Any(net => net.Select(o => o.Value).Distinct().Skip(1).Any()) || !held.All(m_site.Holds))
+            if (after.Of.GroupBy(o => before.Of[o.Key]).Any(net => net.Select(o => o.Value).Distinct().Skip(1).Any()) || held.Any(h => h.Skip(1).Any(b => !m_site.HoldsTogether(h[0], b))))
             {
                 m_site.Back(mark);
                 return false;
             }
-            if (m_seal.Holds(holes))
-                return true;
-            foreach (var c in holes)
-                Plug(c);
-            if (m_seal.Holds(holes))
+            var plugs = new List<Block>();
+            if (!m_seal.Holds(holes))
+            {
+                foreach (var c in holes)
+                    if (Plug(c) is Block plug)
+                        plugs.Add(plug);
+                if (!m_seal.Holds(holes))
+                {
+                    m_site.Back(mark);
+                    return false;
+                }
+            }
+            if (Passage?.Keeps(plugs, gone: blocks) != false)
                 return true;
             m_site.Back(mark);
             return false;
         }
 
         /// <summary>An armour cube in a cell, as the armour beside it is painted.</summary>
-        void Plug(Vector3I c)
+        Block Plug(Vector3I c)
         {
             var beside = c.Neighbours().Where(m_site.Cells.ContainsKey).Select(n => m_site.Cells[n]).FirstOrDefault(b => b.Def != null && Analysis.Shell.IsArmour(b) && !b.Subtype.Contains("Panel"));
             if (beside == null)
-                return;
+                return null;
             string cube = (m_site.Grid.Large ? "Large" : "Small") + (beside.Subtype.Contains("Heavy") ? "Heavy" : "") + "BlockArmorBlock";
-            m_site.Add(m_site.Like(beside, BlockDef.Find("CubeBlock/" + cube), c, MyBlockOrientation.Identity, plain: true));
+            var plug = m_site.Like(beside, BlockDef.Find("CubeBlock/" + cube), c, MyBlockOrientation.Identity, plain: true);
+            m_site.Add(plug);
+            return plug;
         }
     }
 }

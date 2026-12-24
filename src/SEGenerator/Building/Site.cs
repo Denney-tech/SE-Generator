@@ -34,6 +34,9 @@ namespace SEGenerator.Building
             Others = Reached(build, grid);
         }
 
+        /// <summary>What its blocks weigh, empty.</summary>
+        internal double Mass { get; private set; }
+
         /// <summary>Another number after every change, those undone too.</summary>
         internal int Version { get; private set; }
 
@@ -149,6 +152,19 @@ namespace SEGenerator.Building
         /// <summary>Whether a block on this grid, or about to be, joins one that stands.</summary>
         public bool Holds(Block b) => Mounts.Of(b, Cells).Any();
 
+        /// <summary>Whether each of some new blocks hangs on one that stood before them, by way of the others at most: a pair may hold only each other.</summary>
+        internal bool Hang(IEnumerable<Block> added)
+        {
+            var loose = new HashSet<Block>(added);
+            var todo = new Queue<Block>(loose.Where(b => Mounts.Of(b, Cells).Any(o => !loose.Contains(o))).ToList());
+            loose.ExceptWith(todo);
+            while (todo.Count > 0 && loose.Count > 0)
+                foreach (var o in Mounts.Of(todo.Dequeue(), Cells))
+                    if (loose.Remove(o))
+                        todo.Enqueue(o);
+            return loose.Count == 0;
+        }
+
         /// <summary>Whether two blocks on the grid still hang together, one way or another.</summary>
         internal bool HoldsTogether(Block a, Block b)
         {
@@ -187,11 +203,11 @@ namespace SEGenerator.Building
                 throw new ArgumentException(b + " isn't on the grid");
             Regroup(cells => cells.Any(c => IsOf(c, b)) ? cells.Where(c => !IsOf(c, b)) : null);
             blocks.RemoveAt(at);
-            Leave(b);
+            var beneath = Leave(b);
             m_back.Push(() =>
             {
                 blocks.Insert(at, b);
-                Stand(b);
+                Stand(b, beneath);
             });
         }
 
@@ -224,11 +240,20 @@ namespace SEGenerator.Building
             }
         }
 
-        void Stand(Block b)
+        /// <param name="beneath">The cells it stood beneath another in, and how many were under it there.</param>
+        void Stand(Block b, Dictionary<Vector3I, int> beneath = null)
         {
             Version++;
+            Mass += b.Def?.Game.Mass ?? 0;
             foreach (var c in b.Cells())
             {
+                if (beneath != null && beneath.TryGetValue(c, out int at))
+                {
+                    if (!m_beneath.TryGetValue(c, out var others))
+                        m_beneath[c] = others = new List<Block>();
+                    others.Insert(at, b);
+                    continue;
+                }
                 if (Cells.TryGetValue(c, out var there))
                 {
                     if (!m_beneath.TryGetValue(c, out var under))
@@ -245,14 +270,19 @@ namespace SEGenerator.Building
             }
         }
 
-        void Leave(Block b)
+        Dictionary<Vector3I, int> Leave(Block b)
         {
+            Dictionary<Vector3I, int> beneath = null;
             Version++;
+            Mass -= b.Def?.Game.Mass ?? 0;
             foreach (var c in b.Cells())
             {
                 m_beneath.TryGetValue(c, out var under);
                 if (Cells[c] != b)
+                {
+                    (beneath = beneath ?? new Dictionary<Vector3I, int>(Vector3I.Comparer))[c] = under.IndexOf(b);
                     under.Remove(b);
+                }
                 else if (under?.Count > 0)
                 {
                     Cells[c] = under[under.Count - 1];
@@ -267,6 +297,7 @@ namespace SEGenerator.Building
                 if (m_flames[c].Count == 0)
                     m_flames.Remove(c);
             }
+            return beneath;
         }
 
         static HashSet<Vector3I> Reached(Build build, Grid grid)

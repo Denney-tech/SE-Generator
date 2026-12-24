@@ -50,6 +50,7 @@ namespace SEGenerator.Building
             foreach (var grid in m_design.Model.Grids)
             {
                 var site = grid == m_site.Grid ? m_site : new Site(m_build, grid);
+                var seal = grid == m_site.Grid ? m_seal : null;
                 var kind = grid == m_site.Grid ? m_main : new GridKind(m_design.Model, grid, m_design.Signals.Class);
                 foreach (var block in site.Blocks.ToList())
                 {
@@ -76,7 +77,7 @@ namespace SEGenerator.Building
                         locked.Add(b.Def.Key + " (" + Release(b) + " lets it change)");
                     else
                     {
-                        string why = look.Game.Size == b.Def.Game.Size && Blueprints.Looks.HavePortsAlike(look, b.Def) ? InPlace(site, b, look) : "it has another shape or other ports, and is fitted on the main grid only";
+                        string why = look.Game.Size == b.Def.Game.Size && Blueprints.Looks.HavePortsAlike(look, b.Def) ? InPlace(site, seal ?? (seal = new Seal(site, new Air(grid, new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer)))), b, look) : "it has another shape or other ports, and is fitted on the main grid only";
                         if (why == null)
                             done.Add(b.Def.Key + " -> " + look.Game.Id.SubtypeName);
                         else if (grid == m_site.Grid)
@@ -128,14 +129,14 @@ namespace SEGenerator.Building
         }
 
         /// <summary>Another look where a block stands: null, or why it can't.</summary>
-        string InPlace(Site site, Block b, BlockDef look)
+        string InPlace(Site site, Seal seal, Block b, BlockDef look)
         {
             int mark = site.Mark;
             var held = Mounts.Of(b, site.Cells).Distinct().ToList();
             var burnt = new HashSet<Block>(site.Burnt(b));
             var now = Replace(site, b, site.Restyled(b, look, b.Min, b.Orientation));
-            string why = !Hold(site, held, now) ? Loose : !site.Burnt(now).All(burnt.Contains) ? "its flame would burn something" : site != m_site ? null
-                : !m_seal.Holds(now.Cells()) ? Leaks : Passage?.Keeps(new[] { now }, gone: new[] { b }) == false ? Cuts : null;
+            string why = !Hold(site, held, now) ? Loose : !site.Burnt(now).All(burnt.Contains) ? "its flame would burn something"
+                : !seal.Holds(now.Cells()) ? Leaks : site == m_site && Passage?.Keeps(new[] { now }, gone: new[] { b }) == false ? Cuts : null;
             if (why != null)
                 site.Back(mark);
             return why;

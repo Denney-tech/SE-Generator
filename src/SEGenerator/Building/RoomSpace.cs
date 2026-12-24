@@ -74,6 +74,16 @@ namespace SEGenerator.Building
             m_high = site.Grid.Max + 1;
         }
 
+        /// <summary>... of a grid nobody walks: its sealed rooms.</summary>
+        public Seal(Site site, Air air)
+        {
+            m_site = site;
+            m_kept = air.Rooms.Where(r => r.Sealed).SelectMany(r => r.Cells).Set();
+            m_space = air.Space.Set();
+            m_low = site.Grid.Min - 1;
+            m_high = site.Grid.Max + 1;
+        }
+
         bool IsSpace(Vector3I c) => !c.IsInsideInclusiveEnd(m_low, m_high) || m_space.Contains(c);
 
         /// <summary>Whether the rooms keep their air with the blocks in some cells changed. If they do, that's how it is from now on.</summary>

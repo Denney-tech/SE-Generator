@@ -228,7 +228,7 @@ namespace SEGenerator.Building
             var todo = new SortedDictionary<(double, int), Step>();
             int order = 0;                                      // (equal ways in the order they're found)
             void Try(Step s) => todo.Add((s.Cost + least * Away(s.Cell), order++), s);
-            var best = new Dictionary<(Vector3I, Direction), double>();
+            var best = new Dictionary<(Vector3I, Direction), int>();       // the fewest pieces a place was reached with: they come cheapest first, and a dearer way there is of use only when shorter
             foreach (var (cell, way) in starts)
                 if (At(cell) is (double cost, Run run))
                     Try(new Step { Cell = cell, In = way, Run = run, Cost = cost, Count = 1 });
@@ -237,9 +237,9 @@ namespace SEGenerator.Building
                 var first = todo.First();
                 todo.Remove(first.Key);
                 var s = first.Value;
-                if (best.TryGetValue((s.Cell, s.In), out double known) && known <= s.Cost)
+                if (best.TryGetValue((s.Cell, s.In), out int known) && known <= s.Count)
                     continue;
-                best[(s.Cell, s.In)] = s.Cost;
+                best[(s.Cell, s.In)] = s.Count;
                 var back = Base6Directions.GetFlippedDirection(s.In);
                 if (ends.TryGetValue(s.Cell, out var outs) && outs.Any(o => o != back))
                 {
@@ -261,7 +261,7 @@ namespace SEGenerator.Building
                     if (d == back || !(At(c) is (double cost, Run run)) || s.Count + 1 + Away(c) > most + 1 || Passed(s, c))
                         continue;
                     double total = s.Cost + cost + (d == s.In ? 0 : Turn);
-                    if (!best.TryGetValue((c, d), out known) || known > total)
+                    if (!best.TryGetValue((c, d), out known) || known > s.Count + 1)
                         Try(new Step { Cell = c, In = d, Run = run, Cost = total, Count = s.Count + 1, Before = s });
                 }
             }

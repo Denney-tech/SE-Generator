@@ -34,12 +34,12 @@ for src in sys.argv[2:]:
     for cat, text in diffs:
         text = str(text)
         kind = cat + ": " + re.sub(r"\([-\d, ]+\)", "", re.sub(r"(:| is| expected).*", "", text)).split(" ")[-1] if cat != "note" else "note"
-        if "extra field" in text:                                     # (a default the game's writer spells out)
-            defaults += 1
-            continue
+        if "extra field" in text:                                     # (what the file has beyond its source: mostly defaults the game's
+            defaults += 1                                             # writer spells out, but only a look at each kind can tell)
+            kind = "extra field " + text.split("extra field ")[1].split("#")[0]
         kinds[kind][src] += 1
         where.setdefault((kind, src), text[:300])
-print("%d of %d fields match; %d defaults spelled out" % (matched, fields - defaults, defaults))
+print("%d of %d fields match; %d more than the source has, listed as extra fields" % (matched, fields - defaults, defaults))
 for k, c in sorted(kinds.items(), key=lambda kv: -sum(kv[1].values())):
     print("%s: %d in %d" % (k, sum(c.values()), len(c)))
     for w, n in c.most_common(2):

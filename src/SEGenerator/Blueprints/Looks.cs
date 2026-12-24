@@ -22,6 +22,8 @@ namespace SEGenerator.Blueprints
         static readonly Regex s_styleWords = new Regex("SciFi|Scifi|Industrial|Reskin|Warfare2|Offroad");
         // what of a definition is a look or a sound
         static readonly Regex s_look = new Regex("Flame|Propeller|Sound|Emissive|Effect|Glare|Flare|Particle|Model|Icon|Material|Animation|Light|Colou?r|Texture|Screen|Font|Skin|Subpart|Dummy|Offset|TopPart|Wheel", RegexOptions.IgnoreCase);
+        // ... and what of that is a use all the same (what a flame burns is asked of each place it's put)
+        static readonly Regex s_use = new Regex("Effectiveness|EffectMultiplier|MaterialEfficiency|MaterialDeployCost|LightningRod|Flight|CutOutOffset|SensorOffset|LightRadius|LightReflectorRadius");
         // ... for one type: how fast a drill's head or a turbine's blades are drawn turning (MyShipDrill, MyWindTurbine), and where a solar panel's shape has its points
         static readonly HashSet<(string type, string field)> s_lookOf = new HashSet<(string, string)> { ("Drill", "Speed"), ("WindTurbine", "TurbineRotationSpeed"), ("WindTurbine", "TurbineSpinUpSpeed"), ("SolarPanel", "Pivots") };
 
@@ -93,7 +95,7 @@ namespace SEGenerator.Blueprints
         {
             if (s_fields.TryGetValue(type, out var fields))
                 return fields;
-            return s_fields[type] = type.GetFields(BindingFlags.Instance | BindingFlags.Public).Where(f => typeof(MyCubeBlockDefinition).IsAssignableFrom(f.DeclaringType) && f.DeclaringType != typeof(MyCubeBlockDefinition) && !s_look.IsMatch(f.Name)).ToList();
+            return s_fields[type] = type.GetFields(BindingFlags.Instance | BindingFlags.Public).Where(f => typeof(MyCubeBlockDefinition).IsAssignableFrom(f.DeclaringType) && f.DeclaringType != typeof(MyCubeBlockDefinition) && (!s_look.IsMatch(f.Name) || s_use.IsMatch(f.Name))).ToList();
         }
 
         static bool Same(object a, object b, int depth)

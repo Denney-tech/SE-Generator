@@ -74,7 +74,9 @@ namespace SEGenerator
                 string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : ""));
                 try
                 {
-                    if (to != null && !builds)
+                    if (args[0] == "reproduce")
+                        Build.Clear(to);
+                    else if (to != null && !builds)
                         File.Delete(to);                                    // (a design that fails leaves no old file behind)
                     var t = Stopwatch.StartNew();
                     var m = Model.Read(source);
@@ -164,7 +166,9 @@ namespace SEGenerator
             var left = new List<string>();
             for (int i = 0; i < args.Length; i++)
             {
-                if (args[i] == "--no-symmetry")
+                if (args[i] == "--out" && i + 1 < args.Length)                  // (a folder may be named as an option is)
+                    left.AddRange(new[] { args[i], args[++i] });
+                else if (args[i] == "--no-symmetry")
                     request.Mirrored = false;
                 else if (args[i] == "--most")
                     request.Most = true;

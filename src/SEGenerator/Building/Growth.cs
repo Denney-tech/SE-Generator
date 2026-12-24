@@ -217,18 +217,17 @@ namespace SEGenerator.Building
                 return null;
             first = m_site.Like(m_like, first.Def, first.Min, first.Orientation);
             var pair = twin == null ? new[] { first } : new[] { first, twin };
-            double lost = 0;
+            double weighed = m_site.Mass;
+            var added = new List<Block>();                              // (the pieces that join them too)
             foreach (var b in pair)
             {
-                if (b != first && !Fits(b))                             // (the first stands in its way)
+                if (b != first && !(b.Cells().All(Open) && Fits(b)))    // (the first stands in its way)
                     return null;
                 foreach (var gone in Displaces(b).ToList())
-                {
-                    lost += gone.Def?.Game.Mass ?? 0;
                     m_site.Remove(gone);
-                }
                 m_site.Add(b, Among ?? m_like);
                 blocks.Add(b);
+                added.Add(b);
                 stood = b == pair[pair.Length - 1];
                 if (Joins == null)
                     continue;
@@ -238,6 +237,7 @@ namespace SEGenerator.Building
                     stood = true;
                     return null;
                 }
+                added.AddRange(way);
                 pieces += way.Count + (m_router.Outside == Router.Over.Avoid ? OutsidePiece * way.Count(m_router.IsOutside) : 0);
             }
             if (!Accept(blocks))
@@ -245,11 +245,11 @@ namespace SEGenerator.Building
                 m_refusal();
                 return null;
             }
-            if (!blocks.All(m_site.Holds))
+            if (!m_site.Hang(added.Where(b => m_site.Cells[b.Min] == b)))       // (a piece may have made room for a junction)
                 return null;
             double have = Have, mass = Mass;
             Have += Each * (pair.Length == 2 && TwinCounts(pair[1].Orientation) ? 2 : 1);
-            Mass += blocks.Sum(b => (double)b.Def.Game.Mass) - lost;
+            Mass += m_site.Mass - weighed;
             m_site.OnBack(() => (Have, Mass) = (have, mass));
             return blocks;
         }

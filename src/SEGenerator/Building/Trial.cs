@@ -68,9 +68,21 @@ namespace SEGenerator.Building
                 foreach (var b in walked.Uses.Where(u => !double.IsInfinity(u.Value)).Select(u => u.Key).Where(b => main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double at) && double.IsInfinity(at)))
                     wrong.Add(b + " can't be used any more");
             }
+            // the other grids, whose blocks may come in another look
+            foreach (var g in source.Grids.Where(g => g != site.Grid && targets.Site.Build.Grids[g.Index].Any(b => !g.Blocks.Contains(b))))
+            {
+                var there = build.Grids[g.Index];
+                int then = Mounts.Parts(g.Blocks, g.Cells).Count, parts = Mounts.Parts(there.Blocks, there.Cells).Count;
+                if (parts > then)
+                    wrong.Add("grid " + g.Index + " falls into " + parts + " pieces, " + then + " in the source");
+                var open = new Air(there, new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer)).Space;
+                int let = new Air(g, new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer)).Rooms.Where(r => r.Sealed).SelectMany(r => r.Cells).Count(open.Contains);
+                if (let > 0)
+                    wrong.Add("grid " + g.Index + ": " + let + " cells of sealed rooms open to space");
+            }
             var nets = new Networks(site.Blocks);
             var sizes = nets.Of.GroupBy(o => o.Value).ToDictionary(g => g.Key, g => g.Count());
-            foreach (var b in added.Where(b => b.Def.Ports.Count > 0 && sizes[nets.Of[b]] < 2 && !(Was(b) is Block o && first.Of.TryGetValue(o, out var net) && firstSizes[net] < 2)))
+            foreach (var b in added.Where(b => b.Ports.Any() && sizes[nets.Of[b]] < 2 && !(Was(b) is Block o && first.Of.TryGetValue(o, out var net) && firstSizes[net] < 2)))
                 wrong.Add(b + " joins no conveyors");
             return wrong;
         }
@@ -142,7 +154,7 @@ namespace SEGenerator.Building
             if (!build.Groups[grid].SequenceEqual(groups))
                 wrong.Add("undone changes left other groups");
             var fresh = new Site(build, site.Grid);
-            if (fresh.Cells.Count != site.Cells.Count || fresh.Cells.Any(c => !site.Cells.TryGetValue(c.Key, out var b) || b.Key != c.Value.Key))
+            if (fresh.Cells.Count != site.Cells.Count || fresh.Cells.Any(c => !site.Cells.TryGetValue(c.Key, out var b) || b != c.Value))
                 wrong.Add("undone changes left other cells");
             if (site.Cells.Keys.Concat(blocks.SelectMany(b => b.FlameCells)).Any(c => fresh.FlamesIn(c).Count != site.FlamesIn(c).Count))
                 wrong.Add("undone changes left other flames");
@@ -234,7 +246,7 @@ namespace SEGenerator.Building
             }
             var c = new Comparison(model, Model.Read(build.Save(folder)));
             say(string.Format("copies: {0} blocks put back as copies; {1}", swapped.Count, string.Join(", ", c.Differences.GroupBy(d => d.What).OrderByDescending(g => g.Count()).Take(12).Select(g => g.Count() + " x " + g.Key + (g.Key == "EntityId" ? "" : " (" + g.First() + ")")))));
-            foreach (var d in c.Differences.Where(d => d.What == "missing" || d.What == "extra" || d.What == "turned"))
+            foreach (var d in c.Differences.Where(d => d.What == "missing" || d.What == "extra" || d.What.StartsWith("BlockOrientation")))
                 wrong.Add(d.ToString());
             var ids = new HashSet<long>();
             foreach (var b in build.Blocks.Where(b => b.AsSaved.EntityId != 0 && !ids.Add(b.AsSaved.EntityId)))

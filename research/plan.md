@@ -6152,7 +6152,10 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **Targets** (`--target NAME=SPEC`): cargo, power, storage, gases, refineries, assemblers, turrets, weapons, thrust
       and acceleration, by copies of what the design has, in mirrored pairs where it is mirrored, each change checked and
       taken back whole when it fails (`SEGenerator check` tries it all on a design). Every model and pose the design
-      uses is tried, the commonest first.
+      uses is tried, the commonest first. Thrust is brought to its targets again until nothing changes, as each way's
+      thrusters weigh on the others; ways that undo each other are reported as not met. What's added must hang on what
+      stood before; what's taken away must leave the grid whole, the air in and people their footing, and a side
+      thruster goes with its mirrored twin, which pushes the other way.
     - **Machines in rooms** (`Passage`, `Closets`; `--machinery-rooms dead|walls|hidden|both`, `--machinery-hosts`): where the hull has no dead
       space left they stand on the floor against a host room's walls, off its doorways. The walk's own places decide:
       those a machine's collision shape takes are left out and the rest walked again, so nothing is cut off, every block

@@ -27,7 +27,12 @@ namespace SEGenerator.Blueprints
             if (!s_known.TryGetValue(def, out var grid))
                 s_known[def] = grid = Stand(def, s_known.Count);
             if (grid?.Physics == null)
-                return true;                    // (one the game can't place alone: its cells are all that's known)
+            {
+                // (one the game can't place alone: its cells are all that's known)
+                var box = new BoundingBoxD(new Vector3D(def.Game.Size) / -2 - radius, new Vector3D(def.Game.Size) / 2 + radius);
+                var line = new LineD(from, to);
+                return box.Contains(from) != ContainmentType.Disjoint || line.Length > 1e-6 && box.Intersects(ref line);
+            }
             var block = grid.CubeBlocks.First();
             var middle = new Vector3D(block.Min + block.Max) / 2;
             Vector3D a = Vector3D.Transform((from + middle) * grid.GridSize, grid.WorldMatrix), b = Vector3D.Transform((to + middle) * grid.GridSize, grid.WorldMatrix);
