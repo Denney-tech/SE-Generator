@@ -52,6 +52,8 @@ namespace SEGenerator.Blueprints
         /// <summary>The faces a character uses it from, in its own directions: where its model has something to use, but for its conveyor
         /// ports (they open its inventory too).</summary>
         public readonly IReadOnlyList<Base6Directions.Direction> UseFaces = new Base6Directions.Direction[0];
+        /// <summary>What a character reaches for to use it, in metres from its middle in its own axes, and from how far; its conveyor ports where it has nothing else.</summary>
+        public readonly IReadOnlyList<(Vector3D at, double range)> UsePoints = new (Vector3D, double)[0];
         /// <summary>It's used from its own space only, as a medical room is.</summary>
         public readonly bool UsedInside;
         /// <summary>The m3 its inventories hold, in a world that doesn't enlarge them.</summary>
@@ -98,7 +100,7 @@ namespace SEGenerator.Blueprints
                         Flames = Flame.Of(engine);
                     if (game is MyAirVentDefinition && !string.IsNullOrEmpty(game.Model) && MyModels.GetModelOnlyDummies(game.Model).Dummies.TryGetValue("vent_001", out var vent))     // (as MyAirVent finds its room)
                         Vents = grid.WorldToGridInteger((MatrixD.Normalize(vent.Matrix) * block.FatBlock.WorldMatrix).Translation) - block.Position;
-                    UseFaces = FacesUsed(block.FatBlock, out UsedInside);
+                    UseFaces = FacesUsed(block.FatBlock, out UsedInside, out UsePoints);
                     if (block.FatBlock != null && !string.IsNullOrEmpty(game.Model))
                         UpgradePorts = MyMultilineConveyorEndpoint.GetLinePositions(block.FatBlock, "detector_upgrade")
                             .Select(p => new Port(p.LocalGridPosition, p.Direction, false)).ToList();
@@ -155,7 +157,7 @@ namespace SEGenerator.Blueprints
             };
         }
 
-        static List<Base6Directions.Direction> FacesUsed(MyCubeBlock block, out bool inside)
+        static List<Base6Directions.Direction> FacesUsed(MyCubeBlock block, out bool inside, out IReadOnlyList<(Vector3D, double)> reached)
         {
             const double OnFace = 0.7;                          // of the way from the middle to the face; deeper, it's used from the block's own space
             var points = new List<IMyUseObject>();
@@ -163,7 +165,10 @@ namespace SEGenerator.Blueprints
             uses?.LoadDetectorsFromModel();                     // (the game does only on a grid with physics)
             uses?.GetInteractiveObjects(points);
             var faces = new List<Base6Directions.Direction>();
+            var all = points.ToList();
             points.RemoveAll(p => p.Dummy == null || p.Dummy.Name.IndexOf("conveyor", StringComparison.OrdinalIgnoreCase) >= 0);
+            reached = (points.Count > 0 ? points : all).Select(p => (Vector3D.Transform(p.ActivationMatrix.Translation, block.PositionComp.WorldMatrixInvScaled),
+                Math.Min(MyConstants.DEFAULT_INTERACTIVE_DISTANCE, (double)p.InteractiveDistance))).ToList();
             foreach (var p in points)
             {
                 var half = new Vector3(block.BlockDefinition.Size) * block.CubeGrid.GridSize / 2;

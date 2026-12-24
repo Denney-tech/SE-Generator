@@ -16,13 +16,14 @@ namespace SEGenerator.Building
         const double RoomKeeps = 0.5;           // of the cells a room was walked in: less, and it's a store cupboard
 
         readonly Site m_site;
-        readonly Walk m_walk;
+        Walk m_walk;
         readonly Air m_air;
         readonly HashSet<Vector3I> m_inside;            // (a walk over the hull may be built on)
         HashSet<Vector3I> m_places, m_standing;         // (never changed: another takes its place); and their cells, once asked for
-        readonly Dictionary<Vector3I, int> m_was;       // how many places each cell had
-        readonly Dictionary<int, int> m_rooms;          // how many cells of each room were walked
-        readonly Dictionary<(Block, int), List<Block>> m_blind = new Dictionary<(Block, int), List<Block>>();       // the ways to look at blocks that something was put in, and what
+        Dictionary<Vector3I, int> m_was;       // how many places each cell had
+        Dictionary<int, int> m_rooms;          // how many cells of each room were walked
+        Dictionary<Block, List<(Vector3I place, Vector3D eyes, Vector3D point)>> m_ways;     // to look at each block people use, those of the walk and those of blocks added
+        Dictionary<(Block, int), List<Block>> m_blind = new Dictionary<(Block, int), List<Block>>();       // the ways to look at blocks that something was put in, and what
         readonly HashSet<Block> m_gone = new HashSet<Block>();                      // the blocks nobody needs to get at any more
 
         public Passage(Site site, Design design)
@@ -32,6 +33,7 @@ namespace SEGenerator.Building
             m_air = design.Air;
             m_inside = design.Air.Envelope.Volume;
             m_places = m_walk.Places.Set();
+            m_ways = new Dictionary<Block, List<(Vector3I, Vector3D, Vector3D)>>(m_walk.Ways);
             m_was = m_places.GroupBy(m_walk.CellOf, Vector3I.Comparer).ToDictionary(g => g.Key, g => g.Count(), Vector3I.Comparer);
             m_rooms = RoomsOf(m_was.Keys);
         }
@@ -71,9 +73,9 @@ namespace SEGenerator.Building
                     return false;
             }
             // (another look of a block is still the one people use)
-            var went = (gone ?? new Block[0]).Where(g => m_walk.Ways.ContainsKey(g) && !added.Any(b => IsSame(b, g) || g.Data.EntityId == 0 && b.Type == g.Type)).Where(g => !m_gone.Contains(g)).ToList();
+            var went = (gone ?? new Block[0]).Where(g => m_ways.ContainsKey(g) && !added.Any(b => IsSame(b, g) || g.Data.EntityId == 0 && b.Type == g.Type)).Where(g => !m_gone.Contains(g)).ToList();
             var blind = new List<((Block, int) way, Block by)>();
-            foreach (var w in m_walk.Ways.Where(w => !m_gone.Contains(w.Key) && !went.Contains(w.Key)))
+            foreach (var w in m_ways.Where(w => !m_gone.Contains(w.Key) && !went.Contains(w.Key)))
             {
                 bool any = false;
                 for (int i = 0; i < w.Value.Count; i++)
@@ -104,6 +106,63 @@ namespace SEGenerator.Building
                     m_blind[way].Remove(by);
                 m_gone.ExceptWith(went);
             });
+            return true;
+        }
+
+        /// <summary>Goes by another walk of the site as it stands, where that reaches some cells and everything people did before; whether it does.</summary>
+        /// <param name="but">A cell something now stands in.</param>
+        public bool Follow(Walk walk, HashSet<Vector3I> reached, Vector3I but)
+        {
+            var ways = walk.Ways.Where(w => m_site.Cells.ContainsKey(w.Key.Min)).GroupBy(w => m_site.Cells[w.Key.Min]).ToDictionary(g => g.Key, g => g.First().Value);
+            var places = walk.Places.Set();
+            var stands = places.Select(walk.CellOf).Set();
+            if (!stands.Overlaps(reached) || m_places.Select(m_walk.CellOf).Distinct(Vector3I.Comparer).Any(c => c != but && !stands.Contains(c)) || m_ways.Keys.Any(b => !m_gone.Contains(b) && !ways.ContainsKey(b)))
+                return false;
+            var were = (m_walk, m_ways, m_places, m_standing, m_was, m_rooms, m_blind);
+            (m_walk, m_ways, m_places, m_standing, m_blind) = (walk, ways, places, stands, new Dictionary<(Block, int), List<Block>>());
+            m_was = places.GroupBy(walk.CellOf, Vector3I.Comparer).ToDictionary(g => g.Key, g => g.Count(), Vector3I.Comparer);
+            m_rooms = RoomsOf(m_was.Keys);
+            m_site.OnBack(() => (m_walk, m_ways, m_places, m_standing, m_was, m_rooms, m_blind) = were);
+            return true;
+        }
+
+        /// <summary>The cells people stand in.</summary>
+        public IReadOnlyCollection<Vector3I> Standing => m_standing ?? (m_standing = m_places.Select(m_walk.CellOf).Set());
+
+        /// <summary>Whether people can use a block added, from where they stand now; if so, what's added after it must leave them that. One with nothing to use is only for show.</summary>
+        public bool IsUsable(Block b)
+        {
+            const int Kept = 12, Tried = 60;
+            if (!(b.Def?.UsePoints.Count > 0))
+                return true;
+            b.Orientation.GetMatrix(out Matrix pose);
+            var middle = new Vector3D(b.Centre) * m_site.Grid.CellSize;
+            int near = (int)Math.Ceiling(b.Def.UsePoints.Max(p => p.range) / m_site.Grid.CellSize);
+            Vector3I low = b.Min - near, high = b.Max + near;
+            var from = m_places.Where(p => m_walk.CellOf(p).IsInsideInclusiveEnd(low, high)).Select(p => (place: p, eyes: m_walk.EyesAt(p))).ToList();
+            var ways = new List<(Vector3I, Vector3D, Vector3D)>();
+            foreach (var (at, range) in b.Def.UsePoints)
+            {
+                var point = middle + Vector3D.TransformNormal(at, pose);
+                ways.AddRange(from.Where(f => Vector3D.Distance(f.eyes, point) <= range).OrderBy(f => Vector3D.DistanceSquared(f.eyes, point)).Take(Tried).Where(f => IsInSight(f.eyes, point, b)).Take(Kept)
+                    .Select(f => (f.place, f.eyes, point)));
+            }
+            if (ways.Count == 0)
+                return false;
+            m_ways[b] = ways;
+            m_site.OnBack(() => m_ways.Remove(b));
+            return true;
+        }
+
+        /// <summary>Whether nothing but doors, which open, stands between somebody's eyes and a point of a block's.</summary>
+        bool IsInSight(Vector3D eyes, Vector3D point, Block of)
+        {
+            double cell = m_site.Grid.CellSize;
+            Vector3I low = Vector3I.Round(Vector3D.Min(eyes, point) / cell) - 1, high = Vector3I.Round(Vector3D.Max(eyes, point) / cell) + 1;
+            var seen = new HashSet<Block> { of };
+            for (var it = new Vector3I_RangeIterator(ref low, ref high); it.IsValid(); it.MoveNext())
+                if (m_site.Cells.TryGetValue(it.Current, out var b) && seen.Add(b) && !b.IsDoor && IsNear(b, eyes, point) && Meets(b, (eyes, point, 0.01)))
+                    return false;
             return true;
         }
 

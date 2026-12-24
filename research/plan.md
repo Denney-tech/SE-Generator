@@ -6209,6 +6209,16 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       people get by. One taken out of a wall leaves an armour cube, one that lines run through a conveyor junction; one a
       toolbar names stays. 24 designs with every room asked for, and with none: no fault read back; the vents
       are found in their rooms when the built files are read. A new room's vent, as the design has them, comes with stretching.
+    - **Rooms furnished** (`Furnishing`, `Voids`; targets by the Python's names: beds, kitchens, medical rooms, farm plots
+      ...): the same places in the same order (their own zone's room, then the rooms a new zone may start in; on floor
+      people walk, against a wall, off doorways), and a shut-off space opened with a door where floor runs out, closed again if
+      nothing fits in it. What differs: whether people keep their way and can use a piece, old or new, is known as each is put
+      down (`Passage`, by the points the game gives a character to reach for), where the Python walked the
+      whole ship again for every six; a piece that joins the conveyors by fewer pieces goes first; a room that isn't
+      the same on both sides gets single pieces after the pairs. 24 designs asked for nine kinds: no fault, every
+      piece usable by the game's whole walk afterwards. Beside the Python on five of them, as many or more placed.
+      Not yet: a visible irrigation system, mixed styles (`--mix`), cabins' kits and an airlock's own tank, which come with the
+      rooms a stretch or a growth adds; sun blocks on the hull (`add_sun`).
     - **Counted types are left alone:** an acceleration target neither adds nor takes thrusters of a type that
       `thrusters.WAY.TYPE` counts (the two undid each other).
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session

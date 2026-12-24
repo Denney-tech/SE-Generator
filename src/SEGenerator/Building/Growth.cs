@@ -34,6 +34,8 @@ namespace SEGenerator.Building
         public Func<Block, bool> Fits;
         /// <summary>How far a place, by its least and most cell, is from a good one: less is better.</summary>
         public Func<Vector3I, Vector3I, double> Score;
+        /// <summary>... with the block turned so in it.</summary>
+        public Func<Vector3I, Vector3I, MyBlockOrientation, double> Turned = (min, max, pose) => 0;
         /// <summary>How far a place is from the placement rules: less is better, and goes before the score; Exposure.Barred where they refuse it, for the reason after.</summary>
         public Func<Vector3I, Vector3I, double> Misses = (min, max) => 0;
         public string Bar;
@@ -128,7 +130,7 @@ namespace SEGenerator.Building
                         any = true;
                         double after = Value(Have + (pair && TwinCounts(twin) ? 2 : 1) * Each, Mass + (pair ? 2 : 1) * each);
                         if (Off(after) < Off(now))
-                            spots.Add(new Spot(min, i, Math.Round(Off(after) / Math.Max(Math.Abs(wanted) * 0.01, 1e-12)), misses, Score(min, max)));
+                            spots.Add(new Spot(min, i, Math.Round(Off(after) / Math.Max(Math.Abs(wanted) * 0.01, 1e-12)), misses, Score(min, max) + Turned(min, max, Poses[i])));
                     }
                 }
                 if (spots.Count == 0)

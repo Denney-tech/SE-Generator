@@ -293,6 +293,9 @@ namespace SEGenerator.Blueprints
             return m;
         }
 
+        /// <summary>A build as it stands, with the mods its source has loaded.</summary>
+        internal static Model Of(Building.Build build) => new Model(BlueprintFile.Of(build.Source.File, build.ToBlueprint())) { Source = build.Source.Source, MissingMods = build.Source.MissingMods };
+
         static void Trace(System.Diagnostics.Stopwatch t, string step)
         {
             if (SEOffline.Engine.Trace)

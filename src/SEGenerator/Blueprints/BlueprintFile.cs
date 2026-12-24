@@ -26,6 +26,9 @@ namespace SEGenerator.Blueprints
         /// <summary>The blueprint itself; for a prefab or a world's grids, one made for them.</summary>
         public MyObjectBuilder_ShipBlueprintDefinition Blueprint { get; private set; }
 
+        /// <summary>A build as it stands, as if it had been written and read.</summary>
+        internal static BlueprintFile Of(BlueprintFile source, MyObjectBuilder_ShipBlueprintDefinition build) => new BlueprintFile { Name = source.Name, Path = source.Path, Mods = source.Mods, Blueprint = build, Grids = build.CubeGrids };
+
         public static BlueprintFile Read(string source)
         {
             string path = FileOf(source, out string want);

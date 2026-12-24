@@ -67,6 +67,8 @@ namespace SEGenerator.Building
                     wrong.Add(cut.Count + " cells people walked in are cut off, one at " + cut[0]);
                 foreach (var b in walked.Uses.Where(u => !double.IsInfinity(u.Value)).Select(u => u.Key).Where(b => main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double at) && double.IsInfinity(at)))
                     wrong.Add(b + " can't be used any more");
+                foreach (var b in added.Where(b => Was(b) == null && main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double at) && double.IsInfinity(at)))
+                    wrong.Add(b + " was added where nobody can use it");
             }
             // the other grids, whose blocks may come in another look
             foreach (var g in source.Grids.Where(g => g != site.Grid && targets.Site.Build.Grids[g.Index].Any(b => !g.Blocks.Contains(b))))
@@ -82,7 +84,7 @@ namespace SEGenerator.Building
             }
             var nets = new Networks(site.Blocks);
             var sizes = nets.Of.GroupBy(o => o.Value).ToDictionary(g => g.Key, g => g.Count());
-            foreach (var b in added.Where(b => b.Ports.Any() && sizes[nets.Of[b]] < 2 && !(Was(b) is Block o && first.Of.TryGetValue(o, out var net) && firstSizes[net] < 2)))
+            foreach (var b in added.Where(b => b.Ports.Any() && !targets.Unjoined.Contains(b) && sizes[nets.Of[b]] < 2 && !(Was(b) is Block o && first.Of.TryGetValue(o, out var net) && firstSizes[net] < 2)))
                 wrong.Add(b + " joins no conveyors");
             return wrong;
         }

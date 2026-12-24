@@ -81,8 +81,8 @@ namespace SEGenerator.Building
     /// <summary>What a kind of block gives a design, and where more of it goes.</summary>
     sealed class Kind
     {
-        /// <summary>In the hull's dead space; on the hull, clear all round to turn; on the hull, clear ahead to fire.</summary>
-        public enum Place { Inside, Turret, Gun }
+        /// <summary>In the hull's dead space; on the hull, clear all round to turn; on the hull, clear ahead to fire; in a room.</summary>
+        public enum Place { Inside, Turret, Gun, Room }
         /// <summary>The network it must join.</summary>
         public enum Net { None, Main, Hydrogen }
 
@@ -92,10 +92,37 @@ namespace SEGenerator.Building
         /// <summary>What a block counts for toward the target, 0 for another kind; and whether more may be copied from it.</summary>
         public Func<Block, double> Of;
         public Func<Block, bool> Copied = b => true;
+        /// <summary>What's furnished: its blocks' family and a part of their name, the zone it belongs to, and the block where nothing says which.</summary>
+        public string Family, Has, Zone, Fallback;
+        /// <summary>Nobody works it by hand, so it goes where machines do before it takes a room's floor.</summary>
+        public bool Stowed;
+
+        /// <summary>The same kind, where machines go.</summary>
+        public Kind AsMachine()
+        {
+            var kind = (Kind)MemberwiseClone();
+            kind.Where = Place.Inside;
+            return kind;
+        }
 
         static T Def<T>(Block b) where T : MyCubeBlockDefinition => b.Def?.Game as T;
         static double Tank(Block b, bool hydrogen) => Def<MyGasTankDefinition>(b) is MyGasTankDefinition t && (t.StoredGasId.SubtypeName == "Hydrogen") == hydrogen ? t.Capacity : 0;
         static double One(bool counts) => counts ? 1 : 0;
+
+        static readonly Dictionary<BlockDef, List<(Kind kind, double amount)>> s_given = new Dictionary<BlockDef, List<(Kind, double)>>();
+
+        /// <summary>What a block gives, of each kind it gives any of.</summary>
+        public static IReadOnlyList<(Kind kind, double amount)> Given(Block b)
+        {
+            List<(Kind, double)> given = null;
+            if (b.Def == null || !s_given.TryGetValue(b.Def, out given))
+            {
+                given = All.Select(k => (k, k.Of(b))).Where(k => k.Item2 > 0).ToList();
+                if (b.Def != null)
+                    s_given[b.Def] = given;
+            }
+            return given;
+        }
 
         public static readonly IReadOnlyList<Kind> All = new[]
         {
@@ -110,7 +137,7 @@ namespace SEGenerator.Building
             new Kind { Name = "assemblers", Joins = Net.Main, Of = b => One(b.Type == "Assembler" && b.Family != "food processors") },
             new Kind { Name = "turrets", Where = Place.Turret, Joins = Net.Main, Of = b => One(b.Family == "turrets") },
             new Kind { Name = "weapons", Where = Place.Gun, Joins = Net.Main, Of = b => One(b.Family == "fixed guns" || b.Family == "launchers") },
-        };
+        }.Concat(Furniture.All).ToList();
 
         /// <summary>Hydrogen comes from it, or is kept in it.</summary>
         public static bool HasHydrogen(Block b) => b.Type == "OxygenGenerator" && b.Family != "irrigation" || Tank(b, true) > 0;
@@ -136,8 +163,8 @@ namespace SEGenerator.Building
                 foreach (var b in build.Grids[g.Index])
                 {
                     Mass += b.Def?.Game.Mass ?? 0;
-                    foreach (var k in Kind.All)
-                        Kinds[k.Name] += k.Of(b);
+                    foreach (var (kind, amount) in Kind.Given(b))
+                        Kinds[kind.Name] += amount;
                     if (!(b.Def?.Game is MyThrustDefinition t))
                         continue;
                     var push = Vector3D.TransformNormal(Base6Directions.GetVector(b.ToGrid(Direction.Backward)), turn);     // (its flame leaves its front)
@@ -157,6 +184,7 @@ namespace SEGenerator.Building
     ///   accel.WAY (m/s2), thrust.WAY (N)    thrusters pushing forward, back, left, right, up or down
     ///   thrusters.WAY.TYPE (a count)           ... ion, hydrogen or atmospheric ones
     ///   cargo, power, storage, h2, o2, refineries, assemblers, turrets, weapons
+    ///   what rooms are furnished with (Furniture): beds, kitchens, medical rooms, farm plots ...
     /// </summary>
     public sealed partial class Targets
     {
@@ -411,6 +439,8 @@ namespace SEGenerator.Building
             var own = m_site.Blocks.Where(b => kind.Of(b) > 0 && kind.Copied(b)).ToList();
             if (wanted < have)
                 return Take(own, kind.Of, have, wanted, now.Mass, (v, m) => v, "");
+            if (kind.Where == Kind.Place.Room)
+                return kind.Stowed && own.Count > 0 && Machines(kind.AsMachine(), wanted, now) == null ? null : Furnish(kind, wanted, new Measures(m_build, m_design.Frame).Kinds[kind.Name]);
             if (own.Count == 0)
                 return "the design has none to copy";
             var models = own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).Select(g => g.ToList()).ToList();

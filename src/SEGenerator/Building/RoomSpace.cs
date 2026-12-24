@@ -23,18 +23,47 @@ namespace SEGenerator.Building
         /// <summary>How many cells each open one is over the walk.</summary>
         public readonly Dictionary<Vector3I, int> Height = new Dictionary<Vector3I, int>(Vector3I.Comparer);
 
+        readonly HashSet<Vector3I> m_hull;
+
+        /// <summary>Opens the air round some cells, as far as nothing closes it off to the eye; the cells it adds.</summary>
+        List<Vector3I> Spread(Site site, IEnumerable<Vector3I> from)
+        {
+            var added = new List<Vector3I>();
+            var todo = new Queue<Vector3I>(from);
+            while (todo.Count > 0)
+                foreach (var n in todo.Dequeue().Neighbours())
+                    if (m_hull.Contains(n) && !site.Others.Contains(n) && (!site.Cells.TryGetValue(n, out var b) || SeenThrough.Contains(b.Family)) && Open.Add(n))
+                    {
+                        added.Add(n);
+                        todo.Enqueue(n);
+                    }
+            return added;
+        }
+
+        /// <summary>Takes in where people have come to walk since.</summary>
+        internal void Reach(Site site, Passage passage)
+        {
+            var walked = passage.Standing.Where(c => m_hull.Contains(c) && Walk.Add(c)).ToList();
+            var open = walked.Where(Open.Add).ToList();
+            open.AddRange(Spread(site, walked));
+            var kept = open.Where(Kept.Add).ToList();
+            site.OnBack(() =>
+            {
+                Walk.ExceptWith(walked);
+                Open.ExceptWith(open);
+                Kept.ExceptWith(kept);
+            });
+        }
+
         /// <param name="ceiling">The height in cells a zone keeps clear, the walk's own cell counted (null: all of it); with none given every room stays as it was built.</param>
         public RoomSpace(Site site, Design design, Func<string, int?> ceiling = null)
         {
             var hull = design.Air.Envelope.Volume;
             var up = design.Frame.Up;
+            m_hull = hull;
             Walk = design.Walk.Reached.Where(hull.Contains).Set();
             Open = Walk.Set();
-            var todo = new Queue<Vector3I>(Walk);
-            while (todo.Count > 0)
-                foreach (var n in todo.Dequeue().Neighbours())
-                    if (hull.Contains(n) && !site.Others.Contains(n) && (!site.Cells.TryGetValue(n, out var b) || SeenThrough.Contains(b.Family)) && Open.Add(n))
-                        todo.Enqueue(n);
+            Spread(site, Walk);
 
             Vector3I over = Base6Directions.GetIntVector(up);
             Vector3I Column(Vector3I c) => c - over * Frame.Along(c, up);
