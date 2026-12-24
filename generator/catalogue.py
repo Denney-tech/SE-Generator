@@ -27,6 +27,7 @@ blocks have, the block style swaps included (blockstyle.py: a mod is a style set
 swaps with a vanilla block of the same type, size, ports and function, or with the blocks its entry names in
 "restyles": ["Type/Subtype", ...], the mod author's or user's word that it's the same block in another look).
 """
+import collections
 import glob
 import json
 import os
@@ -211,13 +212,14 @@ def add_mod(mod, name=None):
     return name, out
 
 
-def suggest(key, ext=None):
-    """A first guess at a modded block's family and themes from its type and name, for the user to confirm."""
-    t, s = key.split("/", 1)
-    lib = load()
+def suggest(key, lib=None):
+    """A first guess at a modded block's family and themes from its type and name, for the user to confirm.
+    lib: the library, when the caller has it."""
+    t = key.split("/", 1)[0]
+    lib = load() if lib is None else lib
     same_type = [e for k, e in lib.items() if k.split("/")[0] == t and e["source"] == "vanilla"]
     if same_type:
-        fam = max({e["family"] for e in same_type}, key=lambda f: sum(1 for e in same_type if e["family"] == f))
+        fam = collections.Counter(e["family"] for e in same_type).most_common(1)[0][0]
         themes = sorted({th for e in same_type if e["family"] == fam for th in e["themes"]})
         return {"family": fam, "themes": themes, "purposes": purposes(key), "why": "most %s blocks are %s" % (t, fam)}
     return {"family": "uncatalogued", "themes": [], "purposes": purposes(key), "why": "no vanilla block of type %s" % t}

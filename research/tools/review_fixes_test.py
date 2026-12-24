@@ -13,7 +13,7 @@ import time
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, ".")
-from generator import convert, design, edit, mods, reproduce, seoffline, tuning, verify  # noqa: E402
+from generator import blockdefs, convert, design, edit, mods, reproduce, seoffline, tuning, verify  # noqa: E402
 from generator.analyze import networks, walk  # noqa: E402
 from generator.analyze.model import Model  # noqa: E402
 from generator.lib import sebp, walkmodel  # noqa: E402
@@ -211,16 +211,19 @@ def unread_mod():
     d = os.path.join(work, "123456789")
     os.makedirs(os.path.join(d, "Data"), exist_ok=True)
     open(os.path.join(d, "Data", "a.sbc"), "w").write("<Definitions/>")
-    run, folder, cache = seoffline.run, mods.folder, mods.CACHE
-    mods.CACHE = os.path.join(work, "modcache")
+    run, folder = seoffline.run, mods.folder
     mods.folder = lambda m: d
     seoffline.run = lambda *a, **k: None
     try:
         got = mods.library("123456789")
         check("a mod that couldn't be read isn't kept as one with no blocks", got == ({}, {})
-              and not glob.glob(os.path.join(mods.CACHE, "lib-*.json")))
+              and d not in mods._LIBRARIES)
     finally:
-        seoffline.run, mods.folder, mods.CACHE = run, folder, cache
+        seoffline.run, mods.folder = run, folder
+    game = {k for v in blockdefs.game().values() for k in v}
+    for f in sorted(glob.glob(os.path.join(mods.COPIES, "*")))[:1]:         # (none kept: nothing to check)
+        short = {k: sorted(game - set(v)) for k, v in mods.library(f)[0].items() if game - set(v)}
+        check("a mod's blocks say all that the game's do", not short, dict(list(short.items())[:3]))
 
 
 def tuned():
