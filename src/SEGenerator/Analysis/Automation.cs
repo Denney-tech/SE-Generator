@@ -57,7 +57,8 @@ namespace SEGenerator.Analysis
             return groups;
         }
 
-        static IEnumerable<Block> Of(MyObjectBuilder_ToolbarItemTerminal item, Dictionary<string, List<Block>> groups, Model model)
+        /// <summary>What a slot acts on.</summary>
+        internal static IEnumerable<Block> Of(MyObjectBuilder_ToolbarItemTerminal item, Dictionary<string, List<Block>> groups, Model model)
         {
             if (item is MyObjectBuilder_ToolbarItemTerminalGroup group)
                 return groups.TryGetValue(group.GroupName ?? "", out var all) ? all : Enumerable.Empty<Block>();
@@ -65,11 +66,11 @@ namespace SEGenerator.Analysis
         }
 
         /// <summary>The actions on blocks and groups in a block's toolbars, its components' too.</summary>
-        public static IEnumerable<MyObjectBuilder_ToolbarItemTerminal> Items(MyObjectBuilder_CubeBlock block)
-        {
-            return Saved.Of<MyObjectBuilder_Toolbar>(block)
-                .SelectMany(t => (t.Slots ?? new List<MyObjectBuilder_Toolbar.Slot>()).Concat(t.SlotsGamepad ?? new List<MyObjectBuilder_Toolbar.Slot>()))
-                .Select(s => s.Data).OfType<MyObjectBuilder_ToolbarItemTerminal>();
-        }
+        public static IEnumerable<MyObjectBuilder_ToolbarItemTerminal> Items(MyObjectBuilder_CubeBlock block) => Slots(block).Select(s => s.item);
+
+        /// <summary>... with the slot each is in.</summary>
+        internal static IEnumerable<(int slot, MyObjectBuilder_ToolbarItemTerminal item)> Slots(MyObjectBuilder_CubeBlock block) => Saved.Of<MyObjectBuilder_Toolbar>(block)
+            .SelectMany(t => (t.Slots ?? new List<MyObjectBuilder_Toolbar.Slot>()).Concat(t.SlotsGamepad ?? new List<MyObjectBuilder_Toolbar.Slot>()))
+            .Where(s => s.Data is MyObjectBuilder_ToolbarItemTerminal).Select(s => (s.Index, (MyObjectBuilder_ToolbarItemTerminal)s.Data));
     }
 }

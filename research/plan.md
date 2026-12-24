@@ -6047,9 +6047,9 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       game's 33 world saves with grids (200,117 blocks) are the same too, but for more interior turrets and one empty
       entry in a save, which the Python counted as a block.
     - The game's reader takes 8 s for a 34 MB blueprint (the III: 0.14 s): a faster kept copy is open.
-  - **Layer 2, the analysis: under way** (`src/SEGenerator/Analysis`, `SEGenerator analyse SOURCE`; `Design` runs the
+  - **Layer 2, the analysis: built** (`src/SEGenerator/Analysis`, `SEGenerator analyse SOURCE`; `Design` runs the
     stages). Ported: frame, lifts, air and rooms, shell, class, roles and crew, conveyors, airlocks, modules and docked
-    craft, stock, style, the walk, the statistics, the room labels, the plan. To do: the other passes.
+    craft, stock, style, the walk, the statistics, the room labels, the plan, the judging passes.
     - **Asked of the game now:** the faces that hold air, conveyor ports, inventories, masses, thrust, screens and colours,
       each from its live block or its loaded definition, a mod's too. What a block is for (its family) stays the
       generator's own data (`generator/data/blocks`).
@@ -6100,11 +6100,22 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       Of 151,142 walked cells about 900 are tagged otherwise, nearly all of them routes: a room with many doors has several
       equally short ways between two of them (checked on the two designs that differ most: all 1,876 are as short as can be).
       - A small space whose doors open into two sections joins the nearer one; the Python took the first door it met.
-      - The zones were compared on 22 designs (2,389 zones). A sub-grid's zone now holds the sub-grid's own blocks (the
+      - Zones (10,461 compared): a sub-grid's zone now holds the sub-grid's own blocks (the
         Python had only the joint on the main grid), and a scheme's zone (an airlock, a hangar) counts the ways through it.
       - Names of levels and sections differ only where two roles weigh the same.
-    - **Next in this layer:** the judging passes (room confidence, overview, bridges, craft spaces, connectors, interior,
-      berthing, banks, roomless, mirroring, automation, refinement).
+    - **The judging passes** (`Judging`, `Overview`, `Complement`, `Bank`, `Symmetry`, `AirlockWorks`, `Roomless`; built
+      2026-12-24): how sure each call is, what else it could be, and what's worth a second look. A room's rule is recorded
+      where the room is labelled, so scoring reads it instead of repeating the rules.
+      `research/tools/port_judging_compare.py`, on the same 220 designs: the calls and how sure they are agree wherever the
+      rooms' votes do, as do crews, passengers, banks and mirroring. What differs:
+      - Small grids have an interior now (63 designs), as the game's character walks them: a drone without a seat is no longer
+        a miner, nor a towed frame a scout rover (3 sub-classes).
+      - An airlock's vents in its walls count as its own: six airlocks read "cycles" where the Python missed the vent.
+      - Connectors within two cells of each other are one place to dock, measured between the connectors' own cells; the
+        Python measured from one rounded cell each (3 designs).
+      - A sensor's saved defaults are the game's (it detects players unless told not to).
+    - **Kept for when they're needed:** a build's crew plan and cabins (berthing.py's generator half: reproduction), the
+      mirror plane in the viewer's frame (server), the owner's tuned thresholds (none are set).
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

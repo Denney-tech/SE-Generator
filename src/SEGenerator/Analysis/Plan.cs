@@ -18,6 +18,7 @@ namespace SEGenerator.Analysis
         public readonly Circulation Circulation;
         public readonly List<RoomParts> Rooms;
         public readonly LifeSupport LifeSupport;
+        public readonly List<Bank> Banks;
         public readonly List<Zone> Zones = new List<Zone>();
         /// <summary>{a kind of zone: the decks it stands on}, and {a kind of room: {"crew section / crew deck": how many}}: the design's own rules.</summary>
         public readonly SortedDictionary<string, SortedSet<int>> DecksOf = new SortedDictionary<string, SortedSet<int>>(StringComparer.Ordinal);
@@ -74,6 +75,8 @@ namespace SEGenerator.Analysis
                 }
             }
             AddCirculation();
+            Banks = Bank.Find(d, Decks, Sections);
+            AddBanks();
             FindLevels();
         }
 
@@ -198,6 +201,22 @@ namespace SEGenerator.Analysis
             {
                 var group = new Zone { Id = axis.Key, Kind = "circulation", Type = "circulation", Parent = "circulation", Members = axis.ToList(), Size = axis.Sum(z => z.Size), Why = "all the " + axis.Key };
                 group.Rooms.UnionWith(axis.SelectMany(z => z.Rooms));
+                Zones.Add(group);
+            }
+        }
+
+        void AddBanks()
+        {
+            foreach (var kind in Banks.GroupBy(b => b.Group).ToList())
+            {
+                var group = new Zone { Id = kind.Key, Kind = kind.Key, Type = "bank", Members = new List<Zone>(), Size = kind.Sum(b => b.Cells.Count), Why = "every " + kind.Key.TrimEnd('s') };
+                foreach (var b in kind)
+                {
+                    var z = new Zone { Id = b.Id, Kind = b.Kind, Type = "bank", Parent = kind.Key, Cells = b.Cells, Size = b.Cells.Count, Deck = b.Deck, Why = b.Text };
+                    z.Blocks.UnionWith(b.Blocks);
+                    group.Members.Add(z);
+                }
+                Zones.AddRange(group.Members);
                 Zones.Add(group);
             }
         }

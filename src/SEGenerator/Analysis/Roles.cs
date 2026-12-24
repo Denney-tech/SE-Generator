@@ -81,6 +81,9 @@ namespace SEGenerator.Analysis
             Low = standing.Count == 0 ? 0 : (double)standing.Count(b => b.Def != null && At(b).Dot(up.Value) - floor <= NearGround + b.Def.Game.Size.X * b.Grid.CellSize / 2) / standing.Count;
         }
 
+        /// <summary>It stands on its suspended wheels, and they can carry it.</summary>
+        public bool OnWheels => Low >= 0.5 && TonnesEach <= CarryMost;
+
         public string Class
         {
             get
@@ -89,10 +92,9 @@ namespace SEGenerator.Analysis
                     return Thrust > Flies * Math.Max(Mass, 1) ? "ship" : (Suspensions > 0 || Stands > 0) && Thrust == 0 ? "base" : "station";
                 if (Lift != null && Suspensions >= 3)
                 {
-                    bool held = Low >= 0.5 && TonnesEach <= CarryMost;
-                    if (held && (Lift < 1 || Thrust < AssistMost * Suspensions))
+                    if (OnWheels && (Lift < 1 || Thrust < AssistMost * Suspensions))
                         return "rover";
-                    if (!held)
+                    if (!OnWheels)
                         return Thrust > 0 ? "ship" : "station";
                 }
                 if (Suspensions >= 3 && Thrust < AssistMost * Suspensions || Wheels["rotor"] >= 3 && Thrust == 0)
@@ -115,6 +117,10 @@ namespace SEGenerator.Analysis
         public string Basis => Pods > 0 ? "the cryo pods (one each, to log out safely), up to beds and pods together" : Beds > 0 ? "the beds, one each"
             : "no beds or cryo pods: a pilot, up to every work station";
 
+        /// <summary>A seat with nothing to do at it.</summary>
+        public static bool IsPassengers(Block b) => b.Type == "Cockpit" && b.Family != "bathrooms" && b.Family != "desks" && !b.IsHelm
+            && !(b.Def?.Game is MyCockpitDefinition seat && seat.ScreenAreas?.Count > 0 && !Standing.Contains(seat.CharacterAnimation ?? ""));
+
         public Crew(Model model)
         {
             foreach (var b in model.Main.Tree.SelectMany(g => g.Blocks))
@@ -127,15 +133,13 @@ namespace SEGenerator.Analysis
                 }
                 else if (b.Type == "Cockpit" && b.Family != "bathrooms")
                 {
-                    var seat = b.Def?.Game as MyCockpitDefinition;
-                    bool helm = seat?.EnableShipControl == true;
-                    if (helm || b.Family == "desks" || seat?.ScreenAreas?.Count > 0 && !Standing.Contains(seat.CharacterAnimation ?? ""))
+                    if (IsPassengers(b))
+                        Passengers++;
+                    else
                     {
                         Stations++;
-                        Helms += helm ? 1 : 0;
+                        Helms += b.IsHelm ? 1 : 0;
                     }
-                    else
-                        Passengers++;
                 }
         }
     }
@@ -199,6 +203,10 @@ namespace SEGenerator.Analysis
             double total = scores.Total;
             Mix = scores.Ranked.Select(r => new KeyValuePair<string, double>(r.Key, r.Value / total)).ToList();
         }
+
+        /// <summary>The crew a sub-class has.</summary>
+        public static (int low, int high) CrewOf(string cls, string sub) => s_classes.GetProperty(cls).GetProperty("sub_classes").GetProperty(sub).TryGetProperty("crew", out var c)
+            ? (c[0].GetInt32(), c[1].GetInt32()) : (0, 99);
 
         /// <summary>A class's sub-classes by how well their size and their emphasis fit, the best first.</summary>
         public IEnumerable<(string name, double score, double size, double role)> SubClasses(string cls, int blocks)

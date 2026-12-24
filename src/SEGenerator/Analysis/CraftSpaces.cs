@@ -54,11 +54,12 @@ namespace SEGenerator.Analysis
     public sealed class CraftSpace
     {
         const int ShelterReach = 10, ShelterSides = 4;
-        const int Sky = 10;                     // cells open above a pad
+        internal const int Sky = 10;            // cells open above a pad
         const int Ahead = 10;                   // clear cells ahead of a connector that make it a bay of its own
-        const int Least = 4, RoofedLeast = 32;  // cells
+        const int Least = 4;                    // cells
+        internal const int RoofedLeast = 32;
         const int HangarDoors = 4;
-        const double OpenAbove = 0.5;
+        internal const double OpenAbove = 0.5;
 
         enum Sort { Sheltered, Pad, Face }      // (Face: only the cells at a connector's or a clamp's face)
 
@@ -228,8 +229,8 @@ namespace SEGenerator.Analysis
         static readonly HashSet<string> Docking = new HashSet<string> { "hangar", "open hangar", "landing pad", "docking bay" };
 
         public Block Block;
-        /// <summary>The main grid's cell in front of it.</summary>
-        public Vector3I Front;
+        /// <summary>The main grid's cells in front of it.</summary>
+        public IReadOnlyList<Vector3I> Front;
         public string Purpose => AtCraft ? "craft" : AtDock ? "docking" : Links ? "link" : OnRig || AtJoint || Mates ? "apparatus" : OnJoint || Clear ? "port" : "unexplained";
         public bool AtCraft, AtDock, Links, OnRig, AtJoint, Mates, OnJoint, Clear;
 
@@ -255,7 +256,7 @@ namespace SEGenerator.Analysis
                 var by = near.Where(others.ContainsKey).Select(c => others[c]).Where(o => o != b.Grid).ToList();
                 return new Connector
                 {
-                    Block = b, Front = front[0], AtCraft = by.Any(o => !own.Contains(o)), AtDock = near.Any(docks.Contains), OnJoint = !main, OnRig = rigs.Contains(b.Grid),
+                    Block = b, Front = front, AtCraft = by.Any(o => !own.Contains(o)), AtDock = near.Any(docks.Contains), OnJoint = !main, OnRig = rigs.Contains(b.Grid),
                     Links = main && front.Any(c => g.Cells.TryGetValue(c, out var o) && o.Type == "ShipConnector"), AtJoint = by.Any(own.Contains),
                     Mates = !main && front.Any(g.Cells.ContainsKey), Clear = main && !front.Any(c => Enumerable.Range(0, Approach).Any(k => g.Cells.ContainsKey(c + Base6Directions.GetIntVector(way) * k))),
                 };

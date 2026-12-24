@@ -87,7 +87,7 @@ for src in sys.argv[2:]:
     mine, theirs = collections.defaultdict(list), collections.defaultdict(list)
     for z in full["zones"]:
         mine[key(z, z["level"] == "group", (no[int(r[5:])] for r in z["rooms"]))].append(z)
-    for z in x["zones"]:
+    for z in (z for z in x["zones"] if z["type"] != "bank"):
         theirs[key(z, z["members"] is not None, z["rooms"])].append(z)
     check("zones", sorted((k, len(v)) for k, v in mine.items() if k not in theirs or len(theirs[k]) != len(v)),
           sorted((k, len(v)) for k, v in theirs.items() if k not in mine or len(mine[k]) != len(v)))

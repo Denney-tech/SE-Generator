@@ -20,14 +20,15 @@ namespace SEGenerator.Analysis
         public bool Any, HangarOut;
         /// <summary>The rooms its hangar doors join.</summary>
         public readonly HashSet<int> To = new HashSet<int>();
-        /// <summary>Its floor has the height a craft needs, not only a walkway's.</summary>
+        /// <summary>Its floor has the height a craft needs, not only a walkway's: so many columns of it.</summary>
         public readonly bool Clear;
+        public readonly int Tall;
 
         CraftAccess(Grid g, Room room, Direction up)
         {
             // each column's longest run of empty cells
             var columns = room.Cells.Where(c => !g.Cells.ContainsKey(c)).GroupBy(c => c - Base6Directions.GetIntVector(up) * Frame.Along(c, up), Vector3I.Comparer).ToList();
-            int tall = columns.Count(column =>
+            Tall = columns.Count(column =>
             {
                 int run = 0, best = 0, last = int.MinValue;
                 foreach (int h in column.Select(c => Frame.Along(c, up)).OrderBy(h => h))
@@ -38,7 +39,7 @@ namespace SEGenerator.Analysis
                 }
                 return best * g.CellSize >= Headroom;
             });
-            Clear = tall >= Math.Max(ColumnsLeast, ColumnShare * columns.Count);
+            Clear = Tall >= Math.Max(ColumnsLeast, ColumnShare * columns.Count);
         }
 
         internal static bool IsCraftDoor(Block b) => b.Family == "hangar doors" || b.Family == "doors" && new[] { b.Extent.X, b.Extent.Y, b.Extent.Z }.OrderBy(x => x).ElementAt(1) * b.Grid.CellSize >= DoorLeast;
@@ -59,9 +60,21 @@ namespace SEGenerator.Analysis
         }
     }
 
+    /// <summary>The rules a room is called by, in their order: the first that holds.</summary>
+    public enum RoomRule { Hangar, Exterior, Airlock, ManualAirlock, Hall, Own }
+
     /// <summary>What a room is.</summary>
     public sealed class RoomUse
     {
+        /// <summary>The rule that called it, what it called it, and what it would be as a leaky room.</summary>
+        public RoomRule Rule;
+        public string Read, AsExterior;
+        /// <summary>What the rules read: the shares of its cells beside open space and walked, its cells with a docked craft in them, a seat that flies the design in it,
+        /// a way in for craft through a bigger hangar, a small one's door out, and its vents, all of them and those that work it.</summary>
+        public double OpenShare, WalkShare;
+        public int Held, Vents, WorkingVents;
+        public bool Helm, InnerHangar, SmallBay;
+
         public int Index;
         public Room Room;
         public string Label;
@@ -119,12 +132,12 @@ namespace SEGenerator.Analysis
     public sealed class RoomUses
     {
         const double Cell = 15.625;                         // m³, a large cell
-        const double AirlockUsual = 8 * Cell, AirlockMost = 2 * AirlockUsual;
-        const double Big = 24 * Cell;                       // a room bigger than this can hold several zones
+        internal const double AirlockUsual = 8 * Cell, AirlockMost = 2 * AirlockUsual;
+        internal const double Big = 24 * Cell;                       // a room bigger than this can hold several zones
         const double ZoneLeast = 2 * Cell;                  // a zone smaller than this joins the one beside it
-        const double Strong = 6;                            // votes that make a zone of its own
-        const double ExteriorShare = 0.35;                  // of a leaky room's cells beside open space
-        const double Walkway = 0.5, Thin = 0.15;            // the share of a hall's cells walked, or its votes a cell
+        internal const double Strong = 6;                            // votes that make a zone of its own
+        internal const double ExteriorShare = 0.35;                  // of a leaky room's cells beside open space
+        internal const double Walkway = 0.5, Thin = 0.15;            // the share of a hall's cells walked, or its votes a cell
         const double Reach = 5;                             // metres
         const double Walked = 3;                            // votes that claim a walked cell
         const double HelmClaim = 3;                         // a helm claims as many blocks do
@@ -178,7 +191,8 @@ namespace SEGenerator.Analysis
                 Rooms.Add(r);
                 var a = access[i];
                 bool inner = !a.HangarOut && a.To.Any(o => IsBig(o) && access[o].HangarOut);
-                bool hangar = IsBig(i) && (a.HangarOut || inner) && a.Clear || held.Count > 0 && a.Any || r.Transit && volume > AirlockUsual && a.HangarOut && a.Clear;
+                bool small = r.Transit && volume > AirlockUsual && a.HangarOut && a.Clear;
+                bool hangar = IsBig(i) && (a.HangarOut || inner) && a.Clear || held.Count > 0 && a.Any || small;
                 var bays = new HashSet<Vector3I>(Vector3I.Comparer);
                 if (r.Exterior && !hangar && held.Count > 0)
                     foreach (var c in cells)
@@ -190,12 +204,16 @@ namespace SEGenerator.Analysis
                 bool helm = votes.InIt.Any(b => b.Type == "Cockpit" && Zones.Of(b) == "bridge");
                 double inside = votes.Inside.Count > 0 ? votes.Inside[votes.Inside.Best] : 0;
                 (r.Own, r.Next) = Shaft(room, votes) is string shaft ? (shaft, null) : votes.Use(volume);
-                r.Label = hangar ? "hangar"
-                    : r.Exterior ? inside >= 4 ? votes.Inside.Best : bays.Count == cells.Count ? "docking bay" : "exterior deck"
-                    : r.Transit && votes.Most < Strong && !helm && volume <= AirlockMost && WorkingVents(cells).Any() ? "airlock"
-                    : r.Transit && votes.Most < Strong && !helm && volume <= AirlockUsual ? "manual airlock"
-                    : r.Hub && ((double)cells.Count(walked.Contains) / cells.Count >= Walkway || inside / cells.Count < Thin) ? "hall"
-                    : r.Own ?? "passage";
+                (r.Helm, r.InnerHangar, r.SmallBay, r.Held) = (helm, inner, small, cells.Count(craft.ContainsKey));
+                (r.OpenShare, r.WalkShare) = ((double)cells.Count(c => c.Neighbours().Any(air.Envelope.Open.Contains)) / cells.Count, (double)cells.Count(walked.Contains) / cells.Count);
+                (r.Vents, r.WorkingVents) = (VentsOf(cells).Count, WorkingVents(cells).Count());
+                r.AsExterior = inside >= 4 ? votes.Inside.Best : held.Count > 0 && cells.All(c => Beside(c, craft) != null) ? "docking bay" : "exterior deck";
+                r.Rule = hangar ? RoomRule.Hangar : r.Exterior ? RoomRule.Exterior
+                    : r.Transit && votes.Most < Strong && !helm && volume <= AirlockMost && r.WorkingVents > 0 ? RoomRule.Airlock
+                    : r.Transit && votes.Most < Strong && !helm && volume <= AirlockUsual ? RoomRule.ManualAirlock
+                    : r.Hub && (r.WalkShare >= Walkway || inside / cells.Count < Thin) ? RoomRule.Hall : RoomRule.Own;
+                r.Label = r.Read = hangar ? "hangar" : r.Exterior ? r.AsExterior : r.Rule == RoomRule.Airlock ? "airlock" : r.Rule == RoomRule.ManualAirlock ? "manual airlock"
+                    : r.Rule == RoomRule.Hall ? "hall" : r.Own ?? "passage";
                 if (told != null && told.TryGetValue(i, out var label))
                 {
                     r.Label = label;
@@ -219,7 +237,8 @@ namespace SEGenerator.Analysis
                 Relabel(b.Cells, b.Label = "auxiliary controls");
         }
 
-        double Volume => Math.Pow(Grid.CellSize, 3);
+        /// <summary>A cell's, in m³.</summary>
+        internal double Volume => Math.Pow(Grid.CellSize, 3);
         Block At(Vector3I c) => Grid.Cells.TryGetValue(c, out var b) ? b : null;
 
         /// <summary>Cells of rooms given another use.</summary>

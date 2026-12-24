@@ -63,6 +63,10 @@ namespace SEGenerator.Analysis
         Plan m_plan;
         public Plan Plan => m_plan ?? (m_plan = new Plan(this));
 
+        Judging m_judging;
+        /// <summary>How sure the analysis is of its calls.</summary>
+        public Judging Judging => m_judging ?? (m_judging = new Judging(this));
+
         List<Placement> m_placed;
         public List<Placement> Placed => m_placed ?? (m_placed = Placement.Of(this, Uses.Rooms));
 

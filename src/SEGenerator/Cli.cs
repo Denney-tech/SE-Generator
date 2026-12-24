@@ -161,13 +161,34 @@ namespace SEGenerator
                 walk = !walk ? null : new { cells = d.Walk.Reached.Select(C), rooms = d.Air.Rooms.Select(d.Walk.ShareOf), starts = d.Walk.Starts, ladders = d.Walk.Ladders,
                     uses = d.Walk.Uses.Select(u => new { at = C(u.Key.Min), key = u.Key.Key, away = double.IsInfinity(u.Value) ? -1 : u.Value }) },
                 stats = stats ? Json(d.Stats) : null,
-                uses = uses ? Json(d.Uses, d.Placed) : null, plan = uses ? Json(d.Plan) : null,
+                uses = uses ? Json(d.Uses, d.Placed) : null, plan = uses ? Json(d.Plan) : null, judging = uses ? Json(d.Judging, d.Plan.Banks) : null,
                 unfinished = d.Model.Main.Blocks.Where(b => b.Airtight != b.Def?.Game.IsAirTight).Select(b => C(b.Min)),
                 families = d.Model.Blocks.GroupBy(b => b.Key).ToDictionary(b => b.Key, b => b.First().Family), use_faces = d.Model.Blocks.GroupBy(b => b.Key).ToDictionary(b => b.Key, b => b.First().Def?.UseFaces.Select(x => x.ToString())),
             });
         }
 
         static Dictionary<string, double> Votes(Tally<string> t) => t.Ranked.ToDictionary(v => v.Key, v => v.Value);
+
+        static object Json(Judging j, List<Bank> banks)
+        {
+            int[] C(Vector3I c) => new[] { c.X, c.Y, c.Z };
+            object J(Judgement x) => new { kind = x.Kind, about = x.About, value = x.Value, sure = x.Sure, read = x.Read, read_sure = x.ReadSure, others = x.Others.Select(o => new object[] { o.value, o.sure }), why = x.Why };
+            var c1 = j.Complement;
+            return new
+            {
+                calls = new[] { j.Class, j.SubClass, j.Interior }.Concat(j.Rooms).Concat(j.Bridges).Concat(j.Spaces).Concat(j.Connectors).Select(J),
+                counts = new[] { j.Overview.Craft, j.Overview.CraftDoors, j.Overview.Landings, j.Overview.Connectors, j.Overview.OnJoints, j.Overview.Clamps },
+                priors = new[] { j.Overview.Hangar, j.Overview.Pad, j.Overview.Docking, j.Overview.Carrier }, docks = j.Docks, docks_sure = j.DocksSure,
+                review = j.Review.Select(r => new[] { r.About, r.Why, r.Text }),
+                complement = new { crewing = c1.Crewing, remote = c1.Remote, ai = c1.Automatic, crew = c1.Crew, crew_tier = c1.CrewTier, passengers = c1.Passengers, passenger_tier = c1.PassengerTier, seats = c1.Seats, cabins = c1.Cabins,
+                    ensuite = c1.EnSuite, beds = c1.Beds, serves = c1.Serves },
+                banks = banks.Select(b => new { id = b.Id, kind = b.Kind, arrangement = b.Arrangement, size = b.Size, gaps = b.Gaps, members = Votes(b.Members), side = b.Side, stations = new[] { b.Aft, b.Fore }, section = b.Section?.Name,
+                    deck = b.Deck, twin = b.Twin?.Id, beside = b.Beside.Select(o => o.Id), blocks = b.Blocks.Select(x => C(x.Min)) }),
+                airlocks = j.Airlocks.Select(a => new { room = a.Airlock.Room, works = a.Works, events = a.Events, commands = a.Commands.Select(c => new object[] { c.By, c.Slot, C(c.Part.Min), c.Does, c.Delay, c.Via.Count }) }),
+                symmetry = j.Symmetry.Select(s => new { axis = s.Axis, role = s.Role, plane = s.Plane, skin = s.Skin, inside = s.Inside, strict = s.Strict, mirrored = s.Mirrored, told = s.IsTold, saved = s.IsSaved }),
+                roomless = j.Roomless?.Kinds.Select(k => new object[] { k.kind, k.sure, k.why }),
+            };
+        }
 
         static object Json(Plan p)
         {

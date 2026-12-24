@@ -118,7 +118,7 @@ namespace SEGenerator.Analysis
     public sealed class Zone
     {
         public string Id, Kind;
-        /// <summary>use, system or circulation.</summary>
+        /// <summary>use, system, circulation or bank.</summary>
         public string Type;
         /// <summary>The group it's in, or null; a group's own zones, or null.</summary>
         public string Parent;
