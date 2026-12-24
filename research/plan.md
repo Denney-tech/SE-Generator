@@ -6113,9 +6113,9 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       - An airlock's vents in its walls count as its own: six airlocks read "cycles" where the Python missed the vent.
       - Connectors within two cells of each other are one place to dock, measured between the connectors' own cells; the
         Python measured from one rounded cell each (3 designs).
-      - A sensor's saved defaults are the game's (it detects players unless told not to).
-    - **Kept for when they're needed:** a build's crew plan and cabins (berthing.py's generator half: reproduction), the
-      mirror plane in the viewer's frame (server), the owner's tuned thresholds (none are set).
+    - **Kept for when they're needed:** a build's crew plan and cabins (berthing.py's generator half: reproduction); the
+      mirror plane in the viewer's frame, and an airlock sensor's field and what it detects (server: only shown); the
+      owner's tuned thresholds (none are set).
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 
