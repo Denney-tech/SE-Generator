@@ -256,6 +256,7 @@ namespace SEGenerator.Building
         }
 
         /// <summary>Brings a kind of machine to its target: in the hull's dead space, or mounted on it.</summary>
+        /// <summary>Of the design's models of it, the one it has most of first; the others where that finds no place.</summary>
         string Machines(Kind kind, double wanted, Measures now)
         {
             double have = now.Kinds[kind.Name];
@@ -264,9 +265,23 @@ namespace SEGenerator.Building
                 return Take(own, kind.Of, have, wanted, now.Mass, (v, m) => v, "");
             if (own.Count == 0)
                 return "the design has none to copy";
-            var like = own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).First().First();
+            string why = null;
+            foreach (var model in own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()))
+            {
+                string short_ = Machines(kind, model.ToList(), own, wanted, new Measures(m_build, m_design.Frame));
+                if (short_ == null)
+                    return null;
+                why = why ?? short_;
+            }
+            return why;
+        }
+
+        /// <summary>model: the design's own of one model, whose looks and poses the copies take; own: all of the kind.</summary>
+        string Machines(Kind kind, List<Block> model, List<Block> own, double wanted, Measures now)
+        {
+            double have = now.Kinds[kind.Name];
+            var like = model[0];
             var near = own.SelectMany(b => b.Cells()).ToList();
-            var up = m_design.Frame.Up;
             bool inside = kind.Where == Kind.Place.Inside;
             var side = MountedBy(like);
             var growth = new Growth(m_site, m_router, like, have, now.Mass)
@@ -276,7 +291,7 @@ namespace SEGenerator.Building
                 Joins = like.Def.Ports.Count > 0 ? On(like.Type == "HydrogenEngine" ? Kind.Net.Hydrogen : kind.Joins) : null,
                 // (a machine nobody turns to: any way round, upright as it is)
                 Poses = inside ? Base6Directions.EnumDirections.Where(f => Frame.Square(f, like.Orientation.Up)).Select(f => new MyBlockOrientation(f, like.Orientation.Up))
-                    .OrderBy(p => p.Forward == like.Orientation.Forward ? 0 : 1).ToList() : new List<MyBlockOrientation> { like.Orientation },
+                    .OrderBy(p => p.Forward == like.Orientation.Forward ? 0 : 1).ToList() : model.GroupBy(b => b.Orientation).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList(),
                 Places = inside ? (Func<IEnumerable<Vector3I>>)(() => m_hull.Where(IsDead)) : Shell,
                 Open = inside ? (Func<Vector3I, bool>)IsDead : IsOutside,
                 Score = (min, max) => Distance(min, max, near) + 2 * SticksOut(min, max),
@@ -304,8 +319,14 @@ namespace SEGenerator.Building
         Direction MountedBy(Block b) => Cells.Around.OrderByDescending(d => b.Cells().Count(c => m_first.Contains(c.Next(d)) && m_site.Cells.TryGetValue(c.Next(d), out var o) && o != b && Mounts.Joined(b, o, d)))
             .Select(b.ToOwn).First();
 
-        /// <summary>A turret turns: nothing stands beside or over it.</summary>
-        bool IsClearRound(Block b, Direction foot) => b.Cells().All(c => Cells.Around.Where(d => d != foot).Select(d => c.Next(d)).All(n => n.IsInsideInclusiveEnd(b.Min, b.Max) || m_site.IsFree(n)));
+        /// <summary>A turret turns on its base: nothing stands beside or over what's above the base's own layer.</summary>
+        bool IsClearRound(Block b, Direction foot)
+        {
+            var down = Base6Directions.GetIntVector(foot);
+            int Depth(Vector3I c) => Vector3I.Dot(c, down);
+            int lowest = b.Cells().Max(Depth), layers = lowest - b.Cells().Min(Depth) + 1;
+            return b.Cells().Where(c => layers == 1 || Depth(c) < lowest).All(c => Cells.Around.Where(d => d != foot).Select(d => c.Next(d)).All(n => n.IsInsideInclusiveEnd(b.Min, b.Max) || m_site.IsFree(n)));
+        }
 
         /// <summary>A gun fires ahead: its line is clear for a way.</summary>
         bool IsClearAhead(Block b)
