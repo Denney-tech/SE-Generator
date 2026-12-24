@@ -28,8 +28,9 @@ namespace SEGenerator.Blueprints
             return unknown.Select(k => s_index.TryGetValue(k, out var f) ? f : null).Where(f => f != null).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList();
         }
 
-        /// <summary>An installed mod's folder by its Workshop id or folder name, or null.</summary>
-        public static string Folder(string mod) => Roots.Select(r => Path.Combine(r, mod)).FirstOrDefault(d => Directory.Exists(Path.Combine(d, "Data")));
+        /// <summary>An installed mod's folder by its Workshop id or folder name, or null. The name is the design's word: one that leads out
+        /// of the mods' folders finds nothing.</summary>
+        public static string Folder(string mod) => mod.Trim(' ', '.').Length == 0 || mod.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ? null : Roots.Select(r => Path.Combine(r, mod)).FirstOrDefault(d => Directory.Exists(Path.Combine(d, "Data")));
 
         // the Workshop's, which Steam keeps up to date; the generator's copies of what Steam has dropped; the user's own
         static IEnumerable<string> Roots => new[] { Paths.Workshop, Path.Combine(Paths.Build, "mods"), Paths.LocalMods }.Where(Directory.Exists);

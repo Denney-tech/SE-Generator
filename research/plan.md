@@ -6049,7 +6049,7 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - The game's reader takes 8 s for a 34 MB blueprint (the III: 0.14 s): a faster kept copy is open.
   - **Layer 2, the analysis: under way** (`src/SEGenerator/Analysis`, `SEGenerator analyse SOURCE`; `Design` runs the
     stages). Ported: frame, lifts, air and rooms, shell, class, roles and crew, conveyors, airlocks, modules and docked
-    craft, stock, style. To do: the walk, the statistics, the room labels (layout) and the passes.
+    craft, stock, style, the walk, the statistics. To do: the room labels (layout) and the passes.
     - **Asked of the game now:** the faces that hold air, conveyor ports, inventories, masses, thrust, screens and colours,
       each from its live block or its loaded definition, a mod's too. What a block is for (its family) stays the
       generator's own data (`generator/data/blocks`).
@@ -6062,13 +6062,32 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       - The game says which blocks hold items: crates, barrels, beds and freezers do, a hydrogen engine doesn't.
       - Of mirror planes that score the same to three places, the better one is taken.
     - Time: a station of 13,702 blocks takes 0.15 s for the frame, lifts, air and shell, once the game is up.
-    - **The walk, next: the game's own character in the game's own physics** instead of the drawn meshes (tried on the III,
-      2026-12-23). The grid stands in a live scene (`GridScene.Scene`), and the game's character shape
-      (`MyCharacterProxy.CreateCharacterShape`) is asked at each 0.25 m whether it touches anything
-      (`MyPhysics.GetPenetrationsShape`): 168,300 places in 0.17 s; solid armour never fits, every empty cell does.
-      Standing is a fit with something just below; a step joins two places a stride apart in height, so stairs and the
-      walkways built into refineries and assemblers need no rules of their own. Doors are left out (open); ladders stay a
-      rule. To check against what the owner has walked in game.
+    - **The walk: the game's own character in the game's own physics** (`Walk`, built 2026-12-24) instead of the drawn
+      meshes. The design stands in a live scene (`Scene`); the character's shape is tried at places 0.25 m apart and 0.125 m
+      up; a step climbs no steeper than the character may; doors stand open; ladders join floors. A block is used in person
+      where its use point is in reach of a standing character's eyes with nothing between.
+      - Checked on 236 designs. The game reaches far more than the Python did (163 rooms the Python called cut off). The
+        Python alone reached 42 rooms, all of one to six cells; the four looked at are gaps between machines or armour.
+      - Planters and one kitchen have nothing to use in the game, so they no longer count as out of reach.
+      - Small grids are walked too, which the Python skipped. Time: 0.9 to 20 s, 68 s on a carrier of 75,000 blocks.
+    - **The statistics** (`Stats`, `Power`, `Fuel`, `Arms`, `Sunlight`, `Wheels`, built 2026-12-24): asked of the live blocks,
+      every block on and no grid a station. `research/tools/port_stats_compare.py` compares them; on 236 designs the thrust,
+      fuel, weapons and wheels agree, and what differs is the game's:
+      - **Turning:** MyGridGyroSystem shares the torque by each axis's part of the largest inertia, so a grid turns about
+        alike on every axis (the Python's roll could be twice too fast); the inertia is the game's own sum of boxes, not
+        points; a gyro counts at the power it's set to.
+      - **Cargo:** crates, connectors, cockpits, beds and ship tools hold items too, and refineries and assemblers have two
+        inventories. Physics weighs cargo as at 1x whatever the inventory size, so a load full at 3x or 10x only shortens
+        jumps.
+      - **Power:** gyros, lights, screens, doors, sensors and turrets draw at rest. A thruster draws by its strength where it
+        is, so each budget is for the worse of space and air: atmospheric thrusters no longer draw in space. A beacon's own
+        maximum is ignored (the game gives it in kilowatts for megawatts).
+      - **Sun:** rays in the game's physics: thin panels and tubes shade less than whole cells, and other grids shade too.
+      - **Mass:** a space ball weighs what it's set to; a block the game refuses, its cells taken, weighs nothing.
+      - **The wheel bench** gives other speeds for tiny changes of its input (rounding it to two decimals moved a top speed
+        from 13 to 6 m/s): read its times and speeds as rough.
+      - The Python keeps its old figures until the port replaces it.
+    - **Next in this layer:** the room labels (`layout.py`) and the passes.
 
 - **Round 17: the port pair's rows, the side lights, the cargo room, the irrigation in view** (the owner, 2026-11-21:
   "The port side assembler should be at stations -7..-8, and the port side refinery should be at station -10..-11.

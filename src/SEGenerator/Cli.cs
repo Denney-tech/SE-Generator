@@ -16,7 +16,7 @@ namespace SEGenerator
         const string Usage = "usage:\n"
             + "  SEGenerator model SOURCE...               a design's grids, blocks and mods, in brief\n"
             + "  SEGenerator model --out DIR SOURCE...     ... every block as read, one JSON file a design (the port's comparisons)\n"
-            + "  SEGenerator analyse [--out DIR] SOURCE... what the analysis makes of a design (ported so far: frame, lifts, air, shell)\n"
+            + "  SEGenerator analyse [--walk] [--stats] [--out DIR] SOURCE... what the analysis makes of a design; the walk and the statistics on asking\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several)";
 
         public static int Run(string[] args)
@@ -26,12 +26,19 @@ namespace SEGenerator
                 Console.Error.WriteLine(Usage);
                 return 2;
             }
-            string outDir = args[1] == "--out" && args.Length > 3 ? args[2] : null;
+            bool walk = args.Contains("--walk") && args[0] == "analyse", stats = args.Contains("--stats") && args[0] == "analyse";
+            args = args.Where(a => a != "--walk" && a != "--stats").ToArray();
+            string outDir = args.Length > 1 && args[1] == "--out" && args.Length > 3 ? args[2] : null;
             int bad = 0;
+            if (outDir != null)
+                Directory.CreateDirectory(outDir);
             foreach (var source in args.Skip(outDir == null ? 1 : 3))
             {
+                string to = outDir == null ? null : Path.Combine(outDir, FileName(source));
                 try
                 {
+                    if (to != null)
+                        File.Delete(to);                                    // (a design that fails leaves no old file behind)
                     var t = Stopwatch.StartNew();
                     var m = Model.Read(source);
                     Console.WriteLine("{0}: {1}, {2} grids, {3} blocks, {4} mods, {5} unknown, {6} ms", source, m.File.Name, m.Grids.Count, m.Blocks.Count(),
@@ -49,11 +56,20 @@ namespace SEGenerator
                             design.Frame.Signal, design.Air.Rooms.Count, design.Air.Rooms.Count(r => r.Sealed), design.Air.Doors.Count, design.Lifts.Count, design.Shell.Length,
                             design.Shell.Width, design.Shell.Height, t.ElapsedMilliseconds);
                     }
-                    if (outDir != null)
+                    if (walk)
                     {
-                        Directory.CreateDirectory(outDir);
-                        File.WriteAllText(Path.Combine(outDir, FileName(source)), design == null ? Json(m) : Json(design));
+                        t.Restart();
+                        Console.WriteLine("  walk: {0} cells from {1} starts, {2} of {3} blocks used in person, {4} ms", design.Walk.Reached.Count, design.Walk.Starts,
+                            design.Walk.Uses.Count(u => !double.IsInfinity(u.Value)), design.Walk.Uses.Count, t.ElapsedMilliseconds);
                     }
+                    if (stats)
+                    {
+                        t.Restart();
+                        var s = design.Stats;
+                        Console.WriteLine("  stats: {0:0} t, {1:0} m3, {2:0.0} MW from producers, idle {3:0.00} MW, {4} ms", s.Mass / 1000, s.Inventory, s.Power.Sustained, s.Power.Idle.Total, t.ElapsedMilliseconds);
+                    }
+                    if (to != null)
+                        File.WriteAllText(to, design == null ? Json(m) : Json(design, walk, stats));
                 }
                 catch (UserError e)
                 {
@@ -81,7 +97,7 @@ namespace SEGenerator
         }
 
         /// <summary>What the analysis found, as research/tools/port_analysis_compare.py reads it.</summary>
-        static string Json(Design d)
+        static string Json(Design d, bool walk, bool stats)
         {
             int[] C(Vector3I c) => new[] { c.X, c.Y, c.Z };
             object P(Style.Paint p) => new { hsv = new[] { p.Colour.X, p.Colour.Y, p.Colour.Z }, name = p.Name, rgb = new[] { p.Rgb.R, p.Rgb.G, p.Rgb.B }.Select(x => (int)x), share = p.Share, blocks = p.Blocks };
@@ -137,9 +153,51 @@ namespace SEGenerator
                         paint = P(p.Value), uses = d.Style.RoleOf(p.Value.Colour) }),
                     rooms = d.Style.Rooms.Count, skins = d.Style.Skins.Ranked.ToDictionary(s => s.Key, s => s.Value), clutter = d.Style.Clutter, per_hundred = d.Style.ClutterPerHundred,
                 },
+                walk = !walk ? null : new { cells = d.Walk.Reached.Select(C), rooms = d.Air.Rooms.Select(d.Walk.ShareOf), starts = d.Walk.Starts, ladders = d.Walk.Ladders,
+                    uses = d.Walk.Uses.Select(u => new { at = C(u.Key.Min), key = u.Key.Key, away = double.IsInfinity(u.Value) ? -1 : u.Value }) },
+                stats = stats ? Json(d.Stats) : null,
                 unfinished = d.Model.Main.Blocks.Where(b => b.Airtight != b.Def?.Game.IsAirTight).Select(b => C(b.Min)),
                 families = d.Model.Blocks.GroupBy(b => b.Key).ToDictionary(b => b.Key, b => b.First().Family),
             });
+        }
+
+        static Dictionary<string, double> Votes(Tally<string> t) => t.Ranked.ToDictionary(v => v.Key, v => v.Value);
+
+        static object Json(Stats s)
+        {
+            object At(Func<Stats.Place, object> of) => new { space = of(Stats.Place.Space), air = of(Stats.Place.Air) };
+            object R(Wheels.Run r) => r == null ? null : new { t_to = r.To, top = r.Top, tipped = r.Tipped };
+            object B(Wheels.Bench b) => b == null ? null : new { sag = b.Sag, load_kg = b.Holds, bottomed = b.Bottomed, accel = R(b.Driven), assisted = R(b.Assisted) };
+            var w = s.Wheels;
+            return new
+            {
+                mass = s.Mass, inventory_m3 = s.Inventory, loads = s.Loads.Select(l => new { name = l.Name, mass = l.Mass, felt = l.Felt }), rated = s.Rated.ToDictionary(x => x.Key, x => Votes(x.Value)),
+                thrust = At(p => Votes(s.Thrust[p])), diagonal = new { ways = s.Diagonal, thrust = s.DiagonalThrust },
+                gyros = s.Gyros, torque = s.Torque, torque_used = s.TorqueUsed, inertia = s.Inertia, turns = s.Turns, quarter = s.Turns.Keys.ToDictionary(k => k, k => s.QuarterTurn(k).seconds),
+                top_speed = s.TopSpeed, top_turn = s.TopTurn,
+                power = new
+                {
+                    sources = Votes(s.Power.Sources), stored = s.Power.Stored, battery_out = s.Power.BatteryOut, battery_in = s.Power.BatteryIn, idle = Votes(s.Power.Idle), most = Votes(s.Power.Most),
+                    thrust = At(p => Votes(s.Power.Thrust[p])), each = s.Power.Each.ToDictionary(e => e.Key, e => new[] { e.Value.idle, e.Value.most }),
+                    budgets = s.Power.Budgets.Select(b => new { name = b.Name, what = b.What, draw = b.Draw, state = b.State.ToString(), lasts = b.Lasts }),
+                },
+                jump = s.Jumps == null ? null : new { drives = s.Jumps.Drives, one = s.Jumps.One, all = s.Jumps.All, spare = s.Jumps.Spare, shortest = s.Jumps.Shortest, longest = s.Jumps.Longest.Select(l => l.metres) },
+                fuel = new
+                {
+                    gases = s.Fuel.Gases.ToDictionary(g => g.Name, g => new { tanks = g.Tanks, stored = g.Stored, buffer = g.Buffer, made = g.Made, engines = g.Engines, thrust = Votes(g.Thrust),
+                        rates = g.Rates.Select(x => new { name = x.Name, litres = x.Litres, lasts = x.Lasts, with_generators = x.WithGenerators, sustained = x.Sustained }) }),
+                    items = s.Fuel.Items.ToDictionary(i => i.Key, i => new { reactors = i.Value.Reactors, output = i.Value.Output, per_hour = i.Value.PerHour, held = i.Value.Held }),
+                },
+                arms = new { counts = Votes(s.Arms.Counts), range = s.Arms.Range, room = s.Arms.Room, weapons = s.Arms.Weapons.ToDictionary(x => x.Key, x => new { count = x.Value.Count, shot = x.Value.Shot,
+                    burst = x.Value.Burst, sustained = x.Value.Sustained, feeds = x.Value.Feeds, range = x.Value.Range }) },
+                solar = s.Sunlight == null ? null : new { panels = s.Sunlight.Panels, rated = s.Sunlight.Rated, best = s.Sunlight.Best, average = s.Sunlight.Average, overhead = s.Sunlight.Overhead },
+                wheels = w == null ? null : w.All.Count == 0 ? (object)new { wheels = 0, mounts = Votes(w.Mounts) } : new
+                {
+                    wheels = w.All.Count, mounts = Votes(w.Mounts), driving = w.Driving.Count(), steering = w.Steering.Count(), axles = w.Axles.Count, wheelbase = w.Wheelbase, track = w.Track, steer = w.Steer,
+                    limit = w.Limit, cap = w.Cap, push = w.Push, most_push = w.MostPush, idle = w.Idle, draw = w.Draw, most_draw = w.MostDraw, assist = Votes(w.Assist), own_up = w.OwnUp, skipped = w.Skipped,
+                    set = B(w.Set), most = B(w.Most),
+                },
+            };
         }
 
         static string Json(Model m)
@@ -157,7 +215,7 @@ namespace SEGenerator
             VRageMath.Vector3 c = b.Data.ColorMaskHSV;
             return "{\"key\": " + Str(b.Key) + ", \"min\": " + V(b.Min) + ", \"ext\": " + V(b.Max - b.Min + Vector3I.One) + ", \"fwd\": " + Str(b.Orientation.Forward.ToString()) + ", \"up\": " + Str(b.Orientation.Up.ToString())
                 + ", \"colour\": [" + N(c.X) + ", " + N(c.Y) + ", " + N(c.Z) + "], \"skin\": " + Str(b.Data.SkinSubtypeId) + ", \"build\": " + N(b.Data.BuildPercent) + ", \"name\": " + Str(b.Name)
-                + ", \"enabled\": " + (b.Enabled ? "true" : "false") + ", \"known\": " + (b.Def != null ? "true" : "false") + ", \"ports\": " + P(b.Ports) + ", \"upgrades\": " + P(b.UpgradePorts) + "}";
+                + ", \"enabled\": " + (b.Enabled ? "true" : "false") + ", \"known\": " + (b.Def != null ? "true" : "false") + ", \"fault\": " + Str(b.Def?.Fault) + ", \"ports\": " + P(b.Ports) + ", \"upgrades\": " + P(b.UpgradePorts) + "}";
         }
 
         static string N(double v) => v.ToString("R", CultureInfo.InvariantCulture);

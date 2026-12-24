@@ -28,6 +28,32 @@ namespace SEGenerator.Analysis
         public readonly Stock Stock;
         public readonly Style Style;
 
+        Walk m_walk;
+        /// <summary>Asked of the game's physics the first time it's wanted.</summary>
+        public Walk Walk
+        {
+            get
+            {
+                if (m_walk == null)
+                    using (var scene = new Scene(Model))
+                        m_walk = new Walk(Model, Frame, Air, scene);
+                return m_walk;
+            }
+        }
+
+        Stats m_stats;
+        /// <summary>Asked of the design alive in the game, everything on, the first time it's wanted.</summary>
+        public Stats Stats
+        {
+            get
+            {
+                if (m_stats == null)
+                    using (var scene = new Scene(Model, running: true))
+                        m_stats = new Stats(Model, Frame, scene);
+                return m_stats;
+            }
+        }
+
         public Design(Model model)
         {
             Model = model;
