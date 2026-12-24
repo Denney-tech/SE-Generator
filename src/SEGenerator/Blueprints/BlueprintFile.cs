@@ -44,10 +44,8 @@ namespace SEGenerator.Blueprints
             if (data.Length > 3 && data[0] == 'P' && data[1] == 'K' && data[2] == 3)
                 data = Unzip(path, data, out inside);
             var file = new BlueprintFile { Path = path };
-            if (Xml(data, inside))
-                file.Take(Load<MyObjectBuilder_Definitions>(data, false), Load<MyObjectBuilder_Sector>, data, false, want);
-            else
-                file.Take(Load<MyObjectBuilder_Definitions>(data, true), Load<MyObjectBuilder_Sector>, data, true, want);
+            bool binary = !Xml(data, inside);
+            file.Take(Load<MyObjectBuilder_Definitions>(data, binary), () => Load<MyObjectBuilder_Sector>(data, binary), want);
             string side = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path), "mods.json");
             if (File.Exists(side))
                 file.Mods = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(side), "\"([^\"]+)\"|(\\d+)")
@@ -55,7 +53,7 @@ namespace SEGenerator.Blueprints
             return file;
         }
 
-        void Take(MyObjectBuilder_Definitions defs, Func<byte[], bool, MyObjectBuilder_Sector> sector, byte[] data, bool binary, string want)
+        void Take(MyObjectBuilder_Definitions defs, Func<MyObjectBuilder_Sector> world, string want)
         {
             if (defs?.ShipBlueprints?.Length > 0)
             {
@@ -72,7 +70,7 @@ namespace SEGenerator.Blueprints
             }
             else
             {
-                var groups = Groups(sector(data, binary)?.SectorObjects);
+                var groups = Groups(world()?.SectorObjects);
                 if (groups.Count == 0)
                     throw new UserError(Path + " holds no blueprint, prefab or world with grids");
                 var g = want == null ? groups[0] : groups.FirstOrDefault(x => x[0].DisplayName == want || want.EndsWith(" - " + x[0].DisplayName))
@@ -144,8 +142,8 @@ namespace SEGenerator.Blueprints
             try
             {
                 T ob;
-                using (var s = new MemoryStream(data))
-                    return (binary ? MyObjectBuilderSerializerKeen.DeserializePB(data, out ob, out _) : MyObjectBuilderSerializerKeen.DeserializeXML(data, out ob, out _)) ? ob : null;
+                bool read = binary ? MyObjectBuilderSerializerKeen.DeserializePB(data, out ob, out _) : MyObjectBuilderSerializerKeen.DeserializeXML(data, out ob, out _);
+                return read ? ob : null;
             }
             catch (Exception) when (binary)
             {

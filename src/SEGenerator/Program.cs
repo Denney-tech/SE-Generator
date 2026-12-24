@@ -1,27 +1,13 @@
 using System;
 using System.IO;
-using System.Runtime.CompilerServices;
+using SEOffline;
 
 namespace SEGenerator
 {
     public static class Program
     {
-        public static int Main(string[] args)
-        {
-            string bin64 = Path.Combine(Paths.GameDir, "Bin64");
-            if (!File.Exists(Path.Combine(bin64, "Sandbox.Game.dll")))
-            {
-                Console.Error.WriteLine("Space Engineers isn't at " + Paths.GameDir + " (set SE_GAME_DIR)");
-                return 2;
-            }
-            SEOffline.Engine.ResolveGameAssemblies(bin64);
-            int code = Run(args);                 // in a method of its own: the JIT needs the game's assemblies for it
-            Environment.Exit(code);               // the game's entity thread is a foreground thread
-            return code;
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        static int Run(string[] args)
+        // the commands stand in another class: the JIT meets the game's types only once Headless has made them loadable
+        public static int Main(string[] args) => Headless.Run(() =>
         {
             try
             {
@@ -32,12 +18,7 @@ namespace SEGenerator
                 Console.Error.WriteLine("error: " + e.Message);
                 return 1;
             }
-            catch (Exception e)
-            {
-                Console.Error.WriteLine("FAILED: " + e);
-                return 1;
-            }
-        }
+        }, Path.Combine(Paths.GameDir, "Bin64"));
     }
 
     /// <summary>Something the user can put right; its message is all they need.</summary>

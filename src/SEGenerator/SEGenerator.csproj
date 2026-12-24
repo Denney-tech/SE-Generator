@@ -12,23 +12,16 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <SEOfflineDir Condition="'$(SEOfflineDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\SE-Offline</SEOfflineDir>
-    <SEBin64 Condition="'$(SEBin64)' == ''">C:\Program Files (x86)\Steam\steamapps\common\SpaceEngineers\Bin64</SEBin64>
     <AppConfig>$(SEOfflineDir)\App.config</AppConfig>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-    <!-- SE Offline as built (`dotnet build -c Release` there), not built from here: its program is the Python's cache key -->
-    <Reference Include="$(SEOfflineDir)\bin\Release\SEOffline.exe" Private="true" />
+    <!-- SE Offline's library as built (`dotnet build -c Release` there), not built from here: it's the Python's cache key.
+         Copied on its own: Private="true" would bring the game's assemblies along. -->
+    <Reference Include="$(SEOfflineDir)\bin\Release\SEOffline.Engine.dll" Private="false" />
+    <None Include="$(SEOfflineDir)\bin\Release\SEOffline.Engine.dll" Link="SEOffline.Engine.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System.IO.Compression" />
-    <Reference Include="$(SEBin64)\Sandbox.Common.dll" Private="false" />
-    <Reference Include="$(SEBin64)\Sandbox.Game.dll" Private="false" />
-    <Reference Include="$(SEBin64)\SpaceEngineers.Game.dll" Private="false" />
-    <Reference Include="$(SEBin64)\SpaceEngineers.ObjectBuilders.dll" Private="false" />
-    <Reference Include="$(SEBin64)\VRage.dll" Private="false" />
-    <Reference Include="$(SEBin64)\VRage.Game.dll" Private="false" />
-    <Reference Include="$(SEBin64)\VRage.Library.dll" Private="false" />
-    <Reference Include="$(SEBin64)\VRage.Math.dll" Private="false" />
   </ItemGroup>
+  <Import Project="$(SEOfflineDir)\Game.props" />
 </Project>
