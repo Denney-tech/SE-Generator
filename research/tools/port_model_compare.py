@@ -65,11 +65,13 @@ for src in sys.argv[2:]:
             if b.key != n["key"]:
                 diff("block", "%s -> %s" % (b.key, n["key"]), tuple(map(int, b.min)), n["min"])
                 continue
+            if n["fault"]:
+                diff("the game couldn't place it", b.key, "-", n["fault"])
             for k, a, c in (("known", b.d is not None, n["known"]), ("min", list(map(int, b.min)), n["min"]), ("cells", list(map(int, b.ext)), n["ext"]),
                             ("orientation", (b.fwd, b.up), (n["fwd"], n["up"])), ("skin", b.skin or "", n["skin"] or ""),
                             ("custom name", b.name or "", n["name"] or ""), ("enabled", b.enabled, n["enabled"]),
                             ("ports", ports(b.ports()), sorted(n["ports"])), ("upgrade ports", ports(b.upgrade_ports()), sorted(p[:2] for p in n["upgrades"]))):
-                if a != c:
+                if a != c and not (n["fault"] and "ports" in k):    # (its ports weren't read)
                     diff(k, b.key, a, c)
             if not near(b.colour or (0, -1, 0), n["colour"]):
                 diff("colour", b.key, b.colour, n["colour"])

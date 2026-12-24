@@ -43,7 +43,7 @@ def folder(mod_id):
         return mod_id
     for root in (paths.WORKSHOP, COPIES, paths.LOCAL_MODS):
         d = os.path.join(root, mod_id)
-        if os.path.isdir(d):
+        if os.path.isdir(os.path.join(d, "Data")):           # (one without holds nothing to load, so it never hides a copy that does)
             return d
     return None
 
@@ -187,8 +187,6 @@ def library(mod_id):
         return {}, {}
     mod_id = os.path.basename(os.path.normpath(d))
     fp = _fingerprint(d)
-    if _LIBRARIES.get(d, ("",))[0] == fp:
-        return _LIBRARIES[d][1]
     if _failed.get(mod_id, ("", 0))[0] == fp and time.time() - _failed[mod_id][1] < RETRY:
         return {}, {}
     try:
@@ -196,6 +194,9 @@ def library(mod_id):
     except blockdefs.NoGame:                                 # (not read: tried again later, never kept as "no blocks")
         _failed[mod_id] = (fp, time.time())
         return {}, {}
+    had = _LIBRARIES.get(d)
+    if had and had[0] == fp and had[1][0] is mine:           # (blockdefs answers anew once the game or SE Offline changed)
+        return had[1]
     scripted = _scripted(d)
     wc = weaponcore_parts(d) if scripted else {}
     known = catalogue.load()
