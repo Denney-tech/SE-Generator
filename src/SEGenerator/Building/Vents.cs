@@ -1,0 +1,260 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Sandbox.Definitions;
+using SEGenerator.Analysis;
+using SEGenerator.Blueprints;
+using VRageMath;
+using Direction = VRageMath.Base6Directions.Direction;
+
+namespace SEGenerator.Building
+{
+    /// <summary>Which rooms have an air vent: null leaves them as the design has them.</summary>
+    public sealed class VentRequest
+    {
+        /// <summary>every room, those of Least cells or more (min), the main (largest) one only, or none; the airlocks apart.</summary>
+        public string Rooms { get; private set; }
+        public int Least { get; private set; }
+        /// <summary>Whether each airlock has one, or none does.</summary>
+        public bool? Airlocks { get; private set; }
+
+        public bool Any => Rooms != null || Airlocks != null;
+
+        /// <param name="said">every, min=CELLS, main or none.</param>
+        public void Set(string said)
+        {
+            var words = said.ToLowerInvariant().Split('=');
+            int least = 0;
+            if (words[0] == "min" ? words.Length != 2 || !int.TryParse(words[1], NumberStyles.None, CultureInfo.InvariantCulture, out least) || least < 1 : words.Length != 1 || !new[] { "every", "main", "none" }.Contains(words[0]))
+                throw new UserError("--vents takes every, min=CELLS, main or none, not \"" + said + "\"");
+            (Rooms, Least) = (words[0], least);
+        }
+
+        /// <param name="said">each or none.</param>
+        public void SetAirlocks(string said)
+        {
+            if (said != "each" && said != "none")
+                throw new UserError("--airlock-vents takes each or none, not \"" + said + "\"");
+            Airlocks = said == "each";
+        }
+    }
+
+    public sealed partial class Targets
+    {
+        const double Lower = 3;                         // cells farther from the conveyors that a place on the ceiling is worth
+
+        /// <summary>Brings the rooms' vents to what's asked: takes those not wanted out, and gives each room that should have one and has none its own.</summary>
+        void Vent()
+        {
+            var ask = m_request.Vents;
+            if (!ask.Any)
+                return;
+            var uses = m_design.Uses.Rooms;
+            var locks = uses.Rooms.Where(r => r.Kind == "airlock").ToList();
+            var inner = uses.Rooms.Where(r => r.Kind != "airlock" && LifeSupport.IsInside(r)).ToList();
+            var vents = m_site.Blocks.Where(b => b.VentsAt != null).ToList();
+            bool Has(RoomUse r) => r.Vents > 0 && uses.VentsOf(r.Room.Cells).Any(vents.Contains) || vents.Any(v => RoomUses.Serves(m_site.Cells, v, r.Room.Cells));
+
+            var drop = (ask.Rooms == "none" ? inner : new List<RoomUse>()).Concat(ask.Airlocks == false ? locks : new List<RoomUse>()).ToList();
+            int gone = 0, swapped = 0;
+            var kept = new List<Block>();
+            if (drop.Count > 0)
+            {
+                // (one that serves a room that keeps its vents stays)
+                var needed = new HashSet<Block>(uses.Rooms.Except(drop).SelectMany(r => uses.VentsOf(r.Room.Cells)));
+                foreach (var v in drop.SelectMany(r => uses.VentsOf(r.Room.Cells)).Distinct().Where(v => vents.Contains(v) && !needed.Contains(v)).ToList())
+                {
+                    bool named = m_named.Contains(v.Data.EntityId), took = !named && TakeVent(v), swap = !named && !took && SwapVent(v);
+                    if (!took && !swap)
+                    {
+                        kept.Add(v);
+                        continue;
+                    }
+                    vents.Remove(v);
+                    gone++;
+                    swapped += swap ? 1 : 0;
+                }
+            }
+            if (kept.Count > 0)
+                Warnings.Add(string.Format("air vents: {0} that should go stay, as a toolbar names them, or the grid, a room's air or people's way hang on them: {1}", kept.Count, string.Join(", ", kept.Take(4).Select(v => v.Key + " at " + v.Min))));
+
+            var want = ask.Rooms == "every" ? inner : ask.Rooms == "min" ? inner.Where(r => r.Room.Cells.Count >= ask.Least).ToList()
+                : ask.Rooms == "main" ? inner.OrderByDescending(r => r.Room.Cells.Count).Take(1).ToList() : new List<RoomUse>();
+            if (ask.Airlocks == true)
+                want.AddRange(locks);
+            int added = 0, leaky = 0;
+            var missed = new List<string>();
+            var lacking = want.Where(r => !Has(r)).ToList();
+            var supply = lacking.Any(r => r.Room.Sealed) ? Oxygen() : null;
+            foreach (var r in lacking.Where(r => !Has(r)))              // (one added may serve two)
+            {
+                if (!r.Room.Sealed)
+                {
+                    leaky++;                                    // (a vent does nothing for a room the game doesn't find airtight)
+                    continue;
+                }
+                var vent = AddVent(r.Room.Cells, supply, out string why);
+                if (vent == null)
+                    missed.Add("room " + r.Index + " (" + r.Label + "): " + why);
+                else
+                {
+                    vents.Add(vent);
+                    added++;
+                }
+            }
+            Notes.Add(string.Format("air vents ({0}{1}): {2} added, {3} taken away{4}{5}", ask.Rooms == null ? "rooms as the design" : ask.Rooms == "min" ? "rooms of " + ask.Least + " cells or more" : ask.Rooms == "none" ? "none in rooms" : ask.Rooms + " room",
+                ask.Airlocks == null ? "" : ask.Airlocks == true ? ", each airlock" : ", none in airlocks", added, gone, swapped > 0 ? ", " + swapped + " of them for a conveyor junction, as lines run through them" : "", leaky > 0 ? "; " + Plan.Count(leaky, "room") + " passed over, not being airtight" : ""));
+            if (missed.Count > 0)
+                Warnings.Add(string.Format("air vents: {0} that should have one took none; --stage zoning=0.9 lets one take a wall block's place, --stage networks=0.9 lets conveyors run through the plating: {1}", Plan.Count(missed.Count, "room"), string.Join("; ", missed.Take(4))));
+        }
+
+        /// <summary>Takes a vent out; the hole one set in a wall leaves is filled with armour.</summary>
+        bool TakeVent(Block vent)
+        {
+            int mark = m_site.Mark;
+            var shut = vent.Cells().SelectMany(c => Cells.Around.Select(d => (c, d))).Where(f => !Air.Passes(m_site.Cells, f.c, f.d)).ToList();
+            if (!Remove(new[] { vent }))
+                return false;
+            var open = shut.Where(f => m_site.IsFree(f.c) && Air.Passes(m_site.Cells, f.c, f.d)).Select(f => f.c).Distinct(Vector3I.Comparer).ToList();
+            var plugs = open.Select(Plug).ToList();
+            if (plugs.All(p => p != null && m_site.Holds(p)) && (plugs.Count == 0 || Passage?.Keeps(plugs) != false))
+                return true;
+            m_site.Back(mark);
+            return false;
+        }
+
+        /// <summary>Puts a conveyor junction in the place of a vent lines run through, unless that joins two networks.</summary>
+        bool SwapVent(Block vent)
+        {
+            if (vent.Extent != Vector3I.One)
+                return false;
+            int mark = m_site.Mark;
+            var before = new Networks(m_site.Blocks);
+            var held = Mounts.Of(vent, m_site.Cells).ToList();
+            var junction = m_site.Like(vent, m_router.Junction, vent.Min, MyBlockOrientation.Identity, plain: true);
+            m_site.Remove(vent);
+            m_site.Add(junction);
+            var after = new Networks(m_site.Blocks);
+            Block Was(Block b) => before.Of[b == junction ? vent : b];
+            bool same = after.Of.GroupBy(o => o.Value, o => Was(o.Key)).All(n => n.Distinct().Count() == 1) && after.Of.GroupBy(o => Was(o.Key), o => o.Value).All(n => n.Distinct().Count() == 1);
+            if (same && m_site.Holds(junction) && m_site.StillTogether(held) && !IsBurnt(junction) && m_seal.Holds(new[] { junction.Min }) && Passage?.Keeps(new[] { junction }, gone: new[] { vent }) != false)
+                return true;
+            m_site.Back(mark);
+            return false;
+        }
+
+        /// <summary>The network vents draw on: the biggest with oxygen made or kept on it, or the main one; null where there's neither.</summary>
+        Func<Block, bool> Oxygen()
+        {
+            var nets = new Networks(m_site.Blocks);
+            bool Gives(Block b) => b.Type == "OxygenGenerator" || b.Type == "OxygenFarm" || b.Def.Game is MyGasTankDefinition t && t.StoredGasId.SubtypeName == "Oxygen";
+            var net = nets.Of.GroupBy(o => o.Value, o => o.Key).Where(n => n.Any(Gives)).OrderByDescending(n => n.Count()).FirstOrDefault();
+            if (net == null)
+            {
+                Warnings.Add("air vents: nothing in the design makes or keeps oxygen for them");
+                return On(Kind.Net.Main);
+            }
+            var one = net.First(Gives);
+            return b => b == one;
+        }
+
+        /// <summary>The vents to try, of those that do or don't seal all but their grate: the design's own, the one it uses most first, then the game's; in the look asked for.</summary>
+        List<BlockDef> VentKinds(bool walled)
+        {
+            bool IsWalled(BlockDef d) => Base6Directions.EnumDirections.Count(f => d.Seals(Vector3I.Zero, f)) == 5;
+            return m_site.Blocks.Where(b => b.VentsAt != null && b.Extent == Vector3I.One && IsWalled(b.Def) == walled).GroupBy(b => b.Def).OrderByDescending(g => g.Count()).Select(g => g.Key)
+                .Concat(new[] { BlockDef.Find("AirVent/" + (m_site.Grid.Large ? walled ? "AirVentFull" : "" : walled ? "SmallAirVentFull" : "SmallAirVent")) })
+                .Where(d => d != null).Select(d => m_request.Looks.Choose(d, m_main)).Where(d => d != null).Distinct().ToList();
+        }
+
+        /// <summary>
+        /// Gives a room a vent that joins the oxygen: on its ceiling or a wall where nobody stands, or in the place of a ceiling or wall block
+        /// where the zoning stage may change, or anywhere in it people can still get by. The vent, or null and why.
+        /// </summary>
+        Block AddVent(HashSet<Vector3I> room, Func<Block, bool> supply, out string why)
+        {
+            why = "";
+            if (supply == null)
+            {
+                why = "no conveyor network to join";
+                return null;
+            }
+            Direction up = m_design.Frame.Up, down = Base6Directions.GetFlippedDirection(up);
+            var doors = room.Where(c => c.Neighbours().Any(n => m_site.Cells.TryGetValue(n, out var b) && b.IsDoor)).Set();
+            var free = room.Where(c => m_site.IsFree(c) && !doors.Contains(c)).Set();
+            var walls = new Dictionary<Vector3I, Block>(Vector3I.Comparer);
+            if (m_request.Of(Stage.Zoning) < Freedom.Keep)
+                foreach (var c in room.SelectMany(c => c.Neighbours()).Where(c => !room.Contains(c) && !c.Neighbours().Any(IsOutside)))
+                    if (m_site.Cells.TryGetValue(c, out var b) && IsWall(b))
+                        walls[c] = b;
+            var nets = new Networks(m_site.Blocks);
+            var net = nets.Of.Where(o => supply(o.Key)).Select(o => o.Value).FirstOrDefault();
+            var ports = nets.At.Where(p => nets.Of[p.Value] == net).Select(p => p.Key.cell).Distinct(Vector3I.Comparer).ToList();
+            var near = new Dictionary<Vector3I, double>(Vector3I.Comparer);
+            double Away(Vector3I c)
+            {
+                if (!near.TryGetValue(c, out double d))
+                    near[c] = d = Distance(c, c, ports);
+                return d;
+            }
+            var whys = new List<string>();
+            foreach (var (places, walled, name) in new (ICollection<Vector3I>, bool, string)[] { (free.Where(c => Passage?.Stands(c) != true).Set(), false, "off the walk"), (walls.Keys, true, "in a wall"), (free, false, "in the room") })
+            {
+                var kinds = places.Count == 0 ? new List<BlockDef>() : VentKinds(walled);
+                string stop = places.Count > 0 ? "a vent needs a DLC the build may not use" : null;
+                foreach (var def in kinds)
+                {
+                    // (new, and in no group: a copy of an airlock's would draw the room's air out with it)
+                    var like = m_site.Like(m_site.Blocks[0], def, places.First(), MyBlockOrientation.Identity, plain: true);
+                    var growth = new Growth(m_site, m_router, like, 0, m_site.Mass)
+                    {
+                        Each = 1,
+                        Joins = supply,
+                        Poses = Base6Directions.EnumDirections.OrderBy(f => f == down ? 0 : f == up ? 2 : 1).Select(f => new MyBlockOrientation(f, Frame.Square(f, up) ? up : m_design.Frame.Forward)).ToList(),
+                        Places = () => places,
+                        Open = places.Contains,
+                        // (near the conveyors, and rather on the ceiling)
+                        Score = (min, max) => Away(min) + (room.Contains(min.Next(walled ? down : up)) == walled ? 0 : Lower),
+                        Misses = (min, max) => Exposed.Misses(def, min, max, false),
+                        Bar = BarOf(def),
+                        Displaces = b => walled ? new[] { walls[b.Min] } : new Block[0],
+                        Fits = b => !IsBurnt(b) && IsOpenAhead(b, walled) && (walled || IsBacked(b)),
+                        Accept = added => added.All(b => RoomUses.Serves(m_site.Cells, b, room)) && m_seal.Holds(added.SelectMany(b => b.Cells()))
+                            && Passage?.Keeps(added, gone: walled ? added.Select(b => walls[b.Min]).ToList() : null) != false,
+                        Refusal = "no place keeps the room's air and people's way",
+                    };
+                    stop = growth.To(1);
+                    if (growth.Added.Count > 0)
+                    {
+                        WarnMissed("air vents", growth.Added);
+                        return growth.Added[0];
+                    }
+                }
+                if (stop != null)
+                    whys.Add(name + ": " + stop);
+            }
+            why = whys.Count == 0 ? "it has no free cell but in front of its doors" : string.Join(", ", whys);
+            return null;
+
+            // its grate on the room's air, whatever stands there
+            bool IsOpenAhead(Block b, bool walled)
+            {
+                var front = b.ToGrid(Direction.Forward);
+                var at = b.Min.Next(front);
+                return room.Contains(at) && (m_site.IsFree(at) || walled && m_site.Cells.TryGetValue(at, out var there) && !there.IsDoor && !there.Seals(at, Base6Directions.GetFlippedDirection(front)));
+            }
+
+            bool IsBacked(Block b)
+            {
+                var back = b.ToGrid(Direction.Backward);
+                return m_site.Cells.TryGetValue(b.Min.Next(back), out var behind) && !behind.IsDoor && Mounts.Joined(b, behind, back);
+            }
+        }
+
+        static readonly HashSet<string> s_walls = new HashSet<string> { "walls and pillars", "floors and structural" };
+
+        /// <summary>A block of one cell that only parts what's on either side of it.</summary>
+        static bool IsWall(Block b) => b.Def != null && b.Extent == Vector3I.One && b.Def.Ports.Count == 0 && !b.IsDoor && (Analysis.Shell.IsArmour(b) || s_walls.Contains(b.Family));
+    }
+}

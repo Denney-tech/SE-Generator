@@ -65,6 +65,7 @@ namespace SEGenerator.Building
         readonly HashSet<Vector3I> m_leaks = new HashSet<Vector3I>(Vector3I.Comparer);      // plating whose place no duct seals
         readonly Dictionary<Run, (BlockDef straight, BlockDef bend)> m_style = new Dictionary<Run, (BlockDef, BlockDef)>();
         readonly BlockDef m_junction;
+        internal BlockDef Junction => m_junction;
         readonly Func<BlockDef, BlockDef> m_prefer;
         readonly Block m_paint;
 

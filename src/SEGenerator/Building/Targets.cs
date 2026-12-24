@@ -51,8 +51,9 @@ namespace SEGenerator.Building
         /// <summary>What the conveyors laid are made of.</summary>
         public readonly PieceSets Pieces = new PieceSets();
         public readonly UpgradeRequest Upgrades = new UpgradeRequest();
+        public readonly VentRequest Vents = new VentRequest();
         /// <summary>Nothing is to be changed.</summary>
-        public bool IsPlain => Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any;
+        public bool IsPlain => Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
         /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
         public double Master = 1;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
@@ -242,6 +243,7 @@ namespace SEGenerator.Building
             foreach (var (target, value) in order)
                 Bring(target, value);
             Upgrade();
+            Vent();
             LayBanks();
             for (int pass = 1, mark = -1; mark != m_site.Mark; pass++)
             {

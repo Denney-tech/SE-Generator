@@ -10,6 +10,7 @@ using VRage.Game;
 using VRage.Game.Components;
 using VRage.Game.Components.Interfaces;
 using VRage.Game.Entity.UseObject;
+using VRage.Game.Models;
 using VRage.Game.ObjectBuilders.ComponentSystem;
 using VRageMath;
 
@@ -57,6 +58,8 @@ namespace SEGenerator.Blueprints
         public readonly double Holds;
         /// <summary>It can hold items.</summary>
         public readonly bool HasInventory;
+        /// <summary>The cell an air vent takes its air from and gives it to, as a port's; null for one that does neither.</summary>
+        public readonly Vector3I? Vents;
         /// <summary>What its flames burn at full thrust, a thruster.</summary>
         public readonly IReadOnlyList<Flame> Flames = new Flame[0];
         readonly Dictionary<(MyBlockOrientation, int), Mirrored?> m_mirrored = new Dictionary<(MyBlockOrientation, int), Mirrored?>();
@@ -93,6 +96,8 @@ namespace SEGenerator.Blueprints
                             .Where(d => MyGridGasSystem.IsAirtightBlock(block, it.Current, Base6Directions.GetVector(d))).Aggregate(0, (bits, d) => bits | 1 << (int)d);
                     if (block.FatBlock is MyThrust engine)
                         Flames = Flame.Of(engine);
+                    if (game is MyAirVentDefinition && !string.IsNullOrEmpty(game.Model) && MyModels.GetModelOnlyDummies(game.Model).Dummies.TryGetValue("vent_001", out var vent))     // (as MyAirVent finds its room)
+                        Vents = grid.WorldToGridInteger((MatrixD.Normalize(vent.Matrix) * block.FatBlock.WorldMatrix).Translation) - block.Position;
                     UseFaces = FacesUsed(block.FatBlock, out UsedInside);
                     if (block.FatBlock != null && !string.IsNullOrEmpty(game.Model))
                         UpgradePorts = MyMultilineConveyorEndpoint.GetLinePositions(block.FatBlock, "detector_upgrade")

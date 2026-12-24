@@ -6200,6 +6200,15 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **Upgrade modules** (`Upgrades`; `--upgrades KIND=MODULE[:SHARE]+...`): the Python's rule, with the modules known by
       the upgrade the game gives them. On published designs nearly every port is taken already; on a plain box they
       fill a refinery's and an assembler's.
+    - **Air vents by room** (`Vents`; `--vents every|min=CELLS|main|none`, `--airlock-vents each|none`): the Python's
+      rule, with these differences. A vent serves the room the game says: the air at the point its model marks
+      (`vent_001`), where the port read its front face (one more room of 79 designs' has one). Rooms the game doesn't
+      find airtight are passed over, as a vent does nothing there. A new vent is plain and in no terminal group (a copy of
+      an airlock's would draw a room's air out), joins the biggest network with oxygen on it, and isn't placed
+      where it can't. It goes where nobody stands first, then in a wall's place (`--stage zoning=0.9`), then anywhere
+      people get by. One taken out of a wall leaves an armour cube, one that lines run through a conveyor junction; one a
+      toolbar names stays. 24 designs with every room asked for, and with none: no fault read back; the vents
+      are found in their rooms when the built files are read. A new room's vent, as the design has them, comes with stretching.
     - **Counted types are left alone:** an acceleration target neither adds nor takes thrusters of a type that
       `thrusters.WAY.TYPE` counts (the two undid each other).
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session

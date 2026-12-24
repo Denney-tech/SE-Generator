@@ -26,6 +26,7 @@ namespace SEGenerator
             + "                        [--bank WAY[.TYPE][:shape=keep|linear|rect|square|cluster][:split=type|none][:max=N][:mirror=yes|no]\n"
             + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover=cubes]] [--thrust-fill WAY=TYPE[+TYPE]]\n"
             + "                        [--upgrades refineries|assemblers|all=productivity|effectiveness|energy[:SHARE][+...]]\n"
+            + "                        [--vents every|min=CELLS|main|none] [--airlock-vents each|none]\n"
             + "                        [--conveyor-pieces source|junction|reinforced | hull|inside|outside=source|junction|reinforced|industrial]\n"
             + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] SOURCE...\n"
             + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
@@ -239,6 +240,10 @@ namespace SEGenerator
                 }
                 else if (args[i] == "--upgrades")
                     request.Upgrades.Set(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--vents")
+                    request.Vents.Set(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--airlock-vents")
+                    request.Vents.SetAirlocks(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--conveyor-pieces")
                     request.Pieces.Set(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--bank" || args[i] == "--thrust-fill")

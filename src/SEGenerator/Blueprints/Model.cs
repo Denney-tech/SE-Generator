@@ -102,6 +102,9 @@ namespace SEGenerator.Blueprints
             return Base6Directions.GetAxis(ToOwn(face)) != Base6Directions.Axis.ForwardBackward;
         }
 
+        /// <summary>The cell whose air an air vent works; null for one that works none.</summary>
+        public Vector3I? VentsAt => Def?.Vents is Vector3I own ? InGrid(new Port(own, Base6Directions.Direction.Forward, false)).Cell : (Vector3I?)null;
+
         /// <summary>One of its cells from the one its definition's Center falls on, in its own axes.</summary>
         Vector3I FromCentre(Vector3I cell)
         {
