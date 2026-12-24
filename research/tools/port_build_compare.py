@@ -35,7 +35,7 @@ for src in sys.argv[2:]:
     for cat, text in diffs:
         text = str(text)
         kind = cat + ": " + re.sub(r"\([-\d, ]+\)", "", re.sub(r"(:| is| expected).*", "", text)).split(" ")[-1] if cat != "note" else "note"
-        extra = re.fullmatch(r"(?:(?!%s).)*%s extra field ([\w#]+)" % (CELL, CELL), text)     # (what follows the block's cell, and no value)
+        extra = ", expected " not in text and re.search(CELL + r" extra field ([\w#]+)$", text)     # (a difference in value always says what was expected)
         if extra:                                                     # (what the file has beyond its source: mostly defaults the game's
             defaults += 1                                             # writer spells out, but only a look at each kind can tell)
             kind = "extra field " + extra[1].split("#")[0]

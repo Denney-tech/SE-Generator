@@ -234,24 +234,30 @@ namespace SEGenerator.Building
             for (int pass = 1, mark = -1; mark != m_site.Mark; pass++)
             {
                 mark = m_site.Mark;
-                List<(string target, double value)> changed = new List<(string, double)>(), settled = new List<(string, double)>();
+                var changed = new HashSet<string>();
+                var left = new Dictionary<string, double>();                        // how far each target was from met as its own turn left it
+                var movers = thrust.ToDictionary(t => t.target, t => new List<string>());       // ... and those whose turn moved it since
+                double Off((string target, double value) t, Measures m) => Math.Abs(Value(m, t.target) - t.value);
+                var now = new Measures(m_build, m_design.Frame);
                 foreach (var t in thrust)
                 {
                     int before = m_site.Mark;
                     Bring(t.target, t.value);
                     if (m_site.Mark != before)
-                        changed.Add(t);
-                    else if (pass >= ThrustPasses && IsMet(Value(new Measures(m_build, m_design.Frame), t.target), t.value))
-                        settled.Add(t);                         // (what's met may yet be undone by the next)
+                    {
+                        changed.Add(t.target);
+                        var then = now;
+                        now = new Measures(m_build, m_design.Frame);
+                        foreach (var o in left.Keys.Where(o => Value(now, o) != Value(then, o)))
+                            movers[o].Add(t.target);
+                    }
+                    left[t.target] = Off(t, now);
                 }
                 if (pass < ThrustPasses)
                     continue;
-                var end = new Measures(m_build, m_design.Frame);
-                foreach (var (target, value) in changed.Concat(settled).Where(t => !failed.Contains(t.target) && !IsMet(Value(end, t.target), t.value)).ToList())
-                {
-                    string others = string.Join(", ", changed.Select(t => t.target).Where(t => t != target).DefaultIfEmpty("its mirrored twin"));
-                    Fail(target, value, settled.Any(t => t.target == target) ? "what was changed for " + others + " undid it" : "it and " + others + " undo each other");
-                }
+                // (one whole blocks came no nearer to, and nothing moved since, isn't undone)
+                foreach (var t in thrust.Where(t => !failed.Contains(t.target) && !IsMet(Value(now, t.target), t.value) && Off(t, now) > left[t.target]).ToList())
+                    Fail(t.target, t.value, changed.Contains(t.target) ? "it and " + string.Join(", ", movers[t.target]) + " undo each other" : "what was changed for " + string.Join(", ", movers[t.target]) + " undid it");
                 break;
             }
             var built = new Measures(m_build, m_design.Frame);

@@ -159,8 +159,10 @@ namespace SEGenerator.Building
                 var way = Search(starts, ends, longest, outside);
                 if (way == null)
                     return null;
+                // (what hung on the plating must still hang together: a pair of pipes there may hold only each other)
+                var held = way.Where(c => c.run == Run.Hull && m_site.Cells.ContainsKey(c.cell)).Select(c => Mounts.Of(m_site.Cells[c.cell], m_site.Cells).ToList()).ToList();
                 var pieces = Lay(way);
-                if (pieces != null && m_seal.Holds(way.Where(c => c.run == Run.Hull).Select(c => c.cell)))
+                if (pieces != null && held.All(m_site.StillTogether) && m_seal.Holds(way.Where(c => c.run == Run.Hull).Select(c => c.cell)))
                     return pieces;
                 m_site.Back(mark);
                 var plating = way.Where(c => c.run == Run.Hull).Select(c => c.cell).ToList();

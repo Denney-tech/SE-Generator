@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 
 namespace SEGenerator
 {
@@ -27,6 +31,27 @@ namespace SEGenerator
         public static readonly string Build = Path.Combine(Root, "build");
         /// <summary>The generator's own data: what a block is for, the knobs, the roles.</summary>
         public static readonly string Data = Path.Combine(Root, "generator", "data");
+
+        /// <summary>A file's or folder's one full path, whatever links, short names or mapped drives it was reached by; null for one that isn't there.</summary>
+        public static string Real(string path)
+        {
+            const int Shared = 7, Existing = 3, Folders = 0x02000000;
+            if (!File.Exists(path) && !Directory.Exists(path))
+                return null;
+            using (var file = CreateFile(Path.GetFullPath(path), 0, Shared, IntPtr.Zero, Existing, Folders, IntPtr.Zero))
+            {
+                var name = new StringBuilder(short.MaxValue);
+                int length = file.IsInvalid ? 0 : GetFinalPathNameByHandle(file, name, name.Capacity, 0);
+                if (length == 0 || length >= name.Capacity)
+                    throw new IOException("can't tell where " + path + " is", new Win32Exception());
+                return name.ToString().TrimEnd('\\');
+            }
+        }
+
+        [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern SafeFileHandle CreateFile(string name, int access, int share, IntPtr security, int creation, int flags, IntPtr template);
+        [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern int GetFinalPathNameByHandle(SafeFileHandle file, StringBuilder name, int length, int flags);
 
         static string FindLibrary()
         {

@@ -179,6 +179,13 @@ namespace SEGenerator.Building
             return a == b;
         }
 
+        /// <summary>Whether those of some blocks that still stand hang together.</summary>
+        internal bool StillTogether(IEnumerable<Block> blocks)
+        {
+            var left = blocks.Where(b => Cells.TryGetValue(b.Min, out var at) && at == b).ToList();
+            return left.Skip(1).All(b => HoldsTogether(b, left[0]));
+        }
+
         /// <summary>Puts a block on the grid, in the terminal groups another is in.</summary>
         public void Add(Block b, Block grouped = null)
         {

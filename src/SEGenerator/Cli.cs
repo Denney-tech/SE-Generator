@@ -69,13 +69,14 @@ namespace SEGenerator
             int bad = 0;
             if (outDir != null)
                 Directory.CreateDirectory(outDir);
-            foreach (var source in args.Skip(outDir == null ? 1 : 3))
+            var sources = args.Skip(outDir == null ? 1 : 3).ToList();
+            foreach (var source in sources)
             {
                 string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : args[0] == "check" ? ".check" : ""));
                 try
                 {
-                    if (to != null && IsWithin(source, to))
-                        throw new UserError("it would be overwritten: it's in " + Path.GetFullPath(to) + ", where its own output goes");
+                    if (to != null && sources.FirstOrDefault(s => IsWithin(s, to)) is string lost)
+                        throw new UserError((lost == source ? "it" : lost) + " would be overwritten: it's in " + Path.GetFullPath(to) + ", where its output goes");
                     if (builds)
                         Build.Clear(to);
                     else if (to != null)
@@ -152,8 +153,7 @@ namespace SEGenerator
             int name = path.LastIndexOf('#');                           // (one of several in a file)
             if (name > 0 && !File.Exists(path) && !Directory.Exists(path))
                 path = path.Substring(0, name);
-            string End(string p) => Path.GetFullPath(p).TrimEnd('\\', '/') + "\\";
-            return End(path).StartsWith(End(folder), StringComparison.OrdinalIgnoreCase);
+            return Paths.Real(folder) is string there && Paths.Real(path) is string it && (it + "\\").StartsWith(there + "\\", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>The other looks of the game's blocks named, or of all that have any.</summary>
