@@ -319,9 +319,11 @@ def scene():
            "blocks": sum(len(g["blocks"]) for g in model["grids"]), "keys": keys,
            "types": len({b["key"] for g in model["grids"] for b in g["blocks"]}),
            "frame": fr["scene"], "frames": {str(k): v for k, v in fr["grids"].items()}, "skins": skins}
-    if len(_scenes) > 16:
-        _scenes.pop(next(iter(_scenes)))
-    _scenes[stamp] = (out, ids, mods_print(ids))
+    from . import mods as mods_mod
+    if not mods_mod.unread(ids):                     # (a mod that couldn't be read is drawn as boxes: not kept so)
+        if len(_scenes) > 16:
+            _scenes.pop(next(iter(_scenes)))
+        _scenes[stamp] = (out, ids, mods_print(ids))
     return jsonify(out)
 
 

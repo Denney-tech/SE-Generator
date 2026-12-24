@@ -14,7 +14,7 @@ import time
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, ".")
-from generator import blockdefs, convert, design, edit, mods, reproduce, seoffline, tuning, verify  # noqa: E402
+from generator import blockdefs, convert, design, edit, meshpack, mods, reproduce, seoffline, tuning, verify  # noqa: E402
 from generator.analyze import networks, walk  # noqa: E402
 from generator.analyze.model import Model  # noqa: E402
 from generator.lib import sebp, walkmodel  # noqa: E402
@@ -259,6 +259,38 @@ def unread_mod():
         check("a mod's blocks say all that the game's do", not short, dict(list(short.items())[:3]))
 
 
+def unread_models():
+    """A mod whose models can't be read: its scene isn't kept, so they're drawn once they can be."""
+    from generator import server
+    d, bp = os.path.join(work, "223456789"), "file:" + ship("scene", [("CubeBlock/LargeBlockArmorBlock", (0, 0, 0), "Forward", "Up")])
+    os.makedirs(os.path.join(d, "Data"), exist_ok=True)
+    open(os.path.join(d, "Data", "a%d.sbc" % time.time_ns()), "w").write("<Definitions/>")
+    asked = blockdefs.blueprint_mods, mods.folder, mods.library, meshpack.subprocess.run
+    runs = []
+
+    def run(cmd, **k):                                     # SE Offline: fails, then reads a mod with no models
+        if "--mod-only" not in cmd:
+            return asked[3](cmd, **k)
+        runs.append(cmd)
+        if len(runs) > 1:
+            json.dump({"blocks": {}, "materials": []}, open(os.path.join(cmd[2], "models.json"), "w"))
+        return meshpack.subprocess.CompletedProcess(cmd, 1 if len(runs) == 1 else 0, "", "no game")
+    blockdefs.blueprint_mods, mods.folder, mods.library = lambda *a: ["223456789"], lambda m: d, lambda m: ({}, {})
+    meshpack.subprocess.run = run
+    retry, mods.RETRY = mods.RETRY, 0
+    try:
+        ask = lambda: server.app.test_client().get("/api/scene", query_string={"src": bp}).status_code  # noqa: E731
+        check("a scene is shown though a mod's models can't be read", ask() == 200 and len(runs) == 1, len(runs))
+        check("... but isn't kept", not server._scenes and ask() == 200 and len(runs) == 2, len(runs))
+        check("... until they're read", len(server._scenes) == 1 and ask() == 200 and len(runs) == 2, len(runs))
+    finally:
+        blockdefs.blueprint_mods, mods.folder, mods.library, meshpack.subprocess.run = asked
+        mods.RETRY = retry
+        meshpack.unread_mods.clear()
+        server._scenes.clear()
+        shutil.rmtree(os.path.join(meshpack.paths.BUILD, "cache", "mod-models", "223456789"), ignore_errors=True)
+
+
 def tuned():
     old = tuning.FILE
     tuning.FILE = os.path.join(work, "tuning.json")
@@ -305,7 +337,7 @@ def own_tank():
           b.get("status"))
 
 
-for fn in (swap, backfill, ladder, names, prefab_file, copies, kept_designs, unread_mod, tuned, cut_lines, handed_on, own_tank):
+for fn in (swap, backfill, ladder, names, prefab_file, copies, kept_designs, unread_mod, unread_models, tuned, cut_lines, handed_on, own_tank):
     guarded(fn.__name__, fn)
 shutil.rmtree(os.path.join(work, "modcache"), ignore_errors=True)
 print("FAILED: %s" % fails if fails else "all passed")

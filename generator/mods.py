@@ -186,6 +186,13 @@ _LIBRARIES = {}                                   # {mod folder: (its fingerprin
 _failed = {}                                      # {mod id: (its fingerprint, when it couldn't be read)}
 
 
+def unread(mod_ids):
+    """Whether any of these mods' blocks or models couldn't be read the last time they were asked for."""
+    from . import meshpack
+    ids = {os.path.basename(os.path.normpath(d)) for d in map(folder, mod_ids) if d}
+    return any(i in _failed or i in meshpack.unread_mods for i in ids)
+
+
 def library(mod_id):
     """({key: definition}, {key: library entry}) of the mod's blocks, or ({}, {}) when it can't be read."""
     from . import blockdefs, catalogue
@@ -201,6 +208,7 @@ def library(mod_id):
     except blockdefs.NoGame:                                 # (not read: tried again later, never kept as "no blocks")
         _failed[mod_id] = (fp, time.time())
         return {}, {}
+    _failed.pop(mod_id, None)
     had = _LIBRARIES.get(d)
     if had and had[0] == fp and had[1][0] is mine:           # (blockdefs answers anew once the game or SE Offline changed)
         return had[1]

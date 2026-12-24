@@ -54,9 +54,9 @@ namespace SEGenerator.Blueprints
                     using (var list = System.Text.Json.JsonDocument.Parse(File.ReadAllText(side)))
                         file.Mods = list.RootElement.EnumerateArray().Select(m => m.ToString()).ToList();   // (ids, as text or numbers)
                 }
-                catch (Exception e) when (e is System.Text.Json.JsonException || e is InvalidOperationException)        // (or no list)
+                catch (Exception e) when (e is System.Text.Json.JsonException || e is InvalidOperationException || e is IOException || e is UnauthorizedAccessException)
                 {
-                    Console.Error.WriteLine("{0} isn't a list of mods, so it's left out: {1}", side, e.Message);
+                    Console.Error.WriteLine("{0} can't be read as a list of mods, so it's left out: {1}", side, e.Message);
                 }
             return file;
         }
