@@ -28,11 +28,7 @@ namespace SEGenerator.Blueprints
 
         public static BlueprintFile Read(string source)
         {
-            string path = Split(source, out string want);
-            if (!File.Exists(path) && !Directory.Exists(path))
-                throw new UserError("there is no " + source);
-            if (Directory.Exists(path))
-                path = InFolder(path);
+            string path = FileOf(source, out string want);
             var data = File.ReadAllBytes(path);
             string inside = System.IO.Path.GetFileName(path);
             if (data.Length > 3 && data[0] == 'P' && data[1] == 'K' && data[2] == 3)
@@ -52,6 +48,15 @@ namespace SEGenerator.Blueprints
                     Console.Error.WriteLine("{0} can't be read as a list of mods, so it's left out: {1}", side, e.Message);
                 }
             return file;
+        }
+
+        /// <summary>The file a source is read from, and which of the designs in it.</summary>
+        internal static string FileOf(string source, out string want)
+        {
+            string path = Split(source, out want);
+            if (!File.Exists(path) && !Directory.Exists(path))
+                throw new UserError("there is no " + source);
+            return Directory.Exists(path) ? InFolder(path) : path;
         }
 
         /// <summary>The file or folder a source names, and which of the designs in it (after a "#", unless a file's own name has it).</summary>

@@ -70,17 +70,14 @@ namespace SEGenerator
             if (outDir != null)
                 Directory.CreateDirectory(outDir);
             var sources = args.Skip(outDir == null ? 1 : 3).ToList();
+            var held = Hold(outDir == null ? new List<string>() : sources);
             foreach (var source in sources)
             {
                 string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : args[0] == "check" ? ".check" : ""));
                 try
                 {
-                    if (to != null && sources.FirstOrDefault(s => IsWithin(s, to)) is string lost)
-                        throw new UserError((lost == source ? "it" : lost) + " would be overwritten: it's in " + Path.GetFullPath(to) + ", where its output goes");
-                    if (builds)
-                        Build.Clear(to);
-                    else if (to != null)
-                        File.Delete(to);                                    // (a design that fails leaves no old file behind)
+                    if (to != null)
+                        Clear(to, builds);                                  // (a design that fails leaves no old file behind)
                     var t = Stopwatch.StartNew();
                     var m = Model.Read(source);
                     Console.WriteLine("{0}: {1}, {2} grids, {3} blocks, {4} mods, {5} unknown, {6} ms", source, m.File.Name, m.Grids.Count, m.Blocks.Count(),
@@ -143,17 +140,43 @@ namespace SEGenerator
                     Console.Error.WriteLine("{0}: FAILED {1}", source, e);
                 }
             }
+            held.ForEach(h => h.Dispose());
             return bad == 0 ? 0 : 1;
         }
 
-        /// <summary>Whether a source is a file or folder, or in it.</summary>
-        static bool IsWithin(string source, string folder)
+        /// <summary>Opens the files the sources are read from, so that nothing can delete or write over them, by whatever link or name, until they're closed. One that
+        /// can't be opened is left to be told of when its turn comes.</summary>
+        static List<IDisposable> Hold(IEnumerable<string> sources)
         {
-            string path = Paths.Find(source);
-            int name = path.LastIndexOf('#');                           // (one of several in a file)
-            if (name > 0 && !File.Exists(path) && !Directory.Exists(path))
-                path = path.Substring(0, name);
-            return Paths.Real(folder) is string there && Paths.Real(path) is string it && (it + "\\").StartsWith(there + "\\", StringComparison.OrdinalIgnoreCase);
+            var held = new List<IDisposable>();
+            foreach (string source in sources)
+                try
+                {
+                    string file = BlueprintFile.FileOf(Paths.Find(source), out _), mods = Path.Combine(Path.GetDirectoryName(file), "mods.json");
+                    foreach (string f in new[] { file, mods }.Where(File.Exists))
+                        held.Add(new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read));
+                }
+                catch (Exception e) when (e is UserError || e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)
+                {
+                }
+            return held;
+        }
+
+        /// <summary>Takes away what an earlier run left where this one's output goes.</summary>
+        static void Clear(string to, bool builds)
+        {
+            const int InUse = 32;                                       // (Windows' sharing violation)
+            try
+            {
+                if (builds)
+                    Build.Clear(to);
+                else
+                    File.Delete(to);
+            }
+            catch (IOException e) when ((e.HResult & 0xFFFF) == InUse)
+            {
+                throw new UserError("its output would go over one of the sources, or a file another program has open, in " + Path.GetFullPath(to));
+            }
         }
 
         /// <summary>The other looks of the game's blocks named, or of all that have any.</summary>
