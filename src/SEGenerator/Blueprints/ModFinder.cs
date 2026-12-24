@@ -15,22 +15,24 @@ namespace SEGenerator.Blueprints
     {
         static Dictionary<string, string> s_index;             // block -> the folder of the first mod that defines it
 
-        public static List<string> For(BlueprintFile file)
+        /// <summary>The folders of the mods to load. missing: those a world lists that aren't installed.</summary>
+        public static List<string> For(BlueprintFile file, out List<string> missing)
         {
+            missing = file.Mods?.Where(m => Folder(m) == null).ToList() ?? new List<string>();
             if (file.Mods != null)
                 return file.Mods.Select(Folder).Where(f => f != null).ToList();
-            var missing = file.Grids.SelectMany(g => g.CubeBlocks).Select(b => b.GetId()).Distinct().Where(i => !Game.Blocks.Contains(i)).Select(BlockDef.KeyOf).ToList();
-            if (missing.Count == 0)
+            var unknown = file.Grids.SelectMany(g => g.CubeBlocks).Select(b => b.GetId()).Distinct().Where(i => !Game.Blocks.Contains(i)).Select(BlockDef.KeyOf).ToList();
+            if (unknown.Count == 0)
                 return new List<string>();
             s_index = s_index ?? Index();
-            return missing.Select(k => s_index.TryGetValue(k, out var f) ? f : null).Where(f => f != null).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList();
+            return unknown.Select(k => s_index.TryGetValue(k, out var f) ? f : null).Where(f => f != null).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList();
         }
 
         /// <summary>An installed mod's folder by its Workshop id or folder name, or null.</summary>
         public static string Folder(string mod) => Roots.Select(r => Path.Combine(r, mod)).FirstOrDefault(d => Directory.Exists(Path.Combine(d, "Data")));
 
-        // copies kept by the generator (Steam drops what isn't subscribed), the Workshop's, the user's own
-        static IEnumerable<string> Roots => new[] { Path.Combine(Paths.Build, "mods"), Paths.Workshop, Paths.LocalMods }.Where(Directory.Exists);
+        // the Workshop's, which Steam keeps up to date; the generator's copies of what Steam has dropped; the user's own
+        static IEnumerable<string> Roots => new[] { Paths.Workshop, Path.Combine(Paths.Build, "mods"), Paths.LocalMods }.Where(Directory.Exists);
 
         static Dictionary<string, string> Index()
         {

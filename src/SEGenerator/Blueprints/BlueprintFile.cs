@@ -19,7 +19,8 @@ namespace SEGenerator.Blueprints
     {
         public string Name { get; private set; }
         public string Path { get; private set; }
-        /// <summary>The mods a save lists beside its grids (mods.json: Workshop ids), or null: a blueprint names none.</summary>
+        /// <summary>The mods a world lists, in its order (Workshop ids, or the folders of local ones); for grids taken out of a world
+        /// before, the list kept beside them (mods.json). Null for a blueprint: it names none.</summary>
         public IReadOnlyList<string> Mods { get; private set; }
         public IReadOnlyList<MyObjectBuilder_CubeGrid> Grids { get; private set; }
 
@@ -70,13 +71,17 @@ namespace SEGenerator.Blueprints
             }
             else
             {
-                var groups = Groups(world()?.SectorObjects);
+                var sector = world();
+                var groups = Groups(sector?.SectorObjects);
                 if (groups.Count == 0)
                     throw new UserError(Path + " holds no blueprint, prefab or world with grids");
                 var g = want == null ? groups[0] : groups.FirstOrDefault(x => x[0].DisplayName == want || want.EndsWith(" - " + x[0].DisplayName))
                     ?? throw new UserError("no grids named " + want + " in " + Path);
                 Name = g[0].DisplayName ?? "";
                 Grids = g;
+                // as the game reads them: the world's settings file, else its checkpoint
+                Mods = Sandbox.Engine.Networking.MyLocalCache.LoadWorldConfiguration(System.IO.Path.GetDirectoryName(Path))?.Mods
+                    ?.Select(m => m.PublishedFileId != 0 ? m.PublishedFileId.ToString() : m.Name).Where(m => !string.IsNullOrEmpty(m)).ToList();
             }
             Grids = Grids.Where(g => g != null).ToList();
         }
@@ -106,7 +111,10 @@ namespace SEGenerator.Blueprints
             foreach (var name in new[] { "bp.sbc", "bp.sbcB5" })
                 if (File.Exists(System.IO.Path.Combine(folder, name)))
                     return System.IO.Path.Combine(folder, name);
-            return Directory.GetFiles(folder, "*_legacy.bin").FirstOrDefault() ?? throw new UserError("no blueprint in " + folder);
+            // (compared by hand: a *.sbc search finds .sbcB5 too)
+            var files = Directory.GetFiles(folder).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+            string First(string end) => files.FirstOrDefault(f => f.EndsWith(end, StringComparison.OrdinalIgnoreCase));
+            return First("_legacy.bin") ?? First(".sbc") ?? First(".sbcB5") ?? throw new UserError("no blueprint in " + folder);
         }
 
         static byte[] Unzip(string path, byte[] data, out string name)

@@ -163,6 +163,9 @@ namespace SEGenerator.Blueprints
             Main = Grids.Where(g => g.Parent == null).OrderByDescending(g => g.TreeBlocks).First();
         }
 
+        /// <summary>Mods the design's world lists that aren't installed, so their blocks and changes aren't seen.</summary>
+        public IReadOnlyList<string> MissingMods { get; private set; }
+
         public IEnumerable<Block> Blocks => Grids.SelectMany(g => g.Blocks);
 
         /// <summary>Blocks neither the game nor a loaded mod has: {block: how many}.</summary>
@@ -178,11 +181,11 @@ namespace SEGenerator.Blueprints
             Trace(t, "engine");
             var file = BlueprintFile.Read(path);
             Trace(t, "file");
-            var mods = ModFinder.For(file);
+            var mods = ModFinder.For(file, out var missing);
             Trace(t, "mods found");
             Game.Use(mods);
             Trace(t, "mods loaded");
-            var m = new Model(file);
+            var m = new Model(file) { MissingMods = missing };
             Trace(t, "model");
             return m;
         }

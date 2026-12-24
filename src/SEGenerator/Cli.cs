@@ -34,12 +34,14 @@ namespace SEGenerator
                     var m = Model.Read(source);
                     Console.WriteLine("{0}: {1}, {2} grids, {3} blocks, {4} mods, {5} unknown, {6} ms", source, m.File.Name, m.Grids.Count, m.Blocks.Count(),
                         Game.Mods.Count, m.Unknown.Values.Sum(), t.ElapsedMilliseconds);
+                    if (m.MissingMods.Count > 0)
+                        Console.WriteLine("  mods not installed: " + string.Join(", ", m.MissingMods));
                     foreach (var f in m.Blocks.Where(b => b.Def?.Fault != null).GroupBy(b => b.Key))
                         Console.WriteLine("  {0}: the game couldn't place it alone ({1})", f.Key, f.First().Def.Fault);
                     if (outDir != null)
                     {
                         Directory.CreateDirectory(outDir);
-                        File.WriteAllText(Path.Combine(outDir, string.Join("_", source.Split(Path.GetInvalidFileNameChars())) + ".json"), Json(m));
+                        File.WriteAllText(Path.Combine(outDir, FileName(source)), Json(m));
                     }
                 }
                 catch (UserError e)
@@ -54,6 +56,17 @@ namespace SEGenerator
                 }
             }
             return bad == 0 ? 0 : 1;
+        }
+
+        /// <summary>A source's file: short, and another for every source (research/tools/port_model_compare.py names them alike).</summary>
+        static string FileName(string source)
+        {
+            using (var sha = System.Security.Cryptography.SHA1.Create())
+            {
+                string hash = string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(source)).Take(6).Select(b => b.ToString("x2")));
+                string tail = System.Text.RegularExpressions.Regex.Replace(source, "[^A-Za-z0-9]+", "_");
+                return tail.Substring(Math.Max(0, tail.Length - 40)).Trim('_') + "-" + hash + ".json";
+            }
         }
 
         static string Json(Model m)
