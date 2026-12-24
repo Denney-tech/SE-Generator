@@ -43,7 +43,7 @@ namespace SEGenerator.Building
     /// the hull's plating where ducts may take its place, or over the outside where that's allowed. Never through a room, another block,
     /// a flame or another grid's cells, and never longer than a share of the grid: rather no way than a volume full of conveyors.
     /// </summary>
-    public sealed class Router
+    public sealed partial class Router
     {
         /// <summary>Where a piece runs: in dead space, in place of the hull's plating, or in the open outside.</summary>
         public enum Run { Inside, Hull, Outside }
@@ -65,6 +65,7 @@ namespace SEGenerator.Building
         readonly HashSet<Vector3I> m_leaks = new HashSet<Vector3I>(Vector3I.Comparer);      // plating whose place no duct seals
         readonly Dictionary<Run, (BlockDef straight, BlockDef bend)> m_style = new Dictionary<Run, (BlockDef, BlockDef)>();
         readonly BlockDef m_junction;
+        readonly Func<BlockDef, BlockDef> m_prefer;
         readonly Block m_paint;
 
         /// <summary>Ducts may take the place of the hull's plating.</summary>
@@ -80,7 +81,7 @@ namespace SEGenerator.Building
             m_rooms = rooms;
             m_seal = seal;
             m_hull = design.Air.Envelope.Volume;
-            prefer = prefer ?? (d => d);
+            prefer = m_prefer = prefer ?? (d => d);
             bool large = site.Grid.Large;
             m_junction = prefer(BlockDef.Find(large ? "Conveyor/LargeBlockConveyor" : "Conveyor/SmallBlockConveyor"));
             var pieces = site.Blocks.Where(IsPiece).ToList();

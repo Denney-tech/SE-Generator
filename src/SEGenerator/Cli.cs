@@ -25,6 +25,7 @@ namespace SEGenerator
             + "                        [--fidelity F] [--dlcs all|none|owned|NAME,NAME] [--style LOOK|LAYER:NAME=LOOK]\n"
             + "                        [--bank WAY[.TYPE][:shape=keep|linear|rect|square|cluster][:split=type|none][:max=N][:mirror=yes|no]\n"
             + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover=cubes]] [--thrust-fill WAY=TYPE[+TYPE]]\n"
+            + "                        [--conveyor-pieces source|junction|reinforced | hull|inside|outside=source|junction|reinforced|industrial]\n"
             + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] SOURCE...\n"
             + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
             + "                                            (cargo=x1.5, accel.forward=+20%, thrusters.up.ion=+2, turrets=+2, power==12; --most takes what fits of one that can't be met;\n"
@@ -235,6 +236,8 @@ namespace SEGenerator
                     else
                         throw new UserError("--fidelity takes 0 to 1, not \"" + said + "\"");
                 }
+                else if (args[i] == "--conveyor-pieces")
+                    request.Pieces.Set(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--bank" || args[i] == "--thrust-fill")
                 {
                     string option = args[i], said = ++i < args.Length ? args[i] : "";

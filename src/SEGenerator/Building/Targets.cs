@@ -48,6 +48,8 @@ namespace SEGenerator.Building
         public readonly LookPreferences Looks = new LookPreferences();
         /// <summary>Which thrusters are added, and how they stand.</summary>
         public readonly ThrustRequest Thrust = new ThrustRequest();
+        /// <summary>What the conveyors laid are made of.</summary>
+        public readonly PieceSets Pieces = new PieceSets();
         /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
         public double Master = 1;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
@@ -266,6 +268,10 @@ namespace SEGenerator.Building
                     Fail(t.target, t.value, changed.Contains(t.target) ? "it and " + string.Join(", ", movers[t.target]) + " undo each other" : "what was changed for " + string.Join(", ", movers[t.target]) + " undid it");
                 break;
             }
+            var (dressed, bare) = m_router.Dress(m_request.Pieces, d => m_request.Looks.Allows(d.Game), Mirror, (now, was) => !Near(now.Min) || Passage?.Keeps(new[] { now }, gone: new[] { was }) != false);
+            if (dressed != null)
+                Notes.Add(dressed);
+            Warnings.AddRange(bare);
             CoverBanks();
             var built = new Measures(m_build, m_design.Frame);
             foreach (var (target, value) in wanted)
@@ -277,6 +283,16 @@ namespace SEGenerator.Building
             }
             if (Unmet.Count > 0 && !m_request.Most)
                 throw new UserError("not as asked (--most takes what goes):\n  " + string.Join("\n  ", Unmet));
+        }
+
+        /// <summary>A person in the rooms may brush past what's in a cell, or stand on it.</summary>
+        bool Near(Vector3I c)
+        {
+            Vector3I low = c - 1, high = c + 1;
+            for (var it = new Vector3I_RangeIterator(ref low, ref high); it.IsValid(); it.MoveNext())
+                if (m_rooms.Kept.Contains(it.Current))
+                    return true;
+            return false;
         }
 
         static double Value(Measures m, string target)

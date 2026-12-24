@@ -6192,6 +6192,11 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       armour they come out as asked, places, moves, odd steps and covers. On 75 designs asked for small places beside
       each other: no fault read back, but none had room for a move. Not built yet: the cover faired into the hull's own
       shapes, which waits for the fairing.
+    - **What conveyors are made of** (`PieceSets`, `Router.Dress`; `--conveyor-pieces`): the Python's sets, by where a
+      piece runs. Once everything is laid each piece is looked over: turned with its armour out, as its mirrored twin is,
+      or made a junction where a duct's open side would show. Each change is kept only where the network, the grid, the
+      rooms' air and the walk stay as they are. A bare tube the design itself runs in the open stays one; the Python
+      made it a junction. 24 designs with three sets: no fault read back.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 
