@@ -15,6 +15,7 @@ from generator import design, verify  # noqa: E402
 
 line = verify.lib_verify.line_key
 verify.lib_verify.line_key = lambda text: str(line(text))           # (a line it can't read stays text: sorted with the others)
+CELL = r"\(-?\d+, -?\d+, -?\d+\)"
 out, work = sys.argv[1], os.path.join(sys.argv[1], "sources")
 kinds, where = collections.defaultdict(collections.Counter), {}
 matched, fields, defaults = 0, 0, 0
@@ -34,7 +35,7 @@ for src in sys.argv[2:]:
     for cat, text in diffs:
         text = str(text)
         kind = cat + ": " + re.sub(r"\([-\d, ]+\)", "", re.sub(r"(:| is| expected).*", "", text)).split(" ")[-1] if cat != "note" else "note"
-        extra = re.fullmatch(r"(?:(?!\) ).)*\) extra field ([\w#]+)", text)     # (what follows the block's cell, and no value)
+        extra = re.fullmatch(r"(?:(?!%s).)*%s extra field ([\w#]+)" % (CELL, CELL), text)     # (what follows the block's cell, and no value)
         if extra:                                                     # (what the file has beyond its source: mostly defaults the game's
             defaults += 1                                             # writer spells out, but only a look at each kind can tell)
             kind = "extra field " + extra[1].split("#")[0]

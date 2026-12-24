@@ -234,19 +234,24 @@ namespace SEGenerator.Building
             for (int pass = 1, mark = -1; mark != m_site.Mark; pass++)
             {
                 mark = m_site.Mark;
-                var changed = new List<(string target, double value)>();
+                List<(string target, double value)> changed = new List<(string, double)>(), settled = new List<(string, double)>();
                 foreach (var t in thrust)
                 {
                     int before = m_site.Mark;
                     Bring(t.target, t.value);
-                    if (m_site.Mark != before || pass >= ThrustPasses && IsMet(Value(new Measures(m_build, m_design.Frame), t.target), t.value))     // (what's met may yet be undone by the next)
+                    if (m_site.Mark != before)
                         changed.Add(t);
+                    else if (pass >= ThrustPasses && IsMet(Value(new Measures(m_build, m_design.Frame), t.target), t.value))
+                        settled.Add(t);                         // (what's met may yet be undone by the next)
                 }
                 if (pass < ThrustPasses)
                     continue;
                 var end = new Measures(m_build, m_design.Frame);
-                foreach (var (target, value) in changed.Where(t => !failed.Contains(t.target) && !IsMet(Value(end, t.target), t.value)).ToList())
-                    Fail(target, value, "it and " + string.Join(", ", changed.Select(t => t.target).Where(t => t != target).DefaultIfEmpty("its mirrored twin")) + " undo each other");
+                foreach (var (target, value) in changed.Concat(settled).Where(t => !failed.Contains(t.target) && !IsMet(Value(end, t.target), t.value)).ToList())
+                {
+                    string others = string.Join(", ", changed.Select(t => t.target).Where(t => t != target).DefaultIfEmpty("its mirrored twin"));
+                    Fail(target, value, settled.Any(t => t.target == target) ? "what was changed for " + others + " undid it" : "it and " + others + " undo each other");
+                }
                 break;
             }
             var built = new Measures(m_build, m_design.Frame);

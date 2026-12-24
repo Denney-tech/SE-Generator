@@ -74,6 +74,8 @@ namespace SEGenerator
                 string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : args[0] == "check" ? ".check" : ""));
                 try
                 {
+                    if (to != null && IsWithin(source, to))
+                        throw new UserError("it would be overwritten: it's in " + Path.GetFullPath(to) + ", where its own output goes");
                     if (builds)
                         Build.Clear(to);
                     else if (to != null)
@@ -141,6 +143,17 @@ namespace SEGenerator
                 }
             }
             return bad == 0 ? 0 : 1;
+        }
+
+        /// <summary>Whether a source is a file or folder, or in it.</summary>
+        static bool IsWithin(string source, string folder)
+        {
+            string path = Paths.Find(source);
+            int name = path.LastIndexOf('#');                           // (one of several in a file)
+            if (name > 0 && !File.Exists(path) && !Directory.Exists(path))
+                path = path.Substring(0, name);
+            string End(string p) => Path.GetFullPath(p).TrimEnd('\\', '/') + "\\";
+            return End(path).StartsWith(End(folder), StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>The other looks of the game's blocks named, or of all that have any.</summary>
