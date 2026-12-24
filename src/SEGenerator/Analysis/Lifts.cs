@@ -100,7 +100,7 @@ namespace SEGenerator.Analysis
             At = saved.CurrentPosition;
             Kind = Angle <= VerticalDegrees ? "vertical" : Angle >= 90 - VerticalDegrees ? "horizontal" : "inclined";
             Platform = Cells(points.Select(p => Cell(p, cell)));
-            HashSet<Vector3I> Moved(double to) => Cells(Platform.Select(c => Cell(new Vector3D(c) * cell + (to - At) * Axis, cell)));
+            HashSet<Vector3I> Moved(double to) => Cells(points.Select(p => Cell(p + (to - At) * Axis, cell)));
             int steps = Math.Max(1, (int)Math.Ceiling(Math.Abs(To - From) / (cell / 2)));
             Swept = Cells(Enumerable.Range(0, steps + 1).SelectMany(k => Moved(From + (To - From) * k / steps)));
             Positions = new List<HashSet<Vector3I>> { Moved(From), Moved(To) };

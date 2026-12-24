@@ -186,27 +186,25 @@ _LIBRARIES = {}                                   # {mod folder: (its fingerprin
 _failed = {}                                      # {mod id: (its fingerprint, when it couldn't be read)}
 
 
-def unread(mod_ids):
-    """Whether any of these mods' blocks or models couldn't be read the last time they were asked for."""
-    from . import meshpack
-    ids = {os.path.basename(os.path.normpath(d)) for d in map(folder, mod_ids) if d}
-    return any(i in _failed or i in meshpack.unread_mods for i in ids)
-
-
-def library(mod_id):
-    """({key: definition}, {key: library entry}) of the mod's blocks, or ({}, {}) when it can't be read."""
+def library(mod_id, unread=None):
+    """({key: definition}, {key: library entry}) of the mod's blocks, or ({}, {}) when it can't be read; the mod is then
+    added to the list `unread`."""
     from . import blockdefs, catalogue
     d = folder(mod_id)
     if d is None:
         return {}, {}
     mod_id = os.path.basename(os.path.normpath(d))
     fp = _fingerprint(d)
-    if _failed.get(mod_id, ("", 0))[0] == fp and time.time() - _failed[mod_id][1] < RETRY:
-        return {}, {}
+    was, when = _failed.get(mod_id, ("", 0))
+    again = was != fp or time.time() - when >= RETRY
     try:
-        mine = blockdefs.mod(d)
+        mine = blockdefs.mod(d) if again else None
     except blockdefs.NoGame:                                 # (not read: tried again later, never kept as "no blocks")
         _failed[mod_id] = (fp, time.time())
+        mine = None
+    if mine is None:
+        if unread is not None:
+            unread.append(mod_id)
         return {}, {}
     _failed.pop(mod_id, None)
     had = _LIBRARIES.get(d)

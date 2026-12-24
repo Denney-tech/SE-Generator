@@ -58,23 +58,31 @@ namespace SEGenerator.Analysis
             if (d.Airlocks.Count == 0)
                 return new List<AirlockWorks>();
             var groups = Automation.Groups(d.Model);
-            var slots = d.Model.Blocks.Select(b => (b, slots: Automation.Slots(b.Data).SelectMany(s => Automation.Of(s.item, groups, d.Model).Select(t => (s.slot, target: t, action: s.item._Action ?? ""))).ToList()))
+            var slots = d.Model.Blocks.Select(b => (b, slots: Automation.Slots(b.Data).SelectMany(s => Automation.Of(s.item, groups[b.Grid], d.Model).Select(t => (s.slot, target: t, action: s.item._Action ?? ""))).ToList()))
                 .Where(b => b.slots.Count > 0).ToDictionary(b => b.b, b => b.slots);
-            var started = new HashSet<Block>(slots.Values.SelectMany(s => s).Where(s => s.target.Type == "TimerBlock" && Starts(s.action)).Select(s => s.target));
+            var started = new HashSet<Block>(slots.SelectMany(s => s.Value.Where(t => t.target != s.Key && t.target.Type == "TimerBlock" && Starts(t.action)).Select(t => t.target)));
             var all = new List<Command>();
-            void Follow(Block b, Block trigger, double delay, List<Block> via)
+            var followed = new HashSet<Block>();
+            void Follow(Block b, Block trigger, int? of, double delay, List<Block> via)
             {
+                followed.Add(b);
                 if (!slots.TryGetValue(b, out var its))
                     return;
                 foreach (var (slot, target, action) in its)
+                {
+                    int? at = of ?? (b.Type == "SensorBlock" || b.Type == "EventControllerBlock" ? slot : (int?)null);
                     if (target.Type == "TimerBlock" && Starts(action) && target != trigger && !via.Contains(target))
-                        Follow(target, trigger, delay + (action == "Start" ? ((MyObjectBuilder_TimerBlock)target.Data).Delay / 1000.0 : 0), via.Concat(new[] { target }).ToList());
+                        Follow(target, trigger, at, delay + (action == "Start" ? ((MyObjectBuilder_TimerBlock)target.Data).Delay / 1000.0 : 0), via.Concat(new[] { target }).ToList());
                     else if (target.IsDoor || target.Type == "AirVent")
-                        all.Add(new Command { Trigger = trigger, Slot = trigger.Type == "SensorBlock" || trigger.Type == "EventControllerBlock" ? slot : (int?)null, Part = target, Delay = delay, Via = via,
+                        all.Add(new Command { Trigger = trigger, Slot = at, Part = target, Delay = delay, Via = via,
                             Does = Actions.TryGetValue(action, out var does) ? does : action });
+                }
             }
             foreach (var b in slots.Keys.Where(b => !started.Contains(b)))      // (a timer runs through what starts it)
-                Follow(b, b, 0, new List<Block>());
+                Follow(b, b, null, 0, new List<Block>());
+            foreach (var b in slots.Keys.Where(b => started.Contains(b)))       // (timers that only start each other: a loop has no other beginning)
+                if (!followed.Contains(b))
+                    Follow(b, b, null, 0, new List<Block>());
             return d.Airlocks.Select(a =>
             {
                 var doors = d.Air.Doors.Where(x => x.Value.Contains(a.Room)).Select(x => x.Key).ToList();       // (one that stands inside it too)

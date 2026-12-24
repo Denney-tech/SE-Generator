@@ -142,6 +142,7 @@ namespace SEGenerator.Blueprints
         {
             lock (s_known)
                 s_known.Clear();
+            Library.Forget();
         }
     }
 }

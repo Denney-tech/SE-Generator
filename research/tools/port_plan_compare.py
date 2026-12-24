@@ -36,7 +36,8 @@ for src in sys.argv[2:]:
     fr = frame.analyse(m)
     li = lifts.find(m, fr)
     a = air.analyse(m, lifts.shafts(li))
-    corrections.join_rooms(corrections.load(src), a)
+    rows = corrections.load(src)
+    corrections.join_rooms(rows, a)
     his = {frozenset(map(tuple, r["cells"])): i for i, r in enumerate(new["air"]["rooms"])}
     ours = [frozenset(tuple(int(v) for v in c) for c in r) for r in a["rooms"]]
     if set(ours) != set(his):
@@ -56,7 +57,9 @@ for src in sys.argv[2:]:
                 check("room " + k, r[k], y[k2])
             check("room neighbours", {(-1 if n["to"] == "space" else no[int(n["to"][5:])], n["by"]) for n in r["neighbours"]},
                   {(n["room"], n["by"]) for n in y["neighbours"]})
+    ctx.owner_rows = rows
     secs = sections.analyse(m, fr, walk, a)
+    corrections.apply_sections(rows, secs["sections"])
     check("spaces", sorted((s["cells"], len(s["doors_to"])) for s in secs["spaces"]), sorted((s["cells"], s["doors"]) for s in x["spaces"]))
     p, c = sorted(secs["sections"], key=lambda s: (s["stations"], len(s["spaces"]))), sorted(x["sections"], key=lambda s: (s["stations"], 0))
     check("sections", sorted(s["stations"] for s in p), sorted(s["stations"] for s in c))

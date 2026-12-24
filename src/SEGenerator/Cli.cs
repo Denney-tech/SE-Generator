@@ -29,12 +29,17 @@ namespace SEGenerator
             bool walk = args.Contains("--walk") && args[0] == "analyse", stats = args.Contains("--stats") && args[0] == "analyse", uses = args.Contains("--uses") && args[0] == "analyse";
             args = args.Where(a => a != "--walk" && a != "--stats" && a != "--uses").ToArray();
             string outDir = args.Length > 1 && args[1] == "--out" && args.Length > 3 ? args[2] : null;
+            if (args.Length < 2 || args[1] == "--out" && outDir == null)
+            {
+                Console.Error.WriteLine(Usage);
+                return 2;
+            }
             int bad = 0;
             if (outDir != null)
                 Directory.CreateDirectory(outDir);
             foreach (var source in args.Skip(outDir == null ? 1 : 3))
             {
-                string to = outDir == null ? null : Path.Combine(outDir, FileName(source));
+                string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : ".json"));
                 try
                 {
                     if (to != null)
@@ -90,14 +95,14 @@ namespace SEGenerator
             return bad == 0 ? 0 : 1;
         }
 
-        /// <summary>A source's file: short, and another for every source (research/tools/port_names.py names them alike).</summary>
-        static string FileName(string source)
+        /// <summary>A source's file: short, and another for every source (research/tools/port_names.py names them alike), and another for what each command writes.</summary>
+        static string FileName(string source, string end)
         {
             using (var sha = System.Security.Cryptography.SHA1.Create())
             {
                 string hash = string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(source)).Take(6).Select(b => b.ToString("x2")));
                 string tail = System.Text.RegularExpressions.Regex.Replace(source, "[^A-Za-z0-9]+", "_");
-                return tail.Substring(Math.Max(0, tail.Length - 40)).Trim('_') + "-" + hash + ".json";
+                return tail.Substring(Math.Max(0, tail.Length - 40)).Trim('_') + "-" + hash + end;
             }
         }
 
@@ -214,7 +219,7 @@ namespace SEGenerator
             {
                 rooms = u.Rooms.Rooms.Select(r => new { label = r.Label, kind = r.Kind, votes = Votes(r.Votes.Sum), own = r.Own, next = r.Next, uses = r.Uses, sign = r.Sign, doors = r.Doors, decks = r.Decks,
                     transit = r.Transit, exterior = r.Exterior, docked = r.Docked, clear = r.Access.Clear, hangar_out = r.Access.HangarOut }),
-                areas = u.Areas.Select(a => new { label = a.Label, kind = a.Kind, room = a.Room?.Index, grid = a.Grid?.Index, open = a.Space != null, blocks = a.Blocks, cells = a.Cells.Select(C) }),
+                areas = u.Areas.Select(a => new { label = a.Label, kind = a.Kind, room = a.Room?.Index, grid = a.Grid?.Index, open = a.Space != null, painted = a.IsPainted, blocks = a.Blocks, cells = a.Cells.Select(C) }),
                 spaces = u.Spaces.Select(s => new { label = s.Label, cells = s.Cells.Count, open = s.Open, connectors = s.Connectors.Count, positions = s.Positions }),
                 connectors = u.Connectors.Select(c => new { grid = c.Block.Grid.Index, at = C(c.Block.Min), purpose = c.Purpose }),
                 bridges = u.Rooms.Bridges.Select(b => new { label = b.Label, cells = b.Cells.Count, score = b.Score, helms = b.Helms }),

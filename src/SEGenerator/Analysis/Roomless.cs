@@ -4,6 +4,7 @@ using System.Linq;
 using Sandbox.Common.ObjectBuilders;
 using Sandbox.Definitions;
 using SEGenerator.Blueprints;
+using VRageMath;
 using VRage.Game;
 using Direction = VRageMath.Base6Directions.Direction;
 
@@ -52,7 +53,9 @@ namespace SEGenerator.Analysis
             Scripts = programs.Count;
             Guided = programs.Any(p => Guides.Any(w => p.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0));
             Acts = d.Automation.Targets.Where(t => Triggers.Contains(t.Key.Type)).Sum(t => t.Value.Count(b => Movers.Contains(b.Type)));
-            Pushes = blocks.Where(b => b.Type == "Thrust").Select(b => b.ToGrid(Direction.Forward)).Distinct().Count();
+            var toMain = MatrixD.Transpose(d.Model.Main.Pose);
+            Pushes = blocks.Where(b => b.Type == "Thrust").Select(b => Base6Directions.GetClosestDirection((Vector3)Vector3D.TransformNormal(
+                Vector3D.TransformNormal(Base6Directions.GetVector(b.ToGrid(Direction.Forward)), b.Grid.Pose), toMain))).Distinct().Count();
             Suspensions = Count("MotorSuspension");
             Rolling = (int)d.Signals.Wheels["rotor"];
             var warheads = blocks.Select(b => b.Data).OfType<MyObjectBuilder_Warhead>().ToList();

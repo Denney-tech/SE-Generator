@@ -46,7 +46,7 @@ namespace SEGenerator.Analysis
             var (bottom, top) = Span(f.Up);
             int side = (int)Base6Directions.GetAxis(f.Right);                  // (forward-back, left-right, up-down)
             int axis = side == (int)Base6Directions.Axis.LeftRight ? 0 : side == (int)Base6Directions.Axis.UpDown ? 1 : 2;
-            double plane = d.Mirrors[axis].Plane, half = Math.Max(1, Math.Max(Math.Abs(g.Max[axis] - plane), Math.Abs(g.Min[axis] - plane)));
+            double plane = d.PlaneOf(axis), half = Math.Max(1, Math.Max(Math.Abs(g.Max[axis] - plane), Math.Abs(g.Min[axis] - plane)));
             var all = new List<Placement>();
             foreach (var b in g.Blocks.Where(b => !IsStructure(b) && !(b.Type == "CubeBlock" && b.Subtype.Contains("Armor"))))
             {

@@ -46,7 +46,7 @@ namespace SEGenerator.Analysis
             var world = scene.MainGrid.WorldMatrix;
             var given = suns.Select(s => Output(panels, Vector3D.TransformNormal(s, world))).ToList();
             Overhead = given[Suns];
-            Best = given.Take(Suns).Max();
+            Best = given.Max();
             BestSun = suns[given.IndexOf(Best)];
             Average = given.Take(Suns).Average();
         }

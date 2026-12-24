@@ -1,6 +1,6 @@
 """The C# port's room uses, areas, craft spaces, connectors and placement against the Python's (plan.md, "The C# port").
 
-  python research/tools/port_uses_compare.py DIR SOURCE...      DIR: what `SEGenerator analyse --uses --out DIR SOURCE...` wrote
+  python research/tools/port_uses_compare.py DIR SOURCE...      DIR: what `SEGenerator analyse --walk --uses --out DIR SOURCE...` wrote
 
 The Python is given the rooms and the walk the C# found (its own walk is another model), so only the uses are compared. Each kind of
 difference is counted with an example, to be traced. Run from the repository's root."""

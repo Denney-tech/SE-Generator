@@ -94,9 +94,11 @@ namespace SEGenerator.Analysis
             }
             double systems = Most.Total;
             Kept = kept.Count > 0 ? kept.Average() : (double?)null;
+            var resting = new Tally<string>();
             foreach (var t in thrusters.Where(t => t.Gas == null))
             {
                 Idle.Add("thrusters", t.Idle);
+                resting.Add(t.Way, t.Idle);
                 foreach (var place in Stats.Places)
                     Thrust[place].Add(t.Way, t.Draw[place]);
             }
@@ -107,13 +109,15 @@ namespace SEGenerator.Analysis
             var one = Worst(Stats.Ways.Select(w => new[] { w }));
             var three = Worst(Stats.Diagonals);
             double rest = Idle.Total;
+            // (those that burn no longer idle)
+            double Burning((double draw, string[] ways, Stats.Place place) worst) => worst.draw - worst.ways.Sum(w => resting[w]);
             if (one.draw > 0)
                 Most.Add("thrusters (" + one.ways[0] + " at full burn)", one.draw);
             string burn = three.draw > 0 ? string.Join(" + ", three.ways) + " at full burn " + In(three.place) : "no thrusters";
             Add("idle", "every block idle", rest);
-            Add("one direction", one.draw > 0 ? one.ways[0] + " at full burn " + In(one.place) : "no thrusters", rest + one.draw);
-            Add("three directions", burn, rest + three.draw);
-            Add("everything", "every system at its most, and " + burn, systems + three.draw);
+            Add("one direction", one.draw > 0 ? one.ways[0] + " at full burn " + In(one.place) : "no thrusters", rest + (one.draw > 0 ? Burning(one) : 0));
+            Add("three directions", burn, rest + (three.draw > 0 ? Burning(three) : 0));
+            Add("everything", "every system at its most, and " + burn, systems + resting.Total + (three.draw > 0 ? Burning(three) : 0));
             if (drives > 0)
                 Add("jump charging", drives + (drives == 1 ? " jump drive" : " jump drives") + " charging", rest + charging);
         }

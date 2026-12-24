@@ -12,6 +12,7 @@ import numpy as np
 
 sys.path[:0] = [".", os.path.dirname(os.path.abspath(__file__))]
 from port_names import file_name  # noqa: E402
+from generator import corrections  # noqa: E402
 from generator.analyze import air, frame, lifts, model as model_mod, modules, networks, roles, shell, stock, style  # noqa: E402
 
 out = sys.argv[1]
@@ -61,6 +62,7 @@ for src in sys.argv[2:]:
         check("lift swept (cells apart)", len(set(o["swept"]) ^ set(map(tuple, x["swept"]))) / len(x["swept"]), 0.0, 0.02)
         check("lift travel", max(abs(a - b) for a, b in zip(o["travel"], x["travel"])), 0.0, 0.06)
     a, x = air.analyse(m, lifts.shafts(li)), new["air"]
+    corrections.join_rooms(corrections.load(src), a)          # (the owner's word on what's one room, as the C# has it)
     for k in ("volume", "skin", "enclosed", "open"):
         check("envelope " + k, len(a["env"][k]), x[k])
     check("space", len(a["space"]), x["space"])
@@ -78,8 +80,13 @@ for src in sys.argv[2:]:
         check("room order", [len(r) for r in a["rooms"]], [len(r["cells"]) for r in x["rooms"]])
         name = {frozenset(map(tuple, r["cells"])): i for i, r in enumerate(x["rooms"])}
         his_no = [name[frozenset(tuple(int(v) for v in c) for c in r)] for r in a["rooms"]] + [-1]
-        check("compartments", a["compartment"], [r["compartment"] for r in x["rooms"]])
-        check("shafts", a["lift_shafts"], [i for i, r in enumerate(x["rooms"]) if r["shaft"]])
+        def together(numbers):                             # the rooms of each compartment, whatever its own number
+            by = collections.defaultdict(list)
+            for i, k in numbers:
+                by[k].append(i)
+            return sorted(map(sorted, by.values()))
+        check("compartments", together(zip(his_no, a["compartment"])), together(enumerate(r["compartment"] for r in x["rooms"])))
+        check("shafts", sorted(his_no[i] for i in a["lift_shafts"]), [i for i, r in enumerate(x["rooms"]) if r["shaft"]])
         check("doors", {tuple(int(v) for v in d["block"].min): sorted(his_no[-1 if s == "space" else s] for s in d["sides"]) for d in a["doors"]},
               {tuple(d["at"]): d["sides"] for d in x["doors"]})
     s, x = shell.analyse(m, fr, a), new["shell"]
@@ -141,7 +148,8 @@ for src in sys.argv[2:]:
             s = x[r["index"]]
             check("craft facts", [r[k] for k in ("blocks", "method", "inside", "class", "top_role")] + [r["at"]["face"]],
                   [s[k] for k in ("blocks", "method", "inside", "cls", "top")] + [s["face"]])
-            check("craft size", max(abs(p - q) for p, q in zip((r["length_m"], r["height_m"], r["width_m"]), s["size"])), 0, 0.051)
+            # (the Python measures from its blocks' middles, and adds a cell: less than its boxes take)
+            check("craft size", max(0, *(p - q for p, q in zip((r["length_m"], r["height_m"], r["width_m"]), s["size"]))), 0, 0.051)
     o, x = stock.analyse(m, a), new["stock"]
     check("stocked", o["stocked_blocks"], x["stocked"])
     for k in sorted({b.key for b in m.blocks() if stock.has_inventory(b)} ^ set(x["inventories"])):

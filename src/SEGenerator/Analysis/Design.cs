@@ -13,6 +13,8 @@ namespace SEGenerator.Analysis
         public readonly Dictionary<int, Frame> Frames;
         /// <summary>The main grid's likeness across planes normal to X, Y and Z.</summary>
         public readonly IReadOnlyList<Mirror> Mirrors;
+        /// <summary>Where the plane across an axis stands, in cells: the owner's, where they set one.</summary>
+        public double PlaneOf(int axis) => Corrections.Plane(axis) ?? Mirrors[axis].Plane;
         public readonly Automation Automation;
         public readonly List<Lift> Lifts;
         /// <summary>What the owner says of it.</summary>

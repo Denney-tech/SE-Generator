@@ -275,11 +275,18 @@ def unread_models():
         if len(runs) > 1:
             json.dump({"blocks": {}, "materials": []}, open(os.path.join(cmd[2], "models.json"), "w"))
         return meshpack.subprocess.CompletedProcess(cmd, 1 if len(runs) == 1 else 0, "", "no game")
-    blockdefs.blueprint_mods, mods.folder, mods.library = lambda *a: ["223456789"], lambda m: d, lambda m: ({}, {})
+    blockdefs.blueprint_mods, mods.folder, mods.library = lambda *a: ["223456789"], lambda m: d, lambda *a: ({}, {})
     meshpack.subprocess.run = run
     retry, mods.RETRY = mods.RETRY, 0
     try:
         ask = lambda: server.app.test_client().get("/api/scene", query_string={"src": bp}).status_code  # noqa: E731
+        real, mods.RETRY = server.look_mod.of, 300
+        meshpack.unread_mods["223456789"] = (mods._fingerprint(d) + "|%d" % os.stat(meshpack.paths.SE_OFFLINE).st_mtime_ns, time.time())
+        try:                                               # (another request reads them, and is done before this scene is)
+            server.look_mod.of = lambda *a: meshpack.unread_mods.clear() or real(*a)
+            check("a scene made while another request read a mod isn't kept", ask() == 200 and not server._scenes and not runs, len(runs))
+        finally:
+            server.look_mod.of, mods.RETRY = real, 0
         check("a scene is shown though a mod's models can't be read", ask() == 200 and len(runs) == 1, len(runs))
         check("... but isn't kept", not server._scenes and ask() == 200 and len(runs) == 2, len(runs))
         check("... until they're read", len(server._scenes) == 1 and ask() == 200 and len(runs) == 2, len(runs))

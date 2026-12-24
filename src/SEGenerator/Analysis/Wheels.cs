@@ -71,7 +71,7 @@ namespace SEGenerator.Analysis
         public double MostPush => All.Sum(w => (double)w.Live.BlockDefinition.PropulsionForce);
         /// <summary>Megawatts at rest, driving as set and at full power.</summary>
         public double Idle => All.Sum(w => w.Idle);
-        public double Draw => Driving.Sum(w => w.Idle + (w.Most - w.Idle) * w.Live.Power);
+        public double Draw => Idle + Driving.Sum(w => (w.Most - w.Idle) * w.Live.Power);
         public double MostDraw => All.Sum(w => w.Most);
 
         /// <summary>Thrust in the wheels' own frame (newtons, the better of in space and in air): forward, brake, down, lift, lateral.</summary>

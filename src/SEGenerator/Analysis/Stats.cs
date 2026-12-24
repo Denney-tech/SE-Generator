@@ -189,7 +189,8 @@ namespace SEGenerator.Analysis
                 int axis = Base6Directions.GetAxis(d) == Base6Directions.Axis.LeftRight ? 0 : Base6Directions.GetAxis(d) == Base6Directions.Axis.UpDown ? 1 : 2;
                 double inertia = axis == 0 ? tensor.M11 : axis == 1 ? tensor.M22 : tensor.M33;
                 Inertia[name] = inertia;
-                Turns[name] = TorqueUsed * own.GetDim(axis) / inertia;
+                if (inertia > 0)
+                    Turns[name] = TorqueUsed * own.GetDim(axis) / inertia;
             }
         }
 
@@ -206,11 +207,13 @@ namespace SEGenerator.Analysis
             return whole;
         }
 
-        /// <summary>A quarter turn from rest to rest: speeding up half way and slowing the rest, or turning at the game's cap between.</summary>
-        public (double seconds, bool capped) QuarterTurn(string axis)
+        /// <summary>A quarter turn from rest to rest: speeding up half way and slowing the rest, or turning at the game's cap between. Null when
+        /// nothing turns it.</summary>
+        public (double? seconds, bool capped) QuarterTurn(string axis)
         {
             const double quarter = Math.PI / 2;
-            double a = Turns[axis];
+            if (!Turns.TryGetValue(axis, out double a) || a <= 0)
+                return (null, false);
             return Math.Sqrt(a * quarter) > TopTurn ? (quarter / TopTurn + TopTurn / a, true) : (2 * Math.Sqrt(quarter / a), false);
         }
 

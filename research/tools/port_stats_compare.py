@@ -59,7 +59,8 @@ for src in sys.argv[2:]:
         check("inertia", x["inertia"], new["inertia"].get(k))
         check("quarter turn, " + k, x["turn90_s"], new["quarter"].get(k))
     if tu["axes"]:                                          # the game turns a grid by its largest inertia about every axis
-        check("quarter turn, the slowest", max(x["turn90_s"] for x in tu["axes"].values()), max(new["quarter"].values(), default=None))
+        check("quarter turn, the slowest", max((x["turn90_s"] for x in tu["axes"].values() if x["turn90_s"] is not None), default=None),
+              max((v for v in new["quarter"].values() if v is not None), default=None))
     p, q = s["power"], new["power"]
     table("power from", p["sources"], q["sources"])
     for a, b in (("storage_mwh", "stored"), ("battery_out", "battery_out"), ("battery_in", "battery_in")):

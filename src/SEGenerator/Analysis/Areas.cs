@@ -167,20 +167,24 @@ namespace SEGenerator.Analysis
             Connectors = Connector.Find(d.Model, Rooms, Spaces, new HashSet<Grid>(subGrids.Where(a => a.Kind == "tool rig").SelectMany(a => a.Grid.Tree)));
             Area.JoinRigs(main, subGrids, machinery);
             Areas = Area.OfRooms(Rooms).Concat(subGrids).Concat(machinery).Concat(Area.OfSpaces(Spaces, Rooms)).ToList();
-            Correct(d.Corrections, d.Air);
+            if (Correct(d.Corrections, d.Air))
+                Rooms.FindBridges(d.Frame.Forward);
         }
 
-        /// <summary>The owner's word on signs and areas, and the zones painted on the design.</summary>
-        void Correct(Corrections said, Air air)
+        /// <summary>The owner's word on signs and areas, and the zones painted on the design. Whether any cell's use changed.</summary>
+        bool Correct(Corrections said, Air air)
         {
+            bool changed = false;
             foreach (var r in said.Of("signage").Where(r => r.At != null && r.Text != null && air.RoomOf.ContainsKey(r.At.Value)))
                 Rooms.Rooms[air.RoomOf[r.At.Value]].Sign = r.Text == "none" ? null : r.Text;
             foreach (var r in said.Of("area").Where(r => r.At != null && r.Text != null))
                 if (Areas.FirstOrDefault(a => a.Cells.Contains(r.At.Value)) is Area area)
                 {
                     area.Tell(r.Text);
-                    if (area.Room != null)
-                        Rooms.Relabel(area.Cells, r.Text);
+                    if (area.Room == null)
+                        continue;
+                    Rooms.Relabel(area.Cells, r.Text);
+                    changed = true;
                 }
             foreach (var (label, cells) in said.Painted)
             {
@@ -188,7 +192,9 @@ namespace SEGenerator.Analysis
                 Areas.RemoveAll(a => a.Cells.Count == 0);
                 Areas.Add(painted);
                 Rooms.Relabel(cells.Where(air.RoomOf.ContainsKey).ToList(), label);
+                changed = true;
             }
+            return changed;
         }
     }
 }

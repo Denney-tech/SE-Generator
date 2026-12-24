@@ -6116,6 +6116,21 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **Kept for when they're needed:** a build's crew plan and cabins (berthing.py's generator half: reproduction); the
       mirror plane in the viewer's frame, and an airlock sensor's field and what it detects (server: only shown); the
       owner's tuned thresholds (none are set).
+  - **What layer 2's review changed** (CodeRabbit on its pull request, 2026-12-24; each checked against the game's code
+    or on real designs first). Where the C# now differs from the Python on purpose:
+    - **Banks** no longer hang on where the ship sits on its grid: the Python rounds positions into boxes of a block's
+      size, so two thrusters side by side could be "3D cluster" (banks read otherwise in a third of the designs). Two
+      stand at one place when their middles are less than half the widest one apart.
+    - **Block groups** belong to a terminal: grids share theirs over joints and locked connectors that don't trade, as
+      in the game; another craft's group of the same name is its own.
+    - **Airlocks:** a timer that starts itself, or timers that start each other, are read; a command names the slot of
+      the sensor or event that began it, not the timer's.
+    - **Lift platforms** are moved before they're rounded to cells, **craft** measured over their blocks' boxes, a
+      grid's own **thrust** counts for its frame with lift or a remote beside it, and the power budgets swap a burning
+      thruster's idle draw for its full one.
+    - **The owner's mirror plane** decides bank sides, twins and the lateral place; bridges are found again after an
+      area is corrected; a corrections file with a wrong type in it is read past.
+    - `analyse` writes `.analysis.json`, `model` `.json`, so one folder holds both.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

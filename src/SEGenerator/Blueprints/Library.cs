@@ -115,28 +115,51 @@ namespace SEGenerator.Blueprints
             string mods = Path.Combine(Paths.Data, "blocks", "mods");
             if (Directory.Exists(mods))
                 foreach (var f in Directory.GetFiles(mods, "*.json").Where(f => !f.EndsWith(".ext.json")).OrderBy(f => f, StringComparer.Ordinal))
-                    foreach (var e in Read(f))
+                    foreach (var e in Read(f, k => all.TryGetValue(k, out var had) || s_vanilla.TryGetValue(k, out had) ? had : null))
                         all[e.Key] = e.Value;
             return all;
         }
 
-        static Dictionary<string, BlockUse> Read(string file)
+        /// <summary>A file's blocks. under: what's known of one already, for what the file doesn't say of it.</summary>
+        static Dictionary<string, BlockUse> Read(string file, Func<string, BlockUse> under = null)
         {
-            IReadOnlyList<string> Names(JsonElement e, string field) => !e.TryGetProperty(field, out var v) ? new List<string>()
+            IReadOnlyList<string> Names(JsonElement e, string field, IReadOnlyList<string> had) => !e.TryGetProperty(field, out var v) ? had ?? new List<string>()
                 : v.ValueKind == JsonValueKind.Array ? v.EnumerateArray().Select(x => x.GetString()).ToList() : new List<string> { v.GetString() };
             using (var json = JsonDocument.Parse(File.ReadAllBytes(file)))
-                return json.RootElement.EnumerateObject().ToDictionary(e => e.Name, e => new BlockUse
+                return json.RootElement.EnumerateObject().Select(e => (e.Name, e.Value, had: under?.Invoke(e.Name))).ToDictionary(e => e.Name, e => new BlockUse
                 {
-                    Family = e.Value.TryGetProperty("family", out var f) ? f.GetString() : Uncatalogued,
-                    Themes = Names(e.Value, "themes"), Zones = Names(e.Value, "zones"), Purposes = Purposes(e.Name),
+                    Family = e.Value.TryGetProperty("family", out var f) ? f.GetString() : e.had?.Family ?? Uncatalogued,
+                    Themes = Names(e.Value, "themes", e.had?.Themes), Zones = Names(e.Value, "zones", e.had?.Zones), Purposes = Purposes(e.Name),
                 });
         }
 
         sealed class Scripts
         {
-            public bool Any;
+            public bool Any, Unread;
             /// <summary>WeaponCore's weapons by the blocks they're built on (conveyor sorters its scripts run): one with a part that turns is a turret.</summary>
             public readonly Dictionary<string, string> Weapons = new Dictionary<string, string>();
+        }
+
+        /// <summary>A mod whose scripts couldn't all be read is read again with the next set of mods.</summary>
+        internal static void Forget()
+        {
+            foreach (var mod in s_scripts.Where(s => s.Value.Unread).Select(s => s.Key).ToList())
+                s_scripts.Remove(mod);
+        }
+
+        /// <summary>What a file or folder of a mod's says, or null: it can't be read, and the mod goes on without it.</summary>
+        static T Try<T>(string path, Func<T> read, Scripts scripts) where T : class
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine("{0} can't be read, so it's left out: {1}", path, e.Message);
+                scripts.Unread = true;
+                return null;
+            }
         }
 
         static Scripts ScriptsOf(string mod)
@@ -145,12 +168,12 @@ namespace SEGenerator.Blueprints
                 return s;
             s_scripts[mod] = s = new Scripts();
             string folder = Path.Combine(mod, "Data", "Scripts");
-            if (!Directory.Exists(folder))
-                return s;
-            foreach (var f in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
+            foreach (var f in Try(folder, () => Directory.Exists(folder) ? Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories) : new string[0], s) ?? new string[0])
             {
                 s.Any = true;
-                string text = File.ReadAllText(f);
+                string text = Try(f, () => File.ReadAllText(f), s);
+                if (text == null)
+                    continue;
                 if (!text.Contains("MountPointDef"))
                     continue;
                 foreach (Match m in Regex.Matches(text, "SubtypeId\\s*=\\s*\"([^\"]+)\"(?:(?!SubtypeId).){0,600}?AzimuthPartId\\s*=\\s*\"([^\"]*)\"", RegexOptions.Singleline))

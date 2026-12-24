@@ -26,7 +26,7 @@ namespace SEGenerator.Analysis
                 var items = Items(b.Data).ToList();
                 if (items.Count == 0)
                     continue;
-                var on = Targets[b] = items.SelectMany(i => Of(i, groups, model)).ToList();
+                var on = Targets[b] = items.SelectMany(i => Of(i, groups[b.Grid], model)).ToList();
                 foreach (var t in on)
                 {
                     if (!ActedOn.TryGetValue(t, out var by))
@@ -41,23 +41,36 @@ namespace SEGenerator.Analysis
 
         public static string KindOf(Block source) => Kinds[source.Type];
 
-        /// <summary>The design's block groups by name; one that spans grids is saved in parts, one on each.</summary>
-        public static Dictionary<string, List<Block>> Groups(Model model)
+        /// <summary>
+        /// {grid: the block groups its terminal shows, by name}. One that spans grids is saved in parts, one on each. Grids share a terminal
+        /// when joints or locked connectors link them (not one that trades), so another craft's group of the same name is its own.
+        /// </summary>
+        public static Dictionary<Grid, Dictionary<string, List<Block>>> Groups(Model model)
         {
-            var groups = new Dictionary<string, List<Block>>();
+            var first = model.Grids.ToDictionary(g => g, g => g);
+            Grid Root(Grid g) => first[g] == g ? g : first[g] = Root(first[g]);
+            foreach (var b in model.Blocks)
+            {
+                var connector = b.Data as MyObjectBuilder_ShipConnector;
+                long? to = connector?.MasterToSlaveTransform != null && !connector.TradingEnabled ? connector.ConnectedEntityId : Block.TopOf(b.Data);
+                if (to is long id && model.ById.TryGetValue(id, out var other) && (other.Data as MyObjectBuilder_ShipConnector)?.TradingEnabled != true)
+                    first[Root(other.Grid)] = Root(b.Grid);
+            }
+            var shown = model.Grids.Select(Root).Distinct().ToDictionary(g => g, g => new Dictionary<string, List<Block>>());
             foreach (var g in model.Grids)
                 foreach (var group in g.Data.BlockGroups ?? new List<MyObjectBuilder_BlockGroup>())
                 {
+                    var groups = shown[Root(g)];
                     if (!groups.TryGetValue(group.Name ?? "", out var blocks))
                         groups[group.Name ?? ""] = blocks = new List<Block>();
                     foreach (var c in group.Blocks)
                         if (g.Cells.TryGetValue(c, out var b))
                             blocks.Add(b);
                 }
-            return groups;
+            return model.Grids.ToDictionary(g => g, g => shown[Root(g)]);
         }
 
-        /// <summary>What a slot acts on.</summary>
+        /// <summary>What a slot acts on. groups: those of its block's grid.</summary>
         internal static IEnumerable<Block> Of(MyObjectBuilder_ToolbarItemTerminal item, Dictionary<string, List<Block>> groups, Model model)
         {
             if (item is MyObjectBuilder_ToolbarItemTerminalGroup group)

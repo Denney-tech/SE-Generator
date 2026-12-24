@@ -157,7 +157,7 @@ namespace SEGenerator.Analysis
         public readonly Dictionary<Vector3I, string> ZoneOf = new Dictionary<Vector3I, string>(Vector3I.Comparer);
         /// <summary>{a docking bay's cell on an exterior deck: its craft}.</summary>
         public readonly Dictionary<Vector3I, Grid> BayOf = new Dictionary<Vector3I, Grid>(Vector3I.Comparer);
-        public readonly List<Bridge> Bridges;
+        public List<Bridge> Bridges { get; private set; }
 
         readonly Frame m_frame;
         readonly Air m_air;
@@ -236,6 +236,10 @@ namespace SEGenerator.Analysis
             foreach (var b in Bridges.Where(b => b != main))
                 Relabel(b.Cells, b.Label = "auxiliary controls");
         }
+
+        /// <summary>The bridges after the owner's corrections: what's called one now, main or side.</summary>
+        internal void FindBridges(Direction forward) => Bridges = new[] { "bridge", "auxiliary controls" }.SelectMany(z => Cells.Parts(ZoneOf.Where(c => c.Value == z).Select(c => c.Key).Set())
+            .Select(p => new Bridge(Grid, p, forward) { Label = z })).ToList();
 
         /// <summary>A cell's, in m³.</summary>
         internal double Volume => Math.Pow(Grid.CellSize, 3);

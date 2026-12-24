@@ -29,7 +29,7 @@ kinds = collections.defaultdict(collections.Counter)
 where = {}
 blocks = 0
 for src in sys.argv[2:]:
-    f = os.path.join(out, file_name(src))
+    f = os.path.join(out, file_name(src, ".json"))
     if not os.path.exists(f):
         kinds["not read by the C#"][src] += 1
         continue

@@ -140,7 +140,7 @@ namespace SEGenerator.Analysis
                 if (all.TryGetValue(g.Index, out var f))
                     return f;
                 var own = new Frame(g);
-                if (own.Signal.StartsWith("helm") || own.Signal.StartsWith("main") || own.Signal == "thrust" && own.UpSignal != "grid")
+                if (own.Signal.StartsWith("helm") || own.Signal.StartsWith("main") || own.Signal.StartsWith("thrust") && own.UpSignal != "grid")
                     return all[g.Index] = new Frame(own.Forward, own.Up, "own: " + own.Signal);
                 Frame From(Frame frame, Grid its, Direction? head, string signal)
                 {

@@ -126,8 +126,9 @@ namespace SEGenerator.Analysis
             double Extent(Direction d)
             {
                 var way = Vector3D.TransformNormal(Base6Directions.GetVector(d), model.Main.Pose);
-                var along = blocks.Select(b => b.World.Dot(way)).ToList();
-                return along.Max() - along.Min() + root.CellSize;
+                // (a block's middle, and how far its box reaches along the way)
+                var along = blocks.Select(b => (at: b.World.Dot(way), half: Vector3D.Abs(Vector3D.TransformNormal(way, MatrixD.Transpose(b.Grid.Pose))).Dot(new Vector3D(b.Extent)) * b.Grid.CellSize / 2)).ToList();
+                return along.Max(x => x.at + x.half) - along.Min(x => x.at - x.half);
             }
             Length = Extent(frame.Forward);
             Height = Extent(frame.Up);

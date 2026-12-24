@@ -33,7 +33,9 @@ namespace SEGenerator.Analysis
             public JsonElement Value;
             internal bool Cleared;
 
-            public string Text => Value.ValueKind == JsonValueKind.String ? Value.GetString() : null;
+            public string Text => TextOf(Value);
+            /// <summary>A field of its value, where that's an object: undefined without it.</summary>
+            public JsonElement Field(string name) => Corrections.Field(Value, name);
             /// <summary>A cell given as its value.</summary>
             public Vector3I? Cell => CellOf(Value);
         }
@@ -59,11 +61,21 @@ namespace SEGenerator.Analysis
             foreach (string name in new[] { "edits.json", "zones.json" })
                 if (Json(Path.Combine(folder, name)) is JsonElement file && file.ValueKind == JsonValueKind.Object && file.TryGetProperty("zones", out var zones) && zones.ValueKind == JsonValueKind.Array)
                 {
-                    foreach (var z in zones.EnumerateArray().Where(z => (z.TryGetProperty("grid", out var g) ? g.GetInt32() : 0) == model.Main.Index && z.TryGetProperty("cells", out _)))
-                        Painted.AddRange(Cells.Parts(z.GetProperty("cells").EnumerateArray().Select(CellOf).Where(c => c != null).Select(c => c.Value).Set()).Select(p => (z.GetProperty("label").GetString(), p)));
+                    foreach (var z in zones.EnumerateArray().Where(z => (NumberOf(Field(z, "grid")) ?? 0) == model.Main.Index && Field(z, "cells").ValueKind == JsonValueKind.Array && TextOf(Field(z, "label")) != null))
+                        Painted.AddRange(Cells.Parts(z.GetProperty("cells").EnumerateArray().Select(CellOf).Where(c => c != null).Select(c => c.Value).Set()).Select(p => (TextOf(Field(z, "label")), p)));
                     break;
                 }
         }
+
+        internal static JsonElement Field(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object && of.TryGetProperty(name, out var v) ? v : default;
+        /// <summary>A text or a number, or null for anything else.</summary>
+        internal static string TextOf(JsonElement v) => v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        internal static double? NumberOf(JsonElement v) => v.ValueKind == JsonValueKind.Number ? v.GetDouble() : (double?)null;
+
+        /// <summary>Where the owner puts the mirror plane across an axis (0 to 2), in cells; or null.</summary>
+        public double? Plane(int axis) => Mirroring(axis) is Row r ? NumberOf(r.Field("plane")) : null;
+        /// <summary>What the owner says of the mirroring across an axis, or null.</summary>
+        internal Row Mirroring(int axis) => Of("mirror").FirstOrDefault(r => r.Subject == "xyz"[axis].ToString() && r.Value.ValueKind == JsonValueKind.Object);
 
         public IEnumerable<Row> Of(string kind) => m_rows.Where(r => r.Kind == kind);
 
@@ -82,11 +94,10 @@ namespace SEGenerator.Analysis
         {
             if (!(Json(Path.Combine(Paths.Build, "generator", "corrections", WorkName(source) + ".json")) is JsonElement file) || file.ValueKind != JsonValueKind.Array)
                 return new Row[0];
-            JsonElement Get(JsonElement r, string name) => r.TryGetProperty(name, out var v) ? v : default;
             return file.EnumerateArray().Select(r => new Row
             {
-                Kind = Get(r, "kind").GetString(), At = CellOf(Get(r, "at")), Subject = Get(r, "subject") is var s && s.ValueKind == JsonValueKind.Undefined ? null : Regex.Replace(s.ToString(), @"\s", ""),
-                Value = Get(r, "value"), Cleared = Get(r, "cleared").ValueKind == JsonValueKind.True,
+                Kind = TextOf(Field(r, "kind")), At = CellOf(Field(r, "at")), Subject = Field(r, "subject") is var s && s.ValueKind == JsonValueKind.Undefined ? null : Regex.Replace(s.ToString(), @"\s", ""),
+                Value = Field(r, "value"), Cleared = Field(r, "cleared").ValueKind == JsonValueKind.True,
             }).ToList();
         }
 
@@ -103,7 +114,7 @@ namespace SEGenerator.Analysis
 
         static string FolderOf(string source)
         {
-            string path = Paths.Find(source);
+            string path = BlueprintFile.Split(Paths.Find(source), out _);
             return Directory.Exists(path) ? path : Path.GetDirectoryName(path) ?? "";
         }
 

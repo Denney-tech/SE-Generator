@@ -57,7 +57,7 @@ namespace SEGenerator.Analysis
             var axes = new[] { f.Forward, f.Up, f.Right };
             double Along(Block b, Direction way) => b.Centre.Dot(Base6Directions.GetVector(way));
             var extent = axes.Select(a => blocks.Max(b => Math.Abs(Vector3I.Dot(b.Extent, Base6Directions.GetIntVector(a))))).ToArray();
-            Size = axes.Select((a, i) => blocks.Select(b => (int)Math.Round(Along(b, a) / extent[i])).Distinct().Count()).ToArray();
+            Size = axes.Select((a, i) => Places(blocks.Select(b => Along(b, a)), extent[i] / 2.0)).ToArray();
             var many = Enumerable.Range(0, 3).Where(i => Size[i] > 1).ToList();
             if (blocks.Count == 1)
                 Arrangement = "single";
@@ -73,13 +73,25 @@ namespace SEGenerator.Analysis
             else
                 Arrangement = "3D cluster";
             int side = MirrorAxis(d), right = Base6Directions.GetIntVector(f.Right)[side];
-            var sides = Cells.Select(c => Math.Sign(c[side] - d.Mirrors[side].Plane) * right).Distinct().ToList();
+            var sides = Cells.Select(c => Math.Sign(c[side] - d.PlaneOf(side)) * right).Distinct().ToList();
             Side = sides.Count > 1 || sides[0] == 0 ? "centre" : sides[0] > 0 ? "starboard" : "port";
             Aft = Cells.Min(c => Frame.Along(c, f.Forward));
             Fore = Cells.Max(c => Frame.Along(c, f.Forward));
             int low = Cells.Min(c => Frame.Along(c, f.Up));
             Deck = decks.Levels.Where(l => l.Value <= low + 1).Select(l => (int?)l.Key).DefaultIfEmpty(null).Max();
             Section = sections.FirstOrDefault(s => s.Aft - 0.5 <= (Aft + Fore) / 2.0 && (Aft + Fore) / 2.0 <= s.Fore + 0.5);
+        }
+
+        /// <summary>How many places middles stand at: one less than `apart` from a place's first is at that place (blocks of two sizes side by
+        /// side aren't in line).</summary>
+        static int Places(IEnumerable<double> middles, double apart)
+        {
+            int n = 0;
+            double first = double.NegativeInfinity;
+            foreach (double at in middles.OrderBy(x => x))
+                if (at - first >= apart)
+                    (first, n) = (at, n + 1);
+            return n;
         }
 
         /// <summary>The axis the design's two sides mirror across.</summary>
@@ -101,7 +113,7 @@ namespace SEGenerator.Analysis
                 foreach (var b in kind)
                     b.Id = b.Kind + " " + ++n;
             }
-            int side = MirrorAxis(d), twice = (int)Math.Round(2 * d.Mirrors[side].Plane);
+            int side = MirrorAxis(d), twice = (int)Math.Round(2 * d.PlaneOf(side));
             foreach (var b in banks)
             {
                 var image = b.Cells.Select(c =>
@@ -164,15 +176,15 @@ namespace SEGenerator.Analysis
             double SkinAt(int twice) => (double)outer.Count(c => Same(c, twice) && skin.Contains(Across(c, twice))) / Math.Max(outer.Count, 1);
             int middle = g.Min[axis] + g.Max[axis];
             int best = Enumerable.Range(middle - 2 * Reach, 4 * Reach + 1).OrderByDescending(SkinAt).ThenBy(t => Math.Abs(t - middle)).ThenByDescending(t => t).First();
-            var told = d.Corrections.Of("mirror").FirstOrDefault(r => r.Subject == "xyz"[axis].ToString() && r.Value.ValueKind == System.Text.Json.JsonValueKind.Object)?.Value;
-            if (told is System.Text.Json.JsonElement set && set.TryGetProperty("plane", out var plane))
-                best = (int)Math.Round(2 * plane.GetDouble());
+            var told = d.Corrections.Mirroring(axis);
+            if (d.Corrections.Plane(axis) is double plane)
+                best = (int)Math.Round(2 * plane);
             Plane = best / 2.0;
             Skin = SkinAt(best);
             Inside = (double)kinds.Keys.Count(c => !skin.Contains(c) && Same(c, best)) / Math.Max(kinds.Count - outer.Count, 1);
             Strict = (double)g.Cells.Count(c => g.Cells.TryGetValue(Across(c.Key, best), out var there) && there.Type == c.Value.Type) / Math.Max(kinds.Count, 1);
             IsTold = told != null;
-            Mirrored = told is System.Text.Json.JsonElement t2 ? !t2.TryGetProperty("on", out var on) || on.ValueKind != System.Text.Json.JsonValueKind.False : Skin >= Alike;
+            Mirrored = told != null ? told.Field("on").ValueKind != System.Text.Json.JsonValueKind.False : Skin >= Alike;
         }
     }
 }

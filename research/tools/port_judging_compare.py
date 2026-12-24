@@ -96,10 +96,12 @@ for src in sys.argv[2:]:
     if cap:
         check("docks", (cap[0]["value"], round(cap[0]["confidence"], 2)), (x["docks"], round(x["docks_sure"], 2)))
     check("review", sorted(collections.Counter(h["value"] for h in ctx.of("review")).items()), sorted(collections.Counter(r[1] for r in x["review"]).items()))
-    comp, c = {h["subject"]: h["value"] for h in ctx.of("complement") if h["by"] != "owner"}, x["complement"]
+    comp, c = {h["subject"]: h["value"] for h in ctx.hyps if h["kind"] == "complement" and h["by"] != "owner"}, x["complement"]
+    told = {h["subject"]: h["value"] for h in ctx.hyps if h["kind"] == "complement" and h["by"] == "owner" and isinstance(h["value"], dict)}
     check("crewing", (comp["crewing"]["kind"], comp["crewing"]["remote"], comp["crewing"]["ai"]), (c["crewing"], c["remote"], c["ai"]))
-    check("crew", (comp["crew"]["count"], comp["crew"]["tier"]), (c["crew"], c["crew_tier"]))
-    check("passengers", (comp["passengers"]["count"], comp["passengers"]["tier"]), (c["passengers"], c["passenger_tier"]))
+    for who, n_, t_ in (("crew", c["crew"], c["crew_tier"]), ("passengers", c["passengers"], c["passenger_tier"])):
+        v = dict(comp[who], **told.get(who, {}))
+        check(who, (v["count"], v["tier"]), (n_, t_))
     n = comp["crew"]["counts"]
     check("berths", (n["seats"], n["cabins"], n["en-suite"], n["beds by room"]), (c["seats"], c["cabins"], c["ensuite"], c["beds"]))
     check("services", {k: v for k, v in (("bathrooms", n["bathrooms"]), ("kitchen", n["kitchens"]), ("food processors", n["food processors"]), ("food dispensers", n["food dispensers"]),

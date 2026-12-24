@@ -85,7 +85,7 @@ namespace SEGenerator.Analysis
         /// <summary>The owner's names and roles for sections and levels.</summary>
         void Told(Corrections said)
         {
-            string Get(Corrections.Row r, string field) => r.Value.ValueKind == System.Text.Json.JsonValueKind.Object && r.Value.TryGetProperty(field, out var v) ? v.GetString() : null;
+            string Get(Corrections.Row r, string field) => Corrections.TextOf(r.Field(field)) is string s && s != "" ? s : null;
             foreach (var r in said.Of("section").Concat(said.Of("level")).Where(r => r.At != null))
                 foreach (var s in Sections)
                     foreach (var l in s.Levels.Where(l => l.Cells.Contains(r.At.Value)))

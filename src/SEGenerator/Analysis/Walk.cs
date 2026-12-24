@@ -225,6 +225,7 @@ namespace SEGenerator.Analysis
             double farthest = VRage.Game.MyConstants.DEFAULT_INTERACTIVE_DISTANCE;
             var byCell = m_stood.GroupBy(CellOf, Vector3I.Comparer).ToDictionary(g => g.Key, g => g.ToList(), Vector3I.Comparer);
             int near = (int)Math.Ceiling(farthest / Grid.CellSize);
+            var hits = new List<MyPhysics.HitInfo>();
             foreach (var b in Grid.Blocks.Where(b => InPerson.Contains(b.Family) && b.Type != "CubeBlock" && b.Type != "OxygenFarm" && b.Def != null))
             {
                 double best = double.PositiveInfinity;
@@ -250,8 +251,11 @@ namespace SEGenerator.Analysis
                             }
                     foreach (var (away, eyes) in from.OrderBy(f => f.Item1))
                     {
-                        var hit = MyPhysics.CastRay(eyes, target, MyPhysics.CollisionLayers.CharacterCollisionLayer);
-                        if (hit != null && !Scene.IsDoorLeaf(hit.Value.HkHitInfo.GetHitEntity()) && !IsIts(hit.Value, live, away, eyes))
+                        // the first thing in the way but for doors, which open
+                        hits.Clear();
+                        MyPhysics.CastRay(eyes, target, hits, MyPhysics.CollisionLayers.CharacterCollisionLayer);
+                        var first = hits.Where(h => !Scene.IsDoorLeaf(h.HkHitInfo.GetHitEntity())).OrderBy(h => Vector3D.DistanceSquared(h.Position, eyes)).Take(1).ToList();
+                        if (first.Count > 0 && !IsIts(first[0], live, away, eyes))
                             continue;
                         best = away;
                         break;
