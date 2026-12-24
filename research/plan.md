@@ -6197,6 +6197,11 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       or made a junction where a duct's open side would show. Each change is kept only where the network, the grid, the
       rooms' air and the walk stay as they are. A bare tube the design itself runs in the open stays one; the Python
       made it a junction. 24 designs with three sets: no fault read back.
+    - **Upgrade modules** (`Upgrades`; `--upgrades KIND=MODULE[:SHARE]+...`): the Python's rule, with the modules known by
+      the upgrade the game gives them. On published designs nearly every port is taken already; on a plain box they
+      fill a refinery's and an assembler's.
+    - **Counted types are left alone:** an acceleration target neither adds nor takes thrusters of a type that
+      `thrusters.WAY.TYPE` counts (the two undid each other).
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

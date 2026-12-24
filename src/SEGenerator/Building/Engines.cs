@@ -44,9 +44,15 @@ namespace SEGenerator.Building
             var bank = engines.Where(b => WayOf(b) == way && (counted == null || TypeOf(b) == counted)).ToList();
             double have = counted != null ? now.Count(way, counted) : now.Thrust[way];
             Func<double, double, double> value = (v, m) => parts[0] == "accel" ? v / Math.Max(m, 1) : v;
+            // (a type counted by a target of its own is that one's to change; of a fill's types, only those)
+            var fill = m_request.Thrust.Fill(way);
+            bool IsPinned(string type) => counted == null && m_request.Targets.Keys.Any(k => k.Split('.') is var t && t.Length == 3 && t[0] == "thrusters" && t[1] == way && t[2].Equals(type, StringComparison.OrdinalIgnoreCase));
             if (wanted < value(have, now.Mass))
-                return Take(bank, b => counted != null ? 1 : ((MyThrustDefinition)b.Def.Game).ForceMagnitude, have, wanted, now.Mass, value, target + ": ");
-            var types = counted != null ? new[] { counted } : m_request.Thrust.Fill(way);
+                return Take(bank.Where(b => !IsPinned(TypeOf(b)) && (counted != null || fill == null || fill.Contains(TypeOf(b)))).ToList(), b => counted != null ? 1 : ((MyThrustDefinition)b.Def.Game).ForceMagnitude, have, wanted, now.Mass, value, target + ": ");
+            IReadOnlyList<string> types = counted != null ? new[] { counted } : fill?.Where(t => !IsPinned(t)).ToList();
+            bank.RemoveAll(b => IsPinned(TypeOf(b)));
+            if (types?.Count == 0 || types == null && bank.Count == 0 && engines.Any(b => WayOf(b) == way))
+                return "the types that may be added have targets of their own";
             if (types == null && bank.Count == 0)
                 return "no thruster pushes " + way + " to copy; --thrust-fill " + way + "=TYPE adds one";
             string why = null;

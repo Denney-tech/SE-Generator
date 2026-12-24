@@ -50,6 +50,9 @@ namespace SEGenerator.Building
         public readonly ThrustRequest Thrust = new ThrustRequest();
         /// <summary>What the conveyors laid are made of.</summary>
         public readonly PieceSets Pieces = new PieceSets();
+        public readonly UpgradeRequest Upgrades = new UpgradeRequest();
+        /// <summary>Nothing is to be changed.</summary>
+        public bool IsPlain => Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any;
         /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
         public double Master = 1;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
@@ -216,7 +219,7 @@ namespace SEGenerator.Building
             bool IsMet(double have, double value) => Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9);
             bool IsThrust(string t) => t.StartsWith("accel.") || t.StartsWith("thrust.") || t.StartsWith("thrusters.");
             var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
-            var thrust = wanted.Where(t => IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
+            var thrust = wanted.Where(t => IsThrust(t.target)).OrderBy(t => t.target.StartsWith("thrusters.") ? 0 : 1).ThenBy(t => t.target, StringComparer.Ordinal).ToList();
             var failed = new HashSet<string>();
             void Bring(string target, double value)
             {
@@ -238,6 +241,7 @@ namespace SEGenerator.Building
             }
             foreach (var (target, value) in order)
                 Bring(target, value);
+            Upgrade();
             LayBanks();
             for (int pass = 1, mark = -1; mark != m_site.Mark; pass++)
             {
