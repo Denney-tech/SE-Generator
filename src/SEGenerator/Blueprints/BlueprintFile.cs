@@ -49,8 +49,15 @@ namespace SEGenerator.Blueprints
             file.Take(Load<MyObjectBuilder_Definitions>(data, binary), () => Load<MyObjectBuilder_Sector>(data, binary), want);
             string side = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path), "mods.json");
             if (File.Exists(side))
-                using (var list = System.Text.Json.JsonDocument.Parse(File.ReadAllText(side)))
-                    file.Mods = list.RootElement.EnumerateArray().Select(m => m.ToString()).ToList();       // (ids, as text or numbers)
+                try
+                {
+                    using (var list = System.Text.Json.JsonDocument.Parse(File.ReadAllText(side)))
+                        file.Mods = list.RootElement.EnumerateArray().Select(m => m.ToString()).ToList();   // (ids, as text or numbers)
+                }
+                catch (Exception e) when (e is System.Text.Json.JsonException || e is InvalidOperationException)        // (or no list)
+                {
+                    Console.Error.WriteLine("{0} isn't a list of mods, so it's left out: {1}", side, e.Message);
+                }
             return file;
         }
 
