@@ -86,7 +86,7 @@ namespace SEGenerator
             VRageMath.Vector3 c = b.Data.ColorMaskHSV;
             return "{\"key\": " + Str(b.Key) + ", \"min\": " + V(b.Min) + ", \"ext\": " + V(b.Max - b.Min + Vector3I.One) + ", \"fwd\": " + Str(b.Orientation.Forward.ToString()) + ", \"up\": " + Str(b.Orientation.Up.ToString())
                 + ", \"colour\": [" + N(c.X) + ", " + N(c.Y) + ", " + N(c.Z) + "], \"skin\": " + Str(b.Data.SkinSubtypeId) + ", \"build\": " + N(b.Data.BuildPercent) + ", \"name\": " + Str(b.Name)
-                + ", \"enabled\": " + (b.Enabled ? "true" : "false") + ", \"known\": " + (b.Def != null ? "true" : "false") + ", \"ports\": " + P(b.Ports) + ", \"upgrades\": " + P(b.UpgradePorts) + "}";
+                + ", \"enabled\": " + (b.Enabled ? "true" : "false") + ", \"known\": " + (b.Def != null ? "true" : "false") + ", \"fault\": " + Str(b.Def?.Fault) + ", \"ports\": " + P(b.Ports) + ", \"upgrades\": " + P(b.UpgradePorts) + "}";
         }
 
         static string N(double v) => v.ToString("R", CultureInfo.InvariantCulture);

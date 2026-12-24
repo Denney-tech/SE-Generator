@@ -1,6 +1,7 @@
 """The faults the code review of 2026-12-23 found, each as a check: a swap onto a longer block, ladder links through a
 wall, the walk handed on after a visible irrigation, lines cut by a step on the built ship, backfill's speed, "#" in a
-folder's name, folder names Windows refuses, temporary copies, a design kept past a change, an unread mod's library,
+folder's name, folder names Windows refuses, temporary copies, a design kept past a change, an unread mod's library, a
+mod's folder without data, a library kept past a change of the game,
 tuning's values, quotes in a name, an airlock's tank and vent put by hand. Four builds, about three minutes.
 Run from the repository's root: python research/tools/review_fixes_test.py WORKDIR"""
 import glob
@@ -220,6 +221,26 @@ def unread_mod():
               and d not in mods._LIBRARIES)
     finally:
         seoffline.run, mods.folder = run, folder
+    roots = mods.paths.WORKSHOP, mods.COPIES
+    mods.paths.WORKSHOP, mods.COPIES = os.path.join(work, "shop"), os.path.join(work, "copies")
+    try:
+        for x in ("shop/987654321", "copies/987654321/Data"):
+            os.makedirs(os.path.join(work, x), exist_ok=True)
+        check("a Workshop folder without data doesn't hide the kept copy", mods.folder("987654321") == os.path.join(mods.COPIES, "987654321"),
+              mods.folder("987654321"))
+    finally:
+        mods.paths.WORKSHOP, mods.COPIES = roots
+    ask, one, two = blockdefs.mod, {}, {}
+    mods._failed.clear()                                   # (the check above left it as one not to try for now)
+    try:
+        blockdefs.mod = lambda m: one
+        first = mods.library(d)
+        blockdefs.mod = lambda m: two                      # (what it gives once the game or SE Offline changed)
+        check("a mod's library is read again when the game changed", first[0] is one and mods.library(d)[0] is two)
+    finally:
+        blockdefs.mod = ask
+        mods._LIBRARIES.pop(d, None)
+        mods._failed.clear()
     game = {k for v in blockdefs.game().values() for k in v}
     for f in sorted(glob.glob(os.path.join(mods.COPIES, "*")))[:1]:         # (none kept: nothing to check)
         short = {k: sorted(game - set(v)) for k, v in mods.library(f)[0].items() if game - set(v)}
