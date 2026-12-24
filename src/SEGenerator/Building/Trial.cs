@@ -48,6 +48,17 @@ namespace SEGenerator.Building
                     wrong.Add(b + " burns " + burnt);
             foreach (var b in added.SelectMany(b => b.Cells().SelectMany(site.FlamesIn).Distinct().Where(e => was.Contains(e) && e.Burns(b)).Select(e => (e, b))))
                 wrong.Add(b.b + " is burnt by " + b.e);
+            if (targets.Walked)
+            {
+                // the whole walk again, in the game's physics
+                var walk = new Design(build).Walk;
+                var walked = targets.Design.Walk;
+                int cut = walked.Reached.Count(c => !walk.Reached.Contains(c) && !main.Cells.ContainsKey(c));
+                if (cut > 0)
+                    wrong.Add(cut + " cells people walked in are cut off");
+                foreach (var b in walked.Uses.Where(u => !double.IsInfinity(u.Value)).Select(u => u.Key).Where(b => main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double at) && double.IsInfinity(at)))
+                    wrong.Add(b + " can't be used any more");
+            }
             var nets = new Networks(site.Blocks);
             var sizes = nets.Of.GroupBy(o => o.Value).ToDictionary(g => g.Key, g => g.Count());
             foreach (var b in added.Where(b => b.Def.Ports.Count > 0 && sizes[nets.Of[b]] < 2))

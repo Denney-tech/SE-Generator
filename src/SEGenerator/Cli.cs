@@ -20,9 +20,11 @@ namespace SEGenerator
             + "  SEGenerator model --out DIR SOURCE...     ... every block as read, one JSON file a design (the port's comparisons)\n"
             + "  SEGenerator analyse [--walk] [--stats] [--uses] [--out DIR] SOURCE... what the analysis makes of a design; the walk, the statistics and the rooms' uses on asking\n"
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
-            + "  SEGenerator reproduce --out DIR [--target NAME=SPEC] [--stage STAGE=FIDELITY] [--no-symmetry] [--most] SOURCE...\n"
+            + "  SEGenerator reproduce --out DIR [--target NAME=SPEC] [--stage STAGE=FIDELITY] [--no-symmetry] [--most]\n"
+            + "                        [--machinery-rooms walls|dead] [--machinery-hosts ROOM,ROOM] SOURCE...\n"
             + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
-            + "                                            (cargo=x1.5, accel.forward=+20%, turrets=+2, power==12; --most takes what fits of one that can't be met)\n"
+            + "                                            (cargo=x1.5, accel.forward=+20%, turrets=+2, power==12; --most takes what fits of one that can't be met;\n"
+            + "                                            machines stand against the walls of engineering rooms, holds and the like where the hull has no dead space)\n"
             + "  SEGenerator check --out DIR SOURCE...     the building's own test on a design: its flames, its mirrored blocks, blocks taken out and put back\n"
             + "  SEGenerator compare SOURCE BUILD          what a blueprint has otherwise than its source\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several)";
@@ -143,6 +145,16 @@ namespace SEGenerator
                     request.Mirrored = false;
                 else if (args[i] == "--most")
                     request.Most = true;
+                else if (args[i] == "--machinery-rooms" || args[i] == "--machinery-hosts")
+                {
+                    string said = ++i < args.Length ? args[i] : "";
+                    if (args[i - 1] == "--machinery-hosts" && said != "")
+                        request.Hosts = said.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                    else if (args[i - 1] == "--machinery-rooms" && said == "dead")
+                        request.Hosts = new string[0];
+                    else if (args[i - 1] != "--machinery-rooms" || said != "walls")
+                        throw new UserError("--machinery-rooms takes dead or walls, --machinery-hosts the names of rooms (engineering,cargo,hall)");
+                }
                 else if (args[i] == "--target" || args[i] == "--stage")
                 {
                     string said = i + 1 < args.Length ? args[i + 1] : "", name = said.Split('=')[0], value = said.Substring(Math.Min(said.Length, name.Length + 1));

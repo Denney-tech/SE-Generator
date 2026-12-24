@@ -40,6 +40,8 @@ namespace SEGenerator.Building
         public Func<Block, bool> Joins;
         /// <summary>Whether copies, placed and joined, may stay.</summary>
         public Func<IReadOnlyList<Block>, bool> Accept = b => true;
+        /// <summary>What it says of places none of which it accepts.</summary>
+        public string Refusal = "no place keeps the rooms' air";
         /// <summary>The mirror's axis and plane; null for single blocks.</summary>
         public (int axis, double plane)? Mirror;
         /// <summary>Whether a mirrored twin turned so counts toward the target too.</summary>
@@ -62,6 +64,8 @@ namespace SEGenerator.Building
             Have = have;
             Mass = mass;
         }
+
+        Action m_refusal;
 
         readonly struct Spot
         {
@@ -114,6 +118,8 @@ namespace SEGenerator.Building
                 if (spots.Count == 0)
                     return any ? null : "no more room";
                 int tried = 0;
+                bool refused = false;                                   // joined, and still not accepted
+                m_refusal = () => refused = true;
                 var ways = new List<(int pieces, int rank, Spot spot)>();
                 foreach (var s in spots.OrderBy(s => s.Near).ThenBy(s => s.Score))
                 {
@@ -143,7 +149,7 @@ namespace SEGenerator.Building
                     return placed;
                 }).FirstOrDefault(p => p != null);
                 if (best == null)
-                    return Joins != null ? "no place could be joined to its conveyor network" : "no place keeps the rooms' air";
+                    return refused || Joins == null ? Refusal : "no place could be joined to its conveyor network";
                 Added.AddRange(best);
                 Astray += best.Count(b => !Preferred(b));
             }
@@ -221,7 +227,12 @@ namespace SEGenerator.Building
                 }
                 pieces += way.Count + (m_router.Outside == Router.Over.Avoid ? OutsidePiece * way.Count(m_router.IsOutside) : 0);
             }
-            if (!Accept(blocks) || !blocks.All(m_site.Holds))
+            if (!Accept(blocks))
+            {
+                m_refusal();
+                return null;
+            }
+            if (!blocks.All(m_site.Holds))
                 return null;
             double have = Have, mass = Mass;
             Have += Each * (pair.Length == 2 && TwinCounts(pair[1].Orientation) ? 2 : 1);

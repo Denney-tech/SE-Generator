@@ -6151,8 +6151,13 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       designs whose lines were taken out, 487 or more were joined; the rest had only refused ways left.
     - **Targets** (`--target NAME=SPEC`): cargo, power, storage, gases, refineries, assemblers, turrets, weapons, thrust
       and acceleration, by copies of what the design has, in mirrored pairs where it is mirrored, each change checked and
-      taken back whole when it fails (`SEGenerator check` tries it all on a design). **Still the Python's alone:**
-      machines set in a room's wall or a closet, so a design without dead space misses its machine targets.
+      taken back whole when it fails (`SEGenerator check` tries it all on a design). Every model and pose the design
+      uses is tried, the commonest first.
+    - **Machines in rooms** (`Passage`; `--machinery-rooms walls|dead`, `--machinery-hosts`): where the hull has no dead
+      space left they stand on the floor against a host room's walls, off its doorways. The walk's own places decide:
+      those a machine's collision shape takes are left out and the rest walked again, so nothing is cut off, every block
+      used in person still is, and each room keeps half its walked cells. The finished build is walked once more in the
+      game's physics. **Still the Python's alone:** the closet behind a false wall.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 
