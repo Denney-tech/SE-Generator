@@ -239,7 +239,7 @@ namespace SEGenerator.Building
                 {
                     int before = m_site.Mark;
                     Bring(t.target, t.value);
-                    if (m_site.Mark != before)
+                    if (m_site.Mark != before || pass >= ThrustPasses && IsMet(Value(new Measures(m_build, m_design.Frame), t.target), t.value))     // (what's met may yet be undone by the next)
                         changed.Add(t);
                 }
                 if (pass < ThrustPasses)

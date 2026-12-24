@@ -74,9 +74,9 @@ namespace SEGenerator
                 string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : args[0] == "check" ? ".check" : ""));
                 try
                 {
-                    if (args[0] == "reproduce")
+                    if (builds)
                         Build.Clear(to);
-                    else if (to != null && !builds)
+                    else if (to != null)
                         File.Delete(to);                                    // (a design that fails leaves no old file behind)
                     var t = Stopwatch.StartNew();
                     var m = Model.Read(source);
