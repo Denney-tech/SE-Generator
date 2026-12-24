@@ -6062,6 +6062,13 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       - The game says which blocks hold items: crates, barrels, beds and freezers do, a hydrogen engine doesn't.
       - Of mirror planes that score the same to three places, the better one is taken.
     - Time: a station of 13,702 blocks takes 0.15 s for the frame, lifts, air and shell, once the game is up.
+    - **The walk, next: the game's own character in the game's own physics** instead of the drawn meshes (tried on the III,
+      2026-12-23). The grid stands in a live scene (`GridScene.Scene`), and the game's character shape
+      (`MyCharacterProxy.CreateCharacterShape`) is asked at each 0.25 m whether it touches anything
+      (`MyPhysics.GetPenetrationsShape`): 168,300 places in 0.17 s; solid armour never fits, every empty cell does.
+      Standing is a fit with something just below; a step joins two places a stride apart in height, so stairs and the
+      walkways built into refineries and assemblers need no rules of their own. Doors are left out (open); ladders stay a
+      rule. To check against what the owner has walked in game.
 
 - **Round 17: the port pair's rows, the side lights, the cargo room, the irrigation in view** (the owner, 2026-11-21:
   "The port side assembler should be at stations -7..-8, and the port side refinery should be at station -10..-11.
