@@ -154,14 +154,14 @@ namespace SEGenerator.Building
         readonly HashSet<Block> m_named;                // blocks a toolbar names, one by one
         readonly HashSet<Vector3I> m_first;             // the cells the design's own blocks stand in
         readonly (int axis, double plane) m_mirror;
-        Passage m_passage;                              // (the walk takes the game's physics: only on asking)
+        Passage m_passage;
         Dictionary<Vector3I, string> m_hosts;
 
         /// <summary>What was done, what stands where the design wouldn't have it, and the targets not met, each in a line.</summary>
         public readonly List<string> Notes = new List<string>(), Warnings = new List<string>(), Unmet = new List<string>();
         public Site Site => m_site;
         internal Design Design => m_design;
-        /// <summary>Something was put where people walk.</summary>
+        /// <summary>The walk was asked about what was added.</summary>
         internal bool Walked => m_passage != null;
 
         public Targets(Build build, Design design, Request request)
@@ -252,6 +252,9 @@ namespace SEGenerator.Building
         bool IsOutside(Vector3I c) => m_site.IsFree(c) && !m_hull.Contains(c);
         /// <summary>Dead space: the hull's empty cells no room needs.</summary>
         bool IsDead(Vector3I c) => m_site.IsFree(c) && m_hull.Contains(c) && !m_rooms.Kept.Contains(c);
+        /// <summary>Where people walk, which everything added is asked about; null for a design with no rooms.</summary>
+        Passage Passage => m_passage ?? (m_passage = m_design.Air.Rooms.Count > 0 ? new Passage(m_site, m_design) : null);
+
         /// <summary>{free cell: its room's name} of the rooms machines may stand in, but for those in front of doors.</summary>
         Dictionary<Vector3I, string> Hosts
         {
@@ -358,10 +361,9 @@ namespace SEGenerator.Building
                         && (kind.Where == Kind.Place.Turret ? IsClearRound(b, foot) : IsClearAhead(b));
                 },
             };
-            if (rooms)
+            if (Passage != null)
             {
-                m_passage = m_passage ?? new Passage(m_site, m_design);
-                growth.Accept = m_passage.Keeps;
+                growth.Accept = Passage.Keeps;
                 growth.Refusal = "no place leaves people their way and what they use";
             }
             string why = growth.To(wanted);

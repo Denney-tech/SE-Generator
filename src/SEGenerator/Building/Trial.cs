@@ -53,7 +53,7 @@ namespace SEGenerator.Building
                 // the whole walk again, in the game's physics
                 var walk = new Design(build).Walk;
                 var walked = targets.Design.Walk;
-                int cut = walked.Reached.Count(c => !walk.Reached.Contains(c) && !main.Cells.ContainsKey(c));
+                int cut = walked.Reached.Count(c => targets.Design.Air.Envelope.Volume.Contains(c) && !walk.Reached.Contains(c) && !main.Cells.ContainsKey(c));
                 if (cut > 0)
                     wrong.Add(cut + " cells people walked in are cut off");
                 foreach (var b in walked.Uses.Where(u => !double.IsInfinity(u.Value)).Select(u => u.Key).Where(b => main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double at) && double.IsInfinity(at)))

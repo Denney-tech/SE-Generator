@@ -97,7 +97,7 @@ namespace SEGenerator.Building
                     return !reach.Any(c => m_site.Others.Contains(c) || m_hull.Contains(c) && m_site.IsFree(c)) && !m_site.Burnt(b).Any(o => !gone.Contains(o));
                 },
                 // the air of every room as it was, where a thruster took the wall's place
-                Accept = blocks => m_seal.Holds(blocks.SelectMany(b => b.Cells())),
+                Accept = blocks => m_seal.Holds(blocks.SelectMany(b => b.Cells())) && Passage?.Keeps(blocks) != false,
             };
             string why = growth.To(wanted);
             if (growth.Added.Count > 0)

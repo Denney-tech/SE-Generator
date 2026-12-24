@@ -18,6 +18,7 @@ namespace SEGenerator.Building
         readonly Site m_site;
         readonly Walk m_walk;
         readonly Air m_air;
+        readonly HashSet<Vector3I> m_inside;            // (a walk over the hull may be built on)
         HashSet<Vector3I> m_places;             // (never changed: another takes its place)
         readonly Dictionary<Vector3I, int> m_was;       // how many places each cell had
         readonly Dictionary<int, int> m_rooms;          // how many cells of each room were walked
@@ -27,6 +28,7 @@ namespace SEGenerator.Building
             m_site = site;
             m_walk = design.Walk;
             m_air = design.Air;
+            m_inside = design.Air.Envelope.Volume;
             m_places = m_walk.Places.Set();
             m_was = m_places.GroupBy(m_walk.CellOf, Vector3I.Comparer).ToDictionary(g => g.Key, g => g.Count(), Vector3I.Comparer);
             m_rooms = RoomsOf(m_was.Keys);
@@ -34,7 +36,7 @@ namespace SEGenerator.Building
 
         Dictionary<int, int> RoomsOf(IEnumerable<Vector3I> cells) => cells.Where(m_air.RoomOf.ContainsKey).GroupBy(c => m_air.RoomOf[c]).ToDictionary(g => g.Key, g => g.Count());
 
-        /// <summary>Whether people still get everywhere they did but for the cells the blocks stand in, still use every block they did, and
+        /// <summary>Whether people still get everywhere in the hull they did but for the cells the blocks stand in, still use every block they did, and
         /// every room stays one. If so, that's how it is from now on.</summary>
         public bool Keeps(IReadOnlyList<Block> added)
         {
@@ -48,7 +50,7 @@ namespace SEGenerator.Building
             if (taken.Count > 0)
             {
                 var stands = left.Select(m_walk.CellOf).Set();
-                if (m_places.Select(m_walk.CellOf).Distinct(Vector3I.Comparer).Any(c => !stands.Contains(c) && !m_site.Cells.ContainsKey(c)))
+                if (m_places.Select(m_walk.CellOf).Distinct(Vector3I.Comparer).Any(c => m_inside.Contains(c) && !stands.Contains(c) && !m_site.Cells.ContainsKey(c)))
                     return false;
                 var rooms = RoomsOf(stands);
                 if (m_rooms.Any(r => (rooms.TryGetValue(r.Key, out int n) ? n : 0) < RoomKeeps * r.Value))
