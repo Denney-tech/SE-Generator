@@ -237,6 +237,10 @@ def unread_mod():
         first = mods.library(d)
         blockdefs.mod = lambda m: two                      # (what it gives once the game or SE Offline changed)
         check("a mod's library is read again when the game changed", first[0] is one and mods.library(d)[0] is two)
+        before = mods.library(d)[1]
+        os.makedirs(os.path.join(d, "Data", "Scripts"), exist_ok=True)
+        open(os.path.join(d, "Data", "Scripts", "w%d.cs" % time.time_ns()), "w").write("// MountPointDef")
+        check("and when its scripts changed", mods.library(d)[1] is not before)
     finally:
         blockdefs.mod = ask
         mods._LIBRARIES.pop(d, None)

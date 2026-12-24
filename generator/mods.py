@@ -144,7 +144,8 @@ def files(d):
 
 def _fingerprint(d):
     h = hashlib.sha1()
-    for f in files(d):
+    # (its scripts too: they say which of its blocks are WeaponCore's weapons)
+    for f in files(d) + sorted(glob.glob(os.path.join(d, "Data", "Scripts", "**", "*.cs"), recursive=True)):
         st = os.stat(f)
         h.update(("%s|%d|%d\n" % (os.path.relpath(f, d), st.st_size, st.st_mtime_ns)).encode("utf-8"))
     return h.hexdigest()
