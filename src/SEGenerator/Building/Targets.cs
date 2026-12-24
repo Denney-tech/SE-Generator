@@ -40,6 +40,8 @@ namespace SEGenerator.Building
         public bool Most;
         /// <summary>Machines the hull has no dead space for stand against the walls of these rooms, by what's in their names; none keeps them out of rooms.</summary>
         public IReadOnlyList<string> Hosts = DefaultHosts;
+        /// <summary>... against their walls, or behind false ones: the first, where both.</summary>
+        public bool AgainstWalls = true, InClosets = true;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
 
         public Freedom Of(Stage s) => !Fidelity.TryGetValue(s, out double f) || f >= 0.95 ? Freedom.Keep : f >= 0.7 ? Freedom.Swap : f >= 0.5 ? Freedom.Shift : f >= 0.3 ? Freedom.RePlace : Freedom.StyleOnly;
@@ -302,8 +304,10 @@ namespace SEGenerator.Building
             return b => b == most;
         }
 
-        /// <summary>Brings a kind of machine to its target: in the hull's dead space, or mounted on it.</summary>
-        /// <summary>Of the design's models of it, the one it has most of first; the others where that finds no place.</summary>
+        /// <summary>Where a machine goes: in the hull's dead space or mounted on it; against a room's walls; behind a false wall in one.</summary>
+        enum Where { Usual, Walls, Closet }
+
+        /// <summary>Brings a kind of machine to its target, by copies of the model the design has most of, the others where that finds no place.</summary>
         string Machines(Kind kind, double wanted, Measures now)
         {
             double have = now.Kinds[kind.Name];
@@ -314,22 +318,58 @@ namespace SEGenerator.Building
                 return "the design has none to copy";
             string why = null;
             var models = own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).Select(g => g.ToList()).ToList();
-            foreach (bool rooms in kind.Where != Kind.Place.Inside || m_request.Hosts.Count == 0 ? new[] { false } : new[] { false, true })
+            var places = new List<Where> { Where.Usual };
+            if (kind.Where == Kind.Place.Inside && m_request.Hosts.Count > 0)
+                places.AddRange(new[] { Where.Walls, Where.Closet }.Where(w => w == Where.Walls ? m_request.AgainstWalls : m_request.InClosets));
+            foreach (var place in places)
+            {
+                if (place != Where.Usual && Hosts.Count == 0)
+                    return why + "; no room is one machines stand in (" + string.Join(", ", m_request.Hosts) + ")";
                 foreach (var model in models)
                 {
-                    if (rooms && Hosts.Count == 0)
-                        return why + "; no room is one machines stand in (" + string.Join(", ", m_request.Hosts) + ")";
-                    string unmet = Machines(kind, model, own, rooms, wanted, new Measures(m_build, m_design.Frame));
+                    string unmet = place == Where.Closet ? InClosets(kind, model, own, wanted) : Machines(kind, model, own, place, wanted, new Measures(m_build, m_design.Frame));
                     if (unmet == null)
                         return null;
-                    why = !rooms ? why ?? unmet : model == models[0] ? why + "; " + unmet : why;
+                    if (model == models[0])
+                        why = why == null ? unmet : why + "; " + unmet;
                 }
+            }
             return why;
         }
 
-        /// <summary>model: the design's own of one model, whose looks and poses the copies take; own: all of the kind; rooms: against rooms' walls, rather than in dead space.</summary>
-        string Machines(Kind kind, List<Block> model, List<Block> own, bool rooms, double wanted, Measures now)
+        /// <summary>Behind false walls, one closet after another while each takes some; one that takes none goes again.</summary>
+        string InClosets(Kind kind, List<Block> model, List<Block> own, double wanted)
         {
+            string why = "no closet has room";
+            for (int i = 0; i < ClosetsMost && Passage != null; i++)
+            {
+                double have = new Measures(m_build, m_design.Frame).Kinds[kind.Name], each = kind.Of(model[0]);
+                int copies = Math.Max(1, (int)Math.Round((wanted - have) / each)), mark = m_site.Mark, notes = Notes.Count, warnings = Warnings.Count;
+                var closet = Closet(model[0].Def, Upright(model[0]), Mirror != null ? (copies + 1) / 2 : copies);
+                if (closet == null)
+                    break;
+                why = Machines(kind, model, own, Where.Closet, wanted, new Measures(m_build, m_design.Frame));
+                if (new Measures(m_build, m_design.Frame).Kinds[kind.Name] <= have)
+                {
+                    m_site.Back(mark);
+                    Notes.RemoveRange(notes, Notes.Count - notes);
+                    Warnings.RemoveRange(warnings, Warnings.Count - warnings);
+                    break;
+                }
+                if (why == null)
+                    return null;
+            }
+            return why;
+        }
+
+        /// <summary>A machine's poses that stand as it does, its own first.</summary>
+        static List<MyBlockOrientation> Upright(Block like) => Base6Directions.EnumDirections.Where(f => Frame.Square(f, like.Orientation.Up)).Select(f => new MyBlockOrientation(f, like.Orientation.Up))
+            .OrderBy(p => p.Forward == like.Orientation.Forward ? 0 : 1).ToList();
+
+        /// <summary>model: the design's own of one model, whose looks and poses the copies take; own: all of the kind.</summary>
+        string Machines(Kind kind, List<Block> model, List<Block> own, Where where, double wanted, Measures now)
+        {
+            bool rooms = where == Where.Walls;
             double have = now.Kinds[kind.Name];
             var like = model[0];
             var near = own.SelectMany(b => b.Cells()).ToList();
@@ -341,8 +381,7 @@ namespace SEGenerator.Building
                 Mirror = Mirror,
                 Joins = like.Def.Ports.Count > 0 ? On(like.Type == "HydrogenEngine" ? Kind.Net.Hydrogen : kind.Joins) : null,
                 // (a machine nobody turns to: any way round, upright as it is)
-                Poses = inside ? Base6Directions.EnumDirections.Where(f => Frame.Square(f, like.Orientation.Up)).Select(f => new MyBlockOrientation(f, like.Orientation.Up))
-                    .OrderBy(p => p.Forward == like.Orientation.Forward ? 0 : 1).ToList() : model.GroupBy(b => b.Orientation).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList(),
+                Poses = inside ? Upright(like) : model.GroupBy(b => b.Orientation).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList(),
                 Places = inside ? (Func<IEnumerable<Vector3I>>)(() => rooms ? Hosts.Keys.Where(m_site.IsFree) : m_hull.Where(IsDead)) : Shell,
                 Open = rooms ? c => m_site.IsFree(c) && Hosts.ContainsKey(c) : inside ? (Func<Vector3I, bool>)IsDead : IsOutside,
                 // (in a room: into its corners and nooks)
@@ -363,7 +402,7 @@ namespace SEGenerator.Building
             };
             if (Passage != null)
             {
-                growth.Accept = Passage.Keeps;
+                growth.Accept = b => Passage.Keeps(b);
                 growth.Refusal = "no place leaves people their way and what they use";
             }
             string why = growth.To(wanted);
@@ -374,7 +413,7 @@ namespace SEGenerator.Building
                     string.Join(", ", growth.Added.Select(b => Hosts[b.Min]).Distinct())));
             else if (growth.Astray > 0)
                 Warnings.Add(string.Format("{0}: {1} of {2} added stand out of the hull's bounds: a longer hull or a lower target would keep them in", kind.Name, growth.Astray, growth.Added.Count));
-            return why == null ? null : why + (rooms ? " against the rooms' walls" : inside ? " in the hull's dead space" : " on the hull") + (growth.Mirror != null ? " for mirrored " : " for ") + like.Key + ", after adding " + growth.Added.Count;
+            return why == null ? null : why + (rooms ? " against the rooms' walls" : where == Where.Closet ? " behind a false wall" : inside ? " in the hull's dead space" : " on the hull") + (growth.Mirror != null ? " for mirrored " : " for ") + like.Key + ", after adding " + growth.Added.Count;
         }
 
         /// <summary>The side of its own a block is held by most.</summary>

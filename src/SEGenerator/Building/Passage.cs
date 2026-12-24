@@ -38,7 +38,8 @@ namespace SEGenerator.Building
 
         /// <summary>Whether people still get everywhere in the hull they did but for the cells the blocks stand in, still use every block they did, and
         /// every room stays one. If so, that's how it is from now on.</summary>
-        public bool Keeps(IReadOnlyList<Block> added)
+        /// <param name="closed">Cells they needn't get to any more.</param>
+        public bool Keeps(IReadOnlyList<Block> added, HashSet<Vector3I> closed = null)
         {
             int tall = (int)Math.Ceiling(m_walk.Height / m_site.Grid.CellSize) + 1;
             var taken = new HashSet<Vector3I>(added.SelectMany(b =>
@@ -46,11 +47,13 @@ namespace SEGenerator.Building
                 Vector3I low = b.Min - tall, high = b.Max + tall;
                 return m_places.Where(p => m_walk.CellOf(p).IsInsideInclusiveEnd(low, high)).Where(p => Meets(b, m_walk.BodyAt(p))).ToList();
             }), Vector3I.Comparer);
+            if (closed != null)
+                taken.UnionWith(m_places.Where(p => closed.Contains(m_walk.CellOf(p))));
             var left = taken.Count == 0 ? m_places : m_walk.Again(m_places, taken);
             if (taken.Count > 0)
             {
                 var stands = left.Select(m_walk.CellOf).Set();
-                if (m_places.Select(m_walk.CellOf).Distinct(Vector3I.Comparer).Any(c => m_inside.Contains(c) && !stands.Contains(c) && !m_site.Cells.ContainsKey(c)))
+                if (m_places.Select(m_walk.CellOf).Distinct(Vector3I.Comparer).Any(c => m_inside.Contains(c) && !stands.Contains(c) && !m_site.Cells.ContainsKey(c) && closed?.Contains(c) != true))
                     return false;
                 var rooms = RoomsOf(stands);
                 if (m_rooms.Any(r => (rooms.TryGetValue(r.Key, out int n) ? n : 0) < RoomKeeps * r.Value))

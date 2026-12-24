@@ -155,7 +155,7 @@ namespace SEGenerator.Building
             }
         }
 
-        static Vector3I Reach(BlockDef def, MyBlockOrientation pose)
+        internal static Vector3I Reach(BlockDef def, MyBlockOrientation pose)
         {
             Vector3I min = Vector3I.Zero;
             Sandbox.Game.Entities.Cube.MySlimBlock.ComputeMax(def.Game, pose, ref min, out var max);
