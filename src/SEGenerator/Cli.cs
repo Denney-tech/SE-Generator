@@ -45,6 +45,7 @@ namespace SEGenerator
             + "  SEGenerator edit --out DIR EDITS SOURCE   changes a design by hand: EDITS is a file with a list of edits, as the viewer's build mode makes them\n"
             + "  SEGenerator check --out DIR SOURCE...     the building's own test on a design: its flames, its mirrored blocks, blocks taken out and put back\n"
             + "  SEGenerator compare SOURCE BUILD          what a blueprint has otherwise than its source\n"
+            + "  SEGenerator serve [--port N] [--open]     the viewer, in a browser on this computer (port 8765 unless told otherwise)\n"
             + "  SEGenerator looks all|TYPE/SUBTYPE...     the other looks the game's blocks come in, by the DLC each needs\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several)";
 
@@ -52,6 +53,10 @@ namespace SEGenerator
         {
             if (args.Length == 5 && args[0] == "edit" && args[1] == "--out")
                 return ChangeByHand(args[2], args[3], args[4]);
+            if (args.Length == 2 && args[0] == OwnedDlcs.Command)
+                return OwnedDlcs.Answer(args[1]);
+            if (args.Length > 0 && args[0] == "serve")
+                return Serve(args.Skip(1).ToList());
             if (args.Length < 2 || args[0] != "model" && args[0] != "analyse" && args[0] != "reproduce" && args[0] != "check" && args[0] != "looks" && (args[0] != "compare" || args.Length != 3))
             {
                 Console.Error.WriteLine(Usage);
@@ -160,6 +165,19 @@ namespace SEGenerator
             }
             held.ForEach(h => h.Dispose());
             return bad == 0 ? 0 : 1;
+        }
+
+        static int Serve(List<string> args)
+        {
+            int port = 8765, at = args.IndexOf("--port");
+            bool isPort = at < 0 || at + 1 < args.Count && int.TryParse(args[at + 1], NumberStyles.None, CultureInfo.InvariantCulture, out port) && port > 0 && port < 65536;
+            if (at >= 0 && isPort)
+                args.RemoveRange(at, 2);
+            bool opens = args.Remove("--open");
+            if (isPort && args.Count == 0)
+                return Serving.Server.Run(port, opens);
+            Console.Error.WriteLine(Usage);
+            return 2;
         }
 
         /// <summary>Opens the files the sources are read from, so that nothing can delete or write over them, by whatever link or name, until they're closed. One that

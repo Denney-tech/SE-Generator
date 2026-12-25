@@ -23,8 +23,15 @@ namespace SEGenerator.Blueprints
         /// before, the list kept beside them (mods.json). Null for a blueprint: it names none.</summary>
         public IReadOnlyList<string> Mods { get; private set; }
         public IReadOnlyList<MyObjectBuilder_CubeGrid> Grids { get; private set; }
+        /// <summary>The designs in the file, each as it's named after a "#": two of one name are told apart by a number.</summary>
+        public IReadOnlyList<string> Names { get; private set; }
         /// <summary>The blueprint itself; for a prefab or a world's grids, one made for them.</summary>
         public MyObjectBuilder_ShipBlueprintDefinition Blueprint { get; private set; }
+
+        /// <summary>A blueprint in the game's own XML, as other programs take it.</summary>
+        public bool IsPlain { get; private set; }
+        /// <summary>"blueprint", "prefabs" or "world".</summary>
+        public string Kind { get; private set; }
 
         /// <summary>A build as it stands, as if it had been written and read.</summary>
         internal static BlueprintFile Of(BlueprintFile source, MyObjectBuilder_ShipBlueprintDefinition build) => new BlueprintFile { Name = source.Name, Path = source.Path, Mods = source.Mods, Blueprint = build, Grids = build.CubeGrids };
@@ -39,6 +46,7 @@ namespace SEGenerator.Blueprints
             var file = new BlueprintFile { Path = path };
             bool binary = !Xml(data, inside);
             file.Take(Load<MyObjectBuilder_Definitions>(data, binary), () => Load<MyObjectBuilder_Sector>(data, binary), want);
+            file.IsPlain = !binary && inside == System.IO.Path.GetFileName(path) && file.Blueprint.CubeGrids != null;
             string side = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path), "mods.json");
             if (File.Exists(side))
                 try
@@ -88,23 +96,29 @@ namespace SEGenerator.Blueprints
             {
                 var bp = defs.ShipBlueprints[0];
                 Name = bp.Id.SubtypeId ?? "";
+                Names = new[] { Name };
+                Kind = "blueprint";
                 Blueprint = bp;
                 Grids = bp.CubeGrids ?? new[] { bp.CubeGrid };
             }
             else if (defs?.Prefabs?.Length > 0)
             {
-                var pf = want == null ? defs.Prefabs[0] : defs.Prefabs.FirstOrDefault(p => p.Id.SubtypeId == want)
+                Kind = "prefabs";
+                Names = Apart(defs.Prefabs.Select(p => p.Id.SubtypeId));
+                var pf = want == null ? defs.Prefabs[0] : defs.Prefabs.Zip(Names, (p, name) => (p, name)).FirstOrDefault(p => p.name == want).p
                     ?? throw new UserError("no prefab " + want + " in " + Path);
                 Name = pf.Id.SubtypeId ?? "";
                 Grids = pf.CubeGrids ?? new[] { pf.CubeGrid };
             }
             else
             {
+                Kind = "world";
                 var sector = world();
                 var groups = Groups(sector?.SectorObjects);
                 if (groups.Count == 0)
                     throw new UserError(Path + " holds no blueprint, prefab or world with grids");
-                var g = want == null ? groups[0] : groups.FirstOrDefault(x => x[0].DisplayName == want || want.EndsWith(" - " + x[0].DisplayName))
+                Names = Apart(groups.Select(x => x[0].DisplayName));
+                var g = want == null ? groups[0] : groups.Zip(Names, (x, name) => (x, name)).FirstOrDefault(x => x.name == want).x ?? groups.FirstOrDefault(x => want.EndsWith(" - " + x[0].DisplayName))
                     ?? throw new UserError("no grids named " + want + " in " + Path);
                 Name = g[0].DisplayName ?? "";
                 Grids = g;
@@ -117,6 +131,14 @@ namespace SEGenerator.Blueprints
                 return;
             Blueprint = MyObjectBuilderSerializerKeen.CreateNewObject<MyObjectBuilder_ShipBlueprintDefinition>();       // as the game makes one
             Blueprint.Id = new MyDefinitionId(typeof(MyObjectBuilder_ShipBlueprintDefinition), VRage.Utils.MyUtils.StripInvalidChars(Name));
+        }
+
+        static List<string> Apart(IEnumerable<string> names)
+        {
+            var all = new List<string>();
+            foreach (string name in names.Select(n => n ?? ""))
+                all.Add(Enumerable.Range(1, int.MaxValue).Select(i => i == 1 ? name : name + " (" + i + ")").First(n => !all.Contains(n)));
+            return all;
         }
 
         /// <summary>A world's grids, those joined by mechanical joints together, the biggest of each group first, the biggest group first.</summary>

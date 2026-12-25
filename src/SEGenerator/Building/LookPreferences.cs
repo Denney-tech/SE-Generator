@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
 using Sandbox.Definitions;
 using Sandbox.Game;
 using SEGenerator.Blueprints;
@@ -32,17 +30,7 @@ namespace SEGenerator.Building
         public void Allow(string which)
         {
             m_asked = which;
-            m_dlcs = which == "all" ? null : new HashSet<string>(which == "none" ? new string[0] : which == "owned" ? Owned() : which.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(d => d.Trim()));
-        }
-
-        /// <summary>As the generator last asked Steam.</summary>
-        static string[] Owned()
-        {
-            string file = Path.Combine(Paths.Build, "generator", "dlcs-owned.json");
-            if (!File.Exists(file))
-                throw new UserError("which DLCs are owned isn't known yet: \"python -m generator dlcs owned\" asks Steam; or name them: --dlcs NAME,NAME");
-            using (var json = JsonDocument.Parse(File.ReadAllBytes(file)))
-                return json.RootElement.GetProperty("owned").EnumerateArray().Select(d => d.GetString()).ToArray();
+            m_dlcs = which == "all" ? null : new HashSet<string>(which == "none" ? new string[0] : which == "owned" ? OwnedDlcs.Get().owned : which.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(d => d.Trim()));
         }
 
         /// <summary>A name the game doesn't know is a mistake, not a wish nothing meets.</summary>

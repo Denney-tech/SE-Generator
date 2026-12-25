@@ -4,6 +4,7 @@ using System.Linq;
 using Sandbox.Definitions;
 using Sandbox.Game.Gui;
 using SEOffline;
+using VRage;
 using VRage.Game;
 using VRage.Input;
 
@@ -47,6 +48,9 @@ namespace SEGenerator
             settings.EnableOxygen = settings.EnableOxygenPressurization = true;
             if (!Headless.Use(mods, settings, s_logs ?? (s_logs = Logs())))
                 return;
+            // the names of blocks and what screens say, in English: the program's own start loads them, which a headless game hasn't had
+            if (Blocks == null)
+                MyTexts.LoadTexts(Path.Combine(VRage.FileSystem.MyFileSystem.ContentPath, "Data", "Localization"));
             // where the game says that a grid has more shapes than physics takes: made as MyHud.LoadData makes it, with a server's input
             if (MyInput.Static == null)
                 MyInput.Initialize(new MyNullInput());

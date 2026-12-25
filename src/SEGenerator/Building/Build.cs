@@ -149,13 +149,16 @@ namespace SEGenerator.Building
 
         /// <summary>Writes the build as a blueprint's folder, and returns the file. The game's binary copy of an older one goes: it would
         /// be read in the new file's place. The mods a world lists are kept beside it, as a blueprint can't name them.</summary>
-        public string Save(string folder)
+        /// <param name="name">The blueprint's name, or null for its source's.</param>
+        public string Save(string folder, string name = null)
         {
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, "bp.sbc"), part = path + ".part", mods = Path.Combine(folder, "mods.json");
             var defs = MyObjectBuilderSerializerKeen.CreateNewObject<MyObjectBuilder_Definitions>();
             var bp = ToBlueprint();
             bp.CubeGrids = bp.CubeGrids.Where(g => g.CubeBlocks.Count > 0).ToArray();
+            if (name != null)
+                bp.Id = new VRage.ObjectBuilders.SerializableDefinitionId(bp.Id.TypeId, name);
             defs.ShipBlueprints = new[] { bp };
             if (!MyObjectBuilderSerializerKeen.SerializeXML(part, false, defs))
                 throw new IOException("the game couldn't write " + path + " (its log says why)");
