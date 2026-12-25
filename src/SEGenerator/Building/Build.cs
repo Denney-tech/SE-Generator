@@ -140,34 +140,28 @@ namespace SEGenerator.Building
         /// <summary>Takes away the blueprint an earlier build left in a folder: one that's refused leaves nothing that could pass for it.</summary>
         public static void Clear(string folder)
         {
-            var files = new[] { "bp.sbc", "bp.sbcB5", "mods.json", "edits.json", "manual.json", "zones.json", "source.json" }.Select(name => Path.Combine(folder, name)).Where(File.Exists).ToList();
+            var files = new[] { "bp.sbc", "bp.sbcB5", "mods.json", "edits.json", "manual.json", "zones.json", "source.json", Product.Faults }.Select(name => Path.Combine(folder, name)).Where(File.Exists).ToList();
             // (all of them or none: one that's in use stops it before the first is gone)
             foreach (string file in files)
                 File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None).Dispose();
             files.ForEach(File.Delete);
         }
 
-        /// <summary>Writes the build as a blueprint's folder, and returns the file. The game's binary copy of an older one goes: it would
-        /// be read in the new file's place. The mods a world lists are kept beside it, as a blueprint can't name them.</summary>
+        /// <summary>Writes the build as a blueprint's folder, and returns the file. The mods a world lists are kept beside it, as a blueprint can't name them.</summary>
         /// <param name="name">The blueprint's name, or null for its source's.</param>
         public string Save(string folder, string name = null)
         {
             Directory.CreateDirectory(folder);
-            string path = Path.Combine(folder, "bp.sbc"), part = path + ".part", mods = Path.Combine(folder, "mods.json");
-            var defs = MyObjectBuilderSerializerKeen.CreateNewObject<MyObjectBuilder_Definitions>();
+            string path = Path.Combine(folder, "bp.sbc"), mods = Path.Combine(folder, "mods.json");
             var bp = ToBlueprint();
             bp.CubeGrids = bp.CubeGrids.Where(g => g.CubeBlocks.Count > 0).ToArray();
             if (name != null)
                 bp.Id = new VRage.ObjectBuilders.SerializableDefinitionId(bp.Id.TypeId, name);
-            defs.ShipBlueprints = new[] { bp };
-            if (!MyObjectBuilderSerializerKeen.SerializeXML(part, false, defs))
-                throw new IOException("the game couldn't write " + path + " (its log says why)");
-            File.Delete(path + "B5");
-            File.Delete(path);
-            File.Move(part, path);
-            File.Delete(mods);
+            BlueprintFile.Write(bp, path);
             if (ModFinder.ListOf(Source.File.Mods, Blocks) is List<string> list)
-                File.WriteAllText(mods, System.Text.Json.JsonSerializer.Serialize(list));
+                Paths.Write(mods, System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(list));
+            else
+                File.Delete(mods);
             return path;
         }
 

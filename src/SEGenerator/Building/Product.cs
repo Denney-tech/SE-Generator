@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
@@ -33,6 +34,9 @@ namespace SEGenerator.Building
     /// <summary>A design built as asked: where it was written, and all that's said of it.</summary>
     public sealed class Product
     {
+        /// <summary>The file beside a blueprint that says what's wrong with it; there's none beside a sound one.</summary>
+        internal const string Faults = "faults.txt";
+
         /// <summary>The blueprint's file.</summary>
         public string Path { get; private set; }
         public Model Source { get; private set; }
@@ -60,39 +64,56 @@ namespace SEGenerator.Building
         static IEnumerable<string> Of(IEnumerable<string> notes, Targets targets) => notes.Concat(targets.Notes).Concat(targets.Warnings.Select(w => "warning: " + w)).Concat(targets.Unmet.Select(u => "not met: " + u));
 
         /// <param name="say">Hears each line as it's known.</param>
-        public static Product Of(Model source, Request request, string folder, Action<string> say) => request.IsPlain ? Again(source, folder, say) : BroughtTo(source, request, folder, say);
+        public static Product Of(Model source, Request request, string folder, Action<string> say)
+        {
+            var one = new Product(source, say);
+            try
+            {
+                if (request.IsPlain)
+                    one.Again(folder);
+                else
+                    one.BringTo(request, folder);
+            }
+            catch when (one.Path != null)
+            {
+                Build.Clear(folder);                                    // (stopped after it was written: it isn't what was asked for)
+                throw;
+            }
+            if (one.Wrong.Count > 0)
+                File.WriteAllLines(System.IO.Path.Combine(folder, Faults), one.Wrong.Prepend("This blueprint has faults of the generator's:"));
+            return one;
+        }
 
         /// <summary>The design as it is, written, read back and compared.</summary>
-        static Product Again(Model source, string folder, Action<string> say)
+        void Again(string folder)
         {
             var t = Stopwatch.StartNew();
-            var one = new Product(source, say);
+            var source = Source;
             var build = new Build(source);
-            one.Path = build.Save(folder);
+            Path = build.Save(folder);
             HandWork.Keep(folder, build);
-            one.Say(new[] { string.Format("{0}; written in {1} ms to {2}", string.Join(", ", build.Blocks.GroupBy(build.StageOf).OrderBy(s => s.Key).Select(s => s.Key + " " + s.Count())), t.ElapsedMilliseconds, one.Path) });
+            Say(new[] { string.Format("{0}; written in {1} ms to {2}", string.Join(", ", build.Blocks.GroupBy(build.StageOf).OrderBy(s => s.Key).Select(s => s.Key + " " + s.Count())), t.ElapsedMilliseconds, Path) });
             foreach (var g in source.Grids)
             {
                 var parts = Mounts.Parts(g.Blocks, g.Cells);
                 if (parts.Count > 1)
-                    one.Say(new[] { string.Format("grid {0} ({1} blocks) doesn't hold together: {2} more pieces, {3}", g.Index, g.Blocks.Count, parts.Count - 1, string.Join("; ", parts.Skip(1).Take(4).Select(p => p.Count + " with " + p[0]))) });
+                    Say(new[] { string.Format("grid {0} ({1} blocks) doesn't hold together: {2} more pieces, {3}", g.Index, g.Blocks.Count, parts.Count - 1, string.Join("; ", parts.Skip(1).Take(4).Select(p => p.Count + " with " + p[0]))) });
             }
-            one.Comparison = new Comparison(source, Model.Read(one.Path));
-            return one;
+            Comparison = new Comparison(source, Model.Read(Path));
         }
 
         /// <summary>The design brought to its targets, written, and what was written checked against its source.</summary>
-        static Product BroughtTo(Model source, Request request, string folder, Action<string> say)
+        void BringTo(Request request, string folder)
         {
             var t = Stopwatch.StartNew();
-            var one = new Product(source, say);
+            var source = Source;
             var said = new List<string>();
             if (request.Craft.Any)
                 source = request.Craft.Of(source, said);
             var asked = request.OfMain(source.Main.Index);
             var main = asked.Grids.TryGetValue(source.Main.Index, out var its) && its.Crew.Any ? its.Crew : asked.Crew;
             var before = source;
-            source = Hangar.Of(source, ref asked, said, one.Wrong);
+            source = Hangar.Of(source, ref asked, said, Wrong);
             bool hasCraft = source != before;
             Fitting fitted;
             bool isTold = false, hasRooms = true;
@@ -100,7 +121,7 @@ namespace SEGenerator.Building
             {
                 request = main.For(source, asked, said);
                 hasRooms = !request.Stretches.SequenceEqual(asked.Stretches);
-                one.Say(said);
+                Say(said);
                 isTold = true;
                 fitted = Fitting.Of(source, request);
             }
@@ -108,28 +129,27 @@ namespace SEGenerator.Building
             {
                 // (the section is too short for them, or no cut takes one that long)
                 if (!isTold)
-                    one.Say(said);
-                one.Say(new[] { "warning: no new section takes the rooms of their own (" + e.Message.Split('\n').Last().Trim() + "): built without" });
+                    Say(said);
+                Say(new[] { "warning: no new section takes the rooms of their own (" + e.Message.Split('\n').Last().Trim() + "): built without" });
                 request = main.For(source, asked, new List<string>(), rooms: false);
                 fitted = Fitting.Of(source, request);
             }
-            one.Say(Of(fitted.Notes, fitted.Targets));
-            one.Path = fitted.Build.Save(folder);
-            one.Say(new[] { t.ElapsedMilliseconds + " ms, written to " + one.Path });
-            one.Outcomes = fitted.Targets.Outcomes;
-            one.Wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, Model.Read(one.Path)));
+            Say(Of(fitted.Notes, fitted.Targets));
+            Path = fitted.Build.Save(folder);
+            Say(new[] { t.ElapsedMilliseconds + " ms, written to " + Path });
+            Outcomes = fitted.Targets.Outcomes;
+            Wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, Model.Read(Path)));
             if (request.Hand.Any(s => s.After == HandStep.When.Build))
             {
                 fitted = Fitting.ByHand(fitted, request);
-                one.Say(Of(fitted.Notes, fitted.Targets));
+                Say(Of(fitted.Notes, fitted.Targets));
                 fitted.Build.Save(folder);
-                one.Wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, Model.Read(one.Path)));
+                Wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, Model.Read(Path)));
             }
             // (the carrier's own machines came after its craft)
             if (hasCraft)
-                one.Wrong.AddRange(Hangar.Stuck(before, fitted.Build, Model.Read(one.Path)));
+                Wrong.AddRange(Hangar.Stuck(before, fitted.Build, Model.Read(Path)));
             HandWork.Keep(folder, fitted.Build);
-            return one;
         }
     }
 }

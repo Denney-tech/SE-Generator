@@ -55,6 +55,12 @@ namespace SEGenerator
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             string part = file + ".part";
             File.WriteAllBytes(part, bytes);
+            Place(part, file);
+        }
+
+        /// <summary>Puts a finished file in another's place, in one step.</summary>
+        internal static void Place(string part, string file)
+        {
             if (File.Exists(file))
                 File.Replace(part, file, null);
             else
