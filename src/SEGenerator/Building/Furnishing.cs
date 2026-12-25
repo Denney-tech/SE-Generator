@@ -245,7 +245,8 @@ namespace SEGenerator.Building
         string FurnishVents(double count)
         {
             var uses = m_design.Uses.Rooms;
-            var lacking = uses.Rooms.Where(r => r.Room.Sealed && LifeSupport.IsInside(r) && !m_site.Blocks.Any(v => RoomUses.Serves(m_site.Cells, v, r.Room.Cells)))
+            // (none where --vents or --airlock-vents want none)
+            var lacking = uses.Rooms.Where(r => r.Room.Sealed && LifeSupport.IsInside(r) && (r.Kind == "airlock" ? m_request.Vents.Airlocks != false : m_request.Vents.Rooms != "none") && !m_site.Blocks.Any(v => RoomUses.Serves(m_site.Cells, v, r.Room.Cells)))
                 .OrderBy(r => r.Kind == "airlock" ? 0 : 1).ThenByDescending(r => r.Room.Cells.Count).ToList();
             var supply = Oxygen();
             var whys = new List<string>();
@@ -256,7 +257,7 @@ namespace SEGenerator.Building
                     added++;
                 else
                     whys.Add("room " + r.Index + " (" + r.Label + "): " + why);
-            return added >= count ? null : "after adding " + added + (whys.Count > 0 ? ", " + string.Join("; ", whys.Take(3)) : ", every airtight room has one");
+            return added >= count ? null : "after adding " + added + (whys.Count > 0 ? ", " + string.Join("; ", whys.Take(3)) : ", every airtight room that may have one does");
         }
     }
 }

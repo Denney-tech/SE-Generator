@@ -202,7 +202,8 @@ namespace SEGenerator.Building
         readonly Router m_router;
         readonly HashSet<Vector3I> m_hull;
         readonly HashSet<long> m_named;                 // blocks a toolbar names, one by one
-        readonly HashSet<string> m_namedGroups;         // ... and the grid's groups
+        readonly HashSet<string> m_namedGroups;         // ... and the groups of the grid's terminal
+        readonly List<Grid> m_terminal;                 // the grids that share it
         readonly HashSet<Vector3I> m_first;             // the cells the design's own blocks stand in
         readonly (int axis, double plane) m_mirror;
         Passage m_passage;
@@ -234,7 +235,9 @@ namespace SEGenerator.Building
             m_hull = design.Air.Envelope.Volume;
             m_first = m_site.Cells.Keys.Set();
             m_named = new HashSet<long>(design.Model.Blocks.SelectMany(b => Automation.Items(b.Data)).OfType<MyObjectBuilder_ToolbarItemTerminalBlock>().Select(i => i.BlockEntityId));
-            m_namedGroups = new HashSet<string>(m_site.Grid.Blocks.SelectMany(b => Automation.Items(b.Data)).OfType<MyObjectBuilder_ToolbarItemTerminalGroup>().Select(i => i.GroupName));
+            var groups = Automation.Groups(design.Model);
+            m_terminal = design.Model.Grids.Where(g => groups[g] == groups[m_site.Grid]).ToList();
+            m_namedGroups = new HashSet<string>(m_terminal.SelectMany(g => g.Blocks).SelectMany(b => Automation.Items(b.Data)).OfType<MyObjectBuilder_ToolbarItemTerminalGroup>().Select(i => i.GroupName ?? ""));
             int side = Bank.MirrorAxis(design);
             m_mirror = (side, design.PlaneOf(side));
         }
@@ -355,6 +358,13 @@ namespace SEGenerator.Building
                 Warnings.AddRange(bare);
                 CoverBanks();
             }
+        }
+
+        /// <summary>A toolbar would have nothing left to act on without it: it names the block, or a group with no other.</summary>
+        bool IsNamed(Block b)
+        {
+            var groups = m_site.Build.Groups;
+            return m_named.Contains(b.Data.EntityId) || m_site.GroupsOf(b).Select(i => groups[m_site.Grid.Index][i].Name ?? "").Any(n => m_namedGroups.Contains(n) && m_terminal.Sum(g => groups[g.Index].Where(x => (x.Name ?? "") == n).Sum(x => x.Blocks.Count)) == 1);
         }
 
         /// <summary>A person in the rooms may brush past what's in a cell, or stand on it.</summary>
@@ -662,7 +672,7 @@ namespace SEGenerator.Building
                     double less = n * blocks.Where(from.Contains).Sum(each), lighter = n * blocks.Sum(x => (double)x.Def.Game.Mass), off = Math.Abs(value(have - less, mass - lighter) - wanted);
                     if (off >= Math.Abs(now - wanted))
                         continue;
-                    if (alone || blocks.Any(x => m_named.Contains(x.Data.EntityId)))
+                    if (alone || blocks.Any(IsNamed))
                         kept = true;
                     else
                         steps.Add((off, (b.Centre - middle).Length(), blocks, less, lighter));

@@ -143,8 +143,11 @@ namespace SEGenerator.Building
                     if (there && m_laid.Contains(o) && o.Def != m_junction)             // a way laid before runs past the port
                     {
                         var junction = m_site.Like(o, m_junction, at, MyBlockOrientation.Identity, plain: true);
+                        int before = m_site.Mark;
                         Swap(o, junction);
-                        return new List<Block> { junction };
+                        if (Accept(new[] { junction }))
+                            return new List<Block> { junction };
+                        m_site.Back(before);
                     }
                 }
                 starts.Add((at, p.Direction));

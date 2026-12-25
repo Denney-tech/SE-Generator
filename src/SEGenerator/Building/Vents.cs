@@ -59,8 +59,6 @@ namespace SEGenerator.Building
             IEnumerable<Block> VentsOf(RoomUse r) => uses.VentsOf(r.Room.Cells).Where(v => !RoomUses.Serves(uses.Grid.Cells, v, r.Room.Cells)).Select(v => its.TryGetValue(v.Data.EntityId, out var now) ? now : v)
                 .Where(vents.Contains).Concat(vents.Where(v => RoomUses.Serves(m_site.Cells, v, r.Room.Cells))).Distinct();
             bool Has(RoomUse r) => VentsOf(r).Any();
-            // a toolbar would have nothing left to act on
-            bool IsNamed(Block v) => m_named.Contains(v.Data.EntityId) || m_site.GroupsOf(v).Select(i => m_site.Build.Groups[m_site.Grid.Index][i]).Any(g => m_namedGroups.Contains(g.Name) && g.Blocks.Count == 1);
 
             var drop = (ask.Rooms == "none" ? inner : new List<RoomUse>()).Concat(ask.Airlocks == false ? locks : new List<RoomUse>()).ToList();
             int gone = 0, swapped = 0;

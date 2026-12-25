@@ -64,15 +64,15 @@ namespace SEGenerator.Building
             {
                 if (!(m_request.Upgrades.For(kind.Name) is IReadOnlyList<(string module, int share)> mix))
                     continue;
-                var modules = new Dictionary<string, BlockDef>();
+                var modules = new Dictionary<string, List<BlockDef>>();
                 foreach (var (name, _) in mix)
                 {
                     var defs = UpgradeRequest.Modules(name, m_site.Grid.Large).ToList();
-                    modules[name] = defs.Select(d => m_request.Looks.Choose(d, m_main)).FirstOrDefault(d => d != null);
-                    if (modules[name] == null)
+                    modules[name] = defs.Select(d => m_request.Looks.Choose(d, m_main)).Where(d => d != null).Distinct().ToList();
+                    if (modules[name].Count == 0)
                         Warnings.Add("--upgrades " + kind.Name + ": " + (defs.Count == 0 ? "the game has no " + name + " module for a " + (m_site.Grid.Large ? "large" : "small") + " grid" : "the " + name + " module needs a DLC the build may not use"));
                 }
-                mix = mix.Where(m => modules[m.module] != null).ToList();
+                mix = mix.Where(m => modules[m.module].Count > 0).ToList();
                 foreach (var machine in m_site.Blocks.Where(b => kind.Of(b) > 0 && b.UpgradePorts.Any()).OrderBy(b => b.Min.X).ThenBy(b => b.Min.Y).ThenBy(b => b.Min.Z).ToList())
                 {
                     machines++;
@@ -82,7 +82,7 @@ namespace SEGenerator.Building
                     for (var left = mix; open.Count > 0 && left.Count > 0;)
                     {
                         string name = UpgradeRequest.Next(left, dealt);
-                        var on = Module(machine, modules[name], open);
+                        var on = modules[name].Select(d => Module(machine, d, open)).FirstOrDefault(b => b != null);
                         if (on == null)
                         {
                             left = left.Where(m => m.module != name).ToList();      // (another sort may fit where this one doesn't)
