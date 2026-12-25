@@ -202,6 +202,7 @@ namespace SEGenerator.Building
         readonly Router m_router;
         readonly HashSet<Vector3I> m_hull;
         readonly HashSet<long> m_named;                 // blocks a toolbar names, one by one
+        readonly HashSet<string> m_namedGroups;         // ... and the grid's groups
         readonly HashSet<Vector3I> m_first;             // the cells the design's own blocks stand in
         readonly (int axis, double plane) m_mirror;
         Passage m_passage;
@@ -233,6 +234,7 @@ namespace SEGenerator.Building
             m_hull = design.Air.Envelope.Volume;
             m_first = m_site.Cells.Keys.Set();
             m_named = new HashSet<long>(design.Model.Blocks.SelectMany(b => Automation.Items(b.Data)).OfType<MyObjectBuilder_ToolbarItemTerminalBlock>().Select(i => i.BlockEntityId));
+            m_namedGroups = new HashSet<string>(m_site.Grid.Blocks.SelectMany(b => Automation.Items(b.Data)).OfType<MyObjectBuilder_ToolbarItemTerminalGroup>().Select(i => i.GroupName));
             int side = Bank.MirrorAxis(design);
             m_mirror = (side, design.PlaneOf(side));
         }
@@ -253,12 +255,13 @@ namespace SEGenerator.Building
                 throw new UserError("these need DLCs the build may not use:\n  " + string.Join("\n  ", m_locked));
             bool IsMet(double have, double value) => Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9);
             bool IsThrust(string t) => t.StartsWith("accel.") || t.StartsWith("thrust.") || t.StartsWith("thrusters.");
-            var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
+            // (vents after what makes and keeps their oxygen)
+            var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target == "air vents" ? 1 : 0).ThenBy(t => t.target, StringComparer.Ordinal).ToList();
             var thrust = wanted.Where(t => IsThrust(t.target)).OrderBy(t => t.target.StartsWith("thrusters.") ? 0 : 1).ThenBy(t => t.target, StringComparer.Ordinal).ToList();
-            var failed = new HashSet<string>();
+            var failed = new Dictionary<string, string>();                      // {target: what's said of it}
             void Bring(string target, double value)
             {
-                if (failed.Contains(target))
+                if (failed.ContainsKey(target))
                     return;
                 var now = Measured;
                 double have = Value(now, target);
@@ -271,14 +274,14 @@ namespace SEGenerator.Building
             }
             void Fail(string target, double value, string why)
             {
-                failed.Add(target);
-                Unmet.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##}, wanted {2:0.##}: {3}", target, Value(Measured, target), value, why));
+                failed[target] = string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##}, wanted {2:0.##}: {3}", target, Value(Measured, target), value, why);
+                Unmet.Add(failed[target]);
             }
             foreach (var (target, value) in order)
                 Bring(target, value);
             Upgrade();
             Vent();
-            foreach (var (target, value) in order.Where(t => t.target == "air vents" && !failed.Contains(t.target) && m_request.Vents.Any && !IsMet(Value(Measured, t.target), t.value) && Math.Abs(Value(Measured, t.target) - t.value) >= 1).ToList())
+            foreach (var (target, value) in order.Where(t => t.target == "air vents" && !failed.ContainsKey(t.target) && m_request.Vents.Any && !IsMet(Value(Measured, t.target), t.value) && Math.Abs(Value(Measured, t.target) - t.value) >= 1).ToList())
                 Fail(target, value, "--vents or --airlock-vents changed their number since");
             LayBanks();
             for (int round = 1; ; round++)
@@ -289,7 +292,7 @@ namespace SEGenerator.Building
                 double weighed = m_site.Mass;
                 Finish();
                 double came = m_site.Mass - weighed;
-                bool isOff = thrust.Any(t => t.target.StartsWith("accel.") && !failed.Contains(t.target) && !IsMet(Value(new Measures(m_build, m_design.Frame), t.target), t.value));
+                bool isOff = thrust.Any(t => t.target.StartsWith("accel.") && !failed.ContainsKey(t.target) && !IsMet(Value(new Measures(m_build, m_design.Frame), t.target), t.value));
                 if (!isOff || round == MassRounds || Math.Abs(came - m_later) < 1)
                     break;
                 m_site.Back(mark);
@@ -303,7 +306,9 @@ namespace SEGenerator.Building
             {
                 double have = Value(built, target);
                 Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} in the source, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have));
-                if (!failed.Contains(target) && !m_short.Contains(target) && !IsMet(have, value))
+                if (failed.TryGetValue(target, out string said) && IsMet(have, value))
+                    Unmet.Remove(said);                         // (what came after it weighs, too)
+                else if (said == null && !m_short.Contains(target) && !IsMet(have, value))
                     Warnings.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} is as near to {2:0.##} as whole blocks{3} come", target, have, value, Mirror != null ? ", in mirrored pairs," : ""));
             }
             if (Unmet.Count > 0 && !m_request.Most)
@@ -336,7 +341,7 @@ namespace SEGenerator.Building
                     if (pass < ThrustPasses)
                         continue;
                     // (one whole blocks came no nearer to, and nothing moved since, isn't undone)
-                    foreach (var t in thrust.Where(t => !failed.Contains(t.target) && !IsMet(Value(now, t.target), t.value) && Off(t, now) > left[t.target]).ToList())
+                    foreach (var t in thrust.Where(t => !failed.ContainsKey(t.target) && !IsMet(Value(now, t.target), t.value) && Off(t, now) > left[t.target]).ToList())
                         Fail(t.target, t.value, changed.Contains(t.target) ? "it and " + string.Join(", ", movers[t.target]) + " undo each other" : "what was changed for " + string.Join(", ", movers[t.target]) + " undid it");
                     break;
                 }

@@ -38,22 +38,16 @@ namespace SEGenerator.Building
 
         internal IReadOnlyList<(string module, int share)> For(string kind) => m_mixes.TryGetValue(kind, out var mix) || m_mixes.TryGetValue("all", out mix) ? mix : null;
 
-        /// <summary>The game's module of a sort for a grid's size; the game's own before a mod's.</summary>
-        internal static BlockDef Module(string module, bool large) => MyDefinitionManager.Static.GetAllDefinitions().OfType<MyUpgradeModuleDefinition>()
+        /// <summary>The modules of a sort for a grid's size, the game's own before a mod's.</summary>
+        internal static IEnumerable<BlockDef> Modules(string module, bool large) => MyDefinitionManager.Static.GetAllDefinitions().OfType<MyUpgradeModuleDefinition>()
             .Where(d => d.Public && d.CubeSize == (large ? VRage.Game.MyCubeSize.Large : VRage.Game.MyCubeSize.Small) && d.Upgrades?.Length == 1 && d.Upgrades[0].UpgradeType == s_types[module])
-            .OrderBy(d => d.Context?.IsBaseGame == false ? 1 : 0).ThenBy(d => d.DLCs?.Length ?? 0).ThenBy(d => d.Id.SubtypeName, StringComparer.Ordinal).Select(BlockDef.Of).FirstOrDefault();
+            .OrderBy(d => d.Context?.IsBaseGame == false ? 1 : 0).ThenBy(d => d.DLCs?.Length ?? 0).ThenBy(d => d.Id.SubtypeName, StringComparer.Ordinal).Select(BlockDef.Of);
 
-        /// <summary>The modules in turn, each as often as its share says.</summary>
-        internal static IEnumerable<string> Deal(IReadOnlyList<(string module, int share)> mix)
+        /// <summary>The module whose turn it is, each as often as its share says.</summary>
+        internal static string Next(IReadOnlyList<(string module, int share)> mix, Tally<string> dealt)
         {
-            double all = mix.Sum(m => (double)m.share);
-            var dealt = mix.ToDictionary(m => m.module, m => 0);
-            for (int n = 0; ; n++)
-            {
-                string next = mix.OrderByDescending(m => m.share / all - dealt[m.module] / Math.Max(1.0, n)).First().module;
-                dealt[next]++;
-                yield return next;
-            }
+            double all = mix.Sum(m => (double)m.share), n = Math.Max(1, mix.Sum(m => dealt[m.module]));
+            return mix.OrderByDescending(m => m.share / all - dealt[m.module] / n).First().module;
         }
     }
 
@@ -73,24 +67,28 @@ namespace SEGenerator.Building
                 var modules = new Dictionary<string, BlockDef>();
                 foreach (var (name, _) in mix)
                 {
-                    var def = UpgradeRequest.Module(name, m_site.Grid.Large);
-                    modules[name] = def == null ? null : m_request.Looks.Choose(def, m_main);
+                    var defs = UpgradeRequest.Modules(name, m_site.Grid.Large).ToList();
+                    modules[name] = defs.Select(d => m_request.Looks.Choose(d, m_main)).FirstOrDefault(d => d != null);
                     if (modules[name] == null)
-                        Warnings.Add("--upgrades " + kind.Name + ": " + (def == null ? "the game has no " + name + " module for a " + (m_site.Grid.Large ? "large" : "small") + " grid" : "the " + name + " module needs a DLC the build may not use"));
+                        Warnings.Add("--upgrades " + kind.Name + ": " + (defs.Count == 0 ? "the game has no " + name + " module for a " + (m_site.Grid.Large ? "large" : "small") + " grid" : "the " + name + " module needs a DLC the build may not use"));
                 }
                 mix = mix.Where(m => modules[m.module] != null).ToList();
-                if (mix.Count == 0)
-                    continue;
                 foreach (var machine in m_site.Blocks.Where(b => kind.Of(b) > 0 && b.UpgradePorts.Any()).OrderBy(b => b.Min.X).ThenBy(b => b.Min.Y).ThenBy(b => b.Min.Z).ToList())
                 {
                     machines++;
                     // where a module's own ports must be, looking back at the machine's
                     var open = machine.UpgradePorts.Select(p => (cell: p.Cell.Next(p.Direction), way: Base6Directions.GetFlippedDirection(p.Direction))).Where(p => m_site.IsFree(p.cell)).ToList();
-                    foreach (string name in UpgradeRequest.Deal(mix))
+                    var dealt = new Tally<string>();
+                    for (var left = mix; open.Count > 0 && left.Count > 0;)
                     {
-                        var on = open.Count == 0 ? null : Module(machine, modules[name], open);
+                        string name = UpgradeRequest.Next(left, dealt);
+                        var on = Module(machine, modules[name], open);
                         if (on == null)
-                            break;
+                        {
+                            left = left.Where(m => m.module != name).ToList();      // (another sort may fit where this one doesn't)
+                            continue;
+                        }
+                        dealt.Add(name);
                         placed.Add(name);
                         open.RemoveAll(p => on.UpgradePorts.Any(q => q.Cell == p.cell && q.Direction == p.way));
                     }

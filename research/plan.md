@@ -6204,10 +6204,10 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       rule, with these differences. A vent serves the room the game says: the air at the point its model marks
       (`vent_001`), where the port read its front face (one more room of 79 designs' has one). Rooms the game doesn't
       find airtight are passed over, as a vent does nothing there. A new vent is plain and in no terminal group (a copy of
-      an airlock's would draw a room's air out), joins the biggest network with oxygen on it, and isn't placed
-      where it can't. It goes where nobody stands first, then in a wall's place (`--stage zoning=0.9`), then anywhere
+      an airlock's would draw a room's air out), joins the biggest network with oxygen on it (the main one, with a
+      warning, in a design that neither makes nor keeps any), and isn't placed where it can't. It goes where nobody stands first, then in a wall's place (`--stage zoning=0.9`), then anywhere
       people get by. One taken out of a wall leaves an armour cube, one that lines run through a conveyor junction; one a
-      toolbar names stays. 24 designs with every room asked for, and with none: no fault read back; the vents
+      toolbar names stays, as does the last of a group one names. 24 designs with every room asked for, and with none: no fault read back; the vents
       are found in their rooms when the built files are read. A new room's vent, as the design has them, comes with stretching.
     - **Rooms furnished** (`Furnishing`, `Voids`; targets by the Python's names: beds, kitchens, medical rooms, farm plots
       ...): the same places in the same order (their own zone's room, then the rooms a new zone may start in; on floor

@@ -54,10 +54,13 @@ namespace SEGenerator.Building
             var locks = uses.Rooms.Where(r => r.Kind == "airlock").ToList();
             var inner = uses.Rooms.Where(r => r.Kind != "airlock" && LifeSupport.IsInside(r)).ToList();
             var vents = m_site.Blocks.Where(b => b.VentsAt != null).ToList();
-            // the design's own that serve a room, as they are now: one may have another look
+            // those that serve a room as they are now, and the design's own that did through its ducts: one may have another look
             var its = vents.Where(v => v.Data.EntityId != 0).GroupBy(v => v.Data.EntityId).ToDictionary(g => g.Key, g => g.First());
-            IEnumerable<Block> VentsOf(RoomUse r) => uses.VentsOf(r.Room.Cells).Select(v => vents.Contains(v) ? v : its.TryGetValue(v.Data.EntityId, out var now) ? now : null).Where(v => v != null && vents.Contains(v));
-            bool Has(RoomUse r) => r.Vents > 0 && VentsOf(r).Any() || vents.Any(v => RoomUses.Serves(m_site.Cells, v, r.Room.Cells));
+            IEnumerable<Block> VentsOf(RoomUse r) => uses.VentsOf(r.Room.Cells).Where(v => !RoomUses.Serves(uses.Grid.Cells, v, r.Room.Cells)).Select(v => its.TryGetValue(v.Data.EntityId, out var now) ? now : v)
+                .Where(vents.Contains).Concat(vents.Where(v => RoomUses.Serves(m_site.Cells, v, r.Room.Cells))).Distinct();
+            bool Has(RoomUse r) => VentsOf(r).Any();
+            // a toolbar would have nothing left to act on
+            bool IsNamed(Block v) => m_named.Contains(v.Data.EntityId) || m_site.GroupsOf(v).Select(i => m_site.Build.Groups[m_site.Grid.Index][i]).Any(g => m_namedGroups.Contains(g.Name) && g.Blocks.Count == 1);
 
             var drop = (ask.Rooms == "none" ? inner : new List<RoomUse>()).Concat(ask.Airlocks == false ? locks : new List<RoomUse>()).ToList();
             int gone = 0, swapped = 0;
@@ -68,7 +71,7 @@ namespace SEGenerator.Building
                 var needed = new HashSet<Block>(uses.Rooms.Except(drop).SelectMany(VentsOf));
                 foreach (var v in drop.SelectMany(VentsOf).Distinct().Where(v => !needed.Contains(v)).ToList())
                 {
-                    bool named = m_named.Contains(v.Data.EntityId), took = !named && TakeVent(v), swap = !named && !took && SwapVent(v);
+                    bool named = IsNamed(v), took = !named && TakeVent(v), swap = !named && !took && SwapVent(v);
                     if (!took && !swap)
                     {
                         kept.Add(v);

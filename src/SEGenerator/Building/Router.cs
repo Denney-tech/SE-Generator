@@ -157,22 +157,33 @@ namespace SEGenerator.Building
                     ends[at] = ways = new List<Direction>();
                 ways.Add(Base6Directions.GetFlippedDirection(p.Key.way));
             }
+            var barred = new HashSet<Vector3I>(Vector3I.Comparer);          // for this block: it, or a way laid later, may do with them again
             for (int i = 0; i < Tries; i++)
             {
                 int mark = m_site.Mark;
-                var way = Search(starts, ends, longest, outside);
+                var way = Search(starts, ends, longest, outside, barred);
                 if (way == null)
                     return null;
                 // (what hung on the plating must still hang together: a pair of pipes there may hold only each other)
                 var held = way.Where(c => c.run == Run.Hull && m_site.Cells.ContainsKey(c.cell)).Select(c => Mounts.Of(m_site.Cells[c.cell], m_site.Cells).ToList()).ToList();
                 var pieces = Lay(way);
-                if (pieces != null && held.All(m_site.StillTogether) && m_seal.Holds(way.Where(c => c.run == Run.Hull).Select(c => c.cell)) && Accept(pieces))
-                    return pieces;
+                if (pieces != null && held.All(m_site.StillTogether) && m_seal.Holds(way.Where(c => c.run == Run.Hull).Select(c => c.cell)))
+                {
+                    if (Accept(pieces))
+                        return pieces;
+                    // (some stand in people's way: another way round those, or round them all where no one of them does it)
+                    var wrong = pieces.Where(p => !Accept(new[] { p })).ToList();
+                    m_site.Back(mark);
+                    barred.UnionWith((wrong.Count > 0 ? wrong : pieces).Select(p => p.Min));
+                    if (pieces.Count == 0)
+                        return null;
+                    continue;
+                }
                 m_site.Back(mark);
                 var plating = way.Where(c => c.run == Run.Hull).Select(c => c.cell).ToList();
                 if (plating.Count == 0)
                     return null;
-                m_leaks.UnionWith(plating);                     // (a duct there lets a room's air out, or stands in people's way: another way round)
+                m_leaks.UnionWith(plating);                     // (a duct there lets a room's air out: another way round)
             }
             return null;
         }
@@ -208,7 +219,7 @@ namespace SEGenerator.Building
         }
 
         /// <summary>The cheapest way from a start to an end, by A*: the cells, each with the way in and the way out.</summary>
-        List<(Vector3I cell, Direction into, Direction outOf, Run run)> Search(List<(Vector3I cell, Direction way)> starts, Dictionary<Vector3I, List<Direction>> ends, int? longest, double? outside)
+        List<(Vector3I cell, Direction into, Direction outOf, Run run)> Search(List<(Vector3I cell, Direction way)> starts, Dictionary<Vector3I, List<Direction>> ends, int? longest, double? outside, HashSet<Vector3I> barred)
         {
             var g = m_site.Grid;
             int most = longest ?? Math.Max(LongestLeast, (int)(LongestShare * (g.Max - g.Min).AbsMax()));
@@ -218,7 +229,7 @@ namespace SEGenerator.Building
             (double cost, Run run)? At(Vector3I c)
             {
                 if (!costs.TryGetValue(c, out var k))
-                    costs[c] = k = c.IsInsideInclusiveEnd(low, high) ? Cost(c, outside) : null;
+                    costs[c] = k = c.IsInsideInclusiveEnd(low, high) && !barred.Contains(c) ? Cost(c, outside) : null;
                 return k;
             }
             var goals = ends.Keys.Where(c => At(c) != null).ToArray();
