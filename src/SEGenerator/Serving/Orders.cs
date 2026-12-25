@@ -10,7 +10,7 @@ using SEGenerator.Building;
 namespace SEGenerator.Serving
 {
     /// <summary>A build as the page asks for it, and as it keeps it in its settings files, in the command line's options: one grammar for both.</summary>
-    static class Orders
+    static partial class Orders
     {
         // {what an adjustment begins with: the option that takes the rest}
         static readonly Dictionary<string, string> s_options = new Dictionary<string, string>
@@ -46,7 +46,7 @@ namespace SEGenerator.Serving
             Adjust(Items(request, "auto").Select(Said), Ask, args);
             Look(Field(request, "blocks"), Ask);
             Rules(Field(request, "placement"), Ask);
-            Stretches(Field(request, "stretch"), Ask, kept);
+            Stretches(Field(request, "stretch"), Ask, args, kept);
             var grow = Field(request, "grow");
             foreach (var g in grow.ValueKind == JsonValueKind.Object ? new[] { grow } : Items(request, "grow"))
             {
@@ -56,6 +56,8 @@ namespace SEGenerator.Serving
                 if (Text(g, "automation") is string works)
                     Ask("--airlock-automation", works);
             }
+            foreach (var o in Items(request, "options"))
+                Ask(Said(o[0]), Said(o[1]));
             return args;
         }
 
@@ -155,7 +157,7 @@ namespace SEGenerator.Serving
                 ask("--ceiling", z.Name + "=" + Said(z.Value));
         }
 
-        static void Stretches(JsonElement stretch, Action<string, string> ask, string kept)
+        static void Stretches(JsonElement stretch, Action<string, string> ask, List<string> args, string kept)
         {
             if (stretch.ValueKind != JsonValueKind.Object)
                 return;
@@ -165,6 +167,8 @@ namespace SEGenerator.Serving
                 else
                     foreach (string alone in new[] { "decks", "cockpit" }.Where(f => Count(s, f) > 0))
                         ask("--" + alone, Text(s, alone));
+            if (Count(stretch, "by") == 0 && Is(stretch, "fair"))
+                args.Add("--fair");
             if (Count(stretch, "bay") > 0)
                 ask("--stretch", "bay:" + Count(stretch, "bay") + ":moulded");
             int step = 0;

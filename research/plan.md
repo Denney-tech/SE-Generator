@@ -6377,15 +6377,14 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       - What lets a room's air out is asked of the game's air, cell by cell, so holes are found and closed that the Python told
         nothing of; a room is the whole room, not the slivers between its furniture.
       - Conveyor repairs are the router's; on the design tried they came to the same piece.
-    - **Shared pages** (`Shared`; `serve --shared-instance`, `shared`, `replay`), **what the owner says of an analysis** (`correct`) and **the
+    - **Shared pages** (`Shared`; `serve --shared-instance`, `shared`, `replay`; `reproduce` shows its build there, and `--chain` and `--from-chain` keep it as a generation), **what the owner says of an analysis** (`correct`) and **the
       thresholds tried against it** (`Tuned`, `tune`; `generator/data/tuning.json`): as the Python has them.
     - **Tests:** the six browser tests of build mode, flight and the docked craft's targets run on either server (`SE_GENERATOR_EXE` names the
       program). Five of them told of failed checks but never failed; they do now.
     - **Two faults found on the way, in parts merged earlier:** an armour skin of a DLC that may not be used was never noticed (the
       game keeps skins apart from its other definitions), and machines could stand only in whole rooms of their kind, not
       in the part of a room that is.
-    - **Not yet:** `--host` hasn't been tried from another computer; `reproduce` doesn't show its build on the shared pages, only `replay`
-      does; a build that fails its last check leaves its file behind. The Python's other tools (pictures, catalogue,
+    - **Not yet:** `--host` hasn't been tried from another computer; a build that fails its last check leaves its file behind. The Python's other tools (pictures, catalogue,
       calibration, kits, doctor) are still the Python's, and so is the block catalogue the generator's data was made from.
     - **Not tested in game.**
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session

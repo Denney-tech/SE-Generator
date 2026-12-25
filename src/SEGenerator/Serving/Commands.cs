@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
 using SEGenerator.Editing;
@@ -39,6 +41,39 @@ namespace SEGenerator.Serving
             foreach (string line in Told(came))
                 (isBuilt ? Console.Out : Console.Error).WriteLine("  " + line);
             return isBuilt && !Told(came).Any(l => l.StartsWith("fault: ")) ? 0 : 1;
+        }
+
+        /// <summary>A build of the command line's: shown in the pages of a shared instance, and kept as a generation where a chain is named.</summary>
+        /// <param name="args">What was asked, in options.</param>
+        /// <param name="chain">Where in a chain it goes (Chains.Place); null for in none.</param>
+        public static Building.Product Build(string source, IReadOnlyList<string> args, JsonObject chain, Func<Building.Product> build)
+        {
+            var asked = Orders.Restated(args, source);
+            if (chain != null)
+                asked["chain"] = chain;
+            var request = JsonSerializer.SerializeToElement(asked);
+            if (SharedPages.Claim(source, out bool claimed) is string busy)
+                throw new UserError(busy);
+            Building.Product built = null;
+            Dictionary<string, object> came;
+            Exception why;
+            try
+            {
+                came = Builder.Tried(request, args, () => built = build(), out why);
+            }
+            finally
+            {
+                if (claimed)
+                    SharedPages.Release();
+            }
+            bool isShown = SharedPages.Publish(source, asked, came);
+            if (why != null)
+                ExceptionDispatchInfo.Capture(why).Throw();
+            if (came.TryGetValue("chain", out var kept) && kept is JsonObject its)
+                Console.WriteLine("  generation {0} of chain {1}: {2}", its["gens"].AsArray().Count, its["id"], came["bp"]);
+            if (isShown)
+                Console.WriteLine("  shown in the shared instance's pages");
+            return built;
         }
 
         static IEnumerable<string> Told(Dictionary<string, object> came)

@@ -55,6 +55,8 @@ namespace SEGenerator.Building
         public bool ShowsIrrigation;
         /// <summary>A target that can't be met is met as far as it goes.</summary>
         public bool Most;
+        /// <summary>The chain's generation it's built from (CHAIN[:N]), or nothing for the first of a new one; null for in no chain.</summary>
+        public string Chain;
         /// <summary>Machines the hull has no dead space for stand against the walls of these rooms, by what's in their names; none keeps them out of rooms.</summary>
         public IReadOnlyList<string> Hosts = DefaultHosts;
         /// <summary>... against their walls, or behind false ones: the first, where both.</summary>

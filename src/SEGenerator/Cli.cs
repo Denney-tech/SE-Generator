@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
@@ -35,13 +36,14 @@ namespace SEGenerator
             + "                        [--conveyor-pieces source|junction|reinforced | hull|inside|outside=source|junction|reinforced|industrial]\n"
             + "                        [--symmetry rooms|sun|thrust|machinery|mounts=mirror|none] [--mirror x|y|z=on|off[@PLANE] (across an axis other than left-right: sun blocks)] [--conveyor-outside never|avoid|allow]\n"
             + "                        [--ceiling global|ZONE=CELLS|source] [--mix TARGET=TYPE/SUBTYPE+TYPE/SUBTYPE] [--replace KIND=TYPE/SUBTYPE] [--production-rows SIDE.KIND=A..B] [--mess tables=N|desks=N|windows=yes|no|window=TYPE/SUBTYPE] [--relocate TARGET] [--irrigation hidden|visible]\n"
-            + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] SOURCE...\n"
+            + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] [--chain] SOURCE...|--from-chain CHAIN[:N]\n"
             + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
             + "                                            (cargo=x1.5, accel.forward=+20%, thrusters.up.ion=+2, turrets=+2, power==12; --most takes what fits of one that can't be met;\n"
             + "                                            machines stand against the walls of engineering rooms, holds and the like, or behind false ones, where the hull has no dead space;\n"
             + "                                            what's added is on the walk or seen as the rules say: type:Assembler=pathable:1/hidden, style:dlc=visible!, global=any;\n"
             + "                                            blocks come in a DLC's look, base, mod:NAME or their own, source, where --fidelity or their --stage is below 0.95;\n"
-            + "                                            machines move below 0.7, all of them at 0.5, anywhere in the hull below that: --stage placement=0.6, another --seed, other places)\n"
+            + "                                            machines move below 0.7, all of them at 0.5, anywhere in the hull below that: --stage placement=0.6, another --seed, other places);\n"
+            + "                                            --chain begins a chain of builds, --from-chain builds the next from one of its generations; one design alone is shown in the shared pages\n"
             + "  SEGenerator edit --out DIR EDITS SOURCE   changes a design by hand: EDITS is a file with a list of edits, as the viewer's build mode makes them\n"
             + "  SEGenerator check --out DIR SOURCE...     the building's own test on a design: its flames, its mirrored blocks, blocks taken out and put back\n"
             + "  SEGenerator compare SOURCE BUILD          what a blueprint has otherwise than its source\n"
@@ -95,10 +97,20 @@ namespace SEGenerator
             if (args[0] == "analyse")
                 args = args.Where((a, i) => i > 0 && args[i - 1] == "--out" || !(a == "--walk" ? walk = true : a == "--stats" ? stats = true : a == "--uses" && (uses = true))).ToArray();     // (a folder may be named so)
             Request request = null;
+            var asked = args.Skip(1).ToList();
+            JsonObject chain = null;
             try
             {
                 if (builds)
                     args = Asked(args, out request);
+                if (request?.Chain != null)
+                {
+                    if (args[0] != "reproduce" || args.Length != (request.Chain == "" ? 4 : 3))
+                        throw new UserError("a chain is of builds from one design: reproduce --chain --out DIR SOURCE, or reproduce --from-chain CHAIN[:N] --out DIR");
+                    string from = args.Last();
+                    (from, chain) = request.Chain == "" ? (from, Serving.Chains.Place(null, 0, from)) : Serving.Chains.From(request.Chain);
+                    args = args.Take(3).Append(from).ToArray();
+                }
             }
             catch (UserError e)
             {
@@ -135,7 +147,7 @@ namespace SEGenerator
                         Console.WriteLine("  {0}: the game couldn't place it alone ({1})", f.Key, f.First().Def.Fault);
                     if (args[0] == "reproduce")
                     {
-                        if (!Build(m, request, to))
+                        if (!Build(m, request, to, build => sources.Count > 1 ? build() : Serving.Commands.Build(source, asked, chain, build)))
                             bad++;
                         continue;
                     }
@@ -341,6 +353,10 @@ namespace SEGenerator
                     request.Mirrored = false;
                 else if (args[i] == "--seed")
                     request.Seed = ++i < args.Length && int.TryParse(args[i], NumberStyles.None, CultureInfo.InvariantCulture, out int seed) ? seed : throw new UserError("--seed takes a whole number");
+                else if (args[i] == "--chain")
+                    request.Chain = "";
+                else if (args[i] == "--from-chain")
+                    request.Chain = ++i < args.Length && args[i] != "" ? args[i] : throw new UserError("--from-chain takes CHAIN[:N]");
                 else if (args[i] == "--most")
                     request.Most = true;
                 else if (args[i] == "--machinery-rooms" || args[i] == "--machinery-hosts")
@@ -478,9 +494,10 @@ namespace SEGenerator
         }
 
         /// <summary>Builds a design as asked and writes it; whether it met its targets and holds together as its source does, or came out the same where nothing was asked.</summary>
-        static bool Build(Model source, Request request, string folder)
+        /// <param name="make">Runs the build, and does what goes with it.</param>
+        static bool Build(Model source, Request request, string folder, Func<Func<Product>, Product> make)
         {
-            var built = Product.Of(source, request, folder, line => Console.WriteLine("  " + line));
+            var built = make(() => Product.Of(source, request, folder, line => Console.WriteLine("  " + line)));
             foreach (var w in built.Wrong.Take(20))
                 Console.Error.WriteLine("  WRONG " + w);
             return built.Wrong.Count == 0 && (built.Comparison == null || Same(built.Comparison));

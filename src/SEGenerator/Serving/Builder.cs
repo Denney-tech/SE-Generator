@@ -67,53 +67,81 @@ namespace SEGenerator.Serving
         public static Dictionary<string, object> Run(JsonElement request)
         {
             Paths.Write(Path.Combine(Folder, "last-request.json"), Answer.Bytes(request));
-            var said = new Dictionary<string, object>();
-            var clock = Stopwatch.StartNew();
             var options = new List<string>();
             var held = new List<IDisposable>();
+            Dictionary<string, object> said;
+            Exception why;
             try
             {
-                string source = Text(request, "src");
-                if (source == "")
-                    throw new UserError("no source is named (src)");
-                string folder = Path.Combine(s_builds, Cli.FileName(source, ""), Hash(request.GetRawText()));
-                options = Orders.Of(request, folder);
-                var left = Cli.Asked(options.ToArray(), out var ask);
-                if (left.Length > 0)
-                    throw new UserError("these aren't options of a build: " + string.Join(" ", left));
-                held = Cli.Hold(new[] { source });
-                Building.Build.Clear(folder);
-                var model = Model.Read(source);
-                Editing.HandWork.Mark(model);
-                Tell(said, Product.Of(model, ask, folder, line => { }), request, options);
-            }
-            catch (NotMet e)
-            {
-                (said["status"], said["report"], said["allow"]) = ("paused", e.Lines, new string[0]);
-                said["options"] = options.Contains("--no-symmetry") ? new[] { "most" } : new[] { "most", "asymmetric" };
-                said["fixes"] = e.Lines.SelectMany(l => Fixes.In(l, options, stages: false)).ToList();
-            }
-            catch (DlcsNeeded e)
-            {
-                (said["status"], said["report"], said["allow"]) = ("paused", e.Lines.Prepend("these need DLCs the build may not use:").ToList(), e.Dlcs);
-                (said["options"], said["fixes"]) = (new string[0], new object[0]);
-            }
-            catch (UserError e)
-            {
-                (said["status"], said["message"], said["fixes"]) = ("cant", e.Message, Fixes.In(e.Message, options));
-            }
-            catch (Exception e)
-            {
-                Console.Error.WriteLine("/api/build: {0}", e);
-                (said["status"], said["message"], said["trace"]) = ("error", "the generator failed: " + e.GetType().Name + ": " + e.Message + " (the server's console has the trace)", e.ToString());
+                said = Tried(request, options, () =>
+                {
+                    string source = Text(request, "src");
+                    if (source == "")
+                        throw new UserError("no source is named (src)");
+                    string folder = Path.Combine(s_builds, Cli.FileName(source, ""), Hash(request.GetRawText()));
+                    options.AddRange(Orders.Of(request, folder));
+                    var left = Cli.Asked(options.ToArray(), out var ask);
+                    if (left.Length > 0)
+                        throw new UserError("these aren't options of a build: " + string.Join(" ", left));
+                    held = Cli.Hold(new[] { source });
+                    Building.Build.Clear(folder);
+                    var model = Model.Read(source);
+                    Editing.HandWork.Mark(model);
+                    return Product.Of(model, ask, folder, line => { });
+                }, out why);
             }
             finally
             {
                 held.ForEach(h => h.Dispose());
             }
-            said["seconds"] = Math.Round(clock.Elapsed.TotalSeconds, 1);
+            if (said.ContainsKey("trace"))
+                Console.Error.WriteLine("/api/build: {0}", why);
+            if ((string)said["status"] == "built" && Field(request, "live").ValueKind != JsonValueKind.True)
+                Recents.Add(request, (string)said["name"], (string)said["bp"]);
             Log(request, options, said);
             return said;
+        }
+
+        /// <summary>Makes a build, and says of it, or of why there's none, what the page shows.</summary>
+        /// <param name="options">The command line's, for what's asked already; the build may fill it in.</param>
+        /// <param name="why">What stopped it.</param>
+        public static Dictionary<string, object> Tried(JsonElement request, IReadOnlyList<string> options, Func<Product> build, out Exception why)
+        {
+            var said = new Dictionary<string, object>();
+            var clock = Stopwatch.StartNew();
+            why = null;
+            try
+            {
+                Tell(said, build(), request, options);
+            }
+            catch (Exception e)
+            {
+                Stopped(said, why = e, options);
+            }
+            said["seconds"] = Math.Round(clock.Elapsed.TotalSeconds, 1);
+            return said;
+        }
+
+        static void Stopped(Dictionary<string, object> said, Exception why, IReadOnlyList<string> options)
+        {
+            switch (why)
+            {
+                case NotMet e:
+                    (said["status"], said["report"], said["allow"]) = ("paused", e.Lines, new string[0]);
+                    said["options"] = options.Contains("--no-symmetry") ? new[] { "most" } : new[] { "most", "asymmetric" };
+                    said["fixes"] = e.Lines.SelectMany(l => Fixes.In(l, options, stages: false)).ToList();
+                    break;
+                case DlcsNeeded e:
+                    (said["status"], said["report"], said["allow"]) = ("paused", e.Lines.Prepend("these need DLCs the build may not use:").ToList(), e.Dlcs);
+                    (said["options"], said["fixes"]) = (new string[0], new object[0]);
+                    break;
+                case UserError e:
+                    (said["status"], said["message"], said["fixes"]) = ("cant", e.Message, Fixes.In(e.Message, options));
+                    break;
+                default:
+                    (said["status"], said["message"], said["trace"]) = ("error", "the generator failed: " + why.GetType().Name + ": " + why.Message + " (its console has the trace)", why.ToString());
+                    break;
+            }
         }
 
         /// <summary>Puts down what the page shows of a finished build.</summary>
@@ -154,7 +182,6 @@ namespace SEGenerator.Serving
                 var last = kept["gens"].AsArray().Last();
                 (said["chain"], said["bp"], said["scene_src"]) = (kept, (string)last["bp"], (string)last["src"]);
             }
-            Recents.Add(request, built.Source.File.Name, (string)said["bp"]);
         }
 
         /// <summary>A line of builds.jsonl for each: what was asked, and what came of it.</summary>

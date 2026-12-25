@@ -22,6 +22,21 @@ namespace SEGenerator.Serving
 
         public static JsonObject Load(string chain) => IsThere(chain) ? JsonNode.Parse(File.ReadAllBytes(Path.Combine(FolderOf(chain), "chain.json"))).AsObject() : throw new UserError("there is no chain " + chain);
 
+        /// <summary>A generation to build from, as CHAIN[:N], the last where none is told: its blueprint, and where a build of it goes.</summary>
+        public static (string source, JsonObject asked) From(string said)
+        {
+            var at = said.Split(':');
+            var c = Load(at[0]);
+            int gens = c["gens"].AsArray().Count, n = gens;
+            if (at.Length > 2 || at.Length == 2 && !int.TryParse(at[1], out n) || n < 1 || n > gens)
+                throw new UserError("the chain " + at[0] + " has " + gens + " generations, not \"" + said + "\"");
+            return ((string)c["gens"][n - 1]["src"], Place(at[0], n, (string)c["source"]));
+        }
+
+        /// <summary>Where a build goes, as a request has it.</summary>
+        /// <param name="chain">Null for a new one.</param>
+        public static JsonObject Place(string chain, int parent, string source) => new JsonObject { ["id"] = chain, ["parent"] = parent, ["source"] = source };
+
         /// <summary>Puts a build in a chain as the generation after a parent (0: the source). The chain; a new one where none is named, or none is there.</summary>
         public static JsonObject Record(string chain, int parent, string source, Product built, JsonElement request, int warnings)
         {

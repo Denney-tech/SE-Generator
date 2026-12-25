@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using SEGenerator.Blueprints;
 
 namespace SEGenerator.Serving
@@ -83,7 +84,17 @@ namespace SEGenerator.Serving
             if (!said.TryGetValue("status", out var status) || (string)status != "built")
                 return Post(new { result });
             string shown = "file:" + said["bp"];
-            return Post(new { result, design = Design(source, shown, shown, request, -1, shown + "#" + Shared.Now), build = new { on = false } });
+            object design = Design(source, shown, shown, request, -1, shown + "#" + Shared.Now), build = new { on = false };
+            if (said.TryGetValue("chain", out var kept) && kept is JsonObject chain)
+            {
+                // (a generation: it's shown, and the panel is on what it was made from)
+                var gens = chain["gens"].AsArray();
+                var last = gens.Last();
+                int parent = (int)last["parent"], n = (int)last["n"];
+                string first = (string)chain["source"], src = (string)last["src"];
+                design = new { src = first, panelSrc = parent == 0 ? first : (string)gens[parent - 1]["src"], request, chain = (string)chain["id"], gens = gens.Count, bp = src, working = (string)null, shown = n, @base = n, shownSrc = src, stamp = Shared.Now, key = src + "#" + (string)last["time"] };
+            }
+            return Post(new { result, design, build });
         }
 
         /// <summary>Loads a source in every page.</summary>

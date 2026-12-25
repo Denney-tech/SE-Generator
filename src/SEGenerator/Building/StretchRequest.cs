@@ -12,7 +12,7 @@ namespace SEGenerator.Building
     public sealed class StretchRequest
     {
         internal const int Longest = 20;
-        const int FitsUsually = 4;
+        internal const int FitsUsually = 4;
 
         /// <summary>"auto" (the best cut through a room), "bay" (... through machinery), a share of the length from the bow ("0.5", "50%"), or a station: a slice's own coordinate.</summary>
         public string At = "auto";
