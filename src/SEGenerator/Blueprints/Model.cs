@@ -20,6 +20,8 @@ namespace SEGenerator.Blueprints
         public readonly Grid Grid;
         /// <summary>The block's saved data: its settings are read here.</summary>
         public readonly MyObjectBuilder_CubeBlock Data;
+        /// <summary>... as the file has it: Data is what the game makes of an old block, and it does that again on every load.</summary>
+        public readonly MyObjectBuilder_CubeBlock AsSaved;
         /// <summary>Its definition, or null: neither the game nor a loaded mod has the block, so it takes one cell.</summary>
         public readonly BlockDef Def;
         public readonly string Key;
@@ -31,6 +33,7 @@ namespace SEGenerator.Blueprints
         public Block(Grid grid, MyObjectBuilder_CubeBlock data)
         {
             Grid = grid;
+            AsSaved = data;
             var up = Upgrade(data, out var def);
             Data = up ?? data;
             Def = up == null ? null : BlockDef.Of(def);
@@ -143,6 +146,19 @@ namespace SEGenerator.Blueprints
 
         public IEnumerable<Port> Ports => (Def?.Ports ?? new Port[0]).Select(InGrid);
         public IEnumerable<Port> UpgradePorts => (Def?.UpgradePorts ?? new Port[0]).Select(InGrid);
+
+        /// <summary>The cells its flames reach into at full thrust, its own left out: none but a thruster's.</summary>
+        public IEnumerable<Vector3I> FlameCells
+        {
+            get
+            {
+                Vector3I min = Min, max = Max;
+                return (Def?.Flames ?? new Flame[0]).SelectMany(f => f.Reach(Centre, Orientation)).Distinct(Vector3I.Comparer).Where(c => !c.IsInsideInclusiveEnd(min, max));
+            }
+        }
+
+        /// <summary>Whether its flames burn a block of its grid at full thrust.</summary>
+        public bool Burns(Block b) => b != this && Def?.Flames.Count > 0 && Def.Flames.Any(f => f.Burns(this, b));
 
         public override string ToString() => Key + " at " + Min;
 

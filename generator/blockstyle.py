@@ -374,9 +374,26 @@ class Prefs:
         return min(ok, key=lambda k: (style_of(k) != "base", ok.index(k)))
 
 
+# what a look's model turns, slides or gives off, saved with the block by name. The game makes a block's own anew where
+# none is saved (EntityContainers.sbc, ForceCreate); one the block doesn't have stops it loading the grid
+LOOK_PARTS = {"MyObjectBuilder_%sComponent" % p for p in (
+    "RotatingSubpart", "RandomMovementSubpart", "ReciprocatingSubpart", "MaintenancePanel", "ParticleEntity",
+    "MissileLauncherHatch", "AnimationSpeed")}
+
+
+def rename(e, new_key):
+    """A saved block (its XML element) as another block of its type, without the old look's parts."""
+    e.find("SubtypeName").text = new_key.split("/", 1)[1]
+    parts = e.find("ComponentContainer/Components")
+    for p in list(parts) if parts is not None else ():
+        c = p.find("Component")
+        if c is not None and c.get("{http://www.w3.org/2001/XMLSchema-instance}type") in LOOK_PARTS:
+            parts.remove(p)
+
+
 def _swap_xml(xml, new_key):
     e = ET.fromstring(xml)
-    e.find("SubtypeName").text = new_key.split("/", 1)[1]
+    rename(e, new_key)
     return ET.tostring(e, encoding="unicode")
 
 

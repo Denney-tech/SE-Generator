@@ -6132,6 +6132,53 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **The owner's mirror plane** decides bank sides, twins and the lateral place; bridges are found again after an
       area is corrected; a corrections file with a wrong type in it is read past.
     - `analyse` writes `.analysis.json`, `model` `.json`, so one folder holds both.
+  - **Layer 3, reproduction: begun** (`src/SEGenerator/Building`, `SEGenerator reproduce --out DIR SOURCE...`):
+    - **The round trip:** `Build` holds the source's blocks as they are; a stage changes one by putting another in its
+      place. The blueprint is written by the game's serializer, with the DLC list the game makes when it saves one. It is
+      read back and compared field by field (`Comparison`, also `SEGenerator compare SOURCE BUILD`): all 237 designs of
+      the comparison come back the same, inside projectors too.
+    - **Against the files as text** (`port_build_compare.py`): what differs is what the game's reader makes of old files:
+      defaults left out or spelled out, colours in a block's name, and the items of eleven old prefabs, saved in a form
+      the game no longer reads (it spawns those containers empty; the Python copied the dead text).
+    - **What holds a grid together** (`Mounts`): the game's own mount point test. On 60 designs all 903,436 links are
+      those of the live game's blocks. A few designs hold loose blocks as published.
+    - **Mirroring** (`Symmetry`) asks the game's symmetry mode for a block's twin. On 79 designs 53,308 of 59,624 twins
+      (89 %) are turned as it turns them; most of the rest stand in another pose that looks the same.
+    - **Flames** (`Flame`, `Bodies`) are the game's damage capsule against each block's collision shape, not whole cells:
+      counted by cells, 46 of 66 thrusters of a published design burned something.
+    - **Conveyors** (`Router`): a machine cut off is joined to its network again through dead space, never through a room
+      or where a person brushes past, and only where no room loses its air (`RoomSpace`). Of 537 machines of the 79
+      designs whose lines were taken out, 487 or more were joined; the rest had only refused ways left.
+    - **Targets** (`--target NAME=SPEC`): cargo, power, storage, gases, refineries, assemblers, turrets, weapons, thrust
+      and acceleration, by copies of what the design has, in mirrored pairs where it is mirrored, each change checked and
+      taken back whole when it fails (`SEGenerator check` tries it all on a design). Every model and pose the design
+      uses is tried, the commonest first. Thrust is brought to its targets again until nothing changes, as each way's
+      thrusters weigh on the others; ways that undo each other are reported as not met. What's added must hang on what
+      stood before; what's taken away must leave the grid whole, the air in and people their footing, and a side
+      thruster goes with its mirrored twin, which pushes the other way.
+    - **Machines in rooms** (`Passage`, `Closets`; `--machinery-rooms dead|walls|hidden|both`, `--machinery-hosts`): where the hull has no dead
+      space left they stand on the floor against a host room's walls, off its doorways. The walk's own places decide:
+      those a machine's collision shape takes are left out and the rest walked again, so nothing is cut off, every block
+      used in person still is, and each room keeps half its walked cells. The finished build is walked once more in the
+      game's physics. With no wall left to stand against, a strip of the room is walled off from floor to ceiling in the
+      design's own armour, as deep as the machine, and filled. Tried on 60 designs: every build read back whole, sealed
+      and walked as before. Everything else a build adds is asked about the walk inside the hull too.
+    - **Placement rules** (`Exposure`, `Layered`; `--access`, `--visibility LAYER:NAME=RULE`): the Python's rules and defaults
+      (knobs.json). What a rule wants is looked for in every place first (dead space, rooms' walls, closets), and only then
+      what it allows, with a warning. A count holds for visibility too, and the walk asked is the one left by what was built.
+      Five designs under four access rules, each finished build walked afresh: every added block stood on or off the walk
+      as the rule or its warning said. A DLC's block is no longer put behind a false wall, as it must be seen by default.
+    - **Looks and DLCs** (`Looks`, `LookPreferences`, `Restyle`; `--dlcs`, `--style LOOK|LAYER:NAME=LOOK`, `--fidelity`,
+      `SEGenerator looks`): which blocks are one another in another look comes from the game's definitions. It agrees with
+      the Python's list on every block the catalogue covers. The catalogue's "DLC not owned" (94 blocks) is out of date and
+      isn't asked: `--dlcs` decides. `--dlcs owned` reads the Python's answer from Steam (asked in this process, Steam would
+      print the account's number). A swap has to hold what the old block held, keep the rooms' air, the walk (what stood on
+      the old block too), the flames and the networks, or the block stays as it is, with the reason. The Python swapped
+      blocks of one size and ports unasked: a full conveyor block that sealed a wall became an open pipe junction.
+      A swapped block saves the parts its new look has: with the old look's (a hydrogen engine's turning part) the game
+      can't load the grid. The Python kept them, for its hydrogen engines (fixed there: `blockstyle.rename`).
+      24 designs in the game's own look, in Heavy Industry's, and with a DLC filter: no fault read back.
+      Not built yet: fitting a look of another shape on a sub-grid.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

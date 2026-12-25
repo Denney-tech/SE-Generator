@@ -1,0 +1,636 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Sandbox.Common.ObjectBuilders;
+using Sandbox.Definitions;
+using SEGenerator.Analysis;
+using SEGenerator.Blueprints;
+using VRageMath;
+using Direction = VRageMath.Base6Directions.Direction;
+
+namespace SEGenerator.Building
+{
+    /// <summary>What a stage may do to the design, by its fidelity.</summary>
+    public enum Freedom
+    {
+        /// <summary>Only the design's look is kept.</summary>
+        StyleOnly,
+        /// <summary>Its blocks may be placed anew.</summary>
+        RePlace,
+        /// <summary>... moved.</summary>
+        Shift,
+        /// <summary>... swapped for others in their place.</summary>
+        Swap,
+        /// <summary>What's there stays, and things are only added.</summary>
+        Keep,
+    }
+
+    /// <summary>What a build is asked for.</summary>
+    public sealed class Request
+    {
+        /// <summary>{target: "x1.5", "+20%", "+2", "-1" or "=12.5"}.</summary>
+        public readonly Dictionary<string, string> Targets = new Dictionary<string, string>();
+        /// <summary>How true each stage stays to the source, 1 (all of it) to 0.</summary>
+        public readonly Dictionary<Stage, double> Fidelity = new Dictionary<Stage, double>();
+        /// <summary>What's added or taken away comes in mirrored pairs.</summary>
+        public bool Mirrored = true;
+        /// <summary>A target that can't be met is met as far as it goes.</summary>
+        public bool Most;
+        /// <summary>Machines the hull has no dead space for stand against the walls of these rooms, by what's in their names; none keeps them out of rooms.</summary>
+        public IReadOnlyList<string> Hosts = DefaultHosts;
+        /// <summary>... against their walls, or behind false ones: the first, where both.</summary>
+        public bool AgainstWalls = true, InClosets = true;
+        /// <summary>Whether what's added is reached by walking, or seen.</summary>
+        public PlacementRules Placement = new PlacementRules();
+        /// <summary>The looks its blocks come in, and the DLCs it may need.</summary>
+        public readonly LookPreferences Looks = new LookPreferences();
+        /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
+        public double Master = 1;
+        public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
+
+        public Freedom Of(Stage s) => (Fidelity.TryGetValue(s, out double f) ? f : f = Master) >= 0.95 ? Freedom.Keep : f >= 0.7 ? Freedom.Swap : f >= 0.5 ? Freedom.Shift : f >= 0.3 ? Freedom.RePlace : Freedom.StyleOnly;
+
+        /// <summary>A target's value from the design's own.</summary>
+        public static double Apply(double value, string spec)
+        {
+            var m = Regex.Match(spec.Trim(), @"^(?<op>[x*+=-])?(?<n>[0-9]*\.?[0-9]+)(?<share>%)?$");
+            if (!m.Success)
+                throw new UserError("a target is x1.5, +20%, +2, -1 or =12.5, not \"" + spec + "\"");
+            double n = double.Parse(m.Groups["n"].Value, CultureInfo.InvariantCulture), by = m.Groups["share"].Success ? value * n / 100 : n;
+            switch (m.Groups["op"].Value)
+            {
+                case "x":
+                case "*": return value * n;
+                case "+": return value + by;
+                case "-": return value - by;
+                default: return n;
+            }
+        }
+    }
+
+    /// <summary>What a kind of block gives a design, and where more of it goes.</summary>
+    sealed class Kind
+    {
+        /// <summary>In the hull's dead space; on the hull, clear all round to turn; on the hull, clear ahead to fire.</summary>
+        public enum Place { Inside, Turret, Gun }
+        /// <summary>The network it must join.</summary>
+        public enum Net { None, Main, Hydrogen }
+
+        public string Name, Unit = "";
+        public Place Where;
+        public Net Joins;
+        /// <summary>What a block counts for toward the target, 0 for another kind; and whether more may be copied from it.</summary>
+        public Func<Block, double> Of;
+        public Func<Block, bool> Copied = b => true;
+
+        static T Def<T>(Block b) where T : MyCubeBlockDefinition => b.Def?.Game as T;
+        static double Tank(Block b, bool hydrogen) => Def<MyGasTankDefinition>(b) is MyGasTankDefinition t && (t.StoredGasId.SubtypeName == "Hydrogen") == hydrogen ? t.Capacity : 0;
+        static double One(bool counts) => counts ? 1 : 0;
+
+        public static readonly IReadOnlyList<Kind> All = new[]
+        {
+            new Kind { Name = "cargo", Unit = "m3", Joins = Net.Main, Of = b => b.Type == "CargoContainer" ? b.Def?.Holds ?? 0 : 0,
+                Copied = b => b.Family == "cargo" && b.Def.Ports.Count > 0 },       // (not lockers and racks)
+            new Kind { Name = "power", Unit = "MW", Joins = Net.Main, Of = b => Def<MyBatteryBlockDefinition>(b) == null ? Def<MyPowerProducerDefinition>(b)?.MaxPowerOutput ?? 0 : 0,
+                Copied = b => b.Type == "Reactor" || b.Type == "HydrogenEngine" },
+            new Kind { Name = "storage", Unit = "MWh", Of = b => Def<MyBatteryBlockDefinition>(b)?.MaxStoredPower ?? 0 },
+            new Kind { Name = "h2", Unit = "L", Joins = Net.Hydrogen, Of = b => Tank(b, true) },
+            new Kind { Name = "o2", Unit = "L", Joins = Net.Main, Of = b => Tank(b, false) },
+            new Kind { Name = "refineries", Joins = Net.Main, Of = b => One(b.Type == "Refinery") },
+            new Kind { Name = "assemblers", Joins = Net.Main, Of = b => One(b.Type == "Assembler" && b.Family != "food processors") },
+            new Kind { Name = "turrets", Where = Place.Turret, Joins = Net.Main, Of = b => One(b.Family == "turrets") },
+            new Kind { Name = "weapons", Where = Place.Gun, Joins = Net.Main, Of = b => One(b.Family == "fixed guns" || b.Family == "launchers") },
+        };
+
+        /// <summary>Hydrogen comes from it, or is kept in it.</summary>
+        public static bool HasHydrogen(Block b) => b.Type == "OxygenGenerator" && b.Family != "irrigation" || Tank(b, true) > 0;
+    }
+
+    /// <summary>What a build gives, its docked craft aside: its mass, each kind's sum, and its thrust each way.</summary>
+    sealed class Measures
+    {
+        public readonly double Mass;
+        public readonly Dictionary<string, double> Kinds = Kind.All.ToDictionary(k => k.Name, k => 0.0);
+        public readonly Dictionary<string, double> Thrust = Stats.Ways.ToDictionary(w => w, w => 0.0);
+        /// <summary>{(way, type): thrusters}.</summary>
+        public readonly Dictionary<(string, string), int> Thrusters = new Dictionary<(string, string), int>();
+
+        public Measures(Build build, Frame frame)
+        {
+            var main = build.Source.Main;
+            foreach (var g in main.Tree)
+            {
+                var turn = g.Pose * MatrixD.Invert(main.Pose);
+                foreach (var b in build.Grids[g.Index])
+                {
+                    Mass += b.Def?.Game.Mass ?? 0;
+                    foreach (var k in Kind.All)
+                        Kinds[k.Name] += k.Of(b);
+                    if (!(b.Def?.Game is MyThrustDefinition t))
+                        continue;
+                    var push = Vector3D.TransformNormal(Base6Directions.GetVector(b.ToGrid(Direction.Backward)), turn);     // (its flame leaves its front)
+                    if (push.AbsMax() < 0.9)
+                        continue;                       // (turned aside: it pushes no one way)
+                    string way = frame.Named(Base6Directions.GetClosestDirection((Vector3)push));
+                    Thrust[way] += t.ForceMagnitude;
+                    var key = (way, t.ThrusterType.ToString());
+                    Thrusters[key] = Thrusters.TryGetValue(key, out int n) ? n + 1 : 1;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Brings a build to its targets: adds copies of the design's own blocks where the design would have them, or takes blocks away.
+    ///   accel.WAY (m/s2), thrust.WAY (N)    thrusters pushing forward, back, left, right, up or down
+    ///   cargo, power, storage, h2, o2, refineries, assemblers, turrets, weapons
+    /// </summary>
+    public sealed partial class Targets
+    {
+        const int ThrustPasses = 8;
+        const double Corner = 3;                        // cells nearer its own kind that a side against a wall is worth
+
+        readonly Build m_build;
+        readonly Design m_design;
+        readonly Request m_request;
+        readonly Site m_site;
+        readonly RoomSpace m_rooms;
+        readonly Seal m_seal;
+        readonly Router m_router;
+        readonly HashSet<Vector3I> m_hull;
+        readonly HashSet<long> m_named;                 // blocks a toolbar names, one by one
+        readonly HashSet<Vector3I> m_first;             // the cells the design's own blocks stand in
+        readonly (int axis, double plane) m_mirror;
+        Passage m_passage;
+        Exposure m_exposed;
+        Dictionary<Vector3I, string> m_hosts;
+
+        /// <summary>What was done, what stands where the design wouldn't have it, and the targets not met, each in a line.</summary>
+        public readonly List<string> Notes = new List<string>(), Warnings = new List<string>(), Unmet = new List<string>();
+        public Site Site => m_site;
+        internal Design Design => m_design;
+        /// <summary>The walk was asked about what was added.</summary>
+        internal bool Walked => m_passage != null;
+
+        public Targets(Build build, Design design, Request request)
+        {
+            m_build = build;
+            m_design = design;
+            m_request = request;
+            m_site = new Site(build, design.Model.Main);
+            m_rooms = new RoomSpace(m_site, design);
+            m_seal = new Seal(m_site, m_rooms, design);
+            m_main = new GridKind(design.Model, m_site.Grid, design.Signals.Class);
+            m_router = new Router(m_site, m_rooms, m_seal, design, d => request.Looks.IsDefault ? d : request.Looks.Choose(d, m_main) ?? d)
+            {
+                MaySwap = request.Of(Stage.Networks) < Freedom.Keep,
+                Outside = design.Signals.Class == "station" || design.Signals.Class == "base" ? Router.Over.Allow : Router.Over.Avoid,
+            };
+            m_hull = design.Air.Envelope.Volume;
+            m_first = m_site.Cells.Keys.Set();
+            m_named = new HashSet<long>(design.Model.Blocks.SelectMany(b => Automation.Items(b.Data)).OfType<MyObjectBuilder_ToolbarItemTerminalBlock>().Select(i => i.BlockEntityId));
+            int side = Bank.MirrorAxis(design);
+            m_mirror = (side, design.PlaneOf(side));
+        }
+
+        /// <summary>The mirror's axis and plane where changes come in pairs, or null.</summary>
+        (int axis, double plane)? Mirror => m_request.Mirrored && m_design.Judging.Symmetry[m_mirror.axis].Mirrored ? m_mirror : ((int, double)?)null;
+
+        /// <summary>Works through the request's targets. Thrust comes last, as everything placed before it is mass, and again while that changes any, as each way's thrusters are mass for the others.</summary>
+        public void Meet()
+        {
+            var source = new Measures(m_build, m_design.Frame);
+            var wanted = m_request.Targets.Select(t => (target: t.Key, value: Request.Apply(Value(source, t.Key), t.Value))).ToList();
+            Restyle();
+            if (m_locked.Count > 0)
+                throw new UserError("these need DLCs the build may not use:\n  " + string.Join("\n  ", m_locked));
+            bool IsMet(double have, double value) => Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9);
+            bool IsThrust(string t) => t.StartsWith("accel.") || t.StartsWith("thrust.");
+            var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
+            var thrust = wanted.Where(t => IsThrust(t.target)).OrderBy(t => t.target, StringComparer.Ordinal).ToList();
+            var failed = new HashSet<string>();
+            void Bring(string target, double value)
+            {
+                if (failed.Contains(target))
+                    return;
+                var now = new Measures(m_build, m_design.Frame);
+                double have = Value(now, target);
+                if (IsMet(have, value))
+                    return;
+                string why = m_request.Of(Stage.Placement) == Freedom.StyleOnly ? "the placement stage keeps only the design's style, so there's nothing to add to"
+                    : IsThrust(target) ? Thrust(target, value, now) : Machines(Kind.All.First(k => k.Name == target), value, now);
+                if (why != null)
+                    Fail(target, value, why);
+            }
+            void Fail(string target, double value, string why)
+            {
+                failed.Add(target);
+                Unmet.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##}, wanted {2:0.##}: {3}", target, Value(new Measures(m_build, m_design.Frame), target), value, why));
+            }
+            foreach (var (target, value) in order)
+                Bring(target, value);
+            for (int pass = 1, mark = -1; mark != m_site.Mark; pass++)
+            {
+                mark = m_site.Mark;
+                var changed = new HashSet<string>();
+                var left = new Dictionary<string, double>();                        // how far each target was from met as its own turn left it
+                var movers = thrust.ToDictionary(t => t.target, t => new List<string>());       // ... and those whose turn moved it since
+                double Off((string target, double value) t, Measures m) => Math.Abs(Value(m, t.target) - t.value);
+                var now = new Measures(m_build, m_design.Frame);
+                foreach (var t in thrust)
+                {
+                    int before = m_site.Mark;
+                    Bring(t.target, t.value);
+                    if (m_site.Mark != before)
+                    {
+                        changed.Add(t.target);
+                        var then = now;
+                        now = new Measures(m_build, m_design.Frame);
+                        foreach (var o in left.Keys.Where(o => Value(now, o) != Value(then, o)))
+                            movers[o].Add(t.target);
+                    }
+                    left[t.target] = Off(t, now);
+                }
+                if (pass < ThrustPasses)
+                    continue;
+                // (one whole blocks came no nearer to, and nothing moved since, isn't undone)
+                foreach (var t in thrust.Where(t => !failed.Contains(t.target) && !IsMet(Value(now, t.target), t.value) && Off(t, now) > left[t.target]).ToList())
+                    Fail(t.target, t.value, changed.Contains(t.target) ? "it and " + string.Join(", ", movers[t.target]) + " undo each other" : "what was changed for " + string.Join(", ", movers[t.target]) + " undid it");
+                break;
+            }
+            var built = new Measures(m_build, m_design.Frame);
+            foreach (var (target, value) in wanted)
+            {
+                double have = Value(built, target);
+                Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} in the source, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have));
+                if (!failed.Contains(target) && !IsMet(have, value))
+                    Warnings.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} is as near to {2:0.##} as whole blocks{3} come", target, have, value, Mirror != null ? ", in mirrored pairs," : ""));
+            }
+            if (Unmet.Count > 0 && !m_request.Most)
+                throw new UserError("not as asked (--most takes what goes):\n  " + string.Join("\n  ", Unmet));
+        }
+
+        static double Value(Measures m, string target)
+        {
+            if (m.Kinds.TryGetValue(target, out double v))
+                return v;
+            var parts = target.Split('.');
+            if (parts.Length == 2 && m.Thrust.TryGetValue(parts[1], out v) && (parts[0] == "accel" || parts[0] == "thrust"))
+                return parts[0] == "thrust" ? v : v / Math.Max(m.Mass, 1);
+            throw new UserError("no target \"" + target + "\": " + string.Join(", ", m.Kinds.Keys.Concat(m.Thrust.Keys.SelectMany(w => new[] { "accel." + w, "thrust." + w }))));
+        }
+
+        static double Distance(Vector3I min, Vector3I max, IReadOnlyList<Vector3I> to)
+        {
+            double least = double.MaxValue;
+            foreach (var c in to)
+            {
+                var away = Vector3I.Clamp(c, min, max) - c;
+                least = Math.Min(least, Vector3I.Dot(away, away));
+            }
+            return Math.Sqrt(least);
+        }
+
+        /// <summary>How far a box sticks out of the bounds the grid had.</summary>
+        double SticksOut(Vector3I min, Vector3I max)
+        {
+            var g = m_site.Grid;
+            return Vector3I.Max(max - g.Max, Vector3I.Zero).RectangularLength() + Vector3I.Max(g.Min - min, Vector3I.Zero).RectangularLength();
+        }
+
+        /// <summary>Free cells next to what stands, in the open outside.</summary>
+        IEnumerable<Vector3I> Shell() => m_site.Cells.Keys.SelectMany(c => c.Neighbours()).Distinct(Vector3I.Comparer).Where(IsOutside);
+        bool IsOutside(Vector3I c) => m_site.IsFree(c) && !m_hull.Contains(c);
+        /// <summary>Dead space: the hull's empty cells no room needs.</summary>
+        bool IsDead(Vector3I c) => m_site.IsFree(c) && m_hull.Contains(c) && !m_rooms.Kept.Contains(c);
+        /// <summary>Where people walk, which everything added is asked about; null for a design with no rooms.</summary>
+        Passage Passage => m_passage ?? (m_passage = m_design.Air.Rooms.Count > 0 ? new Passage(m_site, m_design) : null);
+
+        Exposure Exposed => m_exposed ?? (m_exposed = new Exposure(m_site, m_rooms, m_design, m_request.Placement, c => Passage?.Stands(c) != false));
+        static string BarredBy(IEnumerable<Rule> rules) => string.Join(", ", rules.Select(r => r.ToString()));
+        string BarOf(BlockDef block) => "the places left aren't as the placement rules want (" + BarredBy(Exposed.RulesOf(block)) + ")";
+
+        /// <summary>Whether the blocks added stand as the placement rules want; warns of those that don't.</summary>
+        bool WarnMissed(string target, IReadOnlyList<Block> added)
+        {
+            var missed = Exposed.Missed(added).ToList();
+            foreach (var (rule, blocks) in missed)
+                Warnings.Add(string.Format("{0}: {1} of {2} added stand where the rule {3} would rather not have them; --access and --visibility set other rules", target, blocks, added.Count, rule));
+            return missed.Count == 0;
+        }
+
+        /// <summary>{free cell: its room's name} of the rooms machines may stand in, but for those in front of doors.</summary>
+        Dictionary<Vector3I, string> Hosts
+        {
+            get
+            {
+                if (m_hosts != null)
+                    return m_hosts;
+                m_hosts = new Dictionary<Vector3I, string>(Vector3I.Comparer);
+                var doors = m_site.Blocks.Where(b => b.IsDoor).SelectMany(b => b.Cells()).SelectMany(c => c.Neighbours()).Set();
+                foreach (var r in m_design.Uses.Rooms.Rooms.Where(r => m_request.Hosts.Any(h => r.Label?.Contains(h) == true)))
+                    foreach (var c in m_design.Air.Rooms[r.Index].Cells.Where(c => m_site.IsFree(c) && !doors.Contains(c)))
+                        m_hosts[c] = r.Label;
+                return m_hosts;
+            }
+        }
+
+        /// <summary>How many of a box's sides stand against the design's own blocks, every cell of them; -1 where it doesn't rest on some all over.</summary>
+        int Against(Vector3I min, Vector3I max)
+        {
+            bool Backed(Direction d)
+            {
+                Vector3I to = Base6Directions.GetIntVector(d), low = Vector3I.Max(min, min + (max - min) * to), high = Vector3I.Min(max, max + (max - min) * to);
+                low += to;
+                high += to;
+                for (var it = new Vector3I_RangeIterator(ref low, ref high); it.IsValid(); it.MoveNext())
+                    if (!m_first.Contains(it.Current))
+                        return false;
+                return true;
+            }
+            var down = Base6Directions.GetFlippedDirection(m_design.Frame.Up);
+            return Backed(down) ? Base6Directions.EnumDirections.Count(d => Frame.Square(d, down) && Backed(d)) : -1;
+        }
+
+        bool IsBurnt(Block b) => b.Cells().SelectMany(m_site.FlamesIn).Distinct().Any(e => e.Burns(b));
+
+        /// <summary>The main network, by the block of it with the most cargo on it; or the hydrogen's.</summary>
+        Func<Block, bool> On(Kind.Net net)
+        {
+            if (net == Kind.Net.None)
+                return null;
+            if (net == Kind.Net.Hydrogen)
+                return Kind.HasHydrogen;
+            var nets = new Networks(m_site.Blocks);
+            var most = m_site.Blocks.Where(b => b.Type == "CargoContainer" && nets.Of.ContainsKey(b)).GroupBy(b => nets.Of[b]).OrderByDescending(g => g.Count()).FirstOrDefault()?.First();
+            return b => b == most;
+        }
+
+        /// <summary>Where a machine goes: in the hull's dead space or mounted on it; against a room's walls; behind a false wall in one.</summary>
+        enum Where { Usual, Walls, Closet }
+
+        /// <summary>Brings a kind of machine to its target, by copies of the model the design has most of, the others where that finds no place.</summary>
+        string Machines(Kind kind, double wanted, Measures now)
+        {
+            double have = now.Kinds[kind.Name];
+            var own = m_site.Blocks.Where(b => kind.Of(b) > 0 && kind.Copied(b)).ToList();
+            if (wanted < have)
+                return Take(own, kind.Of, have, wanted, now.Mass, (v, m) => v, "");
+            if (own.Count == 0)
+                return "the design has none to copy";
+            var models = own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).Select(g => g.ToList()).ToList();
+            var places = new List<Where> { Where.Usual };
+            if (kind.Where == Kind.Place.Inside && m_request.Hosts.Count > 0)
+                places.AddRange(new[] { Where.Walls, Where.Closet }.Where(w => w == Where.Walls ? m_request.AgainstWalls : m_request.InClosets));
+            // as the placement rules want first, again while that adds some (a rule for so many of them asks something else of the next); then as they allow
+            bool ruled = models.Any(m => Exposed.RulesOf(m[0].Def).Count > 0);
+            for (bool strict = ruled; ; )
+            {
+                string why = null;
+                int added = m_site.Blocks.Count;
+                foreach (var place in places)
+                {
+                    if (place != Where.Usual && Hosts.Count == 0)
+                    {
+                        why += "; no room is one machines stand in (" + string.Join(", ", m_request.Hosts) + ")";
+                        break;
+                    }
+                    foreach (var model in models)
+                    {
+                        string unmet = place == Where.Closet ? InClosets(kind, model, own, wanted, strict) : Machines(kind, model, own, place, wanted, new Measures(m_build, m_design.Frame), strict);
+                        if (unmet == null)
+                            return null;
+                        if (model == models[0])
+                            why = why == null ? unmet : why + "; " + unmet;
+                    }
+                }
+                if (!strict)
+                    return why;
+                strict = m_site.Blocks.Count > added;
+            }
+        }
+
+        /// <summary>Behind false walls, one closet after another while each takes some; one that takes none goes again.</summary>
+        string InClosets(Kind kind, List<Block> model, List<Block> own, double wanted, bool strict)
+        {
+            var like = Styled(model[0], out string locked);
+            if (like == null)
+                return locked;
+            if (Exposed.MustBeSeen(like.Def))
+                return "nobody sees them behind a false wall (" + BarredBy(Exposed.RulesOf(like.Def)) + ")";
+            string why = "no closet has room";
+            for (int i = 0; i < ClosetsMost && Passage != null; i++)
+            {
+                double have = new Measures(m_build, m_design.Frame).Kinds[kind.Name], each = kind.Of(like);
+                int copies = Math.Max(1, (int)Math.Round((wanted - have) / each)), mark = m_site.Mark, notes = Notes.Count, warnings = Warnings.Count;
+                var closet = Closet(like.Def, Upright(like), Mirror != null ? (copies + 1) / 2 : copies);
+                if (closet == null)
+                    break;
+                why = Machines(kind, model, own, Where.Closet, wanted, new Measures(m_build, m_design.Frame), strict);
+                if (new Measures(m_build, m_design.Frame).Kinds[kind.Name] <= have)
+                {
+                    m_site.Back(mark);
+                    Notes.RemoveRange(notes, Notes.Count - notes);
+                    Warnings.RemoveRange(warnings, Warnings.Count - warnings);
+                    break;
+                }
+                if (why == null)
+                    return null;
+            }
+            return why;
+        }
+
+        /// <summary>A machine's poses that stand as it does, its own first.</summary>
+        static List<MyBlockOrientation> Upright(Block like) => Base6Directions.EnumDirections.Where(f => Frame.Square(f, like.Orientation.Up)).Select(f => new MyBlockOrientation(f, like.Orientation.Up))
+            .OrderBy(p => p.Forward == like.Orientation.Forward ? 0 : 1).ToList();
+
+        /// <summary>model: the design's own of one model, whose looks and poses the copies take; own: all of the kind.</summary>
+        string Machines(Kind kind, List<Block> model, List<Block> own, Where where, double wanted, Measures now, bool strict)
+        {
+            bool rooms = where == Where.Walls;
+            double have = now.Kinds[kind.Name];
+            var like = Styled(model[0], out string locked);
+            if (like == null)
+                return locked;
+            var near = own.SelectMany(b => b.Cells()).ToList();
+            bool inside = kind.Where == Kind.Place.Inside;
+            var side = MountedBy(model[0]);
+            var growth = new Growth(m_site, m_router, like, have, now.Mass)
+            {
+                Among = model[0],
+                Each = kind.Of(like),
+                Mirror = Mirror,
+                Joins = like.Def.Ports.Count > 0 ? On(like.Type == "HydrogenEngine" ? Kind.Net.Hydrogen : kind.Joins) : null,
+                // (a machine nobody turns to: any way round, upright as it is)
+                Poses = inside ? Upright(like) : model.GroupBy(b => b.Orientation).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList(),
+                Places = inside ? (Func<IEnumerable<Vector3I>>)(() => rooms ? Hosts.Keys.Where(m_site.IsFree) : m_hull.Where(IsDead)) : Shell,
+                Open = rooms ? c => m_site.IsFree(c) && Hosts.ContainsKey(c) : inside ? (Func<Vector3I, bool>)IsDead : IsOutside,
+                // (in a room: into its corners and nooks)
+                Score = (min, max) => Distance(min, max, near) + (rooms ? -Corner * Against(min, max) : 2 * SticksOut(min, max)),
+                Misses = (min, max) => Exposed.Misses(like.Def, min, max, strict),
+                Bar = BarOf(like.Def),
+                Preferred = b => !rooms && SticksOut(b.Min, b.Max) == 0,
+                Fits = b =>
+                {
+                    if (IsBurnt(b))
+                        return false;
+                    if (rooms)
+                        return Against(b.Min, b.Max) > 0;
+                    if (inside)
+                        return true;
+                    var foot = b.ToGrid(side);
+                    return b.Cells().Any(c => m_first.Contains(c.Next(foot)) && m_site.Cells.TryGetValue(c.Next(foot), out var under) && Mounts.Joined(b, under, foot))
+                        && (kind.Where == Kind.Place.Turret ? IsClearRound(b, foot) : IsClearAhead(b));
+                },
+            };
+            if (Passage != null)
+            {
+                growth.Accept = b => Passage.Keeps(b);
+                growth.Refusal = "no place leaves people their way and what they use";
+            }
+            string why = growth.To(wanted);
+            if (growth.Added.Count > 0)
+                Notes.Add(string.Format("{0}: {1} x {2} added", kind.Name, growth.Added.Count, like.Subtype == "" ? like.Type : like.Subtype));
+            bool asRuled = WarnMissed(kind.Name, growth.Added);
+            if (growth.Added.Count > 0 && rooms)
+            {
+                string by = string.Join(", ", growth.Added.Select(b => Hosts[b.Min]).Distinct());
+                if (asRuled && Exposed.RulesOf(like.Def).Any(r => r.Want != Reach.Hidden))
+                    Notes.Add(string.Format("{0}: {1} added stand against the walls of rooms ({2}), where the placement rules want them", kind.Name, growth.Added.Count, by));
+                else
+                    Warnings.Add(string.Format("{0}: {1} added stand against the walls of rooms ({2}), as the hull has no dead space left for them; --machinery-hosts names other rooms, --machinery-rooms dead keeps them out", kind.Name, growth.Added.Count, by));
+            }
+            else if (growth.Astray > 0)
+                Warnings.Add(string.Format("{0}: {1} of {2} added stand out of the hull's bounds: a longer hull or a lower target would keep them in", kind.Name, growth.Astray, growth.Added.Count));
+            return why == null ? null : why + (rooms ? " against the rooms' walls" : where == Where.Closet ? " behind a false wall" : inside ? " in the hull's dead space" : " on the hull") + (growth.Mirror != null ? " for mirrored " : " for ") + like.Key + ", after adding " + growth.Added.Count;
+        }
+
+        /// <summary>The side of its own a block is held by most.</summary>
+        Direction MountedBy(Block b) => Cells.Around.OrderByDescending(d => b.Cells().Count(c => m_first.Contains(c.Next(d)) && m_site.Cells.TryGetValue(c.Next(d), out var o) && o != b && Mounts.Joined(b, o, d)))
+            .Select(b.ToOwn).First();
+
+        /// <summary>A turret turns on its base: nothing stands beside or over what's above the base's own layer.</summary>
+        bool IsClearRound(Block b, Direction foot)
+        {
+            var down = Base6Directions.GetIntVector(foot);
+            int Depth(Vector3I c) => Vector3I.Dot(c, down);
+            int lowest = b.Cells().Max(Depth), layers = lowest - b.Cells().Min(Depth) + 1;
+            return b.Cells().Where(c => layers == 1 || Depth(c) < lowest).All(c => Cells.Around.Where(d => d != foot).Select(d => c.Next(d)).All(n => n.IsInsideInclusiveEnd(b.Min, b.Max) || m_site.IsFree(n)));
+        }
+
+        /// <summary>A gun fires ahead: its line is clear for a way.</summary>
+        bool IsClearAhead(Block b)
+        {
+            const int Line = 6;
+            var ahead = Base6Directions.GetIntVector(b.ToGrid(Direction.Forward));
+            return b.Cells().All(c => Enumerable.Range(1, Line).Select(k => c + ahead * k).All(n => n.IsInsideInclusiveEnd(b.Min, b.Max) || IsOutside(n)));
+        }
+
+        /// <summary>
+        /// Takes blocks away, a mirrored pair at a time where changes are mirrored, until a value is as near its target as it gets: of
+        /// those that come equally near, the farthest from the rest first. Never one a toolbar names, nor one that carries others'
+        /// conveyors, and a hole that would let a room's air out is plugged with armour.
+        /// </summary>
+        string Take(List<Block> from, Func<Block, double> each, double have, double wanted, double mass, Func<double, double, double> value, string what)
+        {
+            var middle = from.Count == 0 ? Vector3.Zero : from.Aggregate(Vector3.Zero, (s, b) => s + b.Centre) / from.Count;
+            int taken = 0;
+            bool kept = false;
+            while (value(have, mass) > wanted * (1 + Growth.Tolerance))
+            {
+                double now = value(have, mass);
+                var steps = new List<(double off, double far, Block[] blocks, double less, double lighter)>();
+                var seen = new HashSet<Block>();
+                kept = false;
+                foreach (var b in from.Where(seen.Add))
+                {
+                    var blocks = new[] { b };
+                    bool alone = false;
+                    if (Mirror is (int axis, double plane) && b.Min[axis] + b.Max[axis] != (int)Math.Round(2 * plane))
+                    {
+                        var min = b.Min;
+                        min[axis] = (int)Math.Round(2 * plane) - b.Max[axis];
+                        var twin = m_site.Cells.TryGetValue(min, out var t) && t.Min == min && t.Extent == b.Extent && t != b && (from.Contains(t) || IsImage(b, t)) ? t : null;     // (a side thruster's twin pushes the other way)
+                        alone = twin == null;
+                        if (twin != null && seen.Add(twin))
+                            blocks = new[] { b, twin };
+                    }
+                    int n = alone ? 2 : 1;
+                    double less = n * blocks.Where(from.Contains).Sum(each), lighter = n * blocks.Sum(x => (double)x.Def.Game.Mass), off = Math.Abs(value(have - less, mass - lighter) - wanted);
+                    if (off >= Math.Abs(now - wanted))
+                        continue;
+                    if (alone || blocks.Any(x => m_named.Contains(x.Data.EntityId)))
+                        kept = true;
+                    else
+                        steps.Add((off, (b.Centre - middle).Length(), blocks, less, lighter));
+                }
+                double weighed = m_site.Mass;
+                var step = steps.OrderBy(s => s.off).ThenByDescending(s => s.far).FirstOrDefault(s => Remove(s.blocks));
+                if (step.blocks == null)
+                {
+                    kept |= steps.Count > 0;
+                    break;
+                }
+                from = from.Except(step.blocks).ToList();
+                have -= step.less;
+                mass += m_site.Mass - weighed;                          // (with the armour that plugs its holes)
+                taken += step.blocks.Length;
+            }
+            if (taken > 0)
+                Notes.Add(string.Format("{0}{1} blocks taken away", what, taken));
+            return kept ? "after taking " + taken + " away, those a closer step needs are named by toolbars, carry others' conveyors, hold the grid, people or a room's air, or have no twin" : null;
+        }
+
+        bool IsImage(Block b, Block twin) => b.Type == twin.Type && m_site.Mirror(b, m_mirror.axis, m_mirror.plane) is Block image && image.Key == twin.Key && image.Orientation.Equals(twin.Orientation);
+
+        /// <summary>Removes blocks unless that parts others' conveyors or the grid, lets a room's air out past plugging, or takes people's way or footing.</summary>
+        bool Remove(IReadOnlyList<Block> blocks)
+        {
+            int mark = m_site.Mark;
+            var before = new Networks(m_site.Blocks);
+            var holes = blocks.SelectMany(b => b.Cells()).ToList();
+            var on = blocks.Select(b => Mounts.Of(b, m_site.Cells).ToList()).ToList();
+            if (blocks.Count == 2 && on[0].Contains(blocks[1]))
+                on = new List<List<Block>> { on[0].Union(on[1]).ToList() };
+            var held = on.Select(o => o.Where(b => !blocks.Contains(b)).ToList()).ToList();
+            foreach (var b in blocks)
+                m_site.Remove(b);
+            var after = new Networks(m_site.Blocks);
+            if (after.Of.GroupBy(o => before.Of[o.Key]).Any(net => net.Select(o => o.Value).Distinct().Skip(1).Any()) || held.Any(h => h.Skip(1).Any(b => !m_site.HoldsTogether(h[0], b))))
+            {
+                m_site.Back(mark);
+                return false;
+            }
+            var plugs = new List<Block>();
+            if (!m_seal.Holds(holes))
+            {
+                foreach (var c in holes)
+                    if (Plug(c) is Block plug)
+                        plugs.Add(plug);
+                if (!m_seal.Holds(holes))
+                {
+                    m_site.Back(mark);
+                    return false;
+                }
+            }
+            if (Passage?.Keeps(plugs, gone: blocks) != false)
+                return true;
+            m_site.Back(mark);
+            return false;
+        }
+
+        /// <summary>An armour cube in a cell, as the armour beside it is painted.</summary>
+        Block Plug(Vector3I c)
+        {
+            var beside = c.Neighbours().Where(m_site.Cells.ContainsKey).Select(n => m_site.Cells[n]).FirstOrDefault(b => b.Def != null && Analysis.Shell.IsArmour(b) && !b.Subtype.Contains("Panel"));
+            if (beside == null)
+                return null;
+            string cube = (m_site.Grid.Large ? "Large" : "Small") + (beside.Subtype.Contains("Heavy") ? "Heavy" : "") + "BlockArmorBlock";
+            var plug = m_site.Like(beside, BlockDef.Find("CubeBlock/" + cube), c, MyBlockOrientation.Identity, plain: true);
+            m_site.Add(plug);
+            return plug;
+        }
+    }
+}

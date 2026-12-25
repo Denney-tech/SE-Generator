@@ -18,6 +18,8 @@ namespace SEGenerator.Blueprints
         public IReadOnlyList<string> Zones { get; internal set; } = new string[0];
         /// <summary>What a palette colours it as ("hydrogen storage", "thrust: ion").</summary>
         public IReadOnlyList<string> Purposes { get; internal set; }
+        /// <summary>The blocks it is another look of, by its mod's or the user's word.</summary>
+        public IReadOnlyList<string> Restyles { get; internal set; } = new string[0];
     }
 
     /// <summary>
@@ -134,7 +136,7 @@ namespace SEGenerator.Blueprints
                 return json.RootElement.EnumerateObject().Select(e => (e.Name, e.Value, had: under?.Invoke(e.Name))).ToDictionary(e => e.Name, e => new BlockUse
                 {
                     Family = e.Value.TryGetProperty("family", out var f) ? f.GetString() : e.had?.Family ?? Uncatalogued,
-                    Themes = Names(e.Value, "themes", e.had?.Themes), Zones = Names(e.Value, "zones", e.had?.Zones), Purposes = Purposes(e.Name),
+                    Themes = Names(e.Value, "themes", e.had?.Themes), Zones = Names(e.Value, "zones", e.had?.Zones), Restyles = Names(e.Value, "restyles", e.had?.Restyles), Purposes = Purposes(e.Name),
                 });
         }
 

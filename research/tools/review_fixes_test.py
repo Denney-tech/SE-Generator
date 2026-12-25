@@ -14,7 +14,7 @@ import time
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, ".")
-from generator import blockdefs, convert, design, edit, meshpack, mods, reproduce, seoffline, tuning, verify  # noqa: E402
+from generator import blockdefs, blockstyle, convert, design, edit, meshpack, mods, reproduce, seoffline, tuning, verify  # noqa: E402
 from generator.analyze import networks, walk  # noqa: E402
 from generator.analyze.model import Model  # noqa: E402
 from generator.lib import sebp, walkmodel  # noqa: E402
@@ -344,7 +344,20 @@ def own_tank():
           b.get("status"))
 
 
-for fn in (swap, backfill, ladder, names, prefab_file, copies, kept_designs, unread_mod, unread_models, tuned, cut_lines, handed_on, own_tank):
+
+def look_parts():
+    """A block in another look keeps what it holds, and loses what only its old look has: the game can't load that."""
+    xml = '<MyObjectBuilder_CubeBlock xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><SubtypeName>LargeHydrogenEngineReskin</SubtypeName>' \
+          '<ComponentContainer><Components>%s</Components></ComponentContainer></MyObjectBuilder_CubeBlock>' % "".join(
+              '<ComponentData><TypeId>%s</TypeId><Component xsi:type="MyObjectBuilder_%s" /></ComponentData>' % (t, c) for t, c in (
+                  ("MyInventoryBase", "Inventory"), ("MyRotatingSubpartComponent", "RotatingSubpartComponent"),
+                  ("MyMaintenancePanelComponent", "MaintenancePanelComponent")))
+    e = ET.fromstring(blockstyle._swap_xml(xml, "HydrogenEngine/LargeHydrogenEngine"))
+    left = [t.text for t in e.iter("TypeId")]
+    check("a block in another look leaves its old look's parts behind", left == ["MyInventoryBase"], left)
+
+
+for fn in (swap, look_parts, backfill, ladder, names, prefab_file, copies, kept_designs, unread_mod, unread_models, tuned, cut_lines, handed_on, own_tank):
     guarded(fn.__name__, fn)
 shutil.rmtree(os.path.join(work, "modcache"), ignore_errors=True)
 print("FAILED: %s" % fails if fails else "all passed")

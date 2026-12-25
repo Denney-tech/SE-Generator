@@ -40,6 +40,12 @@ namespace SEGenerator.Analysis
         /// <summary>Every place it stands, in places along right, up and forward from the grid's origin.</summary>
         readonly HashSet<Vector3I> m_stood = new HashSet<Vector3I>(Vector3I.Comparer);
 
+        /// <summary>The blocks it can use, and some of the places it uses each from: its eyes there and what it reaches for, in the grid's metres.</summary>
+        internal readonly Dictionary<Block, List<(Vector3I place, Vector3D eyes, Vector3D point)>> Ways = new Dictionary<Block, List<(Vector3I, Vector3D, Vector3D)>>();
+        const int WaysKept = 12;
+        readonly List<Vector3I> m_from = new List<Vector3I>();
+        readonly Dictionary<Vector3I, List<Vector3I>> m_columns;
+
         readonly Scene m_scene;
         readonly Vector3I m_right, m_up, m_forward;
         readonly Vector3I m_low, m_high;                        // the bounds, in places
@@ -77,11 +83,11 @@ namespace SEGenerator.Analysis
             m_turn = Quaternion.CreateFromRotationMatrix(MatrixD.CreateWorld(Vector3D.Zero, Vector3D.TransformNormal(new Vector3D(m_forward), m_world), Vector3D.TransformNormal(new Vector3D(m_up), m_world)));
             try
             {
-                var columns = LadderColumns();
-                Ladders = columns.Select(c => c.Value).Distinct().Count();
+                m_columns = LadderColumns();
+                Ladders = m_columns.Select(c => c.Value).Distinct().Count();
                 var starts = StartsOf(air).ToList();
                 Starts = starts.Count;
-                Flood(starts, columns);
+                Flood(starts, m_columns);
                 FindUses();
             }
             finally
@@ -101,10 +107,51 @@ namespace SEGenerator.Analysis
 
         static int Floor(int a, int b) => a >= 0 ? a / b : -((b - 1 - a) / b);
 
-        Vector3I CellOf(Vector3I place)
+        internal Vector3I CellOf(Vector3I place)
         {
             int r = Floor(place.X, PerCell), u = Floor(place.Y, RisePerCell), f = Floor(place.Z, PerCell);
             return m_right * r + m_up * u + m_forward * f;
+        }
+
+        internal IReadOnlyCollection<Vector3I> Places => m_stood;
+        internal double Height => 2 * m_middle;
+        /// <summary>The room it takes up at a place, in the grid's metres: a capsule from its feet to its head.</summary>
+        internal (Vector3D from, Vector3D to, double radius) BodyAt(Vector3I p)
+        {
+            var feet = FeetAt(p);
+            var up = new Vector3D(m_up);
+            return (feet + up * m_radius, feet + up * (Height - m_radius), m_radius);
+        }
+
+        /// <summary>What it still reaches of the places it stood in, once some are taken.</summary>
+        internal HashSet<Vector3I> Again(HashSet<Vector3I> places, HashSet<Vector3I> taken)
+        {
+            var left = new HashSet<Vector3I>(Vector3I.Comparer);
+            var todo = new Queue<Vector3I>();
+            void Reach(Vector3I p)
+            {
+                if (places.Contains(p) && !taken.Contains(p) && left.Add(p))
+                    todo.Enqueue(p);
+            }
+            m_from.ForEach(Reach);
+            var byCell = m_columns.Count == 0 ? null : places.Where(p => m_columns.ContainsKey(CellOf(p))).ToLookup(CellOf, Vector3I.Comparer);
+            var climbed = new HashSet<Vector3I>(Vector3I.Comparer);
+            while (todo.Count > 0)
+            {
+                var p = todo.Dequeue();
+                for (int dy = -m_climb; dy <= m_climb; dy++)
+                {
+                    Reach(p + new Vector3I(1, dy, 0));
+                    Reach(p + new Vector3I(-1, dy, 0));
+                    Reach(p + new Vector3I(0, dy, 1));
+                    Reach(p + new Vector3I(0, dy, -1));
+                }
+                if (byCell != null && m_columns.TryGetValue(CellOf(p), out var column))
+                    foreach (var c in column.Where(climbed.Add))
+                        foreach (var q in byCell[c])
+                            Reach(q);
+            }
+            return left;
         }
 
         /// <summary>A place's feet, in the grid's metres.</summary>
@@ -199,8 +246,8 @@ namespace SEGenerator.Analysis
                 if (m_stood.Add(p))
                     todo.Enqueue(p);
             }
-            foreach (var p in starts.Distinct().SelectMany(StandsIn))
-                Reach(p);
+            m_from.AddRange(starts.Distinct().SelectMany(StandsIn));
+            m_from.ForEach(Reach);
             HashSet<Vector3I> tried = new HashSet<Vector3I>(Vector3I.Comparer), climbed = new HashSet<Vector3I>(Vector3I.Comparer);
             while (todo.Count > 0)
             {
@@ -238,7 +285,7 @@ namespace SEGenerator.Analysis
                 {
                     var target = point.ActivationMatrix.Translation;
                     double reach = Math.Min(farthest, point.InteractiveDistance);
-                    var from = new List<(double, Vector3D)>();
+                    var from = new List<(double, Vector3D, Vector3I)>();
                     Vector3I low = b.Min - near, high = b.Max + near;
                     for (var it = new Vector3I_RangeIterator(ref low, ref high); it.IsValid(); it.MoveNext())
                         if (byCell.TryGetValue(it.Current, out var places))
@@ -246,10 +293,11 @@ namespace SEGenerator.Analysis
                             {
                                 var eyes = Vector3D.Transform(FeetAt(p) + new Vector3D(m_up) * EyeHeight, m_world);
                                 double away = Vector3D.Distance(eyes, target);
-                                if (away <= reach && away < best)
-                                    from.Add((away, eyes));
+                                if (away <= reach)
+                                    from.Add((away, eyes, p));
                             }
-                    foreach (var (away, eyes) in from.OrderBy(f => f.Item1))
+                    int kept = 0;
+                    foreach (var (away, eyes, place) in from.OrderBy(f => f.Item1))
                     {
                         // the first thing in the way but for doors, which open
                         hits.Clear();
@@ -257,8 +305,13 @@ namespace SEGenerator.Analysis
                         var first = hits.Where(h => !Scene.IsDoorLeaf(h.HkHitInfo.GetHitEntity())).OrderBy(h => Vector3D.DistanceSquared(h.Position, eyes)).Take(1).ToList();
                         if (first.Count > 0 && !IsIts(first[0], live, away, eyes))
                             continue;
-                        best = away;
-                        break;
+                        best = Math.Min(best, away);
+                        if (!Ways.TryGetValue(b, out var ways))
+                            Ways[b] = ways = new List<(Vector3I, Vector3D, Vector3D)>();
+                        var home = MatrixD.Invert(m_world);
+                        ways.Add((place, Vector3D.Transform(eyes, home), Vector3D.Transform(target, home)));
+                        if (++kept == WaysKept)
+                            break;
                     }
                 }
                 Uses[b] = best;

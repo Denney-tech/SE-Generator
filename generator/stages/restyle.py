@@ -29,7 +29,7 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
-from .. import blueprint
+from .. import blockstyle, blueprint
 from ..analyze.model import defs
 from ..lib import armorfit, symmetry
 from . import exposure, routing
@@ -227,7 +227,7 @@ class Swapper:
         state, mark = s.snapshot(), len(self.changes)
         names = s.groups_of(tuple(a["min"]))
         e = ET.fromstring(a["xml"])
-        e.find("SubtypeName").text = cand["key"].split("/", 1)[1]
+        blockstyle.rename(e, cand["key"])
         m = e.find("Min")
         for k, v in zip("xyz", cand["min"]):
             m.set(k, str(v))

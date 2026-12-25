@@ -23,14 +23,12 @@ namespace SEGenerator.Blueprints
         /// before, the list kept beside them (mods.json). Null for a blueprint: it names none.</summary>
         public IReadOnlyList<string> Mods { get; private set; }
         public IReadOnlyList<MyObjectBuilder_CubeGrid> Grids { get; private set; }
+        /// <summary>The blueprint itself; for a prefab or a world's grids, one made for them.</summary>
+        public MyObjectBuilder_ShipBlueprintDefinition Blueprint { get; private set; }
 
         public static BlueprintFile Read(string source)
         {
-            string path = Split(source, out string want);
-            if (!File.Exists(path) && !Directory.Exists(path))
-                throw new UserError("there is no " + source);
-            if (Directory.Exists(path))
-                path = InFolder(path);
+            string path = FileOf(source, out string want);
             var data = File.ReadAllBytes(path);
             string inside = System.IO.Path.GetFileName(path);
             if (data.Length > 3 && data[0] == 'P' && data[1] == 'K' && data[2] == 3)
@@ -52,6 +50,15 @@ namespace SEGenerator.Blueprints
             return file;
         }
 
+        /// <summary>The file a source is read from, and which of the designs in it.</summary>
+        internal static string FileOf(string source, out string want)
+        {
+            string path = Split(source, out want);
+            if (!File.Exists(path) && !Directory.Exists(path))
+                throw new UserError("there is no " + source);
+            return Directory.Exists(path) ? InFolder(path) : path;
+        }
+
         /// <summary>The file or folder a source names, and which of the designs in it (after a "#", unless a file's own name has it).</summary>
         internal static string Split(string source, out string want)
         {
@@ -70,6 +77,7 @@ namespace SEGenerator.Blueprints
             {
                 var bp = defs.ShipBlueprints[0];
                 Name = bp.Id.SubtypeId ?? "";
+                Blueprint = bp;
                 Grids = bp.CubeGrids ?? new[] { bp.CubeGrid };
             }
             else if (defs?.Prefabs?.Length > 0)
@@ -94,6 +102,10 @@ namespace SEGenerator.Blueprints
                     ?.Select(m => m.PublishedFileId != 0 ? m.PublishedFileId.ToString() : m.Name).Where(m => !string.IsNullOrEmpty(m)).ToList();
             }
             Grids = Grids.Where(g => g != null).ToList();
+            if (Blueprint != null)
+                return;
+            Blueprint = MyObjectBuilderSerializerKeen.CreateNewObject<MyObjectBuilder_ShipBlueprintDefinition>();       // as the game makes one
+            Blueprint.Id = new MyDefinitionId(typeof(MyObjectBuilder_ShipBlueprintDefinition), VRage.Utils.MyUtils.StripInvalidChars(Name));
         }
 
         /// <summary>A world's grids, those joined by mechanical joints together, the biggest of each group first, the biggest group first.</summary>
