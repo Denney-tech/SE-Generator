@@ -91,6 +91,7 @@ namespace SEGenerator.Building
                     places.OwnSky is double sky ? string.Format(", the design's own {0:0} %", 100 * sky) : "", cut > 0 ? "; " + cut + " at the wings' ends cut on the diagonal" : ""));
             }
             WarnMissed(kind.Name, added);
+            Astray += loose + (places.HasPreferred ? astray : 0);
             if (astray > 0 && places.HasPreferred)
                 Warnings.Add(string.Format("{0}: {1} of {2} added stand elsewhere than {3}; {4}", name, astray, added.Count,
                     ask.On.Count > 0 ? "on the " + ask.On[0] + ", where they were to go first" + (ask.On[0] == "neck" && !places.HasNeck ? " (the hull has none: no part of it is narrower than it is both fore and aft of it)" : "") : "in the design's own rows",

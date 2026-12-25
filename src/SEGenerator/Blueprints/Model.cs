@@ -231,6 +231,71 @@ namespace SEGenerator.Blueprints
         }
     }
 
+    /// <summary>Some of a hull's length, from a slice to another.</summary>
+    public readonly struct Stations
+    {
+        public readonly int Axis, From, To;
+
+        public Stations(int axis, int from, int to)
+        {
+            Axis = axis;
+            From = Math.Min(from, to);
+            To = Math.Max(from, to);
+        }
+
+        public bool Contains(Vector3I c) => c[Axis] >= From && c[Axis] <= To;
+    }
+
+    /// <summary>Cells put into a design's main grid at a slice of it: what lay ahead of that moved on.</summary>
+    public readonly struct Inserted
+    {
+        /// <summary>0 X, 1 Y, 2 Z; and which way along it is ahead.</summary>
+        public readonly int Axis, Sign;
+        /// <summary>The slice, and how many cells there are after it.</summary>
+        public readonly int At, By;
+        /// <summary>The stations of the hull that took them, where not all did.</summary>
+        public readonly Stations? Within;
+
+        public Inserted(int axis, int sign, int at, int by, Stations? within = null)
+        {
+            Within = within;
+            Axis = axis;
+            Sign = sign;
+            At = at;
+            By = by;
+        }
+
+        /// <summary>Where a slice is now; where it was, if only a part of the hull moved.</summary>
+        public int Moved(int station) => Within == null && (station - At) * Sign > 0 ? station + Sign * By : station;
+
+        public Vector3I Moved(Vector3I c)
+        {
+            if (Within?.Contains(c) != false && (c[Axis] - At) * Sign > 0)
+                c[Axis] += Sign * By;
+            return c;
+        }
+
+        /// <summary>Where some cells are now, with those put in between two of them.</summary>
+        public HashSet<Vector3I> Moved(IEnumerable<Vector3I> cells)
+        {
+            var were = new HashSet<Vector3I>(cells, Vector3I.Comparer);
+            var now = new HashSet<Vector3I>(Vector3I.Comparer);
+            foreach (var c in were)
+            {
+                now.Add(Moved(c));
+                var next = c;
+                next[Axis] += Sign;
+                for (int i = 1; i <= By && c[Axis] == At && Within?.Contains(c) != false && were.Contains(next); i++)
+                {
+                    var put = c;
+                    put[Axis] += Sign * i;
+                    now.Add(put);
+                }
+            }
+            return now;
+        }
+    }
+
     /// <summary>A design: its grids with every block placed, and which grid carries which.</summary>
     public sealed class Model
     {
@@ -269,6 +334,12 @@ namespace SEGenerator.Blueprints
         /// <summary>Mods the design's world lists that aren't installed, so their blocks and changes aren't seen.</summary>
         public IReadOnlyList<string> MissingMods { get; private set; }
 
+        /// <summary>What was put into its hull since it was read, in turn: what's said of the source's cells holds for where they are now.</summary>
+        public IReadOnlyList<Inserted> Inserted { get; private set; } = new Inserted[0];
+
+        /// <summary>What parts put into its hull are for.</summary>
+        public IReadOnlyList<(string label, HashSet<Vector3I> cells)> Zoned { get; internal set; } = new (string, HashSet<Vector3I>)[0];
+
         public IEnumerable<Block> Blocks => Grids.SelectMany(g => g.Blocks);
 
         /// <summary>Blocks neither the game nor a loaded mod has: {block: how many}.</summary>
@@ -294,7 +365,13 @@ namespace SEGenerator.Blueprints
         }
 
         /// <summary>A build as it stands, with the mods its source has loaded.</summary>
-        internal static Model Of(Building.Build build) => new Model(BlueprintFile.Of(build.Source.File, build.ToBlueprint())) { Source = build.Source.Source, MissingMods = build.Source.MissingMods };
+        internal static Model Of(Building.Build build) => new Model(BlueprintFile.Of(build.Source.File, build.ToBlueprint())) { Source = build.Source.Source, MissingMods = build.Source.MissingMods, Inserted = build.Source.Inserted, Zoned = build.Source.Zoned };
+
+        /// <summary>A design made of another by putting cells in its hull.</summary>
+        internal static Model Of(Model source, MyObjectBuilder_ShipBlueprintDefinition blueprint, Inserted inserted) => new Model(BlueprintFile.Of(source.File, blueprint))
+        {
+            Source = source.Source, MissingMods = source.MissingMods, Inserted = source.Inserted.Append(inserted).ToList(), Zoned = source.Zoned.Select(z => (z.label, inserted.Moved(z.cells))).ToList(),
+        };
 
         static void Trace(System.Diagnostics.Stopwatch t, string step)
         {

@@ -21,7 +21,8 @@ namespace SEGenerator
             + "  SEGenerator analyse [--walk] [--stats] [--uses] [--out DIR] SOURCE... what the analysis makes of a design; the walk, the statistics and the rooms' uses on asking\n"
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
             + "  SEGenerator reproduce --out DIR [--target NAME=SPEC] [--stage STAGE=FIDELITY] [--no-symmetry] [--most]\n"
-            + "                        [--seed N] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
+            + "                        [--stretch AT:CELLS[:moulded][:floor=fill|copy][:runs=carry|profile][:interior=void|fill][:axis=x+][:mirror=both|one]]\n"
+            + "                        [--seed N] [--keep accel+power+storage+h2+solar] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
             + "                        [--fidelity F] [--dlcs all|none|owned|NAME,NAME] [--style LOOK|LAYER:NAME=LOOK]\n"
             + "                        [--bank WAY[.TYPE][:shape=keep|linear|rect|square|cluster][:split=type|none][:max=N][:mirror=yes|no]\n"
             + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover=cubes]] [--thrust-fill WAY=TYPE[+TYPE]]\n"
@@ -213,6 +214,10 @@ namespace SEGenerator
             {
                 if (args[i] == "--out" && i + 1 < args.Length)                  // (a folder may be named as an option is)
                     left.AddRange(new[] { args[i], args[++i] });
+                else if (args[i] == "--stretch")
+                    request.Stretches.AddRange(StretchRequest.Read(++i < args.Length ? args[i] : ""));
+                else if (args[i] == "--keep")
+                    request.Keep(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--no-symmetry")
                     request.Mirrored = false;
                 else if (args[i] == "--seed")
@@ -318,10 +323,10 @@ namespace SEGenerator
         static bool BringTo(Model source, Request request, string folder)
         {
             var t = Stopwatch.StartNew();
-            var build = new Build(source);
-            var targets = new Targets(build, new Design(source), request);
-            targets.Meet();
-            foreach (var line in targets.Notes.Concat(targets.Warnings.Select(w => "warning: " + w)).Concat(targets.Unmet.Select(u => "not met: " + u)))
+            var fitted = Fitting.Of(source, request);
+            var (build, targets) = (fitted.Build, fitted.Targets);
+            source = fitted.Source;
+            foreach (var line in fitted.Notes.Concat(targets.Notes).Concat(targets.Warnings.Select(w => "warning: " + w)).Concat(targets.Unmet.Select(u => "not met: " + u)))
                 Console.WriteLine("  " + line);
             string path = build.Save(folder);
             Console.WriteLine("  {0} ms, written to {1}", t.ElapsedMilliseconds, path);

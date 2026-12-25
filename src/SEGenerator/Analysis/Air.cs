@@ -123,7 +123,7 @@ namespace SEGenerator.Analysis
     /// </summary>
     public sealed class Air
     {
-        const int RoomLeast = 8;                // cells: a part of a compartment this big, or with a door, is a room
+        internal const int RoomLeast = 8;                // cells: a part of a compartment this big, or with a door, is a room
 
         // blocks a character stands among
         static readonly HashSet<string> Occupiable = new HashSet<string> { "catwalks", "corridors and passages", "passages", "stairs and ramps", "ladders",

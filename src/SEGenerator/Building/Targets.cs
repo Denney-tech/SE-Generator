@@ -62,10 +62,37 @@ namespace SEGenerator.Building
         public readonly VentRequest Vents = new VentRequest();
         /// <summary>Where on the hull sun blocks go.</summary>
         public readonly SunRequest Sun = new SunRequest();
+        /// <summary>How the hull is lengthened before anything else, one after the other.</summary>
+        public readonly List<StretchRequest> Stretches = new List<StretchRequest>();
+        /// <summary>What a longer hull keeps in the source's proportion to its mass.</summary>
+        public readonly HashSet<string> Kept = new HashSet<string>();
+        static readonly Dictionary<string, string> s_keeps = new Dictionary<string, string> { ["accel"] = null, ["power"] = "power", ["storage"] = "storage", ["h2"] = "h2", ["solar"] = "solar panels" };
+
+        /// <param name="said">Names with + or commas between.</param>
+        public void Keep(string said)
+        {
+            foreach (string k in said.Split('+', ','))
+                if (!s_keeps.ContainsKey(k.Trim()) || !Kept.Add(k.Trim()))
+                    throw new UserError("--keep takes " + string.Join(", ", s_keeps.Keys) + " with + between, not \"" + said + "\"");
+        }
+
+        /// <summary>The targets that keep a hull that has grown as able as the source was: its accelerations, and the rest by mass.</summary>
+        internal IEnumerable<(string target, double value)> KeptOf(Measures was, Measures now)
+        {
+            double more = now.Mass / Math.Max(was.Mass, 1);
+            foreach (string k in s_keeps.Keys.Where(Kept.Contains))
+                if (k == "accel")
+                    foreach (var t in was.Thrust.Where(t => t.Value > 0))
+                        yield return ("accel." + t.Key, t.Value / Math.Max(was.Mass, 1));
+                else if (was.Kinds[s_keeps[k]] is double has && has > 0)
+                    // (panels in fours, as many on each side and above as below)
+                    yield return (s_keeps[k], k == "solar" ? 4 * Math.Ceiling(has * more / 4 - 1e-9) : has * more);
+        }
+
         /// <summary>Another number gives other places where machines move.</summary>
         public int Seed = 1;
         /// <summary>Nothing is to be changed.</summary>
-        public bool IsPlain => Of(Stage.Placement) >= Freedom.Swap && Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
+        public bool IsPlain => Stretches.Count == 0 && Of(Stage.Placement) >= Freedom.Swap && Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
         /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
         public double Master = 1;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
@@ -223,19 +250,25 @@ namespace SEGenerator.Building
         readonly List<Grid> m_terminal;                 // the grids that share it
         readonly HashSet<Vector3I> m_first;             // the cells the design's own blocks stand in
         readonly (int axis, double plane) m_mirror;
+        readonly Stretched m_stretched;
         Passage m_passage;
         Exposure m_exposed;
         Dictionary<Vector3I, string> m_hosts;
 
         /// <summary>What was done, what stands where the design wouldn't have it, and the targets not met, each in a line.</summary>
         public readonly List<string> Notes = new List<string>(), Warnings = new List<string>(), Unmet = new List<string>();
+        /// <summary>How far the targets not met are from it, each as a share of what's wanted; and how many added blocks stand where a longer hull might spare them.</summary>
+        internal double Shortfall { get; private set; }
+        internal int Astray { get; private set; }
         public Site Site => m_site;
         internal Design Design => m_design;
         /// <summary>The walk was asked about what was added.</summary>
         internal bool Walked => m_passage != null;
 
-        public Targets(Build build, Design design, Request request)
+        /// <param name="stretched">How the design came by its hull, where that was lengthened.</param>
+        public Targets(Build build, Design design, Request request, Stretched stretched = null)
         {
+            m_stretched = stretched;
             m_build = build;
             m_design = design;
             m_request = request;
@@ -249,6 +282,7 @@ namespace SEGenerator.Building
                 Outside = request.ConveyorsOutside ?? (design.Signals.Class == "station" || design.Signals.Class == "base" ? Router.Over.Allow : Router.Over.Avoid),
             };
             m_router.Accept = pieces => !pieces.Any(p => Near(p.Min)) || Passage?.Keeps(pieces) != false;
+            m_router.Filler.UnionWith(stretched?.Filler ?? Enumerable.Empty<Vector3I>());
             m_hull = design.Air.Envelope.Volume;
             m_first = m_site.Cells.Keys.Set();
             m_named = new HashSet<long>(design.Model.Blocks.SelectMany(b => Automation.Items(b.Data)).OfType<MyObjectBuilder_ToolbarItemTerminalBlock>().Select(i => i.BlockEntityId));
@@ -273,6 +307,13 @@ namespace SEGenerator.Building
         {
             var source = Measured;
             var wanted = m_request.Targets.Select(t => (target: t.Key, value: Request.Apply(Value(source, t.Key), t.Value))).ToList();
+            if (m_request.Kept.Count > 0 && m_stretched != null)
+            {
+                var kept = m_request.KeptOf(new Measures(new Build(m_stretched.Source), m_design.Frame), source).Where(t => !m_request.Targets.ContainsKey(t.target)).ToList();
+                wanted.AddRange(kept);
+                Notes.Add("kept as the source has them, for the hull's mass: " + string.Join(", ", kept.Select(t => string.Format(CultureInfo.InvariantCulture, "{0} {1:0.##}", t.target, t.value))));
+            }
+            Rejoin();
             Move();
             Restyle();
             if (m_locked.Count > 0)
@@ -331,10 +372,12 @@ namespace SEGenerator.Building
             foreach (var (target, value) in wanted)
             {
                 double have = Value(built, target);
-                Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} in the source, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have));
+                Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} {4}, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have, m_stretched == null ? "in the source" : "on the longer hull"));
                 if (failed.TryGetValue(target, out string said) && IsMet(have, value))
                     Unmet.Remove(said);                         // (what came after it weighs, too)
-                else if (said == null && !m_short.Contains(target) && !IsMet(have, value))
+                else if (said != null)
+                    Shortfall += Math.Min(1, Math.Abs(have - value) / Math.Max(Math.Abs(value), 1e-9));
+                else if (!m_short.Contains(target) && !IsMet(have, value))
                     Warnings.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} is as near to {2:0.##} as whole blocks{3} come", target, have, value, Mirror != null ? ", in mirrored pairs," : ""));
             }
             if (Unmet.Count > 0 && !m_request.Most)
@@ -452,6 +495,7 @@ namespace SEGenerator.Building
         bool WarnMissed(string target, IReadOnlyList<Block> added)
         {
             var missed = Exposed.Missed(added).ToList();
+            Astray += missed.Sum(m => m.Item2);
             foreach (var (rule, blocks) in missed)
                 Warnings.Add(string.Format("{0}: {1} of {2} added stand where the rule {3} would rather not have them; --access and --visibility set other rules", target, blocks, added.Count, rule));
             return missed.Count == 0;
@@ -636,6 +680,7 @@ namespace SEGenerator.Building
             string why = growth.To(wanted);
             if (growth.Added.Count > 0)
                 Notes.Add(string.Format("{0}: {1} x {2} added", kind.Name, growth.Added.Count, like.Subtype == "" ? like.Type : like.Subtype));
+            Astray += growth.Astray;
             bool asRuled = WarnMissed(kind.Name, growth.Added);
             if (growth.Added.Count > 0 && rooms)
             {

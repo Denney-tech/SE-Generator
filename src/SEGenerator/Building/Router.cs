@@ -221,7 +221,7 @@ namespace SEGenerator.Building
         /// <summary>What a piece in a cell would cost, and where it would run; null where none may stand.</summary>
         (double cost, Run run)? Cost(Vector3I c, double? outside)
         {
-            if (m_rooms.Kept.Contains(c) || m_worked.Contains(c) || m_site.Others.Contains(c) || m_site.FlamesIn(c).Count > 0)     // (a junction fills its cell, so any flame in it burns it)
+            if (m_rooms.Kept.Contains(c) && !Filler.Contains(c) || m_worked.Contains(c) || m_site.Others.Contains(c) || m_site.FlamesIn(c).Count > 0)     // (a junction fills its cell, so any flame in it burns it)
                 return null;
             if (m_site.Cells.TryGetValue(c, out var b))
             {

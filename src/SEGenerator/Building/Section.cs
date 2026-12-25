@@ -1,0 +1,576 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Sandbox.Common.ObjectBuilders;
+using SEGenerator.Analysis;
+using SEGenerator.Blueprints;
+using VRage;
+using VRage.Game;
+using VRageMath;
+using Direction = VRageMath.Base6Directions.Direction;
+
+namespace SEGenerator.Building
+{
+    /// <summary>
+    /// The section a cut puts in the hull: the slice's blocks repeated, everything ahead moved on, and, moulded, what the cut breaks
+    /// mended as a builder lengthening a ship by hand would:
+    ///   the slice's conveyors     floored over with the design's own floor; their lines are joined again once the hull stands (Targets.Rejoin)
+    ///   the hull's runs           a flange or a wall that ends at the cut goes on, and its end pieces move to the far end
+    ///   a hole in the repeats     left as open space, with armour only where it would let one room's air into another or out
+    ///   a block across the cut    goes whole to the side most of it is on, and what it leaves open is closed as such a hole
+    /// </summary>
+    sealed partial class Section
+    {
+        const int EndsMost = 3;                 // end pieces of a run (a cap, an end wall)
+        const double RoomLoses = 0.2;           // of the cells a room was walked in: more, and a part of it is cut off
+        const int ClosesMost = 4;
+        const int DropsMost = 4;                // times that pieces nothing holds are taken away
+
+        static readonly HashSet<string> Floors = new HashSet<string> { "light armour", "heavy armour", "floors and structural" };
+        static readonly HashSet<string> Runs = new HashSet<string> { "light armour", "heavy armour", "walls and pillars", "floors and structural", "catwalks", "railings and trim", "corridors and passages", "passages", "windows", "trusses, pipes and beams" };
+
+        readonly Model m_old;
+        readonly Slices m_slices;
+        readonly Slices.Slice m_cut;
+        readonly StretchRequest m_request;
+        readonly bool m_carriesAhead;
+        readonly HashSet<Block> m_switched;
+        readonly Design m_design;
+        readonly Grid m_grid;
+        readonly Air m_air;
+        readonly Direction m_way, m_back;
+        readonly int m_axis, m_station, m_by;
+        readonly Site m_site;
+        /// <summary>The blocks that move on.</summary>
+        readonly HashSet<Block> m_moves = new HashSet<Block>();
+        /// <summary>The cells of the slice that something stands for in the repeats.</summary>
+        readonly HashSet<Vector3I> m_repeated = new HashSet<Vector3I>(Vector3I.Comparer);
+        /// <summary>The blocks added, and the design's own whose terminal groups each joins, or null.</summary>
+        readonly List<(Block block, Block among)> m_added = new List<(Block, Block)>();
+        readonly HashSet<Vector3I> m_taken = new HashSet<Vector3I>(Vector3I.Comparer);          // in the new hull
+        readonly Dictionary<(BlockDef, MyBlockOrientation), int> m_used;
+        /// <summary>The ends of rows of sun blocks: what they leave open is for more of the row.</summary>
+        readonly HashSet<Block> m_rowEnds = new HashSet<Block>();
+        int m_carried, m_walls, m_voids;
+
+        public readonly Inserted Inserted;
+        public Model Model { get; private set; }
+        /// <summary>{a block of the old main grid: the same in the new one}.</summary>
+        public Dictionary<Block, Block> Now { get; private set; }
+        /// <summary>Cells filled with armour that conveyors may take the place of.</summary>
+        public readonly HashSet<Vector3I> Filler = new HashSet<Vector3I>(Vector3I.Comparer);
+        /// <summary>The old blocks nothing holds where they went, as what does went the other way.</summary>
+        public HashSet<Block> Stranded { get; private set; } = new HashSet<Block>();
+        public string Note { get; private set; }
+
+        public Section(Model old, Slices slices, Slices.Slice cut, StretchRequest request, bool carriesAhead, HashSet<Block> switched)
+        {
+            m_old = old;
+            m_slices = slices;
+            m_cut = cut;
+            m_request = request;
+            m_carriesAhead = carriesAhead;
+            m_switched = switched;
+            m_design = slices.Design;
+            m_grid = slices.Grid;
+            m_air = m_design.Air;
+            m_way = slices.Way;
+            m_back = Base6Directions.GetFlippedDirection(m_way);
+            m_axis = slices.Axis;
+            m_station = cut.Station;
+            m_by = request.By;
+            Inserted = new Inserted(m_axis, slices.Sign, m_station, m_by, slices.Within);
+            m_site = new Site(new Build(old), m_grid);
+            m_used = m_grid.Blocks.Where(ArmourShapes.IsHull).GroupBy(b => (b.Def, b.Orientation)).ToDictionary(g => g.Key, g => g.Count());
+        }
+
+        /// <summary>How far ahead of the slice a cell is; far behind it, where the cut doesn't reach.</summary>
+        int Ahead(Vector3I c) => m_slices.Contains(c) ? (c[m_axis] - m_station) * m_slices.Sign : -1000000;
+        /// <summary>A cell of the slice in one of its repeats: the first is beside it.</summary>
+        Vector3I In(Vector3I c, int repeat) => c + Base6Directions.GetIntVector(m_way) * repeat;
+        Vector3I On(Vector3I c) => In(c, m_by);
+        Block At(Vector3I c) => m_grid.Cells.TryGetValue(c, out var b) ? b : null;
+        (BlockDef def, MyBlockOrientation pose)? Held(Block b, Direction face) => ArmourShapes.Held(b, face, Used);
+
+        /// <summary>Makes the new hull; what it no longer has as the old one had it, each in a line.</summary>
+        public List<string> Build()
+        {
+            var carriers = CarriedOver();
+            m_moves.UnionWith(m_grid.Blocks.Where(b => carriers.TryGetValue(b, out bool on) ? on : 2 * b.Cells().Count(c => Ahead(c) > 0) > b.Extent.Volume()));
+            foreach (var b in m_switched)
+                if (!m_moves.Remove(b))
+                    m_moves.Add(b);
+            if (m_slices.Within != null)
+                m_moves.UnionWith(Fins());
+            var runs = m_request.Moulded ? RunsThrough() : new List<Run>();
+            foreach (var r in runs)
+                if (r.Ahead)
+                    m_moves.ExceptWith(r.Ends);
+                else
+                    m_moves.UnionWith(r.Ends);
+            m_rowEnds.UnionWith(runs.Where(r => r.Of == null).SelectMany(r => r.Ends));
+            GiveWay();
+            if (m_moves.Count == 0)
+                return new List<string> { "nothing lies beyond it to move" };
+            foreach (var b in Kept)
+                m_taken.UnionWith(m_moves.Contains(b) ? b.Cells().Select(On) : b.Cells());
+            foreach (var r in runs)
+                Carry(r);
+            Repeat(new HashSet<Block>(runs.SelectMany(r => r.Ends)));
+            if (m_request.Moulded)
+                Mould();
+            if (m_slices.Within != null)
+            {
+                Wedges();
+                for (int i = 0; i < ClosesMost && CloseGaps(); i++) ;
+            }
+            if (!Settle())
+                return new List<string> { "what's repeated doesn't hold together" };
+            Note = m_slices.Within is Stations w ? string.Format("{0} cells put in at stations {1} to {2}, {3} of row {4}: {5} blocks added, {6} moved out, {7} of them wedges at the ends", m_by, w.From, w.To, m_design.Frame.Named(m_way), m_station, m_added.Count, m_moves.Count, m_wedges)
+                : string.Format(CultureInfo.InvariantCulture, "{0} cells put in at station {1} ({2:0} % from the {3}): {4} blocks added, {5} moved on", m_by, m_station, 100 * m_slices.ShareOf(m_station),
+                m_request.Way == null ? "bow" : "side that grows", m_added.Count, m_moves.Count) + (m_carried > 0 ? ", " + m_carried + " runs carried through" : "") + (m_walls > 0 ? ", " + m_walls + " cells closed" : "")
+                + (m_voids > 0 ? ", " + m_voids + " cubes of the slice's filler not repeated" : "");
+            var faults = Faults();
+            return faults.Count > 0 || m_request.Zones.Count == 0 ? faults : Furnish();
+        }
+
+        /// <summary>Writes the new hull without what would fall off or burn; whether that leaves it whole.</summary>
+        bool Settle()
+        {
+            var kept = Kept.ToList();
+            for (int i = 0; ; i++)
+            {
+                Model = Written();
+                var useless = new HashSet<Block>(Useless(Model.Main.Blocks.Skip(kept.Count).ToList()));
+                if (useless.Count == 0)
+                    break;
+                if (i == DropsMost)
+                    return false;
+                Filler.ExceptWith(useless.Select(b => b.Min));
+                m_added.RemoveAll(a => useless.Any(b => b.Min == a.block.Min));
+            }
+            var parts = Mounts.Parts(Model.Main.Blocks, Model.Main.Cells);
+            var old = Model.Main.Blocks.Select((b, i) => (b, i)).ToDictionary(x => x.b, x => x.i);
+            // (thin things on the cut's two faces: a screen, a lamp)
+            Stranded = new HashSet<Block>(parts.Skip(1).SelectMany(p => p).Select(b => old[b]).Where(i => i < kept.Count).Select(i => kept[i])
+                .Where(b => b.Min[m_axis] == b.Max[m_axis] && !Slices.IsSolid(b) && Ahead(b.Min) is int k && (k == 0 || k == 1)));
+            Now = kept.Select((b, i) => (b, i)).ToDictionary(x => x.b, x => Model.Main.Blocks[x.i]);
+            return true;
+        }
+
+        /// <summary>The bases across the cut that carry a grid go with it, wherever most of the base is: {base: whether it moves on}.</summary>
+        Dictionary<Block, bool> CarriedOver()
+        {
+            var on = new Dictionary<Block, bool>();
+            foreach (var g in m_grid.Children.Where(g => m_cut.Crossing.Contains(g.Joint)))
+                on[g.Joint] = Ahead(Vector3I.Round(MiddleOf(g))) > 0;
+            return on;
+        }
+
+        /// <summary>The middle of a grid and all it carries, in the main grid's cells.</summary>
+        Vector3D MiddleOf(Grid g)
+        {
+            var back = MatrixD.Invert(m_grid.Pose);
+            var sum = Vector3D.Zero;
+            foreach (var b in g.Tree.SelectMany(x => x.Blocks))
+                sum += Vector3D.Transform(b.World, back) / m_grid.CellSize;
+            return sum / Math.Max(g.TreeBlocks, 1);
+        }
+
+        /// <summary>A run of the hull's that ends at the cut.</summary>
+        sealed class Run
+        {
+            /// <summary>What it goes on with: a block of it, or one of its end's own section; null where a row of sun blocks is to go on instead.</summary>
+            public Block Of;
+            public BlockDef Def;
+            public MyBlockOrientation Pose;
+            /// <summary>Its end pieces, the one at the cut first.</summary>
+            public List<Block> Ends;
+            /// <summary>It comes from ahead of the cut.</summary>
+            public bool Ahead;
+        }
+
+        static bool IsRun(Block b) => b?.Def != null && b.Extent == Vector3I.One && Runs.Contains(b.Family);
+
+        /// <summary>
+        /// The hull's runs that end at the cut in a few end pieces with two of a kind behind them (or ahead). Where a row of sun blocks
+        /// ends, its end moves too and leaves the row's cells for more of them. Armour between two ends that changes along the way
+        /// itself, a corner, is an end as they are, and leaves its own section behind.
+        /// </summary>
+        List<Run> RunsThrough()
+        {
+            var runs = new Dictionary<Vector3I, Run>(Vector3I.Comparer);
+            foreach (bool ahead in m_carriesAhead ? new[] { false, true } : new[] { false })
+            {
+                var step = Base6Directions.GetIntVector(ahead ? m_way : m_back);
+                foreach (var first in m_slices.At(m_station).Where(IsRun))
+                {
+                    var c = first.Min;
+                    if (runs.ContainsKey(c) || !m_air.Envelope.Skin.Contains(c) && !m_air.Envelope.Skin.Contains(c + step))     // (inside, it would carve the room that's gained)
+                        continue;
+                    var ends = new List<Block> { first };
+                    if (At(c + step) is Block sunny && SunPlaces.IsSunny(sunny))
+                    {
+                        runs[c] = new Run { Ends = ends, Ahead = ahead };
+                        continue;
+                    }
+                    for (int n = 1; n <= EndsMost; n++)
+                    {
+                        Block one = At(c + step * n), next = At(c + step * (n + 1));
+                        if (!IsRun(one) || !IsRun(next))
+                            break;
+                        if (Slices.IsSame(one, next))
+                        {
+                            if (!Slices.IsSame(one, ends[ends.Count - 1]))
+                                runs[c] = new Run { Of = one, Def = one.Def, Pose = one.Orientation, Ends = ends, Ahead = ahead };
+                            break;
+                        }
+                        ends.Add(one);
+                    }
+                }
+            }
+            var todo = new Queue<Vector3I>(runs.Where(r => !r.Value.Ahead && ArmourShapes.IsHull(r.Value.Ends[0])).Select(r => r.Key).Sorted());
+            while (todo.Count > 0)
+                foreach (var c in m_slices.Beside(todo.Dequeue()))
+                    if (!runs.ContainsKey(c) && At(c) is Block b && ArmourShapes.IsHull(b) && ArmourShapes.Tapers(b, m_way) && Held(b, m_back) is (BlockDef def, MyBlockOrientation pose))
+                    {
+                        runs[c] = new Run { Of = b, Def = def, Pose = pose, Ends = new List<Block> { b } };
+                        todo.Enqueue(c);
+                    }
+            return runs.Keys.Sorted().Select(c => runs[c]).ToList();
+        }
+
+        /// <summary>Fills the cells between a run and its ends, which stand apart now.</summary>
+        void Carry(Run r)
+        {
+            m_carried++;
+            var cut = r.Ends[0].Min;
+            m_repeated.Add(cut);
+            for (int i = 0; i < m_by && r.Of != null; i++)
+                Add(r.Of, r.Def, In(cut, i + (r.Ahead ? r.Ends.Count : 1 - r.Ends.Count)), r.Pose);
+        }
+
+        /// <summary>Puts a block in the new hull unless something stands there.</summary>
+        /// <param name="plain">Only its colour is the other's.</param>
+        bool Add(Block like, BlockDef def, Vector3I min, MyBlockOrientation pose, bool plain = false)
+        {
+            var b = m_site.Like(like, def, min, pose, plain);
+            if (b.Cells().Any(m_taken.Contains))
+                return false;
+            m_taken.UnionWith(b.Cells());
+            m_added.Add((b, plain ? null : like));
+            return true;
+        }
+
+        void Repeat(HashSet<Block> ends)
+        {
+            foreach (var b in m_slices.At(m_station).Where(b => !ends.Contains(b)))
+            {
+                var share = m_slices.Of(b, m_station);
+                if (share == Slices.Share.None || share == Slices.Share.Crosses)
+                    continue;
+                if (m_request.Moulded && !m_request.FillsInterior && IsFiller(b))
+                {
+                    m_voids++;
+                    continue;                                   // (dead space, for machines and conveyors)
+                }
+                var (like, def, pose) = (b, b.Def, b.Orientation);
+                bool floored = m_request.Moulded && m_request.CopiesFloor != true && b.Family == "conveyors" && b.Extent == Vector3I.One && (m_slices.AirAt(b.Min) is int air ? Slices.IsDead(air) : true);     // (pipes in a room are its look)
+                if (floored)
+                    (like, def, pose) = Floor;
+                if (share == Slices.Share.Section)
+                {
+                    if (!(Held(b, m_way) is (BlockDef held, MyBlockOrientation turned)))
+                        continue;
+                    (def, pose) = (held, turned);
+                }
+                for (int i = 1; i <= m_by; i++)
+                    if (Add(like, def, In(b.Min, i), pose, floored) && floored)
+                        Filler.Add(In(b.Min, i));
+                m_repeated.UnionWith(b.Cells());
+            }
+        }
+
+        /// <summary>An armour cube with solid blocks all round.</summary>
+        bool IsFiller(Block b) => ArmourShapes.IsHull(b) && Shell.Shape(b.Subtype) == "cube" && Slices.IsSolid(b) && b.Min.Neighbours().All(n => Slices.IsSolid(At(n)));
+
+        (Block like, BlockDef def, MyBlockOrientation pose)? m_floor;
+        /// <summary>What most of the design's floors are made of, airtight all round; an armour cube, for one with none such.</summary>
+        (Block like, BlockDef def, MyBlockOrientation pose) Floor
+        {
+            get
+            {
+                if (m_floor != null)
+                    return m_floor.Value;
+                var down = Base6Directions.GetFlippedDirection(m_design.Frame.Up);
+                bool IsFloor(Block b) => b?.Def != null && b.Extent == Vector3I.One && Floors.Contains(b.Family) && Slices.IsSolid(b);
+                var floors = m_air.RoomOf.Keys.Select(c => At(c.Next(down))).Where(IsFloor).ToList();
+                if (floors.Count == 0)
+                    floors = m_grid.Blocks.Where(b => IsFloor(b) && Shell.Shape(b.Subtype) == "cube").ToList();
+                var floor = floors.GroupBy(b => (b.Key, b.Data.ColorMaskHSV.ToString(), b.Data.SkinSubtypeId)).OrderByDescending(g => g.Count()).FirstOrDefault()?.OrderBy(b => b.Min.X).ThenBy(b => b.Min.Y).ThenBy(b => b.Min.Z).First();
+                return (m_floor = floor == null ? (m_grid.Blocks.First(b => b.Def != null), BlockDef.Find(CubeOf(false)), MyBlockOrientation.Identity) : (floor, floor.Def, floor.Orientation)).Value;
+            }
+        }
+
+        string CubeOf(bool heavy) => "CubeBlock/" + (m_grid.Large ? "Large" : "Small") + (heavy ? "Heavy" : "") + "BlockArmorBlock";
+
+        /// <summary>
+        /// Decides on what the slice's blocks that aren't repeated leave open in the new hull, and closes what would let air through.
+        /// Each open place takes one kind of air: a room's, else dead space's, with armour where it meets another's or the outside.
+        /// </summary>
+        void Mould()
+        {
+            var slice = m_slices.At(m_station).SelectMany(b => b.Cells()).Where(c => Ahead(c) == 0).Set();
+            var holes = slice.Where(c => !m_repeated.Contains(c)).Set();
+            var floors = m_request.FillsInterior ? new HashSet<Vector3I>(Vector3I.Comparer) : m_slices.Runs(holes).SelectMany(BelowFloor).Set();
+            foreach (var at in floors.Sorted().SelectMany(c => Enumerable.Range(1, m_by).Select(i => In(c, i))).Concat(Lines()))
+                if (Add(Floor.like, Floor.def, at, Floor.pose, plain: true))
+                    Filler.Add(at);
+            var open = holes.SelectMany(c => Enumerable.Range(1, m_by).Select(i => In(c, i))).Concat(Vacated()).Where(c => !m_taken.Contains(c)).Set();
+            var cells = Written().Main.Cells;
+            var joined = new Dictionary<int, int>();                    // dead space opened onto a room, or onto more of it
+            int Root(int air)
+            {
+                while (joined.TryGetValue(air, out int to))
+                    air = to;
+                return air;
+            }
+            var armour = m_slices.At(m_station).Where(ArmourShapes.IsHull).ToList();
+            foreach (var part in Cells.Parts(open))
+            {
+                var met = part.ToDictionary(c => c, c => Cells.Around.Where(d => !part.Contains(c.Next(d)) && AirNow(c.Next(d)) != null && Air.Passes(cells, c, d)).Select(d => (way: d, air: AirNow(c.Next(d)).Value)).ToList(), Vector3I.Comparer);
+                var kinds = met.Values.SelectMany(m => m).Select(m => Root(m.air)).Distinct().OrderBy(k => k).ToList();
+                List<Vector3I> closed;
+                int keep = kinds.Where(k => k >= 0).DefaultIfEmpty(kinds.Where(Slices.IsDead).DefaultIfEmpty(Slices.Open).First()).First();
+                if (keep == Slices.Open)
+                    // a gap in the hull's skin (a duct, a light set into it): the hull goes on over it where it stands ahead or behind; what stands proud of it leaves nothing
+                    closed = part.Where(c => (IsRun(At(InSlice(c).Next(m_way))) || IsRun(At(InSlice(c).Next(m_back)))) && (m_request.FillsInterior || met[c].Any(m => Frame.Square(m.way, m_way)))).ToList();
+                else
+                {
+                    foreach (int k in kinds.Where(k => k != keep && Slices.IsDead(k)))
+                        joined[k] = keep;
+                    closed = part.Where(c => kinds.Count > 1 && m_request.FillsInterior || met[c].Any(m => Root(m.air) != keep)).ToList();
+                }
+                foreach (var c in closed.Sorted())
+                {
+                    var column = InSlice(c);
+                    var (like, def, pose) = Wall(column, armour.OrderBy(b => (b.Min - column).Length()).FirstOrDefault() ?? Floor.like, b =>
+                    {
+                        // (one kind of air at most gets into a piece that isn't tight)
+                        var into = met[c].Where(m => !b.Seals(c, m.way)).Select(m => Root(m.air)).Concat(Cells.Around.Any(d => part.Contains(c.Next(d)) && !b.Seals(c, d)) ? new[] { keep } : new int[0]);
+                        return !into.Distinct().Skip(1).Any();
+                    });
+                    if (!Add(like, def, c, pose, plain: true))
+                        continue;
+                    m_walls++;
+                    if (At(column)?.Family == "conveyors")
+                        Filler.Add(c);
+                }
+            }
+        }
+
+        /// <summary>The slice's cell that stands for one of the new hull's, in the section or beyond it.</summary>
+        Vector3I InSlice(Vector3I c)
+        {
+            c[m_axis] = m_station;
+            return c;
+        }
+
+        /// <summary>The air that should be at a cell of the new hull: what's repeated has the slice's.</summary>
+        int? AirNow(Vector3I c) => Ahead(c) <= 0 ? m_slices.AirAt(c) : Ahead(c) <= m_by ? m_slices.AirAt(InSlice(c)) : m_slices.AirAt(In(c, -m_by));
+
+        /// <summary>The cells of the new hull that blocks leave open by going to the other side: those across the cut, and what's held there.</summary>
+        IEnumerable<Vector3I> Vacated() => Kept.Where(b => !m_rowEnds.Contains(b)).SelectMany(b => b.Cells().Where(c => Ahead(c) > 0 != m_moves.Contains(b)).Select(c => Ahead(c) > 0 ? On(c) : c));
+
+        /// <summary>The cells of a run under the floor of the room it's beside: floor, not a pit.</summary>
+        IEnumerable<Vector3I> BelowFloor(HashSet<Vector3I> run)
+        {
+            var up = m_design.Frame.Up;
+            if (!Frame.Square(up, m_way))
+                return new Vector3I[0];
+            var beside = run.SelectMany(m_slices.Beside).Where(c => !run.Contains(c) && m_slices.AirAt(c) >= 0).Select(c => Frame.Along(c, up)).ToList();
+            return beside.Count == 0 ? new Vector3I[0] : run.Where(c => Frame.Along(c, up) < beside.Min() && !(m_slices.AirAt(c) >= 0));
+        }
+
+        /// <summary>What closes a cell: the hull beside it along the way goes on, its section held and its paint taken, where that's tight; else a cube, as the nearest armour's.</summary>
+        /// <param name="c">The slice's cell in line with it.</param>
+        (Block like, BlockDef def, MyBlockOrientation pose) Wall(Vector3I c, Block near, Func<Block, bool> isTight)
+        {
+            Block paint = null;
+            foreach (var (at, face) in new[] { (c.Next(m_way), m_back), (c.Next(m_back), m_way) })
+            {
+                if (!(At(at) is Block b) || b.Family == "conveyors")
+                    continue;
+                if (ArmourShapes.IsHull(b) && Held(b, face) is (BlockDef def, MyBlockOrientation pose) && isTight(m_site.Sketch(b, def, c, pose)))
+                    return (b, def, pose);
+                paint = paint ?? b;
+            }
+            return (paint ?? near, BlockDef.Find(CubeOf(near.Subtype.Contains("Heavy"))), MyBlockOrientation.Identity);
+        }
+
+        /// <summary>The cells of the new hull between the two ends of each conveyor line the cut parts, for as many lines as hold every network together: those clear of rooms first.</summary>
+        List<Vector3I> Lines()
+        {
+            var nets = new Networks(m_grid.Blocks);
+            var parted = nets.At.Where(p => p.Key.way == m_way && !m_moves.Contains(p.Value) && nets.At.TryGetValue((p.Key.cell.Next(m_way), m_back), out var o) && m_moves.Contains(o))
+                .Select(p => (from: p.Value, to: nets.At[(p.Key.cell.Next(m_way), m_back)], cells: Enumerable.Range(1, m_by).Select(i => In(p.Key.cell, i)).ToList())).ToList();
+            // (each side's own parts, which the lines join)
+            var root = nets.Of.Keys.ToDictionary(b => b, b => b);
+            Block Root(Block b)
+            {
+                while (root[b] != b)
+                    b = root[b];
+                return b;
+            }
+            foreach (var p in nets.At)
+                if (nets.At.TryGetValue((p.Key.cell.Next(p.Key.way), Base6Directions.GetFlippedDirection(p.Key.way)), out var o) && m_moves.Contains(o) == m_moves.Contains(p.Value))
+                    root[Root(p.Value)] = Root(o);
+            var laid = new List<Vector3I>();
+            foreach (var line in parted.OrderBy(l => l.cells.Count(c => AirNow(c) >= 0)).ThenBy(l => l.cells[0].X).ThenBy(l => l.cells[0].Y).ThenBy(l => l.cells[0].Z))
+            {
+                if (Root(line.from) == Root(line.to))
+                    continue;
+                root[Root(line.from)] = Root(line.to);
+                laid.AddRange(line.cells);
+            }
+            m_lines.UnionWith(laid);
+            return laid;
+        }
+
+        /// <summary>Of the blocks added, those that would fall off, burn, or stand in another grid.</summary>
+        IEnumerable<Block> Useless(List<Block> added)
+        {
+            var fresh = new HashSet<Block>(added);
+            var site = new Site(new Build(Model), Model.Main);
+            return Mounts.Parts(Model.Main.Blocks, Model.Main.Cells).Skip(1).Where(p => p.All(fresh.Contains)).SelectMany(p => p)
+                .Concat(added.Where(b => b.Cells().Any(site.Others.Contains) || b.Cells().SelectMany(site.FlamesIn).Distinct().Any(e => e.Burns(b)))).ToList();
+        }
+
+        /// <summary>Where air gets out of a room that was shut, as near to a cell of it as can be.</summary>
+        string LeakOf(Air air, Vector3I from)
+        {
+            var before = new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer) { [from] = from };
+            var todo = new Queue<Vector3I>(new[] { from });
+            while (todo.Count > 0)
+            {
+                var c = todo.Dequeue();
+                if (air.Envelope.Open.Contains(c))
+                    return ", by " + before[c] + (Model.Main.Cells.TryGetValue(before[c], out var b) ? " (" + b.Key + ")" : "");
+                foreach (var d in Cells.Around.Where(d => !before.ContainsKey(c.Next(d)) && air.Passes(c, d)))
+                {
+                    before[c.Next(d)] = c;
+                    todo.Enqueue(c.Next(d));
+                }
+            }
+            return "";
+        }
+
+        /// <summary>What the new hull no longer has as the old one had it, each in a line.</summary>
+        List<string> Faults()
+        {
+            var wrong = new List<string>();
+            var main = Model.Main;
+            int Shared(Grid g) => g.Blocks.Sum(b => b.Extent.Volume()) - g.Cells.Count;
+            if (Shared(main) > Shared(m_grid))
+                wrong.Add("blocks stand in each other");
+            int parts = Mounts.Parts(main.Blocks, main.Cells).Count, before = Mounts.Parts(m_grid.Blocks, m_grid.Cells).Count;
+            if (parts > before)
+                wrong.Add("the grid falls into " + parts + " pieces, " + before + " before");
+            int met = new Site(new Build(Model), main).Others.Count(main.Cells.ContainsKey), were = m_site.Others.Count(m_grid.Cells.ContainsKey);
+            if (met > were)
+                wrong.Add(met - were + " cells of the hull meet another grid's blocks");
+            if (wrong.Count > 0)
+                return wrong;
+            var now = new Design(Model);
+            // (a shut-off nook too small for a room is nothing to keep)
+            var lost = m_air.Rooms.Where(r => r.Sealed && (r.Cells.Count >= Air.RoomLeast || r.Cells.Any(m_design.Walk.Reached.Contains))).SelectMany(r => r.Cells).Where(c => now.Air.Space.Contains(Inserted.Moved(c))).ToList();
+            if (lost.Count > 0)
+                wrong.Add(lost.Count + " cells of sealed rooms open to space, one at " + Inserted.Moved(lost[0]) + LeakOf(now.Air, Inserted.Moved(lost[0])));
+            if (m_air.Rooms.Count == 0 || wrong.Count > 0)
+                return wrong;
+            // the rooms people walk stay as many: none runs into another
+            int? AirOf(Air air, Vector3I c) => air.RoomOf.TryGetValue(c, out int r) ? air.Rooms[r].Compartment : (int?)null;
+            var walked = m_design.Walk.Reached.Select(c => (was: AirOf(m_air, c), now: AirOf(now.Air, Inserted.Moved(c)))).Where(c => c.was != null && c.now != null).Distinct();
+            if (walked.GroupBy(c => c.now).Any(g => g.Skip(1).Any()))
+                wrong.Add("two rooms run into one");
+            var down = Base6Directions.GetFlippedDirection(now.Frame.Up);
+            var inside = m_design.Walk.Reached.Where(m_air.Envelope.Volume.Contains).ToList();
+            var cut = inside.Where(c => Inserted.Moved(c) is var at && !now.Walk.Reached.Contains(at) && !now.Walk.Reached.Contains(at.Next(down))).ToList();      // (on a slimmer floor their feet are in the cell below)
+            // (the top of a desk that's no step any more is no loss: a room is, or less floor than there was)
+            if (now.Walk.Reached.Count(now.Air.Envelope.Volume.Contains) < inside.Count || cut.GroupBy(c => m_air.RoomOf.TryGetValue(c, out int r) ? r : -1).Any(g => g.Key >= 0 && g.Count() > RoomLoses * inside.Count(c => m_air.RoomOf.TryGetValue(c, out int r) && r == g.Key)))
+                wrong.Add(cut.Count + " cells people walked in are cut off, one at " + Inserted.Moved(cut.FirstOrDefault()));
+            var unused = m_design.Walk.Uses.Where(u => !double.IsInfinity(u.Value) && now.Walk.Uses.TryGetValue(Now[u.Key], out double away) && double.IsInfinity(away)).Select(u => u.Key).ToList();
+            if (unused.Count > 0)
+                wrong.Add(unused.Count + " blocks can't be used any more, like " + unused[0]);
+            return wrong;
+        }
+
+        /// <summary>The new hull as the game would read it: its blocks in the old order, then those added.</summary>
+        Model Written()
+        {
+            var blueprint = Building.Build.Copy(m_old.File.Blueprint);
+            blueprint.Id = new MyDefinitionId(blueprint.Id.TypeId, blueprint.Id.SubtypeId + (m_old.Inserted.Count > 0 ? "" : " (stretched)"));
+            blueprint.CubeGrid = null;
+            var on = Carried();
+            blueprint.CubeGrids = m_old.Grids.Select(g =>
+            {
+                if (g != m_grid && !on.Contains(g))
+                    return g.Data;
+                var data = Building.Build.Copy(g.Data);
+                if (g == m_grid)
+                {
+                    Fill(data);
+                    return data;
+                }
+                var at = data.PositionAndOrientation ?? MyPositionAndOrientation.Default;
+                at.Position = (Vector3D)at.Position + Vector3D.TransformNormal(Base6Directions.GetVector(m_way), Grid.World(m_grid.Data)) * m_by * m_grid.CellSize;
+                data.PositionAndOrientation = at;
+                return data;
+            }).ToArray();
+            return Model.Of(m_old, blueprint, Inserted);
+        }
+
+        void Fill(MyObjectBuilder_CubeGrid data)
+        {
+            data.CubeBlocks = Kept.Select(b =>
+            {
+                if (!m_moves.Contains(b))
+                    return b.AsSaved;
+                var moved = Building.Build.Copy(b.AsSaved);
+                moved.Min = On(b.AsSaved.Min);
+                return moved;
+            }).Concat(m_added.Select(a => a.block.AsSaved)).ToList();
+            var copies = m_added.Where(a => a.among != null).ToLookup(a => a.among, a => a.block);
+            data.BlockGroups = data.BlockGroups?.Select(g => new MyObjectBuilder_BlockGroup
+            {
+                Name = g.Name,
+                Blocks = g.Blocks.SelectMany(c => At(c) is Block b ? copies[b].Select(x => x.Position).Prepend(m_moves.Contains(b) ? On(c) : c) : new[] { Inserted.Moved(c) }).ToList(),
+            }).ToList();
+            // (what the game works out again; and dents, whose corners the cut parts)
+            data.ConveyorLines = null;
+            data.OxygenRooms = null;
+            data.Skeleton = null;
+            SerializableVector3I? Moved(SerializableVector3I? plane) => plane is SerializableVector3I p ? m_slices.Within != null ? p : Inserted.Moved((Vector3I)p) : (SerializableVector3I?)null;
+            data.XMirroxPlane = Moved(data.XMirroxPlane);
+            data.YMirroxPlane = Moved(data.YMirroxPlane);
+            data.ZMirroxPlane = Moved(data.ZMirroxPlane);
+        }
+
+        /// <summary>The grids that go with what moves on: those on its joints, and the craft docked to it, or else beside it.</summary>
+        HashSet<Grid> Carried()
+        {
+            var on = new HashSet<Grid>();
+            foreach (var g in m_grid.Children.Where(g => m_moves.Contains(g.Joint)))
+                on.UnionWith(g.Tree);
+            foreach (var g in m_old.Grids.Where(g => g.Parent == null && g != m_grid && g.TreeBlocks > 0))
+            {
+                var docks = new HashSet<long>(g.Tree.SelectMany(x => x.Blocks).Where(b => b.Type == "ShipConnector").Select(b => b.Data.EntityId));
+                var at = m_grid.Blocks.FirstOrDefault(b => b.Data is MyObjectBuilder_ShipConnector c && c.Connected && docks.Contains(c.ConnectedEntityId));
+                if (at != null ? m_moves.Contains(at) : Ahead(Vector3I.Round(MiddleOf(g))) > 0)
+                    on.UnionWith(g.Tree);
+            }
+            return on;
+        }
+    }
+}

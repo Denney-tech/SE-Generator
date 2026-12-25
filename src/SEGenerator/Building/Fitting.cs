@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using SEGenerator.Analysis;
+using SEGenerator.Blueprints;
+using VRageMath;
+
+namespace SEGenerator.Building
+{
+    /// <summary>
+    /// A build brought to its targets, its hull as long as they need: with :fit a stretch is made a cell longer at a time while a target stays short
+    /// or something added stands out of its preferred place, and the best of them is kept, the shortest of equals. With :prop the hull grows
+    /// wider too, a cell each side, whenever its width lags its length.
+    /// </summary>
+    sealed class Fitting
+    {
+        const int Patience = 2;                 // longer hulls in a row that are no better
+
+        /// <summary>The design the build was made on: the source, or that with its hull grown.</summary>
+        public Model Source { get; private set; }
+        public Build Build { get; private set; }
+        public Targets Targets { get; private set; }
+        public readonly List<string> Notes = new List<string>();
+
+        /// <summary>The hull takes no cut that would make it wider.</summary>
+        internal sealed class NoWidening : UserError
+        {
+            public NoWidening(string message) : base(message) { }
+        }
+
+        Fitting() { }
+
+        public static Fitting Of(Model source, Request request)
+        {
+            var first = request.Stretches.FirstOrDefault(s => s.Fits > 0);
+            if (first == null)
+                return Made(source, request, request.Stretches);
+            if (request.Stretches.Count > 1)
+                throw new UserError("--stretch: fit and prop are for a single stretch");
+            var tried = new List<string>();
+            Fitting best = null;
+            UserError refused = null;
+            int stale = 0, by = Math.Max(first.By, first.Shortest), wide = 0;
+            var design = first.Proportional ? new Design(source) : null;
+            bool canWiden = design != null;
+            for (int i = 0; i <= first.Fits && stale < Patience && by <= StretchRequest.Longest;)
+            {
+                var stretches = new List<StretchRequest> { first.Of(by) };
+                if (wide > 0)
+                    stretches.Add(StretchRequest.Sideways(design.Frame.Right, wide));
+                string size = by + (wide > 0 ? " long and " + wide + " a side wider" : "");
+                try
+                {
+                    var one = Made(source, request, stretches);
+                    tried.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1}", size, one.Targets.Unmet.Count == 0 && one.Targets.Astray == 0 ? "all in place"
+                        : string.Join(", ", new[] { one.Targets.Unmet.Count > 0 ? one.Targets.Unmet.Count + " short" : null, one.Targets.Astray > 0 ? one.Targets.Astray + " off their place" : null }.Where(t => t != null))));
+                    if (best == null || one.IsBetter(best))
+                        (best, stale) = (one, 0);
+                    else
+                        stale++;
+                    if (best == one && one.Targets.Unmet.Count == 0 && one.Targets.Astray == 0)
+                        break;
+                }
+                catch (NoWidening)
+                {
+                    tried.Add(wide + " a side wider: the hull takes no such cut");
+                    canWiden = false;
+                    wide--;
+                    Grow();
+                    continue;                                   // (not a try of what was asked for)
+                }
+                catch (UserError e)
+                {
+                    refused = refused ?? e;
+                    tried.Add(size + ": refused");
+                    stale++;
+                }
+                i++;
+                Grow();
+            }
+            if (best == null)
+                throw refused;
+            best.Notes.Add("fitted by cells longer: " + string.Join("; ", tried));
+            return best;
+
+            void Grow()
+            {
+                if (canWiden)
+                {
+                    var size = source.Main.Max - source.Main.Min + 1;
+                    double Along(Base6Directions.Direction d) => Math.Abs(Frame.Along(size, d));
+                    if ((Along(design.Frame.Right) + 2 * wide) / Along(design.Frame.Right) < (Along(design.Frame.Forward) + by) / Along(design.Frame.Forward))
+                    {
+                        wide++;
+                        return;
+                    }
+                }
+                by++;
+            }
+        }
+
+        bool IsBetter(Fitting other)
+        {
+            double short_ = Math.Round(Targets.Shortfall, 3), its = Math.Round(other.Targets.Shortfall, 3);
+            return short_ < its || short_ == its && Targets.Astray < other.Targets.Astray;
+        }
+
+        static Fitting Made(Model source, Request request, IReadOnlyList<StretchRequest> stretches)
+        {
+            var stretched = stretches.Count == 0 ? null : Stretched.Of(source, stretches, request.Targets.Keys.Any(k => SunRequest.Kinds.Any(s => s.Name == k)));
+            var one = new Fitting { Source = stretched?.Model ?? source };
+            one.Notes.AddRange(stretched?.Notes ?? new List<string>());
+            one.Build = new Build(one.Source);
+            one.Targets = new Targets(one.Build, new Design(one.Source), request, stretched);
+            one.Targets.Meet();
+            return one;
+        }
+    }
+}

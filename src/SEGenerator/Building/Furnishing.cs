@@ -180,6 +180,7 @@ namespace SEGenerator.Building
             if (added.Count > 0)
                 Notes.Add(string.Format("furnished {0} {1} in {2}", added.Count, name, string.Join(", ", added.Select(b => zones[b.Min]).Distinct().OrderBy(z => z, StringComparer.Ordinal))) + (planted > 0 ? ", " + planted + " on the irrigation" : ""));
             WarnMissed(kind.Name, added);
+            Astray += astray + loose;
             if (astray > 0)
                 Warnings.Add(string.Format("{0}: {1} of {2} added stand in another kind of room than their own ({3}), as the design has none with floor left for them", name, astray, added.Count, kind.Zone));
             int bare = shown ? added.Count(b => Unplanted(b.Min, b.Max) > 0) : 0;

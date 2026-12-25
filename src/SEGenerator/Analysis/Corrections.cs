@@ -32,12 +32,13 @@ namespace SEGenerator.Analysis
             public string Subject;
             public JsonElement Value;
             internal bool Cleared;
+            internal IReadOnlyList<Inserted> Inserted = new Inserted[0];
 
             public string Text => TextOf(Value);
             /// <summary>A field of its value, where that's an object: undefined without it.</summary>
             public JsonElement Field(string name) => Corrections.Field(Value, name);
             /// <summary>A cell given as its value.</summary>
-            public Vector3I? Cell => CellOf(Value);
+            public Vector3I? Cell => CellOf(Value) is Vector3I c ? Moved(c, Inserted) : (Vector3I?)null;
         }
 
         readonly List<Row> m_rows = new List<Row>();
@@ -56,16 +57,27 @@ namespace SEGenerator.Analysis
                     if (!row.Cleared)                           // (one of an earlier design's taken back)
                         m_rows.Add(row);
                 }
+            // (the hull may have grown since)
+            foreach (var row in m_rows)
+            {
+                row.Inserted = model.Inserted;
+                row.At = row.At is Vector3I at ? Moved(at, model.Inserted) : (Vector3I?)null;
+            }
+            m_inserted = model.Inserted;
             // painted on it: the whole set; else carried from what it was built from
             string folder = FolderOf(model.Source);
             foreach (string name in new[] { "edits.json", "zones.json" })
                 if (Json(Path.Combine(folder, name)) is JsonElement file && file.ValueKind == JsonValueKind.Object && file.TryGetProperty("zones", out var zones) && zones.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var z in zones.EnumerateArray().Where(z => (Field(z, "grid") is var g && g.ValueKind == JsonValueKind.Undefined ? 0 : NumberOf(g)) == model.Main.Index && Field(z, "cells").ValueKind == JsonValueKind.Array && TextOf(Field(z, "label")) != null))
-                        Painted.AddRange(Cells.Parts(z.GetProperty("cells").EnumerateArray().Select(CellOf).Where(c => c != null).Select(c => c.Value).Set()).Select(p => (TextOf(Field(z, "label")), p)));
+                        Painted.AddRange(Cells.Parts(model.Inserted.Aggregate(z.GetProperty("cells").EnumerateArray().Select(CellOf).Where(c => c != null).Select(c => c.Value).Set(), (cells, i) => i.Moved(cells))).Select(p => (TextOf(Field(z, "label")), p)));
                     break;
                 }
+            Painted.AddRange(model.Zoned);
         }
+
+        readonly IReadOnlyList<Inserted> m_inserted;
+        static Vector3I Moved(Vector3I c, IReadOnlyList<Inserted> inserted) => inserted.Aggregate(c, (at, i) => i.Moved(at));
 
         internal static JsonElement Field(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object && of.TryGetProperty(name, out var v) ? v : default;
         /// <summary>A text or a number, or null for anything else.</summary>
@@ -75,7 +87,8 @@ namespace SEGenerator.Analysis
         internal static double? NumberOf(JsonElement v) => v.ValueKind == JsonValueKind.Number ? v.GetDouble() : (double?)null;
 
         /// <summary>Where the owner puts the mirror plane across an axis (0 to 2), in cells; or null.</summary>
-        public double? Plane(int axis) => Mirroring(axis) is Row r ? NumberOf(r.Field("plane")) : null;
+        public double? Plane(int axis) => Mirroring(axis) is Row r && NumberOf(r.Field("plane")) is double plane
+            ? m_inserted.Where(i => i.Axis == axis && i.Within == null).Aggregate(plane, (at, i) => (at - i.At) * i.Sign >= 1 ? at + i.Sign * i.By : at) : (double?)null;
         /// <summary>What the owner says of the mirroring across an axis, or null.</summary>
         internal Row Mirroring(int axis) => Of("mirror").FirstOrDefault(r => r.Subject == "xyz"[axis].ToString() && r.Value.ValueKind == JsonValueKind.Object);
 
