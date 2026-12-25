@@ -96,6 +96,8 @@ namespace SEGenerator.Building
         /// <summary>Makes the new hull; what it no longer has as the old one had it, each in a line.</summary>
         public List<string> Build()
         {
+            if (m_request.Clears != null)
+                m_gone.UnionWith(m_grid.Blocks.Where(b => (b.Family == "corridors and passages" || b.Subtype.Contains("Corridor")) && b.Cells().All(m_request.Clears.Contains)));
             var carriers = CarriedOver();
             m_moves.UnionWith(m_grid.Blocks.Where(b => carriers.TryGetValue(b, out bool on) ? on : 2 * b.Cells().Count(c => Ahead(c) > 0) > b.Extent.Volume()));
             foreach (var b in m_switched)
@@ -265,8 +267,15 @@ namespace SEGenerator.Building
 
         void Repeat(HashSet<Block> ends)
         {
-            foreach (var b in m_slices.At(m_station).Where(b => !ends.Contains(b)))
+            foreach (var b in m_slices.At(m_station).Where(b => !ends.Contains(b) && !m_gone.Contains(b)))
             {
+                if (m_slices.Within != null && b.Min[m_axis] == b.Max[m_axis] && StraightOf(b, m_grid) is BlockDef straight)
+                {
+                    for (int i = 1; i <= m_by; i++)
+                        Add(b, straight, In(b.Min, i), b.Orientation, plain: true);
+                    m_repeated.UnionWith(b.Cells());
+                    continue;
+                }
                 var share = m_slices.Of(b, m_station);
                 if (share == Slices.Share.None || share == Slices.Share.Crosses)
                     continue;
@@ -290,6 +299,16 @@ namespace SEGenerator.Building
                         Filler.Add(In(b.Min, i));
                 m_repeated.UnionWith(b.Cells());
             }
+        }
+
+        const string Bridge = "LargeBlockModularBridge";
+        /// <summary>The straight piece of a helm's own set, which goes on beside it: with a floor, or without where the set's corners have none; null for a helm of no set.</summary>
+        internal static BlockDef StraightOf(Block helm, Grid grid)
+        {
+            if (!helm.IsHelm || !helm.Subtype.StartsWith(Bridge))
+                return null;
+            var set = grid.Blocks.Where(b => b.Type == "CubeBlock" && b.Subtype.StartsWith(Bridge)).ToList();
+            return BlockDef.Find("CubeBlock/" + Bridge + (set.Count > 0 && set.All(b => b.Subtype.Contains("Floorless")) ? "Empty" : "Floor"));
         }
 
         /// <summary>An armour cube with solid blocks all round.</summary>

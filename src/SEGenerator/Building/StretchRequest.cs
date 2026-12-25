@@ -65,6 +65,12 @@ namespace SEGenerator.Building
         /// <summary>The cells a wedge at a bulge's end runs along for each cell out.</summary>
         public int Smooth = 2;
 
+        const int CockpitMost = 15;
+        /// <summary>The cells the foremost cockpit's room is to be wide inside.</summary>
+        public int Cockpit { get; private set; }
+        /// <summary>A room whose corridor pieces, closed on their sides, are taken out for floor.</summary>
+        internal HashSet<Vector3I> Clears;
+
         const int DecksMost = 4;
         /// <summary>Whole new decks on top, under the roof; and the last one's rooms.</summary>
         public int Decks { get; private set; }
@@ -76,12 +82,18 @@ namespace SEGenerator.Building
         internal IEnumerable<(string target, string value)> Brings => DeckZones.Where(s_brings.ContainsKey).SelectMany(z => s_brings[z]).Select(t => (t.Split('=')[0], t.Split('=')[1]));
 
         /// <summary>Decks alone, or on top of another stretch.</summary>
-        internal static void AddDecks(List<StretchRequest> to, string said)
+        internal static void AddDecks(List<StretchRequest> to, string said) => First(to).Decks = CountOf(said);
+        /// <summary>A wider cockpit alone, or on another stretch.</summary>
+        internal static void AddCockpit(List<StretchRequest> to, string said) => First(to).Cockpit = CellsOf(said);
+
+        static StretchRequest First(List<StretchRequest> of)
         {
-            if (to.Count == 0)
-                to.Add(new StretchRequest { Moulded = true });
-            to[0].Decks = CountOf(said);
+            if (of.Count == 0)
+                of.Add(new StretchRequest { Moulded = true });
+            return of[0];
         }
+
+        static int CellsOf(string said) => int.TryParse(said, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= 1 && n <= CockpitMost ? n : throw new UserError("a cockpit is made 1 to " + CockpitMost + " cells wide, not \"" + said + "\"");
 
         static int CountOf(string said) => int.TryParse(said, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= DecksMost ? n : throw new UserError("new decks are 0 to " + DecksMost + ", not \"" + said + "\"");
 
@@ -89,7 +101,7 @@ namespace SEGenerator.Building
         internal static StretchRequest Deck(Direction up, IReadOnlyList<string> zones) => new StretchRequest { By = Section.DeckHeight, Moulded = true, Way = up, BothSides = false, DeckZones = zones };
 
         /// <summary>One side of a bulge.</summary>
-        internal StretchRequest Outward(int by, Direction way) => new StretchRequest { By = by, Moulded = true, Way = way, BothSides = false, Smooth = Smooth };
+        internal StretchRequest Outward(int by, Direction way) => new StretchRequest { By = by, Moulded = true, Way = way, BothSides = false, Smooth = Smooth, Clears = Clears };
 
         /// <summary>The tries at a longer section, a cell at a time, while targets stay short or what's added stands out of its place.</summary>
         public int Fits;
@@ -123,7 +135,7 @@ namespace SEGenerator.Building
         internal bool MustMirror => m_isTold && BothSides;
 
         const string Usage = "--stretch takes AT:CELLS[:moulded][:floor=fill|copy][:runs=carry|profile][:interior=void|fill][:axis=x+][:mirror=both|one]"
-            + "[:zone=A+B[:rooms=open|enclosed|A][:walls=side|across][:widen=0|1][:interior=open][:level=walk]][:fit[=N][:prop]][:bulge=N[@A..B]][:bulgeh=N[@A..B]][:smooth=0..3][:decks=N[:deckzones=A+B]], AT auto, bay, a share from the bow (0.5, 50%) or a station, CELLS 1 to 20; several are joined by |";
+            + "[:zone=A+B[:rooms=open|enclosed|A][:walls=side|across][:widen=0|1][:interior=open][:level=walk]][:fit[=N][:prop]][:bulge=N[@A..B]][:bulgeh=N[@A..B]][:cockpit=CELLS][:smooth=0..3][:decks=N[:deckzones=A+B]], AT auto, bay, a share from the bow (0.5, 50%) or a station, CELLS 1 to 20; several are joined by |";
 
         /// <summary>One stretch, or several with "|" between them.</summary>
         public static IEnumerable<StretchRequest> Read(string text) => (text ?? "").Split('|').Select(t => One(t.Trim())).ToList();
@@ -158,6 +170,7 @@ namespace SEGenerator.Building
                     case "mirror=one": (r.BothSides, r.m_isTold) = (false, true); break;
                     case string z when z.StartsWith("zone="): r.Zones = z.Substring(5).Split('+').Select(n => n.Trim()).ToList(); break;
                     case string f when f.StartsWith("fit=") && int.TryParse(f.Substring(4), NumberStyles.None, CultureInfo.InvariantCulture, out int fits) && fits > 0 && fits <= Longest: r.Fits = fits; break;
+                    case string c when c.StartsWith("cockpit="): r.Cockpit = CellsOf(c.Substring(8)); break;
                     case string d when d.StartsWith("decks="): r.Decks = CountOf(d.Substring(6)); break;
                     case string d when d.StartsWith("deckzones="): r.DeckZones = d.Substring(10).Split('+').Select(n => n.Trim()).ToList(); break;
                     case string w when w.StartsWith("rooms="): rooms = w.Substring(6); break;

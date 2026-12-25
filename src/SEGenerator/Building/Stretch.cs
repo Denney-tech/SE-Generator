@@ -40,6 +40,8 @@ namespace SEGenerator.Building
             foreach (var r in requests)
                 foreach (var b in r.Bulges)
                     hull.Bulge(r, b);
+            if (requests.LastOrDefault(r => r.Cockpit > 0) is StretchRequest widened)
+                hull.Cockpit(widened);
             int decks = requests.Select(r => r.Decks).DefaultIfEmpty(0).Max();
             for (int i = 1; i <= decks; i++)
                 hull.Deck(i == decks ? requests.SelectMany(r => r.DeckZones).ToList() : new List<string>());
@@ -145,20 +147,72 @@ namespace SEGenerator.Building
                     if (past.Count > 0 && past.All(c => c[across] >= low && c[across] <= high))
                         within = end > 0 ? new Stations(along, within.From, past.Max(c => c[along])) : new Stations(along, past.Min(c => c[along]), within.To);
                 }
-            string Out(int side, int row, bool exact, Func<int, string> then = null, bool orThrow = false)
+            Outward(r.Outward(b.By, way), within, low, high);
+        }
+
+        /// <summary>Moves both sides of the hull out at some stations, each from the last row that stays: as far out on one side as on the other, where the hull can.</summary>
+        void Outward(StretchRequest cut, Stations within, int low, int high)
+        {
+            var way = cut.Way.Value;
+            bool ahead = Vector3I.Dot(Base6Directions.GetIntVector(way), Vector3I.One) > 0;
+            string Out(bool other, int row, bool exact, Func<int, string> then = null, bool orThrow = false)
             {
-                var step = Vector3I.Zero;
-                step[across] = side;
-                var cut = r.Outward(b.By, Base6Directions.GetDirection(step));
-                return new Stretch(this, new Slices(new Design(Model), cut.Way.Value, within), cut, false).Make(row, exact, then, orThrow);
+                var one = other ? cut.Outward(cut.By, Base6Directions.GetFlippedDirection(way)) : cut;
+                return new Stretch(this, new Slices(new Design(Model), one.Way.Value, within), one, false).Make(row, exact, then, orThrow);
             }
-            // (as far out on one side as on the other, where the hull can)
-            if (Out(sign, sign > 0 ? high : low, false, at => Out(-sign, low + high - at, true)) != null)
+            int here = ahead ? high : low, there = ahead ? low : high;
+            if (Out(false, here, false, at => Out(true, low + high - at, true)) != null)
             {
-                Out(sign, sign > 0 ? high : low, false, orThrow: true);
-                Out(-sign, sign > 0 ? low : high, false, orThrow: true);
+                Out(false, here, false, orThrow: true);
+                Out(true, there, false, orThrow: true);
             }
             Widen(within);
+        }
+
+        /// <summary>Makes the foremost cockpit's room so many cells wide inside, the hull going out with its walls; the nose ahead of it too, where the skin is to be smooth.</summary>
+        void Cockpit(StretchRequest r)
+        {
+            var design = new Design(Model);
+            Base6Directions.Direction forward = design.Frame.Forward, up = design.Frame.Up, right = design.Frame.Right;
+            var helm = Model.Main.Blocks.Where(b => b.IsHelm).OrderByDescending(b => b.Cells().Max(c => Frame.Along(c, forward))).FirstOrDefault() ?? throw new UserError("cockpit: the design has none to widen");
+            var beside = helm.Cells().SelectMany(c => c.Neighbours().Append(c)).Set();
+            var room = design.Air.Rooms.FirstOrDefault(x => x.Cells.Overlaps(beside))?.Cells ?? throw new UserError("cockpit: " + helm + " has no room of its own to widen");
+            int AxisOf(Base6Directions.Direction d) => Enumerable.Range(0, 3).First(i => Base6Directions.GetIntVector(d)[i] != 0);
+            int across = AxisOf(right), along = AxisOf(forward), level = Frame.Along(helm.Min, up);
+            var floor = room.Where(c => Frame.Along(c, up) == level).DefaultIfEmpty(room.First()).ToList();
+            int low = floor.Min(c => c[across]), high = floor.Max(c => c[across]), by = (r.Cockpit - (high - low + 1) + 1) / 2;
+            if (by <= 0)
+            {
+                Notes.Add("the cockpit's room is " + (high - low + 1) + " cells wide already");
+                return;
+            }
+            var span = room.Concat(helm.Cells()).Set();
+            if (r.Smooth > 0)
+                foreach (var c in helm.Cells())
+                    for (var at = c.Next(forward); Model.Main.Cells.ContainsKey(at); at = at.Next(forward))
+                        span.Add(at);
+            var within = new Stations(along, span.Min(c => c[along]), span.Max(c => c[along]));
+            // (between a helm and its set's corners goes the set's own straight piece; beside another its walls go on)
+            bool fromHelm = Section.StraightOf(helm, Model.Main) != null && helm.Extent[across] == 1;
+            var cut = r.Outward(by, right);
+            int was = high - low + 1, notes = Notes.Count;
+            var ways = new[] { room, null }.SelectMany(clears => (fromHelm ? new[] { true, false } : new[] { false }).Select(f => (clears, f))).ToList();
+            foreach (var (clears, f) in ways)
+            {
+                var (model, now, filler) = (Model, Now, Filler);
+                try
+                {
+                    cut.Clears = clears;
+                    Outward(cut, within, f ? helm.Min[across] : low, f ? helm.Min[across] : high);
+                    Notes.Insert(notes, "the cockpit's room widened from " + was + " to " + (was + 2 * by) + " cells:");
+                    return;
+                }
+                catch (UserError) when (!(clears == null && f == ways.Last().f))
+                {
+                    (Model, Now, Filler) = (model, now, filler);
+                    Notes.RemoveRange(notes, Notes.Count - notes);
+                }
+            }
         }
 
         /// <summary>Gives the zones the room they gained.</summary>
