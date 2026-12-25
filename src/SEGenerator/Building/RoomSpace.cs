@@ -99,6 +99,7 @@ namespace SEGenerator.Building
             m_site = site;
             m_kept = rooms.Open.Concat(design.Air.Rooms.Where(r => r.Sealed).SelectMany(r => r.Cells)).Set();
             m_space = design.Air.Space.Set();
+            m_kept.ExceptWith(m_space);
             m_low = site.Grid.Min - 1;
             m_high = site.Grid.Max + 1;
         }
@@ -109,6 +110,7 @@ namespace SEGenerator.Building
             m_site = site;
             m_kept = air.Rooms.Where(r => r.Sealed).SelectMany(r => r.Cells).Set();
             m_space = air.Space.Set();
+            m_kept.ExceptWith(m_space);
             m_low = site.Grid.Min - 1;
             m_high = site.Grid.Max + 1;
         }
@@ -118,15 +120,21 @@ namespace SEGenerator.Building
         /// <summary>Whether the rooms keep their air with the blocks in some cells changed. If they do, that's how it is from now on.</summary>
         public bool Holds(IEnumerable<Vector3I> changed)
         {
+            // (a cell that was open to space and is filled isn't any more: opened again, the air must be followed through it anew)
+            var now = changed.ToList();
+            var were = now.Where(m_space.Remove).ToList();
             var grown = new List<Vector3I>();
             var seen = new HashSet<Vector3I>(Vector3I.Comparer);
-            foreach (var c in changed)
+            foreach (var c in now)
                 if (!Air.IsSolid(m_site.Cells, c) && Cells.Around.Any(d => IsSpace(c.Next(d)) && Air.Passes(m_site.Cells, c, d)) && seen.Add(c))
                     grown.Add(c);
             for (int i = 0; i < grown.Count; i++)
             {
-                if (m_kept.Contains(grown[i]) && !IsSpace(grown[i]))
+                if (m_kept.Contains(grown[i]))
+                {
+                    m_space.UnionWith(were);
                     return false;
+                }
                 foreach (var d in Cells.Around)
                 {
                     var n = grown[i].Next(d);
@@ -135,7 +143,11 @@ namespace SEGenerator.Building
                 }
             }
             var news = grown.Where(m_space.Add).ToList();
-            m_site.OnBack(() => m_space.ExceptWith(news));
+            m_site.OnBack(() =>
+            {
+                m_space.ExceptWith(news);
+                m_space.UnionWith(were);
+            });
             return true;
         }
     }
