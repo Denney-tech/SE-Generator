@@ -154,6 +154,9 @@ namespace SEGenerator.Building
             }
         }
 
+        /// <summary>Whether a box of cells has a side on the walk, and a bit of one that's seen.</summary>
+        public (bool walked, bool seen) Of(Vector3I min, Vector3I max) => (Is(Reach.Pathable, min, max), Is(Reach.Visible, min, max));
+
         /// <summary>The cells against each side of a box.</summary>
         static IEnumerable<IEnumerable<Vector3I>> Beside(Vector3I min, Vector3I max) => Cells.Around.Select(d =>
         {

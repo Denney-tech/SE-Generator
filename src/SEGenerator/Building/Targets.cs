@@ -54,13 +54,16 @@ namespace SEGenerator.Building
         public readonly VentRequest Vents = new VentRequest();
         /// <summary>Where on the hull sun blocks go.</summary>
         public readonly SunRequest Sun = new SunRequest();
+        /// <summary>Another number gives other places where machines move.</summary>
+        public int Seed = 1;
         /// <summary>Nothing is to be changed.</summary>
-        public bool IsPlain => Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
+        public bool IsPlain => Of(Stage.Placement) >= Freedom.Swap && Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
         /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
         public double Master = 1;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
 
-        public Freedom Of(Stage s) => (Fidelity.TryGetValue(s, out double f) ? f : f = Master) >= 0.95 ? Freedom.Keep : f >= 0.7 ? Freedom.Swap : f >= 0.5 ? Freedom.Shift : f >= 0.3 ? Freedom.RePlace : Freedom.StyleOnly;
+        internal double FidelityOf(Stage s) => Fidelity.TryGetValue(s, out double f) ? f : Master;
+        public Freedom Of(Stage s) => FidelityOf(s) is double f && f >= 0.95 ? Freedom.Keep : f >= 0.7 ? Freedom.Swap : f >= 0.5 ? Freedom.Shift : f >= 0.3 ? Freedom.RePlace : Freedom.StyleOnly;
 
         /// <summary>A target's value from the design's own.</summary>
         public static double Apply(double value, string spec)
@@ -256,6 +259,7 @@ namespace SEGenerator.Building
         {
             var source = Measured;
             var wanted = m_request.Targets.Select(t => (target: t.Key, value: Request.Apply(Value(source, t.Key), t.Value))).ToList();
+            Move();
             Restyle();
             if (m_locked.Count > 0)
                 throw new UserError("these need DLCs the build may not use:\n  " + string.Join("\n  ", m_locked));

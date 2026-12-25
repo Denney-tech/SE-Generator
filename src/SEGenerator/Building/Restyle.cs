@@ -277,24 +277,16 @@ namespace SEGenerator.Building
                 var members = before.Of.Where(o => o.Value == net && !gone.Contains(o.Key)).Select(o => o.Key).ToList();
                 if (net == its && linked)
                     members.Add(f.Block);
-                while (true)
-                {
-                    var now = new Networks(m_site.Blocks);
-                    var parts = members.GroupBy(m => now.Of[m]).OrderByDescending(p => p.Count()).Select(p => new HashSet<Block>(p)).ToList();
-                    if (parts.Count < 2)
-                        break;
-                    var from = parts.Skip(1).SelectMany(p => p.Contains(f.Block) ? new[] { f.Block } : p.Where(m => gone.Any(g => Faces(m, g))).DefaultIfEmpty(p.First()).Take(3)).ToList();
-                    var way = from.Select(m => m_router.Connect(m, parts[0].Contains)).FirstOrDefault(w => w != null);
-                    if (way == null)
-                        return "no way for its conveyors, " + f.Lost + " of their links lost" + (m_router.MaySwap ? "" : " (--stage networks=0.9 lets them through plating)");
-                    pieces += way.Count;
-                    added.AddRange(way);
-                }
+                var laid = Rejoin(members, new[] { f.Block }, gone);
+                if (laid == null)
+                    return "no way for its conveyors, " + f.Lost + " of their links lost" + (m_router.MaySwap ? "" : " (--stage networks=0.9 lets them through plating)");
+                pieces += laid.Count;
+                added.AddRange(laid);
             }
             // ... and none joins another
             var after = new Networks(m_site.Blocks);
             if (linked && after.Of.Where(o => o.Value == after.Of[f.Block] && before.Of.ContainsKey(o.Key)).Select(o => before.Of[o.Key]).Concat(its == null ? new Block[0] : new[] { its }).Distinct().Skip(1).Any())
-                return "it would join two conveyor networks";
+                return Merges;
             if (!Hold(m_site, held.Where(h => m_site.Cells.TryGetValue(h.Min, out var at) && at == h).ToList(), f.Block))
                 return Loose;
             if (!m_seal.Holds(gone.SelectMany(g => g.Cells()).Concat(f.Block.Cells())))
