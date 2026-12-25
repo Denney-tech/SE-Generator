@@ -79,7 +79,7 @@ namespace SEGenerator.Building
                 var needed = new HashSet<Block>(uses.Rooms.Except(drop).SelectMany(VentsOf));
                 foreach (var v in drop.SelectMany(VentsOf).Distinct().Where(v => !needed.Contains(v)).ToList())
                 {
-                    bool named = IsNamed(v), took = !named && TakeVent(v), swap = !named && !took && SwapVent(v);
+                    bool named = Stay(v), took = !named && TakeVent(v), swap = !named && !took && SwapVent(v);
                     if (!took && !swap)
                     {
                         kept.Add(v);
@@ -90,7 +90,7 @@ namespace SEGenerator.Building
                 }
             }
             if (kept.Count > 0)
-                Warnings.Add(string.Format("air vents: {0} that should go stay, as a toolbar names them, or the grid, a room's air or people's way hang on them: {1}", kept.Count, string.Join(", ", kept.Take(4).Select(v => v.Key + " at " + v.Min))));
+                Warnings.Add(string.Format("air vents: {0} that should go stay, as a toolbar names them, they were put there by hand, or the grid, a room's air or people's way hang on them: {1}", kept.Count, string.Join(", ", kept.Take(4).Select(v => v.Key + " at " + v.Min))));
 
             var want = ask.Rooms == "every" ? inner : ask.Rooms == "min" ? inner.Where(r => r.Room.Cells.Count >= ask.Least).ToList()
                 : ask.Rooms == "main" ? inner.OrderByDescending(r => r.Room.Cells.Count).Take(1).ToList() : new List<RoomUse>();
@@ -267,6 +267,6 @@ namespace SEGenerator.Building
         static readonly HashSet<string> s_walls = new HashSet<string> { "walls and pillars", "floors and structural" };
 
         /// <summary>A block of one cell that only parts what's on either side of it.</summary>
-        static bool IsWall(Block b) => b.Def != null && b.Extent == Vector3I.One && b.Def.Ports.Count == 0 && !b.IsDoor && (Analysis.Shell.IsArmour(b) || s_walls.Contains(b.Family));
+        static bool IsWall(Block b) => b.Hand == null && b.Def != null && b.Extent == Vector3I.One && b.Def.Ports.Count == 0 && !b.IsDoor && (Analysis.Shell.IsArmour(b) || s_walls.Contains(b.Family));
     }
 }

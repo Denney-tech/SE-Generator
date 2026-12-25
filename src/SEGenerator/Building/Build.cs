@@ -124,7 +124,7 @@ namespace SEGenerator.Building
         public static void Clear(string folder)
         {
             if (Directory.Exists(folder))
-                foreach (string name in new[] { "bp.sbc", "bp.sbcB5", "mods.json", "edits.json", "manual.json", "zones.json" })
+                foreach (string name in new[] { "bp.sbc", "bp.sbcB5", "mods.json", "edits.json", "manual.json", "zones.json", "source.json" })
                     File.Delete(Path.Combine(folder, name));
         }
 

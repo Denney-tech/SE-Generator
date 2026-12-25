@@ -242,7 +242,7 @@ namespace SEGenerator.Editing
             var groups = site.GroupsOf(b);
             var data = (MyObjectBuilder_CubeBlock)b.Data.Clone();
             change(data);
-            var now = new Block(site.Grid, data);
+            var now = new Block(site.Grid, data) { Origin = b.Origin ?? b };
             site.Remove(b);
             site.Add(now);
             site.Group(now, groups);

@@ -8,9 +8,9 @@ namespace SEGenerator.Building
     public sealed partial class Targets
     {
         /// <summary>
-        /// Joins the conveyor networks again that lengthening the hull parted: a line at a time across the new section, where its two ends
-        /// aren't on one network yet; then every part of a network that still has machines cut off. What finds no way is told of, as they
-        /// work apart.
+        /// Joins the conveyor networks again that lengthening the hull parted, or changing it by hand: a line at a time across the new section,
+        /// where its two ends aren't on one network yet; then every part of a network that still has machines cut off. What finds no way is
+        /// told of, as they work apart.
         /// </summary>
         void Rejoin()
         {
@@ -18,20 +18,27 @@ namespace SEGenerator.Building
                 return;
             var main = m_stretched.Source.Main;
             var before = new Networks(main.Blocks);
-            var first = before.Of.ToDictionary(o => m_stretched.Now[o.Key], o => o.Value);
+            var first = before.Of.Where(o => m_stretched.Now.ContainsKey(o.Key)).ToDictionary(o => m_stretched.Now[o.Key], o => o.Value);
             // the blocks whose neighbour went the other way, and how far
             var lines = new List<(Block from, Block to, int apart, bool kept)>();
+            var parted = new HashSet<Block>();
             foreach (var p in before.At)
             {
                 var next = p.Key.cell + Base6Directions.GetIntVector(p.Key.way);
                 if (!before.At.TryGetValue((next, Base6Directions.GetFlippedDirection(p.Key.way)), out var o) || o == p.Value)
                     continue;
-                Block from = m_stretched.Now[p.Value], to = m_stretched.Now[o];
+                if (!m_stretched.Now.TryGetValue(p.Value, out var from))
+                    continue;
+                if (!m_stretched.Now.TryGetValue(o, out var to))
+                {
+                    parted.Add(from);                       // (what it met is gone)
+                    continue;
+                }
                 Vector3I went = from.Min - p.Value.Min, apart = to.Min - o.Min - went;
                 if (apart != Vector3I.Zero)
                     lines.Add((from, to, apart.RectangularLength(), m_router.Filler.Contains(next + went)));
             }
-            var parted = new HashSet<Block>(lines.Select(l => l.from));
+            parted.UnionWith(lines.Select(l => l.from));
             int joined = 0, pieces = 0;
             foreach (var (from, to, apart, kept) in lines.OrderBy(l => l.kept ? 0 : 1))      // (those a way was kept for first)
             {
@@ -57,7 +64,7 @@ namespace SEGenerator.Building
                         failed.UnionWith(part);
                 }
                 if (failed.Count > 0)
-                    Unmet.Add("conveyors: the longer hull parts " + string.Join(", ", failed.Where(b => !Router.IsPiece(b)).Take(4)) + (failed.Count > 4 ? " and what's on their network" : "") + " from the rest, and there's no way to join them"
+                    Unmet.Add("conveyors: " + (m_stretched.IsLonger ? "the longer hull parts " : "the changes by hand part ") + string.Join(", ", failed.Where(b => !Router.IsPiece(b)).Take(4)) + (failed.Count > 4 ? " and what's on their network" : "") + " from the rest, and there's no way to join them"
                         + (m_router.MaySwap ? "" : " (--stage networks=0.9 lets conveyors through plating)"));
             }
             if (joined > 0)

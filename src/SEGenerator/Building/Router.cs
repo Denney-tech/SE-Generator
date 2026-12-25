@@ -244,7 +244,7 @@ namespace SEGenerator.Building
             return (outside ?? OutsideAllowed, Run.Outside);
         }
 
-        bool IsPlating(Block b) => m_site.Build.StageOf(b) == Stage.Skin || Walls.Contains(b.Family) && b.Min.Neighbours().Any(IsOpenOutside);
+        bool IsPlating(Block b) => b.Hand == null && (m_site.Build.StageOf(b) == Stage.Skin || Walls.Contains(b.Family) && b.Min.Neighbours().Any(IsOpenOutside));
 
         sealed class Step
         {

@@ -35,8 +35,8 @@ namespace SEGenerator.Building
             return def == null ? null : def == b.Def ? b : m_site.Restyled(b, def, b.Min, b.Orientation);
         }
 
-        bool MayChange(Block b) => m_request.Of(m_build.StageOf(b)) < Freedom.Keep;
-        string Release(Block b) => "--stage " + m_build.StageOf(b).ToString().ToLowerInvariant() + "=0.9";
+        bool MayChange(Block b) => b.Hand == null && m_request.Of(m_build.StageOf(b)) < Freedom.Keep;
+        string Release(Block b) => b.Hand != null ? "taking the hand off it (an anchor edit with on: false)" : "--stage " + m_build.StageOf(b).ToString().ToLowerInvariant() + "=0.9";
 
         void Restyle()
         {

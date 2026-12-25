@@ -29,6 +29,10 @@ namespace SEGenerator.Blueprints
         /// <summary>The cell its definition's Center falls on.</summary>
         public readonly Vector3I Position;
         public readonly MyBlockOrientation Orientation;
+        /// <summary>How it was put in place by hand, or null. A build leaves such a block where and as it is.</summary>
+        public string Hand { get; internal set; }
+        /// <summary>The block this one was before it was changed, or null: the first of them.</summary>
+        internal Block Origin { get; set; }
 
         public Block(Grid grid, MyObjectBuilder_CubeBlock data)
         {
@@ -339,6 +343,8 @@ namespace SEGenerator.Blueprints
 
         /// <summary>What parts put into its hull are for.</summary>
         public IReadOnlyList<(string label, HashSet<Vector3I> cells)> Zoned { get; internal set; } = new (string, HashSet<Vector3I>)[0];
+        /// <summary>Its zones were painted anew since it was read: Zoned has them all.</summary>
+        internal bool IsRepainted { get; set; }
 
         public IEnumerable<Block> Blocks => Grids.SelectMany(g => g.Blocks);
 
@@ -365,12 +371,26 @@ namespace SEGenerator.Blueprints
         }
 
         /// <summary>A build as it stands, with the mods its source has loaded.</summary>
-        internal static Model Of(Building.Build build) => new Model(BlueprintFile.Of(build.Source.File, build.ToBlueprint())) { Source = build.Source.Source, MissingMods = build.Source.MissingMods, Inserted = build.Source.Inserted, Zoned = build.Source.Zoned };
+        internal static Model Of(Building.Build build)
+        {
+            var from = build.Source;
+            var m = new Model(BlueprintFile.Of(from.File, build.ToBlueprint())) { Source = from.Source, MissingMods = from.MissingMods, Inserted = from.Inserted, Zoned = from.Zoned, IsRepainted = from.IsRepainted };
+            foreach (var g in m.Grids)
+                Mark(g, build.Grids[g.Index]);
+            return m;
+        }
+
+        /// <summary>Marks a grid's first blocks as those they came from are.</summary>
+        internal static void Mark(Grid g, IReadOnlyList<Block> from)
+        {
+            for (int i = 0; i < from.Count; i++)
+                g.Blocks[i].Hand = from[i].Hand;
+        }
 
         /// <summary>A design made of another by putting cells in its hull.</summary>
         internal static Model Of(Model source, MyObjectBuilder_ShipBlueprintDefinition blueprint, Inserted inserted) => new Model(BlueprintFile.Of(source.File, blueprint))
         {
-            Source = source.Source, MissingMods = source.MissingMods, Inserted = source.Inserted.Append(inserted).ToList(), Zoned = source.Zoned.Select(z => (z.label, inserted.Moved(z.cells))).ToList(),
+            Source = source.Source, MissingMods = source.MissingMods, Inserted = source.Inserted.Append(inserted).ToList(), Zoned = source.Zoned.Select(z => (z.label, inserted.Moved(z.cells))).ToList(), IsRepainted = source.IsRepainted,
         };
 
         static void Trace(System.Diagnostics.Stopwatch t, string step)

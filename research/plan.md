@@ -6300,6 +6300,13 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
         refused, and an enclosed room that isn't airtight is told of, with the blocks its air gets through. (The Python
         called those closed, and failed on cells with a machine's shell round them.)
       - The grids a moved joint carries go along.
+    - **... and in the middle of a build** (`HandStep`, `Stretched.Change`; `--edits FILE[:after=stretch|bulge|cockpit|decks|build]`): the
+      Python's manual steps. A block put in place by hand carries that mark (`Block.Hand`) through every cut and build, and
+      no stage takes, moves or restyles it; the build's own check looks. Conveyor lines an edit parts are joined again,
+      through what a removal was filled with if need be. After the build the edits are made on what was built, and its
+      conveyors seen to once more.
+      - Beside each build: `manual.json` and `zones.json` as the Python's, and `source.json`. That one has the cells put into the
+        hull, so what the owner said of the source (corrections) is looked for where it went.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

@@ -42,7 +42,7 @@ namespace SEGenerator.Building
         (int axis, double plane)? MirrorOf(ThrustRequest.Bank asked) => asked?.Mirrored == false ? null : asked?.Mirrored == true ? m_mirror : Mirror;
 
         /// <summary>Hull plating a thruster may take the place of.</summary>
-        bool IsPlating(Vector3I c) => m_request.Of(Stage.Placement) < Freedom.Keep && m_first.Contains(c) && m_site.Cells.TryGetValue(c, out var b) && b.Extent == Vector3I.One && Analysis.Shell.IsArmour(b) && !b.Subtype.Contains("Panel");
+        bool IsPlating(Vector3I c) => m_request.Of(Stage.Placement) < Freedom.Keep && m_first.Contains(c) && m_site.Cells.TryGetValue(c, out var b) && b.Hand == null && b.Extent == Vector3I.One && Analysis.Shell.IsArmour(b) && !b.Subtype.Contains("Panel");
 
         /// <summary>The plating that goes for a thruster: where it stands, and in a bank's own place what its flames reach too.</summary>
         List<Block> PlatingFor(Block engine, bool placed) => engine.Cells().Where(IsPlating).Select(c => m_site.Cells[c]).Concat(placed ? m_site.Burnt(engine).Where(o => IsPlating(o.Min)) : new Block[0]).Distinct().ToList();
@@ -85,7 +85,7 @@ namespace SEGenerator.Building
                         if (place == null)
                             continue;
                         places.Add(place);
-                        moved.AddRange(blocks.Where(b => !place.Holds(b.Min, b.Max, AxisOf(f))).Select(b => (b, place)));
+                        moved.AddRange(blocks.Where(b => b.Hand == null && !place.Holds(b.Min, b.Max, AxisOf(f))).Select(b => (b, place)));
                     }
                     if (moved.Count > 0)
                         MoveIn(way, f, moved);
@@ -288,7 +288,7 @@ namespace SEGenerator.Building
                     if (any)
                         continue;
                     foreach (var c in left.Select(c => c.Next(Base6Directions.GetFlippedDirection(flame))).Distinct(Vector3I.Comparer))
-                        if (m_site.Cells.TryGetValue(c, out var b) && plating.Contains(b) && !b.Subtype.EndsWith("BlockArmorBlock") && Cube(c) is Block cube && !IsBurnt(cube))      // (a slope may keep clear of a flame that burns a cube)
+                        if (m_site.Cells.TryGetValue(c, out var b) && b.Hand == null && plating.Contains(b) && !b.Subtype.EndsWith("BlockArmorBlock") && Cube(c) is Block cube && !IsBurnt(cube))      // (a slope may keep clear of a flame that burns a cube)
                         {
                             m_site.Remove(b);
                             m_site.Add(cube);

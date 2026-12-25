@@ -11,7 +11,8 @@ namespace SEGenerator.Editing
 {
     /// <summary>
     /// Edits of whole rooms: a wall moved, a room slid through the bigger one it stands in, opened up, or walled in. Each is made on the
-    /// grid and then asked what air the rooms have; where one isn't as closed as it should be, the edit is refused.
+    /// grid and then asked what air the rooms have; where one that held air would let it out, the edit is refused. A room is what people can
+    /// walk in without a door (Air.Rooms): in a hull that leaks, all the air is one.
     /// </summary>
     public sealed partial class Editor
     {
@@ -21,17 +22,15 @@ namespace SEGenerator.Editing
         /// <summary>A grid's air with every door closed.</summary>
         Air AirOf(Site site) => new Air(Result.Grids[site.Grid.Index], new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer));
 
-        static int? LabelOf(Air air, Vector3I c) => air.RoomOf.TryGetValue(c, out int r) ? air.Rooms[r].Compartment : (int?)null;
+        static int? LabelOf(Air air, Vector3I c) => air.RoomOf.TryGetValue(c, out int r) ? r : (int?)null;
         static bool IsOutside(Air air, Vector3I c) => !air.Envelope.Volume.Contains(c);
 
-        /// <summary>The cells of the closed room at a cell, without those of its walls (a slope's cell shares the room's air).</summary>
+        /// <summary>The cells of the room at a cell, without those of its walls (a slope's cell shares the room's air).</summary>
         static HashSet<Vector3I> RoomAt(Air air, Vector3I c)
         {
             if (!(LabelOf(air, c) is int label))
                 throw new Refused("there's no room at " + c);
-            if (!air.Rooms[air.RoomOf[c]].Sealed)
-                throw new Refused("the room at " + c + " is open to space");
-            return air.Rooms.Where(r => r.Compartment == label).SelectMany(r => r.Cells).Where(q => !(air.Grid.Cells.TryGetValue(q, out var b) && IsShell(b))).Set();
+            return air.Rooms[label].Cells.Where(q => !(air.Grid.Cells.TryGetValue(q, out var b) && IsShell(b))).Set();
         }
 
         static bool IsShell(Block b) => IsWall(b) || b.IsDoor;
@@ -39,7 +38,11 @@ namespace SEGenerator.Editing
         /// <summary>The blocks that stand in some air: no wall or door, and beside it or in it.</summary>
         static HashSet<Block> Standing(Site site, HashSet<Vector3I> air) => new HashSet<Block>(air.SelectMany(c => c.Neighbours().Append(c)).Distinct(Vector3I.Comparer).Select(c => At(site, c)).Where(b => b != null && !IsShell(b)));
 
-        /// <summary>The plain piece most of some blocks are, to close a wall with; windows only where asked.</summary>
+        /// <summary>The plain piece most of some blocks are, to close a wall with; else an inside wall of the design's, or what it has most of.</summary>
+        static Block PlainOf(Site site, IEnumerable<Block> blocks) => PlainOf(blocks) ?? PlainOf(site.Blocks.Where(IsInner)) ?? PlainOf(site.Blocks);
+        static bool IsInner(Block b) => b.Subtype.Contains("InteriorWall");
+
+        /// <summary>The plain piece most of some blocks are; never a window.</summary>
         static Block PlainOf(IEnumerable<Block> blocks)
         {
             var one = blocks.Where(b => b.Extent == Vector3I.One && IsWall(b) && b.Airtight == true && !b.Subtype.Contains("Window")).ToList();
@@ -127,7 +130,7 @@ namespace SEGenerator.Editing
                 {
                     if (!isUnder && !b.Cells().All(c => passed.Contains(c) || lands.Contains(c)))
                         continue;
-                    if (IsSkin(b))
+                    if (!isUnder && IsSkin(b))                  // (where the wall lands it's the skin instead)
                         throw new Refused("the wall would go through the hull's skin at " + b.Min);
                     gone.Add(b);
                 }
@@ -174,9 +177,9 @@ namespace SEGenerator.Editing
                     if (by > 0 || room.Contains(q))
                         sides.Add(q);
             }
-            var plain = PlainOf(wall);
+            var plain = PlainOf(site, wall);
             if (sides.Count > 0 && plain == null)
-                throw new Refused("the wall has no plain piece to close the strip's sides with");
+                throw new Refused("the design has no plain piece to close the strip's sides with");
             Copy(site, sides.Sorted().Select(c => (plain, c, plain.Orientation)), "wall added");
 
             var now = After(site, before, c => false);
@@ -238,7 +241,9 @@ namespace SEGenerator.Editing
                 return false;
             }
             var goesOn = new HashSet<Block>(shell.Where(GoesOn));
-            p.Own.UnionWith(shell.Where(b => !goesOn.Contains(b) && Beyond(b).All(IsHome)));
+            // (one that keeps the air from getting out, by way of what stands behind it, is the hull's)
+            bool HoldsOut(Block b) => p.Air.Rooms[p.Air.RoomOf[at]].Sealed && b.Cells().Any(c => Cells.Around.Any(d => p.Air.Space.Contains(c.Next(d)) && !p.Air.Passes(c, d)));
+            p.Own.UnionWith(shell.Where(b => !goesOn.Contains(b) && Beyond(b).All(IsHome) && !HoldsOut(b)));
             // the pieces at its corners, between two of its own
             for (bool any = true; any;)
             {
@@ -246,7 +251,7 @@ namespace SEGenerator.Editing
                 foreach (var b in p.Own.SelectMany(b => b.Cells()).SelectMany(c => c.Neighbours()).Select(c => At(site, c)).Where(b => b != null && IsWall(b) && !p.Own.Contains(b) && !shell.Contains(b)).Distinct().ToList())
                 {
                     var near = b.Cells().SelectMany(c => c.Neighbours()).Select(c => At(site, c)).Where(o => o != null && o != b).Distinct().ToList();
-                    if (near.Count(p.Own.Contains) >= 2 && !near.Any(goesOn.Contains) && Beyond(b).Any() && Beyond(b).All(IsHome))
+                    if (near.Count(p.Own.Contains) >= 2 && !near.Any(goesOn.Contains) && Beyond(b).Any() && Beyond(b).All(IsHome) && !HoldsOut(b))
                         any |= p.Own.Add(b);
                 }
             }
@@ -260,11 +265,11 @@ namespace SEGenerator.Editing
             var p = PartOf(site, at);
             if (p.Own.Count == 0)
                 throw new Refused("the room has no walls of its own: it shares them all with the hull, a deck or another room");
-            if (p.Home == null || p.Air.Rooms.Where(r => r.Compartment == p.Home).Sum(r => r.Cells.Count) <= p.Room.Count)
+            if (p.Home == null || p.Air.Rooms[p.Home.Value].Cells.Count <= p.Room.Count)
                 throw new Refused("it is the bigger room: open those standing in it");
             Clear(site, p.Own);
             var now = After(site, p.Air, c => false);
-            if (LabelOf(now, at) is int label && !p.Air.RoomOf.Where(c => p.Air.Rooms[c.Value].Compartment == p.Home).Any(c => LabelOf(now, c.Key) == label))
+            if (LabelOf(now, at) is int label && !p.Air.Rooms[p.Home.Value].Cells.Any(c => LabelOf(now, c) == label))
                 throw new Refused("the room would still be closed");
             return "the room of " + p.Room.Count + " cells opened: " + p.Own.Count + " of its walls and doors taken away, " + p.Shared.Count + " it shares stayed";
         }
@@ -325,7 +330,7 @@ namespace SEGenerator.Editing
                     throw new Refused(NameOf(hit.First(o => o != null)) + " is in the way of the room's " + NameOf(b));
                 serves.Add(b);
             }
-            var plain = PlainOf(p.Own.Concat(p.Shared));
+            var plain = PlainOf(site, p.Own.Concat(p.Shared));
             var copies = new List<(Block, Vector3I, MyBlockOrientation)>();
             bool hasDoor = p.Own.Any(b => b.IsDoor), lacksDoor = false;
             foreach (var b in p.Shared.OrderBy(b => b.Min.X).ThenBy(b => b.Min.Y).ThenBy(b => b.Min.Z))
@@ -346,7 +351,7 @@ namespace SEGenerator.Editing
                 if (b.IsDoor && !opens)
                 {
                     if (plain == null)
-                        throw new Refused("the door " + NameOf(b) + " is another room's too, and the room has no plain piece to close its wall with");
+                        throw new Refused("the door " + NameOf(b) + " is another room's too, and the design has no plain piece to close the room's wall with");
                     copies.AddRange(cells.Select(c => (plain, c, plain.Orientation)));
                     notes.Add("the door " + NameOf(b) + " stays, as it opens onto another room: the moved room has wall there");
                     lacksDoor = true;
@@ -400,7 +405,6 @@ namespace SEGenerator.Editing
             // an inside wall of the room round it, else of the design, before any armour
             var label = LabelOf(before, open.Sorted().First());
             var round = before.RoomOf.Keys.Where(c => label != null && LabelOf(before, c) == label).SelectMany(c => c.Neighbours()).Distinct(Vector3I.Comparer).Select(c => At(site, c)).Where(b => b != null).ToList();
-            bool IsInner(Block b) => b.Subtype.Contains("InteriorWall");
             var plain = PlainOf(round.Where(IsInner)) ?? PlainOf(site.Blocks.Where(IsInner)) ?? PlainOf(round) ?? PlainOf(site.Blocks) ?? throw new Refused("the design has no plain wall piece");
             Vector3I? doorAt = null;
             string lacks = " and no door, as the design has none of one cell";
@@ -424,6 +428,12 @@ namespace SEGenerator.Editing
                 }
             }
             Copy(site, ring.Where(c => c != doorAt).Sorted().Select(c => (plain, c, plain.Orientation)), "wall added");
+            if (doorAt is Vector3I d1 && !site.Holds(At(site, d1)))
+            {
+                Clear(site, new[] { At(site, d1) });
+                Copy(site, new[] { (plain, d1, plain.Orientation) }, "wall added");
+                (doorAt, lacks) = (null, " and no door: nothing where one could open would hold it");
+            }
             var now = After(site, before, c => false);
             var leaks = LeaksOf(site, now, open, cells);
             return "a room of " + open.Count + " cells walled in: " + (ring.Count - (doorAt == null ? 0 : 1)) + " wall pieces" + (doorAt is Vector3I d2 ? " and a door at " + d2 : lacks)

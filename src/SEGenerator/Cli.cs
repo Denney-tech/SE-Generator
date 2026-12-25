@@ -23,7 +23,7 @@ namespace SEGenerator
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
             + "  SEGenerator reproduce --out DIR [--target NAME=SPEC] [--stage STAGE=FIDELITY] [--no-symmetry] [--most]\n"
             + "                        [--stretch AT:CELLS[:moulded][:floor=fill|copy][:runs=carry|profile][:interior=void|fill][:axis=x+][:mirror=both|one]]\n"
-            + "                        [--decks N] [--cockpit CELLS] [--fair] [--seed N] [--keep accel+power+storage+h2+solar] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
+            + "                        [--decks N] [--cockpit CELLS] [--fair] [--edits FILE[:after=stretch|bulge|cockpit|decks|build]] [--seed N] [--keep accel+power+storage+h2+solar] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
             + "                        [--fidelity F] [--dlcs all|none|owned|NAME,NAME] [--style LOOK|LAYER:NAME=LOOK]\n"
             + "                        [--bank WAY[.TYPE][:shape=keep|linear|rect|square|cluster][:split=type|none][:max=N][:mirror=yes|no]\n"
             + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover[=cubes]]] [--thrust-fill WAY=TYPE[+TYPE]]\n"
@@ -94,6 +94,8 @@ namespace SEGenerator
                         Clear(to, builds);                                  // (a design that fails leaves no old file behind)
                     var t = Stopwatch.StartNew();
                     var m = Model.Read(source);
+                    if (builds)
+                        HandWork.Mark(m);
                     Console.WriteLine("{0}: {1}, {2} grids, {3} blocks, {4} mods, {5} unknown, {6} ms", source, m.File.Name, m.Grids.Count, m.Blocks.Count(),
                         Game.Mods.Count, m.Unknown.Values.Sum(), t.ElapsedMilliseconds);
                     if (m.MissingMods.Count > 0)
@@ -224,6 +226,8 @@ namespace SEGenerator
                     request.Stretches.AddRange(StretchRequest.Read(++i < args.Length ? args[i] : ""));
                 else if (args[i] == "--decks")
                     decks = ++i < args.Length ? args[i] : "";
+                else if (args[i] == "--edits")
+                    request.Hand.Add(HandStep.Read(++i < args.Length ? args[i] : ""));
                 else if (args[i] == "--fair")
                     isFair = true;
                 else if (args[i] == "--cockpit")
@@ -352,6 +356,15 @@ namespace SEGenerator
             string path = build.Save(folder);
             Console.WriteLine("  {0} ms, written to {1}", t.ElapsedMilliseconds, path);
             var wrong = Trial.Of(targets, source, Model.Read(path));
+            if (request.Hand.Any(s => s.After == HandStep.When.Build))
+            {
+                fitted = Fitting.ByHand(fitted, request);
+                foreach (var line in fitted.Notes.Concat(fitted.Targets.Notes).Concat(fitted.Targets.Warnings.Select(w => "warning: " + w)).Concat(fitted.Targets.Unmet.Select(u => "not met: " + u)))
+                    Console.WriteLine("  " + line);
+                fitted.Build.Save(folder);
+                wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, Model.Read(path)));
+            }
+            HandWork.Keep(folder, fitted.Build);
             foreach (var w in wrong.Take(20))
                 Console.Error.WriteLine("  WRONG " + w);
             return wrong.Count == 0;
@@ -363,6 +376,7 @@ namespace SEGenerator
             var t = Stopwatch.StartNew();
             var build = new Build(source);
             string path = build.Save(folder);
+            HandWork.Keep(folder, build);
             long written = t.ElapsedMilliseconds;
             Console.WriteLine("  {0}; written in {1} ms to {2}", string.Join(", ", build.Blocks.GroupBy(build.StageOf).OrderBy(s => s.Key).Select(s => s.Key + " " + s.Count())), written, path);
             foreach (var g in source.Grids)
@@ -380,15 +394,7 @@ namespace SEGenerator
             var held = Hold(new[] { source });
             try
             {
-                string edits;
-                try
-                {
-                    edits = File.ReadAllText(file);
-                }
-                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)
-                {
-                    throw new UserError("the edits can't be read: " + e.Message);
-                }
+                string edits = HandStep.TextOf(file);
                 var list = Edit.Read(edits);
                 string folder = Path.Combine(outDir, FileName(source, ""));
                 Clear(folder, builds: true);

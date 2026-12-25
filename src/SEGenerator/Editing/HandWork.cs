@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using SEGenerator.Analysis;
+using SEGenerator.Blueprints;
+using SEGenerator.Building;
 using VRageMath;
 
 namespace SEGenerator.Editing
@@ -34,6 +36,38 @@ namespace SEGenerator.Editing
             return painted;
         }
 
+        /// <summary>Marks the blocks of a design as it was read that were put in place by hand.</summary>
+        public static void Mark(Model model)
+        {
+            foreach (var p in Placed(model.Source))
+                if (p.Key.Item1 < model.Grids.Count && model.Grids[p.Key.Item1].Cells.TryGetValue(p.Key.Item2, out var b) && b.Min == p.Key.Item2)
+                    b.Hand = p.Value;
+        }
+
+        static int[] C(Vector3I c) => new[] { c.X, c.Y, c.Z };
+
+        /// <summary>
+        /// Writes beside a build what it was made from, its blocks put in place by hand and its zones. What's said of the source holds for
+        /// the build too; where cells were put into its hull, source.json has them, so that it's looked for where it went.
+        /// </summary>
+        public static void Keep(string folder, Build build)
+        {
+            var source = build.Source;
+            void Put(string name, object what) => File.WriteAllText(Path.Combine(folder, name), JsonSerializer.Serialize(what));
+            if (source.Inserted.Count == 0)
+                Put("source.json", new { from = source.Source });
+            else
+                Put("source.json", new { grown = new { from = source.Source, inserted = source.Inserted.Select(i => new { axis = i.Axis, sign = i.Sign, at = i.At, by = i.By, within = i.Within is Stations w ? new { axis = w.Axis, from = w.From, to = w.To } : null }) } });
+            var manual = build.Blocks.Where(b => b.Hand != null).Select(b => new { grid = b.Grid.Index, min = C(b.Min), how = b.Hand }).ToList();
+            if (manual.Count > 0)
+                Put("manual.json", new { manual });
+            var zones = new Corrections(source).Painted.Select(z => (grid: source.Main.Index, z.label, z.cells))
+                .Concat(Painted(source.Source).Where(p => p.Key.Item1 != source.Main.Index).GroupBy(p => (grid: p.Key.Item1, label: p.Value)).Select(g => (g.Key.grid, g.Key.label, cells: g.Select(p => p.Key.Item2).Set())))
+                .GroupBy(z => (z.grid, z.label)).Select(g => new { g.Key.grid, g.Key.label, cells = g.SelectMany(z => z.cells).Set().Sorted().Select(C) }).ToList();
+            if (zones.Count > 0)
+                Put("zones.json", new { zones });
+        }
+
         static int GridOf(JsonElement row) => Corrections.CountOf(Corrections.Field(row, "grid")) ?? 0;
 
         static IEnumerable<JsonElement> Rows(string source, string kind, params string[] files)
@@ -48,7 +82,6 @@ namespace SEGenerator.Editing
         /// <summary>Writes edits.json beside an edited design.</summary>
         public static void Write(string folder, string source, string edits, Editor editor)
         {
-            int[] C(Vector3I c) => new[] { c.X, c.Y, c.Z };
             using (var doc = JsonDocument.Parse(edits))
             {
                 var list = doc.RootElement.ValueKind == JsonValueKind.Object ? Corrections.Field(doc.RootElement, "edits") : doc.RootElement;

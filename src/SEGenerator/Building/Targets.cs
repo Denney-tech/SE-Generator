@@ -64,6 +64,8 @@ namespace SEGenerator.Building
         public readonly SunRequest Sun = new SunRequest();
         /// <summary>How the hull is lengthened before anything else, one after the other.</summary>
         public readonly List<StretchRequest> Stretches = new List<StretchRequest>();
+        /// <summary>Changes made by hand between the steps that shape the hull, or to what's built.</summary>
+        internal readonly List<Editing.HandStep> Hand = new List<Editing.HandStep>();
         /// <summary>What a longer hull keeps in the source's proportion to its mass.</summary>
         public readonly HashSet<string> Kept = new HashSet<string>();
         static readonly Dictionary<string, string> s_keeps = new Dictionary<string, string> { ["accel"] = null, ["power"] = "power", ["storage"] = "storage", ["h2"] = "h2", ["solar"] = "solar panels" };
@@ -92,7 +94,7 @@ namespace SEGenerator.Building
         /// <summary>Another number gives other places where machines move.</summary>
         public int Seed = 1;
         /// <summary>Nothing is to be changed.</summary>
-        public bool IsPlain => Stretches.Count == 0 && Of(Stage.Placement) >= Freedom.Swap && Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
+        public bool IsPlain => Stretches.Count == 0 && Hand.Count == 0 && Of(Stage.Placement) >= Freedom.Swap && Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
         /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
         public double Master = 1;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
@@ -372,7 +374,7 @@ namespace SEGenerator.Building
             foreach (var (target, value) in wanted)
             {
                 double have = Value(built, target);
-                Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} {4}, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have, m_stretched == null ? "in the source" : "on the longer hull"));
+                Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} {4}, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have, m_stretched == null ? "in the source" : m_stretched.IsLonger ? "on the longer hull" : "in the design as changed by hand"));
                 if (failed.TryGetValue(target, out string said) && IsMet(have, value))
                     Unmet.Remove(said);                         // (what came after it weighs, too)
                 else if (said != null)
@@ -427,9 +429,11 @@ namespace SEGenerator.Building
             }
         }
 
-        /// <summary>A toolbar would have nothing left to act on without some blocks: it names one of them, or a group with no other.</summary>
-        bool IsNamed(params Block[] blocks)
+        /// <summary>Some blocks mustn't go: one was put there by hand, or a toolbar would have nothing left to act on, as it names one of them, or a group with no other.</summary>
+        bool Stay(params Block[] blocks)
         {
+            if (blocks.Any(b => b.Hand != null))
+                return true;
             var groups = m_site.Build.Groups;
             string NameOf(VRage.Game.MyObjectBuilder_BlockGroup g) => g.Name ?? "";
             // {a group's name: the blocks of it that would go}
@@ -749,7 +753,7 @@ namespace SEGenerator.Building
                     double less = n * blocks.Where(from.Contains).Sum(each), lighter = n * blocks.Sum(x => (double)x.Def.Game.Mass), off = Math.Abs(value(have - less, mass - lighter) - wanted);
                     if (off >= Math.Abs(now - wanted))
                         continue;
-                    if (alone || IsNamed(blocks) || TakesLastVent(blocks))
+                    if (alone || Stay(blocks) || TakesLastVent(blocks))
                         closest = Math.Min(closest, off);
                     else
                         steps.Add((off, (b.Centre - middle).Length(), blocks, less, lighter));
@@ -770,7 +774,7 @@ namespace SEGenerator.Building
             }
             if (taken > 0)
                 Notes.Add(string.Format("{0}{1} blocks taken away", what, taken));
-            return closest < Math.Abs(value(have, mass) - wanted) ? "after taking " + taken + " away, those a closer step needs are named by toolbars, carry others' conveyors, hold the grid, people or a room's air, or have no twin" : null;
+            return closest < Math.Abs(value(have, mass) - wanted) ? "after taking " + taken + " away, those a closer step needs were put there by hand, are named by toolbars, carry others' conveyors, hold the grid, people or a room's air, or have no twin" : null;
         }
 
         bool IsImage(Block b, Block twin) => b.Type == twin.Type && m_site.Mirror(b, m_mirror.axis, m_mirror.plane) is Block image && image.Key == twin.Key && image.Orientation.Equals(twin.Orientation);

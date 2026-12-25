@@ -568,7 +568,10 @@ namespace SEGenerator.Building
                 data.PositionAndOrientation = at;
                 return data;
             }).ToArray();
-            return Model.Of(m_old, blueprint, Inserted);
+            var model = Model.Of(m_old, blueprint, Inserted);
+            foreach (var g in m_old.Grids)
+                Model.Mark(model.Grids[g.Index], g == m_grid ? Kept.ToList() : g.Blocks);
+            return model;
         }
 
         void Fill(MyObjectBuilder_CubeGrid data)

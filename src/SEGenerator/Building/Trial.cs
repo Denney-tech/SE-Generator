@@ -74,6 +74,8 @@ namespace SEGenerator.Building
                 foreach (var b in added.Where(b => Was(b) == null && !SunPlaces.IsSunny(b) && main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double away) && double.IsInfinity(away)))
                     wrong.Add(b + " was added where nobody can use it");
             }
+            foreach (var b in source.Blocks.Where(b => b.Hand != null && !(build.Grids[b.Grid.Index].Cells.TryGetValue(b.Min, out var o) && o.Min == b.Min && o.Key == b.Key && o.Orientation.Equals(b.Orientation))))
+                wrong.Add(b + " was put there by hand, and is changed or gone");
             // the other grids, whose blocks may come in another look
             foreach (var g in source.Grids.Where(g => g != site.Grid && targets.Site.Build.Grids[g.Index].Any(b => !g.Blocks.Contains(b))))
             {

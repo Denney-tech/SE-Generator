@@ -117,11 +117,27 @@ namespace SEGenerator.Building
 
         static Fitting Made(Model source, Request request, IReadOnlyList<StretchRequest> stretches)
         {
-            var stretched = stretches.Count == 0 ? null : Stretched.Of(source, stretches, request.Targets.Keys.Any(k => SunRequest.Kinds.Any(s => s.Name == k)));
+            var steps = request.Hand.Where(s => s.After != Editing.HandStep.When.Build).ToList();
+            var stretched = stretches.Count == 0 && steps.Count == 0 ? null : Stretched.Of(source, stretches, steps, request.Targets.Keys.Any(k => SunRequest.Kinds.Any(s => s.Name == k)));
             var one = new Fitting { Source = stretched?.Model ?? source };
             one.Notes.AddRange(stretched?.Notes ?? new List<string>());
             one.Build = new Build(one.Source);
             one.Targets = new Targets(one.Build, new Design(one.Source), request, stretched);
+            one.Targets.Meet();
+            return one;
+        }
+
+        /// <summary>A build changed by hand once more: only its conveyors are seen to after that.</summary>
+        public static Fitting ByHand(Fitting built, Request request)
+        {
+            var changed = Stretched.ByHand(Model.Of(built.Build), request.Hand.Where(s => s.After == Editing.HandStep.When.Build));
+            var nothing = new Request { Most = true, Master = request.Master, ConveyorsOutside = request.ConveyorsOutside };
+            foreach (var f in request.Fidelity)
+                nothing.Fidelity[f.Key] = f.Value;
+            nothing.Fidelity[Stage.Placement] = 1;                          // (its machines were moved already)
+            var one = new Fitting { Source = changed.Model, Build = new Build(changed.Model) };
+            one.Notes.AddRange(changed.Notes);
+            one.Targets = new Targets(one.Build, new Design(one.Source), nothing, changed);
             one.Targets.Meet();
             return one;
         }

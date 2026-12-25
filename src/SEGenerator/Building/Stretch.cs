@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
+using SEGenerator.Editing;
 using VRageMath;
 
 namespace SEGenerator.Building
 {
-    /// <summary>A design whose hull was lengthened: a source of its own, and what of the first one is where in it.</summary>
+    /// <summary>A design whose hull was lengthened, or that was changed by hand: a source of its own, and what of the first one is where in it.</summary>
     public sealed class Stretched
     {
         public readonly Model Source;
@@ -17,6 +18,8 @@ namespace SEGenerator.Building
         /// <summary>Cells filled with armour that conveyors may take the place of.</summary>
         public HashSet<Vector3I> Filler { get; internal set; } = new HashSet<Vector3I>(Vector3I.Comparer);
         public readonly List<string> Notes = new List<string>();
+        /// <summary>More than a hand changed it.</summary>
+        public bool IsLonger => Model.Inserted.Count > Source.Inserted.Count;
 
         Stretched(Model source)
         {
@@ -25,9 +28,14 @@ namespace SEGenerator.Building
         }
 
         /// <summary>Lengthens a design by each stretch asked for, one after the other. A station is the source's own, wherever those before moved it.</summary>
-        public static Stretched Of(Model source, IReadOnlyList<StretchRequest> requests, bool addsSun)
+        internal static Stretched Of(Model source, IReadOnlyList<StretchRequest> requests, IReadOnlyList<HandStep> byHand, bool addsSun)
         {
             var hull = new Stretched(source);
+            void Hand(HandStep.When after)
+            {
+                foreach (var step in byHand.Where(s => s.After == after))
+                    hull.Change(step);
+            }
             foreach (var r in requests.Where(r => r.By > 0))
                 try
                 {
@@ -37,17 +45,65 @@ namespace SEGenerator.Building
                 {
                     throw new Fitting.NoRoom(e.Message, isDeck: false);
                 }
+            Hand(HandStep.When.Stretch);
             foreach (var r in requests)
                 foreach (var b in r.Bulges)
                     hull.Bulge(r, b);
+            Hand(HandStep.When.Bulge);
             if (requests.LastOrDefault(r => r.Cockpit > 0) is StretchRequest widened)
                 hull.Cockpit(widened);
+            Hand(HandStep.When.Cockpit);
             int decks = requests.Select(r => r.Decks).DefaultIfEmpty(0).Max();
             for (int i = 1; i <= decks; i++)
                 hull.Deck(i == decks ? requests.SelectMany(r => r.DeckZones).ToList() : new List<string>());
+            Hand(HandStep.When.Decks);
             if (requests.Any(r => r.Fair))
                 hull.Fair(requests.SelectMany(r => r.Drops).ToList());
             return hull;
+        }
+
+        /// <summary>A build changed by hand.</summary>
+        internal static Stretched ByHand(Model built, IEnumerable<HandStep> steps)
+        {
+            var hull = new Stretched(built);
+            foreach (var step in steps)
+                hull.Change(step);
+            return hull;
+        }
+
+        /// <summary>Makes the edits of a list. What's put in place stays as it is from then on; what a removal was filled with, conveyors may take the place of.</summary>
+        void Change(HandStep step)
+        {
+            var main = Model.Main;
+            var editor = new Editor(Model);
+            var painted = new Corrections(Model).Painted.SelectMany(z => z.cells.Select(c => new KeyValuePair<(int, Vector3I), string>((main.Index, c), z.label))).ToList();
+            editor.Carry(Model.Blocks.Where(b => b.Hand != null).Select(b => new KeyValuePair<(int, Vector3I), string>((b.Grid.Index, b.Min), b.Hand)), painted);
+            editor.Apply(step.Edits);
+            var model = editor.Result;
+            if (model.Main.Index != main.Index)
+                throw new UserError(step + ": the edits leave another grid the design's biggest");
+            foreach (var b in model.Blocks)
+                b.Hand = editor.Placed.TryGetValue((b.Grid.Index, b.Min), out string how) ? how : null;
+            var first = new HashSet<Block>(main.Blocks);
+            var now = new Dictionary<Block, Block>();
+            var blocks = editor.Build.Grids[main.Index];
+            for (int i = 0; i < blocks.Count; i++)
+            {
+                var (was, b) = (blocks[i].Origin ?? blocks[i], model.Main.Blocks[i]);
+                now[was] = b;
+                if (!first.Contains(was) && b.Hand == null)
+                    Filler.Add(b.Min);
+            }
+            Now = Now.Where(n => now.ContainsKey(n.Value)).ToDictionary(n => n.Key, n => now[n.Value]);
+            Filler.RemoveWhere(c => model.Main.Cells.TryGetValue(c, out var b) && b.Hand != null);
+            if (editor.Painted.Count != painted.Count || painted.Any(p => !editor.Painted.TryGetValue(p.Key, out string label) || label != p.Value))
+            {
+                model.Zoned = editor.Painted.Where(p => p.Key.grid == main.Index).GroupBy(p => p.Value).OrderBy(g => g.Key, StringComparer.Ordinal).SelectMany(g => Cells.Parts(g.Select(p => p.Key.cell).Set()).Select(p => (g.Key, p))).ToList();
+                model.IsRepainted = true;
+            }
+            Model = model;
+            Notes.Add(step + ": " + editor.Made + " edits made of " + step.Edits.Count);
+            Notes.AddRange(editor.Notes.Select(n => "  " + n));
         }
 
         /// <summary>Builds a section, again with what nothing holds on the side that has what held it.</summary>
@@ -227,7 +283,7 @@ namespace SEGenerator.Building
             foreach (var (type, places) in drops)
             {
                 int before = dropped.Count;
-                foreach (var b in Model.Main.Blocks.Where(b => b.Type.Equals(type, StringComparison.OrdinalIgnoreCase) && b.Extent == Vector3I.One && Cells.Around.Any(d => places.Contains(PlaceOf(design.Frame, d)) && LooksOut(design.Air.Envelope, b.Min, d))))
+                foreach (var b in Model.Main.Blocks.Where(b => b.Hand == null && b.Type.Equals(type, StringComparison.OrdinalIgnoreCase) && b.Extent == Vector3I.One && Cells.Around.Any(d => places.Contains(PlaceOf(design.Frame, d)) && LooksOut(design.Air.Envelope, b.Min, d))))
                     if (b.Min.Neighbours().Select(n => Model.Main.Cells.TryGetValue(n, out var o) ? o : null).FirstOrDefault(o => o != null && ArmourShapes.IsHull(o)) is Block like)
                         dropped[b.Min] = site.Like(like, BlockDef.Find("CubeBlock/" + (Model.Main.Large ? "Large" : "Small") + (ArmourShapes.IsHeavy(like.Def) ? "Heavy" : "") + "BlockArmorBlock"), b.Min, MyBlockOrientation.Identity, plain: true);
                 if (dropped.Count == before)

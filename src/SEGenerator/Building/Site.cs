@@ -116,7 +116,7 @@ namespace SEGenerator.Building
             data.BlockOrientation = orientation;
             if (bare)
                 data.SkinSubtypeId = null;
-            return new Block(Grid, data);
+            return new Block(Grid, data) { Hand = b.Hand, Origin = b.Origin ?? b };
         }
 
         /// <summary>A block for trying a place with: quick to make, and not to be built.</summary>

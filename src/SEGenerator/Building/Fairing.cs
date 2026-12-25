@@ -64,7 +64,7 @@ namespace SEGenerator.Building
         public static Func<Vector3I, int> AirOf(Air air) => c => air.RoomOf.TryGetValue(c, out int r) ? air.Rooms[r].Compartment : air.Space.Contains(c) || !c.IsInsideInclusiveEnd(air.Grid.Min, air.Grid.Max) ? Outside : Pocket;
 
         static Dictionary<Vector3I, ArmourPiece> PiecesOf(Dictionary<Vector3I, Block> cells, Envelope envelope) =>
-            envelope.Skin.Where(c => cells.TryGetValue(c, out var b) && IsPiece(b)).ToDictionary(c => c, c => ArmourShapes.PieceOf(cells[c]), Vector3I.Comparer);
+            envelope.Skin.Where(c => cells.TryGetValue(c, out var b) && IsPiece(b) && b.Hand == null).ToDictionary(c => c, c => ArmourShapes.PieceOf(cells[c]), Vector3I.Comparer);
 
         /// <summary>Armour of the hull's own; not a panel, which has no body.</summary>
         internal static bool IsPiece(Block b) => ArmourShapes.IsHull(b) && !b.Subtype.Contains("Panel");
