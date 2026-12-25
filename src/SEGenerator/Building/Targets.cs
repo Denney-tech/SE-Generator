@@ -52,6 +52,8 @@ namespace SEGenerator.Building
         public readonly PieceSets Pieces = new PieceSets();
         public readonly UpgradeRequest Upgrades = new UpgradeRequest();
         public readonly VentRequest Vents = new VentRequest();
+        /// <summary>Where on the hull sun blocks go.</summary>
+        public readonly SunRequest Sun = new SunRequest();
         /// <summary>Nothing is to be changed.</summary>
         public bool IsPlain => Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
         /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
@@ -81,8 +83,8 @@ namespace SEGenerator.Building
     /// <summary>What a kind of block gives a design, and where more of it goes.</summary>
     sealed class Kind
     {
-        /// <summary>In the hull's dead space; on the hull, clear all round to turn; on the hull, clear ahead to fire; in a room.</summary>
-        public enum Place { Inside, Turret, Gun, Room }
+        /// <summary>In the hull's dead space; on the hull, clear all round to turn; on the hull, clear ahead to fire; in a room; flat on the hull, in the sun.</summary>
+        public enum Place { Inside, Turret, Gun, Room, Sun }
         /// <summary>The network it must join.</summary>
         public enum Net { None, Main, Hydrogen }
 
@@ -137,7 +139,7 @@ namespace SEGenerator.Building
             new Kind { Name = "assemblers", Joins = Net.Main, Of = b => One(b.Type == "Assembler" && b.Family != "food processors") },
             new Kind { Name = "turrets", Where = Place.Turret, Joins = Net.Main, Of = b => One(b.Family == "turrets") },
             new Kind { Name = "weapons", Where = Place.Gun, Joins = Net.Main, Of = b => One(b.Family == "fixed guns" || b.Family == "launchers") },
-        }.Concat(Furniture.All).ToList();
+        }.Concat(SunRequest.Kinds).Concat(Furniture.All).ToList();
 
         /// <summary>Hydrogen comes from it, or is kept in it.</summary>
         public static bool HasHydrogen(Block b) => b.Type == "OxygenGenerator" && b.Family != "irrigation" || Tank(b, true) > 0;
@@ -186,6 +188,7 @@ namespace SEGenerator.Building
     ///   accel.WAY (m/s2), thrust.WAY (N)    thrusters pushing forward, back, left, right, up or down
     ///   thrusters.WAY.TYPE (a count)           ... ion, hydrogen or atmospheric ones
     ///   cargo, power, storage, h2, o2, refineries, assemblers, turrets, weapons
+    ///   solar panels, oxygen farms, algae farms   on the hull, in the sun
     ///   what rooms are furnished with (Furniture): beds, kitchens, medical rooms, farm plots ...
     /// </summary>
     public sealed partial class Targets
@@ -258,8 +261,8 @@ namespace SEGenerator.Building
                 throw new UserError("these need DLCs the build may not use:\n  " + string.Join("\n  ", m_locked));
             bool IsMet(double have, double value) => Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9);
             bool IsThrust(string t) => t.StartsWith("accel.") || t.StartsWith("thrust.") || t.StartsWith("thrusters.");
-            // (vents after what makes and keeps their oxygen)
-            var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target == "air vents" ? 1 : 0).ThenBy(t => t.target, StringComparer.Ordinal).ToList();
+            // (sun blocks after what's inside, the wide panels before the farms that fit round them; vents after what makes and keeps their oxygen)
+            var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target == "air vents" ? int.MaxValue : SunRequest.TurnOf(t.target)).ThenBy(t => t.target, StringComparer.Ordinal).ToList();
             var thrust = wanted.Where(t => IsThrust(t.target)).OrderBy(t => t.target.StartsWith("thrusters.") ? 0 : 1).ThenBy(t => t.target, StringComparer.Ordinal).ToList();
             var failed = new Dictionary<string, string>();                      // {target: what's said of it}
             void Bring(string target, double value)
@@ -492,6 +495,8 @@ namespace SEGenerator.Building
                 return Take(own, kind.Of, have, wanted, now.Mass, (v, m) => v, "", b => Mirror);
             if (kind.Where == Kind.Place.Room)
                 return kind.Stowed && own.Count > 0 && Machines(kind.AsMachine(), wanted, now) == null ? null : Furnish(kind, wanted, Measured.Kinds[kind.Name]);
+            if (kind.Where == Kind.Place.Sun)
+                return InSun(kind, own, wanted, have);
             if (own.Count == 0)
                 return "the design has none to copy";
             var models = own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).Select(g => g.ToList()).ToList();

@@ -67,7 +67,8 @@ namespace SEGenerator.Building
                     wrong.Add(cut.Count + " cells people walked in are cut off, one at " + cut[0]);
                 foreach (var b in walked.Uses.Where(u => !double.IsInfinity(u.Value)).Select(u => u.Key).Where(b => main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double at) && double.IsInfinity(at)))
                     wrong.Add(b + " can't be used any more");
-                foreach (var b in added.Where(b => Was(b) == null && main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double at) && double.IsInfinity(at)))
+                // (a farm on the hull is worked through its conveyors)
+                foreach (var b in added.Where(b => Was(b) == null && !SunPlaces.IsSunny(b) && main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double at) && double.IsInfinity(at)))
                     wrong.Add(b + " was added where nobody can use it");
             }
             // the other grids, whose blocks may come in another look

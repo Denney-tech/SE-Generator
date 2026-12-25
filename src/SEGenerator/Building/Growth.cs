@@ -14,7 +14,7 @@ namespace SEGenerator.Building
     sealed class Growth
     {
         const int Routes = 30;                  // places tried for a way to the conveyors before giving up
-        const int Compared = 8;                 // ... and compared for the fewest pieces once one has a way
+        const int Compared = 8;
         const int OutsidePiece = 20;            // a piece over the outside counts as this many more, where it's to be avoided
         public const double Tolerance = 0.02;   // a target this near is met
 
@@ -29,22 +29,30 @@ namespace SEGenerator.Building
         public IReadOnlyList<MyBlockOrientation> Poses;
         /// <summary>The least cells copies may start at, and whether one may stand in a cell.</summary>
         public Func<IEnumerable<Vector3I>> Places;
+        /// <summary>... in one pose; null where they're the same in all.</summary>
+        public Func<MyBlockOrientation, IEnumerable<Vector3I>> PlacesOf;
         public Func<Vector3I, bool> Open;
         /// <summary>Whether a copy may stand where it does, all told.</summary>
         public Func<Block, bool> Fits;
         /// <summary>How far a place, by its least and most cell, is from a good one: less is better.</summary>
         public Func<Vector3I, Vector3I, double> Score;
-        /// <summary>... with the block turned so in it.</summary>
+        /// <summary>... with the block turned so in it; infinite where it can't stand so.</summary>
         public Func<Vector3I, Vector3I, MyBlockOrientation, double> Turned = (min, max, pose) => 0;
         /// <summary>How far a place is from the placement rules: less is better, and goes before the score; Exposure.Barred where they refuse it, for the reason after.</summary>
         public Func<Vector3I, Vector3I, double> Misses = (min, max) => 0;
         public string Bar;
         /// <summary>Where the design would have it; others are used and counted (Astray).</summary>
         public Func<Block, bool> Preferred = b => true;
+        /// <summary>The places compared for the fewest pieces once one has a way: 0 takes the best that has one, however long.</summary>
+        public int Choice = Compared;
+        /// <summary>What's added may hold the next, so every place is tried again after it.</summary>
+        public bool InRows;
         /// <summary>What a copy takes the place of.</summary>
         public Func<Block, IEnumerable<Block>> Displaces = b => new Block[0];
         /// <summary>The blocks one of whose networks a copy must join; null when it needs none.</summary>
         public Func<Block, bool> Joins;
+        /// <summary>... and how: the pieces laid, or null when there's no way.</summary>
+        public Func<Block, List<Block>> Join;
         /// <summary>Whether copies, placed and joined, may stay.</summary>
         public Func<IReadOnlyList<Block>, bool> Accept = b => true;
         /// <summary>What it says of places none of which it accepts.</summary>
@@ -68,6 +76,7 @@ namespace SEGenerator.Building
             m_site = site;
             m_router = router;
             m_like = like;
+            Join = b => m_router.Connect(b, Joins);
             Have = have;
             Mass = mass;
         }
@@ -107,19 +116,22 @@ namespace SEGenerator.Building
                 bool barred = false;                                    // places, all refused by the rules
                 bool any = false;                                       // room, though every step from it overshoots
                 var spots = new List<Spot>();
-                var starts = Places().ToList();
+                var starts = PlacesOf == null ? Places().ToList() : null;
                 for (int i = 0; i < Poses.Count; i++)
                 {
                     var reach = Reach(m_like.Def, Poses[i]);
                     if (!Twin(Poses[i], out var twin))
                         continue;
-                    foreach (var min in starts)
+                    foreach (var min in starts ?? PlacesOf(Poses[i]))
                     {
                         var max = min + reach;
                         if (m_refused.Contains((min, Poses[i])) || !AllOpen(min, max))
                             continue;
                         bool pair = Mirror is (int axis, double plane) && min[axis] + max[axis] != (int)Math.Round(2 * plane);
                         if (pair && !AllOpen(Image(min, max), Image(min, max) + reach))
+                            continue;
+                        double turned = Turned(min, max, Poses[i]);
+                        if (double.IsInfinity(turned) || pair && double.IsInfinity(Turned(Image(min, max), Image(min, max) + reach, twin)))
                             continue;
                         double misses = Math.Max(Misses(min, max), pair ? Misses(Image(min, max), Image(min, max) + reach) : 0);
                         if (misses == Exposure.Barred)
@@ -130,7 +142,7 @@ namespace SEGenerator.Building
                         any = true;
                         double after = Value(Have + (pair && TwinCounts(twin) ? 2 : 1) * Each, Mass + (pair ? 2 : 1) * each);
                         if (Off(after) < Off(now))
-                            spots.Add(new Spot(min, i, Math.Round(Off(after) / Math.Max(Math.Abs(wanted) * 0.01, 1e-12)), misses, Score(min, max) + Turned(min, max, Poses[i])));
+                            spots.Add(new Spot(min, i, Math.Round(Off(after) / Math.Max(Math.Abs(wanted) * 0.01, 1e-12)), misses, Score(min, max) + turned));
                     }
                 }
                 if (spots.Count == 0)
@@ -152,7 +164,7 @@ namespace SEGenerator.Building
                     if (placed != null)
                         ways.Add((pieces, tried, s));
                     tried++;
-                    if (placed != null && pieces == 0 || ways.Count > 0 && tried > Compared || tried >= Routes)
+                    if (placed != null && pieces == 0 || ways.Count > 0 && tried > Choice || tried >= Routes)
                         break;
                 }
                 if (tried == 0)
@@ -170,6 +182,8 @@ namespace SEGenerator.Building
                     return refused || Joins == null ? Refusal : "no place could be joined to its conveyor network";
                 Added.AddRange(best);
                 Astray += best.Count(b => !Preferred(b));
+                if (InRows)
+                    Forget();
             }
         }
 
@@ -239,7 +253,7 @@ namespace SEGenerator.Building
                 stood = b == pair[pair.Length - 1];
                 if (Joins == null)
                     continue;
-                var way = m_router.Connect(b, Joins);
+                var way = Join(b);
                 if (way == null)
                 {
                     stood = true;

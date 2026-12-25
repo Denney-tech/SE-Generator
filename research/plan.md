@@ -6220,7 +6220,22 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       the same on both sides gets single pieces after the pairs. 24 designs asked for nine kinds: no fault, every
       piece usable by the game's whole walk afterwards. Beside the Python on five of them, as many or more placed.
       Not yet: a visible irrigation system, mixed styles (`--mix`), cabins' kits and an airlock's own tank, which come with the
-      rooms a stretch or a growth adds; sun blocks on the hull (`add_sun`).
+      rooms a stretch or a growth adds.
+    - **Sun blocks on the hull** (`SunBlocks`, `SunPlaces`, `SunRequest`, `KeepOut`; targets solar panels, oxygen farms, algae
+      farms; `--sun KIND:on=PLACES:only=SURFACES:point=out|along:edges=take`, `--sun-zone`, `--sun-wings CELLS:square|angled|stepped`
+      for the Python's seven options): the Python's rule (flat on a surface, half on solid faces, six cells of open sky, the
+      design's own rows and zones first), with these differences:
+      - **The game must hold it.** The colourable panels have mounts on their edges alone, so one lying flat on a deck
+        with nothing beside it falls off. The Python places them so: beside it on eight designs, the counts are the same
+        on six, and the one panel more it has on each of the other two is loose.
+      - **What works in the sun is what the game says** (`SunPanel`: the side, whether its back works, the points it looks
+        from), so mods' panels count.
+      - **Light by the game's rays:** a place needs a quarter of an open sky's light, and one with half goes first; the
+        build says what the added ones get beside the design's own (published designs' own average 30 to 100 %). The game's
+        physics gives the built panels as much or more.
+      - **Arrays that hang** grow a block's length past the design's own at most, so they fill out round the hull and don't run
+        off in a line.
+      - None goes over a window, before a camera or in a thruster's flame, or before one already there.
     - **Counted types are left alone:** an acceleration target neither adds nor takes thrusters of a type that
       `thrusters.WAY.TYPE` counts (the two undid each other).
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session

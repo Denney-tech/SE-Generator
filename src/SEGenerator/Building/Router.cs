@@ -63,6 +63,7 @@ namespace SEGenerator.Building
         readonly HashSet<Vector3I> m_hull;
         readonly HashSet<Block> m_laid = new HashSet<Block>();
         readonly HashSet<Vector3I> m_leaks = new HashSet<Vector3I>(Vector3I.Comparer);      // plating whose place no duct seals
+        readonly HashSet<Vector3I> m_feeds = new HashSet<Vector3I>(Vector3I.Comparer);
         readonly Dictionary<Run, (BlockDef straight, BlockDef bend)> m_style = new Dictionary<Run, (BlockDef, BlockDef)>();
         readonly BlockDef m_junction;
         internal BlockDef Junction => m_junction;
@@ -121,6 +122,20 @@ namespace SEGenerator.Building
         {
             var pieces = Connect(b, wanted, longest, Outside == Over.Allow ? OutsideAllowed : (double?)null);
             return pieces == null && Outside == Over.Avoid ? Connect(b, wanted, longest, OutsideCost) : pieces;
+        }
+
+        /// <summary>... through the inside alone, but for the one cell outside that a port of the block opens on.</summary>
+        internal List<Block> Feed(Block b, Func<Block, bool> wanted, int longest)
+        {
+            m_feeds.UnionWith(b.Ports.Select(p => p.Cell.Next(p.Direction)).Where(IsOpenOutside));
+            try
+            {
+                return Connect(b, wanted, longest, null);
+            }
+            finally
+            {
+                m_feeds.Clear();
+            }
         }
 
         List<Block> Connect(Block b, Func<Block, bool> wanted, int? longest, double? outside)
@@ -211,9 +226,9 @@ namespace SEGenerator.Building
             }
             if (m_hull.Contains(c))
                 return (InsideCost, Run.Inside);
-            if (outside == null)
+            if (outside == null && !m_feeds.Contains(c))
                 return null;
-            return (outside.Value, Run.Outside);
+            return (outside ?? OutsideAllowed, Run.Outside);
         }
 
         bool IsPlating(Block b) => m_site.Build.StageOf(b) == Stage.Skin || Walls.Contains(b.Family) && b.Min.Neighbours().Any(IsOpenOutside);

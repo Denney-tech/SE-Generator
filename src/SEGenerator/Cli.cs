@@ -27,6 +27,7 @@ namespace SEGenerator
             + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover=cubes]] [--thrust-fill WAY=TYPE[+TYPE]]\n"
             + "                        [--upgrades refineries|assemblers|all=productivity|effectiveness|energy[:SHARE][+...]]\n"
             + "                        [--vents every|min=CELLS|main|none] [--airlock-vents each|none]\n"
+            + "                        [--sun solar|oxygen|algae|all[:on=PLACE+not-PLACE][:only=SURFACE+SURFACE][:point=out|along][:edges=take|keep]] [--sun-zone NAME=WEIGHT] [--sun-wings CELLS[:square|angled|stepped]]\n"
             + "                        [--conveyor-pieces source|junction|reinforced | hull|inside|outside=source|junction|reinforced|industrial]\n"
             + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] SOURCE...\n"
             + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
@@ -244,6 +245,12 @@ namespace SEGenerator
                     request.Vents.Set(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--airlock-vents")
                     request.Vents.SetAirlocks(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--sun")
+                    request.Sun.Set(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--sun-zone")
+                    request.Sun.SetZone(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--sun-wings")
+                    request.Sun.SetWings(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--conveyor-pieces")
                     request.Pieces.Set(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--bank" || args[i] == "--thrust-fill")

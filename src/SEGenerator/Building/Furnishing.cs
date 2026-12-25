@@ -79,7 +79,7 @@ namespace SEGenerator.Building
             string kits = Path.Combine(Paths.Root, "research", "corpus", "kits.json");
             if (File.Exists(kits))
                 using (var json = JsonDocument.Parse(File.ReadAllBytes(kits)))
-                    if (json.RootElement.TryGetProperty(kind.Zone, out var zone) && zone.GetProperty("families").TryGetProperty(kind.Family, out var family))
+                    if (json.RootElement.TryGetProperty(kind.Zone ?? "", out var zone) && zone.GetProperty("families").TryGetProperty(kind.Family, out var family))
                         keys.AddRange(family.GetProperty("keys").EnumerateArray().Select(k => k.GetString()).Where(k => k.Contains(kind.Has)));
             keys.Add(kind.Fallback);
             keys.Add(kind.Fallback.Replace("/Large", "/Small"));
@@ -114,22 +114,9 @@ namespace SEGenerator.Building
             if (kind.Name == "air vents")
                 return FurnishVents(wanted - now);
             var own = m_site.Blocks.Where(b => kind.Of(b) > 0).ToList();
-            Block among = own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).FirstOrDefault()?.First(), like;
-            if (among != null)
-            {
-                like = Styled(among, out string locked);
-                if (like == null)
-                    return locked;
-            }
-            else
-            {
-                var all = Furniture.Blocks(kind, m_site.Grid.Large).ToList();
-                var def = all.Select(d => m_request.Looks.Choose(d, m_main)).FirstOrDefault(d => d != null);
-                if (def == null)
-                    return all.Count == 0 ? "the game has no such block for a " + (m_site.Grid.Large ? "large" : "small") + " grid" : "they need a DLC the build may not use";
-                var paint = m_site.Blocks.FirstOrDefault(b => s_furnished.Contains(b.Family)) ?? m_site.Blocks[0];
-                like = m_site.Like(paint, def, Vector3I.Zero, MyBlockOrientation.Identity, plain: true);
-            }
+            var like = CopiedFor(kind, own, out var among, out string none);
+            if (like == null)
+                return none;
             var up = m_design.Frame.Up;
             var zones = m_design.Uses.Rooms.ZoneOf;
             var rooms = m_design.Air.RoomOf;
