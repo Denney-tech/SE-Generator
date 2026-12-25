@@ -43,11 +43,16 @@ namespace SEGenerator.Building
                 throw new UserError("the game has no DLC called " + string.Join(", ", wrong) + ", only " + string.Join(", ", dlcs.OrderBy(d => d, StringComparer.Ordinal)));
         }
 
-        public bool Allows(MyDefinitionBase d) => m_dlcs == null || d?.DLCs == null || d.DLCs.All(m_dlcs.Contains);
+        public bool Allows(MyDefinitionBase d) => !Barred(d).Any();
+
+        /// <summary>The DLCs something needs that may not be used.</summary>
+        internal IEnumerable<string> Barred(MyDefinitionBase d) => m_dlcs == null || d?.DLCs == null ? new string[0] : d.DLCs.Where(x => !m_dlcs.Contains(x));
 
         /// <summary>Whether an armour skin may be used.</summary>
-        public bool AllowsSkin(string skin) => m_dlcs == null || string.IsNullOrEmpty(skin)
-            || Allows(MyDefinitionManager.Static.GetDefinition(new MyDefinitionId(typeof(MyObjectBuilder_AssetModifierDefinition), skin)));
+        public bool AllowsSkin(string skin) => !BarredBySkin(skin).Any();
+        internal IEnumerable<string> BarredBySkin(string skin) => m_dlcs == null ? new string[0] : DlcsOfSkin(skin).Where(d => !m_dlcs.Contains(d));
+        // (the game keeps skins apart: GetDefinition doesn't find them)
+        internal static IReadOnlyList<string> DlcsOfSkin(string skin) => (string.IsNullOrEmpty(skin) ? null : MyDefinitionManager.Static.GetAssetModifierDefinition(new MyDefinitionId(typeof(MyObjectBuilder_AssetModifierDefinition), skin))?.DLCs) ?? new string[0];
 
         /// <summary>The block to use for one: itself or another look of it; null when neither may be used.</summary>
         public BlockDef Choose(BlockDef block, GridKind grid)

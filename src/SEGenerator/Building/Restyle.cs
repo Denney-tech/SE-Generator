@@ -25,6 +25,8 @@ namespace SEGenerator.Building
 
         /// <summary>What needs a DLC the build may not use, each in a line: a player without it couldn't paste the blueprint.</summary>
         readonly List<string> m_locked = new List<string>();
+        /// <summary>... and those DLCs.</summary>
+        readonly HashSet<string> m_needed = new HashSet<string>();
         readonly GridKind m_main;
 
         /// <summary>A block to copy in the build's look; null, and why, where none may be used.</summary>
@@ -63,12 +65,17 @@ namespace SEGenerator.Building
                         skins.Add(skin);
                     }
                     else if (!looks.AllowsSkin(skin))
+                    {
+                        m_needed.UnionWith(looks.BarredBySkin(skin));
                         locked.Add("the armour skin " + skin + " (" + Release(b) + " takes it off)");
+                    }
                     if (b.Def == null)
                         continue;
                     var look = looks.Choose(b.Def, kind);
                     if (look == b.Def)
                         continue;
+                    if (look == null || !looks.Allows(b.Def.Game))
+                        m_needed.UnionWith(looks.Barred(b.Def.Game));
                     if (look == null)
                         locked.Add(b.Def.Key + ", which comes in no look that may be used");
                     else if (!free && looks.Allows(b.Def.Game))
