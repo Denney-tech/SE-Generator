@@ -609,9 +609,8 @@ namespace SEGenerator.Building
                     return m_hosts;
                 m_hosts = new Dictionary<Vector3I, string>(Vector3I.Comparer);
                 var doors = m_site.Blocks.Where(b => b.IsDoor).SelectMany(b => b.Cells()).SelectMany(c => c.Neighbours()).Set();
-                foreach (var r in m_design.Uses.Rooms.Rooms.Where(r => m_request.Hosts.Any(h => r.Label?.Contains(h) == true)))
-                    foreach (var c in m_design.Air.Rooms[r.Index].Cells.Where(c => m_site.IsFree(c) && !doors.Contains(c)))
-                        m_hosts[c] = r.Label;
+                foreach (var z in m_design.Uses.Rooms.ZoneOf.Where(z => m_request.Hosts.Any(h => z.Value?.Contains(h) == true) && m_design.Air.RoomOf.ContainsKey(z.Key) && m_site.IsFree(z.Key) && !doors.Contains(z.Key)))
+                    m_hosts[z.Key] = z.Value;
                 return m_hosts;
             }
         }

@@ -75,7 +75,7 @@ namespace SEGenerator.Building
                 using (var json = JsonDocument.Parse(File.ReadAllBytes(kits)))
                     foreach (var z in json.RootElement.EnumerateObject().Where(z => z.Name != but && s_suggested.Contains(z.Name)))
                         designs[z.Name] = z.Value.TryGetProperty("designs", out var n) ? n.GetInt32() : 0;
-            var has = new HashSet<string>(design.Uses.Rooms.Rooms.Select(r => r.Label));
+            var has = new HashSet<string>(design.Uses.Rooms.ZoneOf.Values);
             return designs.OrderBy(d => has.Contains(d.Key) ? 1 : 0).ThenByDescending(d => d.Value).ThenBy(d => Array.IndexOf(s_suggested, d.Key)).Select(d => d.Key).FirstOrDefault();
         }
 
