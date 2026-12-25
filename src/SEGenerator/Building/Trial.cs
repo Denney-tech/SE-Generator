@@ -69,7 +69,8 @@ namespace SEGenerator.Building
                 var walk = now.Walk;
                 var walked = targets.Design.Walk;
                 var down = Base6Directions.GetFlippedDirection(targets.Design.Frame.Up);        // (on a slimmer floor their feet are in the cell below)
-                var cut = walked.Reached.Where(c => targets.Design.Air.Envelope.Volume.Contains(c) && !walk.Reached.Contains(c) && !walk.Reached.Contains(c.Next(down)) && !main.Cells.ContainsKey(c)).ToList();
+                // (a cell only an elbow came into, over a rail say, is no way lost: Passage keeps those people stood in)
+                var cut = walked.Places.Select(walked.CellOf).Distinct(Vector3I.Comparer).Where(c => targets.Design.Air.Envelope.Volume.Contains(c) && !walk.Reached.Contains(c) && !walk.Reached.Contains(c.Next(down)) && !main.Cells.ContainsKey(c)).ToList();
                 if (cut.Count > 0)
                     wrong.Add(cut.Count + " cells people walked in are cut off, one at " + cut[0]);
                 wrong.AddRange(Idle(targets, now));
