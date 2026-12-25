@@ -75,7 +75,7 @@ namespace SEGenerator.Building
                     Grow();
                     continue;                                   // (not a try of what was asked for)
                 }
-                catch (UserError e)
+                catch (UserError e) when (!(e is DlcsNeeded))                   // (no length would do without them)
                 {
                     refused = refused ?? e;
                     tried.Add(size + ": refused");

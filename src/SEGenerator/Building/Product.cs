@@ -94,15 +94,21 @@ namespace SEGenerator.Building
             var before = source;
             source = Hangar.Of(source, ref asked, said, one.Wrong);
             bool hasCraft = source != before;
-            request = main.For(source, asked, said);
-            one.Say(said);
             Fitting fitted;
+            bool isTold = false, hasRooms = true;
             try
             {
+                request = main.For(source, asked, said);
+                hasRooms = !request.Stretches.SequenceEqual(asked.Stretches);
+                one.Say(said);
+                isTold = true;
                 fitted = Fitting.Of(source, request);
             }
-            catch (UserError e) when (request.Most && !request.Stretches.SequenceEqual(asked.Stretches))
+            catch (UserError e) when (!(e is DlcsNeeded) && asked.Most && hasRooms)
             {
+                // (the section is too short for them, or no cut takes one that long)
+                if (!isTold)
+                    one.Say(said);
                 one.Say(new[] { "warning: no new section takes the rooms of their own (" + e.Message.Split('\n').Last().Trim() + "): built without" });
                 request = main.For(source, asked, new List<string>(), rooms: false);
                 fitted = Fitting.Of(source, request);
