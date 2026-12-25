@@ -64,7 +64,7 @@ namespace SEGenerator.Building
                         failed.UnionWith(part);
                 }
                 if (failed.Count > 0)
-                    Unmet.Add("conveyors: " + (m_stretched.IsLonger ? "the longer hull parts " : "the changes by hand part ") + string.Join(", ", failed.Where(b => !Router.IsPiece(b)).Take(4)) + (failed.Count > 4 ? " and what's on their network" : "") + " from the rest, and there's no way to join them"
+                    Unmet.Add("conveyors: " + (m_stretched.IsLonger ? "the longer hull parts " : "the changes to the hull part ") + string.Join(", ", failed.Where(b => !Router.IsPiece(b)).Take(4)) + (failed.Count > 4 ? " and what's on their network" : "") + " from the rest, and there's no way to join them"
                         + (m_router.MaySwap ? "" : " (--stage networks=0.9 lets conveyors through plating)"));
             }
             if (joined > 0)

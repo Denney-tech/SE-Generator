@@ -137,12 +137,13 @@ namespace SEGenerator.Analysis
         }
 
         /// <summary>An event by its number in the controllers' list: the game's definition of it.</summary>
-        static string EventOf(long id)
-        {
-            foreach (var e in MyDefinitionManager.Static.GetEntityComponentDefinitions().Where(e => e.Id.SubtypeName == "EventControllerBlockComponent"))
-                if (e.GetType().GetField("UniqueSelectionId", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) is FieldInfo field && Convert.ToInt64(field.GetValue(e)) == id)
-                    return e.Id.TypeId.ToString().Replace("MyObjectBuilder_", "");
-            return "event " + id;
-        }
+        static string EventOf(long id) => AllEvents.Where(e => e.id == id).Select(e => e.name).FirstOrDefault() ?? "event " + id;
+
+        /// <summary>The number of an event, by the name of its definition.</summary>
+        internal static long IdOf(string name) => AllEvents.First(e => e.name == name).id;
+
+        static IEnumerable<(long id, string name)> AllEvents => MyDefinitionManager.Static.GetEntityComponentDefinitions().Where(e => e.Id.SubtypeName == "EventControllerBlockComponent")
+            .Select(e => (own: e.GetType().GetField("UniqueSelectionId", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic), e)).Where(e => e.own != null)
+            .Select(e => (Convert.ToInt64(e.own.GetValue(e.e)), e.e.Id.TypeId.ToString().Replace("MyObjectBuilder_", "")));
     }
 }

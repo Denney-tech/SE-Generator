@@ -23,7 +23,9 @@ namespace SEGenerator
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
             + "  SEGenerator reproduce --out DIR [--target NAME=SPEC] [--stage STAGE=FIDELITY] [--no-symmetry] [--most]\n"
             + "                        [--stretch AT:CELLS[:moulded][:floor=fill|copy][:runs=carry|profile][:interior=void|fill][:axis=x+][:mirror=both|one]]\n"
-            + "                        [--decks N] [--cockpit CELLS] [--fair] [--edits FILE[:after=stretch|bulge|cockpit|decks|build]] [--seed N] [--keep accel+power+storage+h2+solar] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
+            + "                        [--decks N] [--cockpit CELLS] [--fair] [--grow FLOOR[:SIDE[:auto|mirror|none[:spare|match[:ZONE[:bolted|hull]]]]]]\n"
+            + "                        [--airlock-automation interlock|cycle|none] [--airlock-tank]\n"
+            + "                        [--edits FILE[:after=stretch|bulge|cockpit|decks|build]] [--seed N] [--keep accel+power+storage+h2+solar] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
             + "                        [--fidelity F] [--dlcs all|none|owned|NAME,NAME] [--style LOOK|LAYER:NAME=LOOK]\n"
             + "                        [--bank WAY[.TYPE][:shape=keep|linear|rect|square|cluster][:split=type|none][:max=N][:mirror=yes|no]\n"
             + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover[=cubes]]] [--thrust-fill WAY=TYPE[+TYPE]]\n"
@@ -226,6 +228,12 @@ namespace SEGenerator
                     request.Stretches.AddRange(StretchRequest.Read(++i < args.Length ? args[i] : ""));
                 else if (args[i] == "--decks")
                     decks = ++i < args.Length ? args[i] : "";
+                else if (args[i] == "--grow")
+                    request.Rooms.Add(GrowRequest.Read(++i < args.Length ? args[i] : ""));
+                else if (args[i] == "--airlock-automation")
+                    request.Locks.Set(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--airlock-tank")
+                    request.Locks.OwnTank = true;
                 else if (args[i] == "--edits")
                     request.Hand.Add(HandStep.Read(++i < args.Length ? args[i] : ""));
                 else if (args[i] == "--fair")

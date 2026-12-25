@@ -184,7 +184,8 @@ namespace SEGenerator.Building
         /// Gives a room a vent that joins the oxygen: on its ceiling or a wall where nobody stands, or in the place of a ceiling or wall block
         /// where the zoning stage may change, or anywhere in it people can still get by. The vent, or null and why.
         /// </summary>
-        Block AddVent(HashSet<Vector3I> room, Func<Block, bool> supply, out string why)
+        /// <param name="but">Cells it's to leave free, if others will do.</param>
+        Block AddVent(HashSet<Vector3I> room, Func<Block, bool> supply, out string why, HashSet<Vector3I> but = null)
         {
             why = "";
             if (supply == null)
@@ -211,7 +212,8 @@ namespace SEGenerator.Building
                 return d;
             }
             var whys = new List<string>();
-            foreach (var (places, walled, name) in new (ICollection<Vector3I>, bool, string)[] { (free.Where(c => Passage?.Stands(c) != true).Set(), false, "off the walk"), (walls.Keys, true, "in a wall"), (free, false, "in the room") })
+            foreach (var (places, walled, name) in new (ICollection<Vector3I>, bool, string)[] { (free.Where(c => Passage?.Stands(c) != true).Set(), false, "off the walk"), (walls.Keys, true, "in a wall"),
+                (but == null ? new HashSet<Vector3I>() : free.Where(c => !but.Contains(c)).Set(), false, "off the way through"), (free, false, "in the room") }.Where(p => p.Item3 != "off the way through" || but != null))
             {
                 var kinds = places.Count == 0 ? new List<BlockDef>() : VentKinds(walled);
                 string stop = places.Count > 0 ? "a vent needs a DLC the build may not use" : null;
@@ -267,6 +269,6 @@ namespace SEGenerator.Building
         static readonly HashSet<string> s_walls = new HashSet<string> { "walls and pillars", "floors and structural" };
 
         /// <summary>A block of one cell that only parts what's on either side of it.</summary>
-        static bool IsWall(Block b) => b.Hand == null && b.Def != null && b.Extent == Vector3I.One && b.Def.Ports.Count == 0 && !b.IsDoor && (Analysis.Shell.IsArmour(b) || s_walls.Contains(b.Family));
+        internal static bool IsWall(Block b) => b.Hand == null && b.Def != null && b.Extent == Vector3I.One && b.Def.Ports.Count == 0 && !b.IsDoor && (Analysis.Shell.IsArmour(b) || s_walls.Contains(b.Family));
     }
 }

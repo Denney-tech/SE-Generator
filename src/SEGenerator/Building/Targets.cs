@@ -64,6 +64,10 @@ namespace SEGenerator.Building
         public readonly SunRequest Sun = new SunRequest();
         /// <summary>How the hull is lengthened before anything else, one after the other.</summary>
         public readonly List<StretchRequest> Stretches = new List<StretchRequest>();
+        /// <summary>Rooms built onto the hull once it has its shape, one after the other.</summary>
+        public readonly List<GrowRequest> Rooms = new List<GrowRequest>();
+        /// <summary>What works the airlocks among them.</summary>
+        public readonly LockRequest Locks = new LockRequest();
         /// <summary>Changes made by hand between the steps that shape the hull, or to what's built.</summary>
         internal readonly List<Editing.HandStep> Hand = new List<Editing.HandStep>();
         /// <summary>What a longer hull keeps in the source's proportion to its mass.</summary>
@@ -94,7 +98,7 @@ namespace SEGenerator.Building
         /// <summary>Another number gives other places where machines move.</summary>
         public int Seed = 1;
         /// <summary>Nothing is to be changed.</summary>
-        public bool IsPlain => Stretches.Count == 0 && Hand.Count == 0 && Of(Stage.Placement) >= Freedom.Swap && Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
+        public bool IsPlain => Stretches.Count == 0 && Hand.Count == 0 && Rooms.Count == 0 && Of(Stage.Placement) >= Freedom.Swap && Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
         /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
         public double Master = 1;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
@@ -348,6 +352,7 @@ namespace SEGenerator.Building
             foreach (var (target, value) in order.Where(t => t.target != "air vents"))
                 Bring(target, value);
             Upgrade();
+            WorkLocks();
             Vent();
             foreach (var (target, value) in order.Where(t => t.target == "air vents"))      // (after the rooms --vents names have theirs, or none)
                 Bring(target, value);
@@ -374,7 +379,7 @@ namespace SEGenerator.Building
             foreach (var (target, value) in wanted)
             {
                 double have = Value(built, target);
-                Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} {4}, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have, m_stretched == null ? "in the source" : m_stretched.IsLonger ? "on the longer hull" : "in the design as changed by hand"));
+                Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} {4}, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have, m_stretched == null ? "in the source" : m_stretched.IsLonger ? "on the longer hull" : m_request.Rooms.Count > 0 ? "on the hull with its new rooms" : "in the design as changed by hand"));
                 if (failed.TryGetValue(target, out string said) && IsMet(have, value))
                     Unmet.Remove(said);                         // (what came after it weighs, too)
                 else if (said != null)

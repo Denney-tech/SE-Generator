@@ -18,6 +18,8 @@ namespace SEGenerator.Building
         /// <summary>Cells filled with armour that conveyors may take the place of.</summary>
         public HashSet<Vector3I> Filler { get; internal set; } = new HashSet<Vector3I>(Vector3I.Comparer);
         public readonly List<string> Notes = new List<string>();
+        /// <summary>The airlocks that were built onto it.</summary>
+        internal readonly List<Lock> Locks = new List<Lock>();
         /// <summary>More than a hand changed it.</summary>
         public bool IsLonger => Model.Inserted.Count > Source.Inserted.Count;
 
@@ -28,7 +30,7 @@ namespace SEGenerator.Building
         }
 
         /// <summary>Lengthens a design by each stretch asked for, one after the other. A station is the source's own, wherever those before moved it.</summary>
-        internal static Stretched Of(Model source, IReadOnlyList<StretchRequest> requests, IReadOnlyList<HandStep> byHand, bool addsSun)
+        internal static Stretched Of(Model source, IReadOnlyList<StretchRequest> requests, IReadOnlyList<HandStep> byHand, IReadOnlyList<GrowRequest> rooms, string zone, LockRequest locks, bool addsSun)
         {
             var hull = new Stretched(source);
             void Hand(HandStep.When after)
@@ -59,6 +61,8 @@ namespace SEGenerator.Building
             Hand(HandStep.When.Decks);
             if (requests.Any(r => r.Fair))
                 hull.Fair(requests.SelectMany(r => r.Drops).ToList());
+            foreach (var r in rooms)
+                new Compartments(hull, r, zone, locks).Make();
             return hull;
         }
 
@@ -69,6 +73,17 @@ namespace SEGenerator.Building
             foreach (var step in steps)
                 hull.Change(step);
             return hull;
+        }
+
+        /// <summary>Goes on with a changed build of the hull as it was.</summary>
+        internal void Take(Build build, Model model)
+        {
+            var now = new Dictionary<Block, Block>();
+            var blocks = build.Grids[model.Main.Index];
+            for (int i = 0; i < blocks.Count; i++)
+                now[blocks[i].Origin ?? blocks[i]] = model.Main.Blocks[i];
+            Now = Now.Where(n => now.ContainsKey(n.Value)).ToDictionary(n => n.Key, n => now[n.Value]);
+            Model = model;
         }
 
         /// <summary>Makes the edits of a list. What's put in place stays as it is from then on; what a removal was filled with, conveyors may take the place of.</summary>
@@ -85,23 +100,17 @@ namespace SEGenerator.Building
             foreach (var b in model.Blocks)
                 b.Hand = editor.Placed.TryGetValue((b.Grid.Index, b.Min), out string how) ? how : null;
             var first = new HashSet<Block>(main.Blocks);
-            var now = new Dictionary<Block, Block>();
             var blocks = editor.Build.Grids[main.Index];
             for (int i = 0; i < blocks.Count; i++)
-            {
-                var (was, b) = (blocks[i].Origin ?? blocks[i], model.Main.Blocks[i]);
-                now[was] = b;
-                if (!first.Contains(was) && b.Hand == null)
-                    Filler.Add(b.Min);
-            }
-            Now = Now.Where(n => now.ContainsKey(n.Value)).ToDictionary(n => n.Key, n => now[n.Value]);
+                if (!first.Contains(blocks[i].Origin ?? blocks[i]) && model.Main.Blocks[i].Hand == null)
+                    Filler.Add(blocks[i].Min);
             Filler.RemoveWhere(c => model.Main.Cells.TryGetValue(c, out var b) && b.Hand != null);
             if (editor.Painted.Count != painted.Count || painted.Any(p => !editor.Painted.TryGetValue(p.Key, out string label) || label != p.Value))
             {
                 model.Zoned = editor.Painted.Where(p => p.Key.grid == main.Index).GroupBy(p => p.Value).OrderBy(g => g.Key, StringComparer.Ordinal).SelectMany(g => Cells.Parts(g.Select(p => p.Key.cell).Set()).Select(p => (g.Key, p))).ToList();
                 model.IsRepainted = true;
             }
-            Model = model;
+            Take(editor.Build, model);
             Notes.Add(step + ": " + editor.Made + " edits made of " + step.Edits.Count);
             Notes.AddRange(editor.Notes.Select(n => "  " + n));
         }
@@ -339,7 +348,7 @@ namespace SEGenerator.Building
         }
 
         /// <summary>What a hull whose cells are as they were no longer has; or null.</summary>
-        static string Faults(Design old, Design now)
+        internal static string Faults(Design old, Design now)
         {
             int Parts(Design d) => Mounts.Parts(d.Model.Main.Blocks, d.Model.Main.Cells).Count;
             if (Parts(now) > Parts(old))

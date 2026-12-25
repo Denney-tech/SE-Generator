@@ -118,7 +118,9 @@ namespace SEGenerator.Building
         static Fitting Made(Model source, Request request, IReadOnlyList<StretchRequest> stretches)
         {
             var steps = request.Hand.Where(s => s.After != Editing.HandStep.When.Build).ToList();
-            var stretched = stretches.Count == 0 && steps.Count == 0 ? null : Stretched.Of(source, stretches, steps, request.Targets.Keys.Any(k => SunRequest.Kinds.Any(s => s.Name == k)));
+            // (a room built for nothing said is for what's asked to be furnished)
+            string zone = Kind.All.FirstOrDefault(k => k.Where == Kind.Place.Room && request.Targets.ContainsKey(k.Name))?.Zone;
+            var stretched = stretches.Count == 0 && steps.Count == 0 && request.Rooms.Count == 0 ? null : Stretched.Of(source, stretches, steps, request.Rooms, zone, request.Locks, request.Targets.Keys.Any(k => SunRequest.Kinds.Any(s => s.Name == k)));
             var one = new Fitting { Source = stretched?.Model ?? source };
             one.Notes.AddRange(stretched?.Notes ?? new List<string>());
             one.Build = new Build(one.Source);

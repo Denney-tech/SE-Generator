@@ -62,12 +62,19 @@ namespace SEGenerator.Building
             if (targets.Walked)
             {
                 // the whole walk again, in the game's physics
-                var walk = new Design(build).Walk;
+                var now = new Design(build);
+                var walk = now.Walk;
                 var walked = targets.Design.Walk;
                 var down = Base6Directions.GetFlippedDirection(targets.Design.Frame.Up);        // (on a slimmer floor their feet are in the cell below)
                 var cut = walked.Reached.Where(c => targets.Design.Air.Envelope.Volume.Contains(c) && !walk.Reached.Contains(c) && !walk.Reached.Contains(c.Next(down)) && !main.Cells.ContainsKey(c)).ToList();
                 if (cut.Count > 0)
                     wrong.Add(cut.Count + " cells people walked in are cut off, one at " + cut[0]);
+                foreach (var l in targets.Locks.Where(l => l.IsUseful && l.Works != LockRequest.Way.None))
+                {
+                    var works = AirlockWorks.Find(now).FirstOrDefault(w => l.Cells.Overlaps(now.Air.Rooms[w.Airlock.Room].Cells))?.Works ?? new string[0];
+                    if (!works.Contains("cycles") || l.Works == LockRequest.Way.Interlock && !works.Contains("interlock"))
+                        wrong.Add("the airlock at " + l.Inner + " doesn't work as set: " + (works.Count == 0 ? "it's none" : string.Join(", ", works)));
+                }
                 foreach (var b in walked.Uses.Where(u => !double.IsInfinity(u.Value)).Select(u => u.Key).Where(b => Now(b) is Block o && walk.Uses.TryGetValue(o, out double away) && double.IsInfinity(away)))
                     wrong.Add(b + " can't be used any more");
                 // (a farm on the hull is worked through its conveyors)
@@ -90,6 +97,8 @@ namespace SEGenerator.Building
             }
             var nets = new Networks(site.Blocks);
             var sizes = nets.Of.GroupBy(o => o.Value).ToDictionary(g => g.Key, g => g.Count());
+            foreach (var l in targets.Locks.Where(l => l.Tank != null && (nets.Of[l.Tank] != nets.Of[l.Vent] || sizes[nets.Of[l.Tank]] != 2)))
+                wrong.Add("the tank of the airlock at " + l.Inner + " isn't its alone: " + string.Join(", ", nets.Of.Where(o => o.Value == nets.Of[l.Tank]).Take(5).Select(o => o.Key)));
             foreach (var b in added.Where(b => b.Ports.Any() && !targets.Unjoined.Contains(b) && sizes[nets.Of[b]] < 2 && !(Was(b) is Block o && first.Of.TryGetValue(o, out var net) && firstSizes[net] < 2)))
                 wrong.Add(b + " joins no conveyors");
             return wrong;
