@@ -157,7 +157,7 @@ namespace SEGenerator.Analysis
             var seen = new List<string>();
             for (string s = source; s != null && !seen.Contains(s) && seen.Count < Generations; s = MadeFrom(s, out _))
                 seen.Add(s);
-            return string.Join("|", seen.SelectMany(s => new[] { FileOf(s) }.Concat(new[] { "edits.json", "zones.json", "source.json", "manual.json" }.Select(n => Path.Combine(FolderOf(s), n)))).Select(f => File.Exists(f) ? File.GetLastWriteTimeUtc(f).Ticks.ToString() : "-"));
+            return Tuned.Stamp + "|" + string.Join("|", seen.SelectMany(s => new[] { FileOf(s) }.Concat(new[] { "edits.json", "zones.json", "source.json", "manual.json" }.Select(n => Path.Combine(FolderOf(s), n)))).Select(f => File.Exists(f) ? File.GetLastWriteTimeUtc(f).Ticks.ToString() : "-"));
         }
 
         /// <summary>The source a design was made from: a generation's of build mode, or a build's; or null.</summary>
@@ -209,8 +209,17 @@ namespace SEGenerator.Analysis
             return new Vector3I(c[0], c[1], c[2]);
         }
 
+        /// <summary>The names of the designs something is said of, as WorkName has them, each with its rows.</summary>
+        internal static IEnumerable<(string name, List<Row> rows)> Told()
+        {
+            string folder = Path.Combine(Paths.Build, "generator", "corrections");
+            foreach (string file in Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json").OrderBy(f => f, StringComparer.OrdinalIgnoreCase) : Enumerable.Empty<string>())
+                if (Json(file) is JsonElement rows && rows.ValueKind == JsonValueKind.Array)
+                    yield return (Path.GetFileNameWithoutExtension(file), rows.EnumerateArray().Select(RowOf).ToList());
+        }
+
         /// <summary>A source's name as a file's, as the generator's Python makes it (convert.work_name).</summary>
-        static string WorkName(string source)
+        internal static string WorkName(string source)
         {
             string n = Regex.Replace(source, "[<>:\"/\\\\|?*\\x00-\\x1f]", "_").Trim().TrimEnd('.', ' ');
             if (n.Length == 0)

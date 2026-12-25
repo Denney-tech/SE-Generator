@@ -12,7 +12,6 @@ namespace SEGenerator.Analysis
     public sealed class CraftAccess
     {
         const double DoorLeast = 5;             // metres: a door this wide and tall lets a craft through
-        const double Headroom = 4.5;            // metres over a hangar's floor
         const int ColumnsLeast = 4;             // columns of that height a hangar has, and what share of its floor
         const double ColumnShare = 0.25;
 
@@ -37,7 +36,7 @@ namespace SEGenerator.Analysis
                     best = Math.Max(best, run);
                     last = h;
                 }
-                return best * g.CellSize >= Headroom;
+                return best * g.CellSize >= Tuned.Headroom;
             });
             Clear = Tall >= Math.Max(ColumnsLeast, ColumnShare * columns.Count);
         }
@@ -132,17 +131,16 @@ namespace SEGenerator.Analysis
     public sealed class RoomUses
     {
         const double Cell = 15.625;                         // m³, a large cell
-        internal const double AirlockUsual = 8 * Cell, AirlockMost = 2 * AirlockUsual;
+        internal const double AirlockUsual = 8 * Cell;
+        internal static double AirlockMost => Tuned.AirlockMost * AirlockUsual;
         internal const double Big = 24 * Cell;                       // a room bigger than this can hold several zones
         const double ZoneLeast = 2 * Cell;                  // a zone smaller than this joins the one beside it
-        internal const double Strong = 6;                            // votes that make a zone of its own
         internal const double ExteriorShare = 0.35;                  // of a leaky room's cells beside open space
-        internal const double Walkway = 0.5, Thin = 0.15;            // the share of a hall's cells walked, or its votes a cell
+        internal const double Walkway = 0.5;                         // the share of a hall's cells walked
         const double Reach = 5;                             // metres
         const double Walked = 3;                            // votes that claim a walked cell
         const double HelmClaim = 3;                         // a helm claims as many blocks do
         const int DuctReach = 60;                           // duct cells followed from a room to a vent at the line's end
-        const double MaintenanceMost = 8 * Cell;
 
         /// <summary>A zone one block makes, open in a bigger space or not.</summary>
         static readonly HashSet<string> Solo = new HashSet<string> { "medbay", "bathroom", "galley" };
@@ -209,9 +207,9 @@ namespace SEGenerator.Analysis
                 (r.Vents, r.WorkingVents) = (VentsOf(cells).Count, WorkingVents(cells).Count());
                 r.AsExterior = inside >= 4 ? votes.Inside.Best : held.Count > 0 && cells.All(c => Beside(c, craft) != null) ? "docking bay" : "exterior deck";
                 r.Rule = hangar ? RoomRule.Hangar : r.Exterior ? RoomRule.Exterior
-                    : r.Transit && votes.Most < Strong && !helm && volume <= AirlockMost && r.WorkingVents > 0 ? RoomRule.Airlock
-                    : r.Transit && votes.Most < Strong && !helm && volume <= AirlockUsual ? RoomRule.ManualAirlock
-                    : r.Hub && (r.WalkShare >= Walkway || inside / cells.Count < Thin) ? RoomRule.Hall : RoomRule.Own;
+                    : r.Transit && votes.Most < Tuned.Strong && !helm && volume <= AirlockMost && r.WorkingVents > 0 ? RoomRule.Airlock
+                    : r.Transit && votes.Most < Tuned.Strong && !helm && volume <= AirlockUsual ? RoomRule.ManualAirlock
+                    : r.Hub && (r.WalkShare >= Walkway || inside / cells.Count < Tuned.Thin) ? RoomRule.Hall : RoomRule.Own;
                 r.Label = r.Read = hangar ? "hangar" : r.Exterior ? r.AsExterior : r.Rule == RoomRule.Airlock ? "airlock" : r.Rule == RoomRule.ManualAirlock ? "manual airlock"
                     : r.Rule == RoomRule.Hall ? "hall" : r.Own ?? "passage";
                 if (told != null && told.TryGetValue(i, out var label))
@@ -285,7 +283,7 @@ namespace SEGenerator.Analysis
         {
             var families = new HashSet<string>(room.Cells.Select(c => At(c)?.Family));
             return families.Count == 1 && families.Contains("air ducts") ? "maintenance access" : families.Count == 1 && families.Contains("ladders") ? "ladder shaft"
-                : room.Cells.Count * Volume <= MaintenanceMost && votes.Inside.Count == 0 && families.Overlaps(Service) ? "maintenance" : room.LiftShaft ? "lift shaft" : null;
+                : room.Cells.Count * Volume <= Tuned.MaintenanceMost && votes.Inside.Count == 0 && families.Overlaps(Service) ? "maintenance" : room.LiftShaft ? "lift shaft" : null;
         }
 
         /// <summary>The vents that serve a room: those whose air is the room's, or at the end of a duct line that opens on it.</summary>

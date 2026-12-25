@@ -94,7 +94,6 @@ namespace SEGenerator.Analysis
         const int PairReach = 2;                        // cells between two connectors a craft docks at together
         const double WalkInLeast = 12;                  // m² of floor inside that people walk about on
         const int CockpitCrew = 2;                      // a crew this small does without
-        const double Misfit = 0.5;                      // of its score a sub-class keeps whose crew the interior doesn't suit
         const double OtherSizeLeast = 0.25, OtherSizeGood = 0.5;
 
         public readonly Overview Overview;
@@ -155,10 +154,10 @@ namespace SEGenerator.Analysis
             double hangar = Math.Max(wayIn ? Math.Min(Past(air, RoomUses.Big, RoomUses.Big / 2), r.Access.HangarOut ? 1 : 0.8) : 0, Math.Max(r.Held > 0 && r.Access.Any ? 1 : 0, r.SmallBay ? vented ? 0.85 : 0.7 : 0));
             double exterior = r.Room.Sealed ? 0 : Past(r.OpenShare, RoomUses.ExteriorShare, 0.2);
             bool entry = r.Transit && !r.Helm;
-            double weak = Past(RoomUses.Strong - 0.5 - top, 0, 3);          // (no use of its own)
+            double weak = Past(Tuned.Strong - 0.5 - top, 0, 3);          // (no use of its own)
             double airlock = !entry ? 0 : Math.Min(Past(RoomUses.AirlockMost - air, 0, RoomUses.AirlockMost - RoomUses.AirlockUsual / 2), weak) * (vented ? 1 : 0.3);
             double manual = !entry ? 0 : 0.5 + (Math.Min(Past(RoomUses.AirlockUsual - air, 0, RoomUses.AirlockUsual / 2), weak) - 0.5) * 0.6;
-            double hall = Math.Min(Past(r.Doors, 2.5, 1.5), Math.Max(Past(r.WalkShare, RoomUses.Walkway, 0.3), Past(RoomUses.Thin - inside / r.Room.Cells.Count, 0, 0.15)));
+            double hall = Math.Min(Past(r.Doors, 2.5, 1.5), Math.Max(Past(r.WalkShare, RoomUses.Walkway, 0.3), Past(Tuned.Thin - inside / r.Room.Cells.Count, 0, 0.15)));
             // (a room nothing votes for is a passage: unexplained, not close)
             double own = top > 0 ? 0.5 + 0.5 * lead : 0.75;
             var rules = new[] { ("hangar", hangar), (r.AsExterior, exterior), ("airlock", airlock), ("manual airlock", manual), ("hall", hall), (r.Own ?? "passage", own) };
@@ -283,7 +282,7 @@ namespace SEGenerator.Analysis
             string line = "a " + judged + "'s crew of " + Roles.CrewOf(cls, judged).low + " to " + Roles.CrewOf(cls, judged).high + " doesn't suit its interior (" + interior + ": " + Interior.Why[0] + ")"
                 + (other.name == null ? "" : "; the best sub-class it suits: " + other.name);
             Review.Add(new Review("sub-class design", "against the interior", line));
-            double held = now.score * Misfit;
+            double held = now.score * Tuned.Misfit;
             if (other.name == null || other.score <= held || other.role <= 0 && other.size < OtherSizeGood)
                 return new Judgement("sub-class", "design", subs[0].name, subs[0].score, why, told: told);
             why.Add(line);
