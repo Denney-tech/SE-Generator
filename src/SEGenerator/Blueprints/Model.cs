@@ -314,9 +314,12 @@ namespace SEGenerator.Blueprints
         /// <summary>Its blocks by their entity ids.</summary>
         public readonly Dictionary<long, Block> ById = new Dictionary<long, Block>();
 
-        Model(BlueprintFile file)
+        readonly int? m_main;                          // it's looked at as this grid's
+
+        Model(BlueprintFile file, int? main = null)
         {
             File = file;
+            m_main = main;
             if (file.Grids.Count == 0)
                 throw new UserError(file.Path + " holds no grid");
             var first = Grid.World(file.Grids[0]);
@@ -332,7 +335,7 @@ namespace SEGenerator.Blueprints
                     top.Grid.Joint = b;
                     b.Grid.Children.Add(top.Grid);
                 }
-            Main = Grids.Where(g => g.Parent == null).OrderByDescending(g => g.TreeBlocks).First();
+            Main = main is int its ? Grids[its] : Grids.Where(g => g.Parent == null).OrderByDescending(g => g.TreeBlocks).First();
         }
 
         /// <summary>Mods the design's world lists that aren't installed, so their blocks and changes aren't seen.</summary>
@@ -374,9 +377,27 @@ namespace SEGenerator.Blueprints
         internal static Model Of(Building.Build build)
         {
             var from = build.Source;
-            var m = new Model(BlueprintFile.Of(from.File, build.ToBlueprint())) { Source = from.Source, MissingMods = from.MissingMods, Inserted = from.Inserted, Zoned = from.Zoned, IsRepainted = from.IsRepainted };
+            var m = new Model(BlueprintFile.Of(from.File, build.ToBlueprint()), from.m_main) { Source = from.Source, MissingMods = from.MissingMods, Inserted = from.Inserted, Zoned = from.Zoned, IsRepainted = from.IsRepainted };
             foreach (var g in m.Grids)
                 Mark(g, build.Grids[g.Index]);
+            return m;
+        }
+
+        /// <summary>The design as one of its docked craft's, with nothing said of it: the others stand beside it.</summary>
+        internal Model About(int grid)
+        {
+            var m = new Model(File, grid) { MissingMods = MissingMods };
+            foreach (var g in m.Grids)
+                Mark(g, Grids[g.Index].Blocks);
+            return m;
+        }
+
+        /// <summary>This design with the blocks another has, where that came of it by changes that put no cells in the hull.</summary>
+        internal Model With(Model changed)
+        {
+            var m = new Model(changed.File, Main.Index) { Source = Source, MissingMods = MissingMods, Inserted = Inserted, Zoned = Zoned, IsRepainted = IsRepainted };
+            foreach (var g in m.Grids)
+                Mark(g, changed.Grids[g.Index].Blocks);
             return m;
         }
 
@@ -388,7 +409,7 @@ namespace SEGenerator.Blueprints
         }
 
         /// <summary>A design made of another by putting cells in its hull.</summary>
-        internal static Model Of(Model source, MyObjectBuilder_ShipBlueprintDefinition blueprint, Inserted inserted) => new Model(BlueprintFile.Of(source.File, blueprint))
+        internal static Model Of(Model source, MyObjectBuilder_ShipBlueprintDefinition blueprint, Inserted inserted) => new Model(BlueprintFile.Of(source.File, blueprint), source.m_main)
         {
             Source = source.Source, MissingMods = source.MissingMods, Inserted = source.Inserted.Append(inserted).ToList(), Zoned = source.Zoned.Select(z => (z.label, inserted.Moved(z.cells))).ToList(), IsRepainted = source.IsRepainted,
         };

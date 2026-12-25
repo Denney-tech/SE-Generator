@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Sandbox.Common.ObjectBuilders;
+using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
 using VRage.Game;
 using VRage.ObjectBuilders.Private;
@@ -317,35 +318,47 @@ namespace SEGenerator.Building
 
         static HashSet<Vector3I> Reached(Build build, Grid grid)
         {
+            var cells = new HashSet<Vector3I>(Vector3I.Comparer);
+            foreach (var other in build.Source.Grids.Where(g => g != grid))
+                cells.UnionWith(Reached(build.Grids[other.Index].Where(b => !build.Yields.Contains(b)), other, grid).Select(r => r.cell));
+            return cells;
+        }
+
+        /// <summary>Those of some blocks of other grids that a grid's new blocks, or their flames, reach into.</summary>
+        internal static List<Block> Met(Build build, Grid grid, IEnumerable<Block> others)
+        {
+            var was = new HashSet<Block>(grid.Blocks);
+            var cells = build.Grids[grid.Index].Where(b => !was.Contains(b)).SelectMany(b => b.Cells().Concat(b.FlameCells)).Set();
+            return others.GroupBy(b => b.Grid).SelectMany(g => Reached(g, g.Key, grid)).Where(r => cells.Contains(r.cell)).Select(r => r.block).Distinct().ToList();
+        }
+
+        /// <summary>The cells of a grid that another's blocks reach into.</summary>
+        static IEnumerable<(Block block, Vector3I cell)> Reached(IEnumerable<Block> blocks, Grid other, Grid grid)
+        {
             const double Touch = 0.05;              // metres: docked craft and joints touch, or sit a little into each other
             const int Near = 8;                     // cells round the grid that are looked at
-            var cells = new HashSet<Vector3I>(Vector3I.Comparer);
             var bounds = new BoundingBoxD(new Vector3D(grid.Min - Near), new Vector3D(grid.Max + Near));
-            foreach (var other in build.Source.Grids.Where(g => g != grid))
+            double size = other.CellSize / (double)grid.CellSize;
+            MatrixD pose = other.Pose * MatrixD.Invert(grid.Pose);
+            pose.Translation /= grid.CellSize;
+            foreach (var b in blocks)
             {
-                double size = other.CellSize / (double)grid.CellSize;
-                MatrixD pose = other.Pose * MatrixD.Invert(grid.Pose);
-                pose.Translation /= grid.CellSize;
-                foreach (var b in build.Grids[other.Index])
+                var half = new Vector3D(b.Extent) * size / 2 - Touch / grid.CellSize;
+                var middle = Vector3D.Transform(new Vector3D(b.Centre) * size, pose);
+                if (bounds.Distance(middle) > half.Length())
+                    continue;
+                var box = new MyOrientedBoundingBoxD(middle, half, Quaternion.CreateFromRotationMatrix(pose));
+                var about = box.GetAABB();
+                Vector3I low = Vector3I.Max(Vector3I.Round(about.Min), grid.Min - Near), high = Vector3I.Min(Vector3I.Round(about.Max), grid.Max + Near);
+                if (low.X > high.X || low.Y > high.Y || low.Z > high.Z)
+                    continue;
+                for (var it = new Vector3I_RangeIterator(ref low, ref high); it.IsValid(); it.MoveNext())
                 {
-                    var half = new Vector3D(b.Extent) * size / 2 - Touch / grid.CellSize;
-                    var middle = Vector3D.Transform(new Vector3D(b.Centre) * size, pose);
-                    if (bounds.Distance(middle) > half.Length())
-                        continue;
-                    var box = new MyOrientedBoundingBoxD(middle, half, Quaternion.CreateFromRotationMatrix(pose));
-                    var about = box.GetAABB();
-                    Vector3I low = Vector3I.Max(Vector3I.Round(about.Min), grid.Min - Near), high = Vector3I.Min(Vector3I.Round(about.Max), grid.Max + Near);
-                    if (low.X > high.X || low.Y > high.Y || low.Z > high.Z)
-                        continue;
-                    for (var it = new Vector3I_RangeIterator(ref low, ref high); it.IsValid(); it.MoveNext())
-                    {
-                        var cell = new BoundingBoxD(new Vector3D(it.Current) - 0.5, new Vector3D(it.Current) + 0.5);
-                        if (box.Intersects(ref cell))
-                            cells.Add(it.Current);
-                    }
+                    var cell = new BoundingBoxD(new Vector3D(it.Current) - 0.5, new Vector3D(it.Current) + 0.5);
+                    if (box.Intersects(ref cell))
+                        yield return (b, it.Current);
                 }
             }
-            return cells;
         }
     }
 }

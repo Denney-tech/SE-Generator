@@ -30,9 +30,11 @@ namespace SEGenerator.Building
         }
 
         /// <summary>Lengthens a design by each stretch asked for, one after the other. A station is the source's own, wherever those before moved it.</summary>
-        internal static Stretched Of(Model source, IReadOnlyList<StretchRequest> requests, IReadOnlyList<HandStep> byHand, IReadOnlyList<GrowRequest> rooms, string zone, LockRequest locks, bool addsSun)
+        internal static Stretched Of(Model source, IReadOnlyList<StretchRequest> requests, IReadOnlyList<HandStep> byHand, IReadOnlyList<GrowRequest> rooms, string zone, LockRequest locks, LayoutRequest layout, bool addsSun)
         {
             var hull = new Stretched(source);
+            if (layout.Sorts)
+                hull.Sort(layout);
             void Hand(HandStep.When after)
             {
                 foreach (var step in byHand.Where(s => s.After == after))
@@ -89,30 +91,50 @@ namespace SEGenerator.Building
         /// <summary>Makes the edits of a list. What's put in place stays as it is from then on; what a removal was filled with, conveyors may take the place of.</summary>
         void Change(HandStep step)
         {
+            var editor = Edited(e => e.Apply(step.Edits), step.ToString(), byHand: true);
+            Notes.Add(step + ": " + editor.Made + " edits made of " + step.Edits.Count);
+            Notes.AddRange(editor.Notes.Select(n => "  " + n));
+        }
+
+        /// <summary>Moves the rooms that stand against the layout of the design this one was made from, its own else, to decks they go on.</summary>
+        void Sort(LayoutRequest layout)
+        {
+            var (from, since) = Corrections.First(Model);
+            var rules = new LayoutRules(new Design(from == Model.Source ? Model : Model.Read(from)), layout.Allowed, from == Model.Source ? new Inserted[0] : since);
+            var notes = new List<string>();
+            Edited(e => Sorting.Sort(e, rules, notes), "--layout sort", byHand: false);
+            Notes.AddRange(notes);
+        }
+
+        /// <summary>Goes on with the hull an editor made of it.</summary>
+        /// <param name="byHand">What it puts in place stays there from then on.</param>
+        Editor Edited(Action<Editor> edit, string what, bool byHand)
+        {
             var main = Model.Main;
             var editor = new Editor(Model);
             var painted = new Corrections(Model).Painted.SelectMany(z => z.cells.Select(c => new KeyValuePair<(int, Vector3I), string>((main.Index, c), z.label))).ToList();
-            editor.Carry(Model.Blocks.Where(b => b.Hand != null).Select(b => new KeyValuePair<(int, Vector3I), string>((b.Grid.Index, b.Min), b.Hand)), painted);
-            editor.Apply(step.Edits);
+            var hands = Model.Blocks.Where(b => b.Hand != null).Select(b => new KeyValuePair<(int, Vector3I), string>((b.Grid.Index, b.Min), b.Hand)).ToList();
+            editor.Carry(hands, painted);
+            edit(editor);
             var model = editor.Result;
             if (model.Main.Index != main.Index)
-                throw new UserError(step + ": the edits leave another grid the design's biggest");
+                throw new UserError(what + ": the edits leave another grid the design's biggest");
             foreach (var b in model.Blocks)
-                b.Hand = editor.Placed.TryGetValue((b.Grid.Index, b.Min), out string how) ? how : null;
+                b.Hand = byHand && editor.Placed.TryGetValue((b.Grid.Index, b.Min), out string how) ? how : null;
+            if (!byHand)
+                foreach (var h in hands)
+                    if (model.Grids[h.Key.Item1].Cells.TryGetValue(h.Key.Item2, out var same) && same.Min == h.Key.Item2)
+                        same.Hand = h.Value;
             var first = new HashSet<Block>(main.Blocks);
             var blocks = editor.Build.Grids[main.Index];
-            for (int i = 0; i < blocks.Count; i++)
+            for (int i = 0; i < blocks.Count && byHand; i++)
                 if (!first.Contains(blocks[i].Origin ?? blocks[i]) && model.Main.Blocks[i].Hand == null)
                     Filler.Add(blocks[i].Min);
             Filler.RemoveWhere(c => model.Main.Cells.TryGetValue(c, out var b) && b.Hand != null);
             if (editor.Painted.Count != painted.Count || painted.Any(p => !editor.Painted.TryGetValue(p.Key, out string label) || label != p.Value))
-            {
-                model.Zoned = editor.Painted.Where(p => p.Key.grid == main.Index).GroupBy(p => p.Value).OrderBy(g => g.Key, StringComparer.Ordinal).SelectMany(g => Cells.Parts(g.Select(p => p.Key.cell).Set()).Select(p => (g.Key, p))).ToList();
-                model.IsRepainted = true;
-            }
+                editor.Paint(model);
             Take(editor.Build, model);
-            Notes.Add(step + ": " + editor.Made + " edits made of " + step.Edits.Count);
-            Notes.AddRange(editor.Notes.Select(n => "  " + n));
+            return editor;
         }
 
         /// <summary>Builds a section, again with what nothing holds on the side that has what held it.</summary>

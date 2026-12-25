@@ -31,15 +31,24 @@ namespace SEGenerator.Building
     public sealed class Request
     {
         /// <summary>{target: "x1.5", "+20%", "+2", "-1" or "=12.5"}.</summary>
-        public readonly Dictionary<string, string> Targets = new Dictionary<string, string>();
+        public Dictionary<string, string> Targets { get; private set; } = new Dictionary<string, string>();
         /// <summary>How true each stage stays to the source, 1 (all of it) to 0.</summary>
-        public readonly Dictionary<Stage, double> Fidelity = new Dictionary<Stage, double>();
+        public Dictionary<Stage, double> Fidelity { get; private set; } = new Dictionary<Stage, double>();
+        /// <summary>{a grid's number: what's asked of it alone}.</summary>
+        public readonly Dictionary<int, GridRequest> Grids = new Dictionary<int, GridRequest>();
         /// <summary>What's added or taken away comes in mirrored pairs; and what else was asked of that.</summary>
         public bool Mirrored = true;
         public readonly MirrorRequest Mirrors = new MirrorRequest();
         /// <summary>Whether conveyors may run over the hull; null: where there's no way inside, or anywhere on a station.</summary>
         public Router.Over? ConveyorsOutside;
         public readonly CeilingRequest Ceilings = new CeilingRequest();
+        /// <summary>The machines of a kind that go for as much by another block: the kind and the block.</summary>
+        public readonly List<(string kind, string key)> Replaced = new List<(string, string)>();
+        /// <summary>Where a production room's machines stand.</summary>
+        public readonly RowsRequest Rows = new RowsRequest();
+        public readonly MessRequest Mess = new MessRequest();
+        /// <summary>The kinds of furniture that move to rooms of their own.</summary>
+        public readonly List<string> Relocated = new List<string>();
         /// <summary>{a target of what rooms are furnished with: the blocks its pieces are dealt from}.</summary>
         public readonly Dictionary<string, IReadOnlyList<string>> Mix = new Dictionary<string, IReadOnlyList<string>>();
         /// <summary>Irrigation stands in a room, under the farm plots, not hidden with the machines.</summary>
@@ -53,21 +62,27 @@ namespace SEGenerator.Building
         /// <summary>Whether what's added is reached by walking, or seen.</summary>
         public PlacementRules Placement = new PlacementRules();
         /// <summary>The looks its blocks come in, and the DLCs it may need.</summary>
-        public readonly LookPreferences Looks = new LookPreferences();
+        public LookPreferences Looks { get; private set; } = new LookPreferences();
         /// <summary>Which thrusters are added, and how they stand.</summary>
         public readonly ThrustRequest Thrust = new ThrustRequest();
         /// <summary>What the conveyors laid are made of.</summary>
-        public readonly PieceSets Pieces = new PieceSets();
+        public PieceSets Pieces { get; private set; } = new PieceSets();
         public readonly UpgradeRequest Upgrades = new UpgradeRequest();
         public readonly VentRequest Vents = new VentRequest();
         /// <summary>Where on the hull sun blocks go.</summary>
         public readonly SunRequest Sun = new SunRequest();
         /// <summary>How the hull is lengthened before anything else, one after the other.</summary>
-        public readonly List<StretchRequest> Stretches = new List<StretchRequest>();
+        public List<StretchRequest> Stretches { get; private set; } = new List<StretchRequest>();
         /// <summary>Rooms built onto the hull once it has its shape, one after the other.</summary>
         public readonly List<GrowRequest> Rooms = new List<GrowRequest>();
+        /// <summary>Which docked craft stay.</summary>
+        public readonly CraftRequest Craft = new CraftRequest();
+        /// <summary>The people it's to house.</summary>
+        public readonly CrewRequest Crew = new CrewRequest();
         /// <summary>What works the airlocks among them.</summary>
         public readonly LockRequest Locks = new LockRequest();
+        /// <summary>Which decks its rooms go on.</summary>
+        public readonly Editing.LayoutRequest Layout = new Editing.LayoutRequest();
         /// <summary>Changes made by hand between the steps that shape the hull, or to what's built.</summary>
         internal readonly List<Editing.HandStep> Hand = new List<Editing.HandStep>();
         /// <summary>What a longer hull keeps in the source's proportion to its mass.</summary>
@@ -97,8 +112,50 @@ namespace SEGenerator.Building
 
         /// <summary>Another number gives other places where machines move.</summary>
         public int Seed = 1;
+        /// <summary>The same with more targets, and other stretches.</summary>
+        internal Request With(IEnumerable<KeyValuePair<string, string>> targets, List<StretchRequest> stretches)
+        {
+            var other = (Request)MemberwiseClone();
+            other.Targets = Targets.Concat(targets).ToDictionary(t => t.Key, t => t.Value);
+            other.Stretches = stretches;
+            return other;
+        }
+
+        /// <summary>What a docked craft is asked for: its own, and what's asked of the whole build.</summary>
+        internal Request ForGrid(GridRequest ask)
+        {
+            var one = new Request { Fidelity = Fidelity.ToDictionary(f => f.Key, f => f.Value), Master = Master, Mirrored = Mirrored, Most = Most, Seed = Seed, Looks = Looks, Pieces = Pieces, Placement = Placement };
+            one.Take(ask);
+            return one;
+        }
+
+        /// <summary>Goes by what's asked of its own grid by number.</summary>
+        void Take(GridRequest ask)
+        {
+            if (ask.Master is double master)
+            {
+                Master = master;
+                Fidelity.Clear();
+            }
+            foreach (var f in ask.Fidelity)
+                Fidelity[f.Key] = f.Value;
+            foreach (var t in ask.Targets)
+                Targets[t.Key] = t.Value;
+        }
+
+        /// <summary>The same, with what was asked of the main grid by its number among the rest.</summary>
+        internal Request OfMain(int main)
+        {
+            if (!Grids.TryGetValue(main, out var ask))
+                return this;
+            var other = With(new KeyValuePair<string, string>[0], Stretches);
+            other.Fidelity = Fidelity.ToDictionary(f => f.Key, f => f.Value);
+            other.Take(ask);
+            return other;
+        }
+
         /// <summary>Nothing is to be changed.</summary>
-        public bool IsPlain => Stretches.Count == 0 && Hand.Count == 0 && Rooms.Count == 0 && Of(Stage.Placement) >= Freedom.Swap && Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
+        public bool IsPlain => !Craft.Any && !Crew.Any && Grids.Count == 0 && !Layout.Sorts && Stretches.Count == 0 && Hand.Count == 0 && Rooms.Count == 0 && Replaced.Count == 0 && Relocated.Count == 0 && Of(Stage.Placement) >= Freedom.Swap && Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
         /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
         public double Master = 1;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
@@ -306,7 +363,7 @@ namespace SEGenerator.Building
         IEnumerable<(int axis, double plane)?> PairsFirst => Mirror == null ? new (int, double)?[] { null } : m_request.Mirrors.For(m_group) == true ? new[] { Mirror } : new[] { Mirror, null };
 
         /// <summary>The mirror's axis and plane where changes come in pairs, or null.</summary>
-        (int axis, double plane)? Mirror => (m_request.Mirrors.For(m_group) ?? m_request.Mirrored) && (m_request.Mirrors.IsOn(m_mirror.axis) ?? m_design.Judging.Symmetry[m_mirror.axis].Mirrored) ? m_mirror : ((int, double)?)null;
+        (int axis, double plane)? Mirror => !m_single && (m_request.Mirrors.For(m_group) ?? m_request.Mirrored) && (m_request.Mirrors.IsOn(m_mirror.axis) ?? m_design.Judging.Symmetry[m_mirror.axis].Mirrored) ? m_mirror : ((int, double)?)null;
 
         /// <summary>Works through the request's targets. Thrust comes last, as everything placed before it is mass, and again while that changes any, as each way's thrusters are mass for the others.</summary>
         public void Meet()
@@ -322,6 +379,9 @@ namespace SEGenerator.Building
             Rejoin();
             Move();
             Restyle();
+            Replace();
+            Relocate();
+            LayMess();
             if (m_locked.Count > 0)
                 throw new UserError("these need DLCs the build may not use:\n  " + string.Join("\n  ", m_locked));
             bool IsMet(double have, double value) => Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9);
@@ -550,6 +610,8 @@ namespace SEGenerator.Building
         {
             if (net == Kind.Net.None)
                 return null;
+            if (m_onto != null)
+                return m_onto;
             if (net == Kind.Net.Hydrogen)
                 return Kind.HasHydrogen;
             var nets = new Networks(m_site.Blocks);
@@ -557,8 +619,8 @@ namespace SEGenerator.Building
             return b => b == most;
         }
 
-        /// <summary>Where a machine goes: in the hull's dead space or mounted on it; against a room's walls; behind a false wall in one.</summary>
-        enum Where { Usual, Walls, Closet }
+        /// <summary>Where a machine goes: in the hull's dead space or mounted on it; against a room's walls; behind a false wall in one; in the stead of those it's for.</summary>
+        enum Where { Usual, Walls, Closet, Stead }
 
         /// <summary>Brings a kind of machine to its target, by copies of the model the design has most of, the others where that finds no place.</summary>
         string Machines(Kind kind, double wanted, Measures now)
@@ -574,9 +636,21 @@ namespace SEGenerator.Building
             if (own.Count == 0)
                 return "the design has none to copy";
             var models = own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).Select(g => g.ToList()).ToList();
+            return Place(kind, models, own, PlacesOf(kind), wanted);
+        }
+
+        /// <summary>Where machines of a kind go, the first first.</summary>
+        List<Where> PlacesOf(Kind kind)
+        {
             var places = new List<Where> { Where.Usual };
             if (kind.Where == Kind.Place.Inside && m_request.Hosts.Count > 0)
                 places.AddRange(new[] { Where.Walls, Where.Closet }.Where(w => w == Where.Walls ? m_request.AgainstWalls : m_request.InClosets));
+            return places;
+        }
+
+        /// <summary>Adds copies of the first of some models till there's as much of a kind as wanted, the others where that finds no place; or why not.</summary>
+        string Place(Kind kind, List<List<Block>> models, List<Block> own, List<Where> places, double wanted)
+        {
             // as the placement rules want first, again while that adds some (a rule for so many of them asks something else of the next); then as they allow
             bool ruled = models.Any(m => Exposed.RulesOf(m[0].Def).Count > 0);
             for (bool strict = ruled; ; )
@@ -585,7 +659,7 @@ namespace SEGenerator.Building
                 int added = m_site.Blocks.Count;
                 foreach (var place in places)
                 {
-                    if (place != Where.Usual && Hosts.Count == 0)
+                    if ((place == Where.Walls || place == Where.Closet) && Hosts.Count == 0)
                     {
                         why += "; no room is one machines stand in (" + string.Join(", ", m_request.Hosts) + ")";
                         break;
@@ -645,7 +719,7 @@ namespace SEGenerator.Building
         /// <summary>model: the design's own of one model, whose looks and poses the copies take; own: all of the kind.</summary>
         string Machines(Kind kind, List<Block> model, List<Block> own, Where where, double wanted, Measures now, bool strict)
         {
-            bool rooms = where == Where.Walls;
+            bool rooms = where == Where.Walls, stead = where == Where.Stead;
             double have = now.Kinds[kind.Name];
             var like = Styled(model[0], out string locked);
             if (like == null)
@@ -657,21 +731,24 @@ namespace SEGenerator.Building
             {
                 Among = model[0],
                 Each = kind.Of(like),
+                Within = m_within,
                 Mirror = Mirror,
                 Joins = like.Def.Ports.Count > 0 ? On(like.Type == "HydrogenEngine" ? Kind.Net.Hydrogen : kind.Joins) : null,
                 // (a machine nobody turns to: any way round, upright as it is)
                 Poses = inside ? Upright(like) : model.GroupBy(b => b.Orientation).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList(),
-                Places = inside ? (Func<IEnumerable<Vector3I>>)(() => rooms ? Hosts.Keys.Where(m_site.IsFree) : m_hull.Where(IsDead)) : Shell,
-                Open = rooms ? c => m_site.IsFree(c) && Hosts.ContainsKey(c) : inside ? (Func<Vector3I, bool>)IsDead : IsOutside,
+                Places = stead ? () => m_freed.Concat(m_hull.Where(IsDead)).Where(m_site.IsFree).Distinct(Vector3I.Comparer) : inside ? (Func<IEnumerable<Vector3I>>)(() => rooms ? Hosts.Keys.Where(m_site.IsFree) : m_hull.Where(IsDead)) : Shell,
+                Open = stead ? c => m_site.IsFree(c) && (m_freed.Contains(c) || IsDead(c)) : rooms ? c => m_site.IsFree(c) && Hosts.ContainsKey(c) : inside ? (Func<Vector3I, bool>)IsDead : IsOutside,
                 // (in a room: into its corners and nooks)
-                Score = (min, max) => Distance(min, max, near) + (rooms ? -Corner * Against(min, max) : 2 * SticksOut(min, max)),
+                Score = (min, max) => stead ? -Box(min, max).Count(m_freed.Contains) : Distance(min, max, near) + (rooms ? -Corner * Against(min, max) : 2 * SticksOut(min, max)),
                 Misses = (min, max) => Exposed.Misses(like.Def, min, max, strict),
                 Bar = BarOf(like.Def),
-                Preferred = b => !rooms && SticksOut(b.Min, b.Max) == 0,
+                Preferred = b => stead || !rooms && SticksOut(b.Min, b.Max) == 0,
                 Fits = b =>
                 {
                     if (IsBurnt(b))
                         return false;
+                    if (stead)
+                        return b.Cells().Any(m_freed.Contains);
                     if (rooms)
                         return Against(b.Min, b.Max) > 0;
                     if (inside)
@@ -701,7 +778,7 @@ namespace SEGenerator.Building
             }
             else if (growth.Astray > 0)
                 Warnings.Add(string.Format("{0}: {1} of {2} added stand out of the hull's bounds: a longer hull or a lower target would keep them in", kind.Name, growth.Astray, growth.Added.Count));
-            return why == null ? null : why + (rooms ? " against the rooms' walls" : where == Where.Closet ? " behind a false wall" : inside ? " in the hull's dead space" : " on the hull") + (growth.Mirror != null ? " for mirrored " : " for ") + like.Key + ", after adding " + growth.Added.Count;
+            return why == null ? null : why + (stead ? " where they stood" : rooms ? " against the rooms' walls" : where == Where.Closet ? " behind a false wall" : inside ? " in the hull's dead space" : " on the hull") + (growth.Mirror != null ? " for mirrored " : " for ") + like.Key + ", after adding " + growth.Added.Count;
         }
 
         /// <summary>The side of its own a block is held by most.</summary>
@@ -785,6 +862,8 @@ namespace SEGenerator.Building
         bool IsImage(Block b, Block twin) => b.Type == twin.Type && m_site.Mirror(b, m_mirror.axis, m_mirror.plane) is Block image && image.Key == twin.Key && image.Orientation.Equals(twin.Orientation);
 
         /// <summary>Removes blocks unless that parts others' conveyors or the grid, lets a room's air out past plugging, or takes people's way or footing.</summary>
+        internal bool Give(Block b) => Remove(new[] { b });
+
         bool Remove(IReadOnlyList<Block> blocks)
         {
             int mark = m_site.Mark;

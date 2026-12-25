@@ -58,12 +58,12 @@ namespace SEGenerator.Editing
                 Put("source.json", new { from = source.Source });
             else
                 Put("source.json", new { grown = new { from = source.Source, inserted = source.Inserted.Select(i => new { axis = i.Axis, sign = i.Sign, at = i.At, by = i.By, within = i.Within is Stations w ? new { axis = w.Axis, from = w.From, to = w.To } : null }) } });
-            var manual = build.Blocks.Where(b => b.Hand != null).Select(b => new { grid = b.Grid.Index, min = C(b.Min), how = b.Hand }).ToList();
+            var manual = build.Blocks.Where(b => b.Hand != null).Select(b => new { grid = build.NumberOf(b.Grid.Index), min = C(b.Min), how = b.Hand }).ToList();
             if (manual.Count > 0)
                 Put("manual.json", new { manual });
             var zones = new Corrections(source).Painted.Select(z => (grid: source.Main.Index, z.label, z.cells))
-                .Concat(Painted(source.Source).Where(p => p.Key.Item1 != source.Main.Index).GroupBy(p => (grid: p.Key.Item1, label: p.Value)).Select(g => (g.Key.grid, g.Key.label, cells: g.Select(p => p.Key.Item2).Set())))
-                .GroupBy(z => (z.grid, z.label)).Select(g => new { g.Key.grid, g.Key.label, cells = g.SelectMany(z => z.cells).Set().Sorted().Select(C) }).ToList();
+                .Concat(Painted(source.Source).Where(p => p.Key.Item1 != source.Main.Index && p.Key.Item1 < build.Grids.Count && build.Grids[p.Key.Item1].Count > 0).GroupBy(p => (grid: p.Key.Item1, label: p.Value)).Select(g => (g.Key.grid, g.Key.label, cells: g.Select(p => p.Key.Item2).Set())))
+                .GroupBy(z => (z.grid, z.label)).Select(g => new { grid = build.NumberOf(g.Key.grid), g.Key.label, cells = g.SelectMany(z => z.cells).Set().Sorted().Select(C) }).ToList();
             if (zones.Count > 0)
                 Put("zones.json", new { zones });
         }

@@ -96,6 +96,55 @@ namespace SEGenerator.Editing
             }
         }
 
+        /// <summary>What was said of the edit made last.</summary>
+        internal string Said { get; private set; }
+        /// <summary>A door of the room moved last opens onto a block.</summary>
+        internal bool FacesBlocks { get; private set; }
+
+        // how things stood, each time it was asked
+        readonly List<(int[] sites, Dictionary<(int, Vector3I), string> placed, Dictionary<(int, Vector3I), string> painted, int made)> m_marks = new List<(int[], Dictionary<(int, Vector3I), string>, Dictionary<(int, Vector3I), string>, int)>();
+
+        /// <summary>Gives a design the zones as they're painted now.</summary>
+        internal void Paint(Model model)
+        {
+            model.Zoned = m_painted.Where(p => p.Key.grid == model.Main.Index).GroupBy(p => p.Value).OrderBy(g => g.Key, StringComparer.Ordinal).SelectMany(g => Cells.Parts(g.Select(p => p.Key.cell).Set()).Select(p => (g.Key, p))).ToList();
+            model.IsRepainted = true;
+        }
+
+        /// <summary>The design as it stands, with its zones.</summary>
+        internal Design Analysed()
+        {
+            var model = Model.Of(m_build);
+            Paint(model);
+            return new Design(model);
+        }
+
+        /// <summary>How things stand, to come back to.</summary>
+        internal int Mark()
+        {
+            m_marks.Add((m_sites.Select(s => s?.Mark ?? 0).ToArray(), new Dictionary<(int, Vector3I), string>(m_placed), new Dictionary<(int, Vector3I), string>(m_painted), Made));
+            return m_marks.Count - 1;
+        }
+
+        internal void Back(int mark)
+        {
+            var (sites, placed, painted, made) = m_marks[mark];
+            for (int i = 0; i < sites.Length; i++)
+                m_sites[i]?.Back(sites[i]);
+            (m_placed, m_painted, Made) = (new Dictionary<(int, Vector3I), string>(placed), new Dictionary<(int, Vector3I), string>(painted), made);
+            (m_model, m_design) = (null, null);
+        }
+
+        /// <summary>Makes an edit, or says why it can't be made.</summary>
+        internal string Try(Edit e)
+        {
+            int notes = Notes.Count, made = Made;
+            Make(e, "");
+            string why = Made > made ? null : Notes.Last().Substring(2);
+            Notes.RemoveRange(notes, Notes.Count - notes);
+            return why;
+        }
+
         void Make(Edit e, string name)
         {
             SiteOf(e.Grid);
@@ -105,7 +154,8 @@ namespace SEGenerator.Editing
             m_painted = new Dictionary<(int, Vector3I), string>(painted);
             try
             {
-                if (Do(e, SiteOf(e.Grid)) is string note)
+                Said = Do(e, SiteOf(e.Grid));
+                if (Said is string note)
                     Notes.Add(name.Replace("edit ", "note ") + ": " + note);
                 Made++;
             }

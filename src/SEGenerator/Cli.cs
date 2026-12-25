@@ -21,11 +21,11 @@ namespace SEGenerator
             + "  SEGenerator model --out DIR SOURCE...     ... every block as read, one JSON file a design (the port's comparisons)\n"
             + "  SEGenerator analyse [--walk] [--stats] [--uses] [--out DIR] SOURCE... what the analysis makes of a design; the walk, the statistics and the rooms' uses on asking\n"
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
-            + "  SEGenerator reproduce --out DIR [--target NAME=SPEC] [--stage STAGE=FIDELITY] [--no-symmetry] [--most]\n"
+            + "  SEGenerator reproduce --out DIR [--target [grid:G:]NAME=SPEC] [--stage [grid:G:]STAGE=FIDELITY] [--no-symmetry] [--most]\n"
             + "                        [--stretch AT:CELLS[:moulded][:floor=fill|copy][:runs=carry|profile][:interior=void|fill][:axis=x+][:mirror=both|one]]\n"
             + "                        [--decks N] [--cockpit CELLS] [--fair] [--grow FLOOR[:SIDE[:auto|mirror|none[:spare|match[:ZONE[:bolted|hull]]]]]]\n"
-            + "                        [--airlock-automation interlock|cycle|none] [--airlock-tank]\n"
-            + "                        [--edits FILE[:after=stretch|bulge|cockpit|decks|build]] [--seed N] [--keep accel+power+storage+h2+solar] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
+            + "                        [--airlock-automation interlock|cycle|none] [--airlock-tank] [--crew [grid:G=]N[:TIER]] [--passengers [grid:G=]N[:TIER]] [--ships N] [--remove-ship GRID] [--ship-name GRID=NAME]\n"
+            + "                        [--layout sort|KIND=DECK|KIND=any] [--edits FILE[:after=stretch|bulge|cockpit|decks|build]] [--seed N] [--keep accel+power+storage+h2+solar] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
             + "                        [--fidelity F] [--dlcs all|none|owned|NAME,NAME] [--style LOOK|LAYER:NAME=LOOK]\n"
             + "                        [--bank WAY[.TYPE][:shape=keep|linear|rect|square|cluster][:split=type|none][:max=N][:mirror=yes|no]\n"
             + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover[=cubes]]] [--thrust-fill WAY=TYPE[+TYPE]]\n"
@@ -34,7 +34,7 @@ namespace SEGenerator
             + "                        [--sun solar|oxygen|algae|all[:on=PLACE+not-PLACE][:only=SURFACE+SURFACE][:point=out|along][:edges=take|keep]] [--sun-zone NAME=WEIGHT] [--sun-wings CELLS[:square|angled|stepped]]\n"
             + "                        [--conveyor-pieces source|junction|reinforced | hull|inside|outside=source|junction|reinforced|industrial]\n"
             + "                        [--symmetry rooms|sun|thrust|machinery|mounts=mirror|none] [--mirror x|y|z=on|off[@PLANE] (across an axis other than left-right: sun blocks)] [--conveyor-outside never|avoid|allow]\n"
-            + "                        [--ceiling global|ZONE=CELLS|source] [--mix TARGET=TYPE/SUBTYPE+TYPE/SUBTYPE] [--irrigation hidden|visible]\n"
+            + "                        [--ceiling global|ZONE=CELLS|source] [--mix TARGET=TYPE/SUBTYPE+TYPE/SUBTYPE] [--replace KIND=TYPE/SUBTYPE] [--production-rows SIDE.KIND=A..B] [--mess tables=N|desks=N|windows=yes|no|window=TYPE/SUBTYPE] [--relocate TARGET] [--irrigation hidden|visible]\n"
             + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] SOURCE...\n"
             + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
             + "                                            (cargo=x1.5, accel.forward=+20%, thrusters.up.ion=+2, turrets=+2, power==12; --most takes what fits of one that can't be met;\n"
@@ -230,10 +230,34 @@ namespace SEGenerator
                     decks = ++i < args.Length ? args[i] : "";
                 else if (args[i] == "--grow")
                     request.Rooms.Add(GrowRequest.Read(++i < args.Length ? args[i] : ""));
+                else if (args[i] == "--crew" || args[i] == "--passengers")
+                {
+                    bool isCrew = args[i] == "--crew";
+                    string said = ++i < args.Length ? args[i] : "";
+                    var crew = request.Crew;
+                    if (GridRequest.Split(said) is (int grid, string rest))
+                    {
+                        if (!request.Grids.TryGetValue(grid, out var its))
+                            request.Grids[grid] = its = new GridRequest();
+                        (crew, said) = (its.Crew, rest.TrimStart('='));
+                    }
+                    if (isCrew)
+                        crew.SetCrew(said);
+                    else
+                        crew.SetPassengers(said);
+                }
+                else if (args[i] == "--ships")
+                    request.Craft.Keep(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--remove-ship")
+                    request.Craft.Remove(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--ship-name")
+                    request.Craft.Name(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--airlock-automation")
                     request.Locks.Set(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--airlock-tank")
                     request.Locks.OwnTank = true;
+                else if (args[i] == "--layout")
+                    request.Layout.Set(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--edits")
                     request.Hand.Add(HandStep.Read(++i < args.Length ? args[i] : ""));
                 else if (args[i] == "--fair")
@@ -283,6 +307,25 @@ namespace SEGenerator
                     request.ConveyorsOutside = ++i < args.Length && Enum.GetNames(typeof(Router.Over)).Any(n => n.ToLowerInvariant() == args[i]) ? (Router.Over)Enum.Parse(typeof(Router.Over), args[i], true) : throw new UserError("--conveyor-outside takes never, avoid or allow");
                 else if (args[i] == "--irrigation")
                     request.ShowsIrrigation = ++i < args.Length && (args[i] == "hidden" || args[i] == "visible") ? args[i] == "visible" : throw new UserError("--irrigation takes hidden or visible");
+                else if (args[i] == "--replace")
+                {
+                    var said = (++i < args.Length ? args[i] : "").Split('=');
+                    var kinds = Kind.All.Where(k => k.Where != Kind.Place.Room && k.Where != Kind.Place.Sun).Select(k => k.Name).ToList();
+                    if (said.Length != 2 || !kinds.Contains(said[0]) || !said[1].Contains('/'))
+                        throw new UserError("--replace takes KIND=TYPE/SUBTYPE, a kind one of " + string.Join(", ", kinds));
+                    request.Replaced.Add((said[0], said[1]));
+                }
+                else if (args[i] == "--production-rows")
+                    request.Rows.Set(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--mess")
+                    request.Mess.Set(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--relocate")
+                {
+                    string said = ++i < args.Length ? args[i] : "";
+                    if (!Furniture.All.Any(k => k.Name == said))
+                        throw new UserError("--relocate takes one of " + string.Join(", ", Furniture.All.Select(k => k.Name)) + ", not \"" + said + "\"");
+                    request.Relocated.Add(said);
+                }
                 else if (args[i] == "--mix")
                 {
                     var said = (++i < args.Length ? args[i] : "").Split('=');
@@ -329,10 +372,21 @@ namespace SEGenerator
                     string said = i + 1 < args.Length ? args[i + 1] : "", name = said.Split('=')[0], value = said.Substring(Math.Min(said.Length, name.Length + 1));
                     if (value == "")
                         throw new UserError(args[i] + " takes NAME=VALUE, not \"" + said + "\"");
+                    GridRequest its = null;
+                    if (GridRequest.Split(said) is (int grid, string rest))
+                    {
+                        if (!request.Grids.TryGetValue(grid, out its))
+                            request.Grids[grid] = its = new GridRequest();
+                        (name, value) = (rest.Split('=')[0], rest.Substring(Math.Min(rest.Length, rest.Split('=')[0].Length + 1)));
+                        if (value == "" || name == "" && args[i] == "--target")
+                            throw new UserError(args[i] + " takes grid:G:NAME=VALUE" + (args[i] == "--stage" ? " or grid:G=VALUE" : "") + ", not \"" + said + "\"");
+                    }
                     if (args[i] == "--target")
-                        request.Targets[name] = value;
+                        (its?.Targets ?? request.Targets)[name] = value;
+                    else if (its != null && name == "" && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double all) && all >= 0 && all <= 1)
+                        its.Master = all;
                     else if (Enum.TryParse(name, true, out Stage stage) && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double f) && f >= 0 && f <= 1)
-                        request.Fidelity[stage] = f;
+                        (its?.Fidelity ?? request.Fidelity)[stage] = f;
                     else
                         throw new UserError("--stage takes " + string.Join(", ", Enum.GetNames(typeof(Stage)).Select(s => s.ToLowerInvariant())) + " and 0 to 1, not \"" + said + "\"");
                     i++;
@@ -356,14 +410,34 @@ namespace SEGenerator
         static bool BringTo(Model source, Request request, string folder)
         {
             var t = Stopwatch.StartNew();
-            var fitted = Fitting.Of(source, request);
+            var said = new List<string>();
+            if (request.Craft.Any)
+                source = request.Craft.Of(source, said);
+            var asked = request.OfMain(source.Main.Index);
+            var wrong = new List<string>();
+            var main = asked.Grids.TryGetValue(source.Main.Index, out var its) && its.Crew.Any ? its.Crew : asked.Crew;
+            source = Hangar.Of(source, ref asked, said, wrong);
+            request = main.For(source, asked, said);
+            foreach (string line in said)
+                Console.WriteLine("  " + line);
+            Fitting fitted;
+            try
+            {
+                fitted = Fitting.Of(source, request);
+            }
+            catch (UserError e) when (request.Most && !request.Stretches.SequenceEqual(asked.Stretches))
+            {
+                Console.WriteLine("  warning: no new section takes the rooms of their own (" + e.Message.Split('\n').Last().Trim() + "): built without");
+                request = main.For(source, asked, new List<string>(), rooms: false);
+                fitted = Fitting.Of(source, request);
+            }
             var (build, targets) = (fitted.Build, fitted.Targets);
             source = fitted.Source;
             foreach (var line in fitted.Notes.Concat(targets.Notes).Concat(targets.Warnings.Select(w => "warning: " + w)).Concat(targets.Unmet.Select(u => "not met: " + u)))
                 Console.WriteLine("  " + line);
             string path = build.Save(folder);
             Console.WriteLine("  {0} ms, written to {1}", t.ElapsedMilliseconds, path);
-            var wrong = Trial.Of(targets, source, Model.Read(path));
+            wrong.AddRange(Trial.Of(targets, source, Model.Read(path)));
             if (request.Hand.Any(s => s.After == HandStep.When.Build))
             {
                 fitted = Fitting.ByHand(fitted, request);

@@ -65,8 +65,8 @@ namespace SEGenerator.Analysis
                         m_rows.Add(row);
                 }
             // painted on it: the whole set; else carried from what it was built from
-            string folder = FolderOf(model.Source);
-            foreach (string name in model.IsRepainted ? new string[0] : new[] { "edits.json", "zones.json" })
+            string folder = model.Source == null ? null : FolderOf(model.Source);
+            foreach (string name in model.IsRepainted || folder == null ? new string[0] : new[] { "edits.json", "zones.json" })
                 if (Json(Path.Combine(folder, name)) is JsonElement file && file.ValueKind == JsonValueKind.Object && file.TryGetProperty("zones", out var zones) && zones.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var z in zones.EnumerateArray().Where(z => (Field(z, "grid") is var g && g.ValueKind == JsonValueKind.Undefined ? 0 : NumberOf(g)) == model.Main.Index && Field(z, "cells").ValueKind == JsonValueKind.Array && TextOf(Field(z, "label")) != null))
@@ -74,6 +74,17 @@ namespace SEGenerator.Analysis
                     break;
                 }
             Painted.AddRange(model.Zoned);
+        }
+
+        /// <summary>The design at the beginning of the chain one was made in, and what was put into its hull since.</summary>
+        internal static (string source, IReadOnlyList<Inserted> since) First(Model model)
+        {
+            string source = model.Source;
+            var since = model.Inserted;
+            var seen = new HashSet<string> { source };
+            while (seen.Count < Generations && MadeFrom(source, out var put) is string from && seen.Add(from))
+                (source, since) = (from, put.Concat(since).ToList());
+            return (source, since);
         }
 
         static Vector3I Moved(Vector3I c, IReadOnlyList<Inserted> inserted) => inserted.Aggregate(c, (at, i) => i.Moved(at));

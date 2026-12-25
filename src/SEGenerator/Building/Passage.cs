@@ -113,6 +113,14 @@ namespace SEGenerator.Building
             return true;
         }
 
+        /// <summary>Nobody needs to get at some blocks any more.</summary>
+        internal void Forget(IEnumerable<Block> blocks)
+        {
+            var went = blocks.Where(b => m_ways.ContainsKey(b) && !m_gone.Contains(b)).ToList();
+            m_gone.UnionWith(went);
+            m_site.OnBack(() => m_gone.ExceptWith(went));
+        }
+
         /// <summary>Goes by another walk of the site as it stands, where that reaches some cells and everything people did before; whether it does.</summary>
         /// <param name="but">A cell something now stands in.</param>
         public bool Follow(Walk walk, HashSet<Vector3I> reached, Vector3I but)

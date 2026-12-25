@@ -204,33 +204,47 @@ namespace SEGenerator.Building
                         r.Way = Base6Directions.GetDirection(way);
                         break;
                 }
-            foreach (string z in r.Zones.Where(z => !s_zones.Contains(z)))
-                throw new UserError("--stretch: no zone is called \"" + z + "\"; there are " + string.Join(", ", s_zones));
-            if (r.DeckZones.FirstOrDefault(z => !s_deckZones.Contains(z)) is string none)
-                throw new UserError("--stretch: a new deck has no \"" + none + "\"; its rooms are " + string.Join(", ", s_deckZones));
-            if (r.DeckZones.Count > 0 && r.Decks == 0)
-                throw new UserError("--stretch: deckzones are a new deck's rooms: it needs decks=N");
-            if (r.Drops.Count > 0 && !r.Fair)
-                throw new UserError("--stretch: drop takes fittings out before the skin is faired: it needs fair");
+            if (rooms != null && rooms != "open")
+                r.m_walled = new HashSet<string>(rooms == "enclosed" ? r.Zones : rooms.Split('+').Select(z => z.Trim()));
             if (r.Zones.Count == 0 && (rooms != null || r.Across || r.OpensInterior || r.Levels))
                 throw new UserError("--stretch: rooms, walls, interior=open and level say how the section's zones are made: it needs zone=A+B");
-            if (rooms != null && rooms != "open")
-            {
-                r.m_walled = new HashSet<string>(rooms == "enclosed" ? r.Zones : rooms.Split('+').Select(z => z.Trim()));
-                if (r.m_walled.FirstOrDefault(z => !r.Zones.Contains(z)) is string other)
-                    throw new UserError("--stretch ...:rooms= takes open, enclosed, or those of its zones to wall in, not \"" + other + "\"");
-            }
-            if (r.OpensInterior && r.m_walled.Count > 0 && !r.Across)
-                throw new UserError("--stretch: interior=open leaves no space beside the corridor for a room; walls=across walls the corridor itself");
-            if (r.Zones.Count > 0 && !r.Moulded)
-                throw new UserError("--stretch: zones need a moulded section");
-            if (r.Zones.Count == 0 && r.Bulges.Any(b => b.Stations == null))
-                throw new UserError("--stretch: a bulge is for the section's zones (zone=A+B), or for stations of the source: bulge=N@A..B");
-            if (r.Fits > 0 && !r.Moulded || r.Proportional && r.Fits == 0)
-                throw new UserError("--stretch: " + (r.Fits > 0 ? "fit needs a moulded section" : "prop goes with fit"));
-            if (r.Shortest > by && r.Fits == 0)
-                throw new UserError("--stretch: " + string.Join(", ", r.Zones) + " take " + r.Shortest + " cells" + (r.Across ? " with their bulkheads" : "") + ", not " + by);
+            r.Check();
             return r;
+        }
+
+        /// <summary>The same with more zones, each a room of its own.</summary>
+        internal StretchRequest WithRooms(IEnumerable<string> zones)
+        {
+            var other = (StretchRequest)MemberwiseClone();
+            var more = zones.ToList();
+            other.Zones = Zones.Concat(more).ToList();
+            other.m_walled = new HashSet<string>(m_walled.Concat(more));
+            other.Check();
+            return other;
+        }
+
+        void Check()
+        {
+            foreach (string z in Zones.Where(z => !s_zones.Contains(z)))
+                throw new UserError("--stretch: no zone is called \"" + z + "\"; there are " + string.Join(", ", s_zones));
+            if (DeckZones.FirstOrDefault(z => !s_deckZones.Contains(z)) is string none)
+                throw new UserError("--stretch: a new deck has no \"" + none + "\"; its rooms are " + string.Join(", ", s_deckZones));
+            if (DeckZones.Count > 0 && Decks == 0)
+                throw new UserError("--stretch: deckzones are a new deck's rooms: it needs decks=N");
+            if (Drops.Count > 0 && !Fair)
+                throw new UserError("--stretch: drop takes fittings out before the skin is faired: it needs fair");
+            if (m_walled.FirstOrDefault(z => !Zones.Contains(z)) is string other)
+                throw new UserError("--stretch ...:rooms= takes open, enclosed, or those of its zones to wall in, not \"" + other + "\"");
+            if (OpensInterior && m_walled.Count > 0 && !Across)
+                throw new UserError("--stretch: interior=open leaves no space beside the corridor for a room; walls=across walls the corridor itself");
+            if (Zones.Count > 0 && !Moulded)
+                throw new UserError("--stretch: zones need a moulded section");
+            if (Zones.Count == 0 && Bulges.Any(b => b.Stations == null))
+                throw new UserError("--stretch: a bulge is for the section's zones (zone=A+B), or for stations of the source: bulge=N@A..B");
+            if (Fits > 0 && !Moulded || Proportional && Fits == 0)
+                throw new UserError("--stretch: " + (Fits > 0 ? "fit needs a moulded section" : "prop goes with fit"));
+            if (Shortest > By && Fits == 0)
+                throw new UserError("--stretch: " + string.Join(", ", Zones) + " take " + Shortest + " cells" + (Across ? " with their bulkheads" : "") + ", not " + By);
         }
 
         static bool IsPlace(string at) => at == "auto" || at == "bay" || Share(at) != null || Station(at) != null;

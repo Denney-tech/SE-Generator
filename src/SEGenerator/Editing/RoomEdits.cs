@@ -372,6 +372,7 @@ namespace SEGenerator.Editing
             var want = p.Room.Select(c => c + by).Set();
             if (there.Where(c => !want.Contains(c)).Sorted().Take(1).ToList() is var more && more.Count > 0)
                 throw new Refused("the moved room wouldn't be closed: its air would get to " + more[0]);
+            FacesBlocks = doors.Any(d => At(site, d.at) != null) || lacksDoor && !hasDoor;
             foreach (var d in doors.Where(d => At(site, d.at) != null).GroupBy(d => d.door).Select(g => g.First()))
                 notes.Add("the door " + NameOf(d.door) + " opens onto " + NameOf(At(site, d.at)) + " there");
             if (lacksDoor && !hasDoor)

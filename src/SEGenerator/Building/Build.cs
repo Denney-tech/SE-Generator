@@ -59,6 +59,14 @@ namespace SEGenerator.Building
         }
 
         public IEnumerable<Block> Blocks => Grids.SelectMany(g => g);
+        /// <summary>{a grid's number: its new name}.</summary>
+        internal readonly Dictionary<int, string> Names = new Dictionary<int, string>();
+
+        /// <summary>Blocks of other grids that may be built through.</summary>
+        internal readonly HashSet<Block> Yields = new HashSet<Block>();
+
+        /// <summary>A grid's number in the file that's written: one with no block left isn't in it.</summary>
+        internal int NumberOf(int grid) => Grids.Take(grid).Count(g => g.Count > 0);
 
         /// <summary>The grids that stand elsewhere than in the source.</summary>
         readonly Dictionary<int, MatrixD> m_worlds = new Dictionary<int, MatrixD>();
@@ -110,6 +118,8 @@ namespace SEGenerator.Building
             {
                 var grid = Copy(g.Data);
                 grid.CubeBlocks = Grids[i].Select(b => b.AsSaved).ToList();
+                if (Names.TryGetValue(i, out string name))
+                    grid.DisplayName = name;
                 if (Groups[i].Count > 0)
                     grid.BlockGroups = Groups[i].ToList();
                 if (m_worlds.TryGetValue(i, out var world))
@@ -135,7 +145,9 @@ namespace SEGenerator.Building
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, "bp.sbc"), part = path + ".part", mods = Path.Combine(folder, "mods.json");
             var defs = MyObjectBuilderSerializerKeen.CreateNewObject<MyObjectBuilder_Definitions>();
-            defs.ShipBlueprints = new[] { ToBlueprint() };
+            var bp = ToBlueprint();
+            bp.CubeGrids = bp.CubeGrids.Where(g => g.CubeBlocks.Count > 0).ToArray();
+            defs.ShipBlueprints = new[] { bp };
             if (!MyObjectBuilderSerializerKeen.SerializeXML(part, false, defs))
                 throw new IOException("the game couldn't write " + path + " (its log says why)");
             File.Delete(path + "B5");

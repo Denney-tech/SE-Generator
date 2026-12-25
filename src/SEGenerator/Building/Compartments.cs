@@ -242,7 +242,7 @@ namespace SEGenerator.Building
             }
             var twin = new Room
             {
-                Door = M(r.Door), Way = Base6Directions.GetFlippedDirection(r.Way), Side = r.Side == "port" ? "starboard" : "port", Depth = r.Depth, Span = r.Span, IsSpare = !m_request.TwinMatches, Zone = m_request.TwinMatches ? r.Zone : null,
+                Door = M(r.Door), Way = Base6Directions.GetFlippedDirection(r.Way), Side = r.Side == "port" ? "starboard" : "port", Depth = r.Depth, Span = r.Span, IsSpare = !m_request.TwinMatches, Zone = m_request.TwinMatches ? r.Zone : Furniture.Suggested(m_design, r.Zone),
                 Cells = r.Cells.Select(M).ToList(), Passage = r.Passage.Select(M).ToList(), Shell = r.Shell.Select(M).ToList(), Square = r.Square.Select(M).ToList(), Outer = r.Outer is Vector3I o && m_request.TwinMatches ? M(o) : (Vector3I?)null,
             };
             var mine = r.Cells.Concat(r.Shell).Set();
@@ -449,7 +449,7 @@ namespace SEGenerator.Building
             m_hull.Notes.Add((first.Zone == null ? "a room" : m_request.IsAirlock ? "an airlock" : "a room for " + first.Zone) + (m_request.IsCut ? " cut into the hull, " : " built onto the hull, ") + string.Join(" and ", rooms.Select(r => r.Side)) + ": "
                 + first.Cells.Count / Height + " cells of floor" + (rooms.Count > 1 ? " each" : "") + (m_request.IsCut ? "" : " (" + first.Depth + " out, " + first.Span + " along)") + ", a door (" + def.Key + ") at " + string.Join(" and ", rooms.Select(r => r.Door))
                 + (first.Outer == null ? "" : ", another out at " + first.Outer) + "; " + (armour > 0 ? armour + " blocks of armour added, " : "") + cut + " of the hull's taken out" + (first.Square.Count > 0 ? ", " + first.Square.Count + (first.Square.Count == 1 ? " piece made a cube to seal it" : " pieces made cubes to seal it") : "")
-                + (rooms.Any(r => r.IsSpare) ? "; its image on the other side is a spare room" : ""));
+                + (rooms.FirstOrDefault(r => r.IsSpare) is Room spare ? "; its image on the other side is a spare room" + (spare.Zone == null ? "" : ", suggested for: " + spare.Zone) : ""));
             return null;
         }
 

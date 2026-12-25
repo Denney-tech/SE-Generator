@@ -60,6 +60,9 @@ namespace SEGenerator.Editing
         /// <summary>{axis: the plane it mirrors across, a cell's middle or its face}.</summary>
         public IReadOnlyDictionary<int, double> Mirror { get; private set; } = new Dictionary<int, double>();
 
+        internal static Edit ToSlide(int grid, Vector3I room, Vector3I by) => new Edit { Op = "slide", Grid = grid, Room = room, By = by };
+        internal static Edit ToEnclose(int grid, IEnumerable<Vector3I> cells) => new Edit { Op = "enclose", Grid = grid, Cells = cells.ToList() };
+
         internal Edit Copy()
         {
             var e = (Edit)MemberwiseClone();

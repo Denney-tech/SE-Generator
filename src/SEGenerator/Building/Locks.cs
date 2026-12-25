@@ -59,6 +59,7 @@ namespace SEGenerator.Building
     public sealed partial class Targets
     {
         const string SensorUsual = "SensorBlock/LargeBlockSensor", ControllerUsual = "EventControllerBlock/EventControllerLarge", TankUsual = "OxygenTank/", TankVent = "AirVent/AirVentFull";
+        const int RoomyTries = 12;
         const double FieldMargin = 0.5, FieldLeast = 0.1;           // metres: the sensor's field ends this far inside the walls, so that a doorway isn't in it; the game's least
 
         /// <summary>The airlocks built onto the hull.</summary>
@@ -91,26 +92,29 @@ namespace SEGenerator.Building
                     continue;
                 Block sensor = null;
                 var controllers = new Block[0];
-                foreach (var works in new[] { LockRequest.Way.Interlock, LockRequest.Way.Cycle }.Where(w => w <= asked))
+                bool away = false;
+                foreach (var (works, hidden) in new[] { (LockRequest.Way.Interlock, false), (LockRequest.Way.Interlock, true), (LockRequest.Way.Cycle, false), (LockRequest.Way.Cycle, true) }.Where(w => w.Item1 <= asked))
                 {
                     int mark = m_site.Mark;
-                    controllers = works == LockRequest.Way.Interlock ? PutControllers(l, way) : new Block[0];
-                    sensor = controllers == null ? null : PutSensor(l, way);
+                    controllers = works == LockRequest.Way.Interlock ? PutControllers(l, way, hidden) : new Block[0];
+                    sensor = controllers == null ? null : PutSensor(l, way) ?? (hidden ? PutAway(l, KindOf(SensorUsual)) : null);
                     if (sensor != null)
                     {
-                        l.Works = works;
+                        (l.Works, away) = (works, hidden);
                         break;
                     }
                     m_site.Back(mark);
                 }
                 if (sensor == null)
                 {
-                    Warnings.Add(where + " isn't automated, and its doors work by hand: no place in it for a sensor leaves people their way");
+                    Warnings.Add(where + " isn't automated, and its doors work by hand: there's no place in it or the hull beside it for a sensor");
                     continue;
                 }
                 if (l.Works < asked)
-                    Warnings.Add(where + " cycles without the interlock, so nothing stops both doors being opened by hand: there's no place for two event controllers beside the way through (one with " + (m_request.Locks.Beside + way.Count) + " cells of floor or more has it"
-                        + (l.IsCut ? ", or one built onto the hull)" : ")"));
+                    Warnings.Add(where + " cycles without the interlock, so nothing stops both doors being opened by hand: there's no place for two event controllers beside the way through or in the hull round it ("
+                        + (l.IsCut ? "one built onto the hull has more floor)" : "one with more floor may have)"));
+                if (away)
+                    Notes.Add(where + ": some of its automation stands where nobody gets at it by hand, and is worked from the terminal");
                 Wire(l, inner, outer, sensor, controllers);
                 Notes.Add(where + (l.Works == LockRequest.Way.Interlock ? " cycles, and one door opens only while the other is shut" : " cycles") + ": a sensor at " + sensor.Min
                     + (controllers.Length > 0 ? ", event controllers at " + string.Join(" and ", controllers.Select(b => b.Min)) : "") + ", a vent at " + l.Vent.Min + (l.Tank == null ? "" : " with a tank of its own at " + l.Tank.Min));
@@ -134,9 +138,12 @@ namespace SEGenerator.Building
         bool IsWhole(Lock l) => Cells.Parts(l.Cells.Where(m_site.IsFree).Set()).Count <= 1 && (l.Vent == null || RoomUses.Serves(m_site.Cells, l.Vent, l.Cells) && m_site.IsFree(l.Vent.Min.Next(l.Vent.ToGrid(Direction.Forward))));
 
         /// <summary>Puts a block in the first of some cells, the way round that ranks first, where it hangs on something, and people keep their way and get at it.</summary>
-        Block Put(Lock l, BlockDef def, IEnumerable<Vector3I> cells, Func<MyBlockOrientation, int> rank)
+        /// <param name="away">It may stand where nobody gets at it, as it works by itself.</param>
+        Block Put(Lock l, BlockDef def, IEnumerable<Vector3I> cells, Func<MyBlockOrientation, int> rank, bool away = false)
         {
             foreach (var c in cells.Where(m_site.IsFree))
+            {
+                bool isFull = Cells.Around.All(d => def.Seals(Vector3I.Zero, d));
                 foreach (var pose in AllPoses.OrderBy(rank))
                 {
                     var b = m_site.Like(l.Vent ?? m_site.Cells[l.Inner], def, c, pose, plain: true);
@@ -144,15 +151,25 @@ namespace SEGenerator.Building
                         continue;
                     int mark = m_site.Mark;
                     m_site.Add(b);
-                    if (IsWhole(l) && m_seal.Holds(b.Cells()) && Passage?.Keeps(new[] { b }, filled: true) != false && Passage?.IsUsable(b) != false)
+                    // (the quickest first; and what a full block shuts it shuts any way round)
+                    bool stays = IsWhole(l), used = stays && (away || Passage?.IsUsable(b) != false);
+                    if (used && (stays = Passage?.Keeps(new[] { b }, filled: true) != false && m_seal.Holds(b.Cells())))
+                    {
+                        if (away)
+                            Hidden.Add(b);
                         return b;
+                    }
                     m_site.Back(mark);
+                    if (isFull && !stays)
+                        break;
                 }
+            }
             return null;
         }
 
         /// <summary>Two event controllers beside the way through, as far off it as they go; or null.</summary>
-        Block[] PutControllers(Lock l, HashSet<Vector3I> way)
+        /// <param name="away">Those with no place there may stand in the hull.</param>
+        Block[] PutControllers(Lock l, HashSet<Vector3I> way, bool away)
         {
             var def = KindOf(ControllerUsual);
             if (def == null)
@@ -165,8 +182,58 @@ namespace SEGenerator.Building
                     return new[] { one, other };
                 m_site.Back(mark);
             }
+            if (!away)
+                return null;
+            var first = Put(l, def, off, p => 0, true) ?? PutAway(l, def);
+            var second = first == null ? null : Put(l, def, off, p => 0, true) ?? PutAway(l, def);
+            return second == null ? null : new[] { first, second };
+        }
+
+        /// <summary>
+        /// Puts a block that works by itself in the hull beside an airlock: in dead space, or in the place of armour with nothing but hull round it, the nearest first.
+        /// The game opens it from the terminal, wherever it is.
+        /// </summary>
+        Block PutAway(Lock l, BlockDef def)
+        {
+            const int Far = 4;
+            if (def == null)
+                return null;
+            var around = l.Cells.Append(l.Inner).Append(l.Outer).ToList();
+            Vector3I low = around.Aggregate(Vector3I.Min) - Far, high = around.Aggregate(Vector3I.Max) + Far;
+            bool IsAir(Vector3I c) => IsOutside(c) || m_rooms.Kept.Contains(c) || m_design.Air.RoomOf.ContainsKey(c) || l.Cells.Contains(c);
+            var places = Box(low, high).Where(c => !IsAir(c) && !c.Neighbours().Any(IsAir) && (IsDead(c) || m_site.Cells.TryGetValue(c, out var b) && b != l.Vent && IsWall(b)))
+                .OrderBy(c => around.Min(a => (a - c).RectangularLength())).ThenBy(c => IsDead(c) ? 0 : 1).ThenBy(c => c.X).ThenBy(c => c.Y).ThenBy(c => c.Z).ToList();
+            foreach (var c in places)
+            {
+                int mark = m_site.Mark;
+                var held = new List<Block>();
+                var like = m_site.Cells[l.Inner];
+                if (m_site.Cells.TryGetValue(c, out var was))
+                {
+                    held.AddRange(Mounts.Of(was, m_site.Cells));
+                    m_site.Remove(was);
+                }
+                foreach (var pose in AllPoses)
+                {
+                    var b = m_site.Like(like, def, c, pose, plain: true);
+                    if (!m_site.Holds(b))
+                        continue;
+                    int with = m_site.Mark;
+                    m_site.Add(b);
+                    if (!IsBurnt(b) && m_site.StillTogether(held.Append(b)) && m_seal.Holds(new[] { c }) && Passage?.Keeps(new[] { b }, gone: was == null ? null : new[] { was }, filled: true) != false)
+                    {
+                        Hidden.Add(b);
+                        return b;
+                    }
+                    m_site.Back(with);
+                }
+                m_site.Back(mark);
+            }
             return null;
         }
+
+        /// <summary>Blocks added where nobody needs to get at them.</summary>
+        internal readonly HashSet<Block> Hidden = new HashSet<Block>();
 
         /// <summary>A sensor on the ceiling over the way through, or else wherever in the airlock it goes; or null.</summary>
         Block PutSensor(Lock l, HashSet<Vector3I> way)
@@ -193,47 +260,45 @@ namespace SEGenerator.Building
             var like = m_site.Cells[l.Inner];
             var off = l.Cells.Where(c => !way.Contains(c) && m_site.IsFree(c)).Set();
             int Walls(IEnumerable<Vector3I> cells) => cells.Sum(c => c.Neighbours().Count(n => !l.Cells.Contains(n)));
+            // the ways round each stands that differ in where its ports are, at the grid's origin
+            List<Block> Ways(BlockDef def) => AllPoses.Select(p => m_site.Sketch(like, def, Vector3I.Zero, p)).GroupBy(b => string.Join(" ", b.Ports.Select(q => q.Cell + " " + q.Direction).OrderBy(q => q, StringComparer.Ordinal)) + b.Max + (def == tank ? default : b.ToGrid(Direction.Forward))).Select(g => g.First()).ToList();
+            var tanks = Ways(tank);
             var pairs = new List<(int, Block, Block)>();
-            foreach (var c in off.Sorted())
-                foreach (var def in vents)
-                    foreach (var pose in AllPoses)
-                    {
-                        var vent = m_site.Sketch(like, def, c, pose);
-                        var ahead = c.Next(vent.ToGrid(Direction.Forward));
-                        if (!l.Cells.Contains(ahead) || !m_site.IsFree(ahead))
-                            continue;
-                        foreach (var p in vent.Ports)
-                        {
-                            var at = p.Cell.Next(p.Direction);
-                            if (!off.Contains(at) || at == ahead)
-                                continue;
-                            foreach (var turned in AllPoses)
+            foreach (var at0 in vents.SelectMany(Ways))
+                foreach (var c in off.Sorted())
+                {
+                    var ahead = c.Next(at0.ToGrid(Direction.Forward));
+                    if (!l.Cells.Contains(ahead) || !m_site.IsFree(ahead))
+                        continue;
+                    foreach (var p in at0.Ports)
+                        foreach (var t in tanks)
+                            foreach (var q in t.Ports.Where(q => q.Direction == Base6Directions.GetFlippedDirection(p.Direction)))
                             {
-                                var reach = Growth.Reach(tank, turned);
-                                foreach (var min in Box(at - reach, at))
-                                {
-                                    if (min + reach is Vector3I max && !Box(min, max).All(x => off.Contains(x) && x != c && x != ahead))
-                                        continue;
-                                    var its = m_site.Sketch(like, tank, min, turned);
-                                    if (its.Ports.Any(q => q.Cell == at && q.Direction == Base6Directions.GetFlippedDirection(p.Direction)))
-                                        pairs.Add((-Walls(its.Cells().Append(c)), vent, its));
-                                }
+                                var min = (c + p.Cell).Next(p.Direction) - q.Cell;
+                                var cells = Box(min, min + t.Max).ToList();
+                                if (cells.All(x => off.Contains(x) && x != c && x != ahead))
+                                    pairs.Add((-Walls(cells.Append(c)), m_site.Sketch(like, at0.Def, c, at0.Orientation), m_site.Sketch(like, tank, min, t.Orientation)));
                             }
-                        }
-                    }
-            // (one for each two places: how they are turned in them tells little)
-            foreach (var (_, vent, its) in pairs.OrderBy(p => p.Item1).GroupBy(p => (p.Item2.Min, p.Item3.Min, p.Item3.Max, p.Item2.ToGrid(Direction.Forward))).SelectMany(g => g.Take(4)))
+                }
+            // (a few for each two places, as how they are turned in them tells little; where the doors' controllers still have a place, or else anywhere)
+            var tries = pairs.OrderBy(p => p.Item1).GroupBy(p => (p.Item2.Min, p.Item3.Min, p.Item3.Max, p.Item2.ToGrid(Direction.Forward))).Select(g => g.First()).ToList();
+            foreach (var (roomy, vent, its) in (m_request.Locks.Works == LockRequest.Way.Interlock ? new[] { true, false } : new[] { false }).SelectMany(r => tries.Take(r ? RoomyTries : tries.Count).Select(t => (r, t.Item2, t.Item3))))
             {
                 int mark = m_site.Mark;
                 Block a = m_site.Like(like, vent.Def, vent.Min, vent.Orientation, plain: true), b = m_site.Like(like, its.Def, its.Min, its.Orientation, plain: true);
                 m_site.Add(a);
                 m_site.Add(b);
                 l.Vent = a;
-                bool isRoomy = m_request.Locks.Works != LockRequest.Way.Interlock || l.Cells.Count(c => !way.Contains(c) && m_site.IsFree(c)) >= 2;
-                if (isRoomy && m_site.Hang(new[] { a, b }) && IsWhole(l) && IsApart(a, b) && m_seal.Holds(a.Cells().Concat(b.Cells())) && Passage?.Keeps(new[] { a, b }, filled: true) != false)
+                if ((!roomy || l.Cells.Count(c => !way.Contains(c) && m_site.IsFree(c)) >= 2) && m_site.Hang(new[] { a, b }) && IsWhole(l) && IsApart(a, b) && m_seal.Holds(a.Cells().Concat(b.Cells())) && Passage?.Keeps(new[] { a, b }, filled: true) != false)
                 {
-                    l.Tank = b;
-                    return true;
+                    int with = m_site.Mark;
+                    bool fits = !roomy || PutControllers(l, way, false) != null && PutSensor(l, way) != null;
+                    m_site.Back(with);
+                    if (fits)
+                    {
+                        l.Tank = b;
+                        return true;
+                    }
                 }
                 l.Vent = null;
                 m_site.Back(mark);
