@@ -115,6 +115,14 @@ namespace SEGenerator.Building
         public int Fits;
         /// <summary>... in the source's proportions: the hull widens along with its length.</summary>
         public bool Proportional;
+        /// <summary>The stations it may be cut at, where that's not left to it.</summary>
+        internal (int from, int to)? Among { get; private set; }
+        internal StretchRequest Between(int one, int other)
+        {
+            var cut = (StretchRequest)MemberwiseClone();
+            cut.Among = (Math.Min(one, other), Math.Max(one, other));
+            return cut;
+        }
         /// <summary>It's the widening that goes with another stretch.</summary>
         internal bool IsWidening { get; private set; }
 
@@ -268,6 +276,17 @@ namespace SEGenerator.Building
         }
 
         internal static int? Station(string at) => int.TryParse(at, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int t) ? t : (int?)null;
+
+        /// <summary>The same cut, on its own side alone.</summary>
+        internal StretchRequest OnOneSide
+        {
+            get
+            {
+                var other = (StretchRequest)MemberwiseClone();
+                other.BothSides = false;
+                return other;
+            }
+        }
 
         /// <summary>The same cut from the hull's other side.</summary>
         internal StretchRequest Opposite(int station)

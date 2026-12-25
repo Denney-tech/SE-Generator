@@ -6355,7 +6355,12 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       - **What the carrier gives up** is asked of the carrier's own rules for taking a block away: its air, its walk, its
         conveyors and what it holds up. The Python judged by the block's family and the rooms beside it.
       - Machines given up come back through the carrier's own build, as a target for what it had.
-      - Not yet: the Python's stretch of a bay whose hull is in a craft's way.
+      - **The bay stretched** where the carrier is what keeps a craft short and `--stage skin=0.6` or lower allows it: the cut lies between the
+        craft's middle and what's in its way, or isn't made, and it's kept only if the craft comes nearer to its targets. In a
+        tight bay made for it a craft goes from 16 of 31 thrusters to all. On the published carriers tried nothing needed it, or
+        the hull would have leaked: the Python's own case now meets its target without.
+    - **A target no number of thrusters reaches** is refused: each moves its own mass too, so past some acceleration each brings it
+      nearer and none there, and such a build never ended.
     - **The layout's rules** (`LayoutRules`, `Sorting`; `--layout sort`, `--layout KIND=DECK|any`): the Python's: a room on a deck its kind has no
       place on, in the design this one was made from, is told of, or moved there. What differs: a move is an edit, by
       the game's air, so a room whose floor or walls let air through isn't moved (the reason names the blocks). Detailed
