@@ -6207,8 +6207,10 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       an airlock's would draw a room's air out), joins the biggest network with oxygen on it (the main one, with a
       warning, in a design that neither makes nor keeps any), and isn't placed where it can't. It goes where nobody stands first, then in a wall's place (`--stage zoning=0.9`), then anywhere
       people get by. One taken out of a wall leaves an armour cube, one that lines run through a conveyor junction; one a
-      toolbar names stays, as does the last of a group one names. 24 designs with every room asked for, and with none: no fault read back; the vents
-      are found in their rooms when the built files are read. A new room's vent, as the design has them, comes with stretching.
+      toolbar names stays, as does the last of a group one names (or the last two, of a mirrored pair). A number of vents
+      asked for (`--target "air vents=+1"`) is met after that, out of the rooms that may have one, and never takes the
+      last from a room that was to have one. 24 designs with every room asked for, and with none: no fault read back; the
+      vents are found in their rooms when the built files are read. A new room's vent, as the design has them, comes with stretching.
     - **Rooms furnished** (`Furnishing`, `Voids`; targets by the Python's names: beds, kitchens, medical rooms, farm plots
       ...): the same places in the same order (their own zone's room, then the rooms a new zone may start in; on floor
       people walk, against a wall, off doorways), and a shut-off space opened with a door where floor runs out, closed again if

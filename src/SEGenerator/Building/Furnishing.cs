@@ -246,7 +246,7 @@ namespace SEGenerator.Building
         {
             var uses = m_design.Uses.Rooms;
             // (none where --vents or --airlock-vents want none)
-            var lacking = uses.Rooms.Where(r => r.Room.Sealed && LifeSupport.IsInside(r) && (r.Kind == "airlock" ? m_request.Vents.Airlocks != false : m_request.Vents.Rooms != "none") && !m_site.Blocks.Any(v => RoomUses.Serves(m_site.Cells, v, r.Room.Cells)))
+            var lacking = uses.Rooms.Where(r => r.Room.Sealed && LifeSupport.IsInside(r) && (r.Kind == "airlock" ? m_request.Vents.Airlocks != false : m_request.Vents.Rooms != "none") && VentsOf(r).Count == 0)
                 .OrderBy(r => r.Kind == "airlock" ? 0 : 1).ThenByDescending(r => r.Room.Cells.Count).ToList();
             var supply = Oxygen();
             var whys = new List<string>();

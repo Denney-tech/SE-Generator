@@ -280,12 +280,12 @@ namespace SEGenerator.Building
                 failed[target] = string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##}, wanted {2:0.##}: {3}", target, Value(Measured, target), value, why);
                 Unmet.Add(failed[target]);
             }
-            foreach (var (target, value) in order)
+            foreach (var (target, value) in order.Where(t => t.target != "air vents"))
                 Bring(target, value);
             Upgrade();
             Vent();
-            foreach (var (target, value) in order.Where(t => t.target == "air vents" && !failed.ContainsKey(t.target) && m_request.Vents.Any && !IsMet(Value(Measured, t.target), t.value) && Math.Abs(Value(Measured, t.target) - t.value) >= 1).ToList())
-                Fail(target, value, "--vents or --airlock-vents changed their number since");
+            foreach (var (target, value) in order.Where(t => t.target == "air vents"))      // (after the rooms --vents names have theirs, or none)
+                Bring(target, value);
             LayBanks();
             for (int round = 1; ; round++)
             {
@@ -360,11 +360,14 @@ namespace SEGenerator.Building
             }
         }
 
-        /// <summary>A toolbar would have nothing left to act on without it: it names the block, or a group with no other.</summary>
-        bool IsNamed(Block b)
+        /// <summary>A toolbar would have nothing left to act on without some blocks: it names one of them, or a group with no other.</summary>
+        bool IsNamed(params Block[] blocks)
         {
             var groups = m_site.Build.Groups;
-            return m_named.Contains(b.Data.EntityId) || m_site.GroupsOf(b).Select(i => groups[m_site.Grid.Index][i].Name ?? "").Any(n => m_namedGroups.Contains(n) && m_terminal.Sum(g => groups[g.Index].Where(x => (x.Name ?? "") == n).Sum(x => x.Blocks.Count)) == 1);
+            string NameOf(VRage.Game.MyObjectBuilder_BlockGroup g) => g.Name ?? "";
+            // {a group's name: the blocks of it that would go}
+            var going = blocks.SelectMany(b => m_site.GroupsOf(b)).GroupBy(i => NameOf(groups[m_site.Grid.Index][i])).Where(g => m_namedGroups.Contains(g.Key));
+            return blocks.Any(b => m_named.Contains(b.Data.EntityId)) || going.Any(g => m_terminal.Sum(t => groups[t.Index].Where(x => NameOf(x) == g.Key).Sum(x => x.Blocks.Count)) <= g.Count());
         }
 
         /// <summary>A person in the rooms may brush past what's in a cell, or stand on it.</summary>
@@ -672,7 +675,7 @@ namespace SEGenerator.Building
                     double less = n * blocks.Where(from.Contains).Sum(each), lighter = n * blocks.Sum(x => (double)x.Def.Game.Mass), off = Math.Abs(value(have - less, mass - lighter) - wanted);
                     if (off >= Math.Abs(now - wanted))
                         continue;
-                    if (alone || blocks.Any(IsNamed))
+                    if (alone || IsNamed(blocks) || TakesLastVent(blocks))
                         kept = true;
                     else
                         steps.Add((off, (b.Centre - middle).Length(), blocks, less, lighter));

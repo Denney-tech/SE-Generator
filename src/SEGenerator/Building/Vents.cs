@@ -44,6 +44,21 @@ namespace SEGenerator.Building
     {
         const double Lower = 3;                         // cells farther from the conveyors that a place on the ceiling is worth
 
+        /// <summary>The rooms that were asked to have a vent.</summary>
+        List<RoomUse> m_vented = new List<RoomUse>();
+
+        /// <summary>The vents that serve a room as they stand now, and those of the design's own that did through its ducts: one may have another look.</summary>
+        List<Block> VentsOf(RoomUse r)
+        {
+            var uses = m_design.Uses.Rooms;
+            var vents = m_site.Blocks.Where(b => b.VentsAt != null).ToList();
+            var ducted = uses.VentsOf(r.Room.Cells).Where(v => !RoomUses.Serves(uses.Grid.Cells, v, r.Room.Cells)).ToList();
+            return vents.Where(v => ducted.Any(d => d == v || v.Data.EntityId != 0 && d.Data.EntityId == v.Data.EntityId) || RoomUses.Serves(m_site.Cells, v, r.Room.Cells)).ToList();
+        }
+
+        /// <summary>A room that was to have a vent would have none without some blocks.</summary>
+        bool TakesLastVent(IReadOnlyList<Block> blocks) => blocks.Any(b => b.VentsAt != null) && m_vented.Any(r => VentsOf(r) is var vents && vents.Count > 0 && vents.All(blocks.Contains));
+
         /// <summary>Brings the rooms' vents to what's asked: takes those not wanted out, and gives each room that should have one and has none its own.</summary>
         void Vent()
         {
@@ -53,12 +68,7 @@ namespace SEGenerator.Building
             var uses = m_design.Uses.Rooms;
             var locks = uses.Rooms.Where(r => r.Kind == "airlock").ToList();
             var inner = uses.Rooms.Where(r => r.Kind != "airlock" && LifeSupport.IsInside(r)).ToList();
-            var vents = m_site.Blocks.Where(b => b.VentsAt != null).ToList();
-            // those that serve a room as they are now, and the design's own that did through its ducts: one may have another look
-            var its = vents.Where(v => v.Data.EntityId != 0).GroupBy(v => v.Data.EntityId).ToDictionary(g => g.Key, g => g.First());
-            IEnumerable<Block> VentsOf(RoomUse r) => uses.VentsOf(r.Room.Cells).Where(v => !RoomUses.Serves(uses.Grid.Cells, v, r.Room.Cells)).Select(v => its.TryGetValue(v.Data.EntityId, out var now) ? now : v)
-                .Where(vents.Contains).Concat(vents.Where(v => RoomUses.Serves(m_site.Cells, v, r.Room.Cells))).Distinct();
-            bool Has(RoomUse r) => VentsOf(r).Any();
+            bool Has(RoomUse r) => VentsOf(r).Count > 0;
 
             var drop = (ask.Rooms == "none" ? inner : new List<RoomUse>()).Concat(ask.Airlocks == false ? locks : new List<RoomUse>()).ToList();
             int gone = 0, swapped = 0;
@@ -75,7 +85,6 @@ namespace SEGenerator.Building
                         kept.Add(v);
                         continue;
                     }
-                    vents.Remove(v);
                     gone++;
                     swapped += swap ? 1 : 0;
                 }
@@ -87,6 +96,7 @@ namespace SEGenerator.Building
                 : ask.Rooms == "main" ? inner.OrderByDescending(r => r.Room.Cells.Count).Take(1).ToList() : new List<RoomUse>();
             if (ask.Airlocks == true)
                 want.AddRange(locks);
+            m_vented = want;
             int added = 0, leaky = 0;
             var missed = new List<string>();
             var lacking = want.Where(r => !Has(r)).ToList();
@@ -102,10 +112,7 @@ namespace SEGenerator.Building
                 if (vent == null)
                     missed.Add("room " + r.Index + " (" + r.Label + "): " + why);
                 else
-                {
-                    vents.Add(vent);
                     added++;
-                }
             }
             Notes.Add(string.Format("air vents ({0}{1}): {2} added, {3} taken away{4}{5}", ask.Rooms == null ? "rooms as the design" : ask.Rooms == "min" ? "rooms of " + ask.Least + " cells or more" : ask.Rooms == "none" ? "none in rooms" : ask.Rooms + " room",
                 ask.Airlocks == null ? "" : ask.Airlocks == true ? ", each airlock" : ", none in airlocks", added, gone, swapped > 0 ? ", " + swapped + " of them for a conveyor junction, as lines run through them" : "", leaky > 0 ? "; " + Plan.Count(leaky, "room") + " passed over, not being airtight" : ""));
