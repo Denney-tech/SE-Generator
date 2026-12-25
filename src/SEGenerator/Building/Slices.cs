@@ -148,6 +148,9 @@ namespace SEGenerator.Building
                 .Where(s => any ? At(s.Station).Count > 0 : (bay ? s.Bay : s.Room) > 0).OrderByDescending(Score).ToList();
         }
 
+        /// <summary>The cut between a slice and the one ahead of it, whatever it would gain.</summary>
+        public Slice CutAt(int station) => Look(station, 0, 0);
+
         Slice Look(int station, int room, int dead)
         {
             string Named(IEnumerable<Block> blocks) => string.Join(", ", blocks.Select(b => b.Subtype == "" ? b.Type : b.Subtype).Distinct().OrderBy(n => n, StringComparer.Ordinal).Take(6));

@@ -111,23 +111,27 @@ namespace SEGenerator.Building
                     if (AirNow(c) is int air && tight.Contains(air))
                         open.UnionWith(Cells.Around.Where(d => Air.Passes(cells, c, d)).Select(d => c.Next(d)).Where(n => AirNow(n) is int other && other != air));
             foreach (var c in open.Sorted())
-            {
-                if (!cells.TryGetValue(c, out var b))
-                {
-                    if (Add(Floor.like, Floor.def, c, Floor.pose, plain: true))
-                        m_walls++;
-                    continue;
-                }
-                if (!ArmourShapes.IsHull(b))
-                    continue;
-                var was = Ahead(c) > m_by ? At(In(c, -m_by)) : At(c);
-                if (m_added.RemoveAll(a => a.block.Min == c && a.block.Extent == Vector3I.One) == 0 && (was == null || !m_gone.Add(was)))
-                    continue;
-                m_taken.Remove(c);
-                if (Add(b, BlockDef.Find(CubeOf(b.Subtype.Contains("Heavy"))), c, MyBlockOrientation.Identity, plain: true))
-                    m_walls++;
-            }
+                Close(c, cells);
             return m_walls > before;
+        }
+
+        /// <summary>Fills a cell of the new hull, or makes a cube of its armour there.</summary>
+        void Close(Vector3I c, Dictionary<Vector3I, Block> cells)
+        {
+            if (!cells.TryGetValue(c, out var b))
+            {
+                if (Add(Floor.like, Floor.def, c, Floor.pose, plain: true))
+                    m_walls++;
+                return;
+            }
+            if (!ArmourShapes.IsHull(b))
+                return;
+            var was = Ahead(c) > m_by ? At(In(c, -m_by)) : At(c);
+            if (m_added.RemoveAll(a => a.block.Min == c && a.block.Extent == Vector3I.One) == 0 && (was == null || !m_gone.Add(was)))
+                return;
+            m_taken.Remove(c);
+            if (Add(b, BlockDef.Find(CubeOf(b.Subtype.Contains("Heavy"))), c, MyBlockOrientation.Identity, plain: true))
+                m_walls++;
         }
 
         /// <summary>The cells of the hull's box at a station, as far out as it now goes.</summary>

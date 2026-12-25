@@ -28,19 +28,84 @@ namespace SEGenerator.Building
         public static Stretched Of(Model source, IReadOnlyList<StretchRequest> requests, bool addsSun)
         {
             var hull = new Stretched(source);
-            foreach (var r in requests)
+            foreach (var r in requests.Where(r => r.By > 0))
                 try
                 {
                     hull.Apply(r, addsSun);
                 }
                 catch (UserError e) when (r.IsWidening)
                 {
-                    throw new Fitting.NoWidening(e.Message);
+                    throw new Fitting.NoRoom(e.Message, isDeck: false);
                 }
             foreach (var r in requests)
                 foreach (var b in r.Bulges)
                     hull.Bulge(r, b);
+            int decks = requests.Select(r => r.Decks).DefaultIfEmpty(0).Max();
+            for (int i = 1; i <= decks; i++)
+                hull.Deck(i == decks ? requests.SelectMany(r => r.DeckZones).ToList() : new List<string>());
             return hull;
+        }
+
+        /// <summary>Builds a section, again with what nothing holds on the side that has what held it.</summary>
+        internal static Section Built(Func<HashSet<Block>, Section> plan, Func<Section, List<string>> build, out List<string> faults)
+        {
+            var switched = new HashSet<Block>();
+            while (true)
+            {
+                var section = plan(switched);
+                faults = build(section);
+                var stranded = section.Stranded.Except(switched).ToList();
+                if (stranded.Count == 0)
+                    return section;
+                switched.UnionWith(stranded);
+            }
+        }
+
+        /// <summary>Goes on with the hull a section made.</summary>
+        internal void Take(Section section, string more = "")
+        {
+            Model = section.Model;
+            Now = Now.Where(n => section.Now.ContainsKey(n.Value)).ToDictionary(n => n.Key, n => section.Now[n.Value]);
+            Filler = Filler.Select(c => section.Inserted.Moved(c)).Concat(section.Filler).Set();
+            Notes.Add(section.Note + more);
+        }
+
+        const int LevelsTried = 3;
+
+        /// <summary>Puts a new deck on the top one people walk, or on the next where that takes none: the first way up is taken that leaves the design as it was.</summary>
+        void Deck(IReadOnlyList<string> zones)
+        {
+            var design = new Design(Model);
+            if (!Model.Main.Large)
+                throw new Fitting.NoRoom("a new deck is for large grids: nobody stands in a small one's", isDeck: true);
+            var slices = new Slices(design, design.Frame.Up);
+            var tried = new List<string>();
+            var request = StretchRequest.Deck(design.Frame.Up, zones);
+            foreach (int level in Section.Levels(slices).Take(LevelsTried))
+                if (Deck(slices, slices.CutAt(level), request, tried))
+                    return;
+            throw new Fitting.NoRoom("a new deck: " + (tried.Count == 0 ? "the design has no deck people walk to put one on" : "none leaves the design as it was:\n  " + string.Join("\n  ", tried)), isDeck: true);
+        }
+
+        bool Deck(Slices slices, Slices.Slice cut, StretchRequest request, List<string> tried)
+        {
+            var plan = new Section(Model, slices, cut, request, false, new HashSet<Block>());
+            plan.PlanDeck(centred: true);
+            var ways = plan.WaysUp();
+            if (ways.Count == 0)
+                tried.Add("over level " + cut.Station + ": there's no place for a way up, stairs or a ladder shaft, that leaves the walk whole");
+            foreach (var up in ways)
+                foreach (bool centred in plan.HasFlanks ? new[] { true, false } : new[] { false })
+                {
+                    var section = Built(s => new Section(Model, slices, cut, request, false, s), s => s.BuildDeck(up, centred), out var faults);
+                    if (faults.Count == 0)
+                    {
+                        Take(section, plan.HasFlanks && !centred ? "; what's on its flanks stays where it was (" + tried.Last() + ")" : "");
+                        return true;
+                    }
+                    tried.Add("over level " + cut.Station + ", " + up.Note + (centred ? ", with what's on the flanks" : "") + ": " + string.Join(", ", faults.Take(3)));
+                }
+            return false;
         }
 
         /// <summary>Makes the hull bulge at some stations of its length, on both sides or up and down: each side is a cut of its own, as far out as the zone's room goes, or through the hull's middle.</summary>
@@ -172,22 +237,11 @@ namespace SEGenerator.Building
             var tried = new List<string>();
             foreach (var cut in cuts.Take(Tries))
             {
-                var switched = new HashSet<Block>();
-                Section section;
-                List<string> faults;
-                do                                              // (again, with what nothing holds on the side that has what held it)
-                {
-                    section = new Section(m_hull.Model, m_slices, cut, m_request, m_carriesAhead, switched);
-                    faults = section.Build();
-                }
-                while (section.Stranded.Except(switched).ToList() is var stranded && stranded.Count > 0 && Switch(switched, stranded));
+                var section = Stretched.Built(s => new Section(m_hull.Model, m_slices, cut, m_request, m_carriesAhead, s), s => s.Build(), out var faults);
                 if (faults.Count == 0)
                 {
                     var (model, now, filler, notes) = (m_hull.Model, m_hull.Now, m_hull.Filler, m_hull.Notes.Count);
-                    m_hull.Model = section.Model;
-                    m_hull.Now = m_hull.Now.Where(n => section.Now.ContainsKey(n.Value)).ToDictionary(n => n.Key, n => section.Now[n.Value]);
-                    m_hull.Filler = m_hull.Filler.Select(c => section.Inserted.Moved(c)).Concat(section.Filler).Set();
-                    m_hull.Notes.Add(section.Note + (cut.Issues.Count > 0 && !m_request.Moulded ? "; not a clean cut (" + string.Join("; ", cut.Issues) + "), but nothing came of it" : ""));
+                    m_hull.Take(section, cut.Issues.Count > 0 && !m_request.Moulded ? "; not a clean cut (" + string.Join("; ", cut.Issues) + "), but nothing came of it" : "");
                     if (!(then?.Invoke(cut.Station) is string fault))
                         return null;
                     (m_hull.Model, m_hull.Now, m_hull.Filler) = (model, now, filler);
@@ -199,12 +253,6 @@ namespace SEGenerator.Building
             if (!orThrow)
                 return tried.Count == 0 ? "the hull can't be cut at station " + station : string.Join("; ", tried);
             throw new UserError("no cut leaves the design as it was:\n  " + string.Join("\n  ", tried));
-        }
-
-        static bool Switch(HashSet<Block> switched, List<Block> more)
-        {
-            switched.UnionWith(more);
-            return true;
         }
     }
 }

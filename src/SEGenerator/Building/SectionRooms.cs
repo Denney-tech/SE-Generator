@@ -103,28 +103,36 @@ namespace SEGenerator.Building
                     return new List<string> { "the " + z.Label + " has no floor in the section" };
                 if (!z.Walled)
                     continue;
-                var air = m_new.Air;
-                var compartments = new HashSet<int>(z.Cells.Where(air.RoomOf.ContainsKey).Select(c => air.Rooms[air.RoomOf[c]].Compartment));
-                var rooms = air.Rooms.Where(r => compartments.Contains(r.Compartment)).ToList();
-                if (rooms.Count == 0 || rooms.Any(r => !r.Sealed || !r.Cells.All(IsIts)))
-                {
-                    var gap = rooms.SelectMany(r => r.Cells).Where(IsIts).SelectMany(c => Cells.Around.Where(d => !IsIts(c.Next(d)) && air.Passes(c, d)).Select(d => c.Next(d))).Sorted().ToList();
-                    return new List<string> { "the " + z.Label + " isn't closed off from the rest" + (gap.Count > 0 ? ", at " + gap[0] + (Model.Main.Cells.TryGetValue(gap[0], out var b) ? " by " + b.Key : "") : "") };
-                }
-                if (!rooms.SelectMany(r => r.Cells).Any(m_new.Walk.Reached.Contains))
-                    return new List<string> { "nobody gets into the " + z.Label };
-                z.Cells = rooms.SelectMany(r => r.Cells).Where(c => !walls.Contains(Ahead(c))).Set();
+                if (ClosedOff(z.Label, z.Cells, IsIts, out var cells) is string why)
+                    return new List<string> { why };
+                z.Cells = cells.Where(c => !walls.Contains(Ahead(c))).Set();
             }
             Model.Zoned = Model.Zoned.Concat(zones.Select(z => (z.Label, z.Cells))).ToList();
             Note += "; zoned from the end that grows: " + string.Join(", ", zones.Select(z => z.Label + " (" + z.Cells.Count + " cells" + (z.Walled ? ", walled in" : "") + ")"));
             return faults;
         }
 
+        /// <summary>What keeps a zone from being a room of its own that people get into, or null; and that room's cells.</summary>
+        /// <param name="isIts">Where it may be.</param>
+        string ClosedOff(string label, HashSet<Vector3I> zone, Func<Vector3I, bool> isIts, out HashSet<Vector3I> cells)
+        {
+            var air = m_new.Air;
+            var compartments = new HashSet<int>(zone.Where(air.RoomOf.ContainsKey).Select(c => air.Rooms[air.RoomOf[c]].Compartment));
+            var rooms = air.Rooms.Where(r => compartments.Contains(r.Compartment)).ToList();
+            cells = rooms.SelectMany(r => r.Cells).Set();
+            if (rooms.Count == 0 || rooms.Any(r => !r.Sealed) || !cells.All(isIts))
+            {
+                var gap = cells.Where(isIts).SelectMany(c => Cells.Around.Where(d => !isIts(c.Next(d)) && air.Passes(c, d)).Select(d => c.Next(d))).Sorted().ToList();
+                return "the " + label + " isn't closed off from the rest" + (gap.Count > 0 ? ", at " + gap[0] + (Model.Main.Cells.TryGetValue(gap[0], out var b) ? " by " + b.Key : "") : "");
+            }
+            return cells.Any(m_new.Walk.Reached.Contains) ? null : "nobody gets into the " + label;
+        }
+
         static List<string> Loose => new List<string> { "the rooms' walls don't hold together" };
 
         void Renew()
         {
-            m_new = new Design(Model);
+            m_new = m_judged?.Model == Model ? m_judged : new Design(Model);
             m_newSite = new Site(new Build(Model), Model.Main);
             m_lived = new HashSet<int>(m_new.Walk.Reached.Where(m_new.Air.RoomOf.ContainsKey).Select(c => m_new.Air.Rooms[m_new.Air.RoomOf[c]].Compartment));
             m_addedAt = new Dictionary<Vector3I, Block>(Vector3I.Comparer);
@@ -329,22 +337,28 @@ namespace SEGenerator.Building
         string Bulkhead(Zone z)
         {
             foreach (int at in z.Bulkheads)
-            {
-                var doors = new HashSet<Vector3I>(Vector3I.Comparer);
-                foreach (var strip in Cells.Parts(Strips(at).SelectMany(s => s).Where(c => m_new.Walk.Reached.Contains(c.Next(m_way)) && m_new.Walk.Reached.Contains(c.Next(m_back))).Set()))
-                {
-                    var middle = strip.Aggregate(Vector3.Zero, (sum, c) => sum + new Vector3(c)) / strip.Count;
-                    doors.Add(strip.Sorted().OrderBy(c => (new Vector3(c) - middle).LengthSquared()).First());
-                }
-                if (doors.Count == 0)
-                    return "nobody walks through where the " + z.Label + "'s wall goes";
-                foreach (var c in m_new.Air.RoomOf.Keys.Where(c => Ahead(c) == at && !doors.Contains(c) && CanWall(c)).Sorted().ToList())
-                    Shut(c, Partition);
-                foreach (var c in doors)
-                    if (!CanWall(c) || !PutDoor(c, m_way))
-                        return "the design has no door the " + z.Label + "'s wall can have";
-            }
+                if (WallOff(Strips(at), c => Ahead(c) == at, m_way, z.Label) is string why)
+                    return why;
             return null;
+        }
+
+        /// <summary>Puts a wall across the walk, with a door wherever it goes through. What stands in the way, or null.</summary>
+        /// <param name="floors">The walked cells it's to stand on.</param>
+        /// <param name="isAt">Whether a cell is in its plane.</param>
+        string WallOff(IEnumerable<HashSet<Vector3I>> floors, Func<Vector3I, bool> isAt, Direction through, string label)
+        {
+            var back = Base6Directions.GetFlippedDirection(through);
+            var doors = new HashSet<Vector3I>(Vector3I.Comparer);
+            foreach (var strip in Cells.Parts(floors.SelectMany(s => s).Where(c => m_new.Walk.Reached.Contains(c.Next(through)) && m_new.Walk.Reached.Contains(c.Next(back))).Set()))
+            {
+                var middle = strip.Aggregate(Vector3.Zero, (sum, c) => sum + new Vector3(c)) / strip.Count;
+                doors.Add(strip.Sorted().OrderBy(c => (new Vector3(c) - middle).LengthSquared()).First());
+            }
+            if (doors.Count == 0)
+                return "nobody walks through where the " + label + "'s wall goes";
+            foreach (var c in m_new.Air.RoomOf.Keys.Where(c => isAt(c) && !doors.Contains(c) && CanWall(c)).Sorted().ToList())
+                Shut(c, Partition);
+            return doors.All(c => CanWall(c) && PutDoor(c, through)) ? null : "the design has no door the " + label + "'s wall can have";
         }
 
         /// <summary>Opens the section's interior at the walk's level, out to the hull's skin; how many cells.</summary>

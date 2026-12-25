@@ -154,7 +154,7 @@ namespace SEGenerator.Building
             var old = Model.Main.Blocks.Select((b, i) => (b, i)).ToDictionary(x => x.b, x => x.i);
             // (thin things on the cut's two faces: a screen, a lamp)
             Stranded = new HashSet<Block>(parts.Skip(1).SelectMany(p => p).Select(b => old[b]).Where(i => i < kept.Count).Select(i => kept[i])
-                .Where(b => b.Min[m_axis] == b.Max[m_axis] && !Slices.IsSolid(b) && Ahead(b.Min) is int k && (k == 0 || k == 1)));
+                .Where(b => m_columns == null && b.Min[m_axis] == b.Max[m_axis] && !Slices.IsSolid(b) && Ahead(b.Min) is int k && (k == 0 || k == 1)));
             Now = kept.Select((b, i) => (b, i)).ToDictionary(x => x.b, x => Model.Main.Blocks[x.i]);
             return true;
         }
@@ -448,15 +448,28 @@ namespace SEGenerator.Building
         }
 
         /// <summary>Where air gets out of a room that was shut, as near to a cell of it as can be.</summary>
-        string LeakOf(Air air, Vector3I from)
+        string LeakOf(Air air, Vector3I from) => WayOf(air, from, air.Envelope.Open.Contains, c => m_columns != null ? IsHeld(c) : IsTight(AirNow(c)));
+
+        /// <summary>Where air first gets to a cell that's strange to it, on its way to some others.</summary>
+        string WayOf(Air air, Vector3I from, Func<Vector3I, bool> isThere, Func<Vector3I, bool> isKnown)
         {
             var before = new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer) { [from] = from };
             var todo = new Queue<Vector3I>(new[] { from });
             while (todo.Count > 0)
             {
                 var c = todo.Dequeue();
-                if (air.Envelope.Open.Contains(c))
-                    return ", by " + before[c] + (Model.Main.Cells.TryGetValue(before[c], out var b) ? " (" + b.Key + ")" : "");
+                if (isThere(c))
+                {
+                    var gap = c;
+                    for (var at = before[c]; ; at = before[at])
+                    {
+                        if (!isKnown(at))
+                            gap = at;
+                        if (at == from)
+                            break;
+                    }
+                    return ", by " + gap + (Model.Main.Cells.TryGetValue(gap, out var b) ? " (" + b.Key + ")" : "") + ", from " + before[gap] + (Model.Main.Cells.TryGetValue(before[gap], out b) ? " (" + b.Key + ")" : "");
+                }
                 foreach (var d in Cells.Around.Where(d => !before.ContainsKey(c.Next(d)) && air.Passes(c, d)))
                 {
                     before[c.Next(d)] = c;
@@ -466,6 +479,7 @@ namespace SEGenerator.Building
             return "";
         }
 
+        Design m_judged;
         /// <summary>What the new hull no longer has as the old one had it, each in a line.</summary>
         List<string> Faults()
         {
@@ -474,15 +488,16 @@ namespace SEGenerator.Building
             int Shared(Grid g) => g.Blocks.Sum(b => b.Extent.Volume()) - g.Cells.Count;
             if (Shared(main) > Shared(m_grid))
                 wrong.Add("blocks stand in each other");
-            int parts = Mounts.Parts(main.Blocks, main.Cells).Count, before = Mounts.Parts(m_grid.Blocks, m_grid.Cells).Count;
-            if (parts > before)
-                wrong.Add("the grid falls into " + parts + " pieces, " + before + " before");
+            var parts = Mounts.Parts(main.Blocks, main.Cells);
+            int before = Mounts.Parts(m_grid.Blocks, m_grid.Cells).Count;
+            if (parts.Count > before)
+                wrong.Add("the grid falls into " + parts.Count + " pieces, " + before + " before (one of " + parts.Last().Count + ", with " + parts.Last().First() + ")");
             int met = new Site(new Build(Model), main).Others.Count(main.Cells.ContainsKey), were = m_site.Others.Count(m_grid.Cells.ContainsKey);
             if (met > were)
                 wrong.Add(met - were + " cells of the hull meet another grid's blocks");
             if (wrong.Count > 0)
                 return wrong;
-            var now = new Design(Model);
+            var now = m_judged = new Design(Model);
             // (a shut-off nook too small for a room is nothing to keep)
             var lost = m_air.Rooms.Where(r => r.Sealed && (r.Cells.Count >= Air.RoomLeast || r.Cells.Any(m_design.Walk.Reached.Contains))).SelectMany(r => r.Cells).Where(c => now.Air.Space.Contains(Inserted.Moved(c))).ToList();
             if (lost.Count > 0)
@@ -491,11 +506,16 @@ namespace SEGenerator.Building
                 return wrong;
             // the rooms people walk stay as many: none runs into another
             int? AirOf(Air air, Vector3I c) => air.RoomOf.TryGetValue(c, out int r) ? air.Rooms[r].Compartment : (int?)null;
-            var walked = m_design.Walk.Reached.Select(c => (was: AirOf(m_air, c), now: AirOf(now.Air, Inserted.Moved(c)))).Where(c => c.was != null && c.now != null).Distinct();
-            if (walked.GroupBy(c => c.now).Any(g => g.Skip(1).Any()))
-                wrong.Add("two rooms run into one");
+            // (what's over the floor of a deck's own rooms, where one stands on their furniture, is the new deck's)
+            var stood = m_design.Walk.Reached.Where(c => m_columns == null || Ahead(c) <= 0).ToList();
+            var walked = stood.Select(c => (was: AirOf(m_air, c), now: AirOf(now.Air, Inserted.Moved(c)), at: c)).Where(c => c.was != null && c.now != null);
+            if (walked.GroupBy(c => c.now).FirstOrDefault(g => g.Any(c => c.was != g.First().was)) is var run && run != null)
+            {
+                Vector3I one = run.First().at, other = run.First(c => c.was != run.First().was).at;
+                wrong.Add("two rooms run into one" + WayOf(now.Air, Inserted.Moved(one), Inserted.Moved(other).Equals, c => m_columns != null && IsLayer(c) || AirNow(c) == AirOf(m_air, one)));
+            }
             var down = Base6Directions.GetFlippedDirection(now.Frame.Up);
-            var inside = m_design.Walk.Reached.Where(m_air.Envelope.Volume.Contains).ToList();
+            var inside = stood.Where(m_air.Envelope.Volume.Contains).ToList();
             var cut = inside.Where(c => Inserted.Moved(c) is var at && !now.Walk.Reached.Contains(at) && !now.Walk.Reached.Contains(at.Next(down))).ToList();      // (on a slimmer floor their feet are in the cell below)
             // (the top of a desk that's no step any more is no loss: a room is, or less floor than there was)
             if (now.Walk.Reached.Count(now.Air.Envelope.Volume.Contains) < inside.Count || cut.GroupBy(c => m_air.RoomOf.TryGetValue(c, out int r) ? r : -1).Any(g => g.Key >= 0 && g.Count() > RoomLoses * inside.Count(c => m_air.RoomOf.TryGetValue(c, out int r) && r == g.Key)))
@@ -515,7 +535,8 @@ namespace SEGenerator.Building
             var on = Carried();
             blueprint.CubeGrids = m_old.Grids.Select(g =>
             {
-                if (g != m_grid && !on.Contains(g))
+                int shift = 0;
+                if (g != m_grid && !on.TryGetValue(g, out shift))
                     return g.Data;
                 var data = Building.Build.Copy(g.Data);
                 if (g == m_grid)
@@ -524,7 +545,7 @@ namespace SEGenerator.Building
                     return data;
                 }
                 var at = data.PositionAndOrientation ?? MyPositionAndOrientation.Default;
-                at.Position = (Vector3D)at.Position + Vector3D.TransformNormal(Base6Directions.GetVector(m_way), Grid.World(m_grid.Data)) * m_by * m_grid.CellSize;
+                at.Position = (Vector3D)at.Position + Vector3D.TransformNormal(Base6Directions.GetVector(m_way), Grid.World(m_grid.Data)) * shift * m_grid.CellSize;
                 data.PositionAndOrientation = at;
                 return data;
             }).ToArray();
@@ -535,17 +556,18 @@ namespace SEGenerator.Building
         {
             data.CubeBlocks = Kept.Select(b =>
             {
-                if (!m_moves.Contains(b))
+                int shift = ShiftOf(b);
+                if (shift == 0)
                     return b.AsSaved;
                 var moved = Building.Build.Copy(b.AsSaved);
-                moved.Min = On(b.AsSaved.Min);
+                moved.Min = In(b.AsSaved.Min, shift);
                 return moved;
             }).Concat(m_added.Select(a => a.block.AsSaved)).ToList();
             var copies = m_added.Where(a => a.among != null).ToLookup(a => a.among, a => a.block);
             data.BlockGroups = data.BlockGroups?.Select(g => new MyObjectBuilder_BlockGroup
             {
                 Name = g.Name,
-                Blocks = g.Blocks.SelectMany(c => At(c) is Block b ? copies[b].Select(x => x.Position).Prepend(m_moves.Contains(b) ? On(c) : c) : new[] { Inserted.Moved(c) }).ToList(),
+                Blocks = g.Blocks.SelectMany(c => At(c) is Block b ? copies[b].Select(x => x.Position).Prepend(In(c, ShiftOf(b))) : new[] { Inserted.Moved(c) }).ToList(),
             }).ToList();
             // (what the game works out again; and dents, whose corners the cut parts)
             data.ConveyorLines = null;
@@ -557,18 +579,22 @@ namespace SEGenerator.Building
             data.ZMirroxPlane = Moved(data.ZMirroxPlane);
         }
 
-        /// <summary>The grids that go with what moves on: those on its joints, and the craft docked to it, or else beside it.</summary>
-        HashSet<Grid> Carried()
+        /// <summary>The grids that go with what moves on, and how far: those on its joints, and the craft docked to it, or else beside it.</summary>
+        Dictionary<Grid, int> Carried()
         {
-            var on = new HashSet<Grid>();
-            foreach (var g in m_grid.Children.Where(g => m_moves.Contains(g.Joint)))
-                on.UnionWith(g.Tree);
+            var on = new Dictionary<Grid, int>();
+            void Go(Grid with, int shift)
+            {
+                foreach (var g in with.Tree.Where(g => shift != 0))
+                    on[g] = shift;
+            }
+            foreach (var g in m_grid.Children)
+                Go(g, ShiftOf(g.Joint));
             foreach (var g in m_old.Grids.Where(g => g.Parent == null && g != m_grid && g.TreeBlocks > 0))
             {
                 var docks = new HashSet<long>(g.Tree.SelectMany(x => x.Blocks).Where(b => b.Type == "ShipConnector").Select(b => b.Data.EntityId));
                 var at = m_grid.Blocks.FirstOrDefault(b => b.Data is MyObjectBuilder_ShipConnector c && c.Connected && docks.Contains(c.ConnectedEntityId));
-                if (at != null ? m_moves.Contains(at) : Ahead(Vector3I.Round(MiddleOf(g))) > 0)
-                    on.UnionWith(g.Tree);
+                Go(g, at != null ? ShiftOf(at) : Ahead(Vector3I.Round(MiddleOf(g))) > 0 ? m_by : 0);
             }
             return on;
         }

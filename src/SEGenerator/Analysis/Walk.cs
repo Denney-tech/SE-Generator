@@ -42,6 +42,8 @@ namespace SEGenerator.Analysis
 
         /// <summary>The blocks it can use, and some of the places it uses each from: its eyes there and what it reaches for, in the grid's metres.</summary>
         internal readonly Dictionary<Block, List<(Vector3I place, Vector3D eyes, Vector3D point)>> Ways = new Dictionary<Block, List<(Vector3I, Vector3D, Vector3D)>>();
+        /// <summary>The empty cells a ladder leads into, over its top and under its foot.</summary>
+        internal readonly HashSet<Vector3I> LadderEnds = new HashSet<Vector3I>(Vector3I.Comparer);
         const int WaysKept = 12;
         readonly List<Vector3I> m_from = new List<Vector3I>();
         readonly Dictionary<Vector3I, List<Vector3I>> m_columns;
@@ -214,6 +216,7 @@ namespace SEGenerator.Analysis
                     column.Add(column[column.Count - 1].Next(up));
                 if (Open(foot, down))
                     column.Insert(0, foot.Next(down));
+                LadderEnds.UnionWith(column.Where(c => !Grid.Cells.ContainsKey(c)));
                 var cells = column.SelectMany(c => new[] { c }.Concat(Sides.Where(d => Open(c, d)).Select(d => c.Next(d)))).Distinct().ToList();
                 foreach (var c in cells)
                     at[c] = at.TryGetValue(c, out var other) ? other.Union(cells).ToList() : cells;

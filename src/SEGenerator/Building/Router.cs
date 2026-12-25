@@ -187,10 +187,11 @@ namespace SEGenerator.Building
                 var way = Search(starts, ends, longest, outside, barred);
                 if (way == null)
                     return null;
-                // (what hung on the plating must still hang together: a pair of pipes there may hold only each other)
-                var held = way.Where(c => c.run == Run.Hull && m_site.Cells.ContainsKey(c.cell)).Select(c => Mounts.Of(m_site.Cells[c.cell], m_site.Cells).ToList()).ToList();
+                // (what hung on the armour must still hang together: a pair of pipes there may hold only each other)
+                var held = way.Where(c => m_site.Cells.ContainsKey(c.cell)).Select(c => (c.cell, c.run, on: Mounts.Of(m_site.Cells[c.cell], m_site.Cells).ToList())).ToList();
                 var pieces = Lay(way);
-                if (pieces != null && held.All(m_site.StillTogether) && m_seal.Holds(way.Where(c => c.run == Run.Hull).Select(c => c.cell)))
+                var loose = pieces == null ? null : held.Where(h => !m_site.StillTogether(h.on)).ToList();
+                if (loose?.Count == 0 && m_site.Hang(pieces) && m_seal.Holds(way.Where(c => c.run == Run.Hull).Select(c => c.cell)))
                 {
                     if (Accept(pieces))
                         return pieces;
@@ -209,7 +210,14 @@ namespace SEGenerator.Building
                         return null;
                     continue;
                 }
+                // (a pipe between two ports that hold nothing falls out of them)
+                var falling = loose?.Count == 0 && !m_site.Hang(pieces) ? pieces.Where(p => !m_site.Holds(p)).DefaultIfEmpty(pieces[0]).Select(p => p.Min).ToList() : null;
                 m_site.Back(mark);
+                if (falling != null || loose?.Any(h => h.run != Run.Hull) == true)
+                {
+                    barred.UnionWith(falling ?? loose.Select(h => h.cell));
+                    continue;
+                }
                 var plating = way.Where(c => c.run == Run.Hull).Select(c => c.cell).ToList();
                 if (plating.Count == 0)
                     return null;

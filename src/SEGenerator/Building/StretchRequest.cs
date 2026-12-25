@@ -65,6 +65,29 @@ namespace SEGenerator.Building
         /// <summary>The cells a wedge at a bulge's end runs along for each cell out.</summary>
         public int Smooth = 2;
 
+        const int DecksMost = 4;
+        /// <summary>Whole new decks on top, under the roof; and the last one's rooms.</summary>
+        public int Decks { get; private set; }
+        public IReadOnlyList<string> DeckZones { get; private set; } = new string[0];
+        static readonly HashSet<string> s_deckZones = new HashSet<string> { "quarters", "galley", "mess hall", "lounge", "cabin", "office", "medbay", "lab", "armory" };
+        // what a deck's room is given, for those that aren't told otherwise
+        static readonly Dictionary<string, string[]> s_brings = new Dictionary<string, string[]> { ["galley"] = new[] { "food processors=+1", "kitchens=+1" }, ["mess hall"] = new[] { "couches=+2" } };
+        /// <summary>The targets that go with a deck's rooms.</summary>
+        internal IEnumerable<(string target, string value)> Brings => DeckZones.Where(s_brings.ContainsKey).SelectMany(z => s_brings[z]).Select(t => (t.Split('=')[0], t.Split('=')[1]));
+
+        /// <summary>Decks alone, or on top of another stretch.</summary>
+        internal static void AddDecks(List<StretchRequest> to, string said)
+        {
+            if (to.Count == 0)
+                to.Add(new StretchRequest { Moulded = true });
+            to[0].Decks = CountOf(said);
+        }
+
+        static int CountOf(string said) => int.TryParse(said, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= DecksMost ? n : throw new UserError("new decks are 0 to " + DecksMost + ", not \"" + said + "\"");
+
+        /// <summary>The section that is a new deck.</summary>
+        internal static StretchRequest Deck(Direction up, IReadOnlyList<string> zones) => new StretchRequest { By = Section.DeckHeight, Moulded = true, Way = up, BothSides = false, DeckZones = zones };
+
         /// <summary>One side of a bulge.</summary>
         internal StretchRequest Outward(int by, Direction way) => new StretchRequest { By = by, Moulded = true, Way = way, BothSides = false, Smooth = Smooth };
 
@@ -75,10 +98,11 @@ namespace SEGenerator.Building
         /// <summary>It's the widening that goes with another stretch.</summary>
         internal bool IsWidening { get; private set; }
 
-        internal StretchRequest Of(int by)
+        internal StretchRequest Of(int by, int decks)
         {
             var other = (StretchRequest)MemberwiseClone();
             other.By = by;
+            other.Decks = decks;
             return other;
         }
 
@@ -99,7 +123,7 @@ namespace SEGenerator.Building
         internal bool MustMirror => m_isTold && BothSides;
 
         const string Usage = "--stretch takes AT:CELLS[:moulded][:floor=fill|copy][:runs=carry|profile][:interior=void|fill][:axis=x+][:mirror=both|one]"
-            + "[:zone=A+B[:rooms=open|enclosed|A][:walls=side|across][:widen=0|1][:interior=open][:level=walk]][:fit[=N][:prop]][:bulge=N[@A..B]][:bulgeh=N[@A..B]][:smooth=0..3], AT auto, bay, a share from the bow (0.5, 50%) or a station, CELLS 1 to 20; several are joined by |";
+            + "[:zone=A+B[:rooms=open|enclosed|A][:walls=side|across][:widen=0|1][:interior=open][:level=walk]][:fit[=N][:prop]][:bulge=N[@A..B]][:bulgeh=N[@A..B]][:smooth=0..3][:decks=N[:deckzones=A+B]], AT auto, bay, a share from the bow (0.5, 50%) or a station, CELLS 1 to 20; several are joined by |";
 
         /// <summary>One stretch, or several with "|" between them.</summary>
         public static IEnumerable<StretchRequest> Read(string text) => (text ?? "").Split('|').Select(t => One(t.Trim())).ToList();
@@ -134,6 +158,8 @@ namespace SEGenerator.Building
                     case "mirror=one": (r.BothSides, r.m_isTold) = (false, true); break;
                     case string z when z.StartsWith("zone="): r.Zones = z.Substring(5).Split('+').Select(n => n.Trim()).ToList(); break;
                     case string f when f.StartsWith("fit=") && int.TryParse(f.Substring(4), NumberStyles.None, CultureInfo.InvariantCulture, out int fits) && fits > 0 && fits <= Longest: r.Fits = fits; break;
+                    case string d when d.StartsWith("decks="): r.Decks = CountOf(d.Substring(6)); break;
+                    case string d when d.StartsWith("deckzones="): r.DeckZones = d.Substring(10).Split('+').Select(n => n.Trim()).ToList(); break;
                     case string w when w.StartsWith("rooms="): rooms = w.Substring(6); break;
                     case string s when s.StartsWith("smooth=") && int.TryParse(s.Substring(7), NumberStyles.None, CultureInfo.InvariantCulture, out int smooth) && smooth <= 3: r.Smooth = smooth; break;
                     case string b when Regex.Match(b, @"^bulge(?<up>h)?=(?<by>\d)(@(?<from>-?\d{1,5})\.\.(?<to>-?\d{1,5}))?$") is Match m && m.Success:
@@ -152,6 +178,10 @@ namespace SEGenerator.Building
                 }
             foreach (string z in r.Zones.Where(z => !s_zones.Contains(z)))
                 throw new UserError("--stretch: no zone is called \"" + z + "\"; there are " + string.Join(", ", s_zones));
+            if (r.DeckZones.FirstOrDefault(z => !s_deckZones.Contains(z)) is string none)
+                throw new UserError("--stretch: a new deck has no \"" + none + "\"; its rooms are " + string.Join(", ", s_deckZones));
+            if (r.DeckZones.Count > 0 && r.Decks == 0)
+                throw new UserError("--stretch: deckzones are a new deck's rooms: it needs decks=N");
             if (r.Zones.Count == 0 && (rooms != null || r.Across || r.OpensInterior || r.Levels))
                 throw new UserError("--stretch: rooms, walls, interior=open and level say how the section's zones are made: it needs zone=A+B");
             if (rooms != null && rooms != "open")

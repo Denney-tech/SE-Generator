@@ -50,6 +50,8 @@ namespace SEGenerator.Building
         /// <param name="moved">What's gone may stand elsewhere since, and isn't used from where it was.</param>
         public bool Keeps(IReadOnlyList<Block> added, HashSet<Vector3I> closed = null, IReadOnlyList<Block> gone = null, bool moved = false)
         {
+            if (added.Any(b => b.Cells().Any(m_walk.LadderEnds.Contains)))
+                return false;
             int tall = (int)Math.Ceiling(m_walk.Height / m_site.Grid.CellSize) + 1;
             var taken = new HashSet<Vector3I>(added.SelectMany(b =>
             {

@@ -46,9 +46,10 @@ namespace SEGenerator.Building
             var shared = site.Grid.Blocks.SelectMany(b => b.Cells()).GroupBy(c => c, Vector3I.Comparer).Where(g => g.Skip(1).Any()).Select(g => g.Key).Concat(site.Others.Where(site.Grid.Cells.ContainsKey)).Set();
             foreach (var b in added.Where(b => b.Cells().Any(c => !shared.Contains(c) && (site.Cells[c] != b || site.Others.Contains(c)))))
                 wrong.Add(b + " stands in another block");
-            int before = Mounts.Parts(site.Grid.Blocks, site.Grid.Cells).Count, now = Mounts.Parts(main.Blocks, main.Cells).Count;
-            if (now > before)
-                wrong.Add("the grid falls into " + now + " pieces, " + before + " in the source");
+            int before = Mounts.Parts(site.Grid.Blocks, site.Grid.Cells).Count;
+            var pieces = Mounts.Parts(main.Blocks, main.Cells);
+            if (pieces.Count > before)
+                wrong.Add("the grid falls into " + pieces.Count + " pieces, " + before + " in the source: apart are " + string.Join(", ", pieces.Skip(1).Take(4).Select(p => p[0] + (p.Count > 1 ? " and " + (p.Count - 1) + " more" : ""))));
             Air airWas = new Air(site.Grid, new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer)), air = new Air(main, new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer));
             int lost = airWas.Rooms.Where(r => r.Sealed).SelectMany(r => r.Cells).Count(c => air.Space.Contains(c));
             if (lost > 0)

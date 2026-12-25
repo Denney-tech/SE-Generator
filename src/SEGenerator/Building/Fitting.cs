@@ -11,7 +11,7 @@ namespace SEGenerator.Building
     /// <summary>
     /// A build brought to its targets, its hull as long as they need: with :fit a stretch is made a cell longer at a time while a target stays short
     /// or something added stands out of its preferred place, and the best of them is kept, the shortest of equals. With :prop the hull grows
-    /// wider too, a cell each side, whenever its width lags its length.
+    /// wider too, a cell each side, whenever its width lags its length, and by a deck where its height lags both and that brings it closer.
     /// </summary>
     sealed class Fitting
     {
@@ -23,10 +23,11 @@ namespace SEGenerator.Building
         public Targets Targets { get; private set; }
         public readonly List<string> Notes = new List<string>();
 
-        /// <summary>The hull takes no cut that would make it wider.</summary>
-        internal sealed class NoWidening : UserError
+        /// <summary>The hull takes no cut that would make it wider, or no more decks.</summary>
+        internal sealed class NoRoom : UserError
         {
-            public NoWidening(string message) : base(message) { }
+            public readonly bool IsDeck;
+            public NoRoom(string message, bool isDeck) : base(message) => IsDeck = isDeck;
         }
 
         Fitting() { }
@@ -41,15 +42,15 @@ namespace SEGenerator.Building
             var tried = new List<string>();
             Fitting best = null;
             UserError refused = null;
-            int stale = 0, by = Math.Max(first.By, first.Shortest), wide = 0;
+            int stale = 0, by = Math.Max(first.By, first.Shortest), wide = 0, decks = first.Decks;
             var design = first.Proportional ? new Design(source) : null;
-            bool canWiden = design != null;
+            bool canWiden = design != null, canRise = design != null && source.Main.Large;
             for (int i = 0; i <= first.Fits && stale < Patience && by <= StretchRequest.Longest;)
             {
-                var stretches = new List<StretchRequest> { first.Of(by) };
+                var stretches = new List<StretchRequest> { first.Of(by, decks) };
                 if (wide > 0)
                     stretches.Add(StretchRequest.Sideways(design.Frame.Right, wide));
-                string size = by + (wide > 0 ? " long and " + wide + " a side wider" : "");
+                string size = by + (wide > 0 || decks > first.Decks ? " long" : "") + (wide > 0 ? " and " + wide + " a side wider" : "") + (decks > first.Decks ? " and " + decks + " decks higher" : "");
                 try
                 {
                     var one = Made(source, request, stretches);
@@ -62,11 +63,13 @@ namespace SEGenerator.Building
                     if (best == one && one.Targets.Unmet.Count == 0 && one.Targets.Astray == 0)
                         break;
                 }
-                catch (NoWidening)
+                catch (NoRoom e) when (e.IsDeck ? decks > first.Decks : true)
                 {
-                    tried.Add(wide + " a side wider: the hull takes no such cut");
-                    canWiden = false;
-                    wide--;
+                    tried.Add(e.IsDeck ? decks + " decks higher: the hull takes no more" : wide + " a side wider: the hull takes no such cut");
+                    if (e.IsDeck)
+                        (canRise, decks) = (false, decks - 1);
+                    else
+                        (canWiden, wide) = (false, wide - 1);
                     Grow();
                     continue;                                   // (not a try of what was asked for)
                 }
@@ -86,11 +89,17 @@ namespace SEGenerator.Building
 
             void Grow()
             {
-                if (canWiden)
+                if (design != null)
                 {
                     var size = source.Main.Max - source.Main.Min + 1;
-                    double Along(Base6Directions.Direction d) => Math.Abs(Frame.Along(size, d));
-                    if ((Along(design.Frame.Right) + 2 * wide) / Along(design.Frame.Right) < (Along(design.Frame.Forward) + by) / Along(design.Frame.Forward))
+                    double Over(Base6Directions.Direction d, double more) => 1 + more / Math.Abs(Frame.Along(size, d));
+                    double length = Over(design.Frame.Forward, by), width = Over(design.Frame.Right, 2 * wide), height = Over(design.Frame.Up, Section.DeckHeight * decks);
+                    if (canRise && height <= Math.Min(length, width) && Math.Abs(Over(design.Frame.Up, Section.DeckHeight * (decks + 1)) - length) < Math.Abs(height - length))
+                    {
+                        decks++;
+                        return;
+                    }
+                    if (canWiden && width < length)
                     {
                         wide++;
                         return;
