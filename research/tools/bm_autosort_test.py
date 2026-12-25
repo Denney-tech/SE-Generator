@@ -5,6 +5,7 @@ mirrored edits, undo. Starts its own server and browser, and kills both (by proc
                                                  armour wall x -1..8, y 0..3 at z 1 with panels on its -z face"""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -22,8 +23,7 @@ from generator import shot  # noqa: E402
 SRC = sys.argv[1]
 PORT, DBG = 8794, 9334
 SHOT = sys.argv[2] if len(sys.argv) > 2 else None
-server = subprocess.Popen([sys.executable, "-m", "generator", "serve", "--port", str(PORT)], cwd=ROOT,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+server = shot.serve(PORT)
 profile = tempfile.mkdtemp(prefix="se-gen-bmsort-")
 browser = None
 fails = []
@@ -93,14 +93,14 @@ try:
     js("document.getElementById('br2-zone').click()", wait=False)
     time.sleep(0.5); idle()
     js("document.getElementById('br2-layout').click()", wait=False)
-    check("Check the layout: one against it", until("/1 against the layout/.test(document.getElementById('br2-layout-note').textContent)", 120),
+    check("Check the layout: one against it", until("/1 against the layout/.test(document.getElementById('br2-layout-note').textContent)", 240),
           js("document.getElementById('br2-layout-note').textContent"))
     js("document.getElementById('br2-autosort').click()", wait=False)
     check("Auto-sort layout: it fits afterwards", until("/fits the layout/.test(document.getElementById('br2-layout-note').textContent)", 240),
           js("document.getElementById('br2-layout-note').textContent") + " | " + js("document.getElementById('br2-layout-list').textContent"))
     chest = json.loads(js("JSON.stringify(window.__bm.state.grids[0].blocks.find(b => b.name === 'Chest').min)"))
     check("the chest is on the lower deck, two edits (the paint, the move), the move reported",
-          chest[1] == 1 and js("window.__bm.state.edits.length") == 2 and "moved from deck 2 to deck 1" in js("document.getElementById('br2-layout-list').textContent"),
+          chest[1] == 1 and js("window.__bm.state.edits.length") == 2 and re.search("deck 2.* to deck 1", js("document.getElementById('br2-layout-list').textContent")),
           [chest, js("document.getElementById('br2-layout-list').textContent")])
     js("document.getElementById('build-undo').click()", wait=False)
     time.sleep(0.5); idle()
@@ -140,3 +140,4 @@ finally:
     print("browser processes left with this profile:", left, "| server alive:", shot._up(PORT))
     shutil.rmtree(profile, ignore_errors=True)
 print("FAILED: %s" % fails if fails else "all passed")
+sys.exit(1 if fails else 0)

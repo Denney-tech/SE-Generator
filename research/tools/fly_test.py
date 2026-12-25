@@ -23,8 +23,7 @@ from generator import shot  # noqa: E402
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else "corpus:3360816659"
 PORT, DBG = 8796, 9336
-server = subprocess.Popen([sys.executable, "-m", "generator", "serve", "--port", str(PORT)], cwd=ROOT,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+server = shot.serve(PORT)
 profile = tempfile.mkdtemp(prefix="se-gen-fly-")
 browser = None
 fails = []
@@ -167,3 +166,4 @@ finally:
     print("browser processes left with this profile:", left, "| server alive:", shot._up(PORT),
           "| profile folder left:", os.path.exists(profile))
 print("FAILED: %s" % fails if fails else "all passed")
+sys.exit(1 if fails else 0)

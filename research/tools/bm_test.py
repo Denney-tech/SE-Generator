@@ -23,8 +23,7 @@ SRC = sys.argv[1]
 gsrc = [None]                                # the generation the mirroring test saves on (cleaned up)
 PORT, DBG = 8797, 9337
 SHOT = sys.argv[2] if len(sys.argv) > 2 else None
-server = subprocess.Popen([sys.executable, "-m", "generator", "serve", "--port", str(PORT)], cwd=ROOT,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+server = shot.serve(PORT)
 profile = tempfile.mkdtemp(prefix="se-gen-bmtest-")
 browser = None
 fails = []
@@ -137,7 +136,8 @@ try:
     n_before = js("window.__bm.state.edits.length")
     key("KeyG")
     check("G picks the selection up", js("window.__bm.place.state.on") is True)
-    js("(() => { const c = window.__view.camera; c.position.set(8, 6.25, -40); c.lookAt(8, 6.25, 2.5); c.updateMatrixWorld(); })()")
+    js("(() => { const c = window.__view.camera, o = window.__view.controls; c.position.set(8, 6.25, -40); o.target.set(8, 6.25, 2.5); o.update(); c.updateMatrixWorld(); })()")
+    time.sleep(0.5)                                          # (the view settles: the drop looks from where the target did)
     spot = "(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return {clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, shiftKey: %s}; })()"
     t = js("JSON.stringify(window.__bm.place.target(%s))" % (spot % "false"))
     check("a target under the pointer, onto the face", t and json.loads(t) and json.loads(t)["ok"], t)
@@ -340,3 +340,4 @@ finally:
     except OSError:
         pass
 print("FAILED: %s" % fails if fails else "all passed")
+sys.exit(1 if fails else 0)

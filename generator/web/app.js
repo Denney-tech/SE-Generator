@@ -3840,6 +3840,7 @@ function reportBuild(req, r) {
       for (const [cm, cn] of Object.values(r.verify)) { m += cm; n += cn; }
       html += `<p>Matches the source: ${m} / ${n} fields (${(100 * m / Math.max(n, 1)).toFixed(2)} %)</p>`;
     }
+    if (r.same) html += `<p>Matches the source: ${r.same.blocks} of ${r.same.of} blocks the same${r.same.differences.length ? "" : ", no differences"}</p>`;
     if (r.check) html += `<p class="${r.check.ok === false ? "short" : "met"}">Game check: ${r.check.text}</p>`;
     out.innerHTML = html;
     if (r.stretch) {

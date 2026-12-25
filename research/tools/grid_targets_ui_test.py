@@ -21,8 +21,7 @@ from generator import shot  # noqa: E402
 
 SRC = "corpus:3607699942"
 PORT, DBG = 8798, 9338
-server = subprocess.Popen([sys.executable, "-m", "generator", "serve", "--port", str(PORT)], cwd=ROOT,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+server = shot.serve(PORT)
 profile = tempfile.mkdtemp(prefix="se-gen-gridui-")
 fails = []
 

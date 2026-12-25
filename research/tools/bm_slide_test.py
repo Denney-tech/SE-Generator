@@ -22,8 +22,7 @@ from generator import shot  # noqa: E402
 SRC = sys.argv[1]
 PORT, DBG = 8795, 9335
 SHOT = sys.argv[2] if len(sys.argv) > 2 else None
-server = subprocess.Popen([sys.executable, "-m", "generator", "serve", "--port", str(PORT)], cwd=ROOT,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+server = shot.serve(PORT)
 profile = tempfile.mkdtemp(prefix="se-gen-bmslide-")
 browser = None
 fails = []
@@ -145,3 +144,4 @@ finally:
     print("browser processes left with this profile:", left, "| server alive:", shot._up(PORT))
     shutil.rmtree(profile, ignore_errors=True)
 print("FAILED: %s" % fails if fails else "all passed")
+sys.exit(1 if fails else 0)
