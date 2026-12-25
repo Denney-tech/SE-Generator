@@ -6402,7 +6402,8 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       `faults.txt` beside it.
     - **A target no number of thrusters reaches** is refused in the Python too (its fault as well).
     - **Left in Python:** what's run once to learn from the corpus, whose results are data both read (`calibrate`, `kits`, `analyse --corpus`, the survey and sample); the flat
-      `render`; `mods fetch` (it asks the Steam Workshop MCP); `doctor` (the C# program needs no such check: it runs in the game's own code or not at all); and `sketch` with its LCD pictures and platforms, the one way of making designs not ported.
+      `render`; `mods fetch` (it asks the Steam Workshop MCP); `doctor` (the C# program needs no such check: it runs in the game's own code or not at all); and `sketch` with its LCD pictures and platforms, the one way of making designs not ported
+      (the owner, 2026-12-25: the pull requests first; `sketch` when a hull from drawings is next needed).
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 
