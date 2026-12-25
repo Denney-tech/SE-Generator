@@ -78,11 +78,13 @@ namespace SEGenerator.Serving
     }
 
     /// <summary>
-    /// The viewer's page and what it asks for, on this computer only: there is no sign-in. The game holds one set of mods and one scene
+    /// The viewer's page and what it asks for, on this computer only unless told otherwise: there is no sign-in, and whoever reaches it can load files, build and edit. The game holds one set of mods and one scene
     /// at a time, so everything asked of it waits its turn on the thread that brought it up; files and pictures don't.
     /// </summary>
     public sealed class Server
     {
+        const int Refused = 5;                                     // (Windows' access denied)
+
         readonly int m_port;
         readonly BlockingCollection<Action> m_turns = new BlockingCollection<Action>();
         readonly Dictionary<string, Func<Asked, Answer>> m_answers = new Dictionary<string, Func<Asked, Answer>>();
@@ -95,6 +97,11 @@ namespace SEGenerator.Serving
             Views.Add(this);
             Lists.Add(this);
             Owner.Add(this);
+            Builder.Add(this);
+            Panel.Add(this);
+            BuildMode.Add(this);
+            Tuning.Add(this);
+            Shared.Add(this);
         }
 
         /// <summary>What a path is answered with. inGame: it asks the game something.</summary>
@@ -106,20 +113,29 @@ namespace SEGenerator.Serving
         }
 
         /// <summary>Serves until the process ends.</summary>
-        public static int Run(int port, bool open)
+        /// <param name="host">Who may ask: this computer alone (null), or whoever reaches it at an address of its (0.0.0.0: any).</param>
+        /// <param name="shares">Its pages show one thing (Shared).</param>
+        public static int Run(int port, bool open, string host, bool shares)
         {
             var server = new Server(port);
             var listener = new HttpListener();
-            foreach (string host in new[] { "127.0.0.1", "localhost" })
-                listener.Prefixes.Add("http://" + host + ":" + port + "/");
+            var hosts = host == null ? new[] { "127.0.0.1", "localhost" } : host == "0.0.0.0" ? new[] { "+" } : new[] { "127.0.0.1", "localhost", host };
+            foreach (string name in hosts)
+                listener.Prefixes.Add("http://" + name + ":" + port + "/");
             try
             {
                 listener.Start();
+            }
+            catch (HttpListenerException e) when (host != null && e.ErrorCode == Refused)
+            {
+                throw new UserError("Windows lets a program answer other computers once an administrator has allowed it: netsh http add urlacl url=http://" + hosts.Last() + ":" + port + "/ user=\"" + Environment.UserDomainName + "\\" + Environment.UserName + "\" (and its firewall must let port " + port + " in)");
             }
             catch (HttpListenerException e)
             {
                 throw new UserError("port " + port + " can't be served on (an earlier viewer's?): " + e.Message + "; --port N takes another");
             }
+            if (shares)
+                Shared.Start(port);
             new Thread(() => server.Listen(listener)) { IsBackground = true, Name = "requests" }.Start();
             string page = "http://127.0.0.1:" + port + "/";
             Console.WriteLine("the viewer is at " + page);

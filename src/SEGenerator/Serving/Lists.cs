@@ -42,10 +42,15 @@ namespace SEGenerator.Serving
         public static List<object> Styles()
         {
             var count = All.GroupBy(d => StyleOf(d)).ToDictionary(g => g.Key, g => g.Count());
+            return StyleNames().Select(s => (object)new { s.id, s.name, blocks = count[s.id] }).ToList();
+        }
+
+        public static List<(string id, string name)> StyleNames()
+        {
             var names = Dlcs().ToDictionary(d => d.id, d => d.name);
             var order = new[] { LookPreferences.Base }.Concat(names.Keys).ToList();
-            return count.OrderBy(s => order.Contains(s.Key) ? order.IndexOf(s.Key) : int.MaxValue).ThenBy(s => s.Key, StringComparer.Ordinal)
-                .Select(s => (object)new { id = s.Key, name = s.Key == LookPreferences.Base ? "Base game" : names.TryGetValue(s.Key, out string n) ? n : s.Key.StartsWith("mod:") ? "Mod: " + s.Key.Substring(4) : s.Key, blocks = s.Value }).ToList();
+            return All.Select(StyleOf).Distinct().OrderBy(s => order.Contains(s) ? order.IndexOf(s) : int.MaxValue).ThenBy(s => s, StringComparer.Ordinal)
+                .Select(s => (s, s == LookPreferences.Base ? "Base game" : names.TryGetValue(s, out string n) ? n : s.StartsWith("mod:") ? "Mod: " + s.Substring(4) : s)).ToList();
         }
 
         /// <summary>A block's look, by the name --style takes.</summary>

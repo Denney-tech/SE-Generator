@@ -342,6 +342,8 @@ namespace SEGenerator.Building
 
         /// <summary>What was done, what stands where the design wouldn't have it, and the targets not met, each in a line.</summary>
         public readonly List<string> Notes = new List<string>(), Warnings = new List<string>(), Unmet = new List<string>();
+        /// <summary>What each target came to.</summary>
+        public readonly List<Outcome> Outcomes = new List<Outcome>();
         /// <summary>How far the targets not met are from it, each as a share of what's wanted; and how many added blocks stand where a longer hull might spare them.</summary>
         internal double Shortfall { get; private set; }
         internal int Astray { get; private set; }
@@ -406,7 +408,7 @@ namespace SEGenerator.Building
             Relocate();
             LayMess();
             if (m_locked.Count > 0)
-                throw new UserError("these need DLCs the build may not use:\n  " + string.Join("\n  ", m_locked));
+                throw new DlcsNeeded(m_locked, m_needed.OrderBy(d => d, StringComparer.Ordinal).ToList());
             bool IsMet(double have, double value) => Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9);
             bool IsThrust(string t) => t.StartsWith("accel.") || t.StartsWith("thrust.") || t.StartsWith("thrusters.");
             // (sun blocks after what's inside, the wide panels before the farms that fit round them; vents after what makes and keeps their oxygen)
@@ -462,6 +464,7 @@ namespace SEGenerator.Building
             foreach (var (target, value) in wanted)
             {
                 double have = Value(built, target);
+                Outcomes.Add(new Outcome(target, Value(source, target), value, have));
                 Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} {4}, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have, m_stretched == null ? "in the source" : m_stretched.IsLonger ? "on the longer hull" : m_request.Rooms.Count > 0 ? "on the hull with its new rooms" : "in the design as changed by hand"));
                 if (failed.TryGetValue(target, out string said) && IsMet(have, value))
                     Unmet.Remove(said);                         // (what came after it weighs, too)
@@ -521,7 +524,7 @@ namespace SEGenerator.Building
         internal void Demand()
         {
             if (Unmet.Count > 0)
-                throw new UserError("not as asked (--most takes what goes):\n  " + string.Join("\n  ", Unmet));
+                throw new NotMet(Unmet);
         }
 
         /// <summary>Some blocks mustn't go: one was put there by hand, or a toolbar would have nothing left to act on, as it names one of them, or a group with no other.</summary>
@@ -600,7 +603,7 @@ namespace SEGenerator.Building
             return missed.Count == 0;
         }
 
-        /// <summary>{free cell: its room's name} of the rooms machines may stand in, but for those in front of doors.</summary>
+        /// <summary>{free cell: its zone} of the rooms and parts of rooms machines may stand in, but for those in front of doors.</summary>
         Dictionary<Vector3I, string> Hosts
         {
             get
@@ -808,7 +811,7 @@ namespace SEGenerator.Building
                     Warnings.Add(string.Format("{0}: {1} added stand against the walls of rooms ({2}), as the hull has no dead space left for them; --machinery-hosts names other rooms, --machinery-rooms dead keeps them out", kind.Name, growth.Added.Count, by));
             }
             else if (growth.Astray > 0)
-                Warnings.Add(string.Format("{0}: {1} of {2} added stand out of the hull's bounds: a longer hull or a lower target would keep them in", kind.Name, growth.Astray, growth.Added.Count));
+                Warnings.Add(string.Format("{0}: {1} of {2} added stand out of the hull's bounds: a longer hull (--stretch AT:CELLS:moulded:fit) or a lower target would keep them in", kind.Name, growth.Astray, growth.Added.Count));
             return why == null ? null : why + (stead ? " where they stood" : rooms ? " against the rooms' walls" : where == Where.Closet ? " behind a false wall" : inside ? " in the hull's dead space" : " on the hull") + (growth.Mirror != null ? " for mirrored " : " for ") + like.Key + ", after adding " + growth.Added.Count;
         }
 

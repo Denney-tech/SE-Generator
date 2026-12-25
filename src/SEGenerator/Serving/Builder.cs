@@ -1,0 +1,169 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using SEGenerator.Blueprints;
+using SEGenerator.Building;
+
+namespace SEGenerator.Serving
+{
+    /// <summary>The page's builds: one at a time, each logged, kept among the recent ones and in its chain.</summary>
+    static class Builder
+    {
+        /// <summary>What the viewer keeps of its builds.</summary>
+        public static readonly string Folder = Path.Combine(Paths.Build, "generator", "viewer");
+        static readonly string s_builds = Path.Combine(Paths.Build, "generator", "built");
+        static int s_running;
+
+        public static void Add(Server server)
+        {
+            server.On("/api/build", a => Build(server, a));
+            server.On("/api/chain", a => Answer.Json(Chains.Load(a["id"])));
+            server.On("/api/recents", a => Answer.Json(Recents.All()));
+            server.On("/api/recents/pin", a =>
+            {
+                Recents.Pin(a.Text("id"), a.Flag("pinned"));
+                return Answer.Json(new { ok = true });
+            });
+        }
+
+        static JsonElement Field(JsonElement of, string field) => of.ValueKind == JsonValueKind.Object && of.TryGetProperty(field, out var v) ? v : default;
+        public static string Text(JsonElement of, string field) => Field(of, field) is var v && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
+        public static string Hash(string text)
+        {
+            using (var sha = System.Security.Cryptography.SHA1.Create())
+                return string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(text)).Take(6).Select(b => b.ToString("x2")));
+        }
+
+        static Answer Build(Server server, Asked asked)
+        {
+            if (!asked.IsPost)
+                return Answer.Error("a build is posted", 405);
+            var request = asked.Json;                                   // (read before its turn)
+            string running = Interlocked.CompareExchange(ref s_running, 1, 0) != 0 ? "a build is already running: wait for it to finish" : null;
+            if (running == null && (running = Shared.Running()) != null)
+                s_running = 0;                                          // (the command line's)
+            if (running != null)
+                return Answer.Json(new { status = "error", busy = true, message = running }, 409);
+            try
+            {
+                Shared.Mark(Text(request, "src"));
+                var said = server.InGame(() => Run(request));
+                return Answer.Json(said, said.ContainsKey("trace") ? 500 : 200);
+            }
+            finally
+            {
+                Shared.Mark(null);
+                s_running = 0;
+            }
+        }
+
+        /// <summary>Makes a build as the page asks for it, and says of it what the page shows.</summary>
+        public static Dictionary<string, object> Run(JsonElement request)
+        {
+            Paths.Write(Path.Combine(Folder, "last-request.json"), Answer.Bytes(request));
+            var said = new Dictionary<string, object>();
+            var clock = Stopwatch.StartNew();
+            var options = new List<string>();
+            var held = new List<IDisposable>();
+            try
+            {
+                string source = Text(request, "src");
+                if (source == "")
+                    throw new UserError("no source is named (src)");
+                string folder = Path.Combine(s_builds, Cli.FileName(source, ""), Hash(request.GetRawText()));
+                options = Orders.Of(request, folder);
+                var left = Cli.Asked(options.ToArray(), out var ask);
+                if (left.Length > 0)
+                    throw new UserError("these aren't options of a build: " + string.Join(" ", left));
+                held = Cli.Hold(new[] { source });
+                Building.Build.Clear(folder);
+                var model = Model.Read(source);
+                Editing.HandWork.Mark(model);
+                Tell(said, Product.Of(model, ask, folder, line => { }), request, options);
+            }
+            catch (NotMet e)
+            {
+                (said["status"], said["report"], said["allow"]) = ("paused", e.Lines, new string[0]);
+                said["options"] = options.Contains("--no-symmetry") ? new[] { "most" } : new[] { "most", "asymmetric" };
+                said["fixes"] = e.Lines.SelectMany(l => Fixes.In(l, options, stages: false)).ToList();
+            }
+            catch (DlcsNeeded e)
+            {
+                (said["status"], said["report"], said["allow"]) = ("paused", e.Lines.Prepend("these need DLCs the build may not use:").ToList(), e.Dlcs);
+                (said["options"], said["fixes"]) = (new string[0], new object[0]);
+            }
+            catch (UserError e)
+            {
+                (said["status"], said["message"], said["fixes"]) = ("cant", e.Message, Fixes.In(e.Message, options));
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine("/api/build: {0}", e);
+                (said["status"], said["message"], said["trace"]) = ("error", "the generator failed: " + e.GetType().Name + ": " + e.Message + " (the server's console has the trace)", e.ToString());
+            }
+            finally
+            {
+                held.ForEach(h => h.Dispose());
+            }
+            said["seconds"] = Math.Round(clock.Elapsed.TotalSeconds, 1);
+            Log(request, options, said);
+            return said;
+        }
+
+        /// <summary>Puts down what the page shows of a finished build.</summary>
+        static void Tell(Dictionary<string, object> said, Product built, JsonElement request, IReadOnlyList<string> options)
+        {
+            var warnings = new List<object>();
+            var log = new List<string[]>();
+            foreach (string w in built.Wrong)                           // (told of first, and never passed over)
+            {
+                warnings.Add(new { what = "fault", text = "a fault of the generator's: " + w, fixes = new object[0] });
+                log.Add(new[] { "fault", w });
+            }
+            foreach (string line in built.Lines.Select(l => l.Trim()))
+            {
+                var m = Regex.Match(line, @"^(?<whose>grid \d+ \(.*?\): )?(?<kind>warning|not met): (?<text>.*)$", RegexOptions.Singleline);
+                string kind = m.Success ? m.Groups["kind"].Value : "note", text = m.Success ? m.Groups["whose"].Value + m.Groups["text"].Value : line;
+                log.Add(new[] { kind, text });
+                if (m.Success)
+                    warnings.Add(new { what = kind, text = kind == "warning" ? text : "not met: " + text, fixes = Fixes.In(text, options) });
+            }
+            (said["status"], said["name"], said["bp"], said["scene_src"]) = ("built", built.Source.File.Name, built.Path, "file:" + built.Path);
+            (said["log"], said["warnings"]) = (log, warnings);
+            if (built.Outcomes.Count > 0)
+                said["targets"] = built.Outcomes.Select(o => new { target = o.Target, source = o.Source, wanted = o.Wanted, built = o.Built }).ToList();
+            if (built.Comparison is Comparison c)
+                said["same"] = new { blocks = c.Same, of = c.Blocks, differences = c.Differences.Take(15).Select(d => d.ToString()).ToList() };
+            bool isSound = built.Wrong.Count == 0;
+            said["check"] = new { ok = isSound, text = !isSound ? built.Wrong.Count + (built.Wrong.Count == 1 ? " fault" : " faults") + " in the finished blueprint"
+                : "the game reads it back" + (built.Comparison != null ? "" : "; it holds together, nothing in it burns, and its rooms, ways and conveyors are as asked") };
+            if (Field(request, "live").ValueKind == JsonValueKind.True)
+                return;                                                 // (a step, not a build of its own)
+            var chain = Field(request, "chain");
+            if (chain.ValueKind == JsonValueKind.Object)
+            {
+                string first = Text(chain, "source");
+                int parent = Field(chain, "parent") is var p && p.ValueKind == JsonValueKind.Number ? p.GetInt32() : 0;
+                var kept = Chains.Record(Text(chain, "id"), parent, first != "" ? first : Text(request, "src"), built, request, warnings.Count);
+                var last = kept["gens"].AsArray().Last();
+                (said["chain"], said["bp"], said["scene_src"]) = (kept, (string)last["bp"], (string)last["src"]);
+            }
+            Recents.Add(request, built.Source.File.Name, (string)said["bp"]);
+        }
+
+        /// <summary>A line of builds.jsonl for each: what was asked, and what came of it.</summary>
+        static void Log(JsonElement request, IReadOnlyList<string> options, Dictionary<string, object> said)
+        {
+            var row = new Dictionary<string, object> { ["time"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), ["request"] = request, ["asked"] = options };
+            foreach (var s in said.Where(s => s.Key != "chain" && s.Key != "fixes"))
+                row[s.Key] = s.Value;
+            File.AppendAllText(Path.Combine(Folder, "builds.jsonl"), Encoding.UTF8.GetString(Answer.Bytes(row)) + "\n");
+        }
+    }
+}

@@ -19,22 +19,10 @@ namespace SEGenerator.Serving
     /// </summary>
     static class Drawing
     {
-        const int Keeps = 16;
-        static readonly List<(string of, byte[] drawn)> s_kept = new List<(string, byte[])>();
+        static readonly Kept s_kept = new Kept(16);
 
         /// <summary>What the viewer draws, kept while the design's file is the same.</summary>
-        public static byte[] Of(string source)
-        {
-            string of = Sources.Stamp(source);
-            int at = s_kept.FindIndex(k => k.of == of);
-            if (at >= 0)
-                return s_kept[at].drawn;
-            var drawn = Answer.Bytes(Draw(Model.Read(source)));
-            s_kept.Add((of, drawn));
-            if (s_kept.Count > Keeps)
-                s_kept.RemoveAt(0);
-            return drawn;
-        }
+        public static Answer Of(string source) => s_kept.Of(Sources.Stamp(source), () => Draw(Sources.Read(source)));
 
         /// <summary>One model, skin and glow, wherever it stands.</summary>
         sealed class Drawn

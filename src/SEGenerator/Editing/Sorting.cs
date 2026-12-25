@@ -37,28 +37,43 @@ namespace SEGenerator.Editing
         const int Tried = 60;                   // places tried for a room, each a whole look at the ship's air
         const int DoorsClear = 40;              // ... in which one where its doors open onto floor is looked for
 
-        /// <param name="rules">The layout, of the design this one was made from.</param>
-        public static void Sort(Editor editor, LayoutRules rules, List<string> notes)
+        /// <summary>What a sort did: the edits it made, what moved and what stays, and how many rooms stood against the layout and do now.</summary>
+        public sealed class Sorted
         {
-            var first = rules.Check(editor.Analysed());
-            var placed = editor.HandPlaced();                   // (which stay where they were put)
-            int moved = 0;
-            var stay = new List<string>();
-            // (a zone's name may be another's once one has moved: each is known by its cells)
-            foreach (var stray in first)
-                if (Move(editor, rules, placed, stray, out string said))
-                {
-                    moved++;
-                    notes.Add("  " + said);
-                }
-                else
-                    stay.Add(said);
-            int after = moved == 0 ? first.Count : rules.Check(editor.Analysed()).Count;
-            notes.Insert(0, "layout: " + first.Count + (first.Count == 1 ? " room stands" : " rooms stand") + " against it, " + after + " after " + moved + (moved == 1 ? " was moved" : " were moved"));
-            notes.AddRange(stay.Select(s => "  " + s));
+            public readonly List<Edit> Edits = new List<Edit>();
+            public readonly List<string> Moved = new List<string>();
+            public readonly List<(LayoutRules.Stray stray, string why)> Stay = new List<(LayoutRules.Stray, string)>();
+            public int Before, After;
+
+            /// <summary>... in lines, as a build tells of it.</summary>
+            public IEnumerable<string> Notes => Moved.Concat(Stay.Select(s => s.why + "; " + s.stray.Allows + " lets it stay")).Select(s => "  " + s)
+                .Prepend("layout: " + Before + (Before == 1 ? " room stands" : " rooms stand") + " against it, " + After + " after " + Moved.Count + (Moved.Count == 1 ? " was moved" : " were moved"));
         }
 
-        static bool Move(Editor editor, LayoutRules rules, IReadOnlyList<Block> placed, LayoutRules.Stray stray, out string said)
+        /// <param name="rules">The layout, of the design this one was made from.</param>
+        public static Sorted Sort(Editor editor, LayoutRules rules)
+        {
+            var sorted = new Sorted();
+            var first = rules.Check(editor.Analysed());
+            var placed = editor.HandPlaced();                   // (which stay where they were put)
+            // (a zone's name may be another's once one has moved: each is known by its cells)
+            foreach (var stray in first)
+            {
+                var edits = new List<Edit>();
+                if (Move(editor, rules, placed, stray, edits, out string said))
+                {
+                    sorted.Moved.Add(said);
+                    sorted.Edits.AddRange(edits);
+                }
+                else
+                    sorted.Stay.Add((stray, said));
+            }
+            (sorted.Before, sorted.After) = (first.Count, sorted.Moved.Count == 0 ? first.Count : rules.Check(editor.Analysed()).Count);
+            return sorted;
+        }
+
+        /// <param name="edits">Those that move it.</param>
+        static bool Move(Editor editor, LayoutRules rules, IReadOnlyList<Block> placed, LayoutRules.Stray stray, List<Edit> edits, out string said)
         {
             var z = stray.Zone;
             string who = z.Id + " (" + z.Kind + (z.Area?.IsPainted == true ? ", painted" : "") + ", deck " + stray.Deck + ")";
@@ -77,9 +92,11 @@ namespace SEGenerator.Editing
             int mark = editor.Mark();
             if (IsPart(room_))
             {
-                string why = z.Area?.IsPainted == true ? Try(Edit.ToEnclose(main.Index, z.Cells)) : "make it a room of its own, or allow it there";
+                var wall = Edit.ToEnclose(main.Index, z.Cells);
+                string why = z.Area?.IsPainted == true ? Try(wall) : "make it a room of its own, or allow it there";
                 if (why == null)
                 {
+                    edits.Add(wall);
                     main = editor.Result.Main;
                     air = new Air(main, new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer));
                     room_ = Round(air);
@@ -134,6 +151,7 @@ namespace SEGenerator.Editing
                 said = who + " stays: there's no place for it on deck" + (stray.Allowed.Count == 1 ? " " : "s ") + string.Join(", ", stray.Allowed) + " within " + Aside + " cells of over or under it (" + tried + " tried" + (byHand == null ? "" : "; at one, " + byHand) + ")";
                 return false;
             }
+            edits.Add(Edit.ToSlide(main.Index, seed, there.Value.by));
             said = who + " " + walled + "moved to deck " + there.Value.deck + ", by " + there.Value.by + faces;
             return true;
 

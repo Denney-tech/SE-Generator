@@ -97,8 +97,10 @@ namespace SEGenerator.Building
         /// <param name="at">"global" or LAYER:NAME.</param>
         public void Set(string knob, string at, string rule) => m_rules[knob].Set(at, new Rule(rule, at, s_wants[knob]));
 
+        internal static bool IsRuled(BlockDef block) => !s_unruled.Contains(block.Use.Family);
+
         /// <summary>A block's rules, those that ask for something: access, then visibility.</summary>
-        internal IReadOnlyList<Rule> Of(BlockDef block, GridKind grid) => s_unruled.Contains(block.Use.Family) ? new Rule[0]
+        internal IReadOnlyList<Rule> Of(BlockDef block, GridKind grid) => !IsRuled(block) ? new Rule[0]
             : new[] { "access", "visibility" }.Select(k => m_rules[k].Of(block, grid)).Where(r => r.Want != Reach.Any || r.Least != Reach.Any).ToArray();
     }
 
@@ -156,6 +158,9 @@ namespace SEGenerator.Building
 
         /// <summary>Whether a box of cells has a side on the walk, and a bit of one that's seen.</summary>
         public (bool walked, bool seen) Of(Vector3I min, Vector3I max) => (Is(Reach.Pathable, min, max), Is(Reach.Visible, min, max));
+
+        /// <summary>Whether a whole side of a box is seen.</summary>
+        public bool HasSeenSide(Vector3I min, Vector3I max) => Is(Reach.Face, min, max);
 
         /// <summary>The cells against each side of a box.</summary>
         static IEnumerable<IEnumerable<Vector3I>> Beside(Vector3I min, Vector3I max) => Cells.Around.Select(d =>

@@ -101,9 +101,7 @@ namespace SEGenerator.Building
         {
             var (from, since) = Corrections.First(Model);
             var rules = new LayoutRules(new Design(from == Model.Source ? Model : Model.Beside(from)), layout.Allowed, from == Model.Source ? new Inserted[0] : since);
-            var notes = new List<string>();
-            Edited(e => Sorting.Sort(e, rules, notes), "--layout sort", byHand: false);
-            Notes.AddRange(notes);
+            Edited(e => Notes.AddRange(Sorting.Sort(e, rules).Notes), "--layout sort", byHand: false);
         }
 
         /// <summary>Goes on with the hull an editor made of it.</summary>

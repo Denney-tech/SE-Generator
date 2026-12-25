@@ -68,9 +68,7 @@ namespace SEGenerator.Building
                 var now = new Design(build);
                 var walk = now.Walk;
                 var walked = targets.Design.Walk;
-                var down = Base6Directions.GetFlippedDirection(targets.Design.Frame.Up);        // (on a slimmer floor their feet are in the cell below)
-                // (a cell only an elbow came into, over a rail say, is no way lost: Passage keeps those people stood in)
-                var cut = walked.Places.Select(walked.CellOf).Distinct(Vector3I.Comparer).Where(c => targets.Design.Air.Envelope.Volume.Contains(c) && !walk.Reached.Contains(c) && !walk.Reached.Contains(c.Next(down)) && !main.Cells.ContainsKey(c)).ToList();
+                var cut = CutOff(targets.Design, now);
                 if (cut.Count > 0)
                     wrong.Add(cut.Count + " cells people walked in are cut off, one at " + cut[0]);
                 wrong.AddRange(Idle(targets, now));
@@ -128,6 +126,14 @@ namespace SEGenerator.Building
             foreach (var l in targets.Locks.Where(l => l.Tank != null))
                 if (!(Now(l.Tank) is Block tank && Now(l.Vent) is Block vent && nets.Of.TryGetValue(tank, out var its) && nets.Of.TryGetValue(vent, out var other) && its == other && nets.Of.Values.Count(n => n == its) == 2))
                     yield return "the airlock at " + l.Inner + " has no tank that's its alone any more";
+        }
+
+        /// <summary>The cells in the hull people walked in and no longer come to, where nothing stands.</summary>
+        internal static List<Vector3I> CutOff(Design was, Design now)
+        {
+            var down = Base6Directions.GetFlippedDirection(was.Frame.Up);                       // (on a slimmer floor their feet are in the cell below)
+            // (a cell only an elbow came into, over a rail say, is no way lost: Passage keeps those people stood in)
+            return was.Walk.Places.Select(was.Walk.CellOf).Distinct(Vector3I.Comparer).Where(c => was.Air.Envelope.Volume.Contains(c) && !now.Walk.Reached.Contains(c) && !now.Walk.Reached.Contains(c.Next(down)) && !now.Model.Main.Cells.ContainsKey(c)).ToList();
         }
 
         /// <summary>A design flies as published, so few of its thrusters should burn it.</summary>

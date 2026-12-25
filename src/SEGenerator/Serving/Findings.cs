@@ -12,27 +12,16 @@ namespace SEGenerator.Serving
     /// <summary>What the analysis makes of a design, as the page shows it: the text, the overlay over the picture, and the report its tables read.</summary>
     static class Findings
     {
-        const int Keeps = 24;
-        static readonly List<(string of, byte[] found)> s_kept = new List<(string, byte[])>();
+        static readonly Kept s_kept = new Kept(24);
 
         /// <param name="fresh">Analyse it again, whatever is kept.</param>
-        public static byte[] Of(string source, bool fresh)
+        public static Answer Of(string source, bool fresh) => s_kept.Of(Sources.Stamp(source) + "|" + Corrections.Stamp(source), () =>
         {
-            string of = Sources.Stamp(source) + "|" + Corrections.Stamp(source);
-            int at = s_kept.FindIndex(k => k.of == of);
-            if (at >= 0 && !fresh)
-                return s_kept[at].found;
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            var design = new Design(Model.Read(source));
+            var design = Sources.Analysed(source, fresh);
             var report = Report(design);                                    // (all of it is worked out here)
-            var found = Answer.Bytes(new { text = Summary.Of(design, source, clock.Elapsed.TotalSeconds), overlay = Overlay(design), report });
-            if (at >= 0)
-                s_kept.RemoveAt(at);
-            s_kept.Add((of, found));
-            if (s_kept.Count > Keeps)
-                s_kept.RemoveAt(0);
-            return found;
-        }
+            return new { text = Summary.Of(design, source, clock.Elapsed.TotalSeconds), overlay = Overlay(design), report };
+        }, fresh);
 
         static int[] C(Vector3I c) => new[] { c.X, c.Y, c.Z };
         static object B(Block b) => new object[] { b.Grid.Index, C(b.Min), b.Key, b.Family };

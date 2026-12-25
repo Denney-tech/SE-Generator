@@ -17,7 +17,17 @@ namespace SEGenerator.Serving
         static readonly string Uploads = Path.Combine(Paths.Build, "uploads");
         static readonly Dictionary<(string, DateTime), string> s_names = new Dictionary<(string, DateTime), string>();
 
-        static object Row(string src, string name, string group, string detail = "") => new { src, name, group, detail };
+        sealed class Listed
+        {
+            public string src { get; set; }
+            public string name { get; set; }
+            public string group { get; set; }
+            public string detail { get; set; }
+        }
+        static object Row(string src, string name, string group, string detail = "") => new Listed { src = src, name = name, group = group, detail = detail };
+
+        /// <summary>... as their sources, in the same order.</summary>
+        public static List<string> Names() => All().Cast<Listed>().Select(l => l.src).ToList();
 
         public static List<object> All()
         {
@@ -112,6 +122,44 @@ namespace SEGenerator.Serving
             string path = Paths.Find(source), file = BlueprintFile.FileOf(path, out _);
             string Of(string f) => File.Exists(f) ? File.GetLastWriteTimeUtc(f).Ticks.ToString() : "-";
             return path + "|" + Of(file) + "|" + Of(Path.Combine(Path.GetDirectoryName(file), "mods.json"));
+        }
+
+        const int KeptOpen = 3;                 // designs: one edited, what it was made from, and that's source
+
+        sealed class Open
+        {
+            public string Of;
+            public int Definitions;
+            public Model Model;
+            public Analysis.Design Design;
+        }
+
+        static readonly List<Open> s_open = new List<Open>();
+
+        static Open Opened(string source, bool fresh)
+        {
+            string of = Stamp(source) + "|" + Analysis.Corrections.Stamp(source);
+            var one = fresh ? null : s_open.Find(o => o.Of == of && o.Definitions == Game.Definitions);
+            s_open.RemoveAll(o => o.Of == of);
+            if (one == null)
+            {
+                if (s_open.Count >= KeptOpen)
+                    s_open.RemoveAt(0);                     // (before the next is read: they're big)
+                var model = Model.Read(source);
+                one = new Open { Of = of, Definitions = Game.Definitions, Model = model };
+            }
+            s_open.Add(one);
+            return one;
+        }
+
+        /// <summary>A design to be looked at, not changed. The last ones are kept, as the page asks for one thing after the other of them.</summary>
+        public static Model Read(string source) => Opened(source, false).Model;
+
+        /// <summary>... and what the analysis makes of it.</summary>
+        public static Analysis.Design Analysed(string source, bool fresh = false)
+        {
+            var one = Opened(source, fresh);
+            return one.Design ?? (one.Design = new Analysis.Design(one.Model));
         }
 
         /// <summary>A name as a file or folder can have it: none Windows gives another meaning.</summary>
