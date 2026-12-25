@@ -6389,9 +6389,20 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **Two faults found on the way, in parts merged earlier:** an armour skin of a DLC that may not be used was never noticed (the
       game keeps skins apart from its other definitions), and machines could stand only in whole rooms of their kind, not
       in the part of a room that is.
-    - **Not yet:** `--host` hasn't been tried from another computer; a build that fails its last check leaves its file behind. The Python's other tools (pictures, catalogue,
-      calibration, kits, doctor) are still the Python's, and so is the block catalogue the generator's data was made from.
+    - **Not yet:** `--host` hasn't been tried from another computer (Windows wants an administrator's word first; the error names the command).
     - **Not tested in game.**
+  - **What else the C# needed the Python for: built.**
+    - **What blocks are for** (`Library`; `generator/data/blocks/families.json`; `SEGenerator families`): the catalogue's rules as data, asked of the installed game's
+      blocks, so there's no list to make anew after an update. The 1,503 blocks of the Python's list come out the same but for the services terminal
+      (an access panel, not a damaged conduit); the 73 the game has had since are known too. The Python still reads its list.
+    - **The game's own grids** (`GameGrids`; `SEGenerator gamedata [--check]`): the same cache and list (`build/game`), written by the game's reader; every name,
+      category and kind as the Python's, and 24 designs compared block by block the same. It doesn't write `research/game-content.md`.
+    - **Pictures** (`Shot`; `SEGenerator shot SOURCE FILE.png`): the Python's, with a server of its own; a design that can't be read is told of, not pictured.
+    - **Blueprints are written whole or not at all.** A build stopped after its file was written takes it away; one that fails the last check keeps it, with
+      `faults.txt` beside it.
+    - **A target no number of thrusters reaches** is refused in the Python too (its fault as well).
+    - **Left in Python:** what's run once to learn from the corpus, whose results are data both read (`calibrate`, `kits`, `analyse --corpus`, the survey and sample); the flat
+      `render`; `mods fetch` (it asks the Steam Workshop MCP); `doctor` (the C# program needs no such check: it runs in the game's own code or not at all); and `sketch` with its LCD pictures and platforms, the one way of making designs not ported.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

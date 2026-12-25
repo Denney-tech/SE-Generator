@@ -8,6 +8,9 @@ is laid out, and rebuilds, stretches or changes it by turning knobs, with a live
   repository.
 - **Set up:** `uv sync`, then `python -m generator doctor`.
 - **Run the viewer:** `python -m generator serve`
+- **In C#:** the generator is being moved to C#, on the game's own classes. Build Space Engineers Offline, then
+  `dotnet build -c Release src/SEGenerator`; the program is `src/SEGenerator/bin/Release/SEGenerator.exe`. Run without
+  arguments it lists its commands: `serve` runs the same viewer. New features go there; the Python gets fixes only.
 - **Tests:** `python research/tools/run_tests.py`. Some need blueprints that are only on the owner's computer (`local/`,
   the Workshop folder); blueprints are never committed.
 - **Aims, design notes and the research:** `research/README.md`. The plan and every decision: `research/plan.md`.

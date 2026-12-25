@@ -58,6 +58,8 @@ FLAME = 3                          # cells ahead of a thruster's flame face that
 ROUTE_TRIES = 30                   # best-scoring placements tried for a connection before giving up
 CHOOSE_FROM = 8                    # placements compared for the least conveyor once one connects
 RULE_WEIGHT = 1000                 # a placement rule missed (exposure.judge's penalty) outweighs any distance
+HEAVIEST = 5                       # copies weighing so many times the design are no way to a target
+HOPELESS = "even 5 times the design's own mass of them wouldn't be enough, as each has itself to move too"
 OUTSIDE_PENALTY = 20               # a conveyor piece over the outside, against a placement, where the policy avoids it
 LINE = 50                          # a thruster out of its bank's rows ranks behind any in a row
 BANK_GAP = 2                       # a thruster continues its bank's row with at most a cell's gap (cells apart)
@@ -878,6 +880,11 @@ def _grow(site, template, fits, candidates, score, nets, t, value_each, mass_eac
     facings = facings or [(template["fwd"], template["up"])]
     mass = site.mass
     added = 0
+    # a thruster moves its own mass too: past some acceleration each brings it nearer, and none there
+    most = HEAVIEST * mass / max(mass_each, 1)
+    if mass_each > 0 and value_of(have, 2 * mass) != value_of(have, mass) and \
+            value_of(have + most * value_each, mass + most * mass_each) < want * (1 - TOLERANCE):
+        return added, have, mass, HOPELESS
     while True:
         now_v = value_of(have, mass)
         if now_v >= want * (1 - getattr(site, "tol_now", TOLERANCE)):
@@ -1816,6 +1823,8 @@ def _thrust_kind(site, dname, kind, want_v, now, symmetric, t, changes, count, c
                       [] if swap else [fix("Let thrusters take hull plating's place in the wall (placement fidelity "
                                            "0.9: the swap tier)", {"stages": {"placement": 0.9}},
                                            "--stage placement=0.9", True)]))
+    if why == HOPELESS:
+        return "%s thrusters can't: %s; another type of thruster might" % (key.split("/")[1], why)
     if why:
         return "%s outside the hull for %s%s thrusters after adding %d: %.2f of %.2f %s" % (
             why, "mirrored " if symmetric else "", key.split("/")[1], added, value_of(have, mass), want_accel,
