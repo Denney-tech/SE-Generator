@@ -10,6 +10,7 @@ using SEGenerator.Blueprints;
 using VRage;
 using VRage.Game;
 using VRage.ObjectBuilders.Private;
+using VRageMath;
 
 namespace SEGenerator.Building
 {
@@ -59,6 +60,13 @@ namespace SEGenerator.Building
 
         public IEnumerable<Block> Blocks => Grids.SelectMany(g => g);
 
+        /// <summary>The grids that stand elsewhere than in the source.</summary>
+        readonly Dictionary<int, MatrixD> m_worlds = new Dictionary<int, MatrixD>();
+
+        /// <summary>Where a grid stands, as saved.</summary>
+        internal MatrixD WorldOf(Grid grid) => m_worlds.TryGetValue(grid.Index, out var world) ? world : Grid.World(grid.Data);
+        internal void Stand(Grid grid, MatrixD world) => m_worlds[grid.Index] = world;
+
         /// <summary>An entity id nothing in the design has.</summary>
         public long NewId()
         {
@@ -104,6 +112,8 @@ namespace SEGenerator.Building
                 grid.CubeBlocks = Grids[i].Select(b => b.AsSaved).ToList();
                 if (Groups[i].Count > 0)
                     grid.BlockGroups = Groups[i].ToList();
+                if (m_worlds.TryGetValue(i, out var world))
+                    grid.PositionAndOrientation = new MyPositionAndOrientation(world);
                 return grid;
             }).ToArray();
             bp.DLCs = NecessaryDlcs(bp.CubeGrids);
@@ -114,7 +124,7 @@ namespace SEGenerator.Building
         public static void Clear(string folder)
         {
             if (Directory.Exists(folder))
-                foreach (string name in new[] { "bp.sbc", "bp.sbcB5", "mods.json" })
+                foreach (string name in new[] { "bp.sbc", "bp.sbcB5", "mods.json", "edits.json", "manual.json", "zones.json" })
                     File.Delete(Path.Combine(folder, name));
         }
 

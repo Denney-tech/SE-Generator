@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
 using SEGenerator.Building;
+using SEGenerator.Editing;
 using VRageMath;
 
 namespace SEGenerator
@@ -22,10 +23,10 @@ namespace SEGenerator
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
             + "  SEGenerator reproduce --out DIR [--target NAME=SPEC] [--stage STAGE=FIDELITY] [--no-symmetry] [--most]\n"
             + "                        [--stretch AT:CELLS[:moulded][:floor=fill|copy][:runs=carry|profile][:interior=void|fill][:axis=x+][:mirror=both|one]]\n"
-            + "                        [--decks N] [--cockpit CELLS] [--seed N] [--keep accel+power+storage+h2+solar] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
+            + "                        [--decks N] [--cockpit CELLS] [--fair] [--seed N] [--keep accel+power+storage+h2+solar] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
             + "                        [--fidelity F] [--dlcs all|none|owned|NAME,NAME] [--style LOOK|LAYER:NAME=LOOK]\n"
             + "                        [--bank WAY[.TYPE][:shape=keep|linear|rect|square|cluster][:split=type|none][:max=N][:mirror=yes|no]\n"
-            + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover=cubes]] [--thrust-fill WAY=TYPE[+TYPE]]\n"
+            + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover[=cubes]]] [--thrust-fill WAY=TYPE[+TYPE]]\n"
             + "                        [--upgrades refineries|assemblers|all=productivity|effectiveness|energy[:SHARE][+...]]\n"
             + "                        [--vents every|min=CELLS|main|none] [--airlock-vents each|none]\n"
             + "                        [--sun solar|oxygen|algae|all[:on=PLACE+not-PLACE][:only=SURFACE+SURFACE][:point=out|along][:edges=take|keep]] [--sun-zone NAME=WEIGHT] [--sun-wings CELLS[:square|angled|stepped]]\n"
@@ -39,6 +40,7 @@ namespace SEGenerator
             + "                                            what's added is on the walk or seen as the rules say: type:Assembler=pathable:1/hidden, style:dlc=visible!, global=any;\n"
             + "                                            blocks come in a DLC's look, base, mod:NAME or their own, source, where --fidelity or their --stage is below 0.95;\n"
             + "                                            machines move below 0.7, all of them at 0.5, anywhere in the hull below that: --stage placement=0.6, another --seed, other places)\n"
+            + "  SEGenerator edit --out DIR EDITS SOURCE   changes a design by hand: EDITS is a file with a list of edits, as the viewer's build mode makes them\n"
             + "  SEGenerator check --out DIR SOURCE...     the building's own test on a design: its flames, its mirrored blocks, blocks taken out and put back\n"
             + "  SEGenerator compare SOURCE BUILD          what a blueprint has otherwise than its source\n"
             + "  SEGenerator looks all|TYPE/SUBTYPE...     the other looks the game's blocks come in, by the DLC each needs\n"
@@ -46,6 +48,8 @@ namespace SEGenerator
 
         public static int Run(string[] args)
         {
+            if (args.Length == 5 && args[0] == "edit" && args[1] == "--out")
+                return ChangeByHand(args[2], args[3], args[4]);
             if (args.Length < 2 || args[0] != "model" && args[0] != "analyse" && args[0] != "reproduce" && args[0] != "check" && args[0] != "looks" && (args[0] != "compare" || args.Length != 3))
             {
                 Console.Error.WriteLine(Usage);
@@ -211,6 +215,7 @@ namespace SEGenerator
             request = new Request();
             var left = new List<string>();
             string decks = null, cockpit = null;
+            bool isFair = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--out" && i + 1 < args.Length)                  // (a folder may be named as an option is)
@@ -219,6 +224,8 @@ namespace SEGenerator
                     request.Stretches.AddRange(StretchRequest.Read(++i < args.Length ? args[i] : ""));
                 else if (args[i] == "--decks")
                     decks = ++i < args.Length ? args[i] : "";
+                else if (args[i] == "--fair")
+                    isFair = true;
                 else if (args[i] == "--cockpit")
                     cockpit = ++i < args.Length ? args[i] : "";
                 else if (args[i] == "--keep")
@@ -323,6 +330,8 @@ namespace SEGenerator
             }
             if (decks != null)
                 StretchRequest.AddDecks(request.Stretches, decks);
+            if (isFair)
+                StretchRequest.AddFair(request.Stretches);
             if (cockpit != null)
                 StretchRequest.AddCockpit(request.Stretches, cockpit);
             foreach (var (target, value) in request.Stretches.SelectMany(s => s.Brings))
@@ -363,6 +372,45 @@ namespace SEGenerator
                     Console.WriteLine("  grid {0} ({1} blocks) doesn't hold together: {2} more pieces, {3}", g.Index, g.Blocks.Count, parts.Count - 1, string.Join("; ", parts.Skip(1).Take(4).Select(p => p.Count + " with " + p[0])));
             }
             return Same(source, Model.Read(path));
+        }
+
+        /// <summary>Applies a list of edits to a design and writes it, with what was put in place beside it.</summary>
+        static int ChangeByHand(string outDir, string file, string source)
+        {
+            var held = Hold(new[] { source });
+            try
+            {
+                string edits;
+                try
+                {
+                    edits = File.ReadAllText(file);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)
+                {
+                    throw new UserError("the edits can't be read: " + e.Message);
+                }
+                var list = Edit.Read(edits);
+                string folder = Path.Combine(outDir, FileName(source, ""));
+                Clear(folder, builds: true);
+                var editor = new Editor(Model.Read(source));
+                editor.Carry(HandWork.Placed(source), HandWork.Painted(source));
+                editor.Apply(list);
+                string path = editor.Build.Save(folder);
+                HandWork.Write(folder, source, edits, editor);
+                foreach (string note in editor.Notes)
+                    Console.WriteLine("  " + note);
+                Console.WriteLine("  {0} edits made of {1}, written to {2}", editor.Made, list.Count, path);
+                return 0;
+            }
+            catch (UserError e)
+            {
+                Console.Error.WriteLine("{0}: {1}", source, e.Message);
+                return 1;
+            }
+            finally
+            {
+                held.ForEach(h => h.Dispose());
+            }
         }
 
         static int Compare(string[] args)

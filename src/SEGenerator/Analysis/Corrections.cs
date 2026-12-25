@@ -127,14 +127,14 @@ namespace SEGenerator.Analysis
             return null;
         }
 
-        static string FolderOf(string source)
+        internal static string FolderOf(string source)
         {
             string path = BlueprintFile.Split(Paths.Find(source), out _);
             return Directory.Exists(path) ? path : Path.GetDirectoryName(path) ?? "";
         }
 
         /// <summary>A file's JSON, or null: there's none, or it can't be read.</summary>
-        static JsonElement? Json(string file)
+        internal static JsonElement? Json(string file)
         {
             try
             {
@@ -149,7 +149,7 @@ namespace SEGenerator.Analysis
             }
         }
 
-        static Vector3I? CellOf(JsonElement v)
+        internal static Vector3I? CellOf(JsonElement v)
         {
             if (v.ValueKind != JsonValueKind.Array || v.GetArrayLength() != 3 || v.EnumerateArray().Any(x => x.ValueKind != JsonValueKind.Number))
                 return null;

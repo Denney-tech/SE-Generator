@@ -6266,6 +6266,40 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       walls and closets are tried with them.
     - **Counted types are left alone:** an acceleration target neither adds nor takes thrusters of a type that
       `thrusters.WAY.TYPE` counts (the two undid each other).
+    - **Longer hulls** (`Stretch`, `Slices`, `Section`, `SectionEnds`; `--stretch`, with the Python's words): the Python's
+      rules for where to cut, what's repeated and how the cut is mended. What differs:
+      - **A cut is taken only when the finished hull is as good:** one piece, no blocks in each other, every sealed room
+        still sealed, no two rooms run into one, the walk and what people use as before. The best cuts are made in turn
+        until one is. Where none is, the reason is given for each. The Python kept its cut and listed what broke.
+      - **Air is followed by the game's rules,** through dead space too, so what closes a gap is only what has to.
+      - The slice's armour pieces go on by their own section at the cut's face, worked out from the game's physics.
+      - Conveyor lines the cut parts are joined again by the router, once the hull stands.
+      - 79 designs, three cells longer: 51 have a cut that works, and none of those built has a fault.
+    - **Zones in the new part, bulges, fits** (`SectionRooms`, `Fitting`; `zone=`, `rooms=`, `walls=`, `bulge=`, `bulgeh=`, `smooth=`, `fit`,
+      `prop`): as the Python has them. A bulge is a cut to one side kept to some stations, made once on each side, with
+      wedges at its ends shaped from the design's own armour.
+    - **New decks** (`SectionDeck`; `decks=N`, `deckzones=`, `--decks N`): a cut along up with a floor and a room put in. What
+      stands on the roof goes up with it, with whatever holds it; stairs, a ladder shaft or a shaft in the hull's wall
+      lead up, the first that leaves the walk whole. Up to three levels are tried. On 40 designs 18 get one, all three
+      among them that the Python makes. Small grids are refused: nobody stands in a deck of theirs.
+    - **A wider cockpit** (`Stretched.Cockpit`; `cockpit=CELLS`, `--cockpit CELLS`): both sides move out from the helm, or from the
+      room's walls where that fails; a bridge set's helm goes on in the set's own straight pieces.
+    - **The skin faired** (`Fairing`; `fair[:drop=TYPE@PLACES]`, `--fair`, `--bank WAY:cover`): the Python's measure (the hull smoothed over a
+      cell, and the neighbours' faces), but:
+      - Heavy armour, small grids and every shape the design's own skin has are used, not light armour's 17.
+      - A piece on a seam is changed only where that takes a step away. The Python's rule also traded one thin tip for
+        another, which left teeth along an edge.
+      - Each change is asked about what the piece holds (the game's mounts), the rooms' air and the thrusters' flames.
+        A mirrored hull is changed alike on both sides.
+      - The neighbours' faces weigh four times what they do in the Python: covers round banks came out less jagged.
+    - **Edits by hand** (`Editing/`; `SEGenerator edit --out DIR EDITS SOURCE`): build mode's edit lists, read as the viewer writes
+      them, one edit at a time; one that can't be made is undone whole and the reason given. Against the Python the same
+      random edits came out alike, mirrored ones too, but for these:
+      - What nothing holds isn't added or pasted: the game would drop it.
+      - A wall, room or enclosure is asked about by the game's air. An edit that would let a sealed room's air out is
+        refused, and an enclosed room that isn't airtight is told of, with the blocks its air gets through. (The Python
+        called those closed, and failed on cells with a machine's shell round them.)
+      - The grids a moved joint carries go along.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

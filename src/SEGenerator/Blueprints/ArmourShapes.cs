@@ -8,14 +8,36 @@ using Direction = VRageMath.Base6Directions.Direction;
 
 namespace SEGenerator.Blueprints
 {
+    /// <summary>A piece of one-cell armour, turned: the points of its cell it fills, a layer to a number, and those at each of its faces.</summary>
+    sealed class ArmourPiece
+    {
+        public readonly BlockDef Def;
+        public readonly MyBlockOrientation Pose;
+        public readonly ulong[] Filled;
+        /// <summary>By direction; the points of two faces that touch are the same bits.</summary>
+        public readonly ulong[] Faces;
+
+        public ArmourPiece(BlockDef def, MyBlockOrientation pose, ulong[] filled, ulong[] faces)
+        {
+            Def = def;
+            Pose = pose;
+            Filled = filled;
+            Faces = faces;
+        }
+
+        /// <summary>It can't be told from another: some shapes look the same turned.</summary>
+        public bool IsSame(ArmourPiece other) => Def == other.Def && Filled.SequenceEqual(other.Filled);
+    }
+
     /// <summary>What the hull's one-cell armour fills of its cell, by the game's physics, and which piece goes on where another ends.</summary>
     static class ArmourShapes
     {
-        const int N = 8;                        // points along a cell's side
+        internal const int N = 8;                        // points along a cell's side
         const double Point = 0.01;              // how big one is, in cells: what lies on a slope counts as in it
 
         static readonly Dictionary<BlockDef, bool[]> s_filled = new Dictionary<BlockDef, bool[]>();
         static readonly Dictionary<(BlockDef, MyBlockOrientation), ulong[]> s_turned = new Dictionary<(BlockDef, MyBlockOrientation), ulong[]>();
+        static readonly Dictionary<(BlockDef, MyBlockOrientation), ArmourPiece> s_whole = new Dictionary<(BlockDef, MyBlockOrientation), ArmourPiece>();
         static readonly Dictionary<(MyCubeSize, bool), List<BlockDef>> s_pieces = new Dictionary<(MyCubeSize, bool), List<BlockDef>>();
         static readonly List<MyBlockOrientation> s_poses = Base6Directions.EnumDirections.SelectMany(f => Base6Directions.EnumDirections.Where(u => Base6Directions.GetAxis(u) != Base6Directions.GetAxis(f)).Select(u => new MyBlockOrientation(f, u))).ToList();
 
@@ -24,12 +46,13 @@ namespace SEGenerator.Blueprints
             s_filled.Clear();
             s_turned.Clear();
             s_pieces.Clear();
+            s_whole.Clear();
         }
 
         /// <summary>A block of the hull's own armour, one cell big.</summary>
         public static bool IsHull(Block b) => b.Def != null && b.Extent == Vector3I.One && IsHull(b.Def);
         static bool IsHull(BlockDef d) => d.Use.Family == "light armour" || d.Use.Family == "heavy armour";
-        static bool IsHeavy(BlockDef d) => d.Game.Id.SubtypeName.Contains("Heavy");
+        internal static bool IsHeavy(BlockDef d) => d.Game.Id.SubtypeName.Contains("Heavy");
 
         /// <summary>The piece whose section, all along, is a block's at one of its faces; null for a face with nothing on it.</summary>
         /// <param name="used">How many of a piece turned so the design has: the most used one goes first where several fit as well.</param>
@@ -80,6 +103,40 @@ namespace SEGenerator.Blueprints
         {
             var filled = Turned(b.Def, b.Orientation);
             return Off(Along(filled, face), Along(filled, Base6Directions.GetFlippedDirection(face))) > 0;
+        }
+
+        public static ArmourPiece PieceOf(Block b) => PieceOf(b.Def, b.Orientation);
+        public static ArmourPiece PieceOf(BlockDef def, MyBlockOrientation pose)
+        {
+            if (s_whole.TryGetValue((def, pose), out var piece))
+                return piece;
+            var filled = Turned(def, pose);
+            var faces = new ulong[Base6Directions.EnumDirections.Length];
+            foreach (var d in Base6Directions.EnumDirections)
+            {
+                var way = Base6Directions.GetIntVector(d);
+                int axis = way.X != 0 ? 0 : way.Y != 0 ? 1 : 2;
+                for (int i = 0; i < N; i++)
+                    for (int j = 0; j < N; j++)
+                    {
+                        var p = Vector3I.Zero;
+                        p[axis] = way[axis] > 0 ? N - 1 : 0;
+                        p[(axis + 1) % 3] = i;
+                        p[(axis + 2) % 3] = j;
+                        if ((filled[p.Z] >> At(p.X, p.Y, 0) & 1) != 0)
+                            faces[(int)d] |= 1ul << At(i, j, 0);
+                    }
+            }
+            return s_whole[(def, pose)] = new ArmourPiece(def, pose, filled, faces);
+        }
+
+        /// <summary>A shape turned every way that looks different.</summary>
+        public static IEnumerable<ArmourPiece> Turns(BlockDef def)
+        {
+            var seen = new List<ArmourPiece>();
+            foreach (var p in s_poses.Select(p => PieceOf(def, p)).Where(p => !seen.Any(p.IsSame)))
+                seen.Add(p);
+            return seen;
         }
 
         static List<BlockDef> Pieces(BlockDef like)
@@ -149,13 +206,20 @@ namespace SEGenerator.Blueprints
             return bits;
         }
 
-        static int Off(ulong[] a, ulong[] b)
+        internal static int Off(ulong[] a, ulong[] b)
         {
             int off = 0;
             for (int z = 0; z < N; z++)
-                for (ulong x = a[z] ^ b[z]; x != 0; x &= x - 1)
-                    off++;
+                off += Bits(a[z] ^ b[z]);
             return off;
+        }
+
+        internal static int Bits(ulong x)
+        {
+            int count = 0;
+            for (; x != 0; x &= x - 1)
+                count++;
+            return count;
         }
     }
 }

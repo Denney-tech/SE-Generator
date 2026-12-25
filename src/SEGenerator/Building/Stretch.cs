@@ -45,6 +45,8 @@ namespace SEGenerator.Building
             int decks = requests.Select(r => r.Decks).DefaultIfEmpty(0).Max();
             for (int i = 1; i <= decks; i++)
                 hull.Deck(i == decks ? requests.SelectMany(r => r.DeckZones).ToList() : new List<string>());
+            if (requests.Any(r => r.Fair))
+                hull.Fair(requests.SelectMany(r => r.Drops).ToList());
             return hull;
         }
 
@@ -213,6 +215,84 @@ namespace SEGenerator.Building
                     Notes.RemoveRange(notes, Notes.Count - notes);
                 }
             }
+        }
+
+        /// <summary>Smooths the steps growing left in the hull's skin; without some fittings, where that's asked.</summary>
+        void Fair(IReadOnlyList<(string type, string[] places)> drops)
+        {
+            var design = new Design(Model);
+            var build = new Build(Model);
+            var site = new Site(build, Model.Main);
+            var dropped = new Dictionary<Vector3I, Block>(Vector3I.Comparer);
+            foreach (var (type, places) in drops)
+            {
+                int before = dropped.Count;
+                foreach (var b in Model.Main.Blocks.Where(b => b.Type.Equals(type, StringComparison.OrdinalIgnoreCase) && b.Extent == Vector3I.One && Cells.Around.Any(d => places.Contains(PlaceOf(design.Frame, d)) && LooksOut(design.Air.Envelope, b.Min, d))))
+                    if (b.Min.Neighbours().Select(n => Model.Main.Cells.TryGetValue(n, out var o) ? o : null).FirstOrDefault(o => o != null && ArmourShapes.IsHull(o)) is Block like)
+                        dropped[b.Min] = site.Like(like, BlockDef.Find("CubeBlock/" + (Model.Main.Large ? "Large" : "Small") + (ArmourShapes.IsHeavy(like.Def) ? "Heavy" : "") + "BlockArmorBlock"), b.Min, MyBlockOrientation.Identity, plain: true);
+                if (dropped.Count == before)
+                    throw new UserError("drop: no " + type + " is set in armour that faces out of the hull's " + string.Join(" or ", places));
+            }
+            foreach (var d in dropped)
+            {
+                site.Remove(Model.Main.Cells[d.Key]);
+                site.Add(d.Value);
+            }
+            int right = Enumerable.Range(0, 3).First(i => Base6Directions.GetIntVector(design.Frame.Right)[i] != 0);
+            var skin = new Envelope(Source.Main).Skin;
+            var style = Source.Main.Blocks.Where(b => Fairing.IsPiece(b) && skin.Contains(b.Min)).Select(b => b.Def).ToList();
+            var fairing = new Fairing(site, design.Air.Envelope, Fairing.AirOf(design.Air), c => design.Walk.Reached.Contains(c) && design.Air.RoomOf.ContainsKey(c), style, design.Judging.Symmetry[right].Mirrored ? (right, design.PlaneOf(right)) : ((int, double)?)null);
+            string note = fairing.Fair(Source.Main, dropped.Keys.Set());
+            if (dropped.Count + fairing.Changed.Count > 0)
+            {
+                // (each in the place of the one it was)
+                var blocks = build.Grids[Model.Main.Index];
+                var was = Model.Main.Blocks;
+                blocks.Clear();
+                blocks.AddRange(was.Select(b => b.Extent != Vector3I.One || Model.Main.Cells[b.Min] != b ? b : fairing.Changed.TryGetValue(b.Min, out var n) || dropped.TryGetValue(b.Min, out n) ? n : b));
+                var model = Model.Of(build);
+                if (Faults(design, new Design(model)) is string fault)
+                {
+                    if (dropped.Count > 0)
+                        throw new UserError("fair: " + fault);
+                    Notes.Add("the skin isn't faired: " + fault);
+                    return;
+                }
+                var at = was.Select((b, i) => (b, i)).ToDictionary(x => x.b, x => x.i);
+                Now = Now.Where(n => !dropped.ContainsKey(n.Value.Min)).ToDictionary(n => n.Key, n => model.Main.Blocks[at[n.Value]]);
+                Model = model;
+            }
+            Notes.Add((dropped.Count > 0 ? dropped.Count + " fittings taken out; " : "") + note);
+        }
+
+        static string PlaceOf(Frame frame, Base6Directions.Direction d) => d == frame.Up ? "top" : d == Base6Directions.GetFlippedDirection(frame.Up) ? "bottom" : Base6Directions.GetAxis(d) == Base6Directions.GetAxis(frame.Right) ? "sides" : "ends";
+
+        /// <summary>Open space lies that way, past fittings bolted over it at most.</summary>
+        bool LooksOut(Envelope envelope, Vector3I c, Base6Directions.Direction d)
+        {
+            const int Past = 3;
+            for (int i = 0; i < Past; i++)
+            {
+                c = c.Next(d);
+                if (envelope.Open.Contains(c))
+                    return true;
+                if (!Model.Main.Cells.TryGetValue(c, out var b) || Shell.IsArmour(b))
+                    return false;
+            }
+            return false;
+        }
+
+        /// <summary>What a hull whose cells are as they were no longer has; or null.</summary>
+        static string Faults(Design old, Design now)
+        {
+            int Parts(Design d) => Mounts.Parts(d.Model.Main.Blocks, d.Model.Main.Cells).Count;
+            if (Parts(now) > Parts(old))
+                return "the grid would fall into " + Parts(now) + " pieces";
+            if (old.Air.Rooms.Where(r => r.Sealed).SelectMany(r => r.Cells).Where(now.Air.Space.Contains).Take(1).ToList() is var lost && lost.Count > 0)
+                return "a sealed room would open to space at " + lost[0];
+            if (old.Walk.Reached.Where(c => old.Air.RoomOf.ContainsKey(c) && !now.Walk.Reached.Contains(c)).Take(1).ToList() is var cut && cut.Count > 0)
+                return "a cell people walk in would be cut off, at " + cut[0];
+            return null;
         }
 
         /// <summary>Gives the zones the room they gained.</summary>

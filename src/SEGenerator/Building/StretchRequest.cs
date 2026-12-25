@@ -71,6 +71,12 @@ namespace SEGenerator.Building
         /// <summary>A room whose corridor pieces, closed on their sides, are taken out for floor.</summary>
         internal HashSet<Vector3I> Clears;
 
+        /// <summary>The steps growing left in the hull's skin are smoothed.</summary>
+        public bool Fair { get; private set; }
+        /// <summary>Fittings taken out of the skin first: a type of block, and the sides of the hull it faces out of.</summary>
+        public readonly List<(string type, string[] places)> Drops = new List<(string, string[])>();
+        internal static readonly string[] Places = { "top", "bottom", "sides", "ends" };
+
         const int DecksMost = 4;
         /// <summary>Whole new decks on top, under the roof; and the last one's rooms.</summary>
         public int Decks { get; private set; }
@@ -85,6 +91,8 @@ namespace SEGenerator.Building
         internal static void AddDecks(List<StretchRequest> to, string said) => First(to).Decks = CountOf(said);
         /// <summary>A wider cockpit alone, or on another stretch.</summary>
         internal static void AddCockpit(List<StretchRequest> to, string said) => First(to).Cockpit = CellsOf(said);
+
+        internal static void AddFair(List<StretchRequest> to) => First(to).Fair = true;
 
         static StretchRequest First(List<StretchRequest> of)
         {
@@ -135,7 +143,7 @@ namespace SEGenerator.Building
         internal bool MustMirror => m_isTold && BothSides;
 
         const string Usage = "--stretch takes AT:CELLS[:moulded][:floor=fill|copy][:runs=carry|profile][:interior=void|fill][:axis=x+][:mirror=both|one]"
-            + "[:zone=A+B[:rooms=open|enclosed|A][:walls=side|across][:widen=0|1][:interior=open][:level=walk]][:fit[=N][:prop]][:bulge=N[@A..B]][:bulgeh=N[@A..B]][:cockpit=CELLS][:smooth=0..3][:decks=N[:deckzones=A+B]], AT auto, bay, a share from the bow (0.5, 50%) or a station, CELLS 1 to 20; several are joined by |";
+            + "[:zone=A+B[:rooms=open|enclosed|A][:walls=side|across][:widen=0|1][:interior=open][:level=walk]][:fit[=N][:prop]][:bulge=N[@A..B]][:bulgeh=N[@A..B]][:cockpit=CELLS][:smooth=0..3][:decks=N[:deckzones=A+B]][:fair[:drop=TYPE@PLACES]], AT auto, bay, a share from the bow (0.5, 50%) or a station, CELLS 1 to 20; several are joined by |";
 
         /// <summary>One stretch, or several with "|" between them.</summary>
         public static IEnumerable<StretchRequest> Read(string text) => (text ?? "").Split('|').Select(t => One(t.Trim())).ToList();
@@ -172,6 +180,13 @@ namespace SEGenerator.Building
                     case string f when f.StartsWith("fit=") && int.TryParse(f.Substring(4), NumberStyles.None, CultureInfo.InvariantCulture, out int fits) && fits > 0 && fits <= Longest: r.Fits = fits; break;
                     case string c when c.StartsWith("cockpit="): r.Cockpit = CellsOf(c.Substring(8)); break;
                     case string d when d.StartsWith("decks="): r.Decks = CountOf(d.Substring(6)); break;
+                    case "fair": r.Fair = true; break;
+                    case string d when d.StartsWith("drop="):
+                        var (type, at) = (d.Substring(5).Split('@')[0], d.Split('@').Skip(1).FirstOrDefault()?.Split('+'));
+                        if (type == "" || at == null || at.Any(x => !Places.Contains(x)))
+                            throw new UserError("--stretch ...:drop=TYPE@PLACES takes a type of block (Searchlight, CameraBlock ...) and the sides it faces out of, " + string.Join(", ", Places) + " joined by +, not \"" + d + "\"");
+                        r.Drops.Add((type, at));
+                        break;
                     case string d when d.StartsWith("deckzones="): r.DeckZones = d.Substring(10).Split('+').Select(n => n.Trim()).ToList(); break;
                     case string w when w.StartsWith("rooms="): rooms = w.Substring(6); break;
                     case string s when s.StartsWith("smooth=") && int.TryParse(s.Substring(7), NumberStyles.None, CultureInfo.InvariantCulture, out int smooth) && smooth <= 3: r.Smooth = smooth; break;
@@ -195,6 +210,8 @@ namespace SEGenerator.Building
                 throw new UserError("--stretch: a new deck has no \"" + none + "\"; its rooms are " + string.Join(", ", s_deckZones));
             if (r.DeckZones.Count > 0 && r.Decks == 0)
                 throw new UserError("--stretch: deckzones are a new deck's rooms: it needs decks=N");
+            if (r.Drops.Count > 0 && !r.Fair)
+                throw new UserError("--stretch: drop takes fittings out before the skin is faired: it needs fair");
             if (r.Zones.Count == 0 && (rooms != null || r.Across || r.OpensInterior || r.Levels))
                 throw new UserError("--stretch: rooms, walls, interior=open and level say how the section's zones are made: it needs zone=A+B");
             if (rooms != null && rooms != "open")
