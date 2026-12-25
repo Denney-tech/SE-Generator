@@ -159,7 +159,8 @@ namespace SEGenerator.Building
         Func<Block, bool> Oxygen()
         {
             var nets = new Networks(m_site.Blocks);
-            bool Gives(Block b) => b.Type == "OxygenGenerator" || b.Type == "OxygenFarm" || b.Def.Game is MyGasTankDefinition t && t.StoredGasId.SubtypeName == "Oxygen";
+            bool Makes(MyCubeBlockDefinition d) => d is MyOxygenGeneratorDefinition g ? g.ProducedGases?.Any(p => p.Id.SubtypeName == "Oxygen") == true : d is MyOxygenFarmDefinition f && f.ProducedGas.SubtypeName == "Oxygen";
+            bool Gives(Block b) => Makes(b.Def.Game) || b.Def.Game is MyGasTankDefinition t && t.StoredGasId.SubtypeName == "Oxygen";
             var net = nets.Of.GroupBy(o => o.Value, o => o.Key).Where(n => n.Any(Gives)).OrderByDescending(n => n.Count()).FirstOrDefault();
             if (net == null)
             {

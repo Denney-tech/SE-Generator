@@ -175,7 +175,14 @@ namespace SEGenerator.Building
                     if (Accept(pieces))
                         return pieces;
                     // (some stand in people's way: another way round those, or round them all where no one of them does it)
-                    var wrong = pieces.Where(p => !Accept(new[] { p })).ToList();
+                    bool IsWrong(Block p)
+                    {
+                        int laid = m_site.Mark;
+                        bool accepted = Accept(new[] { p });
+                        m_site.Back(laid);
+                        return !accepted;
+                    }
+                    var wrong = pieces.Where(IsWrong).ToList();
                     m_site.Back(mark);
                     barred.UnionWith((wrong.Count > 0 ? wrong : pieces).Select(p => p.Min));
                     if (pieces.Count == 0)

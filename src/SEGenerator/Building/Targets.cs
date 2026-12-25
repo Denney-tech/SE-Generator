@@ -651,13 +651,13 @@ namespace SEGenerator.Building
         {
             var middle = from.Count == 0 ? Vector3.Zero : from.Aggregate(Vector3.Zero, (s, b) => s + b.Centre) / from.Count;
             int taken = 0;
-            bool kept = false;
+            double closest = double.PositiveInfinity;                   // what keeping some leaves out of reach
             while (value(have, mass) > wanted * (1 + Growth.Tolerance))
             {
                 double now = value(have, mass);
                 var steps = new List<(double off, double far, Block[] blocks, double less, double lighter)>();
                 var seen = new HashSet<Block>();
-                kept = false;
+                closest = double.PositiveInfinity;
                 foreach (var b in from.Where(seen.Add))
                 {
                     var blocks = new[] { b };
@@ -676,7 +676,7 @@ namespace SEGenerator.Building
                     if (off >= Math.Abs(now - wanted))
                         continue;
                     if (alone || IsNamed(blocks) || TakesLastVent(blocks))
-                        kept = true;
+                        closest = Math.Min(closest, off);
                     else
                         steps.Add((off, (b.Centre - middle).Length(), blocks, less, lighter));
                 }
@@ -684,17 +684,19 @@ namespace SEGenerator.Building
                 var step = steps.OrderBy(s => s.off).ThenByDescending(s => s.far).FirstOrDefault(s => Remove(s.blocks));
                 if (step.blocks == null)
                 {
-                    kept |= steps.Count > 0;
+                    closest = steps.Select(s => s.off).DefaultIfEmpty(closest).Min();
                     break;
                 }
                 from = from.Except(step.blocks).ToList();
                 have -= step.less;
                 mass += m_site.Mass - weighed;                          // (with the armour that plugs its holes)
                 taken += step.blocks.Length;
+                if (closest >= step.off)
+                    closest = double.PositiveInfinity;
             }
             if (taken > 0)
                 Notes.Add(string.Format("{0}{1} blocks taken away", what, taken));
-            return kept ? "after taking " + taken + " away, those a closer step needs are named by toolbars, carry others' conveyors, hold the grid, people or a room's air, or have no twin" : null;
+            return closest < Math.Abs(value(have, mass) - wanted) ? "after taking " + taken + " away, those a closer step needs are named by toolbars, carry others' conveyors, hold the grid, people or a room's air, or have no twin" : null;
         }
 
         bool IsImage(Block b, Block twin) => b.Type == twin.Type && m_site.Mirror(b, m_mirror.axis, m_mirror.plane) is Block image && image.Key == twin.Key && image.Orientation.Equals(twin.Orientation);
