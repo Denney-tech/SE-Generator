@@ -49,6 +49,18 @@ namespace SEGenerator
             return AppDomain.CurrentDomain.BaseDirectory;
         }
 
+        /// <summary>Writes a file whole: whoever reads it finds the old one or the new.</summary>
+        internal static void Write(string file, byte[] bytes)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            string part = file + ".part";
+            File.WriteAllBytes(part, bytes);
+            if (File.Exists(file))
+                File.Replace(part, file, null);
+            else
+                File.Move(part, file);
+        }
+
         /// <summary>
         /// The file or folder a source names: corpus:ID (subscribed), sample:ID, modded:ID, game:PREFAB, local:FOLDER, file:PATH or a
         /// path; a prefab in a file of several as PATH#NAME.

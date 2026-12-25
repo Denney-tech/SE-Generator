@@ -14,6 +14,7 @@ namespace SEGenerator.Serving
         {
             server.On("/api/sources", a => Answer.Json(Sources.All()));
             server.On("/api/scene", a => new Answer { Body = Drawing.Of(a.Source) }, inGame: true);
+            server.On("/api/analysis", a => new Answer { Body = Findings.Of(a.Source, a["fresh"] != "") }, inGame: true);
             server.On("/api/meshes", a => new Answer { Body = Meshes.Of(a["keys"].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), a.Number("lod", 0)), Type = "application/octet-stream" }, inGame: true);
             server.On("/api/texture", a => Picture(Textures.Png(a["path"], a.Number("size", 512))));
             server.On("/api/sky", a => Picture(Textures.Sky(a.Number("face", 0), a.Number("size", 1024))));

@@ -71,8 +71,10 @@ namespace SEGenerator.Serving
             }
         }
 
-        public string Text(string field) => Json.ValueKind == JsonValueKind.Object && Json.TryGetProperty(field, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
-        public bool Flag(string field) => Json.ValueKind == JsonValueKind.Object && Json.TryGetProperty(field, out var v) && v.ValueKind == JsonValueKind.True;
+        /// <summary>A field of what was posted: undefined where there's none.</summary>
+        public JsonElement Field(string field) => Json.ValueKind == JsonValueKind.Object && Json.TryGetProperty(field, out var v) ? v : default;
+        public string Text(string field) => Field(field) is var v && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
+        public bool Flag(string field) => Field(field).ValueKind == JsonValueKind.True;
     }
 
     /// <summary>
@@ -92,6 +94,7 @@ namespace SEGenerator.Serving
             m_port = port;
             Views.Add(this);
             Lists.Add(this);
+            Owner.Add(this);
         }
 
         /// <summary>What a path is answered with. inGame: it asks the game something.</summary>

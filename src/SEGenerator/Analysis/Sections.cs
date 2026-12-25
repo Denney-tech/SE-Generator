@@ -88,6 +88,8 @@ namespace SEGenerator.Analysis
             public string Name;
             /// <summary>crew, command, machinery, service, cargo, exterior; or null.</summary>
             public string Role;
+            /// <summary>What the analysis had called it, where the owner says otherwise.</summary>
+            public (string name, string role)? Was { get; internal set; }
             public Tally<string> Roles;
             public HashSet<Vector3I> Cells;
         }
@@ -95,6 +97,8 @@ namespace SEGenerator.Analysis
         public readonly List<Space> Spaces = new List<Space>();
         public string Name { get; internal set; }
         public string Role { get; internal set; }
+        /// <summary>What the analysis had called it, where the owner says otherwise.</summary>
+        public (string name, string role)? Was { get; internal set; }
         public int Aft => Spaces.Min(s => s.Aft);
         public int Fore => Spaces.Max(s => s.Fore);
         /// <summary>From the lowest.</summary>
