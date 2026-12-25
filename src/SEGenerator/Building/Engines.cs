@@ -44,11 +44,13 @@ namespace SEGenerator.Building
             var bank = engines.Where(b => WayOf(b) == way && (counted == null || TypeOf(b) == counted)).ToList();
             double have = counted != null ? now.Count(way, counted) : now.Thrust[way];
             Func<double, double, double> value = (v, m) => parts[0] == "accel" ? v / Math.Max(m, 1) : v;
-            // (a type counted by a target of its own is that one's to change; of a fill's types, only those)
+            // (a type counted by a target of its own is that one's to change, a side thruster's mirrored twin too, which pushes the other way; of a fill's types, only those)
             var fill = m_request.Thrust.Fill(way);
-            bool IsPinned(string type) => counted == null && m_request.Targets.Keys.Any(k => k.Split('.') is var t && t.Length == 3 && t[0] == "thrusters" && t[1] == way && t[2].Equals(type, StringComparison.OrdinalIgnoreCase));
+            (int axis, double plane)? MirrorFor(string type) => MirrorOf(m_request.Thrust.For(way, type));
+            bool IsCounted(string by, string type) => m_request.Targets.Keys.Any(k => k.Split('.') is var t && t.Length == 3 && t[0] == "thrusters" && t[1] == by && t[2].Equals(type, StringComparison.OrdinalIgnoreCase));
+            bool IsPinned(string type) => counted == null && (IsCounted(way, type) || MirrorFor(type)?.axis == AxisOf(FlameOf(way)) && IsCounted(m_design.Frame.Named(FlameOf(way)), type));
             if (wanted < value(have, now.Mass))
-                return Take(bank.Where(b => !IsPinned(TypeOf(b)) && (counted != null || fill == null || fill.Contains(TypeOf(b)))).ToList(), b => counted != null ? 1 : ((MyThrustDefinition)b.Def.Game).ForceMagnitude, have, wanted, now.Mass, value, target + ": ");
+                return Take(bank.Where(b => !IsPinned(TypeOf(b)) && (counted != null || fill == null || fill.Contains(TypeOf(b)))).ToList(), b => counted != null ? 1 : ((MyThrustDefinition)b.Def.Game).ForceMagnitude, have, wanted, now.Mass, value, target + ": ", b => MirrorFor(TypeOf(b)));
             IReadOnlyList<string> types = counted != null ? new[] { counted } : fill?.Where(t => !IsPinned(t)).ToList();
             bank.RemoveAll(b => IsPinned(TypeOf(b)));
             if (types?.Count == 0 || types == null && bank.Count == 0 && engines.Any(b => WayOf(b) == way))
@@ -58,7 +60,7 @@ namespace SEGenerator.Building
             string why = null;
             foreach (string type in types ?? new[] { bank.GroupBy(TypeOf).OrderByDescending(g => g.Count()).First().Key })
             {
-                string unmet = Thrust(target, way, type, counted != null, wanted, value, new Measures(m_build, m_design.Frame));
+                string unmet = Thrust(target, way, type, counted != null, wanted, value, Measured);
                 if (unmet == null)
                     return null;
                 why = why == null ? unmet : why + "; " + unmet;
@@ -180,7 +182,7 @@ namespace SEGenerator.Building
                     return IsClearFor(b, placed);
                 },
                 // the air of every room as it was, where a thruster took the wall's place
-                Accept = blocks => m_seal.Holds(blocks.SelectMany(b => b.Cells())) && Passage?.Keeps(blocks) != false,
+                Accept = blocks => m_seal.Holds(ChangedBy(blocks)) && Passage?.Keeps(blocks) != false,
             };
             string why = growth.To(wanted);
             if (banked && why != null)

@@ -17,11 +17,12 @@ namespace SEGenerator.Building
         const int FloorLeast = 4;                       // cells of floor a space needs to be worth a door
         const int VoidsMost = 3, DoorsTried = 4;        // opened for one target; walls tried a space
 
-        // the rooms opened, and those no door could be put to, or that had no place for what they were opened for
+        // the rooms opened, and those no door could be put to
         readonly HashSet<int> m_opened = new HashSet<int>(), m_shut = new HashSet<int>();
 
         /// <summary>Opens the biggest space left; the room, or null.</summary>
-        int? OpenVoid()
+        /// <param name="unfit">Rooms that have no place for what's to go in.</param>
+        int? OpenVoid(HashSet<int> unfit)
         {
             Direction up = m_design.Frame.Up, down = Base6Directions.GetFlippedDirection(up);
             var door = m_site.Blocks.Where(b => (b.Type == "Door" || b.Type == "AirtightSlideDoor") && b.Extent == Vector3I.One && b.Def != null).GroupBy(b => b.Def).OrderByDescending(g => g.Count()).FirstOrDefault()?.First();
@@ -29,7 +30,7 @@ namespace SEGenerator.Building
             def = def == null ? null : m_request.Looks.Choose(def, m_main);
             if (def == null)
                 return null;
-            var spaces = m_design.Air.Rooms.Select((r, i) => (room: r, index: i)).Where(r => r.room.Sealed && !m_opened.Contains(r.index) && !m_shut.Contains(r.index) && !r.room.Cells.Any(Passage.Stands))
+            var spaces = m_design.Air.Rooms.Select((r, i) => (room: r, index: i)).Where(r => r.room.Sealed && !m_opened.Contains(r.index) && !m_shut.Contains(r.index) && !unfit.Contains(r.index) && !r.room.Cells.Any(Passage.Stands))
                 .Select(r => (r.index, floor: r.room.Cells.Where(c => m_site.IsFree(c) && m_site.Cells.ContainsKey(c.Next(down))).ToList())).Where(r => r.floor.Count >= FloorLeast).OrderByDescending(r => r.floor.Count).ToList();
             foreach (var (index, floor) in spaces)
             {

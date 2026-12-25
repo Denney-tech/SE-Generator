@@ -46,7 +46,7 @@ namespace SEGenerator.Building
         /// <summary>The modules in turn, each as often as its share says.</summary>
         internal static IEnumerable<string> Deal(IReadOnlyList<(string module, int share)> mix)
         {
-            double all = mix.Sum(m => m.share);
+            double all = mix.Sum(m => (double)m.share);
             var dealt = mix.ToDictionary(m => m.module, m => 0);
             for (int n = 0; ; n++)
             {

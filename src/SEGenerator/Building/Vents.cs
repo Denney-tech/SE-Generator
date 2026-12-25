@@ -10,10 +10,10 @@ using Direction = VRageMath.Base6Directions.Direction;
 
 namespace SEGenerator.Building
 {
-    /// <summary>Which rooms have an air vent: null leaves them as the design has them.</summary>
+    /// <summary>Which rooms get an air vent that have none; only none takes any away. Null leaves them as the design has them.</summary>
     public sealed class VentRequest
     {
-        /// <summary>every room, those of Least cells or more (min), the main (largest) one only, or none; the airlocks apart.</summary>
+        /// <summary>every room, those of Least cells or more (min), the main (largest) one, or none; the airlocks apart.</summary>
         public string Rooms { get; private set; }
         public int Least { get; private set; }
         /// <summary>Whether each airlock has one, or none does.</summary>
@@ -54,7 +54,10 @@ namespace SEGenerator.Building
             var locks = uses.Rooms.Where(r => r.Kind == "airlock").ToList();
             var inner = uses.Rooms.Where(r => r.Kind != "airlock" && LifeSupport.IsInside(r)).ToList();
             var vents = m_site.Blocks.Where(b => b.VentsAt != null).ToList();
-            bool Has(RoomUse r) => r.Vents > 0 && uses.VentsOf(r.Room.Cells).Any(vents.Contains) || vents.Any(v => RoomUses.Serves(m_site.Cells, v, r.Room.Cells));
+            // the design's own that serve a room, as they are now: one may have another look
+            var its = vents.Where(v => v.Data.EntityId != 0).GroupBy(v => v.Data.EntityId).ToDictionary(g => g.Key, g => g.First());
+            IEnumerable<Block> VentsOf(RoomUse r) => uses.VentsOf(r.Room.Cells).Select(v => vents.Contains(v) ? v : its.TryGetValue(v.Data.EntityId, out var now) ? now : null).Where(v => v != null && vents.Contains(v));
+            bool Has(RoomUse r) => r.Vents > 0 && VentsOf(r).Any() || vents.Any(v => RoomUses.Serves(m_site.Cells, v, r.Room.Cells));
 
             var drop = (ask.Rooms == "none" ? inner : new List<RoomUse>()).Concat(ask.Airlocks == false ? locks : new List<RoomUse>()).ToList();
             int gone = 0, swapped = 0;
@@ -62,8 +65,8 @@ namespace SEGenerator.Building
             if (drop.Count > 0)
             {
                 // (one that serves a room that keeps its vents stays)
-                var needed = new HashSet<Block>(uses.Rooms.Except(drop).SelectMany(r => uses.VentsOf(r.Room.Cells)));
-                foreach (var v in drop.SelectMany(r => uses.VentsOf(r.Room.Cells)).Distinct().Where(v => vents.Contains(v) && !needed.Contains(v)).ToList())
+                var needed = new HashSet<Block>(uses.Rooms.Except(drop).SelectMany(VentsOf));
+                foreach (var v in drop.SelectMany(VentsOf).Distinct().Where(v => !needed.Contains(v)).ToList())
                 {
                     bool named = m_named.Contains(v.Data.EntityId), took = !named && TakeVent(v), swap = !named && !took && SwapVent(v);
                     if (!took && !swap)

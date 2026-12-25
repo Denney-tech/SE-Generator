@@ -72,6 +72,8 @@ namespace SEGenerator.Building
         /// <summary>Ducts may take the place of the hull's plating.</summary>
         public bool MaySwap = true;
         public Over Outside = Over.Avoid;
+        /// <summary>Whether pieces laid leave people their way.</summary>
+        internal Func<IReadOnlyList<Block>, bool> Accept = pieces => true;
         /// <summary>Plating ducts may take whatever MaySwap says: a stretch's floor filler.</summary>
         public readonly HashSet<Vector3I> Filler = new HashSet<Vector3I>(Vector3I.Comparer);
 
@@ -164,13 +166,13 @@ namespace SEGenerator.Building
                 // (what hung on the plating must still hang together: a pair of pipes there may hold only each other)
                 var held = way.Where(c => c.run == Run.Hull && m_site.Cells.ContainsKey(c.cell)).Select(c => Mounts.Of(m_site.Cells[c.cell], m_site.Cells).ToList()).ToList();
                 var pieces = Lay(way);
-                if (pieces != null && held.All(m_site.StillTogether) && m_seal.Holds(way.Where(c => c.run == Run.Hull).Select(c => c.cell)))
+                if (pieces != null && held.All(m_site.StillTogether) && m_seal.Holds(way.Where(c => c.run == Run.Hull).Select(c => c.cell)) && Accept(pieces))
                     return pieces;
                 m_site.Back(mark);
                 var plating = way.Where(c => c.run == Run.Hull).Select(c => c.cell).ToList();
                 if (plating.Count == 0)
                     return null;
-                m_leaks.UnionWith(plating);                     // (a duct there lets a room's air out: another way round)
+                m_leaks.UnionWith(plating);                     // (a duct there lets a room's air out, or stands in people's way: another way round)
             }
             return null;
         }

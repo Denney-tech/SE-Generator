@@ -47,6 +47,9 @@ namespace SEGenerator.Building
         /// <summary>The plating that goes for a thruster: where it stands, and in a bank's own place what its flames reach too.</summary>
         List<Block> PlatingFor(Block engine, bool placed) => engine.Cells().Where(IsPlating).Select(c => m_site.Cells[c]).Concat(placed ? m_site.Burnt(engine).Where(o => IsPlating(o.Min)) : new Block[0]).Distinct().ToList();
 
+        /// <summary>The cells thrusters changed: those they stand in, and those of plating their flames may have taken away.</summary>
+        IEnumerable<Vector3I> ChangedBy(IEnumerable<Block> engines) => engines.SelectMany(b => b.Cells().Concat(b.FlameCells.Where(m_first.Contains))).Distinct(Vector3I.Comparer);
+
         bool IsOpenFor(Vector3I c, bool placed) => IsOutside(c) || IsPlating(c) || placed && m_vacated.Contains(c) && m_site.IsFree(c);
 
         /// <summary>Whether a thruster works where it is: its nozzle never on a room, on something that stays, burnt by none, its flames clear.</summary>
@@ -158,6 +161,7 @@ namespace SEGenerator.Building
                 m_site.Remove(m.block);
             var now = new List<Block>();
             var changed = new List<Block>();
+            var gone = were.Select(m => m.block).ToList();
             string why = null;
             foreach (var (block, place, groups) in were.OrderBy(m => Math.Abs(m.block.Centre.GetDim(m_mirror.axis) - m_mirror.plane)).ThenBy(m => m.block.Min.X).ThenBy(m => m.block.Min.Y).ThenBy(m => m.block.Min.Z))
             {
@@ -184,7 +188,8 @@ namespace SEGenerator.Building
                 foreach (var (_, b) in spots.OrderBy(s => s.off).Take(MovesTried))
                 {
                     int before = m_site.Mark;
-                    foreach (var p in PlatingFor(b, true))
+                    var plating = PlatingFor(b, true);
+                    foreach (var p in plating)
                     {
                         held.AddRange(Mounts.Of(p, m_site.Cells));
                         m_site.Remove(p);
@@ -196,6 +201,7 @@ namespace SEGenerator.Building
                     {
                         stands = b;
                         changed.AddRange(feed);
+                        gone.AddRange(plating);
                         break;
                     }
                     m_site.Back(before);
@@ -210,7 +216,7 @@ namespace SEGenerator.Building
             bool Is(Block b) => m_site.Cells.TryGetValue(b.Min, out var at) && at == b;
             if (why == null)
                 why = !m_site.Hang(now.Concat(changed).Where(Is)) || held.Distinct().Where(Is).Any(h => !m_site.HoldsTogether(h, now[0])) ? Loose
-                    : !m_seal.Holds(cells.Concat(now.SelectMany(b => b.Cells()))) ? Leaks : Passage?.Keeps(now, gone: were.Select(m => m.block).ToList()) == false ? Cuts : null;
+                    : !m_seal.Holds(cells.Concat(ChangedBy(now))) ? Leaks : Passage?.Keeps(now, gone: gone) == false ? Cuts : null;
             if (why == null)
             {
                 Notes.Add(string.Format("--bank {0}: {1} thrusters moved into their banks' places", way, now.Count));
@@ -230,11 +236,11 @@ namespace SEGenerator.Building
         /// </summary>
         void CoverBanks()
         {
-            foreach (string way in Stats.Ways.Where(w => m_request.Thrust.Covers(w)))
+            foreach (string way in Stats.Ways)
             {
                 var flame = FlameOf(way);
                 int axis = AxisOf(flame), toward = Base6Directions.GetIntVector(flame)[axis];
-                var engines = Firing(flame).ToList();
+                var engines = Firing(flame).Where(b => m_request.Thrust.For(way, TypeOf(b))?.Cover == true).ToList();
                 if (m_places.TryGetValue(flame, out var places) && places.Count > 0)
                     engines = engines.Where(b => places.Any(p => p.Type == TypeOf(b) && p.Holds(b.Min, b.Max, axis))).ToList();
                 var plating = m_site.Blocks.Where(b => b.Def != null && b.Extent == Vector3I.One && Analysis.Shell.IsArmour(b) && !b.Subtype.Contains("Panel") && m_build.StageOf(b) == Stage.Skin).ToList();

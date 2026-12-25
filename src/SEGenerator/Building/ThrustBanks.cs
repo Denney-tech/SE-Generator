@@ -52,7 +52,6 @@ namespace SEGenerator.Building
         static readonly string[] s_sides = { "out", "in", "up", "down" };
         /// <summary>Banks were asked for a place or a cover of their own, whatever the targets.</summary>
         public bool Lays => m_banks.Values.Any(b => b.Size != null || b.Cover == true);
-        public bool Covers(string way) => Types.Any(t => For(way, t)?.Cover == true);
 
         readonly Dictionary<string, IReadOnlyList<string>> m_fill = new Dictionary<string, IReadOnlyList<string>>();
 

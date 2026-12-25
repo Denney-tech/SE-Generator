@@ -116,7 +116,7 @@ namespace SEGenerator.Building
             var ways = walk.Ways.Where(w => m_site.Cells.ContainsKey(w.Key.Min)).GroupBy(w => m_site.Cells[w.Key.Min]).ToDictionary(g => g.Key, g => g.First().Value);
             var places = walk.Places.Set();
             var stands = places.Select(walk.CellOf).Set();
-            if (!stands.Overlaps(reached) || m_places.Select(m_walk.CellOf).Distinct(Vector3I.Comparer).Any(c => c != but && !stands.Contains(c)) || m_ways.Keys.Any(b => !m_gone.Contains(b) && !ways.ContainsKey(b)))
+            if (!stands.Overlaps(reached) || m_places.Select(m_walk.CellOf).Distinct(Vector3I.Comparer).Any(c => c != but && !stands.Contains(c)) || m_ways.Keys.Any(b => !m_gone.Contains(b) && !ways.ContainsKey(b) && !ways.Keys.Any(o => IsSame(o, b))))
                 return false;
             var were = (m_walk, m_ways, m_places, m_standing, m_was, m_rooms, m_blind);
             (m_walk, m_ways, m_places, m_standing, m_blind) = (walk, ways, places, stands, new Dictionary<(Block, int), List<Block>>());

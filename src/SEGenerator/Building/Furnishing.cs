@@ -110,6 +110,7 @@ namespace SEGenerator.Building
                 return "furnishing changes a room; --stage zoning=0.9 allows it";
             double beside = now - m_site.Blocks.Sum(kind.Of);
             double Have() => beside + m_site.Blocks.Sum(kind.Of);
+            bool IsEnough(double have) => have >= wanted * (1 - Growth.Tolerance) || Math.Abs(have + 1 - wanted) >= Math.Abs(have - wanted);     // (as Growth has it)
             if (kind.Name == "air vents")
                 return FurnishVents(wanted - now);
             var own = m_site.Blocks.Where(b => kind.Of(b) > 0).ToList();
@@ -144,10 +145,11 @@ namespace SEGenerator.Building
             int loose = 0, astray = 0;
             string why = "no room has free floor for them";
             Fill(Tiers());
-            for (int opened = 0; Have() < wanted && opened < VoidsMost; opened++)
+            var unfit = new HashSet<int>();
+            for (int opened = 0; !IsEnough(Have()) && opened < VoidsMost; opened++)
             {
                 int mark = m_site.Mark, notes = Notes.Count, before = added.Count;
-                if (!(OpenVoid() is int room))
+                if (!(OpenVoid(unfit) is int room))
                     break;
                 fronts.UnionWith(m_site.Blocks.Last().Cells().SelectMany(c => c.Neighbours()));
                 Fill(Tiers().Select(t => (t.rank, t.cells.Where(c => rooms[c] == room).Set())).ToList());
@@ -155,7 +157,7 @@ namespace SEGenerator.Building
                     continue;
                 m_site.Back(mark);                              // (no door for nothing)
                 Notes.RemoveRange(notes, Notes.Count - notes);
-                m_shut.Add(room);
+                unfit.Add(room);
             }
 
             void Fill(List<(int rank, HashSet<Vector3I> cells)> tiers)
@@ -166,7 +168,7 @@ namespace SEGenerator.Building
                         foreach (var mirror in Mirror != null ? new[] { Mirror, null } : new[] { Mirror })
                         {
                             double have = Have();
-                            if (have >= wanted || mirror != null && wanted - have < 2)
+                            if (IsEnough(have) || mirror != null && wanted - have < 2)
                                 continue;
                             var growth = Piece(cells, mirror, joined, have);
                             why = growth.To(wanted);
@@ -178,7 +180,7 @@ namespace SEGenerator.Building
                                 Unjoined.UnionWith(growth.Added);
                             }
                         }
-                    if (Have() >= wanted)
+                    if (IsEnough(Have()))
                         break;
                 }
             }
@@ -192,7 +194,7 @@ namespace SEGenerator.Building
                 Warnings.Add(string.Format("{0}: {1} of {2} added join no conveyors, as no way reaches them{3}", name, loose, added.Count, m_router.MaySwap ? "" : "; --stage networks=0.9 lets one run through the plating"));
             if (why == null || why == "no more room")
                 why = "no floor is left that people walk, against a wall and off the doorways";
-            return Have() >= wanted ? null : why + ", after adding " + added.Count;
+            return IsEnough(Have()) ? null : why + ", after adding " + added.Count;
 
             Growth Piece(HashSet<Vector3I> cells, (int, double)? mirror, bool joined, double have) => new Growth(m_site, m_router, like, have, m_site.Mass)
             {
@@ -248,6 +250,7 @@ namespace SEGenerator.Building
             var supply = Oxygen();
             var whys = new List<string>();
             int added = 0;
+            count = Math.Ceiling(count - 0.5);                      // (the whole number nearest)
             foreach (var r in lacking.TakeWhile(r => added < count))
                 if (AddVent(r.Room.Cells, supply, out string why) != null)
                     added++;
