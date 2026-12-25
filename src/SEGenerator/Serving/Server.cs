@@ -115,7 +115,8 @@ namespace SEGenerator.Serving
         /// <summary>Serves until the process ends.</summary>
         /// <param name="host">Who may ask: this computer alone (null), or whoever reaches it at an address of its (0.0.0.0: any).</param>
         /// <param name="shares">Its pages show one thing (Shared).</param>
-        public static int Run(int port, bool open, string host, bool shares)
+        /// <param name="during">What it's up for, given the server and the page's address: it serves until that's done, not until the process ends.</param>
+        public static int Run(int port, bool open, string host, bool shares, Action<Server, string> during = null)
         {
             var server = new Server(port);
             var listener = new HttpListener();
@@ -138,12 +139,25 @@ namespace SEGenerator.Serving
                 Shared.Start(port);
             new Thread(() => server.Listen(listener)) { IsBackground = true, Name = "requests" }.Start();
             string page = "http://127.0.0.1:" + port + "/";
-            Console.WriteLine("the viewer is at " + page);
+            if (during == null)
+                Console.WriteLine("the viewer is at " + page);
             if (open)
                 Process.Start(page);
             Game.Use(new string[0]);                           // (up before the first design is asked for)
+            var done = during == null ? null : Task.Factory.StartNew(() =>
+            {
+                try
+                {
+                    during(server, page);
+                }
+                finally
+                {
+                    server.m_turns.CompleteAdding();
+                }
+            }, TaskCreationOptions.LongRunning);
             foreach (var turn in server.m_turns.GetConsumingEnumerable())
                 turn();
+            done?.GetAwaiter().GetResult();
             return 0;
         }
 

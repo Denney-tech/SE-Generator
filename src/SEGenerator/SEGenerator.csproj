@@ -34,6 +34,7 @@
     <Reference Include="$(SEBin64)\SharpDX.Direct3D11.dll" Private="false" />
     <Reference Include="$(SEBin64)\SharpDX.D3DCompiler.dll" Private="false" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Management" />
   </ItemGroup>
   <Import Project="$(SEOfflineDir)\Game.props" />
 </Project>

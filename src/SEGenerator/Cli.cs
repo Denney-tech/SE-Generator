@@ -51,12 +51,17 @@ namespace SEGenerator
             + "  SEGenerator serve [--port N] [--open] [--shared-instance] [--host ADDRESS]\n"
             + "                                            the viewer, in a browser on this computer (port 8765 unless told otherwise); its pages show one thing; or for other\n"
             + "                                            computers too, where there's no sign-in (0.0.0.0: any that reach this one)\n"
+            + "  SEGenerator shot [--view SIDES] [--zoom Z] [--size WxH] [--space] [--detail 0|2|3] [--tex N] [--rooms] [--gpu] SOURCE FILE.png\n"
+            + "                                            a picture of a design as the viewer shows it, from its back, right and top or the sides named (front-left-bottom)\n"
             + "  SEGenerator shared [show SOURCE [--room N]] [--json] [--settings FILE] [--copy DIR] [--clear-busy]\n"
             + "                                            what the shared pages show, something else to show, and what's there to keep\n"
             + "  SEGenerator replay [FILE]                 the page's last build again, or one from its exported settings\n"
             + "  SEGenerator correct SOURCE [room N LABEL|room N --clear]  what you say of a design's analysis\n"
             + "  SEGenerator tune [--apply NAME=VALUE|--reset [NAME]]  the thresholds that part one use of a room from another, tried against what you said; or one set\n"
             + "  SEGenerator looks all|TYPE/SUBTYPE...     the other looks the game's blocks come in, by the DLC each needs\n"
+            + "  SEGenerator families all|TYPE/SUBTYPE...  what the generator takes the game's blocks to be for (generator/data/blocks/families.json), with their themes\n"
+            + "  SEGenerator gamedata [--check]            reads the game's own grids, its prefabs and those its worlds start with, so that they can be named (game:prefabs/NAME);\n"
+            + "                                            or says whether an update of the game changed them\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several); or shared, what the shared pages show";
 
         public static int Run(string[] args)
@@ -75,6 +80,10 @@ namespace SEGenerator
                 Console.WriteLine("shared: " + shown);
                 args = args.Select((a, i) => i > 0 && a == "shared" ? shown : a).ToArray();
             }
+            if (args.Length > 0 && args[0] == "gamedata")
+                return GameGrids.Run(args.Skip(1).ToList());
+            if (args.Length > 0 && args[0] == "shot")
+                return Serving.Shot.Run(args.Skip(1).ToList());
             if (args.Length > 0 && args[0] == "replay")
                 return Serving.Commands.Replay(args.Skip(1).ToList());
             if (args.Length > 0 && args[0] == "validate")
@@ -83,7 +92,7 @@ namespace SEGenerator
                 return Serving.Commands.Tune(args.Skip(1).ToList());
             if (args.Length > 0 && args[0] == "correct")
                 return Serving.Commands.Correct(args.Skip(1).ToList());
-            if (args.Length < 2 || args[0] != "model" && args[0] != "analyse" && args[0] != "reproduce" && args[0] != "check" && args[0] != "looks" && (args[0] != "compare" || args.Length != 3))
+            if (args.Length < 2 || args[0] != "model" && args[0] != "analyse" && args[0] != "reproduce" && args[0] != "check" && args[0] != "looks" && args[0] != "families" && (args[0] != "compare" || args.Length != 3))
             {
                 Console.Error.WriteLine(Usage);
                 return 2;
@@ -92,6 +101,8 @@ namespace SEGenerator
                 return Compare(args);
             if (args[0] == "looks")
                 return ListLooks(args.Skip(1).ToList());
+            if (args[0] == "families")
+                return ListFamilies(args.Skip(1).ToList());
             bool builds = args[0] == "reproduce" || args[0] == "check";
             bool walk = false, stats = false, uses = false;
             if (args[0] == "analyse")
@@ -280,15 +291,29 @@ namespace SEGenerator
             }
         }
 
+        /// <summary>What the game's blocks named are for, or all of them.</summary>
+        static int ListFamilies(IReadOnlyList<string> keys)
+        {
+            foreach (var block in BlocksOf(keys))
+                Console.WriteLine("{0}: {1} ({2})", block.Key, block.Use.Family, string.Join(", ", block.Use.Themes));
+            return 0;
+        }
+
+        /// <summary>The game's blocks by their keys, or all of them.</summary>
+        static IEnumerable<BlockDef> BlocksOf(IReadOnlyList<string> keys)
+        {
+            Game.Use(new string[0]);
+            return (keys.Count == 1 && keys[0] == "all" ? Game.Blocks.Select(BlockDef.KeyOf).OrderBy(k => k, StringComparer.Ordinal).ToList() : keys)
+                .Select(key => BlockDef.Find(key) ?? throw new UserError("the game has no block " + key));
+        }
+
         /// <summary>The other looks of the game's blocks named, or of all that have any.</summary>
         static int ListLooks(IReadOnlyList<string> keys)
         {
-            Game.Use(new string[0]);
             string Named(BlockDef d) => d.Key + (d.Game.DLCs?.Length > 0 ? " (" + string.Join(", ", d.Game.DLCs) + ")" : "");
             bool all = keys.Count == 1 && keys[0] == "all";
-            foreach (var key in all ? Game.Blocks.Select(BlockDef.KeyOf).OrderBy(k => k, StringComparer.Ordinal).ToList() : keys)
+            foreach (var block in BlocksOf(keys))
             {
-                var block = BlockDef.Find(key) ?? throw new UserError("the game has no block " + key);
                 var looks = Looks.Of(block);
                 if (looks.Count > 0 || !all)
                     Console.WriteLine(Named(block) + ": " + (looks.Count == 0 ? "no other look" : string.Join(", ", looks.Select(Named))));
