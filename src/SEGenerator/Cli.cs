@@ -29,6 +29,8 @@ namespace SEGenerator
             + "                        [--vents every|min=CELLS|main|none] [--airlock-vents each|none]\n"
             + "                        [--sun solar|oxygen|algae|all[:on=PLACE+not-PLACE][:only=SURFACE+SURFACE][:point=out|along][:edges=take|keep]] [--sun-zone NAME=WEIGHT] [--sun-wings CELLS[:square|angled|stepped]]\n"
             + "                        [--conveyor-pieces source|junction|reinforced | hull|inside|outside=source|junction|reinforced|industrial]\n"
+            + "                        [--symmetry rooms|sun|thrust|machinery|mounts=mirror|none] [--mirror x|y|z=on|off[@PLANE]] [--conveyor-outside never|avoid|allow]\n"
+            + "                        [--ceiling global|ZONE=CELLS|source] [--mix TARGET=TYPE/SUBTYPE+TYPE/SUBTYPE] [--irrigation hidden|visible]\n"
             + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] SOURCE...\n"
             + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
             + "                                            (cargo=x1.5, accel.forward=+20%, thrusters.up.ion=+2, turrets=+2, power==12; --most takes what fits of one that can't be met;\n"
@@ -241,6 +243,23 @@ namespace SEGenerator
                         request.Master = f;
                     else
                         throw new UserError("--fidelity takes 0 to 1, not \"" + said + "\"");
+                }
+                else if (args[i] == "--symmetry")
+                    request.Mirrors.SetGroup(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--mirror")
+                    request.Mirrors.SetAxis(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--ceiling")
+                    request.Ceilings.Set(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--conveyor-outside")
+                    request.ConveyorsOutside = ++i < args.Length && Enum.GetNames(typeof(Router.Over)).Any(n => n.ToLowerInvariant() == args[i]) ? (Router.Over)Enum.Parse(typeof(Router.Over), args[i], true) : throw new UserError("--conveyor-outside takes never, avoid or allow");
+                else if (args[i] == "--irrigation")
+                    request.ShowsIrrigation = ++i < args.Length && (args[i] == "hidden" || args[i] == "visible") ? args[i] == "visible" : throw new UserError("--irrigation takes hidden or visible");
+                else if (args[i] == "--mix")
+                {
+                    var said = (++i < args.Length ? args[i] : "").Split('=');
+                    if (said.Length != 2 || !Furniture.All.Any(k => k.Name == said[0]) || said[1] == "")
+                        throw new UserError("--mix takes TARGET=TYPE/SUBTYPE[+TYPE/SUBTYPE...], a target one of " + string.Join(", ", Furniture.All.Select(k => k.Name)));
+                    request.Mix[said[0]] = said[1].Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries);
                 }
                 else if (args[i] == "--upgrades")
                     request.Upgrades.Set(++i < args.Length ? args[i] : "");

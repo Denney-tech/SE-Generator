@@ -60,9 +60,9 @@ namespace SEGenerator.Building
             int astray = 0, loose = 0;
             string refusals = "";
             foreach (var way in ways)
-                foreach (var mirror in Mirror != null ? new[] { Mirror, null } : new[] { Mirror })
+                foreach (var mirror in PairsFirst)
                 {
-                    if (have >= wanted || mirror != null && wanted - have < 2)
+                    if (Growth.IsEnough(have, wanted) || mirror != null && wanted - have < 2)
                         continue;
                     var growth = Row(way, mirror);
                     why = growth.To(wanted);
@@ -89,7 +89,7 @@ namespace SEGenerator.Building
                     ask.On.Count > 0 ? "other places are named by --sun " + kind.Name.Split(' ')[0] + ":on=..." : "--sun-wings 2 lets the rows hang out past the hull's sides"));
             if (loose > 0)
                 Warnings.Add(string.Format("{0}: {1} of {2} added join no conveyors, as no way reaches them{3}", name, loose, added.Count, m_router.MaySwap ? "" : "; --stage networks=0.9 lets one run through the plating"));
-            return have >= wanted ? null : (why ?? "no more room") + " in the sun, flat on a solid face of the hull and clear of what works there" + refusals + ", after adding " + added.Count;
+            return Growth.IsEnough(have, wanted) ? null : (why ?? "no more room") + " in the sun, flat on a solid face of the hull and clear of what works there" + refusals + ", after adding " + added.Count;
 
             Growth Row(Func<Block, List<Block>> way, (int, double)? mirror)
             {

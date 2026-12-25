@@ -261,10 +261,14 @@ namespace SEGenerator.Building
         /// <summary>The rooms a block is in or a wall of; -1 for a walk that's in none.</summary>
         HashSet<int> RoomsOn(Block b) => new HashSet<int>(Beside(b.Min, b.Max).Select(c => m_design.Air.RoomOf.TryGetValue(c, out int r) ? r : m_rooms.Kept.Contains(c) ? -1 : (int?)null).Where(r => r != null).Select(r => r.Value));
 
+        /// <summary>A block's ports that face another's.</summary>
+        IEnumerable<(Vector3I cell, Direction way)> LinksOf(Block b) => b.Ports.Where(p => m_site.Cells.TryGetValue(p.Cell.Next(p.Direction), out var o) && o != b && o.Ports.Any(q => q.Cell == p.Cell.Next(p.Direction)
+            && q.Direction == Base6Directions.GetFlippedDirection(p.Direction))).Select(p => (p.Cell, p.Direction));
+
         /// <summary>A machine in another's cells, upright, as tight toward every room as that and with a port wherever that is joined; null where it can't stand so.</summary>
         Berth? Instead(Block b, Block other)
         {
-            var links = other.Ports.Where(p => m_site.Cells.TryGetValue(p.Cell.Next(p.Direction), out var o) && o != other && o.Ports.Any(q => q.Cell == p.Cell.Next(p.Direction) && q.Direction == Base6Directions.GetFlippedDirection(p.Direction))).Select(p => (p.Cell, p.Direction)).ToList();
+            var links = LinksOf(other).ToList();
             foreach (var pose in Upright(b))
             {
                 var at = new Berth(b, other.Min, pose);

@@ -103,6 +103,9 @@ namespace SEGenerator.Building
             }
         }
 
+        /// <summary>Whether a count is as near a target as whole ones come: another would overshoot by as much.</summary>
+        public static bool IsEnough(double have, double wanted) => have >= wanted * (1 - Tolerance) || Math.Abs(have + 1 - wanted) >= Math.Abs(have - wanted);
+
         /// <summary>Adds what brings the value to its target; why it stopped short, or null.</summary>
         public string To(double wanted)
         {

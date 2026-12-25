@@ -75,14 +75,15 @@ namespace SEGenerator.Building
                 int? Under(List<int> of) => of.Any(l => l <= at) ? of.Last(l => l <= at) : (int?)null;
                 Height[c] = at - ((levels.TryGetValue(Column(c), out var own) ? Under(own) : null) ?? Under(decks) ?? at);      // (over machinery: from the nearest deck below)
             }
+            var nooks = design.Air.Rooms.SelectMany(r => r.Cells).Where(c => !site.Cells.ContainsKey(c) && !Open.Contains(c));     // (one nobody walks isn't dead space either)
             if (ceiling == null)
             {
-                Kept = Open.Concat(design.Air.Rooms.SelectMany(r => r.Cells).Where(c => !site.Cells.ContainsKey(c))).Set();     // (a nook nobody walks isn't dead space either)
+                Kept = Open.Concat(nooks).Set();
                 return;
             }
             var zones = design.Uses.Rooms.ZoneOf;
             string Zone(Vector3I c) => zones.TryGetValue(c, out var zone) || zones.TryGetValue(c - over * Height[c], out zone) ? zone : null;
-            Kept = Open.Where(c => Walk.Contains(c) || !(ceiling(Zone(c)) is int most) || Height[c] < most).Set();
+            Kept = Open.Where(c => Walk.Contains(c) || !(ceiling(Zone(c)) is int most) || Height[c] < most).Concat(nooks).Set();
         }
     }
 
