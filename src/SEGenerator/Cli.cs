@@ -138,7 +138,7 @@ namespace SEGenerator
             if (outDir != null)
                 Directory.CreateDirectory(outDir);
             var sources = args.Skip(outDir == null ? 1 : 3).ToList();
-            var held = Hold(outDir == null ? new List<string>() : sources.Concat(sources.SelectMany(s => Beside(request, s))), request?.Hand.Select(h => h.File));
+            var held = Hold(outDir == null ? new List<string>() : sources.Concat(sources.SelectMany(s => request?.Beside(s) ?? new List<string>())), request?.Hand.Select(h => h.File));
             foreach (var source in sources)
             {
                 string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : args[0] == "check" ? ".check" : ""));
@@ -261,27 +261,15 @@ namespace SEGenerator
             return held;
         }
 
-        // (a source that names nothing is told of when its turn comes)
-        static List<string> Beside(Request request, string source)
-        {
-            try
-            {
-                return request?.Beside(source) ?? new List<string>();
-            }
-            catch (UserError)
-            {
-                return new List<string>();
-            }
-        }
-
         /// <summary>Takes away what an earlier run left where this one's output goes.</summary>
-        static void Clear(string to, bool builds)
+        /// <param name="but">A file that stays, to be written over at the end.</param>
+        static void Clear(string to, bool builds, string but = null)
         {
             const int InUse = 32;                                       // (Windows' sharing violation)
             try
             {
                 if (builds)
-                    Building.Build.Clear(to);
+                    Building.Build.Clear(to, but);
                 else
                     File.Delete(to);
             }
@@ -532,15 +520,14 @@ namespace SEGenerator
         static int ChangeByHand(string outDir, string file, string source)
         {
             var held = new List<IDisposable>();
-            string edits = null;
             try
             {
-                edits = HandStep.TextOf(file);
+                string edits = HandStep.TextOf(file);
                 var list = Edit.Read(edits);
                 held = Hold(Edit.Pasted(list).Prepend(source));
                 int asked = list.Count;
                 string folder = Path.Combine(outDir, FileName(source, ""));
-                Clear(folder, builds: true);
+                Clear(folder, builds: true, but: file);             // (the list may be the one an earlier run left there)
                 var editor = Editor.Change(source, edits, folder, out string path);
                 foreach (string note in editor.Notes)
                     Console.WriteLine("  " + note);
@@ -555,9 +542,6 @@ namespace SEGenerator
             finally
             {
                 held.ForEach(h => h.Dispose());
-                // (the list may be the one an earlier run left there)
-                if (edits != null && !File.Exists(file))
-                    File.WriteAllText(file, edits);
             }
         }
 

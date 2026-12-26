@@ -138,9 +138,10 @@ namespace SEGenerator.Building
         }
 
         /// <summary>Takes away the blueprint an earlier build left in a folder: one that's refused leaves nothing that could pass for it.</summary>
-        public static void Clear(string folder)
+        /// <param name="but">A file that stays though it's one of them.</param>
+        public static void Clear(string folder, string but = null)
         {
-            var files = new[] { "bp.sbc", "bp.sbcB5", "mods.json", "edits.json", "manual.json", "zones.json", "source.json", Product.Faults }.Select(name => Path.Combine(folder, name)).Where(File.Exists).ToList();
+            var files = new[] { "bp.sbc", "bp.sbcB5", "mods.json", "edits.json", "manual.json", "zones.json", "source.json", Product.Faults }.Select(name => Path.Combine(folder, name)).Where(f => File.Exists(f) && (but == null || !string.Equals(Path.GetFullPath(f), Path.GetFullPath(but), StringComparison.OrdinalIgnoreCase))).ToList();
             // (all of them or none: one that's in use stops it before the first is gone)
             foreach (string file in files)
                 File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None).Dispose();

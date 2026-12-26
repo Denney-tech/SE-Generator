@@ -106,7 +106,7 @@ namespace SEGenerator.Building
         {
             foreach (var l in targets.Locks.Where(l => l.IsUseful && l.Works != LockRequest.Way.None))
             {
-                var its = AirlockWorks.Find(now).FirstOrDefault(w => l.Cells.Overlaps(now.Air.Rooms[w.Airlock.Room].Cells));
+                var its = AirlockWorks.Find(now, onlyOn: true).FirstOrDefault(w => l.Cells.Overlaps(now.Air.Rooms[w.Airlock.Room].Cells));
                 var works = its?.Works ?? new string[0];
                 // (each of its two doors has to lock the other)
                 var free = l.Works != LockRequest.Way.Interlock ? null : new[] { l.Inner, l.Outer }.Select(c => now.Model.Main.Cells.TryGetValue(c, out var d) ? d : null).FirstOrDefault(d => d == null || its?.Guarded.Contains(d) != true);
