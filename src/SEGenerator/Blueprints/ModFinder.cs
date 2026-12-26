@@ -21,17 +21,16 @@ namespace SEGenerator.Blueprints
         public static List<string> For(BlueprintFile file, IEnumerable<string> others, out List<string> missing)
         {
             missing = file.Mods?.Where(m => Folder(m) == null).ToList() ?? new List<string>();
-            var its = file.Mods == null ? Lacked(file.Grids).Select(DefinedBy).Where(f => f != null).Distinct().ToList() : file.Mods.Select(Folder).Where(f => f != null).ToList();
+            var its = file.Mods == null ? Lacked(file.Grids).Select(DefinedBy).Where(f => f != null).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList() : file.Mods.Select(Folder).Where(f => f != null).ToList();
             var more = new List<string>();
             foreach (var other in (others ?? new string[0]).Distinct().Select(FileOf).Where(f => f != null))
             {
-                // (its own list says whose block it is, where several mods have one)
-                var listed = other.Mods?.Select(Folder).Where(f => f != null).Reverse().ToList() ?? new List<string>();
-                foreach (string block in Lacked(other.Grids).Where(b => !its.Any(f => Blocks(f).Contains(b))).ToList())
-                    if ((listed.FirstOrDefault(f => Blocks(f).Contains(block)) ?? DefinedBy(block)) is string mod && !its.Contains(mod) && !more.Contains(mod))
-                        more.Add(mod);
+                // (its own list says whose block it is, where several mods have one, and stays in its order)
+                var listed = other.Mods?.Select(Folder).Where(f => f != null).ToList() ?? new List<string>();
+                var needed = Lacked(other.Grids).Where(b => !its.Any(f => Blocks(f).Contains(b))).Select(b => listed.LastOrDefault(f => Blocks(f).Contains(b)) ?? DefinedBy(b)).Where(f => f != null).Distinct().ToList();
+                more.AddRange(needed.Except(listed).OrderBy(f => f, StringComparer.Ordinal).Concat(listed.Where(needed.Contains)).Except(its).Except(more).ToList());
             }
-            return file.Mods == null ? its.Concat(more).OrderBy(f => f, StringComparer.Ordinal).ToList() : more.OrderBy(f => f, StringComparer.Ordinal).Concat(its).ToList();
+            return more.Concat(its).ToList();
         }
 
         /// <summary>The list of mods to keep beside a build: its source's, with those its blocks come from besides. Null where it needs none: its source has none, and its
@@ -40,10 +39,15 @@ namespace SEGenerator.Blueprints
         {
             var used = blocks.Select(b => b.Def).Where(d => d != null).Distinct().Where(d => !Game.Blocks.Contains(d.Game.Id) && d.Game.Context?.IsBaseGame == false).Select(d => (block: d.Key, mod: d.Game.Context.ModPath.TrimEnd('\\', '/'))).ToList();
             bool Same(string a, string b) => string.Equals(Path.GetFileName(a), Path.GetFileName(b), StringComparison.OrdinalIgnoreCase);
-            if (listed == null && used.All(u => DefinedBy(u.block) is string found && Same(found, u.mod)))
-                return null;
+            if (listed == null)
+            {
+                // (as For finds them)
+                var found = used.Select(u => DefinedBy(u.block)).Where(f => f != null).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList();
+                if (used.All(u => found.LastOrDefault(f => Blocks(f).Contains(u.block)) is string last && Same(last, u.mod)))
+                    return null;
+            }
             var its = (listed ?? new string[0]).Select(Folder).Where(f => f != null).ToList();
-            return used.Select(u => Path.GetFileName(u.mod)).Distinct().Where(m => !its.Any(f => Same(f, m))).OrderBy(m => m, StringComparer.Ordinal).Concat(listed ?? new string[0]).ToList();
+            return Game.Mods.Where(m => used.Any(u => Same(u.mod, m)) && !its.Any(f => Same(f, m))).Select(m => Path.GetFileName(m.TrimEnd('\\', '/'))).Concat(listed ?? new string[0]).ToList();
         }
 
         /// <summary>The blocks of some grids that the game has only with mods.</summary>

@@ -107,8 +107,13 @@ namespace SEGenerator.Building
         {
             foreach (var l in targets.Locks.Where(l => l.IsUseful && l.Works != LockRequest.Way.None))
             {
-                var works = AirlockWorks.Find(now).FirstOrDefault(w => l.Cells.Overlaps(now.Air.Rooms[w.Airlock.Room].Cells))?.Works ?? new string[0];
-                if (!works.Contains("cycles") || l.Works == LockRequest.Way.Interlock && !works.Contains("interlock"))
+                var its = AirlockWorks.Find(now).FirstOrDefault(w => l.Cells.Overlaps(now.Air.Rooms[w.Airlock.Room].Cells));
+                var works = its?.Works ?? new string[0];
+                // (each of its two doors has to lock the other)
+                var free = l.Works != LockRequest.Way.Interlock ? null : new[] { l.Inner, l.Outer }.Select(c => now.Model.Main.Cells.TryGetValue(c, out var d) ? d : null).FirstOrDefault(d => d == null || its?.Guarded.Contains(d) != true);
+                if (works.Contains("cycles") && works.Contains("interlock") && free != null)
+                    yield return "the airlock at " + l.Inner + " doesn't work as set: " + free + " opens without locking the other door";
+                else if (!works.Contains("cycles") || l.Works == LockRequest.Way.Interlock && !works.Contains("interlock"))
                     yield return "the airlock at " + l.Inner + " doesn't work as set: " + (works.Count == 0 ? "it's none" : string.Join(", ", works));
             }
         }

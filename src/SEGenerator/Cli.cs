@@ -86,7 +86,7 @@ namespace SEGenerator
             if (outDir != null)
                 Directory.CreateDirectory(outDir);
             var sources = args.Skip(outDir == null ? 1 : 3).ToList();
-            var held = Hold(outDir == null ? new List<string>() : sources.Concat(sources.SelectMany(s => request?.Beside(s) ?? new List<string>())));
+            var held = Hold(outDir == null ? new List<string>() : sources.Concat(sources.SelectMany(s => Beside(request, s))), request?.Hand.Select(h => h.File));
             foreach (var source in sources)
             {
                 string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : args[0] == "check" ? ".check" : ""));
@@ -164,9 +164,18 @@ namespace SEGenerator
 
         /// <summary>Opens the files the sources are read from, so that nothing can delete or write over them, by whatever link or name, until they're closed. One that
         /// can't be opened is left to be told of when its turn comes.</summary>
-        static List<IDisposable> Hold(IEnumerable<string> sources)
+        /// <param name="files">Others it's read from, such as lists of edits.</param>
+        static List<IDisposable> Hold(IEnumerable<string> sources, IEnumerable<string> files = null)
         {
             var held = new List<IDisposable>();
+            foreach (string file in files ?? new string[0])
+                try
+                {
+                    held.Add(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read));
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)
+                {
+                }
             foreach (string source in sources)
                 try
                 {
@@ -178,6 +187,19 @@ namespace SEGenerator
                 {
                 }
             return held;
+        }
+
+        // (a source that names nothing is told of when its turn comes)
+        static List<string> Beside(Request request, string source)
+        {
+            try
+            {
+                return request?.Beside(source) ?? new List<string>();
+            }
+            catch (UserError)
+            {
+                return new List<string>();
+            }
         }
 
         /// <summary>Takes away what an earlier run left where this one's output goes.</summary>
@@ -420,6 +442,7 @@ namespace SEGenerator
             var before = source;
             bool hasCraft = asked.Grids.Keys.Any(g => g != source.Main.Index);          // (one left as it was may be shut in by what the carrier gets)
             source = Hangar.Of(source, ref asked, said, wrong);
+            var docked = new[] { before, source }.Distinct().ToList();                  // (one may have a way out only since its bay was cleared for it)
             request = main.For(source, asked, said);
             foreach (string line in said)
                 Console.WriteLine("  " + line);
@@ -443,7 +466,7 @@ namespace SEGenerator
             var written = Model.Read(path, beside);
             wrong.AddRange(Trial.Of(targets, source, written));
             // (the carrier's own machines came after its craft)
-            var shut = Hangar.Stuck(before, build, written).ToList();
+            var shut = docked.SelectMany(d => Hangar.Stuck(d, build, written)).Distinct().ToList();
             if (hasCraft)
                 wrong.AddRange(shut);
             else
@@ -458,7 +481,7 @@ namespace SEGenerator
                 wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, written));
                 // (an airlock may be taken apart by hand, and a craft shut in, so that's no fault)
                 var now = targets.Locks.Count > 0 ? new Design(fitted.Build.Main(written)) : null;
-                foreach (string lost in Hangar.Stuck(before, fitted.Build, written).Except(shut).Concat(now == null ? new string[0] : Trial.Idle(targets, now).Concat(Trial.Untanked(targets, now))))
+                foreach (string lost in docked.SelectMany(d => Hangar.Stuck(d, fitted.Build, written)).Except(shut).Concat(now == null ? new string[0] : Trial.Idle(targets, now).Concat(Trial.Untanked(targets, now))))
                     Console.WriteLine("  warning: as changed by hand, " + lost);
             }
             HandWork.Keep(folder, fitted.Build);
@@ -489,9 +512,10 @@ namespace SEGenerator
         static int ChangeByHand(string outDir, string file, string source)
         {
             var held = new List<IDisposable>();
+            string edits = null;
             try
             {
-                string edits = HandStep.TextOf(file);
+                edits = HandStep.TextOf(file);
                 var list = Edit.Read(edits);
                 held = Hold(Edit.Pasted(list).Prepend(source));
                 string folder = Path.Combine(outDir, FileName(source, ""));
@@ -514,6 +538,9 @@ namespace SEGenerator
             finally
             {
                 held.ForEach(h => h.Dispose());
+                // (the list may be the one an earlier run left there)
+                if (edits != null && !File.Exists(file))
+                    File.WriteAllText(file, edits);
             }
         }
 

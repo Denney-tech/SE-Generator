@@ -140,9 +140,11 @@ namespace SEGenerator.Building
         /// <summary>Takes away the blueprint an earlier build left in a folder: one that's refused leaves nothing that could pass for it.</summary>
         public static void Clear(string folder)
         {
-            if (Directory.Exists(folder))
-                foreach (string name in new[] { "bp.sbc", "bp.sbcB5", "mods.json", "edits.json", "manual.json", "zones.json", "source.json" })
-                    File.Delete(Path.Combine(folder, name));
+            var files = new[] { "bp.sbc", "bp.sbcB5", "mods.json", "edits.json", "manual.json", "zones.json", "source.json" }.Select(name => Path.Combine(folder, name)).Where(File.Exists).ToList();
+            // (all of them or none: one that's in use stops it before the first is gone)
+            foreach (string file in files)
+                File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None).Dispose();
+            files.ForEach(File.Delete);
         }
 
         /// <summary>Writes the build as a blueprint's folder, and returns the file. The game's binary copy of an older one goes: it would
