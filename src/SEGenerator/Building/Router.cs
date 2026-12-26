@@ -63,6 +63,7 @@ namespace SEGenerator.Building
         readonly HashSet<Vector3I> m_hull;
         readonly HashSet<Block> m_laid = new HashSet<Block>();
         readonly HashSet<Vector3I> m_leaks = new HashSet<Vector3I>(Vector3I.Comparer);      // plating whose place no duct seals
+        readonly HashSet<Vector3I> m_worked;            // what's worked in ahead of the design's tools
         readonly HashSet<Vector3I> m_feeds = new HashSet<Vector3I>(Vector3I.Comparer);
         readonly Dictionary<Run, (BlockDef straight, BlockDef bend)> m_style = new Dictionary<Run, (BlockDef, BlockDef)>();
         readonly BlockDef m_junction;
@@ -85,6 +86,7 @@ namespace SEGenerator.Building
             m_rooms = rooms;
             m_seal = seal;
             m_hull = design.Air.Envelope.Volume;
+            m_worked = KeepOut.Worked(site);
             prefer = m_prefer = prefer ?? (d => d);
             bool large = site.Grid.Large;
             m_junction = prefer(BlockDef.Find(large ? "Conveyor/LargeBlockConveyor" : "Conveyor/SmallBlockConveyor"));
@@ -110,6 +112,8 @@ namespace SEGenerator.Building
         /// <summary>A conveyor block of one cell.</summary>
         public static bool IsPiece(Block b) => (b.Type == "Conveyor" || b.Type == "ConveyorConnector") && b.Extent == Vector3I.One && b.Def != null;
 
+        /// <summary>Whether a tool, a connector or the like works in a cell.</summary>
+        internal bool IsWorked(Vector3I c) => m_worked.Contains(c);
         bool IsOpenOutside(Vector3I c) => m_site.IsFree(c) && !m_hull.Contains(c);
         internal bool IsOutside(Block piece) => !m_hull.Contains(piece.Min);
         Run RunOf(Vector3I c) => !m_hull.Contains(c) ? Run.Outside : c.Neighbours().Any(IsOpenOutside) ? Run.Hull : Run.Inside;
@@ -217,7 +221,7 @@ namespace SEGenerator.Building
         /// <summary>What a piece in a cell would cost, and where it would run; null where none may stand.</summary>
         (double cost, Run run)? Cost(Vector3I c, double? outside)
         {
-            if (m_rooms.Kept.Contains(c) || m_site.Others.Contains(c) || m_site.FlamesIn(c).Count > 0)     // (a junction fills its cell, so any flame in it burns it)
+            if (m_rooms.Kept.Contains(c) || m_worked.Contains(c) || m_site.Others.Contains(c) || m_site.FlamesIn(c).Count > 0)     // (a junction fills its cell, so any flame in it burns it)
                 return null;
             if (m_site.Cells.TryGetValue(c, out var b))
             {

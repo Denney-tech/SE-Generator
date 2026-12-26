@@ -27,6 +27,18 @@ namespace SEGenerator.Building
         // what may have something flat against its front: it does nothing there
         static readonly HashSet<string> s_blind = new HashSet<string> { "light armour", "heavy armour", "armour panels", "walls and pillars", "floors and structural", "corridors and passages", "solar", "farms" };
 
+        /// <summary>The cells a block works in ahead of itself; none for most.</summary>
+        static IEnumerable<Vector3I> AheadOf(Block b, Site site)
+        {
+            (Direction side, int cells)? reach = s_reach.TryGetValue(b.Type, out var r) ? r : ((Direction, int)?)null;
+            if (b.Def?.Game is MyPistonBaseDefinition piston)
+                reach = (Direction.Up, (int)Math.Ceiling(piston.Maximum / site.Grid.CellSize) + 2);         // (its head's whole way)
+            return reach is (Direction side, int far) ? b.Cells().SelectMany(c => Enumerable.Range(1, far).Select(k => c + Base6Directions.GetIntVector(b.ToGrid(side)) * k)) : Enumerable.Empty<Vector3I>();
+        }
+
+        /// <summary>The cells tools, connectors, cameras, landing gear and pistons work in, but for those the design has something in already: nothing new goes there, inside the hull either.</summary>
+        public static HashSet<Vector3I> Worked(Site site) => site.Blocks.SelectMany(b => AheadOf(b, site)).Where(site.IsFree).Set();
+
         /// <summary>{cell: what it's kept clear for}.</summary>
         public static Dictionary<Vector3I, string> Of(Site site, Design design)
         {
@@ -47,13 +59,8 @@ namespace SEGenerator.Building
             foreach (var b in site.Blocks)
             {
                 var cells = b.Cells().ToList();
-                (Direction side, int cells)? reach = s_reach.TryGetValue(b.Type, out var r) ? r : ((Direction, int)?)null;
-                if (b.Def?.Game is MyPistonBaseDefinition piston)
-                    reach = (Direction.Up, (int)Math.Ceiling(piston.Maximum / site.Grid.CellSize) + 2);         // (its head's whole way)
-                if (reach is (Direction side, int far))
-                    foreach (var c in cells)
-                        for (int k = 1; k <= far; k++)
-                            Keep(c + Base6Directions.GetIntVector(b.ToGrid(side)) * k, "in front of " + b.Type);
+                foreach (var c in AheadOf(b, site))
+                    Keep(c, "in front of " + b.Type);
                 if (s_joints.Contains(b.Type))
                     foreach (var c in cells.SelectMany(c => c.Neighbours()))
                         Keep(c, "around " + b.Type);

@@ -440,7 +440,7 @@ namespace SEGenerator.Building
         IEnumerable<Vector3I> Shell() => m_site.Cells.Keys.SelectMany(c => c.Neighbours()).Distinct(Vector3I.Comparer).Where(IsOutside);
         bool IsOutside(Vector3I c) => m_site.IsFree(c) && !m_hull.Contains(c);
         /// <summary>Dead space: the hull's empty cells no room needs.</summary>
-        bool IsDead(Vector3I c) => m_site.IsFree(c) && m_hull.Contains(c) && !m_rooms.Kept.Contains(c);
+        bool IsDead(Vector3I c) => m_site.IsFree(c) && m_hull.Contains(c) && !m_rooms.Kept.Contains(c) && !m_router.IsWorked(c);
         /// <summary>Where people walk, which everything added is asked about; null for a design with no rooms.</summary>
         Passage Passage => m_passage ?? (m_passage = m_design.Air.Rooms.Count > 0 ? new Passage(m_site, m_design) : null);
 

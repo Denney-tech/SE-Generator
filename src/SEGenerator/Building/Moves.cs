@@ -106,6 +106,8 @@ namespace SEGenerator.Building
         /// <summary>A block that's its own mirror image.</summary>
         bool IsCentred(Vector3I min, Vector3I max) => Mirror is (int axis, double plane) && min[axis] + max[axis] == (int)Math.Round(2 * plane);
 
+        HashSet<Block> m_misplaced;                             // the design's own where a rule wouldn't have them
+
         void Move()
         {
             var freedom = m_request.Of(Stage.Placement);
@@ -135,6 +137,7 @@ namespace SEGenerator.Building
             }
 
             var dead = m_hull.Sorted().ToList();
+            m_misplaced = new HashSet<Block>(m_site.Blocks.Where(b => b.Def != null && Exposed.IsBarred(b)));
             var why = new Tally<string>();
             var done = new HashSet<Block>();
             int moved = 0, swapped = 0, stayed = 0, pieces = 0;
@@ -302,7 +305,7 @@ namespace SEGenerator.Building
             foreach (var g in gone)
                 m_site.Remove(g);
             foreach (var m in moves)
-                if (Exposed.Misses(m.now.Def, m.now.Min, m.now.Max, false) == Exposure.Barred)
+                if (Exposed.IsBarred(m.now.Def, m.now.Min, m.now.Max))
                     return "the placement rules (" + BarredBy(Exposed.RulesOf(m.now.Def)) + ")";
             foreach (var m in moves)
             {
@@ -315,10 +318,11 @@ namespace SEGenerator.Building
             {
                 if (m.now.Cells().SelectMany(m_site.FlamesIn).Distinct().Any(e => e.Burns(m.now) && !m.burnt.Contains(e)))
                     return "a thruster's flame there";
-                var stands = Exposed.Of(m.now.Min, m.now.Max);
-                if (m.stood.walked && !stands.walked || m.stood.seen && !stands.seen)
-                    return "people would no longer get to it, or see it";
             }
+            const string Hidden = "people would no longer get to it, or see it";
+            bool IsHidden() => moves.Any(m => Exposed.Of(m.now.Min, m.now.Max) is var stands && (m.stood.walked && !stands.walked || m.stood.seen && !stands.seen));
+            if (IsHidden())
+                return Hidden;
             var now = moves.Select(m => m.now).ToList();
             var added = now.ToList();
             string why = Rejoined(before, moves.Select(m => (m.was, m.now)).ToList(), gone, held, added);
@@ -332,8 +336,11 @@ namespace SEGenerator.Building
                 return Leaks;
             if (Passage?.Keeps(added, gone: gone, moved: true) == false)
                 return Cuts;
-            // (its new neighbours and its conveyors may hide the side a rule wants seen)
-            if (now.FirstOrDefault(Exposed.IsBarred) is Block barred)
+            // (its new neighbours and its conveyors may hide it, or the side a rule wants seen: its own, or that of one beside)
+            if (IsHidden())
+                return Hidden;
+            var beside = now.Concat(added).SelectMany(b => b.Cells()).SelectMany(c => c.Neighbours()).Where(m_site.Cells.ContainsKey).Select(c => m_site.Cells[c]).Where(b => b.Def != null && !m_misplaced.Contains(b));
+            if (now.Concat(beside).Distinct().FirstOrDefault(Exposed.IsBarred) is Block barred)
                 return "the placement rules (" + BarredBy(Exposed.RulesOf(barred.Def)) + ")";
             return moves.All(m => !m.used || Passage.IsUsable(m.now)) ? null : "nobody could use it there by hand";
         }
