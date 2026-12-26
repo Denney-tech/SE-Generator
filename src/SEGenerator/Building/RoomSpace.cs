@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Sandbox.Definitions;
 using SEGenerator.Analysis;
 using VRageMath;
 
@@ -18,6 +19,8 @@ namespace SEGenerator.Building
         public readonly HashSet<Vector3I> Walk, Open;
         /// <summary>The cells nothing is built in: the walk, and the open air up to its zone's ceiling.</summary>
         public readonly HashSet<Vector3I> Kept;
+        /// <summary>The empty cells of the rooms that are none, where rooms may change: nobody walks in, no door opens onto them and nobody sits there.</summary>
+        public readonly HashSet<Vector3I> Voids = new HashSet<Vector3I>(Vector3I.Comparer);
         /// <summary>Open cells walled off since.</summary>
         public readonly HashSet<Vector3I> Closed = new HashSet<Vector3I>(Vector3I.Comparer);
         /// <summary>How many cells each open one is over the walk.</summary>
@@ -56,7 +59,8 @@ namespace SEGenerator.Building
         }
 
         /// <param name="ceiling">The height in cells a zone keeps clear, the walk's own cell counted (null: all of it); with none given every room stays as it was built.</param>
-        public RoomSpace(Site site, Design design, Func<string, int?> ceiling = null)
+        /// <param name="mayChange">Rooms may change: a void nobody gets into is dead space.</param>
+        public RoomSpace(Site site, Design design, Func<string, int?> ceiling = null, bool mayChange = false)
         {
             var hull = design.Air.Envelope.Volume;
             var up = design.Frame.Up;
@@ -75,7 +79,13 @@ namespace SEGenerator.Building
                 int? Under(List<int> of) => of.Any(l => l <= at) ? of.Last(l => l <= at) : (int?)null;
                 Height[c] = at - ((levels.TryGetValue(Column(c), out var own) ? Under(own) : null) ?? Under(decks) ?? at);      // (over machinery: from the nearest deck below)
             }
-            var nooks = design.Air.Rooms.SelectMany(r => r.Cells).Where(c => !site.Cells.ContainsKey(c) && !Open.Contains(c));     // (one nobody walks isn't dead space either)
+            if (mayChange && Walk.Count > 0)
+            {
+                var entered = new HashSet<int>(design.Air.Doors.Values.SelectMany(d => d));
+                bool IsLived(Vector3I c) => Open.Contains(c) || site.Cells.TryGetValue(c, out var b) && b.Def?.Game is MyCockpitDefinition;
+                Voids.UnionWith(design.Air.Rooms.Where((r, i) => !entered.Contains(i) && !r.Cells.Any(IsLived)).SelectMany(r => r.Cells).Where(c => !site.Cells.ContainsKey(c)));
+            }
+            var nooks = design.Air.Rooms.SelectMany(r => r.Cells).Where(c => !site.Cells.ContainsKey(c) && !Open.Contains(c) && !Voids.Contains(c));     // (another nobody walks isn't dead space either)
             if (ceiling == null)
             {
                 Kept = Open.Concat(nooks).Set();

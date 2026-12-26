@@ -100,7 +100,7 @@ namespace SEGenerator.Building
         static IEnumerable<Vector3I> Beside(Vector3I min, Vector3I max) => Within(min, max).SelectMany(c => c.Neighbours()).Where(n => !n.IsInsideInclusiveEnd(min, max));
 
         /// <summary>Whether a box is in a room, or a part of its wall; or a part of the hull's surface.</summary>
-        bool OnRoom(Vector3I min, Vector3I max) => Beside(min, max).Any(c => m_rooms.Kept.Contains(c) || m_design.Air.RoomOf.ContainsKey(c));
+        bool OnRoom(Vector3I min, Vector3I max) => Beside(min, max).Any(c => m_rooms.Kept.Contains(c) || m_design.Air.RoomOf.ContainsKey(c) && !m_rooms.Voids.Contains(c));
         bool OnSurface(Vector3I min, Vector3I max) => Beside(min, max).Any(IsOutside);
 
         /// <summary>A block that's its own mirror image.</summary>
@@ -171,7 +171,7 @@ namespace SEGenerator.Building
             m_first.Clear();
             m_first.UnionWith(m_site.Cells.Keys);
             Notes.Add(string.Format("placement: {0} of {1} machines were to move; {2} went elsewhere in the hull's dead space, {3} changed places, {4} stay{5}{6}{7}", chosen.Sum(b => twins[b] == null ? 1 : 2), able.Count, moved, swapped, stayed,
-                stayed == 0 ? "" : " (tried: " + string.Join("; ", why.Ranked.Take(4).Select(w => w.Value + " x " + w.Key)) + ")", pieces > 0 ? "; " + pieces + " conveyor pieces laid for them" : "",
+                stayed == 0 ? "" : " (tried: " + string.Join("; ", why.Ranked.Take(4).Select(w => w.Value + " x " + w.Key)) + (m_request.Of(Stage.Zoning) == Freedom.Keep ? "; --stage zoning=0.9 lets them into voids nobody gets into" : "") + ")", pieces > 0 ? "; " + pieces + " conveyor pieces laid for them" : "",
                 able.Count > machines.Count ? "; " + (able.Count - machines.Count) + " with upgrade modules on them were left" : ""));
         }
 
@@ -217,7 +217,7 @@ namespace SEGenerator.Building
                 foreach (var min in starts.Take(Sampled))
                 {
                     var at = new Berth(b, min, pose);
-                    if (min == b.Min && at.Max == b.Max || centred != IsCentred(min, at.Max) || !IsFit(at))
+                    if (min == b.Min && at.Max == b.Max || twin != null && min == twin.Min && at.Max == twin.Max || centred != IsCentred(min, at.Max) || !IsFit(at))
                         continue;
                     var berths = new List<Berth> { at };
                     if (twin != null)

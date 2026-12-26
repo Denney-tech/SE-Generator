@@ -240,7 +240,7 @@ namespace SEGenerator.Building
             m_design = design;
             m_request = request;
             m_site = new Site(build, design.Model.Main);
-            m_rooms = new RoomSpace(m_site, design, request.Ceilings.Of);
+            m_rooms = new RoomSpace(m_site, design, request.Ceilings.Of, request.Of(Stage.Zoning) < Freedom.Keep);
             m_seal = new Seal(m_site, m_rooms, design);
             m_main = new GridKind(design.Model, m_site.Grid, design.Signals.Class);
             m_router = new Router(m_site, m_rooms, m_seal, design, d => request.Looks.IsDefault ? d : request.Looks.Choose(d, m_main) ?? d)

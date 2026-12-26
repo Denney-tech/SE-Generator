@@ -6238,17 +6238,21 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **Machines that move** (`Moves`; `--stage placement=0.3..0.7`, `--seed N`): the Python's rule (a share of them within
       their own dead space above 0.5, all of them anywhere in the hull below; one in a room changes places with another of
       its size; the corpus' habits and the seed choose among the places). What differs:
-      - **What people see stays whole:** one on the hull's surface only changes places, as leaving would open a dent. The
-        game's own walk finds more places people pass than the Python's did, so fewer are free to go: on five designs 60
-        dead-space moves where the Python made 116.
+      - **What people see stays whole:** one on the hull's surface only changes places, as leaving would open a dent.
+      - **Dead space needs `--stage zoning=0.9`:** while rooms are kept every empty cell in a hull is in some room, for the
+        Python too. Where rooms may change, a void nobody walks in, no door opens onto and nobody sits in is dead space,
+        for these moves and for targets; the Python's moves kept out of voids at any fidelity.
+      - **A twin's place is no other place:** the Python counted mirrored machines that traded places as moved, and so did
+        this until 2026-12-26, though the ship looked the same.
       - **Machines with upgrade modules stay with them,** and so does each half of a pair whose twin can't go, and one on the
         mirror plane stays on it. The Python parted refineries from their modules.
       - Each is asked about flames, what hangs on it, the rooms' air, the walk and its own use by hand, as all changes are.
-      - 79 designs at 0.6, and at 0.4 with their conveyors laid anew: no fault read back; 652 machines moved or swapped, as
-        far as these designs' full hulls have places.
+      - 79 designs, no fault read back: with zoning at 0.9, 91 machines went elsewhere and 32 changed places at 0.4 with
+        conveyors laid anew, 9 and 22 at 0.6. With rooms kept only the changes of place are left. Few of these full hulls
+        have voids.
     - **The smaller options:** `--symmetry GROUP=mirror|none`, `--mirror AXIS=on|off[@PLANE]`, `--conveyor-outside`,
       `--ceiling global|ZONE=CELLS`, `--mix TARGET=KEY+KEY` and `--irrigation visible`, as the Python has them, but:
-      unasked, rooms take mirrored pairs and then single pieces; an unwalked room isn't dead space under a ceiling either; a
+      unasked, rooms take mirrored pairs and then single pieces; an unwalked room isn't dead space under a ceiling alone; a
       mixed piece is turned until people can use it, or left as it was; the farm plots go on a shown irrigation system
       only where somebody can stand level with its top, and the build says when nobody can.
     - **Moved to the room-growing part,** as they only matter with rooms it adds: `--replace` and `--relocate`, the production
