@@ -77,10 +77,10 @@ namespace SEGenerator.Analysis
         }
 
         /// <summary>The design at the beginning of the chain one was made in, and what was put into its hull since.</summary>
-        internal static (string source, IReadOnlyList<Inserted> since) First(Model model)
+        internal static (string source, IReadOnlyList<Inserted> since) First(Model model) => First(model.Source, model.Inserted);
+
+        internal static (string source, IReadOnlyList<Inserted> since) First(string source, IReadOnlyList<Inserted> since)
         {
-            string source = model.Source;
-            var since = model.Inserted;
             var seen = new HashSet<string> { source };
             while (seen.Count < Generations && MadeFrom(source, out var put) is string from && seen.Add(from))
                 (source, since) = (from, put.Concat(since).ToList());

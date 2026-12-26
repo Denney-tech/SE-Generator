@@ -112,8 +112,11 @@ namespace SEGenerator.Building
         /// <param name="written">The build as it reads back.</param>
         internal static IEnumerable<string> Stuck(Model source, Build build, Model written)
         {
+            var left = new WaysOut(source).Order().Select(o => o.craft).ToList();
+            if (left.Count == 0)
+                return new string[0];
             var free = new WaysOut(build.Main(written)).Order().Select(o => o.craft).ToList();
-            return new WaysOut(source).Order().Select(o => o.craft).Where(i => build.Grids[i].Count > 0 && !free.Contains(build.NumberOf(i))).Select(i => "grid " + i + " (" + source.Grids[i].Name + ") can't leave any more").ToList();
+            return left.Where(i => build.Grids[i].Count > 0 && !free.Contains(build.NumberOf(i))).Select(i => "grid " + i + " (" + source.Grids[i].Name + ") can't leave any more").ToList();
         }
 
         /// <summary>The carrier's blocks that may go for a craft.</summary>

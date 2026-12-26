@@ -28,7 +28,7 @@ namespace SEGenerator.Editing
         List<(Edit image, string where)> Images(Edit e)
         {
             var images = new List<(Edit, string)>();
-            if (e.Mirror.Count == 0 || e.IsGroup && e.At.Count == 0)     // (one of nothing is refused by itself)
+            if (e.Mirror.Count == 0 || (e.Op == "wall" || e.Op == "rotate") && e.At.Count == 0)     // (one of nothing is refused by itself)
                 return images;
             var site = SiteOf(e.Grid);
             var axes = e.Mirror.Keys.OrderBy(a => a).ToList();

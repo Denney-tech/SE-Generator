@@ -65,7 +65,15 @@ namespace SEGenerator.Blueprints
         /// <summary>The file or folder a source names, and which of the designs in it (after a "#", unless a file's own name has it).</summary>
         internal static string Split(string source, out string want)
         {
-            string path = System.IO.Path.GetFullPath(source);
+            string path;
+            try
+            {
+                path = System.IO.Path.GetFullPath(source);
+            }
+            catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException)
+            {
+                throw new UserError("\"" + source + "\" names no file or folder");
+            }
             int at = path.LastIndexOf('#');
             want = null;
             if (File.Exists(path) || Directory.Exists(path) || at <= path.LastIndexOf('\\') || !File.Exists(path.Substring(0, at)) && !Directory.Exists(path.Substring(0, at)))

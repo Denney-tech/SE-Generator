@@ -87,8 +87,8 @@ namespace SEGenerator.Building
         internal IReadOnlyList<Block> Spare { get; private set; } = new Block[0];
         /// <summary>Changes made by hand between the steps that shape the hull, or to what's built.</summary>
         internal readonly List<Editing.HandStep> Hand = new List<Editing.HandStep>();
-        /// <summary>The designs those copy blocks from.</summary>
-        internal IEnumerable<string> Pasted => Hand.SelectMany(s => Editing.Edit.Pasted(s.Edits)).Distinct();
+        /// <summary>The other designs a build of one reads: those that blocks are pasted from, and the one whose layout its rooms go by.</summary>
+        internal List<string> Beside(string source) => Hand.SelectMany(s => Editing.Edit.Pasted(s.Edits)).Concat(Layout.Sorts ? new[] { Corrections.First(source, new Inserted[0]).source } : new string[0]).Where(s => s != source).Distinct().ToList();
         /// <summary>What a longer hull keeps in the source's proportion to its mass.</summary>
         public readonly HashSet<string> Kept = new HashSet<string>();
         static readonly Dictionary<string, string> s_keeps = new Dictionary<string, string> { ["accel"] = null, ["power"] = "power", ["storage"] = "storage", ["h2"] = "h2", ["solar"] = "solar panels" };

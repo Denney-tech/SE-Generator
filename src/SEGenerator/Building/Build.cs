@@ -161,8 +161,8 @@ namespace SEGenerator.Building
             File.Delete(path);
             File.Move(part, path);
             File.Delete(mods);
-            if (Source.File.Mods != null)
-                File.WriteAllText(mods, System.Text.Json.JsonSerializer.Serialize(Source.File.Mods.Concat(ModFinder.Others(Source.File.Mods, Blocks))));
+            if (ModFinder.ListOf(Source.File.Mods, Blocks) is List<string> list)
+                File.WriteAllText(mods, System.Text.Json.JsonSerializer.Serialize(list));
             return path;
         }
 

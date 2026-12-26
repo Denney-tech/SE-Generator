@@ -14,53 +14,58 @@ namespace SEGenerator.Blueprints
     public static class ModFinder
     {
         static Dictionary<string, string> s_index;             // block -> the folder of the first mod that defines it
+        static readonly Dictionary<string, HashSet<string>> s_ids = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);        // a mod's folder -> the blocks it defines
 
         /// <summary>The folders of the mods to load. missing: those a world lists that aren't installed.</summary>
-        /// <param name="others">Designs whose blocks are to be put in it: the mods those need come after its own.</param>
+        /// <param name="others">Designs read beside it, whose blocks may be put in it: the mods those need are loaded before its own, as the game takes a block from the last that has it.</param>
         public static List<string> For(BlueprintFile file, IEnumerable<string> others, out List<string> missing)
         {
             missing = file.Mods?.Where(m => Folder(m) == null).ToList() ?? new List<string>();
-            var more = Lacked((others ?? new string[0]).Distinct().SelectMany(GridsOf));
-            if (file.Mods == null)
-                return Defining(Lacked(file.Grids).Union(more));
-            var its = file.Mods.Select(Folder).Where(f => f != null).ToList();
-            if (more.Count > 0)
-                more.ExceptWith(its.SelectMany(f => Ids(Path.Combine(f, "Data"))).ToList());
-            return its.Concat(Defining(more)).ToList();
+            var its = file.Mods == null ? Lacked(file.Grids).Select(DefinedBy).Where(f => f != null).Distinct().ToList() : file.Mods.Select(Folder).Where(f => f != null).ToList();
+            var more = new List<string>();
+            foreach (var other in (others ?? new string[0]).Distinct().Select(FileOf).Where(f => f != null))
+            {
+                // (its own list says whose block it is, where several mods have one)
+                var listed = other.Mods?.Select(Folder).Where(f => f != null).Reverse().ToList() ?? new List<string>();
+                foreach (string block in Lacked(other.Grids).Where(b => !its.Any(f => Blocks(f).Contains(b))).ToList())
+                    if ((listed.FirstOrDefault(f => Blocks(f).Contains(block)) ?? DefinedBy(block)) is string mod && !its.Contains(mod) && !more.Contains(mod))
+                        more.Add(mod);
+            }
+            return file.Mods == null ? its.Concat(more).OrderBy(f => f, StringComparer.Ordinal).ToList() : more.OrderBy(f => f, StringComparer.Ordinal).Concat(its).ToList();
         }
 
-        /// <summary>The mods that blocks come from beside those listed, as a list names them.</summary>
-        internal static IEnumerable<string> Others(IEnumerable<string> listed, IEnumerable<Block> blocks)
+        /// <summary>The list of mods to keep beside a build: its source's, with those its blocks come from besides. Null where it needs none: its source has none, and its
+        /// blocks are found without.</summary>
+        internal static List<string> ListOf(IReadOnlyList<string> listed, IEnumerable<Block> blocks)
         {
-            var its = new HashSet<string>(listed.Select(Folder).Where(f => f != null).Select(Path.GetFileName), StringComparer.OrdinalIgnoreCase);
-            return blocks.Select(b => b.Def).Where(d => d != null).Distinct().Where(d => !Game.Blocks.Contains(d.Game.Id) && d.Game.Context?.IsBaseGame == false).Select(d => Path.GetFileName(d.Game.Context.ModPath.TrimEnd('\\', '/')))
-                .Distinct().Where(m => !its.Contains(m)).OrderBy(m => m, StringComparer.Ordinal).ToList();
+            var used = blocks.Select(b => b.Def).Where(d => d != null).Distinct().Where(d => !Game.Blocks.Contains(d.Game.Id) && d.Game.Context?.IsBaseGame == false).Select(d => (block: d.Key, mod: d.Game.Context.ModPath.TrimEnd('\\', '/'))).ToList();
+            bool Same(string a, string b) => string.Equals(Path.GetFileName(a), Path.GetFileName(b), StringComparison.OrdinalIgnoreCase);
+            if (listed == null && used.All(u => DefinedBy(u.block) is string found && Same(found, u.mod)))
+                return null;
+            var its = (listed ?? new string[0]).Select(Folder).Where(f => f != null).ToList();
+            return used.Select(u => Path.GetFileName(u.mod)).Distinct().Where(m => !its.Any(f => Same(f, m))).OrderBy(m => m, StringComparer.Ordinal).Concat(listed ?? new string[0]).ToList();
         }
 
         /// <summary>The blocks of some grids that the game has only with mods.</summary>
         static HashSet<string> Lacked(IEnumerable<MyObjectBuilder_CubeGrid> grids) => new HashSet<string>(grids.SelectMany(g => g.CubeBlocks).Select(b => b.GetId()).Distinct().Where(i => !Game.Blocks.Contains(i)).Select(BlockDef.KeyOf));
 
         // (one that can't be read is told of where its blocks are asked for)
-        static IEnumerable<MyObjectBuilder_CubeGrid> GridsOf(string source)
+        static BlueprintFile FileOf(string source)
         {
             try
             {
-                return BlueprintFile.Read(Paths.Find(source)).Grids;
+                return BlueprintFile.Read(Paths.Find(source));
             }
             catch (UserError)
             {
-                return new MyObjectBuilder_CubeGrid[0];
+                return null;
             }
         }
 
-        static List<string> Defining(IEnumerable<string> blocks)
-        {
-            var some = blocks.ToList();
-            if (some.Count == 0)
-                return new List<string>();
-            s_index = s_index ?? Index();
-            return some.Select(k => s_index.TryGetValue(k, out var f) ? f : null).Where(f => f != null).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList();
-        }
+        /// <summary>The first installed mod that has a block, or null.</summary>
+        static string DefinedBy(string block) => (s_index = s_index ?? Index()).TryGetValue(block, out string mod) ? mod : null;
+
+        static HashSet<string> Blocks(string mod) => s_ids.TryGetValue(mod, out var ids) ? ids : s_ids[mod] = Ids(Path.Combine(mod, "Data"));
 
         /// <summary>An installed mod's folder by its Workshop id or folder name, or null. The name is the design's word: one that leads out
         /// of the mods' folders finds nothing.</summary>
@@ -73,7 +78,7 @@ namespace SEGenerator.Blueprints
         {
             var index = new Dictionary<string, string>();
             foreach (var mod in Roots.SelectMany(r => Directory.GetDirectories(r).OrderBy(d => d, StringComparer.Ordinal)).Where(d => Directory.Exists(Path.Combine(d, "Data"))))
-                foreach (var key in Ids(Path.Combine(mod, "Data")))
+                foreach (var key in Blocks(mod))
                     if (!index.ContainsKey(key))
                         index[key] = mod;
             return index;

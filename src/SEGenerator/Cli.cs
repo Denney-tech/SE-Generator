@@ -86,7 +86,7 @@ namespace SEGenerator
             if (outDir != null)
                 Directory.CreateDirectory(outDir);
             var sources = args.Skip(outDir == null ? 1 : 3).ToList();
-            var held = Hold(outDir == null ? new List<string>() : sources);
+            var held = Hold(outDir == null ? new List<string>() : sources.Concat(sources.SelectMany(s => request?.Beside(s) ?? new List<string>())));
             foreach (var source in sources)
             {
                 string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : args[0] == "check" ? ".check" : ""));
@@ -95,7 +95,7 @@ namespace SEGenerator
                     if (to != null)
                         Clear(to, builds);                                  // (a design that fails leaves no old file behind)
                     var t = Stopwatch.StartNew();
-                    var m = Model.Read(source, request?.Pasted);
+                    var m = Model.Read(source, request?.Beside(source));
                     if (builds)
                         HandWork.Mark(m);
                     Console.WriteLine("{0}: {1}, {2} grids, {3} blocks, {4} mods, {5} unknown, {6} ms", source, m.File.Name, m.Grids.Count, m.Blocks.Count(),
@@ -411,6 +411,7 @@ namespace SEGenerator
         {
             var t = Stopwatch.StartNew();
             var said = new List<string>();
+            var beside = request.Beside(source.Source);
             if (request.Craft.Any)
                 source = request.Craft.Of(source, said);
             var asked = request.OfMain(source.Main.Index);
@@ -439,23 +440,27 @@ namespace SEGenerator
                 Console.WriteLine("  " + line);
             string path = build.Save(folder);
             Console.WriteLine("  {0} ms, written to {1}", t.ElapsedMilliseconds, path);
-            wrong.AddRange(Trial.Of(targets, source, Model.Read(path, request.Pasted)));
+            var written = Model.Read(path, beside);
+            wrong.AddRange(Trial.Of(targets, source, written));
+            // (the carrier's own machines came after its craft)
+            var shut = Hangar.Stuck(before, build, written).ToList();
+            if (hasCraft)
+                wrong.AddRange(shut);
+            else
+                shut.ForEach(s => Console.WriteLine("  warning: " + s));
             if (request.Hand.Any(s => s.After == HandStep.When.Build))
             {
                 fitted = Fitting.ByHand(fitted, request);
                 foreach (var line in fitted.Notes.Concat(fitted.Targets.Notes).Concat(fitted.Targets.Warnings.Select(w => "warning: " + w)).Concat(fitted.Targets.Unmet.Select(u => "not met: " + u)))
                     Console.WriteLine("  " + line);
                 fitted.Build.Save(folder);
-                var written = Model.Read(path, request.Pasted);
+                written = Model.Read(path, beside);
                 wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, written));
-                // (an airlock may be taken apart by hand, so that's no fault)
-                if (targets.Locks.Count > 0)
-                    foreach (string idle in Trial.Idle(targets, new Design(fitted.Build.Main(written))))
-                        Console.WriteLine("  warning: as changed by hand, " + idle);
+                // (an airlock may be taken apart by hand, and a craft shut in, so that's no fault)
+                var now = targets.Locks.Count > 0 ? new Design(fitted.Build.Main(written)) : null;
+                foreach (string lost in Hangar.Stuck(before, fitted.Build, written).Except(shut).Concat(now == null ? new string[0] : Trial.Idle(targets, now).Concat(Trial.Untanked(targets, now))))
+                    Console.WriteLine("  warning: as changed by hand, " + lost);
             }
-            // (the carrier's own machines came after its craft)
-            if (hasCraft)
-                wrong.AddRange(Hangar.Stuck(before, fitted.Build, Model.Read(path, request.Pasted)));
             HandWork.Keep(folder, fitted.Build);
             foreach (var w in wrong.Take(20))
                 Console.Error.WriteLine("  WRONG " + w);
@@ -483,11 +488,12 @@ namespace SEGenerator
         /// <summary>Applies a list of edits to a design and writes it, with what was put in place beside it.</summary>
         static int ChangeByHand(string outDir, string file, string source)
         {
-            var held = Hold(new[] { source });
+            var held = new List<IDisposable>();
             try
             {
                 string edits = HandStep.TextOf(file);
                 var list = Edit.Read(edits);
+                held = Hold(Edit.Pasted(list).Prepend(source));
                 string folder = Path.Combine(outDir, FileName(source, ""));
                 Clear(folder, builds: true);
                 var editor = new Editor(Model.Read(source, Edit.Pasted(list)));

@@ -113,6 +113,17 @@ namespace SEGenerator.Building
             }
         }
 
+        /// <summary>The airlocks a build was given with a tank of their own that have none in a design, or share it.</summary>
+        internal static IEnumerable<string> Untanked(Targets targets, Design now)
+        {
+            var main = now.Model.Main;
+            Block Now(Block b) => main.Blocks.FirstOrDefault(o => o.Data.EntityId != 0 && o.Data.EntityId == b.Data.EntityId) ?? (main.Cells.TryGetValue(b.Min, out var at) && at.Key == b.Key ? at : null);
+            var nets = new Networks(main.Blocks);
+            foreach (var l in targets.Locks.Where(l => l.Tank != null))
+                if (!(Now(l.Tank) is Block tank && Now(l.Vent) is Block vent && nets.Of.TryGetValue(tank, out var its) && nets.Of.TryGetValue(vent, out var other) && its == other && nets.Of.Values.Count(n => n == its) == 2))
+                    yield return "the airlock at " + l.Inner + " has no tank that's its alone any more";
+        }
+
         /// <summary>A design flies as published, so few of its thrusters should burn it.</summary>
         static void Flames(Site site, Action<string> say)
         {

@@ -357,7 +357,7 @@ namespace SEGenerator.Blueprints
         public Dictionary<string, int> Unknown => Blocks.Where(b => b.Def == null).GroupBy(b => b.Key).ToDictionary(g => g.Key, g => g.Count());
 
         /// <summary>Reads a design (Paths.Find), with the mods it needs loaded into the game.</summary>
-        /// <param name="others">Designs whose blocks are to be put in it: with the mods they need, too.</param>
+        /// <param name="others">Designs to be read beside it: with the mods they need, too.</param>
         public static Model Read(string source, IEnumerable<string> others = null)
         {
             string path = Paths.Find(source);
