@@ -84,7 +84,7 @@ namespace SEGenerator.Editing
                     image.Cells = e.Cells.Select(c => Across(c, axis, plane)).ToList();
                     return image;
                 case "add":
-                    if (!(BlockDef.Find(e.Key) is BlockDef def) || Base6Directions.GetAxis(e.Forward ?? Direction.Forward) == Base6Directions.GetAxis(e.Up ?? Direction.Up))
+                    if (site.Blocks.Count == 0 || !(BlockDef.Find(e.Key) is BlockDef def) || Base6Directions.GetAxis(e.Forward ?? Direction.Forward) == Base6Directions.GetAxis(e.Up ?? Direction.Up))
                         return null;
                     var here = site.Sketch(site.Blocks[0], def, e.Min, new MyBlockOrientation(e.Forward ?? Direction.Forward, e.Up ?? Direction.Up));
                     if (!(site.Mirror(here, axis, plane) is Block there))

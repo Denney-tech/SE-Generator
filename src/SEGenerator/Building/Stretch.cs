@@ -115,6 +115,7 @@ namespace SEGenerator.Building
             var painted = new Corrections(Model).Painted.SelectMany(z => z.cells.Select(c => new KeyValuePair<(int, Vector3I), string>((main.Index, c), z.label))).ToList();
             var hands = Model.Blocks.Where(b => b.Hand != null).Select(b => new KeyValuePair<(int, Vector3I), string>((b.Grid.Index, b.Min), b.Hand)).ToList();
             editor.Carry(hands, painted);
+            editor.Carry(new KeyValuePair<(int, Vector3I), string>[0], HandWork.Elsewhere(Model));
             edit(editor);
             var model = editor.Result;
             if (model.Main.Index != main.Index)
@@ -131,8 +132,9 @@ namespace SEGenerator.Building
                 if (!first.Contains(blocks[i].Origin ?? blocks[i]) && model.Main.Blocks[i].Hand == null)
                     Filler.Add(blocks[i].Min);
             Filler.RemoveWhere(c => model.Main.Cells.TryGetValue(c, out var b) && b.Hand != null);
-            if (editor.Painted.Count != painted.Count || painted.Any(p => !editor.Painted.TryGetValue(p.Key, out string label) || label != p.Value))
+            if (editor.Painted.Count(p => p.Key.grid == main.Index) != painted.Count || painted.Any(p => !editor.Painted.TryGetValue(p.Key, out string label) || label != p.Value))
                 editor.Paint(model);
+            model.ZonedElsewhere = editor.Painted.Where(p => p.Key.grid != main.Index).ToList();
             Take(editor.Build, model);
             return editor;
         }
@@ -382,21 +384,28 @@ namespace SEGenerator.Building
             return null;
         }
 
-        /// <summary>Gives the zones the room they gained.</summary>
+        /// <summary>Gives the zones the room they gained: what two could have goes to the nearer.</summary>
         void Widen(Stations within)
         {
             if (Model.Zoned.Count == 0)
                 return;
             var air = new Design(Model).Air;
             var taken = Model.Zoned.SelectMany(z => z.cells).Set();
-            Model.Zoned = Model.Zoned.Select(z =>
+            var zones = Model.Zoned.Select(z => (z.label, cells: z.cells.Set())).ToList();
+            var next = new Queue<(Vector3I at, int zone)>(zones.SelectMany((z, i) => z.cells.Where(within.Contains).Where(air.RoomOf.ContainsKey).Sorted().Select(c => (c, i))));
+            while (next.Count > 0)
             {
-                var cells = z.cells.Set();
-                foreach (var c in z.cells.Where(within.Contains))
-                    if (air.RoomOf.TryGetValue(c, out int room))
-                        cells.UnionWith(Cells.Reach(c, n => within.Contains(n) && (n == c || !taken.Contains(n)) && air.RoomOf.TryGetValue(n, out int at) && at == room, air.Passes));
-                return (z.label, cells);
-            }).ToList();
+                var (c, zone) = next.Dequeue();
+                foreach (var d in Cells.Around)
+                {
+                    var n = c.Next(d);
+                    if (!within.Contains(n) || !air.RoomOf.TryGetValue(n, out int room) || room != air.RoomOf[c] || !air.Passes(c, d) || !taken.Add(n))
+                        continue;
+                    zones[zone].cells.Add(n);
+                    next.Enqueue((n, zone));
+                }
+            }
+            Model.Zoned = zones;
         }
 
         void Apply(StretchRequest r, bool addsSun)

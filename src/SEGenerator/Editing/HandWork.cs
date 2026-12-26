@@ -36,6 +36,9 @@ namespace SEGenerator.Editing
             return painted;
         }
 
+        /// <summary>The zones painted on a design's grids besides the main one.</summary>
+        internal static IEnumerable<KeyValuePair<(int, Vector3I), string>> Elsewhere(Model model) => model.ZonedElsewhere ?? Painted(model.Source).Where(p => p.Key.Item1 != model.Main.Index);
+
         /// <summary>Marks the blocks of a design as it was read that were put in place by hand.</summary>
         public static void Mark(Model model)
         {
@@ -62,7 +65,7 @@ namespace SEGenerator.Editing
             if (manual.Count > 0)
                 Put("manual.json", new { manual });
             var zones = new Corrections(source).Painted.Select(z => (grid: source.Main.Index, z.label, z.cells))
-                .Concat(Painted(source.Source).Where(p => p.Key.Item1 != source.Main.Index && p.Key.Item1 < build.Grids.Count && build.Grids[p.Key.Item1].Count > 0).GroupBy(p => (grid: p.Key.Item1, label: p.Value)).Select(g => (g.Key.grid, g.Key.label, cells: g.Select(p => p.Key.Item2).Set())))
+                .Concat(Elsewhere(source).Where(p => p.Key.Item1 < build.Grids.Count && build.Grids[p.Key.Item1].Count > 0).GroupBy(p => (grid: p.Key.Item1, label: p.Value)).Select(g => (g.Key.grid, g.Key.label, cells: g.Select(p => p.Key.Item2).Set())))
                 .GroupBy(z => (z.grid, z.label)).Select(g => new { grid = build.NumberOf(g.Key.grid), g.Key.label, cells = g.SelectMany(z => z.cells).Set().Sorted().Select(C) }).ToList();
             if (zones.Count > 0)
                 Put("zones.json", new { zones });
@@ -79,7 +82,7 @@ namespace SEGenerator.Editing
             return new JsonElement[0];
         }
 
-        /// <summary>Writes edits.json beside an edited design.</summary>
+        /// <summary>Writes edits.json beside an edited design: a grid the edits left no block of isn't in it, and those after it go by lower numbers.</summary>
         public static void Write(string folder, string source, string edits, Editor editor)
         {
             using (var doc = JsonDocument.Parse(edits))
@@ -91,9 +94,9 @@ namespace SEGenerator.Editing
                     source, edits = list, notes = editor.Notes,
                     // (one carried along whose block has since gone is dropped)
                     manual = editor.Placed.Where(p => p.Key.grid < there.Count && there[p.Key.grid].Contains(p.Key.at)).OrderBy(p => p.Key.grid).ThenBy(p => p.Key.at.X).ThenBy(p => p.Key.at.Y).ThenBy(p => p.Key.at.Z)
-                        .Select(p => new { p.Key.grid, min = C(p.Key.at), how = p.Value }),
-                    zones = editor.Painted.GroupBy(p => (p.Key.grid, label: p.Value)).OrderBy(g => g.Key.grid).ThenBy(g => g.Key.label, System.StringComparer.Ordinal)
-                        .Select(g => new { g.Key.grid, g.Key.label, cells = g.Select(p => p.Key.cell).Sorted().Select(C) }),
+                        .Select(p => new { grid = editor.Build.NumberOf(p.Key.grid), min = C(p.Key.at), how = p.Value }),
+                    zones = editor.Painted.Where(p => p.Key.grid < there.Count && there[p.Key.grid].Count > 0).GroupBy(p => (p.Key.grid, label: p.Value)).OrderBy(g => g.Key.grid).ThenBy(g => g.Key.label, System.StringComparer.Ordinal)
+                        .Select(g => new { grid = editor.Build.NumberOf(g.Key.grid), g.Key.label, cells = g.Select(p => p.Key.cell).Sorted().Select(C) }),
                 }));
             }
         }

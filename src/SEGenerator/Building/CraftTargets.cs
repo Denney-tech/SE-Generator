@@ -98,14 +98,22 @@ namespace SEGenerator.Building
                     notes.Add("  the carrier gave up for it: " + string.Join(", ", gone.GroupBy(b => b.Key).Select(g => g.Count() + " x " + g.Key)));
                 notes.Add("  " + who + (leave.Any(o => o.craft == index) ? " still has a way out: " + new Design(source).Frame.Named(leave.First(o => o.craft == index).way) : ": it had no straight way out, and has none"));
                 wrong.AddRange(faults.Select(f => who + ": " + f));
-                // (machines are brought back by the carrier's own build)
+                // (machines are brought back by the carrier's own build: to what's asked of the design as it was, or to what that had)
                 var had = new Measures(new Build(source), new Design(source).Frame).Kinds;
-                var back = gone.SelectMany(b => Kind.Given(b).Select(k => k.kind.Name)).Where(s_machines.Contains).Distinct().ToList();
                 var known = request.Targets;
-                request = request.With(back.Where(k => !known.ContainsKey(k)).ToDictionary(k => k, k => "=" + had[k].ToString("R", CultureInfo.InvariantCulture)), request.Stretches);
+                var back = gone.SelectMany(b => Kind.Given(b).Select(k => k.kind.Name)).Where(k => s_machines.Contains(k) || known.ContainsKey(k)).Distinct().ToList();
+                request = request.Without(back.ToDictionary(k => k, k => "=" + (known.TryGetValue(k, out string asked) ? Math.Max(0, Request.Apply(had[k], asked)) : had[k]).ToString("F9", CultureInfo.InvariantCulture)), gone);
                 return grown;
             }
             throw new UserError(who + ": the carrier can't do without what's in its way");
+        }
+
+        /// <summary>The craft that could leave the source, and can't leave what's built of it.</summary>
+        /// <param name="written">The build as it reads back.</param>
+        internal static IEnumerable<string> Stuck(Model source, Build build, Model written)
+        {
+            var free = new WaysOut(written).Order().Select(o => o.craft).ToList();
+            return new WaysOut(source).Order().Select(o => o.craft).Where(i => build.Grids[i].Count > 0 && !free.Contains(build.NumberOf(i))).Select(i => "grid " + i + " (" + source.Grids[i].Name + ") can't leave any more").ToList();
         }
 
         /// <summary>The carrier's blocks that may go for a craft.</summary>

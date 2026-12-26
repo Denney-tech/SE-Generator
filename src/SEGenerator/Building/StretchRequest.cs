@@ -243,6 +243,8 @@ namespace SEGenerator.Building
                 throw new UserError("--stretch: a bulge is for the section's zones (zone=A+B), or for stations of the source: bulge=N@A..B");
             if (Fits > 0 && !Moulded || Proportional && Fits == 0)
                 throw new UserError("--stretch: " + (Fits > 0 ? "fit needs a moulded section" : "prop goes with fit"));
+            if (Shortest > Longest)
+                throw new UserError("--stretch: " + string.Join(", ", Zones) + " take " + Shortest + " cells" + (Across ? " with their bulkheads" : "") + ", and a section is " + Longest + " at most");
             if (Shortest > By && Fits == 0)
                 throw new UserError("--stretch: " + string.Join(", ", Zones) + " take " + Shortest + " cells" + (Across ? " with their bulkheads" : "") + ", not " + By);
         }

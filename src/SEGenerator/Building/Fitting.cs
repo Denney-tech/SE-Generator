@@ -39,6 +39,8 @@ namespace SEGenerator.Building
                 return Made(source, request, request.Stretches);
             if (request.Stretches.Count > 1)
                 throw new UserError("--stretch: fit and prop are for a single stretch");
+            // (a length that falls short isn't the last one: what's asked is asked of the best)
+            var each = request.Most ? request : request.AsFarAsItGoes();
             var tried = new List<string>();
             Fitting best = null;
             UserError refused = null;
@@ -53,7 +55,7 @@ namespace SEGenerator.Building
                 string size = by + (wide > 0 || decks > first.Decks ? " long" : "") + (wide > 0 ? " and " + wide + " a side wider" : "") + (decks > first.Decks ? " and " + decks + " decks higher" : "");
                 try
                 {
-                    var one = Made(source, request, stretches);
+                    var one = Made(source, each, stretches);
                     tried.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1}", size, one.Targets.Unmet.Count == 0 && one.Targets.Astray == 0 ? "all in place"
                         : string.Join(", ", new[] { one.Targets.Unmet.Count > 0 ? one.Targets.Unmet.Count + " short" : null, one.Targets.Astray > 0 ? one.Targets.Astray + " off their place" : null }.Where(t => t != null))));
                     if (best == null || one.IsBetter(best))
@@ -84,6 +86,8 @@ namespace SEGenerator.Building
             }
             if (best == null)
                 throw refused;
+            if (!request.Most)
+                best.Targets.Demand();
             best.Notes.Add("fitted by cells longer: " + string.Join("; ", tried));
             return best;
 

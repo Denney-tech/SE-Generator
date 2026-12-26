@@ -416,7 +416,9 @@ namespace SEGenerator
             var asked = request.OfMain(source.Main.Index);
             var wrong = new List<string>();
             var main = asked.Grids.TryGetValue(source.Main.Index, out var its) && its.Crew.Any ? its.Crew : asked.Crew;
+            var before = source;
             source = Hangar.Of(source, ref asked, said, wrong);
+            bool hasCraft = source != before;
             request = main.For(source, asked, said);
             foreach (string line in said)
                 Console.WriteLine("  " + line);
@@ -446,6 +448,9 @@ namespace SEGenerator
                 fitted.Build.Save(folder);
                 wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, Model.Read(path)));
             }
+            // (the carrier's own machines came after its craft)
+            if (hasCraft)
+                wrong.AddRange(Hangar.Stuck(before, fitted.Build, Model.Read(path)));
             HandWork.Keep(folder, fitted.Build);
             foreach (var w in wrong.Take(20))
                 Console.Error.WriteLine("  WRONG " + w);

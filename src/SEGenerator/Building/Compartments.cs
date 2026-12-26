@@ -247,7 +247,8 @@ namespace SEGenerator.Building
             };
             var mine = r.Cells.Concat(r.Shell).Set();
             var stands = twin.Cells.Concat(twin.Shell).ToList();
-            if (IsWall(twin.Door) && twin.Passage.All(IsWall) && stands.All(c => IsOpen(c) && KeptFor(c) == null && !mine.Contains(c)) && twin.Square.All(CanSquare))
+            if (IsWall(twin.Door) && twin.Passage.All(IsWall) && stands.All(c => IsOpen(c) && KeptFor(c) == null && !mine.Contains(c)) && twin.Square.All(CanSquare)
+                && !(twin.Outer is Vector3I last && (!IsOpen(last.Next(twin.Way)) || KeptFor(last.Next(twin.Way)) != null)))
                 return twin;
             m_why.Add("its image on the other side has no room");
             return null;

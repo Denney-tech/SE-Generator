@@ -297,6 +297,7 @@ namespace SEGenerator.Building
                     if (fits)
                     {
                         l.Tank = b;
+                        m_router.KeepApart(a, b);
                         return true;
                     }
                 }

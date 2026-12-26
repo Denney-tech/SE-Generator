@@ -106,7 +106,8 @@ namespace SEGenerator.Building
             var open = new HashSet<Vector3I>(Vector3I.Comparer);
             var tight = new HashSet<int>(m_air.Rooms.Where(r => r.Sealed).Select(r => r.Compartment));
             var w = m_slices.Within.Value;
-            for (int station = w.From - 1; station <= w.To + 1; station++)
+            // (no farther than the hull goes: the stations asked for may)
+            for (int station = Math.Max(w.From, m_grid.Min[w.Axis]) - 1; station <= Math.Min(w.To, m_grid.Max[w.Axis]) + 1; station++)
                 foreach (var c in Across(station))
                     if (AirNow(c) is int air && tight.Contains(air))
                         open.UnionWith(Cells.Around.Where(d => Air.Passes(cells, c, d)).Select(d => c.Next(d)).Where(n => AirNow(n) is int other && other != air));

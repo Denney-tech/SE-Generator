@@ -138,7 +138,8 @@ namespace SEGenerator.Building
                 return "furnishing changes a room; --stage zoning=0.9 allows it";
             double beside = now - m_site.Blocks.Sum(kind.Of);
             double Have() => beside + m_site.Blocks.Sum(kind.Of);
-            bool IsEnough(double have) => Growth.IsEnough(have, wanted);
+            // (one moved is put up again, however many there are)
+            bool IsEnough(double have) => moved != null ? have >= wanted * (1 - Exact) : Growth.IsEnough(have, wanted);
             if (kind.Name == "air vents")
                 return FurnishVents(wanted - now);
             var own = m_site.Blocks.Where(b => kind.Of(b) > 0).ToList();
@@ -232,6 +233,7 @@ namespace SEGenerator.Building
             {
                 Among = among,
                 Each = 1,
+                Within = moved != null ? Exact : Growth.Tolerance,
                 Mirror = mirror,
                 Joins = joined ? net : null,
                 Poses = Base6Directions.EnumDirections.Where(f => Frame.Square(f, up)).Select(f => new MyBlockOrientation(f, up)).ToList(),

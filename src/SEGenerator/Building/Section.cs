@@ -514,6 +514,9 @@ namespace SEGenerator.Building
             int met = new Site(new Build(Model), main).Others.Count(main.Cells.ContainsKey), were = m_site.Others.Count(m_grid.Cells.ContainsKey);
             if (met > were)
                 wrong.Add(met - were + " cells of the hull meet another grid's blocks");
+            // (one goes with its side of the hull, or with the new deck where it's what that has on its floor: a cell lower)
+            if (m_grid.Blocks.FirstOrDefault(b => b.Hand != null && (m_gone.Contains(b) || m_aside.Contains(b))) is Block placed)
+                wrong.Add(placed + ", put there by hand, would " + (m_gone.Contains(placed) ? "go" : "stand elsewhere in the hull"));
             if (wrong.Count > 0)
                 return wrong;
             var now = m_judged = new Design(Model);

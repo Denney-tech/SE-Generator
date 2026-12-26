@@ -44,7 +44,7 @@ namespace SEGenerator.Building
         const double HotSleepers = 1.5;                                    // to a bed
         const double RackPods = 0.25;                                      // cryo pods a head in racks; else one each
         /// <summary>What a cabin has besides its bed.</summary>
-        static readonly Dictionary<string, string[]> s_cabins = new Dictionary<string, string[]> { ["captain cabin"] = new[] { "desks", "bathrooms" }, ["officer cabin"] = new[] { "desks", "bathrooms" }, ["cabin"] = new[] { "lockers" }, ["guest cabin"] = new string[0] };
+        static readonly Dictionary<string, string[]> s_cabins = new Dictionary<string, string[]> { ["captain cabin"] = new[] { "desks", "bathrooms" }, ["officer cabin"] = new[] { "desks", "bathrooms" }, ["cabin"] = new[] { "lockers" }, ["guest cabin"] = new[] { "bathrooms" } };
 
         (int count, string tier)? m_crew, m_passengers;
         public bool Any => m_crew != null || m_passengers != null;

@@ -232,7 +232,7 @@ namespace SEGenerator.Building
         /// <summary>What a piece in a cell would cost, and where it would run; null where none may stand.</summary>
         (double cost, Run run)? Cost(Vector3I c, double? outside)
         {
-            if (m_rooms.Kept.Contains(c) && !Filler.Contains(c) || m_worked.Contains(c) || m_site.Others.Contains(c) || m_site.FlamesIn(c).Count > 0)     // (a junction fills its cell, so any flame in it burns it)
+            if (m_rooms.Kept.Contains(c) && !Filler.Contains(c) || m_worked.Contains(c) || m_apart.Contains(c) || m_site.Others.Contains(c) || m_site.FlamesIn(c).Count > 0)     // (a junction fills its cell, so any flame in it burns it)
                 return null;
             if (m_site.Cells.TryGetValue(c, out var b))
             {
@@ -356,6 +356,16 @@ namespace SEGenerator.Building
                 pieces.Add(laid);
             }
             return pieces;
+        }
+
+        // the cells some blocks' ports open on, where a piece would join them
+        readonly HashSet<Vector3I> m_apart = new HashSet<Vector3I>(Vector3I.Comparer);
+
+        /// <summary>Lays nothing at some blocks' ports from now on: they're a network by themselves.</summary>
+        internal void KeepApart(params Block[] blocks)
+        {
+            var cells = blocks.SelectMany(b => b.Ports.Select(p => p.Cell.Next(p.Direction))).Where(m_apart.Add).ToList();
+            m_site.OnBack(() => m_apart.ExceptWith(cells));
         }
 
         void Put(Block piece)

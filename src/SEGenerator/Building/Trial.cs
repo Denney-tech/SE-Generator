@@ -29,7 +29,8 @@ namespace SEGenerator.Building
         {
             var wrong = new List<string>();
             var site = targets.Site;
-            Grid There(Grid g) => build.Grids[site.Build.NumberOf(g.Index)];
+            // (a file has no grid without blocks; a build not written yet has)
+            Grid There(Grid g) => build.Grids[build.Grids.Count == site.Build.Grids.Count ? g.Index : site.Build.NumberOf(g.Index)];
             var main = There(site.Grid);
             if (main.Blocks.Count != site.Blocks.Count)
                 wrong.Add(site.Blocks.Count + " blocks built, " + main.Blocks.Count + " read back");
@@ -82,7 +83,7 @@ namespace SEGenerator.Building
                 foreach (var b in added.Where(b => Was(b) == null && !targets.Hidden.Contains(b) && !SunPlaces.IsSunny(b) && main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double away) && double.IsInfinity(away)))
                     wrong.Add(b + " was added where nobody can use it");
             }
-            foreach (var b in source.Blocks.Where(b => b.Hand != null && !(There(b.Grid).Cells.TryGetValue(b.Min, out var o) && o.Min == b.Min && o.Key == b.Key && o.Orientation.Equals(b.Orientation))))
+            foreach (var b in source.Blocks.Where(b => b.Hand != null && (site.Build.Grids[b.Grid.Index].Count == 0 || !(There(b.Grid).Cells.TryGetValue(b.Min, out var o) && o.Min == b.Min && o.Key == b.Key && o.Orientation.Equals(b.Orientation)))))
                 wrong.Add(b + " was put there by hand, and is changed or gone");
             // the other grids, whose blocks may come in another look
             foreach (var g in source.Grids.Where(g => g != site.Grid && targets.Site.Build.Grids[g.Index].Any(b => !g.Blocks.Contains(b))))

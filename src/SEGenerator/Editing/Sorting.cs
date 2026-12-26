@@ -33,6 +33,7 @@ namespace SEGenerator.Editing
     static class Sorting
     {
         const int Aside = 10;                   // cells a room goes aside of straight up or down
+        const string ByHand = " would be moved, which was put there by hand";
         const int Tried = 60;                   // places tried for a room, each a whole look at the ship's air
         const int DoorsClear = 40;              // ... in which one where its doors open onto floor is looked for
 
@@ -40,11 +41,12 @@ namespace SEGenerator.Editing
         public static void Sort(Editor editor, LayoutRules rules, List<string> notes)
         {
             var first = rules.Check(editor.Analysed());
+            var placed = editor.HandPlaced();                   // (which stay where they were put)
             int moved = 0;
             var stay = new List<string>();
             // (a zone's name may be another's once one has moved: each is known by its cells)
             foreach (var stray in first)
-                if (Move(editor, rules, stray, out string said))
+                if (Move(editor, rules, placed, stray, out string said))
                 {
                     moved++;
                     notes.Add("  " + said);
@@ -56,7 +58,7 @@ namespace SEGenerator.Editing
             notes.AddRange(stay.Select(s => "  " + s));
         }
 
-        static bool Move(Editor editor, LayoutRules rules, LayoutRules.Stray stray, out string said)
+        static bool Move(Editor editor, LayoutRules rules, IReadOnlyList<Block> placed, LayoutRules.Stray stray, out string said)
         {
             var z = stray.Zone;
             string who = z.Id + " (" + z.Kind + (z.Area?.IsPainted == true ? ", painted" : "") + ", deck " + stray.Deck + ")";
@@ -75,7 +77,7 @@ namespace SEGenerator.Editing
             int mark = editor.Mark();
             if (IsPart(room_))
             {
-                string why = z.Area?.IsPainted == true ? editor.Try(Edit.ToEnclose(main.Index, z.Cells)) : "make it a room of its own, or allow it there";
+                string why = z.Area?.IsPainted == true ? Try(Edit.ToEnclose(main.Index, z.Cells)) : "make it a room of its own, or allow it there";
                 if (why == null)
                 {
                     main = editor.Result.Main;
@@ -95,6 +97,7 @@ namespace SEGenerator.Editing
             Vector3I over = Base6Directions.GetIntVector(up);
             var flat = Cells.Around.Where(d => Frame.Square(d, up)).Select(d => Base6Directions.GetIntVector(d)).Where(d => d.X + d.Y + d.Z > 0).ToList();
             (int deck, Vector3I by)? spare = null, there = null;
+            string byHand = null, faces = "";
             foreach (var level in rules.Floors.Where(l => stray.Allowed.Contains(l.Key)).OrderBy(l => Math.Abs(l.Value - low)))
             {
                 var places = Enumerable.Range(-Aside, 2 * Aside + 1).SelectMany(i => Enumerable.Range(-Aside, 2 * Aside + 1).Select(j => (i, j))).OrderBy(p => Math.Abs(p.i) + Math.Abs(p.j)).ThenBy(p => p.i).ThenBy(p => p.j);
@@ -107,8 +110,11 @@ namespace SEGenerator.Editing
                         continue;
                     tried++;
                     int before = editor.Mark();
-                    if (editor.Try(Edit.ToSlide(main.Index, seed, by)) != null)
+                    if (Try(Edit.ToSlide(main.Index, seed, by)) is string no)
+                    {
+                        byHand = byHand ?? (no.EndsWith(ByHand) ? no : null);
                         continue;
+                    }
                     if (!editor.FacesBlocks)
                     {
                         there = (level.Key, by);
@@ -120,16 +126,29 @@ namespace SEGenerator.Editing
                 if (there != null)
                     break;
             }
-            if (there == null && spare is (int, Vector3I) other && editor.Try(Edit.ToSlide(main.Index, seed, other.by)) == null)
-                there = other;
+            if (there == null && spare is (int, Vector3I) other && Try(Edit.ToSlide(main.Index, seed, other.by)) == null)
+                (there, faces) = (other, "; a door of it opens onto a block there");
             if (there == null)
             {
                 editor.Back(mark);
-                said = who + " stays: there's no place for it on deck" + (stray.Allowed.Count == 1 ? " " : "s ") + string.Join(", ", stray.Allowed) + " within " + Aside + " cells of over or under it (" + tried + " tried)";
+                said = who + " stays: there's no place for it on deck" + (stray.Allowed.Count == 1 ? " " : "s ") + string.Join(", ", stray.Allowed) + " within " + Aside + " cells of over or under it (" + tried + " tried" + (byHand == null ? "" : "; at one, " + byHand) + ")";
                 return false;
             }
-            said = who + " " + walled + "moved to deck " + there.Value.deck + ", by " + there.Value.by;
+            said = who + " " + walled + "moved to deck " + there.Value.deck + ", by " + there.Value.by + faces;
             return true;
+
+            // an edit, unless it changes what was put in place by hand
+            string Try(Edit e)
+            {
+                int asWas = editor.Mark();
+                string why = editor.Try(e);
+                if (why == null && editor.Changed(placed) is Block b)
+                {
+                    editor.Back(asWas);
+                    why = b + ByHand;
+                }
+                return why;
+            }
         }
     }
 }

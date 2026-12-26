@@ -48,6 +48,8 @@ namespace SEGenerator.Building
         readonly HashSet<Vector3I> m_posts = new HashSet<Vector3I>(Vector3I.Comparer);
         /// <summary>Blocks that move by less than a deck, up or down.</summary>
         readonly Dictionary<Block, int> m_nudged = new Dictionary<Block, int>();
+        /// <summary>What goes up halfway to the hull's new middle, and what stands on that: it's elsewhere in the hull then.</summary>
+        readonly HashSet<Block> m_aside = new HashSet<Block>();
         int m_centred;
         /// <summary>Something on the hull's flanks rises by half the deck.</summary>
         public bool HasFlanks => m_centred > 0;
@@ -206,6 +208,7 @@ namespace SEGenerator.Building
             foreach (var b in rising)
             {
                 m_nudged[b] = Half;
+                m_aside.Add(b);
                 foreach (var c in b.Cells())
                 {
                     var over = At(c.Next(m_way));
@@ -215,7 +218,10 @@ namespace SEGenerator.Building
                     while (At(foot.Next(m_back)) is Block next && rising.Contains(next))
                         foot = foot.Next(m_back);
                     if (over != null && Ahead(c) < 0)
+                    {
                         m_nudged[over] = Ahead(foot) - Ahead(over.Min);
+                        m_aside.Add(over);
+                    }
                     else if (new[] { m_back, forward, Base6Directions.GetFlippedDirection(forward) }.Any(d => At(foot.Next(d)) is Block o && ArmourShapes.IsHull(o)))
                         m_gaps.Add(foot);                       // (it was set in the hull)
                 }

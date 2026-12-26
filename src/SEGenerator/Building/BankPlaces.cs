@@ -228,6 +228,9 @@ namespace SEGenerator.Building
             Warnings.Add(string.Format("--bank {0}: the banks keep their thrusters where they are, as {1}{2}", way, why, m_request.Of(Stage.Placement) < Freedom.Keep ? "" : "; --stage placement=0.9 lets them take the hull's plating"));
         }
 
+        /// <summary>The cells round banks that were asked to be covered in cubes, which stay cubes.</summary>
+        readonly HashSet<Vector3I> m_cubed = new HashSet<Vector3I>(Vector3I.Comparer);
+
         /// <summary>Fairs some of the hull's cells and those round them, in its own shapes; how many changed.</summary>
         int Fair(HashSet<Vector3I> cells)
         {
@@ -238,7 +241,7 @@ namespace SEGenerator.Building
                 max = Vector3I.Max(max, c);
             }
             var inside = m_design.Air.RoomOf;
-            var fairing = new Fairing(m_site, new Envelope(m_site.Cells, min, max), Fairing.AirOf(m_design.Air), c => m_design.Walk.Reached.Contains(c) && inside.ContainsKey(c), null, Mirror);
+            var fairing = new Fairing(m_site, new Envelope(m_site.Cells, min, max), Fairing.AirOf(m_design.Air), c => m_cubed.Contains(c) || m_design.Walk.Reached.Contains(c) && inside.ContainsKey(c), null, Mirror);
             fairing.Fair(cells);
             foreach (var c in fairing.Changed.Keys.Sorted())
             {
@@ -297,7 +300,11 @@ namespace SEGenerator.Building
                             any = true;
                         }
                 }
-                int faired = made.Count > 0 && engines.Any(b => m_request.Thrust.For(way, TypeOf(b)).Cover == ThrustRequest.Cover.Faired) ? Fair(made) : 0;
+                // (beside an engine whose bank is to be covered in cubes, or behind one of those)
+                var plain = engines.Where(b => m_request.Thrust.For(way, TypeOf(b)).Cover == ThrustRequest.Cover.Cubes).SelectMany(b => b.Cells().Concat(b.FlameCells)).Set();
+                m_cubed.UnionWith(made.Where(c => c.Neighbours().Any(plain.Contains) || c.Next(flame).Neighbours().Any(plain.Contains)));
+                made.ExceptWith(m_cubed);
+                int faired = made.Count > 0 ? Fair(made) : 0;
                 if (added > 0)
                     Notes.Add(string.Format("--bank {0}:cover: {1} armour cubes round the banks{2}{3}", way, added, (grown > 0 ? ", " + grown + " pieces of plating behind them made cubes" : "") + (faired > 0 ? ", " + faired + " pieces faired into the hull" : ""), left.Count > 0 ? "; nothing holds " + left.Count + " more" : ""));
             }

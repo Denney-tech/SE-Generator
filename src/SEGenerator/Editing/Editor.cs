@@ -135,6 +135,12 @@ namespace SEGenerator.Editing
             (m_model, m_design) = (null, null);
         }
 
+        /// <summary>The blocks put in place by hand so far.</summary>
+        internal List<Block> HandPlaced() => m_placed.Keys.Select(p => At(SiteOf(p.grid), p.at)).Where(b => b != null).ToList();
+
+        /// <summary>One of some blocks that isn't as it was any more; or null.</summary>
+        internal Block Changed(IEnumerable<Block> blocks) => blocks.FirstOrDefault(b => !(At(SiteOf(b.Grid.Index), b.Min) is Block o && o.Min == b.Min && o.Key == b.Key && o.Orientation.Equals(b.Orientation)));
+
         /// <summary>Makes an edit, or says why it can't be made.</summary>
         internal string Try(Edit e)
         {
@@ -204,7 +210,7 @@ namespace SEGenerator.Editing
                         else
                             m_painted[(e.Grid, c)] = e.Label;
                     return null;
-                case "wall": return MoveWall(site, e.Room, e.At[0], e.Steps);
+                case "wall": return MoveWall(site, e.Room, e.At.Count > 0 ? e.At[0] : throw new Refused("no cell of the wall is given"), e.Steps);
                 case "slide": return Slide(site, e.Room, e.By);
                 case "open": return OpenUp(site, e.Room);
                 case "enclose": return string.Join("; ", Cells.Parts(e.Cells.Set()).Select(p => Enclose(site, p)));
@@ -513,12 +519,14 @@ namespace SEGenerator.Editing
             var def = BlockDef.Find(e.Key);
             if (def == null || def.Game.CubeSize != site.Grid.Data.GridSizeEnum)
                 throw new Refused(e.Key + (def == null ? " isn't a block the game or the design's mods have" : " isn't for a grid of this size"));
+            if (site.Blocks.Count == 0)
+                throw new Refused("the grid has no blocks, so nothing would hold it");
             var like = (e.Like is Vector3I at ? At(site, at) : null) ?? site.Blocks.GroupBy(b => (b.Data.ColorMaskHSV.ToString(), b.Data.SkinSubtypeId)).OrderByDescending(g => g.Count()).First().First();
             Stand(site, new[] { site.Like(like, def, e.Min, Pose(e.Forward ?? Direction.Forward, e.Up ?? Direction.Up), plain: true) }, "added");
             return null;
         }
 
-        /// <summary>Puts new blocks on the grid: in free cells, and at least one of them held by it.</summary>
+        /// <summary>Puts new blocks on the grid: in free cells, and each held by it, itself or by others of them.</summary>
         void Stand(Site site, IReadOnlyList<Block> blocks, string how)
         {
             foreach (var b in blocks)
@@ -528,8 +536,15 @@ namespace SEGenerator.Editing
                 site.Add(b);
                 m_placed[(site.Grid.Index, b.Min)] = how;
             }
-            if (!blocks.Any(b => Mounts.Of(b, site.Cells).Any(o => !blocks.Contains(o))))
-                throw new Refused("nothing holds " + (blocks.Count == 1 ? NameOf(blocks[0]) + " at " + blocks[0].Min : "the blocks there"));
+            var loose = new HashSet<Block>(blocks);
+            var next = new Queue<Block>(blocks.Where(b => Mounts.Of(b, site.Cells).Any(o => !loose.Contains(o))).ToList());
+            loose.ExceptWith(next);
+            while (next.Count > 0)
+                foreach (var o in Mounts.Of(next.Dequeue(), site.Cells).Where(loose.Contains).ToList())
+                    if (loose.Remove(o))
+                        next.Enqueue(o);
+            if (loose.Count > 0)
+                throw new Refused("nothing holds " + (blocks.Count > 1 && loose.Count == blocks.Count ? "the blocks there" : NameOf(blocks.First(loose.Contains)) + " at " + blocks.First(loose.Contains).Min + (loose.Count > 1 ? " and " + (loose.Count - 1) + " more" : "")));
         }
 
         string Paste(Site site, Edit e)

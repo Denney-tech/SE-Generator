@@ -155,13 +155,16 @@ namespace SEGenerator.Building
             return false;
         }
 
-        /// <summary>The network vents draw on: the biggest with oxygen made or kept on it, or the main one; null where there's neither.</summary>
+        /// <summary>
+        /// The network vents draw on: the biggest with oxygen made or kept on it, or the main one; null where there's neither. A vent and a tank by themselves
+        /// are an airlock's, which takes its air in and out of that tank.
+        /// </summary>
         Func<Block, bool> Oxygen()
         {
             var nets = new Networks(m_site.Blocks);
             bool Makes(MyCubeBlockDefinition d) => d is MyOxygenGeneratorDefinition g ? g.ProducedGases?.Any(p => p.Id.SubtypeName == "Oxygen") == true : d is MyOxygenFarmDefinition f && f.ProducedGas.SubtypeName == "Oxygen";
             bool Gives(Block b) => Makes(b.Def.Game) || b.Def.Game is MyGasTankDefinition t && t.StoredGasId.SubtypeName == "Oxygen";
-            var net = nets.Of.GroupBy(o => o.Value, o => o.Key).Where(n => n.Any(Gives)).OrderByDescending(n => n.Count()).FirstOrDefault();
+            var net = nets.Of.GroupBy(o => o.Value, o => o.Key).Where(n => n.Any(Gives) && !(n.Count() == 2 && n.Any(b => b.VentsAt != null) && !n.Any(b => Makes(b.Def.Game)))).OrderByDescending(n => n.Count()).FirstOrDefault();
             if (net == null)
             {
                 Warnings.Add("air vents: nothing in the design makes or keeps oxygen for them");
@@ -234,7 +237,7 @@ namespace SEGenerator.Building
                         Bar = BarOf(def),
                         Displaces = b => walled ? new[] { walls[b.Min] } : new Block[0],
                         Fits = b => !IsBurnt(b) && IsOpenAhead(b, walled) && (walled || IsBacked(b)),
-                        Accept = added => added.All(b => RoomUses.Serves(m_site.Cells, b, room)) && m_seal.Holds(added.SelectMany(b => b.Cells()))
+                        Accept = added => added.All(b => RoomUses.Serves(m_site.Cells, b, room)) && m_seal.Holds(added.SelectMany(b => b.Cells())) && Locks.All(l => l.Tank == null || IsApart(l.Vent, l.Tank))
                             && Passage?.Keeps(added, gone: walled ? added.Select(b => walls[b.Min]).ToList() : null) != false,
                         Refusal = "no place keeps the room's air and people's way",
                     };

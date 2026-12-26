@@ -83,6 +83,8 @@ namespace SEGenerator.Building
         public readonly LockRequest Locks = new LockRequest();
         /// <summary>Which decks its rooms go on.</summary>
         public readonly Editing.LayoutRequest Layout = new Editing.LayoutRequest();
+        /// <summary>Machines the design no longer has, which more may be copied from where it has no other: a carrier gave them up for its craft.</summary>
+        internal IReadOnlyList<Block> Spare { get; private set; } = new Block[0];
         /// <summary>Changes made by hand between the steps that shape the hull, or to what's built.</summary>
         internal readonly List<Editing.HandStep> Hand = new List<Editing.HandStep>();
         /// <summary>What a longer hull keeps in the source's proportion to its mass.</summary>
@@ -112,6 +114,24 @@ namespace SEGenerator.Building
 
         /// <summary>Another number gives other places where machines move.</summary>
         public int Seed = 1;
+        /// <summary>The same, met as far as it goes.</summary>
+        internal Request AsFarAsItGoes()
+        {
+            var other = (Request)MemberwiseClone();
+            other.Most = true;
+            return other;
+        }
+
+        /// <summary>The same for a carrier that gave up some machines: the targets their kinds are to be brought to, and the machines to copy.</summary>
+        internal Request Without(IEnumerable<KeyValuePair<string, string>> back, IEnumerable<Block> gone)
+        {
+            var other = With(new KeyValuePair<string, string>[0], Stretches);
+            foreach (var t in back)
+                other.Targets[t.Key] = t.Value;
+            other.Spare = Spare.Concat(gone).ToList();
+            return other;
+        }
+
         /// <summary>The same with more targets, and other stretches.</summary>
         internal Request With(IEnumerable<KeyValuePair<string, string>> targets, List<StretchRequest> stretches)
         {
@@ -448,8 +468,8 @@ namespace SEGenerator.Building
                 else if (!m_short.Contains(target) && !IsMet(have, value))
                     Warnings.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} is as near to {2:0.##} as whole blocks{3} come", target, have, value, Mirror != null ? ", in mirrored pairs," : ""));
             }
-            if (Unmet.Count > 0 && !m_request.Most)
-                throw new UserError("not as asked (--most takes what goes):\n  " + string.Join("\n  ", Unmet));
+            if (!m_request.Most)
+                Demand();
 
             void BringThrust()
             {
@@ -493,6 +513,13 @@ namespace SEGenerator.Building
                 Warnings.AddRange(bare);
                 CoverBanks();
             }
+        }
+
+        /// <summary>Refuses what isn't as asked.</summary>
+        internal void Demand()
+        {
+            if (Unmet.Count > 0)
+                throw new UserError("not as asked (--most takes what goes):\n  " + string.Join("\n  ", Unmet));
         }
 
         /// <summary>Some blocks mustn't go: one was put there by hand, or a toolbar would have nothing left to act on, as it names one of them, or a group with no other.</summary>
@@ -609,7 +636,7 @@ namespace SEGenerator.Building
         /// <summary>The main network, by the block of it with the most cargo on it; or the hydrogen's.</summary>
         Func<Block, bool> On(Kind.Net net)
         {
-            if (net == Kind.Net.None)
+            if (net == Kind.Net.None || m_alone)
                 return null;
             if (m_onto != null)
                 return m_onto;
@@ -634,6 +661,8 @@ namespace SEGenerator.Building
                 return kind.Stowed && !m_request.ShowsIrrigation && own.Count > 0 && Machines(kind.AsMachine(), wanted, now) == null ? null : Furnish(kind, wanted, Measured.Kinds[kind.Name]);
             if (kind.Where == Kind.Place.Sun)
                 return InSun(kind, own, wanted, have);
+            if (own.Count == 0)
+                own = m_request.Spare.Where(b => kind.Of(b) > 0 && kind.Copied(b)).ToList();
             if (own.Count == 0)
                 return "the design has none to copy";
             var models = own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).Select(g => g.ToList()).ToList();
@@ -863,7 +892,7 @@ namespace SEGenerator.Building
         bool IsImage(Block b, Block twin) => b.Type == twin.Type && m_site.Mirror(b, m_mirror.axis, m_mirror.plane) is Block image && image.Key == twin.Key && image.Orientation.Equals(twin.Orientation);
 
         /// <summary>Removes blocks unless that parts others' conveyors or the grid, lets a room's air out past plugging, or takes people's way or footing.</summary>
-        internal bool Give(Block b) => Remove(new[] { b });
+        internal bool Give(Block b) => !Stay(b) && Remove(new[] { b });
 
         bool Remove(IReadOnlyList<Block> blocks)
         {

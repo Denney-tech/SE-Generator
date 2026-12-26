@@ -11,6 +11,8 @@ namespace SEGenerator.Building
     {
         /// <summary>The network machines are joined to, where it isn't the main one.</summary>
         Func<Block, bool> m_onto;
+        /// <summary>There's no network for them to join.</summary>
+        bool m_alone;
         /// <summary>The space that machines leave that others are to stand for.</summary>
         HashSet<Vector3I> m_freed;
         /// <summary>How near its target what's added is to come.</summary>
@@ -83,19 +85,9 @@ namespace SEGenerator.Building
                 // all of them at once, or those that the ones a room was laid out with make up for, or those of a model, or one at a time where the
                 // new one would go in its place
                 int before = m_site.Blocks.Count(b => b.Def == def && !m_laid.Contains(b));
-                string why = SwapOut(kind, def, olds);
-                var left = why == null ? new List<Block>() : olds;
-                double laid = m_laid.Where(b => b.Def == def).Sum(kind.Of) * (1 + Growth.Tolerance);
-                if (left.Count > 0 && laid > 0)
-                {
-                    var few = olds.TakeWhile(b => (laid -= kind.Of(b)) >= 0).ToList();
-                    if (few.Count > 0 && few.Count < olds.Count && SwapOut(kind, def, few) == null)
-                        left = olds.Except(few).ToList();
-                }
-                if (left.Count > 0)
-                    left = left.GroupBy(b => b.Def).OrderByDescending(g => g.Sum(kind.Of)).Where(g => g.Count() == olds.Count || SwapOut(kind, def, g.ToList()) != null).SelectMany(g => g).ToList();
-                if (left.Count > 0)
-                    left = left.Where(b => olds.Count == 1 || b.Cells().Count() < def.Game.Size.Volume() || kind.Of(b) > kind.Of(m_site.Like(b, def, b.Min, b.Orientation)) * (1 + Growth.Tolerance) || SwapOut(kind, def, new List<Block> { b }) != null).ToList();
+                // (each conveyor network keeps its own, of what joins any; the machines a room was laid out with stand for those of them all)
+                string why = null;
+                var left = (m_laid.Count > 0 || kind.Joins == Kind.Net.None ? new List<List<Block>> { olds } : ByNetwork(olds)).SelectMany(Swap).ToList();
                 if (left.Count < olds.Count)
                 {
                     Notes.Add(string.Format("{0}: {1} x {2} for {3} ({4})", name, m_site.Blocks.Count(b => b.Def == def) - before, key, olds.Count - left.Count, string.Join(", ", olds.Except(left).Select(b => b.Key).Distinct())));
@@ -107,7 +99,34 @@ namespace SEGenerator.Building
                     Unmet.Add(string.Format("{0}: {1} of {2} stay as they were: {3}", what, left.Count, olds.Count, why));
                 m_first.Clear();
                 m_first.UnionWith(m_site.Cells.Keys);
+
+                // those of some that stay
+                List<Block> Swap(List<Block> some)
+                {
+                    string no = SwapOut(kind, def, some);
+                    if (no == null)
+                        return new List<Block>();
+                    why = why ?? no;
+                    var stay = some;
+                    double laid = m_laid.Where(b => b.Def == def).Sum(kind.Of) * (1 + Growth.Tolerance);
+                    if (laid > 0)
+                    {
+                        var few = some.TakeWhile(b => (laid -= kind.Of(b)) >= 0).ToList();
+                        if (few.Count > 0 && few.Count < some.Count && SwapOut(kind, def, few) == null)
+                            stay = some.Except(few).ToList();
+                    }
+                    stay = stay.GroupBy(b => b.Def).OrderByDescending(g => g.Sum(kind.Of)).Where(g => g.Count() == some.Count || SwapOut(kind, def, g.ToList()) != null).SelectMany(g => g).ToList();
+                    return stay.Where(b => some.Count == 1 || b.Cells().Count() < def.Game.Size.Volume() || kind.Of(b) > kind.Of(m_site.Like(b, def, b.Min, b.Orientation)) * (1 + Growth.Tolerance) || SwapOut(kind, def, new List<Block> { b }) != null).ToList();
+                }
             }
+        }
+
+        /// <summary>Some blocks by the conveyor network they're on, the most first; those on none, or by themselves on one, together.</summary>
+        List<List<Block>> ByNetwork(List<Block> blocks)
+        {
+            var nets = new Networks(m_site.Blocks);
+            var sizes = nets.Of.GroupBy(o => o.Value).ToDictionary(g => g.Key, g => g.Count());
+            return blocks.GroupBy(b => nets.Of.TryGetValue(b, out var net) && sizes[net] > 1 ? net : null).OrderByDescending(g => g.Count()).Select(g => g.ToList()).ToList();
         }
 
         /// <summary>How fast a refinery or an assembler works; 0 for anything else.</summary>
@@ -124,6 +143,7 @@ namespace SEGenerator.Building
                 why = SwapOut(kind, def, olds, shellFirst);
                 m_hosts = null;
                 m_onto = null;
+                m_alone = false;
                 m_single = false;
                 m_within = Growth.Tolerance;
                 Notes.RemoveRange(notes, Notes.Count - notes);
@@ -158,8 +178,12 @@ namespace SEGenerator.Building
             if (shellFirst)
                 Shut();
             var rest = new HashSet<Block>(before.Of.Where(o => o.Value == net && !olds.Contains(o.Key)).Select(o => o.Key));
-            if (net != null && rest.Any(b => !Router.IsPiece(b)))
+            // (where there were only they on it, what's left of its conveyors, or the main one, or none)
+            if (rest.Count > 0)
                 m_onto = b => rest.Contains(b);
+            else
+                m_alone = On(def.Key.StartsWith("HydrogenEngine/") ? Kind.Net.Hydrogen : kind.Joins) is Func<Block, bool> main && !m_site.Blocks.Any(main);
+            bool isTheirs = net != null && rest.All(Router.IsPiece) && olds.All(b => before.Of.TryGetValue(b, out var its) && its == net);
             var stood = new HashSet<Block>(m_site.Blocks);
             var models = new List<List<Block>> { olds.GroupBy(b => b.Orientation).OrderByDescending(g => g.Count()).Select(g => m_site.Like(g.First(), def, g.First().Min, g.Key)).ToList() };
             string why = null;
@@ -206,6 +230,8 @@ namespace SEGenerator.Building
                 }
                 now.Add(b);
             }
+            if (m_alone)
+                Unjoined.UnionWith(now);
             changed.AddRange(now.SelectMany(b => b.Cells()));
             if (!shellFirst)
                 Shut();
@@ -213,7 +239,7 @@ namespace SEGenerator.Building
             foreach (var of in olds.Where(before.Of.ContainsKey).Select(b => before.Of[b]).Distinct())
             {
                 var nets = new Networks(m_site.Blocks);
-                var parts = before.Of.Where(o => o.Value == of && nets.Of.ContainsKey(o.Key)).Select(o => o.Key).GroupBy(b => nets.Of[b]).Where(p => p.Any(b => !Router.IsPiece(b))).ToList();      // (a line that led to one and nowhere else leads nowhere)
+                var parts = before.Of.Where(o => o.Value == of && nets.Of.ContainsKey(o.Key)).Select(o => o.Key).Concat(isTheirs ? now.Where(nets.Of.ContainsKey) : new Block[0]).GroupBy(b => nets.Of[b]).Where(p => p.Any(b => !Router.IsPiece(b))).ToList();      // (a line that led to one and nowhere else leads nowhere)
                 if (Rejoin(parts.SelectMany(p => p).ToList(), new Block[0], olds) == null)
                     return "no way for what their conveyors joined" + (m_router.MaySwap ? "" : " (--stage networks=0.9 lets them through plating)");
             }

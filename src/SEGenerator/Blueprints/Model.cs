@@ -348,6 +348,8 @@ namespace SEGenerator.Blueprints
         public IReadOnlyList<(string label, HashSet<Vector3I> cells)> Zoned { get; internal set; } = new (string, HashSet<Vector3I>)[0];
         /// <summary>Its zones were painted anew since it was read: Zoned has them all.</summary>
         internal bool IsRepainted { get; set; }
+        /// <summary>The zones painted on its other grids, where that was changed since it was read; else null.</summary>
+        internal IReadOnlyList<KeyValuePair<(int grid, Vector3I cell), string>> ZonedElsewhere { get; set; }
 
         public IEnumerable<Block> Blocks => Grids.SelectMany(g => g.Blocks);
 
@@ -377,7 +379,7 @@ namespace SEGenerator.Blueprints
         internal static Model Of(Building.Build build)
         {
             var from = build.Source;
-            var m = new Model(BlueprintFile.Of(from.File, build.ToBlueprint()), from.m_main) { Source = from.Source, MissingMods = from.MissingMods, Inserted = from.Inserted, Zoned = from.Zoned, IsRepainted = from.IsRepainted };
+            var m = new Model(BlueprintFile.Of(from.File, build.ToBlueprint()), from.m_main) { Source = from.Source, MissingMods = from.MissingMods, Inserted = from.Inserted, Zoned = from.Zoned, IsRepainted = from.IsRepainted, ZonedElsewhere = from.ZonedElsewhere };
             foreach (var g in m.Grids)
                 Mark(g, build.Grids[g.Index]);
             return m;
@@ -395,7 +397,7 @@ namespace SEGenerator.Blueprints
         /// <summary>This design with the blocks another has, where that came of it by changes that put no cells in the hull.</summary>
         internal Model With(Model changed)
         {
-            var m = new Model(changed.File, Main.Index) { Source = Source, MissingMods = MissingMods, Inserted = Inserted, Zoned = Zoned, IsRepainted = IsRepainted };
+            var m = new Model(changed.File, Main.Index) { Source = Source, MissingMods = MissingMods, Inserted = Inserted, Zoned = Zoned, IsRepainted = IsRepainted, ZonedElsewhere = ZonedElsewhere };
             foreach (var g in m.Grids)
                 Mark(g, changed.Grids[g.Index].Blocks);
             return m;
@@ -412,6 +414,7 @@ namespace SEGenerator.Blueprints
         internal static Model Of(Model source, MyObjectBuilder_ShipBlueprintDefinition blueprint, Inserted inserted) => new Model(BlueprintFile.Of(source.File, blueprint), source.m_main)
         {
             Source = source.Source, MissingMods = source.MissingMods, Inserted = source.Inserted.Append(inserted).ToList(), Zoned = source.Zoned.Select(z => (z.label, inserted.Moved(z.cells))).ToList(), IsRepainted = source.IsRepainted,
+            ZonedElsewhere = source.ZonedElsewhere,
         };
 
         static void Trace(System.Diagnostics.Stopwatch t, string step)
