@@ -22,7 +22,12 @@ namespace SEGenerator.Serving
             var request = said.TryGetProperty("request", out var its) && its.ValueKind == JsonValueKind.Object ? its : said;
             if (request.TryGetProperty("src", out var shared) && shared.ValueKind == JsonValueKind.String && shared.GetString() == "shared")
                 throw new UserError("the settings name no design of their own");
-            string source = Builder.Text(request, "src");
+            string source = SharedPages.Whole(Builder.Text(request, "src"));
+            var whole = JsonNode.Parse(request.GetRawText()).AsObject();
+            whole["src"] = source;
+            if (whole["chain"] is JsonObject chain && (string)chain["source"] is string first && first != "")
+                chain["source"] = SharedPages.Whole(first);
+            request = JsonSerializer.SerializeToElement(whole);
             if (SharedPages.Claim(source, out bool claimed) is string busy)
                 throw new UserError(busy);
             Dictionary<string, object> came;

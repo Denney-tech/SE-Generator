@@ -59,6 +59,8 @@ namespace SEGenerator.Serving
         /// <summary>A source as a program in another folder finds it: a path in full.</summary>
         internal static string Whole(string source)
         {
+            if (source == "")
+                return source;
             string path = Paths.Find(source);
             return path != source && !source.StartsWith("file:") ? source : "file:" + Path.GetFullPath(path);
         }

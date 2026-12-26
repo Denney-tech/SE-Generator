@@ -162,7 +162,7 @@ namespace SEGenerator.Serving
                 var bulge = Regex.Match(p, @"^bulge(h?)=(\d)@(-?\d+)\.\.(-?\d+)$");
                 if (bulge.Success)
                     List("ranges").Add(new JsonObject { ["axis"] = bulge.Groups[1].Value == "h" ? "height" : "width", ["by"] = Number(bulge.Groups[2].Value), ["stations"] = new JsonArray(Number(bulge.Groups[3].Value), Number(bulge.Groups[4].Value)) });
-                else if ((field == "bulge" || field == "bulgeh") && s[field] != null)      // (a second one: without stations of its own)
+                else if ((field == "bulge" || field == "bulgeh") && (s["ranges"] != null || s["bulgeh"] != null || s[field] != null))     // (they're made in turn, and these are written after the first)
                     List("ranges").Add(new JsonObject { ["axis"] = field == "bulgeh" ? "height" : "width", ["by"] = Number(value) });
                 else if (field == "zone" || field == "deckzones")
                     s[field] = Names(value);

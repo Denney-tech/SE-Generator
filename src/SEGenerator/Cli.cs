@@ -70,15 +70,16 @@ namespace SEGenerator
         public static int Run(string[] args)
         {
             if (args.Length == 5 && args[0] == "edit" && args[1] == "--out")
-                return ChangeByHand(args[2], args[3], args[4]);
+                return ChangeByHand(args[2], args[3], args[4] == "shared" ? Serving.SharedPages.Shown() : args[4]);
             if (args.Length == 2 && args[0] == OwnedDlcs.Command)
                 return OwnedDlcs.Answer(args[1]);
             if (args.Length > 0 && args[0] == "serve")
                 return Serve(args.Skip(1).ToList());
             if (args.Length > 0 && args[0] == "shared")
                 return Serving.SharedPages.Run(args.Skip(1).ToList());
-            // (not an option's value: a folder may be named so)
-            bool IsShared(int i) => i > 0 && args[i] == "shared" && (i == 1 || !args[i - 1].StartsWith("--") || s_alone.Contains(args[i - 1]));
+            // (only where a source is taken: a folder, a file or a label may be named so)
+            int upTo = args.Length == 0 || new[] { "replay", "tune", "looks", "families", "gamedata" }.Contains(args[0]) ? 0 : args[0] == "correct" ? 2 : args[0] == "shot" ? args.Length - 1 : args.Length;
+            bool IsShared(int i) => i > 0 && i < upTo && args[i] == "shared" && (i == 1 || !args[i - 1].StartsWith("--") || s_alone.Contains(args[i - 1]));
             if (Enumerable.Range(0, args.Length).Any(IsShared))
             {
                 string shown = Serving.SharedPages.Shown();
@@ -124,7 +125,7 @@ namespace SEGenerator
                     if (args[0] != "reproduce" || args.Length != (request.Chain == "" ? 4 : 3))
                         throw new UserError("a chain is of builds from one design: reproduce --chain --out DIR SOURCE, or reproduce --from-chain CHAIN[:N] --out DIR");
                     string from = args.Last();
-                    (from, chain) = request.Chain == "" ? (from, Serving.Chains.Place(null, 0, from)) : Serving.Chains.From(request.Chain);
+                    (from, chain) = request.Chain == "" ? (from, Serving.Chains.Place(null, 0, Serving.SharedPages.Whole(from))) : Serving.Chains.From(request.Chain);
                     args = args.Take(3).Append(from).ToArray();
                 }
             }
