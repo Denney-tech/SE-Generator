@@ -29,7 +29,10 @@ namespace SEGenerator.Building
         {
             var wrong = new List<string>();
             var site = targets.Site;
-            var main = build.Grids[site.Grid.Index];
+            build = site.Build.Main(build);
+            // (a file has no grid without blocks; a build not written yet has)
+            Grid There(Grid g) => build.Grids[build.Grids.Count == site.Build.Grids.Count ? g.Index : site.Build.NumberOf(g.Index)];
+            var main = There(site.Grid);
             if (main.Blocks.Count != site.Blocks.Count)
                 wrong.Add(site.Blocks.Count + " blocks built, " + main.Blocks.Count + " read back");
             var was = new HashSet<Block>(site.Grid.Blocks);
@@ -46,9 +49,10 @@ namespace SEGenerator.Building
             var shared = site.Grid.Blocks.SelectMany(b => b.Cells()).GroupBy(c => c, Vector3I.Comparer).Where(g => g.Skip(1).Any()).Select(g => g.Key).Concat(site.Others.Where(site.Grid.Cells.ContainsKey)).Set();
             foreach (var b in added.Where(b => b.Cells().Any(c => !shared.Contains(c) && (site.Cells[c] != b || site.Others.Contains(c)))))
                 wrong.Add(b + " stands in another block");
-            int before = Mounts.Parts(site.Grid.Blocks, site.Grid.Cells).Count, now = Mounts.Parts(main.Blocks, main.Cells).Count;
-            if (now > before)
-                wrong.Add("the grid falls into " + now + " pieces, " + before + " in the source");
+            int before = Mounts.Parts(site.Grid.Blocks, site.Grid.Cells).Count;
+            var pieces = Mounts.Parts(main.Blocks, main.Cells);
+            if (pieces.Count > before)
+                wrong.Add("the grid falls into " + pieces.Count + " pieces, " + before + " in the source: apart are " + string.Join(", ", pieces.Skip(1).Take(4).Select(p => p[0] + (p.Count > 1 ? " and " + (p.Count - 1) + " more" : ""))));
             Air airWas = new Air(site.Grid, new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer)), air = new Air(main, new Dictionary<Vector3I, Vector3I>(Vector3I.Comparer));
             int lost = airWas.Rooms.Where(r => r.Sealed).SelectMany(r => r.Cells).Count(c => air.Space.Contains(c));
             if (lost > 0)
@@ -61,22 +65,26 @@ namespace SEGenerator.Building
             if (targets.Walked)
             {
                 // the whole walk again, in the game's physics
-                var walk = new Design(build).Walk;
+                var now = new Design(build);
+                var walk = now.Walk;
                 var walked = targets.Design.Walk;
                 var down = Base6Directions.GetFlippedDirection(targets.Design.Frame.Up);        // (on a slimmer floor their feet are in the cell below)
                 var cut = walked.Reached.Where(c => targets.Design.Air.Envelope.Volume.Contains(c) && !walk.Reached.Contains(c) && !walk.Reached.Contains(c.Next(down)) && !main.Cells.ContainsKey(c)).ToList();
                 if (cut.Count > 0)
                     wrong.Add(cut.Count + " cells people walked in are cut off, one at " + cut[0]);
+                wrong.AddRange(Idle(targets, now));
                 foreach (var b in walked.Uses.Where(u => !double.IsInfinity(u.Value)).Select(u => u.Key).Where(b => Now(b) is Block o && walk.Uses.TryGetValue(o, out double away) && double.IsInfinity(away)))
                     wrong.Add(b + " can't be used any more");
                 // (a farm on the hull is worked through its conveyors)
-                foreach (var b in added.Where(b => Was(b) == null && !SunPlaces.IsSunny(b) && main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double away) && double.IsInfinity(away)))
+                foreach (var b in added.Where(b => Was(b) == null && !targets.Hidden.Contains(b) && !SunPlaces.IsSunny(b) && main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double away) && double.IsInfinity(away)))
                     wrong.Add(b + " was added where nobody can use it");
             }
+            foreach (var b in source.Blocks.Where(b => b.Hand != null && (site.Build.Grids[b.Grid.Index].Count == 0 || !(There(b.Grid).Cells.TryGetValue(b.Min, out var o) && o.Min == b.Min && o.Key == b.Key && o.Orientation.Equals(b.Orientation)))))
+                wrong.Add(b + " was put there by hand, and is changed or gone");
             // the other grids, whose blocks may come in another look
             foreach (var g in source.Grids.Where(g => g != site.Grid && targets.Site.Build.Grids[g.Index].Any(b => !g.Blocks.Contains(b))))
             {
-                var there = build.Grids[g.Index];
+                var there = There(g);
                 int then = Mounts.Parts(g.Blocks, g.Cells).Count, parts = Mounts.Parts(there.Blocks, there.Cells).Count;
                 if (parts > then)
                     wrong.Add("grid " + g.Index + " falls into " + parts + " pieces, " + then + " in the source");
@@ -87,9 +95,22 @@ namespace SEGenerator.Building
             }
             var nets = new Networks(site.Blocks);
             var sizes = nets.Of.GroupBy(o => o.Value).ToDictionary(g => g.Key, g => g.Count());
+            foreach (var l in targets.Locks.Where(l => l.Tank != null && (nets.Of[l.Tank] != nets.Of[l.Vent] || sizes[nets.Of[l.Tank]] != 2)))
+                wrong.Add("the tank of the airlock at " + l.Inner + " isn't its alone: " + string.Join(", ", nets.Of.Where(o => o.Value == nets.Of[l.Tank]).Take(5).Select(o => o.Key)));
             foreach (var b in added.Where(b => b.Ports.Any() && !targets.Unjoined.Contains(b) && sizes[nets.Of[b]] < 2 && !(Was(b) is Block o && first.Of.TryGetValue(o, out var net) && firstSizes[net] < 2)))
                 wrong.Add(b + " joins no conveyors");
             return wrong;
+        }
+
+        /// <summary>The airlocks a build was given that don't work in a design as they were set.</summary>
+        internal static IEnumerable<string> Idle(Targets targets, Design now)
+        {
+            foreach (var l in targets.Locks.Where(l => l.IsUseful && l.Works != LockRequest.Way.None))
+            {
+                var works = AirlockWorks.Find(now).FirstOrDefault(w => l.Cells.Overlaps(now.Air.Rooms[w.Airlock.Room].Cells))?.Works ?? new string[0];
+                if (!works.Contains("cycles") || l.Works == LockRequest.Way.Interlock && !works.Contains("interlock"))
+                    yield return "the airlock at " + l.Inner + " doesn't work as set: " + (works.Count == 0 ? "it's none" : string.Join(", ", works));
+            }
         }
 
         /// <summary>A design flies as published, so few of its thrusters should burn it.</summary>

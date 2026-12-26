@@ -32,12 +32,13 @@ namespace SEGenerator.Analysis
             public string Subject;
             public JsonElement Value;
             internal bool Cleared;
+            internal IReadOnlyList<Inserted> Inserted = new Inserted[0];
 
             public string Text => TextOf(Value);
             /// <summary>A field of its value, where that's an object: undefined without it.</summary>
             public JsonElement Field(string name) => Corrections.Field(Value, name);
             /// <summary>A cell given as its value.</summary>
-            public Vector3I? Cell => CellOf(Value);
+            public Vector3I? Cell => CellOf(Value) is Vector3I c ? Moved(c, Inserted) : (Vector3I?)null;
         }
 
         readonly List<Row> m_rows = new List<Row>();
@@ -46,26 +47,47 @@ namespace SEGenerator.Analysis
 
         public Corrections(Model model)
         {
-            var chain = new List<string>();
-            for (string s = model.Source; s != null && !chain.Contains(s) && chain.Count < Generations; s = MadeFrom(s))
-                chain.Add(s);
-            foreach (string s in Enumerable.Reverse(chain))
-                foreach (var row in Own(s))
+            var chain = new List<(string source, IReadOnlyList<Inserted> inserted)>();
+            var since = model.Inserted;                         // (what was put into the hull after each)
+            for (string s = model.Source; s != null && !chain.Any(c => c.source == s) && chain.Count < Generations;)
+            {
+                chain.Add((s, since));
+                s = MadeFrom(s, out var put);
+                since = put.Concat(since).ToList();
+            }
+            foreach (var (source, inserted) in Enumerable.Reverse(chain))
+                foreach (var row in Own(source))
                 {
+                    row.Inserted = inserted;
+                    row.At = row.At is Vector3I at ? Moved(at, inserted) : (Vector3I?)null;
                     m_rows.RemoveAll(r => r.Kind == row.Kind && r.At == row.At && r.Subject == row.Subject);
                     if (!row.Cleared)                           // (one of an earlier design's taken back)
                         m_rows.Add(row);
                 }
             // painted on it: the whole set; else carried from what it was built from
-            string folder = FolderOf(model.Source);
-            foreach (string name in new[] { "edits.json", "zones.json" })
+            string folder = model.Source == null ? null : FolderOf(model.Source);
+            foreach (string name in model.IsRepainted || folder == null ? new string[0] : new[] { "edits.json", "zones.json" })
                 if (Json(Path.Combine(folder, name)) is JsonElement file && file.ValueKind == JsonValueKind.Object && file.TryGetProperty("zones", out var zones) && zones.ValueKind == JsonValueKind.Array)
                 {
                     foreach (var z in zones.EnumerateArray().Where(z => (Field(z, "grid") is var g && g.ValueKind == JsonValueKind.Undefined ? 0 : NumberOf(g)) == model.Main.Index && Field(z, "cells").ValueKind == JsonValueKind.Array && TextOf(Field(z, "label")) != null))
-                        Painted.AddRange(Cells.Parts(z.GetProperty("cells").EnumerateArray().Select(CellOf).Where(c => c != null).Select(c => c.Value).Set()).Select(p => (TextOf(Field(z, "label")), p)));
+                        Painted.AddRange(Cells.Parts(model.Inserted.Aggregate(z.GetProperty("cells").EnumerateArray().Select(CellOf).Where(c => c != null).Select(c => c.Value).Set(), (cells, i) => i.Moved(cells))).Select(p => (TextOf(Field(z, "label")), p)));
                     break;
                 }
+            Painted.AddRange(model.Zoned);
         }
+
+        /// <summary>The design at the beginning of the chain one was made in, and what was put into its hull since.</summary>
+        internal static (string source, IReadOnlyList<Inserted> since) First(Model model)
+        {
+            string source = model.Source;
+            var since = model.Inserted;
+            var seen = new HashSet<string> { source };
+            while (seen.Count < Generations && MadeFrom(source, out var put) is string from && seen.Add(from))
+                (source, since) = (from, put.Concat(since).ToList());
+            return (source, since);
+        }
+
+        static Vector3I Moved(Vector3I c, IReadOnlyList<Inserted> inserted) => inserted.Aggregate(c, (at, i) => i.Moved(at));
 
         internal static JsonElement Field(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object && of.TryGetProperty(name, out var v) ? v : default;
         /// <summary>A text or a number, or null for anything else.</summary>
@@ -75,7 +97,8 @@ namespace SEGenerator.Analysis
         internal static double? NumberOf(JsonElement v) => v.ValueKind == JsonValueKind.Number ? v.GetDouble() : (double?)null;
 
         /// <summary>Where the owner puts the mirror plane across an axis (0 to 2), in cells; or null.</summary>
-        public double? Plane(int axis) => Mirroring(axis) is Row r ? NumberOf(r.Field("plane")) : null;
+        public double? Plane(int axis) => Mirroring(axis) is Row r && NumberOf(r.Field("plane")) is double plane
+            ? r.Inserted.Where(i => i.Axis == axis && i.Within == null).Aggregate(plane, (at, i) => (at - i.At) * i.Sign >= 1 ? at + i.Sign * i.By : at) : (double?)null;
         /// <summary>What the owner says of the mirroring across an axis, or null.</summary>
         internal Row Mirroring(int axis) => Of("mirror").FirstOrDefault(r => r.Subject == "xyz"[axis].ToString() && r.Value.ValueKind == JsonValueKind.Object);
 
@@ -104,9 +127,17 @@ namespace SEGenerator.Analysis
         }
 
         /// <summary>The source a design was made from: a generation's of build mode, or a build's; or null.</summary>
-        static string MadeFrom(string source)
+        /// <param name="put">What was put into its hull.</param>
+        static string MadeFrom(string source, out IReadOnlyList<Inserted> put)
         {
+            put = new Inserted[0];
             string folder = FolderOf(source);
+            if (Json(Path.Combine(folder, "source.json")) is JsonElement made && Field(made, "grown") is var grown && TextOf(Field(grown, "from")) is string first && first != source && Field(grown, "inserted") is var list && list.ValueKind == JsonValueKind.Array)
+            {
+                int N(JsonElement of, string name) => (int)(NumberOf(Field(of, name)) ?? 0);
+                put = list.EnumerateArray().Select(i => new Inserted(N(i, "axis"), N(i, "sign"), N(i, "at"), N(i, "by"), Field(i, "within") is var w && w.ValueKind == JsonValueKind.Object ? new Stations(N(w, "axis"), N(w, "from"), N(w, "to")) : (Stations?)null)).ToList();
+                return first;
+            }
             foreach (var (name, key) in new[] { ("edits.json", "source"), ("source.json", "from"), ("zones.json", "from"), ("manual.json", "from") })
                 if (Json(Path.Combine(folder, name)) is JsonElement file && file.ValueKind == JsonValueKind.Object && file.TryGetProperty(key, out var from) && from.ValueKind == JsonValueKind.String
                     && from.GetString() is string s && s != "" && s != source)
@@ -114,14 +145,14 @@ namespace SEGenerator.Analysis
             return null;
         }
 
-        static string FolderOf(string source)
+        internal static string FolderOf(string source)
         {
             string path = BlueprintFile.Split(Paths.Find(source), out _);
             return Directory.Exists(path) ? path : Path.GetDirectoryName(path) ?? "";
         }
 
         /// <summary>A file's JSON, or null: there's none, or it can't be read.</summary>
-        static JsonElement? Json(string file)
+        internal static JsonElement? Json(string file)
         {
             try
             {
@@ -136,7 +167,7 @@ namespace SEGenerator.Analysis
             }
         }
 
-        static Vector3I? CellOf(JsonElement v)
+        internal static Vector3I? CellOf(JsonElement v)
         {
             if (v.ValueKind != JsonValueKind.Array || v.GetArrayLength() != 3 || v.EnumerateArray().Any(x => x.ValueKind != JsonValueKind.Number))
                 return null;

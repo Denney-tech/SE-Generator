@@ -79,7 +79,7 @@ namespace SEGenerator.Building
                 var needed = new HashSet<Block>(uses.Rooms.Except(drop).SelectMany(VentsOf));
                 foreach (var v in drop.SelectMany(VentsOf).Distinct().Where(v => !needed.Contains(v)).ToList())
                 {
-                    bool named = IsNamed(v), took = !named && TakeVent(v), swap = !named && !took && SwapVent(v);
+                    bool named = Stay(v), took = !named && TakeVent(v), swap = !named && !took && SwapVent(v);
                     if (!took && !swap)
                     {
                         kept.Add(v);
@@ -90,7 +90,7 @@ namespace SEGenerator.Building
                 }
             }
             if (kept.Count > 0)
-                Warnings.Add(string.Format("air vents: {0} that should go stay, as a toolbar names them, or the grid, a room's air or people's way hang on them: {1}", kept.Count, string.Join(", ", kept.Take(4).Select(v => v.Key + " at " + v.Min))));
+                Warnings.Add(string.Format("air vents: {0} that should go stay, as a toolbar names them, they were put there by hand, or the grid, a room's air or people's way hang on them: {1}", kept.Count, string.Join(", ", kept.Take(4).Select(v => v.Key + " at " + v.Min))));
 
             var want = ask.Rooms == "every" ? inner : ask.Rooms == "min" ? inner.Where(r => r.Room.Cells.Count >= ask.Least).ToList()
                 : ask.Rooms == "main" ? inner.OrderByDescending(r => r.Room.Cells.Count).Take(1).ToList() : new List<RoomUse>();
@@ -155,13 +155,16 @@ namespace SEGenerator.Building
             return false;
         }
 
-        /// <summary>The network vents draw on: the biggest with oxygen made or kept on it, or the main one; null where there's neither.</summary>
+        /// <summary>
+        /// The network vents draw on: the biggest with oxygen made or kept on it, or the main one; null where there's neither. A vent and a tank by themselves
+        /// are an airlock's, which takes its air in and out of that tank.
+        /// </summary>
         Func<Block, bool> Oxygen()
         {
             var nets = new Networks(m_site.Blocks);
             bool Makes(MyCubeBlockDefinition d) => d is MyOxygenGeneratorDefinition g ? g.ProducedGases?.Any(p => p.Id.SubtypeName == "Oxygen") == true : d is MyOxygenFarmDefinition f && f.ProducedGas.SubtypeName == "Oxygen";
             bool Gives(Block b) => Makes(b.Def.Game) || b.Def.Game is MyGasTankDefinition t && t.StoredGasId.SubtypeName == "Oxygen";
-            var net = nets.Of.GroupBy(o => o.Value, o => o.Key).Where(n => n.Any(Gives)).OrderByDescending(n => n.Count()).FirstOrDefault();
+            var net = nets.Of.GroupBy(o => o.Value, o => o.Key).Where(n => n.Any(Gives) && !(n.Count() == 2 && n.Any(b => b.VentsAt != null) && !n.Any(b => Makes(b.Def.Game)))).OrderByDescending(n => n.Count()).FirstOrDefault();
             if (net == null)
             {
                 Warnings.Add("air vents: nothing in the design makes or keeps oxygen for them");
@@ -184,7 +187,8 @@ namespace SEGenerator.Building
         /// Gives a room a vent that joins the oxygen: on its ceiling or a wall where nobody stands, or in the place of a ceiling or wall block
         /// where the zoning stage may change, or anywhere in it people can still get by. The vent, or null and why.
         /// </summary>
-        Block AddVent(HashSet<Vector3I> room, Func<Block, bool> supply, out string why)
+        /// <param name="but">Cells it's to leave free, if others will do.</param>
+        Block AddVent(HashSet<Vector3I> room, Func<Block, bool> supply, out string why, HashSet<Vector3I> but = null)
         {
             why = "";
             if (supply == null)
@@ -211,7 +215,8 @@ namespace SEGenerator.Building
                 return d;
             }
             var whys = new List<string>();
-            foreach (var (places, walled, name) in new (ICollection<Vector3I>, bool, string)[] { (free.Where(c => Passage?.Stands(c) != true).Set(), false, "off the walk"), (walls.Keys, true, "in a wall"), (free, false, "in the room") })
+            foreach (var (places, walled, name) in new (ICollection<Vector3I>, bool, string)[] { (free.Where(c => Passage?.Stands(c) != true).Set(), false, "off the walk"), (walls.Keys, true, "in a wall"),
+                (but == null ? new HashSet<Vector3I>() : free.Where(c => !but.Contains(c)).Set(), false, "off the way through"), (free, false, "in the room") }.Where(p => p.Item3 != "off the way through" || but != null))
             {
                 var kinds = places.Count == 0 ? new List<BlockDef>() : VentKinds(walled);
                 string stop = places.Count > 0 ? "a vent needs a DLC the build may not use" : null;
@@ -232,7 +237,7 @@ namespace SEGenerator.Building
                         Bar = BarOf(def),
                         Displaces = b => walled ? new[] { walls[b.Min] } : new Block[0],
                         Fits = b => !IsBurnt(b) && IsOpenAhead(b, walled) && (walled || IsBacked(b)),
-                        Accept = added => added.All(b => RoomUses.Serves(m_site.Cells, b, room)) && m_seal.Holds(added.SelectMany(b => b.Cells()))
+                        Accept = added => added.All(b => RoomUses.Serves(m_site.Cells, b, room)) && m_seal.Holds(added.SelectMany(b => b.Cells())) && Locks.All(l => l.Tank == null || IsApart(l.Vent, l.Tank))
                             && Passage?.Keeps(added, gone: walled ? added.Select(b => walls[b.Min]).ToList() : null) != false,
                         Refusal = "no place keeps the room's air and people's way",
                     };
@@ -267,6 +272,6 @@ namespace SEGenerator.Building
         static readonly HashSet<string> s_walls = new HashSet<string> { "walls and pillars", "floors and structural" };
 
         /// <summary>A block of one cell that only parts what's on either side of it.</summary>
-        static bool IsWall(Block b) => b.Def != null && b.Extent == Vector3I.One && b.Def.Ports.Count == 0 && !b.IsDoor && (Analysis.Shell.IsArmour(b) || s_walls.Contains(b.Family));
+        internal static bool IsWall(Block b) => b.Hand == null && b.Def != null && b.Extent == Vector3I.One && b.Def.Ports.Count == 0 && !b.IsDoor && (Analysis.Shell.IsArmour(b) || s_walls.Contains(b.Family));
     }
 }

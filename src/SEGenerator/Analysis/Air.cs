@@ -83,17 +83,18 @@ namespace SEGenerator.Analysis
         /// <summary>Open space, a cell beyond the grid's bounds all round; the hull's volume; its blocks' cells with a face on open space; its empty cells.</summary>
         public readonly HashSet<Vector3I> Open, Volume, Skin, Enclosed;
 
-        public Envelope(Grid g)
+        public Envelope(Grid g) : this(g.Cells, g.Min, g.Max) { }
+
+        internal Envelope(Dictionary<Vector3I, Block> cells, Vector3I min, Vector3I max)
         {
-            Vector3I low = g.Min - 1, high = g.Max + 1;
-            Open = Cells.Reach(low, c => c.IsInsideInclusiveEnd(low, high) && !g.Cells.ContainsKey(c));
+            Vector3I low = min - 1, high = max + 1;
+            Open = Cells.Reach(low, c => c.IsInsideInclusiveEnd(low, high) && !cells.ContainsKey(c));
             Volume = new HashSet<Vector3I>(Vector3I.Comparer);
-            Vector3I min = g.Min, max = g.Max;
             for (var it = new Vector3I_RangeIterator(ref min, ref max); it.IsValid(); it.MoveNext())
                 if (!Open.Contains(it.Current))
                     Volume.Add(it.Current);
-            Skin = g.Cells.Keys.Where(c => c.Neighbours().Any(Open.Contains)).Set();
-            Enclosed = Volume.Where(c => !g.Cells.ContainsKey(c)).Set();
+            Skin = cells.Keys.Where(c => c.Neighbours().Any(Open.Contains)).Set();
+            Enclosed = Volume.Where(c => !cells.ContainsKey(c)).Set();
         }
     }
 
@@ -123,7 +124,7 @@ namespace SEGenerator.Analysis
     /// </summary>
     public sealed class Air
     {
-        const int RoomLeast = 8;                // cells: a part of a compartment this big, or with a door, is a room
+        internal const int RoomLeast = 8;                // cells: a part of a compartment this big, or with a door, is a room
 
         // blocks a character stands among
         static readonly HashSet<string> Occupiable = new HashSet<string> { "catwalks", "corridors and passages", "passages", "stairs and ramps", "ladders",

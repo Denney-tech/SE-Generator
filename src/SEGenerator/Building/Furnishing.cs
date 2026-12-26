@@ -47,12 +47,37 @@ namespace SEGenerator.Building
             Piece("air vents", "airlock", "AirVent/", "air"),
         };
 
-        // other zones that hold some of a kind besides its own
-        static readonly Dictionary<string, string[]> s_also = new Dictionary<string, string[]>
+        /// <summary>What each kind of room is furnished with, and how many of each a new one gets unless told otherwise.</summary>
+        public static readonly IReadOnlyDictionary<string, (string target, int count)[]> Kits = new Dictionary<string, (string, int)[]>
         {
-            ["beds"] = new[] { "suite" }, ["desks"] = new[] { "suite" }, ["bathrooms"] = new[] { "locker room" }, ["lockers"] = new[] { "locker room" }, ["couches"] = new[] { "mess hall" },
-            ["farm plots"] = new[] { "production" }, ["irrigation"] = new[] { "production" },
+            ["galley"] = new[] { ("food processors", 1), ("kitchens", 0), ("food dispensers", 0) }, ["farm"] = new[] { ("farm plots", 2), ("irrigation", 1) }, ["quarters"] = new[] { ("beds", 2) }, ["bathroom"] = new[] { ("bathrooms", 1) },
+            ["suite"] = new[] { ("beds", 1), ("desks", 1) }, ["captain cabin"] = new[] { ("beds", 1), ("desks", 1), ("bathrooms", 1) }, ["officer cabin"] = new[] { ("beds", 1), ("desks", 1), ("bathrooms", 1) },
+            ["cabin"] = new[] { ("beds", 1), ("lockers", 1) }, ["guest cabin"] = new[] { ("beds", 1), ("bathrooms", 1) }, ["cryo room"] = new[] { ("cryo pods", 4) },
+            ["medbay"] = new[] { ("medical rooms", 1), ("survival kits", 0), ("refill stations", 0) }, ["office"] = new[] { ("desks", 1) }, ["lounge"] = new[] { ("couches", 2), ("entertainment", 0), ("planters", 0) },
+            ["lab"] = new[] { ("lab benches", 1), ("lab equipment", 1) }, ["armory"] = new[] { ("lockers", 2), ("interior turrets", 0) }, ["bridge"] = new[] { ("consoles", 2) },
+            ["production"] = new[] { ("refineries", 1), ("assemblers", 1), ("farm plots", 2), ("irrigation", 1) }, ["airlock"] = new[] { ("air vents", 1) }, ["locker room"] = new[] { ("lockers", 2), ("bathrooms", 1) },
+            ["mess hall"] = new[] { ("couches", 2) }, ["cargo hold"] = new (string, int)[0], ["engineering"] = new (string, int)[0], ["spare"] = new (string, int)[0],
         };
+
+        static readonly HashSet<string> s_cabins = new HashSet<string> { "captain cabin", "officer cabin", "cabin", "guest cabin" };
+        /// <summary>A private room: it holds one of each piece of its kit, and nothing else.</summary>
+        public static bool IsCabin(string zone) => zone != null && s_cabins.Contains(zone);
+        static bool Holds(string zone, Kind kind) => Kits.TryGetValue(zone, out var kit) && kit.Any(k => k.target == kind.Name);
+
+        static readonly string[] s_suggested = { "farm", "galley", "medbay", "lab", "office", "armory", "cargo hold", "production", "quarters" };
+
+        /// <summary>What a room nothing was said of would do for: what most designs have that this one hasn't, else what most have; null without the figures of other designs (research/corpus/kits.json).</summary>
+        public static string Suggested(Design design, string but)
+        {
+            var designs = new Dictionary<string, int>();
+            string kits = Path.Combine(Paths.Root, "research", "corpus", "kits.json");
+            if (File.Exists(kits))
+                using (var json = JsonDocument.Parse(File.ReadAllBytes(kits)))
+                    foreach (var z in json.RootElement.EnumerateObject().Where(z => z.Name != but && s_suggested.Contains(z.Name)))
+                        designs[z.Name] = z.Value.TryGetProperty("designs", out var n) ? n.GetInt32() : 0;
+            var has = new HashSet<string>(design.Uses.Rooms.Rooms.Select(r => r.Label));
+            return designs.OrderBy(d => has.Contains(d.Key) ? 1 : 0).ThenByDescending(d => d.Value).ThenBy(d => Array.IndexOf(s_suggested, d.Key)).Select(d => d.Key).FirstOrDefault();
+        }
 
         // rooms a new zone may start in, the best first: the analysis calls it by its blocks once it's built
         static readonly List<string> s_hosts = new List<string> { "hall", "passage", "cargo hold", "office", "lab", "engineering", "quarters", "galley", "farm", "medbay", "lounge", "armory", "bridge",
@@ -65,7 +90,9 @@ namespace SEGenerator.Building
                 return null;
             if (kind.Name == "food processors" && zone == "farm")
                 return -1;                                      // (beside what grows its food, where there's space)
-            if (zone == kind.Zone || s_also.TryGetValue(kind.Name, out var also) && also.Contains(zone))
+            if (IsCabin(zone))
+                return Holds(zone, kind) ? -1 : (int?)null;
+            if (zone == kind.Zone || Holds(zone, kind))
                 return 0;
             int at = s_hosts.IndexOf(zone);
             return at < 0 ? (int?)null : at + 1;
@@ -102,7 +129,8 @@ namespace SEGenerator.Building
         /// people still get everywhere they did, still use all they did, and can use the piece. One with ports is joined to the conveyors, or stands unjoined with a warning.
         /// </summary>
         /// <param name="now">How many there are, those on what its joints carry too.</param>
-        string Furnish(Kind kind, double wanted, double now)
+        /// <param name="moved">A piece to be put up in a room of its own, joined if it can be, or nowhere.</param>
+        string Furnish(Kind kind, double wanted, double now, Block moved = null)
         {
             if (Passage == null)
                 return "the design has no rooms";
@@ -110,11 +138,14 @@ namespace SEGenerator.Building
                 return "furnishing changes a room; --stage zoning=0.9 allows it";
             double beside = now - m_site.Blocks.Sum(kind.Of);
             double Have() => beside + m_site.Blocks.Sum(kind.Of);
-            bool IsEnough(double have) => Growth.IsEnough(have, wanted);
+            // (one moved is put up again, however many there are)
+            bool IsEnough(double have) => moved != null ? have >= wanted * (1 - Exact) : Growth.IsEnough(have, wanted);
             if (kind.Name == "air vents")
                 return FurnishVents(wanted - now);
             var own = m_site.Blocks.Where(b => kind.Of(b) > 0).ToList();
-            var like = CopiedFor(kind, own, out var among, out string none);
+            Block among = moved;
+            string none = null;
+            var like = moved ?? CopiedFor(kind, own, out among, out none);
             if (like == null)
                 return none;
             var up = m_design.Frame.Up;
@@ -123,10 +154,16 @@ namespace SEGenerator.Building
             var rooms = m_design.Air.RoomOf;
             var fronts = m_site.Blocks.Where(b => b.IsDoor).SelectMany(b => b.Cells()).SelectMany(c => c.Neighbours()).Set();
             var near = own.SelectMany(b => b.Cells()).ToList();
+            var cabins = Cells.Parts(zones.Where(z => Furniture.IsCabin(z.Value)).Select(z => z.Key).Set()).ToList();
+            var cabinOf = cabins.SelectMany((cabin, i) => cabin.Select(c => (c, i))).ToDictionary(c => c.c, c => c.i, Vector3I.Comparer);
+            // the cabin a piece stands in or is set in the wall of
+            int? CabinOf(Block b) => b.Cells().Concat(b.Cells().SelectMany(c => c.Neighbours())).Where(cabinOf.ContainsKey).Select(c => (int?)cabinOf[c]).FirstOrDefault();
+            // (what's added stands in m_site already when it's asked about)
+            bool IsOnePerCabin(IReadOnlyList<Block> pieces) => cabins.Count == 0 || pieces.Select(CabinOf).Where(i => i != null).Distinct().All(i => m_site.Blocks.Where(b => kind.Of(b) > 0).Count(b => CabinOf(b) == i) <= 1);
             // (a space opened for want of floor is as good as a hall: what's put in it makes it what it is)
             int? RankOf(Vector3I c, string zone) => Furniture.Rank(kind, zone) ?? (m_opened.Contains(rooms[c]) ? Furniture.Rank(kind, "hall") : null);
             List<(int rank, HashSet<Vector3I> cells)> Tiers() => zones.Where(z => m_site.IsFree(z.Key) && !fronts.Contains(z.Key) && rooms.ContainsKey(z.Key)).Select(z => (cell: z.Key, rank: RankOf(z.Key, z.Value)))
-                .Where(z => z.rank != null).GroupBy(z => z.rank.Value, z => z.cell).OrderBy(g => g.Key).Select(g => (g.Key, g.Set())).ToList();
+                .Where(z => z.rank != null && (moved == null || z.rank <= 0)).GroupBy(z => z.rank.Value, z => z.cell).OrderBy(g => g.Key).Select(g => (g.Key, g.Set())).ToList();
             var net = like.Def.Ports.Count > 0 ? On(kind.Joins) : null;
             bool joins = net != null && m_site.Blocks.Any(net);
             var added = new List<Block>();
@@ -137,7 +174,7 @@ namespace SEGenerator.Building
             int planted = added.Count;
             Fill(Tiers());
             var unfit = new HashSet<int>();
-            for (int opened = 0; !IsEnough(Have()) && opened < VoidsMost; opened++)
+            for (int opened = 0; !IsEnough(Have()) && opened < VoidsMost && moved == null; opened++)
             {
                 int mark = m_site.Mark, notes = Notes.Count, before = added.Count;
                 if (!(OpenVoid(unfit) is int room))
@@ -155,7 +192,7 @@ namespace SEGenerator.Building
             {
                 foreach (var (rank, cells) in tiers)
                 {
-                    foreach (bool joined in joins ? new[] { true, false } : new[] { false })
+                    foreach (bool joined in !joins ? new[] { false } : moved != null ? new[] { true } : new[] { true, false })
                         foreach (var mirror in PairsFirst)
                         {
                             double have = Have();
@@ -180,6 +217,7 @@ namespace SEGenerator.Building
             if (added.Count > 0)
                 Notes.Add(string.Format("furnished {0} {1} in {2}", added.Count, name, string.Join(", ", added.Select(b => zones[b.Min]).Distinct().OrderBy(z => z, StringComparer.Ordinal))) + (planted > 0 ? ", " + planted + " on the irrigation" : ""));
             WarnMissed(kind.Name, added);
+            Astray += astray + loose;
             if (astray > 0)
                 Warnings.Add(string.Format("{0}: {1} of {2} added stand in another kind of room than their own ({3}), as the design has none with floor left for them", name, astray, added.Count, kind.Zone));
             int bare = shown ? added.Count(b => Unplanted(b.Min, b.Max) > 0) : 0;
@@ -195,6 +233,7 @@ namespace SEGenerator.Building
             {
                 Among = among,
                 Each = 1,
+                Within = moved != null ? Exact : Growth.Tolerance,
                 Mirror = mirror,
                 Joins = joined ? net : null,
                 Poses = Base6Directions.EnumDirections.Where(f => Frame.Square(f, up)).Select(f => new MyBlockOrientation(f, up)).ToList(),
@@ -205,7 +244,7 @@ namespace SEGenerator.Building
                 Misses = (min, max) => Exposed.Misses(like.Def, min, max, false),
                 Bar = BarOf(like.Def),
                 Fits = b => !IsBurnt(b) && b.Cells().Select(c => rooms[c]).Distinct().Count() == 1 && Lowest(b.Min, b.Max).All(shown ? IsGround : (Func<Vector3I, bool>)IsFloor) && Sides(b.Min, b.Max).Any(m_site.Cells.ContainsKey) && (shown || IsFacing(b)),
-                Accept = b => Passage.Keeps(b) && (shown || b.All(Passage.IsUsable)),
+                Accept = b => IsOnePerCabin(b) && Passage.Keeps(b) && (shown || b.All(Passage.IsUsable)),
                 Refusal = "no place leaves people their way, and what they use within reach",
             };
 

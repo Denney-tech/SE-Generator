@@ -29,6 +29,10 @@ namespace SEGenerator.Blueprints
         /// <summary>The cell its definition's Center falls on.</summary>
         public readonly Vector3I Position;
         public readonly MyBlockOrientation Orientation;
+        /// <summary>How it was put in place by hand, or null. A build leaves such a block where and as it is.</summary>
+        public string Hand { get; internal set; }
+        /// <summary>The block this one was before it was changed, or null: the first of them.</summary>
+        internal Block Origin { get; set; }
 
         public Block(Grid grid, MyObjectBuilder_CubeBlock data)
         {
@@ -231,6 +235,71 @@ namespace SEGenerator.Blueprints
         }
     }
 
+    /// <summary>Some of a hull's length, from a slice to another.</summary>
+    public readonly struct Stations
+    {
+        public readonly int Axis, From, To;
+
+        public Stations(int axis, int from, int to)
+        {
+            Axis = axis;
+            From = Math.Min(from, to);
+            To = Math.Max(from, to);
+        }
+
+        public bool Contains(Vector3I c) => c[Axis] >= From && c[Axis] <= To;
+    }
+
+    /// <summary>Cells put into a design's main grid at a slice of it: what lay ahead of that moved on.</summary>
+    public readonly struct Inserted
+    {
+        /// <summary>0 X, 1 Y, 2 Z; and which way along it is ahead.</summary>
+        public readonly int Axis, Sign;
+        /// <summary>The slice, and how many cells there are after it.</summary>
+        public readonly int At, By;
+        /// <summary>The stations of the hull that took them, where not all did.</summary>
+        public readonly Stations? Within;
+
+        public Inserted(int axis, int sign, int at, int by, Stations? within = null)
+        {
+            Within = within;
+            Axis = axis;
+            Sign = sign;
+            At = at;
+            By = by;
+        }
+
+        /// <summary>Where a slice is now; where it was, if only a part of the hull moved.</summary>
+        public int Moved(int station) => Within == null && (station - At) * Sign > 0 ? station + Sign * By : station;
+
+        public Vector3I Moved(Vector3I c)
+        {
+            if (Within?.Contains(c) != false && (c[Axis] - At) * Sign > 0)
+                c[Axis] += Sign * By;
+            return c;
+        }
+
+        /// <summary>Where some cells are now, with those put in between two of them.</summary>
+        public HashSet<Vector3I> Moved(IEnumerable<Vector3I> cells)
+        {
+            var were = new HashSet<Vector3I>(cells, Vector3I.Comparer);
+            var now = new HashSet<Vector3I>(Vector3I.Comparer);
+            foreach (var c in were)
+            {
+                now.Add(Moved(c));
+                var next = c;
+                next[Axis] += Sign;
+                for (int i = 1; i <= By && c[Axis] == At && Within?.Contains(c) != false && were.Contains(next); i++)
+                {
+                    var put = c;
+                    put[Axis] += Sign * i;
+                    now.Add(put);
+                }
+            }
+            return now;
+        }
+    }
+
     /// <summary>A design: its grids with every block placed, and which grid carries which.</summary>
     public sealed class Model
     {
@@ -245,9 +314,12 @@ namespace SEGenerator.Blueprints
         /// <summary>Its blocks by their entity ids.</summary>
         public readonly Dictionary<long, Block> ById = new Dictionary<long, Block>();
 
-        Model(BlueprintFile file)
+        readonly int? m_main;                          // it's looked at as this grid's
+
+        Model(BlueprintFile file, int? main = null)
         {
             File = file;
+            m_main = main;
             if (file.Grids.Count == 0)
                 throw new UserError(file.Path + " holds no grid");
             var first = Grid.World(file.Grids[0]);
@@ -263,11 +335,21 @@ namespace SEGenerator.Blueprints
                     top.Grid.Joint = b;
                     b.Grid.Children.Add(top.Grid);
                 }
-            Main = Grids.Where(g => g.Parent == null).OrderByDescending(g => g.TreeBlocks).First();
+            Main = main is int its ? Grids[its] : Grids.Where(g => g.Parent == null).OrderByDescending(g => g.TreeBlocks).First();
         }
 
         /// <summary>Mods the design's world lists that aren't installed, so their blocks and changes aren't seen.</summary>
         public IReadOnlyList<string> MissingMods { get; private set; }
+
+        /// <summary>What was put into its hull since it was read, in turn: what's said of the source's cells holds for where they are now.</summary>
+        public IReadOnlyList<Inserted> Inserted { get; private set; } = new Inserted[0];
+
+        /// <summary>What parts put into its hull are for.</summary>
+        public IReadOnlyList<(string label, HashSet<Vector3I> cells)> Zoned { get; internal set; } = new (string, HashSet<Vector3I>)[0];
+        /// <summary>Its zones were painted anew since it was read: Zoned has them all.</summary>
+        internal bool IsRepainted { get; set; }
+        /// <summary>The zones painted on its other grids, where that was changed since it was read; else null.</summary>
+        internal IReadOnlyList<KeyValuePair<(int grid, Vector3I cell), string>> ZonedElsewhere { get; set; }
 
         public IEnumerable<Block> Blocks => Grids.SelectMany(g => g.Blocks);
 
@@ -275,7 +357,8 @@ namespace SEGenerator.Blueprints
         public Dictionary<string, int> Unknown => Blocks.Where(b => b.Def == null).GroupBy(b => b.Key).ToDictionary(g => g.Key, g => g.Count());
 
         /// <summary>Reads a design (Paths.Find), with the mods it needs loaded into the game.</summary>
-        public static Model Read(string source)
+        /// <param name="others">Designs whose blocks are to be put in it: with the mods they need, too.</param>
+        public static Model Read(string source, IEnumerable<string> others = null)
         {
             string path = Paths.Find(source);
             var t = System.Diagnostics.Stopwatch.StartNew();
@@ -284,7 +367,7 @@ namespace SEGenerator.Blueprints
             Trace(t, "engine");
             var file = BlueprintFile.Read(path);
             Trace(t, "file");
-            var mods = ModFinder.For(file, out var missing);
+            var mods = ModFinder.For(file, others, out var missing);
             Trace(t, "mods found");
             Game.Use(mods);
             Trace(t, "mods loaded");
@@ -293,8 +376,50 @@ namespace SEGenerator.Blueprints
             return m;
         }
 
+        /// <summary>Reads another design beside one that's being built, with the mods that one has loaded: the game holds one set at a time.</summary>
+        internal static Model Beside(string source) => new Model(BlueprintFile.Read(Paths.Find(source))) { Source = source };
+
         /// <summary>A build as it stands, with the mods its source has loaded.</summary>
-        internal static Model Of(Building.Build build) => new Model(BlueprintFile.Of(build.Source.File, build.ToBlueprint())) { Source = build.Source.Source, MissingMods = build.Source.MissingMods };
+        internal static Model Of(Building.Build build)
+        {
+            var from = build.Source;
+            var m = new Model(BlueprintFile.Of(from.File, build.ToBlueprint()), from.m_main) { Source = from.Source, MissingMods = from.MissingMods, Inserted = from.Inserted, Zoned = from.Zoned, IsRepainted = from.IsRepainted, ZonedElsewhere = from.ZonedElsewhere };
+            foreach (var g in m.Grids)
+                Mark(g, build.Grids[g.Index]);
+            return m;
+        }
+
+        /// <summary>The design as one of its docked craft's, with nothing said of it: the others stand beside it.</summary>
+        internal Model About(int grid)
+        {
+            var m = new Model(File, grid) { MissingMods = MissingMods };
+            foreach (var g in m.Grids)
+                Mark(g, Grids[g.Index].Blocks);
+            return m;
+        }
+
+        /// <summary>This design with the blocks another has, where that came of it by changes that put no cells in the hull.</summary>
+        internal Model With(Model changed)
+        {
+            var m = new Model(changed.File, Main.Index) { Source = Source, MissingMods = MissingMods, Inserted = Inserted, Zoned = Zoned, IsRepainted = IsRepainted, ZonedElsewhere = ZonedElsewhere };
+            foreach (var g in m.Grids)
+                Mark(g, changed.Grids[g.Index].Blocks);
+            return m;
+        }
+
+        /// <summary>Marks a grid's first blocks as those they came from are.</summary>
+        internal static void Mark(Grid g, IReadOnlyList<Block> from)
+        {
+            for (int i = 0; i < from.Count; i++)
+                g.Blocks[i].Hand = from[i].Hand;
+        }
+
+        /// <summary>A design made of another by putting cells in its hull.</summary>
+        internal static Model Of(Model source, MyObjectBuilder_ShipBlueprintDefinition blueprint, Inserted inserted) => new Model(BlueprintFile.Of(source.File, blueprint), source.m_main)
+        {
+            Source = source.Source, MissingMods = source.MissingMods, Inserted = source.Inserted.Append(inserted).ToList(), Zoned = source.Zoned.Select(z => (z.label, inserted.Moved(z.cells))).ToList(), IsRepainted = source.IsRepainted,
+            ZonedElsewhere = source.ZonedElsewhere,
+        };
 
         static void Trace(System.Diagnostics.Stopwatch t, string step)
         {

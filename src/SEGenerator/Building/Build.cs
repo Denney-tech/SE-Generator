@@ -10,6 +10,7 @@ using SEGenerator.Blueprints;
 using VRage;
 using VRage.Game;
 using VRage.ObjectBuilders.Private;
+using VRageMath;
 
 namespace SEGenerator.Building
 {
@@ -58,6 +59,28 @@ namespace SEGenerator.Building
         }
 
         public IEnumerable<Block> Blocks => Grids.SelectMany(g => g);
+        /// <summary>{a grid's number: its new name}.</summary>
+        internal readonly Dictionary<int, string> Names = new Dictionary<int, string>();
+
+        /// <summary>Blocks of other grids that may be built through.</summary>
+        internal readonly HashSet<Block> Yields = new HashSet<Block>();
+
+        /// <summary>A grid's number in the file that's written: one with no block left isn't in it.</summary>
+        internal int NumberOf(int grid) => Grids.Take(grid).Count(g => g.Count > 0);
+
+        /// <summary>The build read back as a design of the same grid's: read by itself, its main one is its biggest, which a craft may have become.</summary>
+        internal Model Main(Model written)
+        {
+            int main = written.Grids.Count == Grids.Count ? Source.Main.Index : NumberOf(Source.Main.Index);
+            return written.Main.Index == main ? written : written.About(main);
+        }
+
+        /// <summary>The grids that stand elsewhere than in the source.</summary>
+        readonly Dictionary<int, MatrixD> m_worlds = new Dictionary<int, MatrixD>();
+
+        /// <summary>Where a grid stands, as saved.</summary>
+        internal MatrixD WorldOf(Grid grid) => m_worlds.TryGetValue(grid.Index, out var world) ? world : Grid.World(grid.Data);
+        internal void Stand(Grid grid, MatrixD world) => m_worlds[grid.Index] = world;
 
         /// <summary>An entity id nothing in the design has.</summary>
         public long NewId()
@@ -102,8 +125,12 @@ namespace SEGenerator.Building
             {
                 var grid = Copy(g.Data);
                 grid.CubeBlocks = Grids[i].Select(b => b.AsSaved).ToList();
+                if (Names.TryGetValue(i, out string name))
+                    grid.DisplayName = name;
                 if (Groups[i].Count > 0)
                     grid.BlockGroups = Groups[i].ToList();
+                if (m_worlds.TryGetValue(i, out var world))
+                    grid.PositionAndOrientation = new MyPositionAndOrientation(world);
                 return grid;
             }).ToArray();
             bp.DLCs = NecessaryDlcs(bp.CubeGrids);
@@ -114,7 +141,7 @@ namespace SEGenerator.Building
         public static void Clear(string folder)
         {
             if (Directory.Exists(folder))
-                foreach (string name in new[] { "bp.sbc", "bp.sbcB5", "mods.json" })
+                foreach (string name in new[] { "bp.sbc", "bp.sbcB5", "mods.json", "edits.json", "manual.json", "zones.json", "source.json" })
                     File.Delete(Path.Combine(folder, name));
         }
 
@@ -125,7 +152,9 @@ namespace SEGenerator.Building
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, "bp.sbc"), part = path + ".part", mods = Path.Combine(folder, "mods.json");
             var defs = MyObjectBuilderSerializerKeen.CreateNewObject<MyObjectBuilder_Definitions>();
-            defs.ShipBlueprints = new[] { ToBlueprint() };
+            var bp = ToBlueprint();
+            bp.CubeGrids = bp.CubeGrids.Where(g => g.CubeBlocks.Count > 0).ToArray();
+            defs.ShipBlueprints = new[] { bp };
             if (!MyObjectBuilderSerializerKeen.SerializeXML(part, false, defs))
                 throw new IOException("the game couldn't write " + path + " (its log says why)");
             File.Delete(path + "B5");
@@ -133,7 +162,7 @@ namespace SEGenerator.Building
             File.Move(part, path);
             File.Delete(mods);
             if (Source.File.Mods != null)
-                File.WriteAllText(mods, System.Text.Json.JsonSerializer.Serialize(Source.File.Mods));
+                File.WriteAllText(mods, System.Text.Json.JsonSerializer.Serialize(Source.File.Mods.Concat(ModFinder.Others(Source.File.Mods, Blocks))));
             return path;
         }
 

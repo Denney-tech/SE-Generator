@@ -6219,7 +6219,7 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       whole ship again for every six; a piece that joins the conveyors by fewer pieces goes first; a room that isn't
       the same on both sides gets single pieces after the pairs. 24 designs asked for nine kinds: no fault, every
       piece usable by the game's whole walk afterwards. Beside the Python on five of them, as many or more placed.
-      Not yet: cabins' kits and an airlock's own tank, which come with the rooms a stretch or a growth adds.
+      Cabins' kits and an airlock's own tank came with the rooms a stretch or a growth adds.
     - **Sun blocks on the hull** (`SunBlocks`, `SunPlaces`, `SunRequest`, `KeepOut`; targets solar panels, oxygen farms, algae
       farms; `--sun KIND:on=PLACES:only=SURFACES:point=out|along:edges=take`, `--sun-zone`, `--sun-wings CELLS:square|angled|stepped`
       for the Python's seven options): the Python's rule (flat on a surface, half on solid faces, six cells of open sky, the
@@ -6259,13 +6259,112 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       unasked, rooms take mirrored pairs and then single pieces; an unwalked room isn't dead space under a ceiling alone; a
       mixed piece is turned until people can use it, or left as it was; the farm plots go on a shown irrigation system
       only where somebody can stand level with its top, and the build says when nobody can.
-    - **Moved to the room-growing part,** as they only matter with rooms it adds: `--replace` and `--relocate`, the production
-      room's and the mess hall's layouts, airlock automation, cabins' kits. The skin's shapes come with it too: with the
-      hull kept they only give back the source's own armour.
+    - **Done in the room-growing part** (below), as they only matter with rooms it adds: `--replace` and `--relocate`, the
+      production room's and the mess hall's layouts, airlock automation, cabins' kits.
     - **Smaller models that found no place** aren't passed over any more because a bigger one would overshoot: the rooms'
       walls and closets are tried with them.
     - **Counted types are left alone:** an acceleration target neither adds nor takes thrusters of a type that
       `thrusters.WAY.TYPE` counts (the two undid each other).
+    - **Longer hulls** (`Stretch`, `Slices`, `Section`, `SectionEnds`; `--stretch`, with the Python's words): the Python's
+      rules for where to cut, what's repeated and how the cut is mended. What differs:
+      - **A cut is taken only when the finished hull is as good:** one piece, no blocks in each other, every sealed room
+        still sealed, no two rooms run into one, the walk and what people use as before. The best cuts are made in turn
+        until one is. Where none is, the reason is given for each. The Python kept its cut and listed what broke.
+      - **Air is followed by the game's rules,** through dead space too, so what closes a gap is only what has to.
+      - The slice's armour pieces go on by their own section at the cut's face, worked out from the game's physics.
+      - Conveyor lines the cut parts are joined again by the router, once the hull stands.
+      - 79 designs, three cells longer: 51 have a cut that works, and none of those built has a fault.
+    - **Zones in the new part, bulges, fits** (`SectionRooms`, `Fitting`; `zone=`, `rooms=`, `walls=`, `bulge=`, `bulgeh=`, `smooth=`, `fit`,
+      `prop`): as the Python has them. A bulge is a cut to one side kept to some stations, made once on each side, with
+      wedges at its ends shaped from the design's own armour.
+    - **New decks** (`SectionDeck`; `decks=N`, `deckzones=`, `--decks N`): a cut along up with a floor and a room put in. What
+      stands on the roof goes up with it, with whatever holds it; stairs, a ladder shaft or a shaft in the hull's wall
+      lead up, the first that leaves the walk whole. Up to three levels are tried. On 40 designs 18 get one, all three
+      among them that the Python makes. Small grids are refused: nobody stands in a deck of theirs.
+    - **A wider cockpit** (`Stretched.Cockpit`; `cockpit=CELLS`, `--cockpit CELLS`): both sides move out from the helm, or from the
+      room's walls where that fails; a bridge set's helm goes on in the set's own straight pieces.
+    - **The skin faired** (`Fairing`; `fair[:drop=TYPE@PLACES]`, `--fair`, `--bank WAY:cover`): the Python's measure (the hull smoothed over a
+      cell, and the neighbours' faces), but:
+      - Heavy armour, small grids and every shape the design's own skin has are used, not light armour's 17.
+      - A piece on a seam is changed only where that takes a step away. The Python's rule also traded one thin tip for
+        another, which left teeth along an edge.
+      - Each change is asked about what the piece holds (the game's mounts), the rooms' air and the thrusters' flames.
+        A mirrored hull is changed alike on both sides.
+      - The neighbours' faces weigh four times what they do in the Python: covers round banks came out less jagged.
+    - **Edits by hand** (`Editing/`; `SEGenerator edit --out DIR EDITS SOURCE`): build mode's edit lists, read as the viewer writes
+      them, one edit at a time; one that can't be made is undone whole and the reason given. Against the Python the same
+      random edits came out alike, mirrored ones too, but for these:
+      - What nothing holds isn't added or pasted: the game would drop it.
+      - A wall, room or enclosure is asked about by the game's air. An edit that would let a sealed room's air out is
+        refused, and an enclosed room that isn't airtight is told of, with the blocks its air gets through. (The Python
+        called those closed, and failed on cells with a machine's shell round them.)
+      - The grids a moved joint carries go along.
+    - **... and in the middle of a build** (`HandStep`, `Stretched.Change`; `--edits FILE[:after=stretch|bulge|cockpit|decks|build]`): the
+      Python's manual steps. A block put in place by hand carries that mark (`Block.Hand`) through every cut and build, and
+      no stage takes, moves or restyles it; the build's own check looks. Conveyor lines an edit parts are joined again,
+      through what a removal was filled with if need be. After the build the edits are made on what was built, and its
+      conveyors seen to once more.
+      - Beside each build: `manual.json` and `zones.json` as the Python's, and `source.json`. That one has the cells put into the
+        hull, so what the owner said of the source (corrections) is looked for where it went.
+    - **Rooms built onto the hull** (`Compartments`; `--grow FLOOR[:SIDE[:auto|mirror|none[:spare|match[:ZONE[:bolted|hull]]]]]`): the
+      Python's grown rooms and its airlocks bolted on or cut through the hull. A place is taken where a door can go in for
+      a wall block beside people on a level floor, and the game's air, mounts and walk say afterwards whether the design
+      is as it was and the room holds air. What differs:
+      - **One plain box with bevelled edges,** in the paint most of the hull round it wears, not the skin's rules piece by piece.
+      - **What leaks is mended:** up to four slopes beside the room are made cubes, and a door whose leaves stand at one
+        side of its cell is turned round. Rooms fit on more designs: 5 of the first 12, the Python 2.
+      - An airlock leads out of a room that holds air where there is one, and the build says when none does.
+    - **What works an airlock** (`Locks`; `--airlock-automation interlock|cycle|none`, `--airlock-tank`): the Python's wiring, as it
+      was found right in the game's code: a sensor, the vent's own two actions, and an event controller a door. The event
+      is looked up in the game's definitions. What differs:
+      - An airlock that's to be automated gets its vent without being asked for one.
+      - A controller or sensor with no place beside the way through goes behind another block there, or into the hull
+        beside the airlock, as they work by themselves. So nearly all have the interlock.
+      - Its own tank stands in line with the vent, and the room is made in a shape that has such a line.
+      - The sensor's field is the biggest box of the airlock's own cells round the way through, so it never sees people
+        in a room beside an airlock that isn't a plain box.
+      - The build's own check reads the automation back as the analysis does (`AirlockWorks`), and sees that the tank is on a
+        network with the vent alone.
+    - **Machines for others** (`Replacing`; `--replace KIND=TYPE/SUBTYPE`): as much of a kind by another block, in the space the old ones
+      leave first. All at once, or those of a model, or one at a time where the new one is no bigger. What differs: the
+      new ones go on as the old, with their ids, names, groups and settings, so toolbars still work them. What can't be
+      replaced without harm stays, and is told of.
+    - **The production room's layout** (`ProductionRoom`; both refineries and assemblers replaced, a stretch's production zone;
+      `--production-rows SIDE.KIND=A..B`): the Python's pairs across an aisle, port on port where that goes. What differs:
+      - Each deck of the zone is tried, the widest first; the Python looked at the lowest only.
+      - Interior structure is cleared, but never what keeps the room's air in.
+      - The pairs stand for as many of the old machines as they make up for, with their names and groups.
+      - A catwalk over the aisle is kept only if the game's walk gets people onto it.
+      - Most rooms are too low (the machines are 4 cells tall): laid out on 2 of the first 27 designs that took such a
+        section. The build says how much of the floor is clear to that height, and puts the machines along the walls.
+    - **The mess hall's layout** (`MessHall`; `--mess tables=N|desks=N|windows=yes|no|window=KEY`): the Python's tables of four corner desks,
+      and desks at windows set in the hull. What differs: people must be able to use every desk (the game's walk), a window
+      goes in only where the room keeps its air, and on a mirrored hull each table and desk is followed by its twin.
+    - **What a room is furnished with** (`Furniture.Kits`): the Python's kits by zone. A cabin gets one of each piece of its kit, before
+      any other room does, and nothing else.
+    - **The people aboard** (`CrewRequest`; `--crew N[:TIER]`, `--passengers N[:TIER]`): the Python's ranks, needs and cabins as targets and rooms of
+      the new section. What differs: a new cabin always gets its own bed and the rest of its kit (the Python left it empty
+      where the design had beds enough elsewhere), and with `--most` a hull that takes no such rooms is built without them
+      and says so.
+    - **A spare room's use** is suggested as the Python did it (what most designs have that this one hasn't), and the room is
+      zoned so.
+    - **Targets on docked craft** (`Hangar`, `WaysOut`, `GridRequest`; `--target grid:G:NAME=SPEC`, `--stage grid:G[:STAGE]=F`, `--crew grid:G=N`): a craft is
+      built where it stands, as a design by itself, with everything beside it in its way. What differs:
+      - **Whether it gets out** is asked of the game's physics: the columns ahead of its own body, along the carrier's six
+        ways, met by what isn't an open door. The Python slid points of the models.
+      - **What the carrier gives up** is asked of the carrier's own rules for taking a block away: its air, its walk, its
+        conveyors and what it holds up. The Python judged by the block's family and the rooms beside it.
+      - Machines given up come back through the carrier's own build, as a target for what it had.
+      - Not yet: the Python's stretch of a bay whose hull is in a craft's way.
+    - **The layout's rules** (`LayoutRules`, `Sorting`; `--layout sort`, `--layout KIND=DECK|any`): the Python's: a room on a deck its kind has no
+      place on, in the design this one was made from, is told of, or moved there. What differs: a move is an edit, by
+      the game's air, so a room whose floor or walls let air through isn't moved (the reason names the blocks). Detailed
+      ships mostly have such floors: of 16 zones painted on wrong decks none could be walled in; in a plain hall it works.
+    - **Furniture to its own rooms** (`--relocate TARGET`): a piece goes only where there's floor for it in a room of its zone; the
+      Python took all of them out first and put some back in another wrong room.
+    - **Fewer docked craft** (`CraftRequest`; `--ships N`, `--remove-ship GRID`, `--ship-name GRID=NAME`): they go before the build, not
+      after it, so their berths are free space to it. What was locked to one is let go, and toolbars left naming parts
+      of one are told of.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 
