@@ -288,12 +288,14 @@ namespace SEGenerator.Analysis
                 : room.Cells.Count * Volume <= MaintenanceMost && votes.Inside.Count == 0 && families.Overlaps(Service) ? "maintenance" : room.LiftShaft ? "lift shaft" : null;
         }
 
-        /// <summary>The vents that serve a room: in it, in its walls with their grate on it, or at the end of a duct line that opens on it.</summary>
+        /// <summary>The vents that serve a room: those whose air is the room's, or at the end of a duct line that opens on it.</summary>
         public HashSet<Block> VentsOf(HashSet<Vector3I> room)
         {
-            var vents = new HashSet<Block>(room.Select(At).Where(b => b?.Type == "AirVent"));
+            var vents = new HashSet<Block>();
             var beyond = room.SelectMany(c => c.Neighbours()).Where(c => !room.Contains(c)).Set();
-            vents.UnionWith(beyond.Select(At).Where(b => b?.Type == "AirVent" && b.Cells().Any(c => room.Contains(c.Next(b.ToGrid(Direction.Forward))))));
+            foreach (var b in room.Concat(beyond).Select(At).Where(b => b?.VentsAt != null))
+                if (Serves(Grid.Cells, b, room))
+                    vents.Add(b);
             var ducts = beyond.Where(c => At(c)?.Family == "air ducts").Set();
             var todo = new Queue<Vector3I>(ducts.Sorted());
             while (todo.Count > 0 && ducts.Count < DuctReach)
@@ -304,6 +306,10 @@ namespace SEGenerator.Analysis
                         todo.Enqueue(n);
             return vents;
         }
+
+        /// <summary>Whether a vent's air is a room's, as the cells' blocks stand.</summary>
+        internal static bool Serves(Dictionary<Vector3I, Block> cells, Block vent, HashSet<Vector3I> room) => vent.VentsAt is Vector3I at
+            && (room.Contains(at) || Cells.Around.Any(d => room.Contains(at.Next(d)) && Air.Passes(cells, at, d)));
 
         /// <summary>... those that work it as an airlock's do.</summary>
         public IEnumerable<Block> WorkingVents(HashSet<Vector3I> room) => VentsOf(room).Where(v => ((MyObjectBuilder_AirVent)v.Data).IsDepressurizing

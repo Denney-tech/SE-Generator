@@ -23,18 +23,47 @@ namespace SEGenerator.Building
         /// <summary>How many cells each open one is over the walk.</summary>
         public readonly Dictionary<Vector3I, int> Height = new Dictionary<Vector3I, int>(Vector3I.Comparer);
 
+        readonly HashSet<Vector3I> m_hull;
+
+        /// <summary>Opens the air round some cells, as far as nothing closes it off to the eye; the cells it adds.</summary>
+        List<Vector3I> Spread(Site site, IEnumerable<Vector3I> from)
+        {
+            var added = new List<Vector3I>();
+            var todo = new Queue<Vector3I>(from);
+            while (todo.Count > 0)
+                foreach (var n in todo.Dequeue().Neighbours())
+                    if (m_hull.Contains(n) && !site.Others.Contains(n) && (!site.Cells.TryGetValue(n, out var b) || SeenThrough.Contains(b.Family)) && Open.Add(n))
+                    {
+                        added.Add(n);
+                        todo.Enqueue(n);
+                    }
+            return added;
+        }
+
+        /// <summary>Takes in where people have come to walk since.</summary>
+        internal void Reach(Site site, Passage passage)
+        {
+            var walked = passage.Standing.Where(c => m_hull.Contains(c) && Walk.Add(c)).ToList();
+            var open = walked.Where(Open.Add).ToList();
+            open.AddRange(Spread(site, walked));
+            var kept = open.Where(Kept.Add).ToList();
+            site.OnBack(() =>
+            {
+                Walk.ExceptWith(walked);
+                Open.ExceptWith(open);
+                Kept.ExceptWith(kept);
+            });
+        }
+
         /// <param name="ceiling">The height in cells a zone keeps clear, the walk's own cell counted (null: all of it); with none given every room stays as it was built.</param>
         public RoomSpace(Site site, Design design, Func<string, int?> ceiling = null)
         {
             var hull = design.Air.Envelope.Volume;
             var up = design.Frame.Up;
+            m_hull = hull;
             Walk = design.Walk.Reached.Where(hull.Contains).Set();
             Open = Walk.Set();
-            var todo = new Queue<Vector3I>(Walk);
-            while (todo.Count > 0)
-                foreach (var n in todo.Dequeue().Neighbours())
-                    if (hull.Contains(n) && !site.Others.Contains(n) && (!site.Cells.TryGetValue(n, out var b) || SeenThrough.Contains(b.Family)) && Open.Add(n))
-                        todo.Enqueue(n);
+            Spread(site, Walk);
 
             Vector3I over = Base6Directions.GetIntVector(up);
             Vector3I Column(Vector3I c) => c - over * Frame.Along(c, up);
@@ -70,6 +99,7 @@ namespace SEGenerator.Building
             m_site = site;
             m_kept = rooms.Open.Concat(design.Air.Rooms.Where(r => r.Sealed).SelectMany(r => r.Cells)).Set();
             m_space = design.Air.Space.Set();
+            m_kept.ExceptWith(m_space);
             m_low = site.Grid.Min - 1;
             m_high = site.Grid.Max + 1;
         }
@@ -80,6 +110,7 @@ namespace SEGenerator.Building
             m_site = site;
             m_kept = air.Rooms.Where(r => r.Sealed).SelectMany(r => r.Cells).Set();
             m_space = air.Space.Set();
+            m_kept.ExceptWith(m_space);
             m_low = site.Grid.Min - 1;
             m_high = site.Grid.Max + 1;
         }
@@ -89,15 +120,21 @@ namespace SEGenerator.Building
         /// <summary>Whether the rooms keep their air with the blocks in some cells changed. If they do, that's how it is from now on.</summary>
         public bool Holds(IEnumerable<Vector3I> changed)
         {
+            // (a cell that was open to space and is filled isn't any more: opened again, the air must be followed through it anew)
+            var now = changed.ToList();
+            var were = now.Where(m_space.Remove).ToList();
             var grown = new List<Vector3I>();
             var seen = new HashSet<Vector3I>(Vector3I.Comparer);
-            foreach (var c in changed)
+            foreach (var c in now)
                 if (!Air.IsSolid(m_site.Cells, c) && Cells.Around.Any(d => IsSpace(c.Next(d)) && Air.Passes(m_site.Cells, c, d)) && seen.Add(c))
                     grown.Add(c);
             for (int i = 0; i < grown.Count; i++)
             {
-                if (m_kept.Contains(grown[i]) && !IsSpace(grown[i]))
+                if (m_kept.Contains(grown[i]))
+                {
+                    m_space.UnionWith(were);
                     return false;
+                }
                 foreach (var d in Cells.Around)
                 {
                     var n = grown[i].Next(d);
@@ -106,7 +143,11 @@ namespace SEGenerator.Building
                 }
             }
             var news = grown.Where(m_space.Add).ToList();
-            m_site.OnBack(() => m_space.ExceptWith(news));
+            m_site.OnBack(() =>
+            {
+                m_space.ExceptWith(news);
+                m_space.UnionWith(were);
+            });
             return true;
         }
     }

@@ -10,6 +10,7 @@ using VRage.Game;
 using VRage.Game.Components;
 using VRage.Game.Components.Interfaces;
 using VRage.Game.Entity.UseObject;
+using VRage.Game.Models;
 using VRage.Game.ObjectBuilders.ComponentSystem;
 using VRageMath;
 
@@ -51,12 +52,16 @@ namespace SEGenerator.Blueprints
         /// <summary>The faces a character uses it from, in its own directions: where its model has something to use, but for its conveyor
         /// ports (they open its inventory too).</summary>
         public readonly IReadOnlyList<Base6Directions.Direction> UseFaces = new Base6Directions.Direction[0];
+        /// <summary>What a character reaches for to use it, in metres from its middle in its own axes, and from how far; its conveyor ports where it has nothing else.</summary>
+        public readonly IReadOnlyList<(Vector3D at, double range)> UsePoints = new (Vector3D, double)[0];
         /// <summary>It's used from its own space only, as a medical room is.</summary>
         public readonly bool UsedInside;
         /// <summary>The m3 its inventories hold, in a world that doesn't enlarge them.</summary>
         public readonly double Holds;
         /// <summary>It can hold items.</summary>
         public readonly bool HasInventory;
+        /// <summary>The cell an air vent takes its air from and gives it to, as a port's; null for one that does neither.</summary>
+        public readonly Vector3I? Vents;
         /// <summary>What its flames burn at full thrust, a thruster.</summary>
         public readonly IReadOnlyList<Flame> Flames = new Flame[0];
         readonly Dictionary<(MyBlockOrientation, int), Mirrored?> m_mirrored = new Dictionary<(MyBlockOrientation, int), Mirrored?>();
@@ -93,7 +98,9 @@ namespace SEGenerator.Blueprints
                             .Where(d => MyGridGasSystem.IsAirtightBlock(block, it.Current, Base6Directions.GetVector(d))).Aggregate(0, (bits, d) => bits | 1 << (int)d);
                     if (block.FatBlock is MyThrust engine)
                         Flames = Flame.Of(engine);
-                    UseFaces = FacesUsed(block.FatBlock, out UsedInside);
+                    if (game is MyAirVentDefinition && !string.IsNullOrEmpty(game.Model) && MyModels.GetModelOnlyDummies(game.Model).Dummies.TryGetValue("vent_001", out var vent))     // (as MyAirVent finds its room)
+                        Vents = grid.WorldToGridInteger((MatrixD.Normalize(vent.Matrix) * block.FatBlock.WorldMatrix).Translation) - block.Position;
+                    UseFaces = FacesUsed(block.FatBlock, out UsedInside, out UsePoints);
                     if (block.FatBlock != null && !string.IsNullOrEmpty(game.Model))
                         UpgradePorts = MyMultilineConveyorEndpoint.GetLinePositions(block.FatBlock, "detector_upgrade")
                             .Select(p => new Port(p.LocalGridPosition, p.Direction, false)).ToList();
@@ -150,7 +157,7 @@ namespace SEGenerator.Blueprints
             };
         }
 
-        static List<Base6Directions.Direction> FacesUsed(MyCubeBlock block, out bool inside)
+        static List<Base6Directions.Direction> FacesUsed(MyCubeBlock block, out bool inside, out IReadOnlyList<(Vector3D, double)> reached)
         {
             const double OnFace = 0.7;                          // of the way from the middle to the face; deeper, it's used from the block's own space
             var points = new List<IMyUseObject>();
@@ -158,7 +165,10 @@ namespace SEGenerator.Blueprints
             uses?.LoadDetectorsFromModel();                     // (the game does only on a grid with physics)
             uses?.GetInteractiveObjects(points);
             var faces = new List<Base6Directions.Direction>();
+            var all = points.ToList();
             points.RemoveAll(p => p.Dummy == null || p.Dummy.Name.IndexOf("conveyor", StringComparison.OrdinalIgnoreCase) >= 0);
+            reached = (points.Count > 0 ? points : all).Select(p => (Vector3D.Transform(p.ActivationMatrix.Translation, block.PositionComp.WorldMatrixInvScaled),
+                Math.Min(MyConstants.DEFAULT_INTERACTIVE_DISTANCE, (double)p.InteractiveDistance))).ToList();
             foreach (var p in points)
             {
                 var half = new Vector3(block.BlockDefinition.Size) * block.CubeGrid.GridSize / 2;

@@ -2920,7 +2920,6 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         if t == "style only":
             why = "the %s stage's fidelity leaves its anchors as style only: the systems stage chooses (not built yet)" % stage
         elif target in FACILITIES and wanted > have:
-            from . import furnish
             why = furnish.add(site, target, wanted, have, sym, t, changes)
         elif target in FACILITIES:
             blocks = [a for a in site.anchors if a["grid"] == site.gi and furnish.counts_as(a, target)]
@@ -2965,7 +2964,6 @@ def adjust(design, placed, ctx, spec, symmetric=True, auto=(), fidelity_of=lambd
         elif target == "irrigation" and "irrigation:visible" in (auto or ()):
             # --irrigation visible: furnished where the farm plots go (their zone's floor), before them, so they
             # stand on it (furnish ranks a plot on the irrigation first)
-            from . import furnish
             have2 = sum(1 for a in site.anchors if a["grid"] == site.gi and KINDS[target]["test"](a))
             why = furnish.add(site, target, wanted, have2, False, tier(fidelity_of("zoning")), changes)
         elif target in KINDS:

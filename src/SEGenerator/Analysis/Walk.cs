@@ -116,6 +116,7 @@ namespace SEGenerator.Analysis
         internal IReadOnlyCollection<Vector3I> Places => m_stood;
         internal double Height => 2 * m_middle;
         /// <summary>The room it takes up at a place, in the grid's metres: a capsule from its feet to its head.</summary>
+        internal Vector3D EyesAt(Vector3I p) => FeetAt(p) + new Vector3D(m_up) * EyeHeight;
         internal (Vector3D from, Vector3D to, double radius) BodyAt(Vector3I p)
         {
             var feet = FeetAt(p);

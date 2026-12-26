@@ -43,7 +43,7 @@ namespace SEGenerator.Building
     /// the hull's plating where ducts may take its place, or over the outside where that's allowed. Never through a room, another block,
     /// a flame or another grid's cells, and never longer than a share of the grid: rather no way than a volume full of conveyors.
     /// </summary>
-    public sealed class Router
+    public sealed partial class Router
     {
         /// <summary>Where a piece runs: in dead space, in place of the hull's plating, or in the open outside.</summary>
         public enum Run { Inside, Hull, Outside }
@@ -65,11 +65,15 @@ namespace SEGenerator.Building
         readonly HashSet<Vector3I> m_leaks = new HashSet<Vector3I>(Vector3I.Comparer);      // plating whose place no duct seals
         readonly Dictionary<Run, (BlockDef straight, BlockDef bend)> m_style = new Dictionary<Run, (BlockDef, BlockDef)>();
         readonly BlockDef m_junction;
+        internal BlockDef Junction => m_junction;
+        readonly Func<BlockDef, BlockDef> m_prefer;
         readonly Block m_paint;
 
         /// <summary>Ducts may take the place of the hull's plating.</summary>
         public bool MaySwap = true;
         public Over Outside = Over.Avoid;
+        /// <summary>Whether pieces laid leave people their way.</summary>
+        internal Func<IReadOnlyList<Block>, bool> Accept = pieces => true;
         /// <summary>Plating ducts may take whatever MaySwap says: a stretch's floor filler.</summary>
         public readonly HashSet<Vector3I> Filler = new HashSet<Vector3I>(Vector3I.Comparer);
 
@@ -80,7 +84,7 @@ namespace SEGenerator.Building
             m_rooms = rooms;
             m_seal = seal;
             m_hull = design.Air.Envelope.Volume;
-            prefer = prefer ?? (d => d);
+            prefer = m_prefer = prefer ?? (d => d);
             bool large = site.Grid.Large;
             m_junction = prefer(BlockDef.Find(large ? "Conveyor/LargeBlockConveyor" : "Conveyor/SmallBlockConveyor"));
             var pieces = site.Blocks.Where(IsPiece).ToList();
@@ -139,8 +143,11 @@ namespace SEGenerator.Building
                     if (there && m_laid.Contains(o) && o.Def != m_junction)             // a way laid before runs past the port
                     {
                         var junction = m_site.Like(o, m_junction, at, MyBlockOrientation.Identity, plain: true);
+                        int before = m_site.Mark;
                         Swap(o, junction);
-                        return new List<Block> { junction };
+                        if (Accept(new[] { junction }))
+                            return new List<Block> { junction };
+                        m_site.Back(before);
                     }
                 }
                 starts.Add((at, p.Direction));
@@ -153,17 +160,35 @@ namespace SEGenerator.Building
                     ends[at] = ways = new List<Direction>();
                 ways.Add(Base6Directions.GetFlippedDirection(p.Key.way));
             }
+            var barred = new HashSet<Vector3I>(Vector3I.Comparer);          // for this block: it, or a way laid later, may do with them again
             for (int i = 0; i < Tries; i++)
             {
                 int mark = m_site.Mark;
-                var way = Search(starts, ends, longest, outside);
+                var way = Search(starts, ends, longest, outside, barred);
                 if (way == null)
                     return null;
                 // (what hung on the plating must still hang together: a pair of pipes there may hold only each other)
                 var held = way.Where(c => c.run == Run.Hull && m_site.Cells.ContainsKey(c.cell)).Select(c => Mounts.Of(m_site.Cells[c.cell], m_site.Cells).ToList()).ToList();
                 var pieces = Lay(way);
                 if (pieces != null && held.All(m_site.StillTogether) && m_seal.Holds(way.Where(c => c.run == Run.Hull).Select(c => c.cell)))
-                    return pieces;
+                {
+                    if (Accept(pieces))
+                        return pieces;
+                    // (some stand in people's way: another way round those, or round them all where no one of them does it)
+                    bool IsWrong(Block p)
+                    {
+                        int laid = m_site.Mark;
+                        bool accepted = Accept(new[] { p });
+                        m_site.Back(laid);
+                        return !accepted;
+                    }
+                    var wrong = pieces.Where(IsWrong).ToList();
+                    m_site.Back(mark);
+                    barred.UnionWith((wrong.Count > 0 ? wrong : pieces).Select(p => p.Min));
+                    if (pieces.Count == 0)
+                        return null;
+                    continue;
+                }
                 m_site.Back(mark);
                 var plating = way.Where(c => c.run == Run.Hull).Select(c => c.cell).ToList();
                 if (plating.Count == 0)
@@ -204,7 +229,7 @@ namespace SEGenerator.Building
         }
 
         /// <summary>The cheapest way from a start to an end, by A*: the cells, each with the way in and the way out.</summary>
-        List<(Vector3I cell, Direction into, Direction outOf, Run run)> Search(List<(Vector3I cell, Direction way)> starts, Dictionary<Vector3I, List<Direction>> ends, int? longest, double? outside)
+        List<(Vector3I cell, Direction into, Direction outOf, Run run)> Search(List<(Vector3I cell, Direction way)> starts, Dictionary<Vector3I, List<Direction>> ends, int? longest, double? outside, HashSet<Vector3I> barred)
         {
             var g = m_site.Grid;
             int most = longest ?? Math.Max(LongestLeast, (int)(LongestShare * (g.Max - g.Min).AbsMax()));
@@ -214,7 +239,7 @@ namespace SEGenerator.Building
             (double cost, Run run)? At(Vector3I c)
             {
                 if (!costs.TryGetValue(c, out var k))
-                    costs[c] = k = c.IsInsideInclusiveEnd(low, high) ? Cost(c, outside) : null;
+                    costs[c] = k = c.IsInsideInclusiveEnd(low, high) && !barred.Contains(c) ? Cost(c, outside) : null;
                 return k;
             }
             var goals = ends.Keys.Where(c => At(c) != null).ToArray();

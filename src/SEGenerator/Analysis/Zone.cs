@@ -69,6 +69,8 @@ namespace SEGenerator.Analysis
         // rooms no vent holds air in
         static readonly HashSet<string> Outside = new HashSet<string> { "exterior deck", "docking bay", "landing pad", "open hangar" };
 
+        internal static bool IsInside(RoomUse r) => !Outside.Contains(r.Label);
+
         public readonly List<Block> Blocks;
         /// <summary>{room: its vents}, those with any.</summary>
         public readonly Dictionary<int, int> ByRoom;
@@ -87,7 +89,7 @@ namespace SEGenerator.Analysis
             Blocks = g.Blocks.Where(b => b.Type == "AirVent" || b.Type == "OxygenGenerator" || b.Type == "OxygenFarm" || b.Type == "OxygenTank" && !b.Subtype.Contains("Hydrogen")).ToList();
             ByRoom = uses.Rooms.Select(r => (r.Index, vents: uses.VentsOf(r.Room.Cells).Count)).Where(r => r.vents > 0).ToDictionary(r => r.Index, r => r.vents);
             var locks = uses.Rooms.Where(r => r.Kind == "airlock").ToList();
-            var inner = uses.Rooms.Where(r => r.Kind != "airlock" && !Outside.Contains(r.Label)).ToList();
+            var inner = uses.Rooms.Where(r => r.Kind != "airlock" && IsInside(r)).ToList();
             int Size(RoomUse r) => r.Room.Cells.Count;
             var vented = inner.Where(r => ByRoom.ContainsKey(r.Index)).ToList();
             Vented = vented.Select(r => r.Index).ToList();

@@ -6179,6 +6179,50 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       can't load the grid. The Python kept them, for its hydrogen engines (fixed there: `blockstyle.rename`).
       24 designs in the game's own look, in Heavy Industry's, and with a DLC filter: no fault read back.
       Not built yet: fitting a look of another shape on a sub-grid.
+    - **Thruster banks** (`ThrustBanks`; `--bank WAY[.TYPE][:shape=|:split=|:max=|:mirror=]`, `--thrust-fill
+      WAY=TYPE[+TYPE]`, targets `thrusters.WAY.TYPE`): the Python's rules, but for what goes first: the placement rules,
+      then the bank's shape, then the fewest conveyor pieces. Where no bank takes more the row rule goes on, and the
+      warning says why. 24 designs under four settings: no fault read back, and by the bank analysis every bank whose
+      arrangement changed had been warned of. Beside most banks stands the hull's own plating, so they grow only with
+      `--stage placement=0.9`.
+    - **Banks of a size** (`BankPlaces`; `:size=WxH`, `:grow=`, `:beside=TYPE@SIDE`, `:odd=down|up|single`,
+      `:cover=cubes`), with or without a target. A thruster outside its bank's place is moved in as the block it was, with
+      its name, id and groups, where the Python took it out and placed a copy; all of a way's move, or none, with the
+      reason. A place with a block behind it goes before one that only hangs on a thruster's side. On a plain box of
+      armour they come out as asked, places, moves, odd steps and covers. On 75 designs asked for small places beside
+      each other: no fault read back, but none had room for a move. Not built yet: the cover faired into the hull's own
+      shapes, which waits for the fairing.
+    - **What conveyors are made of** (`PieceSets`, `Router.Dress`; `--conveyor-pieces`): the Python's sets, by where a
+      piece runs. Once everything is laid each piece is looked over: turned with its armour out, as its mirrored twin is,
+      or made a junction where a duct's open side would show. Each change is kept only where the network, the grid, the
+      rooms' air and the walk stay as they are. A bare tube the design itself runs in the open stays one; the Python
+      made it a junction. 24 designs with three sets: no fault read back.
+    - **Upgrade modules** (`Upgrades`; `--upgrades KIND=MODULE[:SHARE]+...`): the Python's rule, with the modules known by
+      the upgrade the game gives them. On published designs nearly every port is taken already; on a plain box they
+      fill a refinery's and an assembler's.
+    - **Air vents by room** (`Vents`; `--vents every|min=CELLS|main|none`, `--airlock-vents each|none`): the Python's
+      rule, with these differences. A vent serves the room the game says: the air at the point its model marks
+      (`vent_001`), where the port read its front face (one more room of 79 designs' has one). Rooms the game doesn't
+      find airtight are passed over, as a vent does nothing there. A new vent is plain and in no terminal group (a copy of
+      an airlock's would draw a room's air out), joins the biggest network with oxygen on it (the main one, with a
+      warning, in a design that neither makes nor keeps any), and isn't placed where it can't. It goes where nobody stands first, then in a wall's place (`--stage zoning=0.9`), then anywhere
+      people get by. One taken out of a wall leaves an armour cube, one that lines run through a conveyor junction; one a
+      toolbar names stays, as does the last of a group one names (or the last two, of a mirrored pair). A number of vents
+      asked for (`--target "air vents=+1"`) is met after that, out of the rooms that may have one, and never takes the
+      last from a room that was to have one. 24 designs with every room asked for, and with none: no fault read back; the
+      vents are found in their rooms when the built files are read. A new room's vent, as the design has them, comes with stretching.
+    - **Rooms furnished** (`Furnishing`, `Voids`; targets by the Python's names: beds, kitchens, medical rooms, farm plots
+      ...): the same places in the same order (their own zone's room, then the rooms a new zone may start in; on floor
+      people walk, against a wall, off doorways), and a shut-off space opened with a door where floor runs out, closed again if
+      nothing fits in it. What differs: whether people keep their way and can use a piece, old or new, is known as each is put
+      down (`Passage`, by the points the game gives a character to reach for), where the Python walked the
+      whole ship again for every six; a piece that joins the conveyors by fewer pieces goes first; a room that isn't
+      the same on both sides gets single pieces after the pairs. 24 designs asked for nine kinds: no fault, every
+      piece usable by the game's whole walk afterwards. Beside the Python on five of them, as many or more placed.
+      Not yet: a visible irrigation system, mixed styles (`--mix`), cabins' kits and an airlock's own tank, which come with the
+      rooms a stretch or a growth adds; sun blocks on the hull (`add_sun`).
+    - **Counted types are left alone:** an acceleration target neither adds nor takes thrusters of a type that
+      `thrusters.WAY.TYPE` counts (the two undid each other).
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

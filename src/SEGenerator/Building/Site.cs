@@ -201,6 +201,14 @@ namespace SEGenerator.Building
                 Regroup(cells => cells.Any(c => IsOf(c, grouped)) ? cells.Append(b.Position) : null);
         }
 
+        /// <summary>The terminal groups a block is in, and puts one in them.</summary>
+        internal IReadOnlyList<int> GroupsOf(Block b) => Build.Groups[Grid.Index].Select((g, i) => (g, i)).Where(g => g.g.Blocks.Any(c => IsOf(c, b))).Select(g => g.i).ToList();
+        internal void Group(Block b, IReadOnlyList<int> groups)
+        {
+            int i = 0;
+            Regroup(cells => groups.Contains(i++) ? cells.Append(b.Position) : null);
+        }
+
         /// <summary>Takes a block off the grid, and out of its terminal groups.</summary>
         public void Remove(Block b)
         {
