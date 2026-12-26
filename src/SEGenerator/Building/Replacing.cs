@@ -87,7 +87,9 @@ namespace SEGenerator.Building
                 int before = m_site.Blocks.Count(b => b.Def == def && !m_laid.Contains(b));
                 // (each conveyor network keeps its own, of what joins any; the machines a room was laid out with stand for those of them all)
                 string why = null;
-                var left = (m_laid.Count > 0 || kind.Joins == Kind.Net.None ? new List<List<Block>> { olds } : ByNetwork(olds)).SelectMany(Swap).ToList();
+                bool isLaid = m_laid.Any(b => b.Def == def);
+                int nets = isLaid ? ByNetwork(olds).Count : 1;
+                var left = (isLaid || kind.Joins == Kind.Net.None ? new List<List<Block>> { olds } : ByNetwork(olds)).SelectMany(Swap).ToList();
                 if (left.Count < olds.Count)
                 {
                     Notes.Add(string.Format("{0}: {1} x {2} for {3} ({4})", name, m_site.Blocks.Count(b => b.Def == def) - before, key, olds.Count - left.Count, string.Join(", ", olds.Except(left).Select(b => b.Key).Distinct())));
@@ -95,6 +97,8 @@ namespace SEGenerator.Building
                     if (faster.Count > 0)
                         Warnings.Add(string.Format("{0}: {1} works slower than {2} did", what, key, string.Join(", ", faster)));
                 }
+                if (nets > 1 && left.Count == 0)
+                    Warnings.Add(string.Format("{0}: they stood on {1} conveyor networks; those of the production room stand for them all on its one", what, nets));
                 if (left.Count > 0)
                     Unmet.Add(string.Format("{0}: {1} of {2} stay as they were: {3}", what, left.Count, olds.Count, why));
                 m_first.Clear();

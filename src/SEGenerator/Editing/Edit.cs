@@ -63,6 +63,9 @@ namespace SEGenerator.Editing
         internal static Edit ToSlide(int grid, Vector3I room, Vector3I by) => new Edit { Op = "slide", Grid = grid, Room = room, By = by };
         internal static Edit ToEnclose(int grid, IEnumerable<Vector3I> cells) => new Edit { Op = "enclose", Grid = grid, Cells = cells.ToList() };
 
+        /// <summary>The designs that edits copy blocks from.</summary>
+        internal static IEnumerable<string> Pasted(IEnumerable<Edit> edits) => edits.Where(e => e.Op == "paste").Select(e => e.Source).Distinct();
+
         internal Edit Copy()
         {
             var e = (Edit)MemberwiseClone();

@@ -68,6 +68,13 @@ namespace SEGenerator.Building
         /// <summary>A grid's number in the file that's written: one with no block left isn't in it.</summary>
         internal int NumberOf(int grid) => Grids.Take(grid).Count(g => g.Count > 0);
 
+        /// <summary>The build read back as a design of the same grid's: read by itself, its main one is its biggest, which a craft may have become.</summary>
+        internal Model Main(Model written)
+        {
+            int main = written.Grids.Count == Grids.Count ? Source.Main.Index : NumberOf(Source.Main.Index);
+            return written.Main.Index == main ? written : written.About(main);
+        }
+
         /// <summary>The grids that stand elsewhere than in the source.</summary>
         readonly Dictionary<int, MatrixD> m_worlds = new Dictionary<int, MatrixD>();
 
@@ -155,7 +162,7 @@ namespace SEGenerator.Building
             File.Move(part, path);
             File.Delete(mods);
             if (Source.File.Mods != null)
-                File.WriteAllText(mods, System.Text.Json.JsonSerializer.Serialize(Source.File.Mods));
+                File.WriteAllText(mods, System.Text.Json.JsonSerializer.Serialize(Source.File.Mods.Concat(ModFinder.Others(Source.File.Mods, Blocks))));
             return path;
         }
 

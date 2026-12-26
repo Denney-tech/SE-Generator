@@ -550,7 +550,7 @@ namespace SEGenerator.Editing
         string Paste(Site site, Edit e)
         {
             if (!m_clips.TryGetValue(e.Source, out var clip))
-                m_clips[e.Source] = clip = Model.Read(e.Source);
+                m_clips[e.Source] = clip = Model.Beside(e.Source);
             if (e.From < 0 || e.From >= clip.Grids.Count)
                 throw new Refused("the design copied from has no grid " + e.From);
             var from = clip.Grids[e.From];

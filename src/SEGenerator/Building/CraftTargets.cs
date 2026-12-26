@@ -112,7 +112,7 @@ namespace SEGenerator.Building
         /// <param name="written">The build as it reads back.</param>
         internal static IEnumerable<string> Stuck(Model source, Build build, Model written)
         {
-            var free = new WaysOut(written).Order().Select(o => o.craft).ToList();
+            var free = new WaysOut(build.Main(written)).Order().Select(o => o.craft).ToList();
             return new WaysOut(source).Order().Select(o => o.craft).Where(i => build.Grids[i].Count > 0 && !free.Contains(build.NumberOf(i))).Select(i => "grid " + i + " (" + source.Grids[i].Name + ") can't leave any more").ToList();
         }
 

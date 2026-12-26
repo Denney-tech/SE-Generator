@@ -357,7 +357,8 @@ namespace SEGenerator.Blueprints
         public Dictionary<string, int> Unknown => Blocks.Where(b => b.Def == null).GroupBy(b => b.Key).ToDictionary(g => g.Key, g => g.Count());
 
         /// <summary>Reads a design (Paths.Find), with the mods it needs loaded into the game.</summary>
-        public static Model Read(string source)
+        /// <param name="others">Designs whose blocks are to be put in it: with the mods they need, too.</param>
+        public static Model Read(string source, IEnumerable<string> others = null)
         {
             string path = Paths.Find(source);
             var t = System.Diagnostics.Stopwatch.StartNew();
@@ -366,7 +367,7 @@ namespace SEGenerator.Blueprints
             Trace(t, "engine");
             var file = BlueprintFile.Read(path);
             Trace(t, "file");
-            var mods = ModFinder.For(file, out var missing);
+            var mods = ModFinder.For(file, others, out var missing);
             Trace(t, "mods found");
             Game.Use(mods);
             Trace(t, "mods loaded");
@@ -374,6 +375,9 @@ namespace SEGenerator.Blueprints
             Trace(t, "model");
             return m;
         }
+
+        /// <summary>Reads another design beside one that's being built, with the mods that one has loaded: the game holds one set at a time.</summary>
+        internal static Model Beside(string source) => new Model(BlueprintFile.Read(Paths.Find(source))) { Source = source };
 
         /// <summary>A build as it stands, with the mods its source has loaded.</summary>
         internal static Model Of(Building.Build build)

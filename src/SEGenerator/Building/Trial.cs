@@ -29,6 +29,7 @@ namespace SEGenerator.Building
         {
             var wrong = new List<string>();
             var site = targets.Site;
+            build = site.Build.Main(build);
             // (a file has no grid without blocks; a build not written yet has)
             Grid There(Grid g) => build.Grids[build.Grids.Count == site.Build.Grids.Count ? g.Index : site.Build.NumberOf(g.Index)];
             var main = There(site.Grid);
@@ -71,12 +72,7 @@ namespace SEGenerator.Building
                 var cut = walked.Reached.Where(c => targets.Design.Air.Envelope.Volume.Contains(c) && !walk.Reached.Contains(c) && !walk.Reached.Contains(c.Next(down)) && !main.Cells.ContainsKey(c)).ToList();
                 if (cut.Count > 0)
                     wrong.Add(cut.Count + " cells people walked in are cut off, one at " + cut[0]);
-                foreach (var l in targets.Locks.Where(l => l.IsUseful && l.Works != LockRequest.Way.None))
-                {
-                    var works = AirlockWorks.Find(now).FirstOrDefault(w => l.Cells.Overlaps(now.Air.Rooms[w.Airlock.Room].Cells))?.Works ?? new string[0];
-                    if (!works.Contains("cycles") || l.Works == LockRequest.Way.Interlock && !works.Contains("interlock"))
-                        wrong.Add("the airlock at " + l.Inner + " doesn't work as set: " + (works.Count == 0 ? "it's none" : string.Join(", ", works)));
-                }
+                wrong.AddRange(Idle(targets, now));
                 foreach (var b in walked.Uses.Where(u => !double.IsInfinity(u.Value)).Select(u => u.Key).Where(b => Now(b) is Block o && walk.Uses.TryGetValue(o, out double away) && double.IsInfinity(away)))
                     wrong.Add(b + " can't be used any more");
                 // (a farm on the hull is worked through its conveyors)
@@ -104,6 +100,17 @@ namespace SEGenerator.Building
             foreach (var b in added.Where(b => b.Ports.Any() && !targets.Unjoined.Contains(b) && sizes[nets.Of[b]] < 2 && !(Was(b) is Block o && first.Of.TryGetValue(o, out var net) && firstSizes[net] < 2)))
                 wrong.Add(b + " joins no conveyors");
             return wrong;
+        }
+
+        /// <summary>The airlocks a build was given that don't work in a design as they were set.</summary>
+        internal static IEnumerable<string> Idle(Targets targets, Design now)
+        {
+            foreach (var l in targets.Locks.Where(l => l.IsUseful && l.Works != LockRequest.Way.None))
+            {
+                var works = AirlockWorks.Find(now).FirstOrDefault(w => l.Cells.Overlaps(now.Air.Rooms[w.Airlock.Room].Cells))?.Works ?? new string[0];
+                if (!works.Contains("cycles") || l.Works == LockRequest.Way.Interlock && !works.Contains("interlock"))
+                    yield return "the airlock at " + l.Inner + " doesn't work as set: " + (works.Count == 0 ? "it's none" : string.Join(", ", works));
+            }
         }
 
         /// <summary>A design flies as published, so few of its thrusters should burn it.</summary>

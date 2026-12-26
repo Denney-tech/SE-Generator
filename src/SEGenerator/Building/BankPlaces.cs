@@ -259,6 +259,7 @@ namespace SEGenerator.Building
         /// </summary>
         void CoverBanks()
         {
+            m_cubed.Clear();                                        // (the banks may have changed since the round before)
             foreach (string way in Stats.Ways)
             {
                 var flame = FlameOf(way);

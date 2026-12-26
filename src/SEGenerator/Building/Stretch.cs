@@ -100,7 +100,7 @@ namespace SEGenerator.Building
         void Sort(LayoutRequest layout)
         {
             var (from, since) = Corrections.First(Model);
-            var rules = new LayoutRules(new Design(from == Model.Source ? Model : Model.Read(from)), layout.Allowed, from == Model.Source ? new Inserted[0] : since);
+            var rules = new LayoutRules(new Design(from == Model.Source ? Model : Model.Beside(from)), layout.Allowed, from == Model.Source ? new Inserted[0] : since);
             var notes = new List<string>();
             Edited(e => Sorting.Sort(e, rules, notes), "--layout sort", byHand: false);
             Notes.AddRange(notes);

@@ -95,7 +95,7 @@ namespace SEGenerator
                     if (to != null)
                         Clear(to, builds);                                  // (a design that fails leaves no old file behind)
                     var t = Stopwatch.StartNew();
-                    var m = Model.Read(source);
+                    var m = Model.Read(source, request?.Pasted);
                     if (builds)
                         HandWork.Mark(m);
                     Console.WriteLine("{0}: {1}, {2} grids, {3} blocks, {4} mods, {5} unknown, {6} ms", source, m.File.Name, m.Grids.Count, m.Blocks.Count(),
@@ -417,8 +417,8 @@ namespace SEGenerator
             var wrong = new List<string>();
             var main = asked.Grids.TryGetValue(source.Main.Index, out var its) && its.Crew.Any ? its.Crew : asked.Crew;
             var before = source;
+            bool hasCraft = asked.Grids.Keys.Any(g => g != source.Main.Index);          // (one left as it was may be shut in by what the carrier gets)
             source = Hangar.Of(source, ref asked, said, wrong);
-            bool hasCraft = source != before;
             request = main.For(source, asked, said);
             foreach (string line in said)
                 Console.WriteLine("  " + line);
@@ -439,18 +439,23 @@ namespace SEGenerator
                 Console.WriteLine("  " + line);
             string path = build.Save(folder);
             Console.WriteLine("  {0} ms, written to {1}", t.ElapsedMilliseconds, path);
-            wrong.AddRange(Trial.Of(targets, source, Model.Read(path)));
+            wrong.AddRange(Trial.Of(targets, source, Model.Read(path, request.Pasted)));
             if (request.Hand.Any(s => s.After == HandStep.When.Build))
             {
                 fitted = Fitting.ByHand(fitted, request);
                 foreach (var line in fitted.Notes.Concat(fitted.Targets.Notes).Concat(fitted.Targets.Warnings.Select(w => "warning: " + w)).Concat(fitted.Targets.Unmet.Select(u => "not met: " + u)))
                     Console.WriteLine("  " + line);
                 fitted.Build.Save(folder);
-                wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, Model.Read(path)));
+                var written = Model.Read(path, request.Pasted);
+                wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, written));
+                // (an airlock may be taken apart by hand, so that's no fault)
+                if (targets.Locks.Count > 0)
+                    foreach (string idle in Trial.Idle(targets, new Design(fitted.Build.Main(written))))
+                        Console.WriteLine("  warning: as changed by hand, " + idle);
             }
             // (the carrier's own machines came after its craft)
             if (hasCraft)
-                wrong.AddRange(Hangar.Stuck(before, fitted.Build, Model.Read(path)));
+                wrong.AddRange(Hangar.Stuck(before, fitted.Build, Model.Read(path, request.Pasted)));
             HandWork.Keep(folder, fitted.Build);
             foreach (var w in wrong.Take(20))
                 Console.Error.WriteLine("  WRONG " + w);
@@ -485,7 +490,7 @@ namespace SEGenerator
                 var list = Edit.Read(edits);
                 string folder = Path.Combine(outDir, FileName(source, ""));
                 Clear(folder, builds: true);
-                var editor = new Editor(Model.Read(source));
+                var editor = new Editor(Model.Read(source, Edit.Pasted(list)));
                 editor.Carry(HandWork.Placed(source), HandWork.Painted(source));
                 editor.Apply(list);
                 string path = editor.Build.Save(folder);
