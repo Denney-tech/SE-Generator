@@ -379,6 +379,7 @@ namespace SEGenerator.Building
             Rejoin();
             Move();
             Restyle();
+            m_router.SeeWorked();                                  // (a mod's look of a tool may reach farther)
             Replace();
             Relocate();
             LayMess();
@@ -736,8 +737,8 @@ namespace SEGenerator.Building
                 Joins = like.Def.Ports.Count > 0 ? On(like.Type == "HydrogenEngine" ? Kind.Net.Hydrogen : kind.Joins) : null,
                 // (a machine nobody turns to: any way round, upright as it is)
                 Poses = inside ? Upright(like) : model.GroupBy(b => b.Orientation).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList(),
-                Places = stead ? () => m_freed.Concat(m_hull.Where(IsDead)).Where(m_site.IsFree).Distinct(Vector3I.Comparer) : inside ? (Func<IEnumerable<Vector3I>>)(() => rooms ? Hosts.Keys.Where(m_site.IsFree) : m_hull.Where(IsDead)) : Shell,
-                Open = stead ? c => m_site.IsFree(c) && (m_freed.Contains(c) || IsDead(c)) : rooms ? c => m_site.IsFree(c) && Hosts.ContainsKey(c) : inside ? (Func<Vector3I, bool>)IsDead : IsOutside,
+                Places = stead ? () => m_freed.Concat(m_hull.Where(IsDead)).Where(m_site.IsFree).Distinct(Vector3I.Comparer) : inside ? (Func<IEnumerable<Vector3I>>)(() => rooms ? Hosts.Keys.Where(IsHost) : m_hull.Where(IsDead)) : Shell,
+                Open = stead ? c => m_site.IsFree(c) && (m_freed.Contains(c) || IsDead(c)) : rooms ? IsHost : inside ? (Func<Vector3I, bool>)IsDead : IsOutside,
                 // (in a room: into its corners and nooks)
                 Score = (min, max) => stead ? -Box(min, max).Count(m_freed.Contains) : Distance(min, max, near) + (rooms ? -Corner * Against(min, max) : 2 * SticksOut(min, max)),
                 Misses = (min, max) => Exposed.Misses(like.Def, min, max, strict),

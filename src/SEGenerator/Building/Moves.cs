@@ -106,7 +106,7 @@ namespace SEGenerator.Building
         /// <summary>A block that's its own mirror image.</summary>
         bool IsCentred(Vector3I min, Vector3I max) => Mirror is (int axis, double plane) && min[axis] + max[axis] == (int)Math.Round(2 * plane);
 
-        HashSet<Block> m_misplaced;                             // the design's own where a rule wouldn't have them
+        HashSet<(Block, Rule)> m_misplaced;                     // the design's own where a rule wouldn't have them
 
         void Move()
         {
@@ -137,7 +137,7 @@ namespace SEGenerator.Building
             }
 
             var dead = m_hull.Sorted().ToList();
-            m_misplaced = new HashSet<Block>(m_site.Blocks.Where(b => b.Def != null && Exposed.IsBarred(b)));
+            m_misplaced = new HashSet<(Block, Rule)>(m_site.Blocks.Where(b => b.Def != null).SelectMany(b => Exposed.Broken(b).Select(r => (b, r))));
             var why = new Tally<string>();
             var done = new HashSet<Block>();
             int moved = 0, swapped = 0, stayed = 0, pieces = 0;
@@ -339,8 +339,8 @@ namespace SEGenerator.Building
             // (its new neighbours and its conveyors may hide it, or the side a rule wants seen: its own, or that of one beside)
             if (IsHidden())
                 return Hidden;
-            var beside = now.Concat(added).SelectMany(b => b.Cells()).SelectMany(c => c.Neighbours()).Where(m_site.Cells.ContainsKey).Select(c => m_site.Cells[c]).Where(b => b.Def != null && !m_misplaced.Contains(b));
-            if (now.Concat(beside).Distinct().FirstOrDefault(Exposed.IsBarred) is Block barred)
+            var beside = now.Concat(added).SelectMany(b => b.Cells()).SelectMany(c => c.Neighbours()).Where(m_site.Cells.ContainsKey).Select(c => m_site.Cells[c]).Where(b => b.Def != null);
+            if (now.Concat(beside).Distinct().FirstOrDefault(b => Exposed.Broken(b).Any(r => !m_misplaced.Contains((b, r)))) is Block barred)
                 return "the placement rules (" + BarredBy(Exposed.RulesOf(barred.Def)) + ")";
             return moves.All(m => !m.used || Passage.IsUsable(m.now)) ? null : "nobody could use it there by hand";
         }

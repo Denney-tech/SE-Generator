@@ -62,8 +62,8 @@ namespace SEGenerator.Building
         readonly Seal m_seal;
         readonly HashSet<Vector3I> m_hull;
         readonly HashSet<Block> m_laid = new HashSet<Block>();
-        readonly HashSet<Vector3I> m_leaks = new HashSet<Vector3I>(Vector3I.Comparer);      // plating whose place no duct seals
-        readonly HashSet<Vector3I> m_worked;            // what's worked in ahead of the design's tools
+        readonly HashSet<Vector3I> m_leaks = new HashSet<Vector3I>(Vector3I.Comparer);      // plating on the ways that failed for the block being joined
+        HashSet<Vector3I> m_worked;                     // what's worked in ahead of the design's tools
         readonly HashSet<Vector3I> m_feeds = new HashSet<Vector3I>(Vector3I.Comparer);
         readonly Dictionary<Run, (BlockDef straight, BlockDef bend)> m_style = new Dictionary<Run, (BlockDef, BlockDef)>();
         readonly BlockDef m_junction;
@@ -86,7 +86,7 @@ namespace SEGenerator.Building
             m_rooms = rooms;
             m_seal = seal;
             m_hull = design.Air.Envelope.Volume;
-            m_worked = KeepOut.Worked(site);
+            SeeWorked();
             prefer = m_prefer = prefer ?? (d => d);
             bool large = site.Grid.Large;
             m_junction = prefer(BlockDef.Find(large ? "Conveyor/LargeBlockConveyor" : "Conveyor/SmallBlockConveyor"));
@@ -112,6 +112,8 @@ namespace SEGenerator.Building
         /// <summary>A conveyor block of one cell.</summary>
         public static bool IsPiece(Block b) => (b.Type == "Conveyor" || b.Type == "ConveyorConnector") && b.Extent == Vector3I.One && b.Def != null;
 
+        /// <summary>Takes in what the tools on the site work in as they stand.</summary>
+        internal void SeeWorked() => m_worked = KeepOut.Worked(m_site);
         /// <summary>Whether a tool, a connector or the like works in a cell.</summary>
         internal bool IsWorked(Vector3I c) => m_worked.Contains(c);
         bool IsOpenOutside(Vector3I c) => m_site.IsFree(c) && !m_hull.Contains(c);
@@ -145,6 +147,7 @@ namespace SEGenerator.Building
 
         List<Block> Connect(Block b, Func<Block, bool> wanted, int? longest, double? outside)
         {
+            m_leaks.Clear();                                    // (what didn't do for another block may for this one)
             var nets = new Networks(m_site.Blocks);
             var goals = new HashSet<Block>(nets.Of.Where(o => o.Key != b && wanted(o.Key)).Select(o => o.Value));
             if (goals.Count == 0)

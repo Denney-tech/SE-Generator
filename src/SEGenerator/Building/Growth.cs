@@ -172,7 +172,7 @@ namespace SEGenerator.Building
                 }
                 if (tried == 0)
                     return "no more room";
-                // (the router remembers what leaked, so a way may come out otherwise the second time: then the next best)
+                // (should one not stand the second time, the next best)
                 var best = ways.OrderBy(w => w.spot.Misses).ThenBy(w => w.pieces).ThenBy(w => w.rank).Select(w =>
                 {
                     int mark = m_site.Mark;

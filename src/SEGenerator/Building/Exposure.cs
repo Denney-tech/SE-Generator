@@ -206,7 +206,9 @@ namespace SEGenerator.Building
         public bool IsBarred(BlockDef block, Vector3I min, Vector3I max) => RulesOf(block).Any(r => !Is(r.Least, min, max) || r.Must && r.Count == null && !Is(r.Want, min, max));
 
         /// <summary>Whether a block on the site stands where a rule refuses it.</summary>
-        public bool IsBarred(Block b) => RulesOf(b.Def).Any(r => !Is(r.Least, b.Min, b.Max) || r.Must && !Is(r.Want, b.Min, b.Max) && !(r.Count is int most && Met(r) >= most));
+        public bool IsBarred(Block b) => Broken(b).Any();
+        /// <summary>The rules that refuse a block on the site where it stands.</summary>
+        public IEnumerable<Rule> Broken(Block b) => RulesOf(b.Def).Where(r => !Is(r.Least, b.Min, b.Max) || r.Must && !Is(r.Want, b.Min, b.Max) && !(r.Count is int most && Met(r) >= most));
 
         /// <summary>Whether a rule may refuse a block where nobody sees it.</summary>
         public bool MustBeSeen(BlockDef block) => RulesOf(block).Any(r => r.Least > Reach.Hidden || r.Least == Reach.Pathable || Now(r) is var now && now.must && now.want != Reach.Any && now.want != Reach.Hidden);
