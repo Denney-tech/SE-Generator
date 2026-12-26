@@ -54,7 +54,7 @@ namespace SEGenerator.Serving
             {
                 Shared.Mark(Text(request, "src"));
                 var said = server.InGame(() => Run(request));
-                return Answer.Json(said, said.ContainsKey("trace") ? 500 : 200);
+                return Answer.Json(said, (string)said["status"] == "error" ? 500 : 200);
             }
             finally
             {
@@ -94,7 +94,7 @@ namespace SEGenerator.Serving
             {
                 held.ForEach(h => h.Dispose());
             }
-            if (said.ContainsKey("trace"))
+            if ((string)said["status"] == "error")
                 Console.Error.WriteLine("/api/build: {0}", why);
             if ((string)said["status"] == "built" && Field(request, "live").ValueKind != JsonValueKind.True)
                 Recents.Add(request, (string)said["name"], (string)said["bp"]);
@@ -139,7 +139,7 @@ namespace SEGenerator.Serving
                     (said["status"], said["message"], said["fixes"]) = ("cant", e.Message, Fixes.In(e.Message, options));
                     break;
                 default:
-                    (said["status"], said["message"], said["trace"]) = ("error", "the generator failed: " + why.GetType().Name + ": " + why.Message + " (its console has the trace)", why.ToString());
+                    (said["status"], said["message"]) = ("error", "the generator failed: " + why.GetType().Name + ": " + why.Message + " (its console has the trace)");
                     break;
             }
         }
@@ -173,15 +173,75 @@ namespace SEGenerator.Serving
                 : "the game reads it back" + (built.Comparison != null ? "" : "; it holds together, nothing in it burns, and its rooms, ways and conveyors are as asked") };
             if (Field(request, "live").ValueKind == JsonValueKind.True)
                 return;                                                 // (a step, not a build of its own)
+            if (Field(request, "check").ValueKind == JsonValueKind.True)
+            {
+                var problems = Problems(built, out string verdict);
+                foreach (string p in problems)
+                {
+                    warnings.Add(new { what = "fault", text = "the game's check: " + p, fixes = new object[0] });
+                    log.Add(new[] { "fault", "the game's check: " + p });
+                }
+                if (isSound)
+                    said["check"] = new { ok = problems.Count == 0, text = "the game's check: " + verdict };
+            }
             var chain = Field(request, "chain");
             if (chain.ValueKind == JsonValueKind.Object)
             {
                 string first = Text(chain, "source");
                 int parent = Field(chain, "parent") is var p && p.ValueKind == JsonValueKind.Number ? p.GetInt32() : 0;
-                var kept = Chains.Record(Text(chain, "id"), parent, first != "" ? first : Text(request, "src"), built, request, warnings.Count);
-                var last = kept["gens"].AsArray().Last();
-                (said["chain"], said["bp"], said["scene_src"]) = (kept, (string)last["bp"], (string)last["src"]);
+                try
+                {
+                    var kept = Chains.Record(Text(chain, "id"), parent, first != "" ? first : Text(request, "src"), built, request, warnings.Count);
+                    var last = kept["gens"].AsArray().Last();
+                    (said["chain"], said["bp"], said["scene_src"]) = (kept, (string)last["bp"], (string)last["src"]);
+                }
+                catch (Exception e)                                     // (the build is made all the same)
+                {
+                    Console.Error.WriteLine("the build isn't kept in its chain: {0}", e);
+                    said["chain_error"] = e.Message;
+                    warnings.Add(new { what = "warning", text = "it isn't kept in its chain: " + e.Message, fixes = new object[0] });
+                }
             }
+        }
+
+        /// <summary>What SE Offline's check of the finished blueprint finds wrong that its source hasn't too: ids, joints and toolbars.</summary>
+        static List<string> Problems(Product built, out string verdict)
+        {
+            var its = Checked(built.Path, out verdict);
+            if (its.Count == 0)
+                return its;
+            var had = Checked(Sources.AsBlueprint(built.Source.Source), out _);
+            foreach (string p in had)
+                its.Remove(p);
+            verdict = its.Count == 0 ? "no problems but the " + had.Count + " its source has" : its.Count + (its.Count == 1 ? " problem" : " problems");
+            return its;
+        }
+
+        static List<string> Checked(string file, out string verdict)
+        {
+            // (it says what it finds on the console)
+            TextWriter told = Console.Out, wrong = Console.Error;
+            StringWriter outs = new StringWriter(), errors = new StringWriter();
+            bool isRead;
+            try
+            {
+                Console.SetOut(outs);
+                Console.SetError(errors);
+                isRead = SEOffline.BlueprintCheck.Run(Path.GetFullPath(file)) != 1;
+            }
+            finally
+            {
+                Console.SetOut(told);
+                Console.SetError(wrong);
+            }
+            string[] Lines(StringWriter of) => of.ToString().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim()).ToArray();
+            verdict = Lines(outs).LastOrDefault() ?? "nothing said";
+            var found = Lines(errors).Where(l => l.StartsWith("problem: ")).Select(l => l.Substring(9)).ToList();
+            foreach (string l in Lines(errors).Where(l => !l.StartsWith("problem: ")))
+                wrong.WriteLine(l);
+            if (!isRead)
+                found.Add(verdict = "it can't be read");
+            return found;
         }
 
         /// <summary>A line of builds.jsonl for each: what was asked, and what came of it.</summary>

@@ -53,9 +53,16 @@ namespace SEGenerator
         internal static void Write(string file, byte[] bytes)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file));
-            string part = file + ".part";
-            File.WriteAllBytes(part, bytes);
-            Place(part, file);
+            string part = file + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".part";      // (its own: another program may write the same file)
+            try
+            {
+                File.WriteAllBytes(part, bytes);
+                Place(part, file);
+            }
+            finally
+            {
+                File.Delete(part);
+            }
         }
 
         /// <summary>Puts a finished file in another's place, in one step.</summary>

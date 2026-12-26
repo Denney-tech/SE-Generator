@@ -78,10 +78,23 @@ namespace SEGenerator.Serving
             return said;
         }
 
+        // (one that can't be read is told of by the edit)
+        static string StampOf(string pasted)
+        {
+            try
+            {
+                return Sources.Stamp(pasted) + "|";
+            }
+            catch (UserError)
+            {
+                return "-|";
+            }
+        }
+
         /// <summary>A design with a list of edits made, as a source of its own. The same list again is answered from what it made.</summary>
         static Answer Change(string source, JsonElement edits)
         {
-            string list = edits.ValueKind == JsonValueKind.Undefined ? "[]" : edits.GetRawText(), of = Sources.Stamp(source) + "|" + Corrections.Stamp(source) + "|" + list, folder = Path.Combine(s_edited, Cli.FileName(source, ""), Builder.Hash(of));
+            string list = edits.ValueKind == JsonValueKind.Undefined ? "[]" : edits.GetRawText(), of = string.Join("|", Sources.Stamp(source), Corrections.Stamp(source), string.Concat(Edit.Pasted(Edit.Read(list)).Select(StampOf)), list), folder = Path.Combine(s_edited, Cli.FileName(source, ""), Builder.Hash(of));
             return s_edits.Of(of, () =>
             {
                 Building.Build.Clear(folder);

@@ -83,8 +83,7 @@ namespace SEGenerator.Serving
         public static void Save(Bitmap picture, string png)
         {
             picture.Save(png + ".part", ImageFormat.Png);
-            File.Delete(png);
-            File.Move(png + ".part", png);
+            Paths.Place(png + ".part", png);
         }
 
         /// <summary>A texture unpacked, at most size pixels a side.</summary>

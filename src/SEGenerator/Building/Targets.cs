@@ -564,7 +564,7 @@ namespace SEGenerator.Building
             return false;
         }
 
-        static double Value(Measures m, string target)
+        internal static double Value(Measures m, string target)
         {
             if (m.Kinds.TryGetValue(target, out double v))
                 return v;

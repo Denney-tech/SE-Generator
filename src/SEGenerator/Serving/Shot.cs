@@ -38,7 +38,7 @@ namespace SEGenerator.Serving
                 string Next(string pattern, string takes) => ++i < args.Count && Regex.IsMatch(args[i], "^(" + pattern + ")$") ? args[i] : throw new UserError(args[i - 1] + " takes " + takes);
                 switch (args[i])
                 {
-                    case "--zoom": shot.m_zoom = Next(@"\d*\.?\d*[1-9]\d*\.?\d*", "a number above 0"); break;
+                    case "--zoom": shot.m_zoom = Next(@"(?=.*[1-9])(\d+\.?\d*|\.\d+)", "a number above 0"); break;
                     case "--detail": shot.m_detail = Next("[023]", "0 (full), 2 or 3 (least)"); break;
                     case "--tex": shot.m_textures = Next(@"\d{1,4}", "the textures' size (0: none)"); break;
                     case "--view": shot.m_view = Next("(" + string.Join("|", Sides) + ")(-(" + string.Join("|", Sides) + "))*", "sides to look from, like back-left-top"); break;

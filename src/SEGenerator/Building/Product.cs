@@ -49,6 +49,7 @@ namespace SEGenerator.Building
         public Comparison Comparison { get; private set; }
 
         readonly Action<string> m_say;
+        bool m_isWriting;
 
         Product(Model source, Action<string> say) => (Source, m_say) = (source, say);
 
@@ -73,14 +74,22 @@ namespace SEGenerator.Building
                     one.Again(folder);
                 else
                     one.BringTo(request, folder);
+                if (one.Wrong.Count > 0)
+                    File.WriteAllLines(System.IO.Path.Combine(folder, Faults), one.Wrong.Prepend("This blueprint has faults of the generator's:"));
             }
-            catch when (one.Path != null)
+            catch when (one.m_isWriting)
             {
-                Build.Clear(folder);                                    // (stopped after it was written: it isn't what was asked for)
+                // (stopped after some of it was written: it isn't what was asked for)
+                try
+                {
+                    Build.Clear(folder);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    Console.Error.WriteLine("what's left in {0} isn't a finished build, and can't be taken away: {1}", folder, e.Message);
+                }
                 throw;
             }
-            if (one.Wrong.Count > 0)
-                File.WriteAllLines(System.IO.Path.Combine(folder, Faults), one.Wrong.Prepend("This blueprint has faults of the generator's:"));
             return one;
         }
 
@@ -90,6 +99,7 @@ namespace SEGenerator.Building
             var t = Stopwatch.StartNew();
             var source = Source;
             var build = new Build(source);
+            m_isWriting = true;
             Path = build.Save(folder);
             HandWork.Keep(folder, build);
             Say(new[] { string.Format("{0}; written in {1} ms to {2}", string.Join(", ", build.Blocks.GroupBy(build.StageOf).OrderBy(s => s.Key).Select(s => s.Key + " " + s.Count())), t.ElapsedMilliseconds, Path) });
@@ -137,6 +147,7 @@ namespace SEGenerator.Building
                 fitted = Fitting.Of(source, request);
             }
             Say(Of(fitted.Notes, fitted.Targets));
+            m_isWriting = true;
             Path = fitted.Build.Save(folder);
             Say(new[] { t.ElapsedMilliseconds + " ms, written to " + Path });
             Outcomes = fitted.Targets.Outcomes;
@@ -154,6 +165,8 @@ namespace SEGenerator.Building
                 fitted = Fitting.ByHand(fitted, request);
                 Say(Of(fitted.Notes, fitted.Targets));
                 fitted.Build.Save(folder);
+                var came = new Measures(fitted.Build, fitted.Targets.Design.Frame);
+                Outcomes = Outcomes.Select(o => new Outcome(o.Target, o.Source, o.Wanted, Targets.Value(came, o.Target))).ToList();
                 written = Model.Read(Path, beside);
                 Wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, written));
                 // (an airlock may be taken apart by hand, and a craft shut in, so that's no fault)

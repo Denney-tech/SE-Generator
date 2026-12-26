@@ -86,17 +86,19 @@ namespace SEGenerator.Serving
 
         static void Save()
         {
-            byte[] body;
-            lock (s_lock)
-            {
-                s_save?.Dispose();
-                s_save = null;
-                body = Answer.Bytes(new { port = s_port, rev = s_rev, sections = s_sections });
-            }
             try
             {
-                lock (File)
+                lock (File)                                                 // (taken and written in one turn, so the newest is written last)
+                {
+                    byte[] body;
+                    lock (s_lock)
+                    {
+                        s_save?.Dispose();
+                        s_save = null;
+                        body = Answer.Bytes(new { port = s_port, rev = s_rev, sections = s_sections });
+                    }
                     Paths.Write(File, body);
+                }
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {

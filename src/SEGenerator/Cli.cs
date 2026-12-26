@@ -64,6 +64,9 @@ namespace SEGenerator
             + "                                            or says whether an update of the game changed them\n"
             + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several); or shared, what the shared pages show";
 
+        // the options that take no value
+        static readonly HashSet<string> s_alone = new HashSet<string>(Serving.Orders.Flags.Concat(new[] { "--walk", "--stats", "--uses", "--space", "--rooms", "--gpu", "--check" }));
+
         public static int Run(string[] args)
         {
             if (args.Length == 5 && args[0] == "edit" && args[1] == "--out")
@@ -74,11 +77,13 @@ namespace SEGenerator
                 return Serve(args.Skip(1).ToList());
             if (args.Length > 0 && args[0] == "shared")
                 return Serving.SharedPages.Run(args.Skip(1).ToList());
-            if (args.Skip(1).Contains("shared"))
+            // (not an option's value: a folder may be named so)
+            bool IsShared(int i) => i > 0 && args[i] == "shared" && (i == 1 || !args[i - 1].StartsWith("--") || s_alone.Contains(args[i - 1]));
+            if (Enumerable.Range(0, args.Length).Any(IsShared))
             {
                 string shown = Serving.SharedPages.Shown();
                 Console.WriteLine("shared: " + shown);
-                args = args.Select((a, i) => i > 0 && a == "shared" ? shown : a).ToArray();
+                args = args.Select((a, i) => IsShared(i) ? shown : a).ToArray();
             }
             if (args.Length > 0 && args[0] == "gamedata")
                 return GameGrids.Run(args.Skip(1).ToList());
@@ -263,7 +268,7 @@ namespace SEGenerator
 
         /// <summary>Takes away what an earlier run left where this one's output goes.</summary>
         /// <param name="but">A file that stays, to be written over at the end.</param>
-        static void Clear(string to, bool builds, string but = null)
+        internal static void Clear(string to, bool builds, string but = null)
         {
             const int InUse = 32;                                       // (Windows' sharing violation)
             try

@@ -48,6 +48,7 @@ namespace SEGenerator.Serving
         /// <param name="chain">Where in a chain it goes (Chains.Place); null for in none.</param>
         public static Building.Product Build(string source, IReadOnlyList<string> args, JsonObject chain, Func<Building.Product> build)
         {
+            source = SharedPages.Whole(source);
             var asked = Orders.Restated(args, source);
             if (chain != null)
                 asked["chain"] = chain;
@@ -101,13 +102,26 @@ namespace SEGenerator.Serving
             }
             if (args.Count != 2)
                 throw new UserError("validate takes [--apply DIR], what the edits began from, and the edited design");
+            var held = to == null ? new List<IDisposable>() : Cli.Hold(args);
+            try
+            {
+                return Validate(args, to);
+            }
+            finally
+            {
+                held.ForEach(h => h.Dispose());
+            }
+        }
+
+        static int Validate(List<string> args, string to)
+        {
             var valid = new Validation(new Design(Model.Read(args[0])), args[1], Model.Read(args[1]));
             foreach (var c in valid.Checks)
                 Console.WriteLine("  {0,-8} {1}: {2}", c.State.ToString().ToLowerInvariant(), c.Name, c.Detail);
             string repairs = JsonSerializer.Serialize(valid.Repairs.Select(e => e.AsWritten));
             if (to != null && valid.Repairs.Count > 0)
             {
-                Building.Build.Clear(to);
+                Cli.Clear(to, builds: true);
                 Editor.Change(args[1], repairs, to, out string path);
                 Console.WriteLine("  {0} repairs made, written to {1}", valid.Repairs.Count, path);
             }

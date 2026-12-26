@@ -37,7 +37,7 @@ namespace SEGenerator.Analysis
         public static double Limit(double share) => Math.Max(0, Math.Min(1, share));
 
         /// <summary>How well a measure passes a line: 0.5 on it, 1 a width above, 0 a width below.</summary>
-        public static double Past(double measure, double line, double width) => Limit(0.5 + 0.5 * (measure - line) / width);
+        public static double Past(double measure, double line, double width) => width > 0 ? Limit(0.5 + 0.5 * (measure - line) / width) : measure >= line ? 1 : 0;      // (a tuned threshold may leave no width)
 
         public override string ToString() => Kind + " " + About + ": " + Value + " (" + Sure.ToString("0.00") + ")";
     }

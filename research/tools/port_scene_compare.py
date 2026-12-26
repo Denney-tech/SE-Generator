@@ -103,17 +103,19 @@ def main():
         port, args = int(args[1]), args[2:]
     from generator import server
     client = server.app.test_client()
-    total, wrong = 0, collections.Counter()
+    total, wrong, failed = 0, collections.Counter(), 0
     for src in args:
         q = urllib.parse.quote(src)
         try:
             ours = json.load(urllib.request.urlopen("http://127.0.0.1:%d/api/scene?src=%s" % (port, q), timeout=900))
         except urllib.error.HTTPError as e:
             print("%s: the C# server: %s" % (src, e.read().decode("utf-8")[:300]))
+            failed += 1
             continue
         theirs = json.loads(client.get("/api/scene?src=" + q).data)
         if "error" in theirs:
             print("%s: the Python: %s" % (src, theirs["error"]))
+            failed += 1
             continue
         n, said, like = compare(ours, theirs)
         total += n
@@ -121,8 +123,11 @@ def main():
         print("%s: %d drawn, %s" % (src, n, "the same" if not said else ""), flush=True)
         for k, v in said.most_common():
             print("    %d x %s, like %s" % (v, k, str(like[k])[:400]))
-    print("%d drawn; %s" % (total, ", ".join("%d x %s" % (v, k) for k, v in wrong.most_common()) or "all the same"))
+    print("%d drawn; %s%s" % (total, ", ".join("%d x %s" % (v, k) for k, v in wrong.most_common())
+                              or ("nothing compared" if failed == len(args) else "all the same"),
+                              "; %d of %d designs couldn't be compared" % (failed, len(args)) if failed else ""))
+    return 1 if wrong or failed else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

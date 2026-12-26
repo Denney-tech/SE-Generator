@@ -65,8 +65,7 @@ namespace SEGenerator.Serving
             foreach (string s in told.Count == 0 ? new List<string>() : Sources.Names())
                 sources[Corrections.WorkName(s)] = s;
             // {a design: what the owner calls some of its rooms}
-            var said = told.Where(t => sources.ContainsKey(t.name)).Select(t => sources[t.name]).Select(s => new Design(Model.Read(s))).Select(d => (design: d, rooms: d.Corrections.Of("room kind")
-                .Where(r => r.At is Vector3I c && r.Text != null && d.Air.RoomOf.ContainsKey(c)).ToDictionary(r => d.Air.RoomOf[r.At.Value], r => r.Text))).ToList();
+            var said = told.Where(t => sources.ContainsKey(t.name)).Select(t => sources[t.name]).Select(s => new Design(Model.Read(s))).Select(d => (design: d, rooms: d.Corrections.Rooms(d.Air))).ToList();
             int Agreed() => said.Sum(s => Calls(s.design) is var calls ? s.rooms.Count(r => calls[r.Key] == r.Value) : 0);
             int agree = Agreed();
             var tries = Tuned.All.SelectMany(t => t.Tries.Where(v => v != t.Value).Select(v => (t, value: v, agree: With(t, v, Agreed)))).Where(r => r.agree != agree).ToList();

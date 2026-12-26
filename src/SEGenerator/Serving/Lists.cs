@@ -21,8 +21,8 @@ namespace SEGenerator.Serving
             server.On("/api/catalogue", a => Answer.Json(Blocks(a["size"] == "Small" ? MyCubeSize.Small : MyCubeSize.Large)), inGame: true);
             server.On("/api/dlcs-owned", a =>
             {
-                var (owned, asked) = OwnedDlcs.Get(a["refresh"] == "1");
-                return Answer.Json(new { owned, @checked = asked });
+                var (owned, asked) = OwnedDlcs.Get(a["refresh"] == "1", out bool stale);
+                return Answer.Json(new { owned, @checked = asked, stale });
             });
         }
 

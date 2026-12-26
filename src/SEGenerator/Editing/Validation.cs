@@ -158,6 +158,8 @@ namespace SEGenerator.Editing
             Say("conveyors", still.Count == 0 ? State.Fixed : State.Problem, Many(lost.Count, "machine") + " fell off the main network: " + (lost.Count - still.Count) + " back on it with " + Many(added.Count, "conveyor piece") + (still.Count == 0 ? "" : "; no way for " + Some(still)));
         }
 
+        const string Largest = "blocks on the largest network";
+
         /// <summary>What it keeps of the design all of it began from: its rooms, their air, what people use, its networks.</summary>
         public void Against(Design source)
         {
@@ -165,9 +167,9 @@ namespace SEGenerator.Editing
             {
                 var working = d.Conveyors.Networks.Where(n => n.Blocks.Any(b => !Router.IsPiece(b))).ToList();
                 return new[] { ("rooms people come to", d.Air.Rooms.Count(r => d.Walk.ShareOf(r) > 0)), ("rooms that hold air", d.Air.Rooms.Count(r => r.Sealed && d.Walk.ShareOf(r) > 0)), ("blocks used in person", d.Walk.Uses.Count(u => !double.IsInfinity(u.Value))),
-                    ("networks with machines", working.Count), ("blocks on the largest network", (int)Math.Ceiling(0.9 * working.Select(n => n.Blocks.Count).DefaultIfEmpty(0).Max())) };
+                    ("networks with machines", working.Count), (Largest, working.Select(n => n.Blocks.Count).DefaultIfEmpty(0).Max()) };
             }
-            var fewer = Facts(source).Zip(Facts(Now), (a, b) => (a.what, was: a.count, now: b.count)).Where(f => f.now < f.was).ToList();
+            var fewer = Facts(source).Zip(Facts(Now), (a, b) => (a.what, was: a.count, now: b.count)).Where(f => f.now < (f.what == Largest ? 0.9 * f.was : f.was)).ToList();       // (that one may lose a few)
             Say("against the source", fewer.Count == 0 ? State.Ok : State.Problem, fewer.Count == 0 ? "its rooms, ways and conveyors are the source's, or more" : "fewer than in the source: " + string.Join("; ", fewer.Select(f => f.what + " " + f.now + ", were " + f.was)));
         }
     }

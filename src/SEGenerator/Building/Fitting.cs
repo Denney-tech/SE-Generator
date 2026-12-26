@@ -136,7 +136,12 @@ namespace SEGenerator.Building
         /// <summary>A build changed by hand once more: only its conveyors are seen to after that.</summary>
         public static Fitting ByHand(Fitting built, Request request)
         {
-            var changed = Stretched.ByHand(Model.Of(built.Build), request.Hand.Where(s => s.After == Editing.HandStep.When.Build));
+            return Joined(Stretched.ByHand(Model.Of(built.Build), request.Hand.Where(s => s.After == Editing.HandStep.When.Build)), request);
+        }
+
+        /// <summary>A design whose hull was changed, with nothing more asked of it: what lost its conveyors has them again.</summary>
+        internal static Fitting Joined(Stretched changed, Request request)
+        {
             var nothing = new Request { Most = true, Master = request.Master, ConveyorsOutside = request.ConveyorsOutside };
             foreach (var f in request.Fidelity)
                 nothing.Fidelity[f.Key] = f.Value;

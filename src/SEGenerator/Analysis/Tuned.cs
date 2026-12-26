@@ -69,16 +69,17 @@ namespace SEGenerator.Analysis
             var t = Find(name);
             if (!(value > 0) || double.IsInfinity(value))
                 throw new UserError(name + " takes a number over 0");
-            t.Value = value;
             Save(Kept.Where(k => k.Key != name).Append(new KeyValuePair<string, double>(name, value)));
+            t.Value = value;                                        // (once it's kept)
         }
 
         /// <summary>Gives a threshold its usual value again, or all of them (null).</summary>
         public static void Reset(string name)
         {
-            foreach (var t in name == null ? s_all : new List<Threshold> { Find(name) })
-                t.Value = t.Usual;
+            var some = name == null ? s_all : new List<Threshold> { Find(name) };
             Save(name == null ? new KeyValuePair<string, double>[0] : Kept.Where(k => k.Key != name));
+            foreach (var t in some)
+                t.Value = t.Usual;
         }
 
         static void Save(IEnumerable<KeyValuePair<string, double>> kept) => Paths.Write(s_file, JsonSerializer.SerializeToUtf8Bytes(kept.ToDictionary(k => k.Key, k => k.Value), new JsonSerializerOptions { WriteIndented = true }));

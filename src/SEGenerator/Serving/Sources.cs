@@ -173,8 +173,10 @@ namespace SEGenerator.Serving
         /// <summary>A source as a blueprint's file: its own, or one made of a prefab, a world's grids or a binary copy.</summary>
         public static string AsBlueprint(string source)
         {
+            // (each in its own folder: one may still be on its way when the next is asked for)
+            string folder = Path.Combine(Paths.Build, "generator", "converted", "shown", Builder.Hash(Stamp(source))), made = Path.Combine(folder, "bp.sbc");
             var model = Model.Read(source);
-            return model.File.IsPlain ? model.File.Path : new Build(model).Save(Path.Combine(Paths.Build, "generator", "converted", "shown"));
+            return model.File.IsPlain ? model.File.Path : File.Exists(made) ? made : new Build(model).Save(folder);
         }
 
         /// <summary>Writes a design among the game's local blueprints, under a name. One that's there is told of and stays, unless it's to be written over.</summary>
@@ -200,11 +202,22 @@ namespace SEGenerator.Serving
             var (name, bytes) = Sent(asked);
             name = Named(name, "file");
             string folder = Path.Combine(Uploads, name), file = Path.Combine(folder, name);
-            Directory.CreateDirectory(folder);
-            File.WriteAllBytes(file, bytes);
-            var read = BlueprintFile.Read(file);
+            // (looked into before it takes the place of one sent earlier)
+            string aside = Path.Combine(Path.GetTempPath(), "SEGenerator-sent-" + Guid.NewGuid().ToString("N"));
+            BlueprintFile read;
+            Directory.CreateDirectory(aside);
+            try
+            {
+                File.WriteAllBytes(Path.Combine(aside, name), bytes);
+                read = BlueprintFile.Read(Path.Combine(aside, name));
+            }
+            finally
+            {
+                Directory.Delete(aside, true);
+            }
+            Paths.Write(file, bytes);
             var designs = read.Names.Select(n => new { src = "file:" + file + (read.Names.Count == 1 ? "" : "#" + n), name = n == "" ? name : n }).ToList();
-            File.WriteAllBytes(Path.Combine(folder, "designs.json"), Answer.Bytes(designs));
+            Paths.Write(Path.Combine(folder, "designs.json"), Answer.Bytes(designs));
             return Answer.Json(new { kind = read.Kind, sources = designs });
         }
 

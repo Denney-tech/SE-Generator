@@ -207,7 +207,7 @@ namespace SEGenerator.Serving
             foreach (string field in new[] { "bulge", "bulgeh", "cockpit", "smooth", "decks" })
                 Add(Text(s, field) != null, field + "=" + Text(s, field));
             foreach (var r in Items(s, "ranges"))
-                said.Add((Text(r, "axis") == "height" ? "bulgeh=" : "bulge=") + Text(r, "by") + "@" + string.Join("..", Items(r, "stations").Select(Said)));
+                said.Add((Text(r, "axis") == "height" ? "bulgeh=" : "bulge=") + Text(r, "by") + (Items(r, "stations").Any() ? "@" + string.Join("..", Items(r, "stations").Select(Said)) : ""));
             Add(Items(s, "deckzones").Any(), "deckzones=" + Joined("deckzones"));
             Add(Is(s, "fair"), "fair");
             foreach (var d in Items(s, "drop"))

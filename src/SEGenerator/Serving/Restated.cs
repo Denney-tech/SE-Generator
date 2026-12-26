@@ -12,7 +12,7 @@ namespace SEGenerator.Serving
 {
     static partial class Orders
     {
-        static readonly string[] s_flags = { "--no-symmetry", "--most", "--airlock-tank", "--fair", "--chain" };
+        internal static readonly string[] Flags = { "--no-symmetry", "--most", "--airlock-tank", "--fair", "--chain" };
 
         /// <summary>The other way round: the options of a build as the page would ask for it, for it to show and to go on from.</summary>
         /// <param name="args">With what isn't of the build's settings among them: the output's folder, the sources, the chain.</param>
@@ -20,6 +20,7 @@ namespace SEGenerator.Serving
         {
             JsonObject stages = new JsonObject(), targets = new JsonObject(), blocks = new JsonObject(), placement = new JsonObject(), alone = new JsonObject();
             var stretches = new List<JsonObject>();
+            var sun = new Dictionary<string, List<string[]>>();                // {kind: its fields}
             JsonArray auto = new JsonArray(), grow = new JsonArray(), manual = new JsonArray(), more = new JsonArray();
             var all = new JsonObject { ["src"] = source, ["fidelity"] = 1, ["seed"] = 1, ["symmetric"] = true };
             for (int i = 0; i < args.Count; i++)
@@ -27,7 +28,7 @@ namespace SEGenerator.Serving
                 string option = args[i];
                 if (!option.StartsWith("--"))
                     continue;
-                if (s_flags.Contains(option))
+                if (Flags.Contains(option))
                 {
                     if (option == "--no-symmetry")
                         all["symmetric"] = false;
@@ -78,9 +79,8 @@ namespace SEGenerator.Serving
                             auto.Add("sunends:" + wings[1]);
                         break;
                     case "--sun":
-                        var parts = said.Split(':');
-                        foreach (var (field, set) in parts.Skip(1).Select(p => p.Split(new[] { '=' }, 2)).Where(p => p.Length == 2).Select(p => (p[0], p[1])))
-                            auto.Add(s_sun.First(s => s.Value == field).Key + ":" + parts[0] + "=" + set);
+                        var parts = said.ToLowerInvariant().Split(':');
+                        sun[parts[0]] = parts.Skip(1).Select(p => p.Split(new[] { '=' }, 2)).ToList();     // (the last said of a kind is all that holds)
                         break;
                     case "--crew": case "--passengers":
                         auto.Add(Regex.Match(said, @"^(grid:\d+)=(.*)$") is Match m && m.Success ? m.Groups[1].Value + ":" + name + ":" + m.Groups[2].Value : name + ":" + said);
@@ -93,6 +93,14 @@ namespace SEGenerator.Serving
                         break;
                 }
             }
+            // (in the page's words, what one kind doesn't say is as it is for all of them)
+            bool isPartial = sun.TryGetValue("all", out var every) && sun.Values.Any(k => every.Any(e => k.All(f => f[0] != e[0])));
+            foreach (var kind in sun)
+                if (isPartial)
+                    more.Add(new JsonArray("--sun", kind.Key + string.Concat(kind.Value.Select(f => ":" + string.Join("=", f)))));
+                else
+                    foreach (var f in kind.Value)
+                        auto.Add(s_sun.First(s => s.Value == f[0]).Key + ":" + kind.Key + "=" + f[1]);
             if (stretches.Count == 1 && (string)stretches[0]["at"] == "bay" && stretches[0].Count == 3 && stretches[0]["moulded"] != null)
                 stretches[0] = new JsonObject { ["bay"] = JsonNode.Parse(stretches[0]["by"].ToJsonString()) };
             if (alone.Count > 0)
@@ -154,6 +162,8 @@ namespace SEGenerator.Serving
                 var bulge = Regex.Match(p, @"^bulge(h?)=(\d)@(-?\d+)\.\.(-?\d+)$");
                 if (bulge.Success)
                     List("ranges").Add(new JsonObject { ["axis"] = bulge.Groups[1].Value == "h" ? "height" : "width", ["by"] = Number(bulge.Groups[2].Value), ["stations"] = new JsonArray(Number(bulge.Groups[3].Value), Number(bulge.Groups[4].Value)) });
+                else if ((field == "bulge" || field == "bulgeh") && s[field] != null)      // (a second one: without stations of its own)
+                    List("ranges").Add(new JsonObject { ["axis"] = field == "bulgeh" ? "height" : "width", ["by"] = Number(value) });
                 else if (field == "zone" || field == "deckzones")
                     s[field] = Names(value);
                 else if (field == "rooms" && value != "open" && value != "enclosed")

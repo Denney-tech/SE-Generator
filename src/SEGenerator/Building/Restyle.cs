@@ -74,7 +74,7 @@ namespace SEGenerator.Building
                     var look = looks.Choose(b.Def, kind);
                     if (look == b.Def)
                         continue;
-                    if (look == null || !looks.Allows(b.Def.Game))
+                    if (look == null || !free && !looks.Allows(b.Def.Game))
                         m_needed.UnionWith(looks.Barred(b.Def.Game));
                     if (look == null)
                         locked.Add(b.Def.Key + ", which comes in no look that may be used");
@@ -125,7 +125,12 @@ namespace SEGenerator.Building
             foreach (var m in misfits.GroupBy(m => (m.block.Key, m.look, m.why)).OrderByDescending(g => g.Count()))
                 (looks.Allows(m.First().block.Def.Game) ? Unmet : m_locked).Add(string.Format("{0} x {1} -> {2}: {3} (at {4}{5})", m.Count(), m.Key.Key, m.Key.look.Game.Id.SubtypeName, m.Key.why, m.First().block.Min, m.Count() > 1 ? " and elsewhere" : ""));
 
-            void Misfit(Block b, BlockDef look, string why) => misfits.Add((b, look, why));
+            void Misfit(Block b, BlockDef look, string why)
+            {
+                misfits.Add((b, look, why));
+                if (!looks.Allows(b.Def.Game))
+                    m_needed.UnionWith(looks.Barred(b.Def.Game));
+            }
         }
 
         static Block Replace(Site site, Block was, Block now)

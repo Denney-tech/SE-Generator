@@ -51,14 +51,14 @@ namespace SEGenerator.Serving
             if (parent < 0 || parent > gens.Count)
                 throw new UserError("the chain has " + gens.Count + " generations, none to build generation " + (parent + 1) + " from");
             string folder = FolderOf((string)c["id"]);
+            // (in a folder of its own beside those whose place it takes: they go once the chain names it)
+            var gone = gens.Skip(parent).Select(g => Path.GetDirectoryName((string)g["bp"])).ToList();
+            string first = Path.Combine(folder, "gen-" + (parent + 1)), to = first;
+            for (int i = 2; Directory.Exists(to); i++)
+                to = first + "-" + i;
+            string bp = Path.Combine(to, Path.GetFileName(built.Path));
             while (gens.Count > parent)
-            {
-                string old = Path.Combine(folder, "gen-" + gens.Count);
-                if (Directory.Exists(old))
-                    Directory.Delete(old, true);
                 gens.RemoveAt(gens.Count - 1);
-            }
-            string to = Path.Combine(folder, "gen-" + (parent + 1)), bp = Path.Combine(to, Path.GetFileName(built.Path));
             Directory.CreateDirectory(to);
             foreach (string file in Directory.GetFiles(Path.GetDirectoryName(built.Path)))
                 File.Copy(file, Path.Combine(to, Path.GetFileName(file)), true);
@@ -67,6 +67,15 @@ namespace SEGenerator.Serving
             Paths.Write(Path.Combine(to, "request.json"), Answer.Bytes(asked));
             gens.Add(new JsonObject { ["n"] = parent + 1, ["parent"] = parent, ["bp"] = bp, ["src"] = "file:" + bp, ["request"] = asked, ["time"] = now, ["name"] = built.Source.File.Name, ["warnings"] = warnings });
             Paths.Write(Path.Combine(folder, "chain.json"), Answer.Bytes(c));
+            foreach (string old in gone.Where(g => Path.GetDirectoryName(g) == folder && Directory.Exists(g)))
+                try
+                {
+                    Directory.Delete(old, true);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    Console.Error.WriteLine("{0} is of no use any more, and can't be taken away: {1}", old, e.Message);
+                }
             return c;
         }
 

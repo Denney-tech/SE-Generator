@@ -23,8 +23,8 @@ namespace SEGenerator.Serving
         public static void Add(Server server)
         {
             server.On("/api/design", a => s_designs.Of(Sources.Stamp(a.Source) + "|" + Corrections.Stamp(a.Source), () => Of(Sources.Analysed(a.Source), a.Source)), inGame: true);
-            server.On("/api/grid-rows", a => s_craft.Of(Sources.Stamp(a.Source) + "|" + a["grid"], () => OfCraft(Sources.Analysed(a.Source), a.Number("grid", -1))), inGame: true);
-            server.On("/api/stretch-cuts", a => s_cuts.Of(string.Join("|", Sources.Stamp(a.Source), a["moulded"], a["purpose"], a["axis"]), () => Cuts(Sources.Analysed(a.Source), a["moulded"] == "1", a["purpose"] == "bay", a["axis"])), inGame: true);
+            server.On("/api/grid-rows", a => s_craft.Of(Sources.Stamp(a.Source) + "|" + Corrections.Stamp(a.Source) + "|" + a["grid"], () => OfCraft(Sources.Analysed(a.Source), a.Number("grid", -1))), inGame: true);
+            server.On("/api/stretch-cuts", a => s_cuts.Of(string.Join("|", Sources.Stamp(a.Source), Corrections.Stamp(a.Source), a["moulded"], a["purpose"], a["axis"]), () => Cuts(Sources.Analysed(a.Source), a["moulded"] == "1", a["purpose"] == "bay", a["axis"])), inGame: true);
             server.On("/api/stations", a => s_stations.Of(Sources.Stamp(a.Source) + "|" + Corrections.Stamp(a.Source), () => Stations(Sources.Analysed(a.Source))), inGame: true);
         }
 

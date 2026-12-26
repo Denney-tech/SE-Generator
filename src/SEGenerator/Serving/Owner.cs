@@ -23,18 +23,31 @@ namespace SEGenerator.Serving
             JsonElement value = Field("value"), at = Field("at");
             if (kind == "")
                 throw new UserError("a correction needs its kind");
-            List<Room> rooms = null;
-            Vector3I CellOf(string field)
+            Design design = null;
+            List<Vector3I> CellsOf(string field)
             {
-                rooms = rooms ?? new Design(model).Air.Rooms;
-                return Corrections.CountOf(Field(field)) is int room && room < rooms.Count ? rooms[room].Cells.Sorted().First() : throw new UserError("the design has no room " + Field(field) + " (it has " + rooms.Count + ")");
+                design = design ?? new Design(model);
+                var rooms = design.Air.Rooms;
+                return Corrections.CountOf(Field(field)) is int room && room < rooms.Count ? rooms[room].Cells.Sorted().ToList() : throw new UserError("the design has no room " + Field(field) + " (it has " + rooms.Count + ")");
             }
-            Vector3I? cell = Corrections.CellOf(at) ?? (kind == "room kind" || kind == "signage" || kind == "rooms join" ? CellOf("room") : (Vector3I?)null);
+            Vector3I? cell = Corrections.CellOf(at) ?? (kind == "room kind" || kind == "signage" || kind == "rooms join" ? CellsOf("room")[0] : (Vector3I?)null);
             JsonElement? said = value.ValueKind == JsonValueKind.Null || value.ValueKind == JsonValueKind.Undefined ? (JsonElement?)null : value;
             if (kind == "rooms join" && Field("other").ValueKind != JsonValueKind.Undefined)
             {
-                var other = CellOf("other");
-                said = JsonSerializer.SerializeToElement(new[] { other.X, other.Y, other.Z });
+                // (kept at a cell of the other one's that no join has yet: a room may be one with several)
+                var joins = design?.Corrections.Of(kind).Select(r => r.At).ToList() ?? new Corrections(model).Of(kind).Select(r => r.At).ToList();
+                var others = CellsOf("other");
+                var to = cell.Value;
+                said = JsonSerializer.SerializeToElement(new[] { to.X, to.Y, to.Z });
+                cell = others.Where(c => !joins.Contains(c)).DefaultIfEmpty(others[0]).First();
+            }
+            else if (design != null && kind != "rooms join")
+            {
+                // (what was said of the same room at another of its cells, before its cells or its walls changed)
+                var air = design.Air;
+                int its = air.RoomOf[cell.Value];
+                foreach (var old in design.Corrections.Of(kind).Where(r => r.At is Vector3I c && c != cell && air.RoomOf.TryGetValue(c, out int room) && room == its).ToList())
+                    Corrections.Put(model, kind, old.At, null, null);
             }
             Corrections.Put(model, kind, cell, Field("subject"), said);
             return Said(model);

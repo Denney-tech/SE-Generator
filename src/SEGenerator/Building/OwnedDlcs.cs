@@ -18,11 +18,29 @@ namespace SEGenerator.Building
 
         static readonly string Kept = Path.Combine(Paths.Build, "generator", "dlcs-owned.json");
 
-        /// <summary>The names, and when Steam said so.</summary>
-        public static (string[] owned, string asked) Get(bool anew = false)
+        /// <summary>The names, and when Steam said so. Asked anew, what it said last stands where it can't be heard.</summary>
+        public static (string[] owned, string asked) Get(bool anew = false) => Get(anew, out _);
+
+        /// <param name="isStale">Steam couldn't be asked: it's the last answer.</param>
+        public static (string[] owned, string asked) Get(bool anew, out bool isStale)
         {
-            if (!anew && Read() is (string[], string) known)
-                return known;
+            isStale = false;
+            var known = Read();
+            if (!anew && known != null)
+                return known.Value;
+            try
+            {
+                return Heard();
+            }
+            catch (UserError) when (known != null)
+            {
+                isStale = true;
+                return known.Value;
+            }
+        }
+
+        static (string[] owned, string asked) Heard()
+        {
             string part = Path.Combine(Path.GetTempPath(), "SEGenerator-dlcs-" + Guid.NewGuid().ToString("N") + ".json");
             try
             {

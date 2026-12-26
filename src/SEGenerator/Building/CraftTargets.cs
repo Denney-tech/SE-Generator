@@ -65,7 +65,13 @@ namespace SEGenerator.Building
                         try
                         {
                             var hull = Stretched.Of(source, new[] { side }, new HandStep[0], new GrowRequest[0], null, request.Locks, new LayoutRequest(), addsSun: false);
-                            var two = Tried(hull.Model, index, ask, request);
+                            var joined = Fitting.Joined(hull, request);         // (what the cut parted has its conveyors again)
+                            if (joined.Targets.Unmet.Count > 0)
+                            {
+                                why = string.Join("; ", joined.Targets.Unmet);
+                                continue;
+                            }
+                            var two = Tried(Model.Of(joined.Build), index, ask, request);
                             if (two.Grown == null || two.IsShort && two.Targets.Shortfall >= one.Targets.Shortfall - 1e-9)
                             {
                                 why = two.IsStuck ? two.Why.Message : "it would still be short";

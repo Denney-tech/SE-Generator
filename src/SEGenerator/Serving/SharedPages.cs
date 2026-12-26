@@ -53,7 +53,15 @@ namespace SEGenerator.Serving
         static JsonElement Section(JsonElement state, string name) => Field(state, "sections", name, "data");
 
         static JsonElement? State() => Ask("/api/shared?rev=-1") is JsonElement s && IsTrue(s, "shared") ? s : (JsonElement?)null;
-        static bool Post(object sections) => Ask("/api/shared", new { client = "cli", sections }) is JsonElement s && IsTrue(s, "shared");
+        static readonly string s_client = "cli-" + System.Diagnostics.Process.GetCurrentProcess().Id;
+        static bool Post(object sections) => Ask("/api/shared", new { client = s_client, sections }) is JsonElement s && IsTrue(s, "shared");
+
+        /// <summary>A source as a program in another folder finds it: a path in full.</summary>
+        internal static string Whole(string source)
+        {
+            string path = Paths.Find(source);
+            return path != source && !source.StartsWith("file:") ? source : "file:" + Path.GetFullPath(path);
+        }
 
         static string ShownIn(JsonElement state) => (IsTrue(Section(state, "build"), "on") ? Text(Section(state, "build"), "src") : null) ?? Text(Section(state, "design"), "shownSrc") ?? Text(Section(state, "design"), "src");
 
@@ -68,7 +76,12 @@ namespace SEGenerator.Serving
                 return null;
             if (Shared.Told(Section(state, "busy")) is string busy)
                 return busy + " (SEGenerator shared --clear-busy, if it died)";
-            claimed = Post(new { busy = Shared.Busy(source, "the command line") });
+            // (refused where another has marked one since that was asked)
+            object sections = new { busy = Shared.Busy(source, "the command line") }, bases = new { busy = Field(state, "sections", "busy", "rev") is var rev && rev.ValueKind == JsonValueKind.Number ? rev.GetInt64() : -1 };
+            var said = Ask("/api/shared", new { client = s_client, sections, bases });
+            if (said is JsonElement put && Field(put, "refused") is var refused && refused.ValueKind == JsonValueKind.Array && refused.GetArrayLength() > 0)
+                return "a build has just been started elsewhere: wait for it to finish";
+            claimed = said is JsonElement s && IsTrue(s, "shared");
             return null;
         }
 
@@ -83,7 +96,7 @@ namespace SEGenerator.Serving
             object result = new { n = Shared.Now, req = request ?? new { src = source }, r = said, from = "the command line" };
             if (!said.TryGetValue("status", out var status) || (string)status != "built")
                 return Post(new { result });
-            string shown = "file:" + said["bp"];
+            string shown = "file:" + Path.GetFullPath((string)said["bp"]);
             object design = Design(source, shown, shown, request, -1, shown + "#" + Shared.Now), build = new { on = false };
             if (said.TryGetValue("chain", out var kept) && kept is JsonObject chain)
             {
@@ -103,10 +116,11 @@ namespace SEGenerator.Serving
         {
             var state = State() ?? throw new UserError(None);
             BlueprintFile.FileOf(Paths.Find(source), out _);                 // (there is such a design)
+            source = Whole(source);
             object design = Design(source, source, null, null, 0, source), build = new { on = false };
             if (room == null)
             {
-                Post(new { design, build });
+                Tell(new { design, build });
                 return;
             }
             if (!(Ask("/api/analysis?src=" + Uri.EscapeDataString(source), patience: 600000) is JsonElement seen) || Field(seen, "overlay", "rooms").ValueKind != JsonValueKind.Array)
@@ -124,7 +138,13 @@ namespace SEGenerator.Serving
             Usual("follow", true);
             Usual("planes", true);
             Usual("surround", "studio");
-            Post(new { design, build, view = now });
+            Tell(new { design, build, view = now });
+
+            void Tell(object sections)
+            {
+                if (!Post(sections))
+                    throw new UserError(None);
+            }
         }
 
         /// <summary>A cell's place as the page names it: in quarter metres.</summary>

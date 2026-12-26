@@ -117,6 +117,8 @@ namespace SEGenerator.Serving
                     continue;                                                               // (a page from before the server was started again)
                 if (set.Key != "")
                     Game.Use(s_mods[set.Key]);
+                else if (set.Any(n => !n.StartsWith("Model/") && BlockDef.Find(n)?.Game.Context?.IsBaseGame == false))
+                    Game.Use(new string[0]);                                                // (a mod of the design read last has its own of them)
                 // as the game names them: its answer goes by these
                 var asked = set.Where(n => !n.StartsWith("Model/") || s_files.ContainsKey(n)).ToDictionary(n => n.StartsWith("Model/") ? "Model/" + s_files[n] : set.Key == "" ? n : n.Substring(0, n.LastIndexOf('@')), StringComparer.OrdinalIgnoreCase);
                 string folder = Path.Combine(Path.GetTempPath(), "SEGenerator-models-" + System.Diagnostics.Process.GetCurrentProcess().Id);
