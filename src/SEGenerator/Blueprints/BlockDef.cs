@@ -62,6 +62,8 @@ namespace SEGenerator.Blueprints
         public readonly bool HasInventory;
         /// <summary>The cell an air vent takes its air from and gives it to, as a port's; null for one that does neither.</summary>
         public readonly Vector3I? Vents;
+        /// <summary>Its side that works in the sun, or null.</summary>
+        public readonly SunPanel Panel;
         /// <summary>What its flames burn at full thrust, a thruster.</summary>
         public readonly IReadOnlyList<Flame> Flames = new Flame[0];
         readonly Dictionary<(MyBlockOrientation, int), Mirrored?> m_mirrored = new Dictionary<(MyBlockOrientation, int), Mirrored?>();
@@ -96,6 +98,7 @@ namespace SEGenerator.Blueprints
                     for (var it = new Vector3I_RangeIterator(ref block.Min, ref block.Max); it.IsValid(); it.MoveNext())
                         m_seals[it.Current - block.Position] = Base6Directions.EnumDirections
                             .Where(d => MyGridGasSystem.IsAirtightBlock(block, it.Current, Base6Directions.GetVector(d))).Aggregate(0, (bits, d) => bits | 1 << (int)d);
+                    Panel = SunPanel.Of(block.FatBlock);
                     if (block.FatBlock is MyThrust engine)
                         Flames = Flame.Of(engine);
                     if (game is MyAirVentDefinition && !string.IsNullOrEmpty(game.Model) && MyModels.GetModelOnlyDummies(game.Model).Dummies.TryGetValue("vent_001", out var vent))     // (as MyAirVent finds its room)

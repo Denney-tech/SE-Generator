@@ -47,7 +47,8 @@ namespace SEGenerator.Building
         /// every room stays one. If so, that's how it is from now on.</summary>
         /// <param name="closed">Cells they needn't get to any more.</param>
         /// <param name="gone">Blocks taken away: nobody stands on them now, but where something else holds them up as high.</param>
-        public bool Keeps(IReadOnlyList<Block> added, HashSet<Vector3I> closed = null, IReadOnlyList<Block> gone = null)
+        /// <param name="moved">What's gone may stand elsewhere since, and isn't used from where it was.</param>
+        public bool Keeps(IReadOnlyList<Block> added, HashSet<Vector3I> closed = null, IReadOnlyList<Block> gone = null, bool moved = false)
         {
             int tall = (int)Math.Ceiling(m_walk.Height / m_site.Grid.CellSize) + 1;
             var taken = new HashSet<Vector3I>(added.SelectMany(b =>
@@ -73,7 +74,7 @@ namespace SEGenerator.Building
                     return false;
             }
             // (another look of a block is still the one people use)
-            var went = (gone ?? new Block[0]).Where(g => m_ways.ContainsKey(g) && !added.Any(b => IsSame(b, g) || g.Data.EntityId == 0 && b.Type == g.Type)).Where(g => !m_gone.Contains(g)).ToList();
+            var went = (gone ?? new Block[0]).Where(g => m_ways.ContainsKey(g) && (moved || !added.Any(b => IsSame(b, g) || g.Data.EntityId == 0 && b.Type == g.Type))).Where(g => !m_gone.Contains(g)).ToList();
             var blind = new List<((Block, int) way, Block by)>();
             foreach (var w in m_ways.Where(w => !m_gone.Contains(w.Key) && !went.Contains(w.Key)))
             {

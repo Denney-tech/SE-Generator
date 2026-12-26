@@ -79,7 +79,7 @@ namespace SEGenerator.Building
             string kits = Path.Combine(Paths.Root, "research", "corpus", "kits.json");
             if (File.Exists(kits))
                 using (var json = JsonDocument.Parse(File.ReadAllBytes(kits)))
-                    if (json.RootElement.TryGetProperty(kind.Zone, out var zone) && zone.GetProperty("families").TryGetProperty(kind.Family, out var family))
+                    if (json.RootElement.TryGetProperty(kind.Zone ?? "", out var zone) && zone.GetProperty("families").TryGetProperty(kind.Family, out var family))
                         keys.AddRange(family.GetProperty("keys").EnumerateArray().Select(k => k.GetString()).Where(k => k.Contains(kind.Has)));
             keys.Add(kind.Fallback);
             keys.Add(kind.Fallback.Replace("/Large", "/Small"));
@@ -92,7 +92,7 @@ namespace SEGenerator.Building
     public sealed partial class Targets
     {
         // a piece against the ship's own blocks, not only one put there before it; and its back to a wall
-        const double Edge = 600, Back = 100, Spill = 1000, OnTop = -5000;
+        const double Edge = 600, Back = 100, Spill = 1000, OnTop = -5000, Bare = 2000;
 
         /// <summary>Blocks added that joined no conveyors, as there was no way: said in the warnings.</summary>
         internal readonly HashSet<Block> Unjoined = new HashSet<Block>();
@@ -110,27 +110,15 @@ namespace SEGenerator.Building
                 return "furnishing changes a room; --stage zoning=0.9 allows it";
             double beside = now - m_site.Blocks.Sum(kind.Of);
             double Have() => beside + m_site.Blocks.Sum(kind.Of);
-            bool IsEnough(double have) => have >= wanted * (1 - Growth.Tolerance) || Math.Abs(have + 1 - wanted) >= Math.Abs(have - wanted);     // (as Growth has it)
+            bool IsEnough(double have) => Growth.IsEnough(have, wanted);
             if (kind.Name == "air vents")
                 return FurnishVents(wanted - now);
             var own = m_site.Blocks.Where(b => kind.Of(b) > 0).ToList();
-            Block among = own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).FirstOrDefault()?.First(), like;
-            if (among != null)
-            {
-                like = Styled(among, out string locked);
-                if (like == null)
-                    return locked;
-            }
-            else
-            {
-                var all = Furniture.Blocks(kind, m_site.Grid.Large).ToList();
-                var def = all.Select(d => m_request.Looks.Choose(d, m_main)).FirstOrDefault(d => d != null);
-                if (def == null)
-                    return all.Count == 0 ? "the game has no such block for a " + (m_site.Grid.Large ? "large" : "small") + " grid" : "they need a DLC the build may not use";
-                var paint = m_site.Blocks.FirstOrDefault(b => s_furnished.Contains(b.Family)) ?? m_site.Blocks[0];
-                like = m_site.Like(paint, def, Vector3I.Zero, MyBlockOrientation.Identity, plain: true);
-            }
+            var like = CopiedFor(kind, own, out var among, out string none);
+            if (like == null)
+                return none;
             var up = m_design.Frame.Up;
+            bool shown = kind.Name == "irrigation" && m_request.ShowsIrrigation;      // (nobody works it by hand: on any floor, if plots fit on it)
             var zones = m_design.Uses.Rooms.ZoneOf;
             var rooms = m_design.Air.RoomOf;
             var fronts = m_site.Blocks.Where(b => b.IsDoor).SelectMany(b => b.Cells()).SelectMany(c => c.Neighbours()).Set();
@@ -144,6 +132,9 @@ namespace SEGenerator.Building
             var added = new List<Block>();
             int loose = 0, astray = 0;
             string why = "no room has free floor for them";
+            if (kind.Name == "farm plots" && m_request.ShowsIrrigation)
+                Fill(new List<(int, HashSet<Vector3I>)> { (0, rooms.Keys.Where(c => m_site.IsFree(c) && !fronts.Contains(c) && IsOnIrrigation(c)).Set()) });      // (what it's shown for)
+            int planted = added.Count;
             Fill(Tiers());
             var unfit = new HashSet<int>();
             for (int opened = 0; !IsEnough(Have()) && opened < VoidsMost; opened++)
@@ -165,10 +156,10 @@ namespace SEGenerator.Building
                 foreach (var (rank, cells) in tiers)
                 {
                     foreach (bool joined in joins ? new[] { true, false } : new[] { false })
-                        foreach (var mirror in Mirror != null ? new[] { Mirror, null } : new[] { Mirror })
+                        foreach (var mirror in PairsFirst)
                         {
                             double have = Have();
-                            if (IsEnough(have) || mirror != null && wanted - have < 2)
+                            if (IsEnough(have))
                                 continue;
                             var growth = Piece(cells, mirror, joined, have);
                             why = growth.To(wanted);
@@ -184,12 +175,16 @@ namespace SEGenerator.Building
                         break;
                 }
             }
+            Deal(kind, added);
             string name = kind.Name + " (" + (like.Subtype == "" ? like.Type : like.Subtype) + ")";
             if (added.Count > 0)
-                Notes.Add(string.Format("furnished {0} {1} in {2}", added.Count, name, string.Join(", ", added.Select(b => zones[b.Min]).Distinct().OrderBy(z => z, StringComparer.Ordinal))));
+                Notes.Add(string.Format("furnished {0} {1} in {2}", added.Count, name, string.Join(", ", added.Select(b => zones[b.Min]).Distinct().OrderBy(z => z, StringComparer.Ordinal))) + (planted > 0 ? ", " + planted + " on the irrigation" : ""));
             WarnMissed(kind.Name, added);
             if (astray > 0)
                 Warnings.Add(string.Format("{0}: {1} of {2} added stand in another kind of room than their own ({3}), as the design has none with floor left for them", name, astray, added.Count, kind.Zone));
+            int bare = shown ? added.Count(b => Unplanted(b.Min, b.Max) > 0) : 0;
+            if (bare > 0)
+                Warnings.Add(string.Format("{0}: farm plots don't fit all over {1} of {2} added, or nobody walks level with their tops to tend them", name, bare, added.Count));
             if (loose > 0)
                 Warnings.Add(string.Format("{0}: {1} of {2} added join no conveyors, as no way reaches them{3}", name, loose, added.Count, m_router.MaySwap ? "" : "; --stage networks=0.9 lets one run through the plating"));
             if (why == null || why == "no more room")
@@ -209,8 +204,8 @@ namespace SEGenerator.Building
                 Turned = (min, max, pose) => Standing(min, max, pose),
                 Misses = (min, max) => Exposed.Misses(like.Def, min, max, false),
                 Bar = BarOf(like.Def),
-                Fits = b => !IsBurnt(b) && b.Cells().Select(c => rooms[c]).Distinct().Count() == 1 && Lowest(b.Min, b.Max).All(IsFloor) && Sides(b.Min, b.Max).Any(m_site.Cells.ContainsKey) && IsFacing(b),
-                Accept = b => Passage.Keeps(b) && b.All(Passage.IsUsable),
+                Fits = b => !IsBurnt(b) && b.Cells().Select(c => rooms[c]).Distinct().Count() == 1 && Lowest(b.Min, b.Max).All(shown ? IsGround : (Func<Vector3I, bool>)IsFloor) && Sides(b.Min, b.Max).Any(m_site.Cells.ContainsKey) && (shown || IsFacing(b)),
+                Accept = b => Passage.Keeps(b) && (shown || b.All(Passage.IsUsable)),
                 Refusal = "no place leaves people their way, and what they use within reach",
             };
 
@@ -221,6 +216,15 @@ namespace SEGenerator.Building
             bool IsOnIrrigation(Vector3I c) => kind.Name == "farm plots" && m_site.Cells.TryGetValue(c.Next(Base6Directions.GetFlippedDirection(up)), out var below) && below.Family == "irrigation";
             bool IsFloor(Vector3I c) => Passage.Stands(c) || IsOnIrrigation(c) && Cells.Around.Where(d => Frame.Square(d, up)).Any(d => Passage.Stands(c.Next(d)));
 
+            bool IsGround(Vector3I c) => m_site.Cells.ContainsKey(c.Next(Base6Directions.GetFlippedDirection(up)));
+            // the cells on top of it that take no farm plot, and one more where nobody gets by any
+            int Unplanted(Vector3I min, Vector3I max)
+            {
+                var tops = Box(min, max).Select(c => c.Next(up)).Where(c => !c.IsInsideInclusiveEnd(min, max)).ToList();
+                bool IsAir(Vector3I c) => m_site.IsFree(c) && rooms.ContainsKey(c);
+                return tops.Count(c => !IsAir(c)) + (tops.Any(c => IsAir(c) && Cells.Around.Where(d => Frame.Square(d, up)).Any(d => Passage.Stands(c.Next(d)))) ? 0 : 1);
+            }
+
             // a side it's used from on floor somebody walks
             bool IsFacing(Block b) => b.Def.UseFaces.Count == 0 || b.Def.UseFaces.Select(b.ToGrid).Any(d => b.Cells().Select(c => c.Next(d)).Any(c => !c.IsInsideInclusiveEnd(b.Min, b.Max) && m_site.IsFree(c) && Passage.Stands(c)));
 
@@ -228,7 +232,7 @@ namespace SEGenerator.Building
             {
                 var back = pose.TransformDirection(Direction.Backward);
                 return (Sides(min, max).Any(m_first.Contains) ? 0 : Edge) + (Box(min, max).Any(c => m_site.Cells.ContainsKey(c.Next(back))) ? 0 : Back)
-                    + Spill * (Box(min, max).Select(c => zones[c]).Distinct().Count() - 1) + (Lowest(min, max).All(IsOnIrrigation) ? OnTop : 0);
+                    + Spill * (Box(min, max).Select(c => zones[c]).Distinct().Count() - 1) + (Lowest(min, max).All(IsOnIrrigation) ? OnTop : 0) + (shown ? Bare * Unplanted(min, max) : 0);
             }
         }
 

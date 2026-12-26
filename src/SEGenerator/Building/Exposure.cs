@@ -154,6 +154,9 @@ namespace SEGenerator.Building
             }
         }
 
+        /// <summary>Whether a box of cells has a side on the walk, and a bit of one that's seen.</summary>
+        public (bool walked, bool seen) Of(Vector3I min, Vector3I max) => (Is(Reach.Pathable, min, max), Is(Reach.Visible, min, max));
+
         /// <summary>The cells against each side of a box.</summary>
         static IEnumerable<IEnumerable<Vector3I>> Beside(Vector3I min, Vector3I max) => Cells.Around.Select(d =>
         {
@@ -198,6 +201,12 @@ namespace SEGenerator.Building
             }
             return misses;
         }
+
+        /// <summary>Whether a rule refuses a block in a box however many others stand as it wants: those that ask for a number are asked once all are in place.</summary>
+        public bool IsBarred(BlockDef block, Vector3I min, Vector3I max) => RulesOf(block).Any(r => !Is(r.Least, min, max) || r.Must && r.Count == null && !Is(r.Want, min, max));
+
+        /// <summary>Whether a block on the site stands where a rule refuses it.</summary>
+        public bool IsBarred(Block b) => RulesOf(b.Def).Any(r => !Is(r.Least, b.Min, b.Max) || r.Must && !Is(r.Want, b.Min, b.Max) && !(r.Count is int most && Met(r) >= most));
 
         /// <summary>Whether a rule may refuse a block where nobody sees it.</summary>
         public bool MustBeSeen(BlockDef block) => RulesOf(block).Any(r => r.Least > Reach.Hidden || r.Least == Reach.Pathable || Now(r) is var now && now.must && now.want != Reach.Any && now.want != Reach.Hidden);

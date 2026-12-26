@@ -34,8 +34,16 @@ namespace SEGenerator.Building
         public readonly Dictionary<string, string> Targets = new Dictionary<string, string>();
         /// <summary>How true each stage stays to the source, 1 (all of it) to 0.</summary>
         public readonly Dictionary<Stage, double> Fidelity = new Dictionary<Stage, double>();
-        /// <summary>What's added or taken away comes in mirrored pairs.</summary>
+        /// <summary>What's added or taken away comes in mirrored pairs; and what else was asked of that.</summary>
         public bool Mirrored = true;
+        public readonly MirrorRequest Mirrors = new MirrorRequest();
+        /// <summary>Whether conveyors may run over the hull; null: where there's no way inside, or anywhere on a station.</summary>
+        public Router.Over? ConveyorsOutside;
+        public readonly CeilingRequest Ceilings = new CeilingRequest();
+        /// <summary>{a target of what rooms are furnished with: the blocks its pieces are dealt from}.</summary>
+        public readonly Dictionary<string, IReadOnlyList<string>> Mix = new Dictionary<string, IReadOnlyList<string>>();
+        /// <summary>Irrigation stands in a room, under the farm plots, not hidden with the machines.</summary>
+        public bool ShowsIrrigation;
         /// <summary>A target that can't be met is met as far as it goes.</summary>
         public bool Most;
         /// <summary>Machines the hull has no dead space for stand against the walls of these rooms, by what's in their names; none keeps them out of rooms.</summary>
@@ -52,13 +60,18 @@ namespace SEGenerator.Building
         public readonly PieceSets Pieces = new PieceSets();
         public readonly UpgradeRequest Upgrades = new UpgradeRequest();
         public readonly VentRequest Vents = new VentRequest();
+        /// <summary>Where on the hull sun blocks go.</summary>
+        public readonly SunRequest Sun = new SunRequest();
+        /// <summary>Another number gives other places where machines move.</summary>
+        public int Seed = 1;
         /// <summary>Nothing is to be changed.</summary>
-        public bool IsPlain => Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
+        public bool IsPlain => Of(Stage.Placement) >= Freedom.Swap && Targets.Count == 0 && Looks.IsDefault && !Thrust.Lays && !Upgrades.Any && !Vents.Any;
         /// <summary>How true the stages stay that Fidelity doesn't name.</summary>
         public double Master = 1;
         public static readonly IReadOnlyList<string> DefaultHosts = new[] { "engineering", "production", "cargo", "refinery", "workshop", "hangar", "storage" };
 
-        public Freedom Of(Stage s) => (Fidelity.TryGetValue(s, out double f) ? f : f = Master) >= 0.95 ? Freedom.Keep : f >= 0.7 ? Freedom.Swap : f >= 0.5 ? Freedom.Shift : f >= 0.3 ? Freedom.RePlace : Freedom.StyleOnly;
+        internal double FidelityOf(Stage s) => Fidelity.TryGetValue(s, out double f) ? f : Master;
+        public Freedom Of(Stage s) => FidelityOf(s) is double f && f >= 0.95 ? Freedom.Keep : f >= 0.7 ? Freedom.Swap : f >= 0.5 ? Freedom.Shift : f >= 0.3 ? Freedom.RePlace : Freedom.StyleOnly;
 
         /// <summary>A target's value from the design's own.</summary>
         public static double Apply(double value, string spec)
@@ -81,8 +94,8 @@ namespace SEGenerator.Building
     /// <summary>What a kind of block gives a design, and where more of it goes.</summary>
     sealed class Kind
     {
-        /// <summary>In the hull's dead space; on the hull, clear all round to turn; on the hull, clear ahead to fire; in a room.</summary>
-        public enum Place { Inside, Turret, Gun, Room }
+        /// <summary>In the hull's dead space; on the hull, clear all round to turn; on the hull, clear ahead to fire; in a room; flat on the hull, in the sun.</summary>
+        public enum Place { Inside, Turret, Gun, Room, Sun }
         /// <summary>The network it must join.</summary>
         public enum Net { None, Main, Hydrogen }
 
@@ -96,6 +109,9 @@ namespace SEGenerator.Building
         public string Family, Has, Zone, Fallback;
         /// <summary>Nobody works it by hand, so it goes where machines do before it takes a room's floor.</summary>
         public bool Stowed;
+
+        /// <summary>The group its mirroring is asked for by (MirrorRequest).</summary>
+        public string Group => Where == Place.Room ? "rooms" : Where == Place.Sun ? "sun" : Where == Place.Inside ? "machinery" : "mounts";
 
         /// <summary>The same kind, where machines go.</summary>
         public Kind AsMachine()
@@ -137,7 +153,7 @@ namespace SEGenerator.Building
             new Kind { Name = "assemblers", Joins = Net.Main, Of = b => One(b.Type == "Assembler" && b.Family != "food processors") },
             new Kind { Name = "turrets", Where = Place.Turret, Joins = Net.Main, Of = b => One(b.Family == "turrets") },
             new Kind { Name = "weapons", Where = Place.Gun, Joins = Net.Main, Of = b => One(b.Family == "fixed guns" || b.Family == "launchers") },
-        }.Concat(Furniture.All).ToList();
+        }.Concat(SunRequest.Kinds).Concat(Furniture.All).ToList();
 
         /// <summary>Hydrogen comes from it, or is kept in it.</summary>
         public static bool HasHydrogen(Block b) => b.Type == "OxygenGenerator" && b.Family != "irrigation" || Tank(b, true) > 0;
@@ -186,6 +202,7 @@ namespace SEGenerator.Building
     ///   accel.WAY (m/s2), thrust.WAY (N)    thrusters pushing forward, back, left, right, up or down
     ///   thrusters.WAY.TYPE (a count)           ... ion, hydrogen or atmospheric ones
     ///   cargo, power, storage, h2, o2, refineries, assemblers, turrets, weapons
+    ///   solar panels, oxygen farms, algae farms   on the hull, in the sun
     ///   what rooms are furnished with (Furniture): beds, kitchens, medical rooms, farm plots ...
     /// </summary>
     public sealed partial class Targets
@@ -223,13 +240,13 @@ namespace SEGenerator.Building
             m_design = design;
             m_request = request;
             m_site = new Site(build, design.Model.Main);
-            m_rooms = new RoomSpace(m_site, design);
+            m_rooms = new RoomSpace(m_site, design, request.Ceilings.Of, request.Of(Stage.Zoning) < Freedom.Keep);
             m_seal = new Seal(m_site, m_rooms, design);
             m_main = new GridKind(design.Model, m_site.Grid, design.Signals.Class);
             m_router = new Router(m_site, m_rooms, m_seal, design, d => request.Looks.IsDefault ? d : request.Looks.Choose(d, m_main) ?? d)
             {
                 MaySwap = request.Of(Stage.Networks) < Freedom.Keep,
-                Outside = design.Signals.Class == "station" || design.Signals.Class == "base" ? Router.Over.Allow : Router.Over.Avoid,
+                Outside = request.ConveyorsOutside ?? (design.Signals.Class == "station" || design.Signals.Class == "base" ? Router.Over.Allow : Router.Over.Avoid),
             };
             m_router.Accept = pieces => !pieces.Any(p => Near(p.Min)) || Passage?.Keeps(pieces) != false;
             m_hull = design.Air.Envelope.Volume;
@@ -239,27 +256,31 @@ namespace SEGenerator.Building
             m_terminal = design.Model.Grids.Where(g => groups[g] == groups[m_site.Grid]).ToList();
             m_namedGroups = new HashSet<string>(m_terminal.SelectMany(g => g.Blocks).SelectMany(b => Automation.Items(b.Data)).OfType<MyObjectBuilder_ToolbarItemTerminalGroup>().Select(i => i.GroupName ?? ""));
             int side = Bank.MirrorAxis(design);
-            m_mirror = (side, design.PlaneOf(side));
+            m_mirror = (side, request.Mirrors.PlaneOf(side) ?? design.PlaneOf(side));
         }
 
         double m_later;                                 // what the armour and conveyor pieces weigh that come after the thrusters
         Measures Measured => new Measures(m_build, m_design.Frame, m_later);
+        string m_group;                                 // what's being added, as MirrorRequest names it
+        /// <summary>The mirrors to add in: pairs, then single pieces for what's left where nothing else was asked.</summary>
+        IEnumerable<(int axis, double plane)?> PairsFirst => Mirror == null ? new (int, double)?[] { null } : m_request.Mirrors.For(m_group) == true ? new[] { Mirror } : new[] { Mirror, null };
 
         /// <summary>The mirror's axis and plane where changes come in pairs, or null.</summary>
-        (int axis, double plane)? Mirror => m_request.Mirrored && m_design.Judging.Symmetry[m_mirror.axis].Mirrored ? m_mirror : ((int, double)?)null;
+        (int axis, double plane)? Mirror => (m_request.Mirrors.For(m_group) ?? m_request.Mirrored) && (m_request.Mirrors.IsOn(m_mirror.axis) ?? m_design.Judging.Symmetry[m_mirror.axis].Mirrored) ? m_mirror : ((int, double)?)null;
 
         /// <summary>Works through the request's targets. Thrust comes last, as everything placed before it is mass, and again while that changes any, as each way's thrusters are mass for the others.</summary>
         public void Meet()
         {
             var source = Measured;
             var wanted = m_request.Targets.Select(t => (target: t.Key, value: Request.Apply(Value(source, t.Key), t.Value))).ToList();
+            Move();
             Restyle();
             if (m_locked.Count > 0)
                 throw new UserError("these need DLCs the build may not use:\n  " + string.Join("\n  ", m_locked));
             bool IsMet(double have, double value) => Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9);
             bool IsThrust(string t) => t.StartsWith("accel.") || t.StartsWith("thrust.") || t.StartsWith("thrusters.");
-            // (vents after what makes and keeps their oxygen)
-            var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target == "air vents" ? 1 : 0).ThenBy(t => t.target, StringComparer.Ordinal).ToList();
+            // (sun blocks after what's inside, the wide panels before the farms that fit round them; vents after what makes and keeps their oxygen)
+            var order = wanted.Where(t => !IsThrust(t.target)).OrderBy(t => t.target == "air vents" ? int.MaxValue : SunRequest.TurnOf(t.target)).ThenBy(t => m_request.ShowsIrrigation && t.target == "irrigation" ? 0 : 1).ThenBy(t => t.target, StringComparer.Ordinal).ToList();
             var thrust = wanted.Where(t => IsThrust(t.target)).OrderBy(t => t.target.StartsWith("thrusters.") ? 0 : 1).ThenBy(t => t.target, StringComparer.Ordinal).ToList();
             var failed = new Dictionary<string, string>();                      // {target: what's said of it}
             void Bring(string target, double value)
@@ -270,6 +291,7 @@ namespace SEGenerator.Building
                 double have = Value(now, target);
                 if (IsMet(have, value) || have > value && m_rounded.Contains(target))
                     return;
+                m_group = IsThrust(target) ? "thrust" : Kind.All.First(k => k.Name == target).Group;
                 string why = m_request.Of(Stage.Placement) == Freedom.StyleOnly ? "the placement stage keeps only the design's style, so there's nothing to add to"
                     : IsThrust(target) ? Thrust(target, value, now) : Machines(Kind.All.First(k => k.Name == target), value, now);
                 if (why != null)
@@ -286,6 +308,7 @@ namespace SEGenerator.Building
             Vent();
             foreach (var (target, value) in order.Where(t => t.target == "air vents"))      // (after the rooms --vents names have theirs, or none)
                 Bring(target, value);
+            m_group = "thrust";
             LayBanks();
             for (int round = 1; ; round++)
             {
@@ -352,6 +375,7 @@ namespace SEGenerator.Building
 
             void Finish()
             {
+                m_group = null;
                 var (dressed, bare) = m_router.Dress(m_request.Pieces, d => m_request.Looks.Allows(d.Game), Mirror, (now, was) => !Near(now.Min) || Passage?.Keeps(new[] { now }, gone: new[] { was }) != false);
                 if (dressed != null)
                     Notes.Add(dressed);
@@ -416,7 +440,7 @@ namespace SEGenerator.Building
         IEnumerable<Vector3I> Shell() => m_site.Cells.Keys.SelectMany(c => c.Neighbours()).Distinct(Vector3I.Comparer).Where(IsOutside);
         bool IsOutside(Vector3I c) => m_site.IsFree(c) && !m_hull.Contains(c);
         /// <summary>Dead space: the hull's empty cells no room needs.</summary>
-        bool IsDead(Vector3I c) => m_site.IsFree(c) && m_hull.Contains(c) && !m_rooms.Kept.Contains(c);
+        bool IsDead(Vector3I c) => m_site.IsFree(c) && m_hull.Contains(c) && !m_rooms.Kept.Contains(c) && !m_router.IsWorked(c);
         /// <summary>Where people walk, which everything added is asked about; null for a design with no rooms.</summary>
         Passage Passage => m_passage ?? (m_passage = m_design.Air.Rooms.Count > 0 ? new Passage(m_site, m_design) : null);
 
@@ -491,7 +515,9 @@ namespace SEGenerator.Building
             if (wanted < have)
                 return Take(own, kind.Of, have, wanted, now.Mass, (v, m) => v, "", b => Mirror);
             if (kind.Where == Kind.Place.Room)
-                return kind.Stowed && own.Count > 0 && Machines(kind.AsMachine(), wanted, now) == null ? null : Furnish(kind, wanted, Measured.Kinds[kind.Name]);
+                return kind.Stowed && !m_request.ShowsIrrigation && own.Count > 0 && Machines(kind.AsMachine(), wanted, now) == null ? null : Furnish(kind, wanted, Measured.Kinds[kind.Name]);
+            if (kind.Where == Kind.Place.Sun)
+                return InSun(kind, own, wanted, have);
             if (own.Count == 0)
                 return "the design has none to copy";
             var models = own.GroupBy(b => b.Def).OrderByDescending(g => g.Count()).Select(g => g.ToList()).ToList();
@@ -511,11 +537,14 @@ namespace SEGenerator.Building
                         why += "; no room is one machines stand in (" + string.Join(", ", m_request.Hosts) + ")";
                         break;
                     }
+                    double refused = double.PositiveInfinity;           // the least a model gives that found no place
                     foreach (var model in models)
                     {
                         string unmet = place == Where.Closet ? InClosets(kind, model, own, wanted, strict) : Machines(kind, model, own, place, wanted, Measured, strict);
-                        if (unmet == null)
+                        // (one too big to come nearer says nothing of a smaller one that found no place)
+                        if (unmet == null && kind.Of(model[0]) <= refused)
                             return null;
+                        refused = unmet == null ? refused : Math.Min(refused, kind.Of(model[0]));
                         if (model == models[0])
                             why = why == null ? unmet : why + "; " + unmet;
                     }

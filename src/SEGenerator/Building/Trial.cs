@@ -35,6 +35,8 @@ namespace SEGenerator.Building
             var was = new HashSet<Block>(site.Grid.Blocks);
             // a block in another look is the one it was, and may burn, be burnt or stand alone as that did
             var ids = site.Grid.Blocks.Where(b => b.Data.EntityId != 0).GroupBy(b => b.Data.EntityId).ToDictionary(g => g.Key, g => g.First());
+            var at = main.Blocks.Where(b => b.Data.EntityId != 0).GroupBy(b => b.Data.EntityId).ToDictionary(g => g.Key, g => g.First());
+            Block Now(Block b) => at.TryGetValue(b.Data.EntityId, out var o) || main.Cells.TryGetValue(b.Min, out o) ? o : null;       // (a machine may stand elsewhere)
             Block Was(Block b) => was.Contains(b) ? b : ids.TryGetValue(b.Data.EntityId, out var o) ? o : null;
             bool Burnt(Block engine, Block b) => Was(engine) is Block e && Was(b) is Block o && e.Burns(o);
             var first = new Networks(site.Grid.Blocks);
@@ -65,9 +67,10 @@ namespace SEGenerator.Building
                 var cut = walked.Reached.Where(c => targets.Design.Air.Envelope.Volume.Contains(c) && !walk.Reached.Contains(c) && !walk.Reached.Contains(c.Next(down)) && !main.Cells.ContainsKey(c)).ToList();
                 if (cut.Count > 0)
                     wrong.Add(cut.Count + " cells people walked in are cut off, one at " + cut[0]);
-                foreach (var b in walked.Uses.Where(u => !double.IsInfinity(u.Value)).Select(u => u.Key).Where(b => main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double at) && double.IsInfinity(at)))
+                foreach (var b in walked.Uses.Where(u => !double.IsInfinity(u.Value)).Select(u => u.Key).Where(b => Now(b) is Block o && walk.Uses.TryGetValue(o, out double away) && double.IsInfinity(away)))
                     wrong.Add(b + " can't be used any more");
-                foreach (var b in added.Where(b => Was(b) == null && main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double at) && double.IsInfinity(at)))
+                // (a farm on the hull is worked through its conveyors)
+                foreach (var b in added.Where(b => Was(b) == null && !SunPlaces.IsSunny(b) && main.Cells.TryGetValue(b.Min, out var o) && walk.Uses.TryGetValue(o, out double away) && double.IsInfinity(away)))
                     wrong.Add(b + " was added where nobody can use it");
             }
             // the other grids, whose blocks may come in another look

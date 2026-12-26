@@ -6219,8 +6219,51 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       whole ship again for every six; a piece that joins the conveyors by fewer pieces goes first; a room that isn't
       the same on both sides gets single pieces after the pairs. 24 designs asked for nine kinds: no fault, every
       piece usable by the game's whole walk afterwards. Beside the Python on five of them, as many or more placed.
-      Not yet: a visible irrigation system, mixed styles (`--mix`), cabins' kits and an airlock's own tank, which come with the
-      rooms a stretch or a growth adds; sun blocks on the hull (`add_sun`).
+      Not yet: cabins' kits and an airlock's own tank, which come with the rooms a stretch or a growth adds.
+    - **Sun blocks on the hull** (`SunBlocks`, `SunPlaces`, `SunRequest`, `KeepOut`; targets solar panels, oxygen farms, algae
+      farms; `--sun KIND:on=PLACES:only=SURFACES:point=out|along:edges=take`, `--sun-zone`, `--sun-wings CELLS:square|angled|stepped`
+      for the Python's seven options): the Python's rule (flat on a surface, half on solid faces, six cells of open sky, the
+      design's own rows and zones first), with these differences:
+      - **The game must hold it.** The colourable panels have mounts on their edges alone, so one lying flat on a deck
+        with nothing beside it falls off. The Python places them so: beside it on eight designs, the counts are the same
+        on six, and the one panel more it has on each of the other two is loose.
+      - **What works in the sun is what the game says** (`SunPanel`: the side, whether its back works, the points it looks
+        from), so mods' panels count.
+      - **Light by the game's rays:** a place needs a quarter of an open sky's light, and one with half goes first; the
+        build says what the added ones get beside the design's own (published designs' own average 30 to 100 %). The game's
+        physics gives the built panels as much or more.
+      - **Arrays that hang** grow a block's length past the design's own at most, so they fill out round the hull and don't run
+        off in a line.
+      - **Never outside means never:** with `--conveyor-outside never` a farm's feed has no piece in the open either, so most
+        farms stand unfed there and the build says so. The Python lays that one piece all the same.
+      - **A second mirror axis** (`--mirror y=on`, or the owner's saved setting): the image of one just added comes before any
+        other place, as the game mirrors it or facing out of the other side; where there's none, the next place is taken.
+      - None goes over a window, before a camera or in a thruster's flame, or before one already there.
+    - **Machines that move** (`Moves`; `--stage placement=0.3..0.7`, `--seed N`): the Python's rule (a share of them within
+      their own dead space above 0.5, all of them anywhere in the hull below; one in a room changes places with another of
+      its size; the corpus' habits and the seed choose among the places). What differs:
+      - **What people see stays whole:** one on the hull's surface only changes places, as leaving would open a dent.
+      - **Dead space needs `--stage zoning=0.9`:** while rooms are kept every empty cell in a hull is in some room, for the
+        Python too. Where rooms may change, a void nobody walks in, no door opens onto and nobody sits in is dead space,
+        for these moves and for targets; the Python's moves kept out of voids at any fidelity.
+      - **A twin's place is no other place:** the Python counted mirrored machines that traded places as moved, and so did
+        this until 2026-12-26, though the ship looked the same.
+      - **Machines with upgrade modules stay with them,** and so does each half of a pair whose twin can't go, and one on the
+        mirror plane stays on it. The Python parted refineries from their modules.
+      - Each is asked about flames, what hangs on it, the rooms' air, the walk and its own use by hand, as all changes are.
+      - 79 designs, no fault read back: with zoning at 0.9, 91 machines went elsewhere and 32 changed places at 0.4 with
+        conveyors laid anew, 9 and 22 at 0.6. With rooms kept only the changes of place are left. Few of these full hulls
+        have voids.
+    - **The smaller options:** `--symmetry GROUP=mirror|none`, `--mirror AXIS=on|off[@PLANE]`, `--conveyor-outside`,
+      `--ceiling global|ZONE=CELLS`, `--mix TARGET=KEY+KEY` and `--irrigation visible`, as the Python has them, but:
+      unasked, rooms take mirrored pairs and then single pieces; an unwalked room isn't dead space under a ceiling alone; a
+      mixed piece is turned until people can use it, or left as it was; the farm plots go on a shown irrigation system
+      only where somebody can stand level with its top, and the build says when nobody can.
+    - **Moved to the room-growing part,** as they only matter with rooms it adds: `--replace` and `--relocate`, the production
+      room's and the mess hall's layouts, airlock automation, cabins' kits. The skin's shapes come with it too: with the
+      hull kept they only give back the source's own armour.
+    - **Smaller models that found no place** aren't passed over any more because a bigger one would overshoot: the rooms'
+      walls and closets are tried with them.
     - **Counted types are left alone:** an acceleration target neither adds nor takes thrusters of a type that
       `thrusters.WAY.TYPE` counts (the two undid each other).
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
