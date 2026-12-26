@@ -83,9 +83,9 @@ namespace SEGenerator.Serving
                     var left = Cli.Asked(options.ToArray(), out var ask);
                     if (left.Length > 0)
                         throw new UserError("these aren't options of a build: " + string.Join(" ", left));
-                    held = Cli.Hold(new[] { source });
+                    held = Cli.Hold(ask.Beside(source).Prepend(source));
                     Building.Build.Clear(folder);
-                    var model = Model.Read(source);
+                    var model = Model.Read(source, ask.Beside(source));
                     Editing.HandWork.Mark(model);
                     return Product.Of(model, ask, folder, line => { });
                 }, out why);

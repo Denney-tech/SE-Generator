@@ -123,7 +123,8 @@ namespace SEGenerator.Serving
         static object Sort(string source, string from, JsonElement allowed)
         {
             var allow = allowed.ValueKind == JsonValueKind.Array ? allowed.EnumerateArray().Select(a => a.ToString()).ToList() : new List<string>();
-            var sorted = Sorting.Sort(Editor.Of(source, Model.Read(source)), Rules(from == "" ? source : from, allow));
+            var rules = Rules(from == "" ? source : from, allow);                       // (read first: the game holds the mods of the design read last)
+            var sorted = Sorting.Sort(Editor.Of(source, Model.Read(source)), rules);
             return new { edits = sorted.Edits.Select(e => e.AsWritten), moved = sorted.Moved, left = sorted.Stay.Select(s => s.why), before = sorted.Before, after = sorted.After };
         }
     }

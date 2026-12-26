@@ -108,13 +108,15 @@ namespace SEGenerator.Building
             var t = Stopwatch.StartNew();
             var source = Source;
             var said = new List<string>();
+            var beside = request.Beside(source.Source);
             if (request.Craft.Any)
                 source = request.Craft.Of(source, said);
             var asked = request.OfMain(source.Main.Index);
             var main = asked.Grids.TryGetValue(source.Main.Index, out var its) && its.Crew.Any ? its.Crew : asked.Crew;
             var before = source;
+            bool hasCraft = asked.Grids.Keys.Any(g => g != source.Main.Index);          // (one left as it was may be shut in by what the carrier gets)
             source = Hangar.Of(source, ref asked, said, Wrong);
-            bool hasCraft = source != before;
+            var docked = new[] { before, source }.Distinct().ToList();                  // (one may have a way out only since its bay was cleared for it)
             Fitting fitted;
             bool isTold = false, hasRooms = true;
             try
@@ -138,17 +140,26 @@ namespace SEGenerator.Building
             Path = fitted.Build.Save(folder);
             Say(new[] { t.ElapsedMilliseconds + " ms, written to " + Path });
             Outcomes = fitted.Targets.Outcomes;
-            Wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, Model.Read(Path)));
+            var written = Model.Read(Path, beside);
+            Wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, written));
+            // (the carrier's own machines came after its craft)
+            var shut = docked.SelectMany(d => Hangar.Stuck(d, fitted.Build, written)).Distinct().ToList();
+            if (hasCraft)
+                Wrong.AddRange(shut);
+            else
+                Say(shut.Select(s => "warning: " + s).ToList());
             if (request.Hand.Any(s => s.After == HandStep.When.Build))
             {
+                var first = fitted.Targets;
                 fitted = Fitting.ByHand(fitted, request);
                 Say(Of(fitted.Notes, fitted.Targets));
                 fitted.Build.Save(folder);
-                Wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, Model.Read(Path)));
+                written = Model.Read(Path, beside);
+                Wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, written));
+                // (an airlock may be taken apart by hand, and a craft shut in, so that's no fault)
+                var now = first.Locks.Count > 0 ? new Design(fitted.Build.Main(written)) : null;
+                Say(docked.SelectMany(d => Hangar.Stuck(d, fitted.Build, written)).Except(shut).Concat(now == null ? new string[0] : Trial.Idle(first, now).Concat(Trial.Untanked(first, now))).Select(l => "warning: as changed by hand, " + l).ToList());
             }
-            // (the carrier's own machines came after its craft)
-            if (hasCraft)
-                Wrong.AddRange(Hangar.Stuck(before, fitted.Build, Model.Read(Path)));
             HandWork.Keep(folder, fitted.Build);
         }
     }

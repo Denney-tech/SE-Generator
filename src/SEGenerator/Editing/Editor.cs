@@ -63,7 +63,7 @@ namespace SEGenerator.Editing
         internal static Editor Change(string source, string edits, string folder, out string path)
         {
             var list = Edit.Read(edits);
-            var editor = Of(source, Model.Read(source));
+            var editor = Of(source, Model.Read(source, Edit.Pasted(list)));
             editor.Apply(list);
             path = editor.Build.Save(folder);
             HandWork.Write(folder, source, edits, editor);
