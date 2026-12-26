@@ -52,6 +52,8 @@ namespace SEGenerator.Analysis
         public IReadOnlyList<Command> Commands { get; private set; }
         /// <summary>Of the list above, by name.</summary>
         public IReadOnlyList<string> Works { get; private set; }
+        /// <summary>The doors that have another one closed or locked when they open.</summary>
+        internal HashSet<Block> Guarded { get; private set; }
         /// <summary>The events that start any of it, as the game names them.</summary>
         public IReadOnlyList<string> Events => Commands.Where(c => c.By == "event").Select(c => EventOf(((MyObjectBuilder_EventControllerBlock)c.Trigger.Data).SelectedEvent)).Distinct().OrderBy(e => e, StringComparer.Ordinal).ToList();
 
@@ -107,13 +109,14 @@ namespace SEGenerator.Analysis
                 var doors = d.Air.Doors.Where(x => x.Value.Contains(a.Room)).Select(x => x.Key).ToList();       // (one that stands inside it too)
                 var parts = new HashSet<Block>(doors.Concat(d.Uses.Rooms.VentsOf(d.Air.Rooms[a.Room].Cells)));
                 var its = all.Where(c => parts.Contains(c.Part)).ToList();
-                return new AirlockWorks { Airlock = a, Commands = its, Works = Read(doors, its) };
+                var guarded = new HashSet<Block>();
+                return new AirlockWorks { Airlock = a, Commands = its, Works = Read(doors, its, guarded), Guarded = guarded };
             }).ToList();
         }
 
         static bool Starts(string action) => action == "Start" || action == "TriggerNow";
 
-        static List<string> Read(List<Block> all, List<Command> commands)
+        static List<string> Read(List<Block> all, List<Command> commands, HashSet<Block> guarded)
         {
             var works = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var by in commands.GroupBy(c => c.Trigger))
@@ -127,7 +130,10 @@ namespace SEGenerator.Analysis
                 var first = new HashSet<Block>(how == "event" ? all.Where(p => ((MyObjectBuilder_EventControllerBlock)by.Key.Data).SelectedBlocks?.Contains(p.Data.EntityId) == true)
                     : doors.Where(c => c.Does == "open").Select(c => c.Part));
                 if (how != "timer" && first.Count > 0 && doors.Any(c => !first.Contains(c.Part) && (c.Does == "close" || c.Does == "power off" || how == "event" && c.Does.EndsWith("toggle"))))
+                {
                     works.Add("interlock");
+                    guarded.UnionWith(first);
+                }
                 if (doors.Any(c => c.Does == "close" && c.Delay > 0))
                     works.Add("auto close");
             }
@@ -137,12 +143,13 @@ namespace SEGenerator.Analysis
         }
 
         /// <summary>An event by its number in the controllers' list: the game's definition of it.</summary>
-        static string EventOf(long id)
-        {
-            foreach (var e in MyDefinitionManager.Static.GetEntityComponentDefinitions().Where(e => e.Id.SubtypeName == "EventControllerBlockComponent"))
-                if (e.GetType().GetField("UniqueSelectionId", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) is FieldInfo field && Convert.ToInt64(field.GetValue(e)) == id)
-                    return e.Id.TypeId.ToString().Replace("MyObjectBuilder_", "");
-            return "event " + id;
-        }
+        static string EventOf(long id) => AllEvents.Where(e => e.id == id).Select(e => e.name).FirstOrDefault() ?? "event " + id;
+
+        /// <summary>The number of an event, by the name of its definition.</summary>
+        internal static long IdOf(string name) => AllEvents.First(e => e.name == name).id;
+
+        static IEnumerable<(long id, string name)> AllEvents => MyDefinitionManager.Static.GetEntityComponentDefinitions().Where(e => e.Id.SubtypeName == "EventControllerBlockComponent")
+            .Select(e => (own: e.GetType().GetField("UniqueSelectionId", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic), e)).Where(e => e.own != null)
+            .Select(e => (Convert.ToInt64(e.own.GetValue(e.e)), e.e.Id.TypeId.ToString().Replace("MyObjectBuilder_", "")));
     }
 }

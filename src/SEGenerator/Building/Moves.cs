@@ -106,7 +106,7 @@ namespace SEGenerator.Building
         /// <summary>A block that's its own mirror image.</summary>
         bool IsCentred(Vector3I min, Vector3I max) => Mirror is (int axis, double plane) && min[axis] + max[axis] == (int)Math.Round(2 * plane);
 
-        HashSet<Block> m_misplaced;                             // the design's own where a rule wouldn't have them
+        HashSet<(Block, Rule)> m_misplaced;                     // the design's own where a rule wouldn't have them
 
         void Move()
         {
@@ -122,7 +122,7 @@ namespace SEGenerator.Building
             var sockets = new HashSet<(Vector3I, Direction)>(m_site.Blocks.SelectMany(b => b.UpgradePorts).Select(p => (p.Cell, p.Direction)));
             bool IsUpgraded(Block b) => b.UpgradePorts.Any(p => sockets.Contains((p.Cell.Next(p.Direction), Base6Directions.GetFlippedDirection(p.Direction))));
             var able = m_site.Blocks.Where(b => b.Def != null && s_machines.Contains(b.Type) && !IsFurniture(b) && b.Cells().All(c => m_hull.Contains(c) && m_site.Cells[c] == b)).ToList();
-            var machines = able.Where(b => !IsUpgraded(b)).ToList();                // (moved apart, a module does its machine no good)
+            var machines = able.Where(b => !IsUpgraded(b) && b.Hand == null).ToList();                // (moved apart, a module does its machine no good)
             var movable = new HashSet<Block>(machines);
             var twins = machines.ToDictionary(b => b, TwinOf);
             foreach (var b in machines.Where(b => twins[b] != null && (twins[b].Key != b.Key || !movable.Contains(twins[b]))).ToList())
@@ -137,7 +137,7 @@ namespace SEGenerator.Building
             }
 
             var dead = m_hull.Sorted().ToList();
-            m_misplaced = new HashSet<Block>(m_site.Blocks.Where(b => b.Def != null && Exposed.IsBarred(b)));
+            m_misplaced = new HashSet<(Block, Rule)>(m_site.Blocks.Where(b => b.Def != null).SelectMany(b => Exposed.Broken(b).Select(r => (b, r))));
             var why = new Tally<string>();
             var done = new HashSet<Block>();
             int moved = 0, swapped = 0, stayed = 0, pieces = 0;
@@ -175,7 +175,7 @@ namespace SEGenerator.Building
             m_first.UnionWith(m_site.Cells.Keys);
             Notes.Add(string.Format("placement: {0} of {1} machines were to move; {2} went elsewhere in the hull's dead space, {3} changed places, {4} stay{5}{6}{7}", chosen.Sum(b => twins[b] == null ? 1 : 2), able.Count, moved, swapped, stayed,
                 stayed == 0 ? "" : " (tried: " + string.Join("; ", why.Ranked.Take(4).Select(w => w.Value + " x " + w.Key)) + (m_request.Of(Stage.Zoning) == Freedom.Keep ? "; --stage zoning=0.9 lets them into voids nobody gets into" : "") + ")", pieces > 0 ? "; " + pieces + " conveyor pieces laid for them" : "",
-                able.Count > machines.Count ? "; " + (able.Count - machines.Count) + " with upgrade modules on them were left" : ""));
+                able.Count > machines.Count ? "; " + (able.Count - machines.Count) + " with upgrade modules on them, or put there by hand, were left" : ""));
         }
 
         /// <summary>A container somebody works at, or one of what people use in person.</summary>
@@ -339,8 +339,8 @@ namespace SEGenerator.Building
             // (its new neighbours and its conveyors may hide it, or the side a rule wants seen: its own, or that of one beside)
             if (IsHidden())
                 return Hidden;
-            var beside = now.Concat(added).SelectMany(b => b.Cells()).SelectMany(c => c.Neighbours()).Where(m_site.Cells.ContainsKey).Select(c => m_site.Cells[c]).Where(b => b.Def != null && !m_misplaced.Contains(b));
-            if (now.Concat(beside).Distinct().FirstOrDefault(Exposed.IsBarred) is Block barred)
+            var beside = now.Concat(added).SelectMany(b => b.Cells()).SelectMany(c => c.Neighbours()).Where(m_site.Cells.ContainsKey).Select(c => m_site.Cells[c]).Where(b => b.Def != null);
+            if (now.Concat(beside).Distinct().FirstOrDefault(b => Exposed.Broken(b).Any(r => !m_misplaced.Contains((b, r)))) is Block barred)
                 return "the placement rules (" + BarredBy(Exposed.RulesOf(barred.Def)) + ")";
             return moves.All(m => !m.used || Passage.IsUsable(m.now)) ? null : "nobody could use it there by hand";
         }

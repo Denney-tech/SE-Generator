@@ -102,7 +102,7 @@ namespace SEGenerator.Building
 
         readonly List<Block> m_walls = new List<Block>();       // of the closet being tried
 
-        bool IsHost(Vector3I c) => Hosts.ContainsKey(c) && m_site.IsFree(c);
+        bool IsHost(Vector3I c) => Hosts.ContainsKey(c) && m_site.IsFree(c) && !m_router.IsWorked(c);
         static int Size(Vector3I extent, Direction d) => Math.Abs(Vector3I.Dot(extent, Base6Directions.GetIntVector(d)));
 
         static bool Holds(HashSet<Vector3I> cells, Vector3I min, Vector3I extent)

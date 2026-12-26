@@ -220,6 +220,7 @@ namespace SEGenerator.Building
             if (growth.Added.Count > 0)
                 Notes.Add(string.Format("{0}: {1} x {2} added", target, growth.Added.Count, like.Subtype));
             WarnMissed(target, growth.Added);
+            Astray += growth.Astray;
             if (growth.Astray > 0)
                 Warnings.Add(string.Format("{0}: {1} of {2} thrusters added stand off their bank's row; a longer hull gives the banks more wall, or a lower target keeps them in it", target, growth.Astray, growth.Added.Count));
             return why == null ? null : string.Format(CultureInfo.InvariantCulture, "{0} on the hull for {1}{2} thrusters after adding {3}: {4:0.##}", why, growth.Mirror != null ? "mirrored " : "", like.Subtype, growth.Added.Count, value(growth.Have, growth.Mass))

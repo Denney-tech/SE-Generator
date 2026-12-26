@@ -21,7 +21,9 @@ namespace SEGenerator.Building
     {
         public static readonly IReadOnlyList<string> Types = new[] { "Ion", "Hydrogen", "Atmospheric" };
         const string All = "all";
-        static readonly Regex s_bank = new Regex(@"^(?<way>[a-z]+)(\.(?<type>[a-z]+))?(:(?<field>[a-z]+)=(?<value>[a-z0-9@]+))*$");
+        static readonly Regex s_bank = new Regex(@"^(?<way>[a-z]+)(\.(?<type>[a-z]+))?(:(?<field>cover)(?<value>)(?=:|$)|:(?<field>[a-z]+)=(?<value>[a-z0-9@]+))*$");
+
+        public enum Cover { None, Cubes, Faired }
 
         /// <summary>One bank's settings, those given.</summary>
         public sealed class Bank
@@ -38,8 +40,8 @@ namespace SEGenerator.Building
             public (string type, string side)? Beside;
             /// <summary>What a mirrored bank one thruster short does: down, stay short; up, a pair more; single, one on the mirror plane.</summary>
             public string Odd;
-            /// <summary>Armour goes round it.</summary>
-            public bool? Cover;
+            /// <summary>Armour goes round it, in cubes or then faired into the hull.</summary>
+            public Cover? Cover;
 
             internal Bank Over(Bank under) => under == null ? this : new Bank
             {
@@ -51,18 +53,18 @@ namespace SEGenerator.Building
         readonly Dictionary<(string way, string type), Bank> m_banks = new Dictionary<(string, string), Bank>();
         static readonly string[] s_sides = { "out", "in", "up", "down" };
         /// <summary>Banks were asked for a place or a cover of their own, whatever the targets.</summary>
-        public bool Lays => m_banks.Values.Any(b => b.Size != null || b.Cover == true);
+        public bool Lays => m_banks.Values.Any(b => b.Size != null || b.Cover > Cover.None);
 
         readonly Dictionary<string, IReadOnlyList<string>> m_fill = new Dictionary<string, IReadOnlyList<string>>();
 
         static string WayOf(string said) => said == All || Stats.Ways.Contains(said) ? said : throw new UserError("thrusters push " + string.Join(", ", Stats.Ways) + ", or all, not \"" + said + "\"");
         internal static string TypeOf(string said) => Types.FirstOrDefault(t => t.Equals(said, StringComparison.OrdinalIgnoreCase)) ?? throw new UserError("a thruster is one of " + string.Join(", ", Types).ToLowerInvariant() + ", not \"" + said + "\"");
 
-        /// <param name="said">WAY[.TYPE][:split=type|none][:shape=...][:max=N][:mirror=yes|no][:size=WxH][:grow=SIDE][:beside=TYPE[@SIDE]][:odd=down|up|single][:cover=cubes|no]</param>
+        /// <param name="said">WAY[.TYPE][:split=type|none][:shape=...][:max=N][:mirror=yes|no][:size=WxH][:grow=SIDE][:beside=TYPE[@SIDE]][:odd=down|up|single][:cover[=cubes|no]]</param>
         public void SetBank(string said)
         {
             var m = s_bank.Match(said.ToLowerInvariant());
-            UserError Wrong() => new UserError("a bank is WAY[.TYPE] with :split=type|none, :shape=" + string.Join("|", Enum.GetNames(typeof(BankShape))).ToLowerInvariant() + ", :max=N, :mirror=yes|no, :size=WxH, :grow=out|in|up|down, :beside=TYPE@out|in|up|down, :odd=down|up|single or :cover=cubes|no, not \"" + said + "\"");
+            UserError Wrong() => new UserError("a bank is WAY[.TYPE] with :split=type|none, :shape=" + string.Join("|", Enum.GetNames(typeof(BankShape))).ToLowerInvariant() + ", :max=N, :mirror=yes|no, :size=WxH, :grow=out|in|up|down, :beside=TYPE@out|in|up|down, :odd=down|up|single or :cover[=cubes|no], not \"" + said + "\"");
             if (!m.Success)
                 throw Wrong();
             var bank = new Bank();
@@ -85,8 +87,8 @@ namespace SEGenerator.Building
                     bank.Beside = (TypeOf(its[0]), its.ElementAtOrDefault(1) ?? "out");
                 else if (field == "odd" && (value == "down" || value == "up" || value == "single"))
                     bank.Odd = value;
-                else if (field == "cover" && (value == "cubes" || value == "no"))
-                    bank.Cover = value == "cubes";
+                else if (field == "cover" && (value == "" || value == "cubes" || value == "no"))
+                    bank.Cover = value == "" ? Cover.Faired : value == "cubes" ? Cover.Cubes : Cover.None;
                 else
                     throw Wrong();
             }

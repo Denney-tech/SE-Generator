@@ -128,6 +128,9 @@ namespace SEGenerator.Building
 
         bool IsSpace(Vector3I c) => !c.IsInsideInclusiveEnd(m_low, m_high) || m_space.Contains(c);
 
+        /// <summary>Whether air from outside would come into a cell with nothing in it.</summary>
+        public bool Shuts(Vector3I c) => Cells.Around.Any(d => c.Next(d) is var n && IsSpace(n) && !(m_site.Cells.TryGetValue(n, out var b) && b.Seals(n, Base6Directions.GetFlippedDirection(d))));
+
         /// <summary>Whether the rooms keep their air with the blocks in some cells changed. If they do, that's how it is from now on.</summary>
         public bool Holds(IEnumerable<Vector3I> changed)
         {

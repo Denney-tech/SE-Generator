@@ -48,8 +48,11 @@ namespace SEGenerator.Building
         /// <param name="closed">Cells they needn't get to any more.</param>
         /// <param name="gone">Blocks taken away: nobody stands on them now, but where something else holds them up as high.</param>
         /// <param name="moved">What's gone may stand elsewhere since, and isn't used from where it was.</param>
-        public bool Keeps(IReadOnlyList<Block> added, HashSet<Vector3I> closed = null, IReadOnlyList<Block> gone = null, bool moved = false)
+        /// <param name="filled">The room may be left with little floor, as an airlock is.</param>
+        public bool Keeps(IReadOnlyList<Block> added, HashSet<Vector3I> closed = null, IReadOnlyList<Block> gone = null, bool moved = false, bool filled = false)
         {
+            if (added.Any(b => b.Cells().Any(m_walk.LadderEnds.Contains)))
+                return false;
             int tall = (int)Math.Ceiling(m_walk.Height / m_site.Grid.CellSize) + 1;
             var taken = new HashSet<Vector3I>(added.SelectMany(b =>
             {
@@ -70,7 +73,7 @@ namespace SEGenerator.Building
                 if (m_places.Select(m_walk.CellOf).Distinct(Vector3I.Comparer).Any(c => m_inside.Contains(c) && !stands.Contains(c) && !m_site.Cells.ContainsKey(c) && closed?.Contains(c) != true))
                     return false;
                 var rooms = RoomsOf(stands);
-                if (m_rooms.Any(r => (rooms.TryGetValue(r.Key, out int n) ? n : 0) < RoomKeeps * r.Value))
+                if (!filled && m_rooms.Any(r => (rooms.TryGetValue(r.Key, out int n) ? n : 0) < RoomKeeps * r.Value))
                     return false;
             }
             // (another look of a block is still the one people use)
@@ -108,6 +111,14 @@ namespace SEGenerator.Building
                 m_gone.ExceptWith(went);
             });
             return true;
+        }
+
+        /// <summary>Nobody needs to get at some blocks any more.</summary>
+        internal void Forget(IEnumerable<Block> blocks)
+        {
+            var went = blocks.Where(b => m_ways.ContainsKey(b) && !m_gone.Contains(b)).ToList();
+            m_gone.UnionWith(went);
+            m_site.OnBack(() => m_gone.ExceptWith(went));
         }
 
         /// <summary>Goes by another walk of the site as it stands, where that reaches some cells and everything people did before; whether it does.</summary>
