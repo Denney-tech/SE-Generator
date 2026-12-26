@@ -17,7 +17,7 @@ namespace SEGenerator.Building
         // how far a block works from one of its sides, in cells
         static readonly Dictionary<string, (Direction side, int cells)> s_reach = new Dictionary<string, (Direction, int)>
         {
-            ["ShipDrill"] = (Direction.Forward, 3), ["ShipWelder"] = (Direction.Forward, 3), ["ShipGrinder"] = (Direction.Forward, 3), ["ShipConnector"] = (Direction.Forward, 6),
+            ["Drill"] = (Direction.Forward, 3), ["ShipWelder"] = (Direction.Forward, 3), ["ShipGrinder"] = (Direction.Forward, 3), ["ShipConnector"] = (Direction.Forward, 6),
             ["CameraBlock"] = (Direction.Forward, 6), ["LandingGear"] = (Direction.Down, 2), ["MagneticPlate"] = (Direction.Down, 2),
         };
 

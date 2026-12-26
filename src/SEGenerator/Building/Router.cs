@@ -124,10 +124,11 @@ namespace SEGenerator.Building
             return pieces == null && Outside == Over.Avoid ? Connect(b, wanted, longest, OutsideCost) : pieces;
         }
 
-        /// <summary>... through the inside alone, but for the one cell outside that a port of the block opens on.</summary>
+        /// <summary>... through the inside alone, but for the one cell outside that a port of the block opens on, where any may run outside.</summary>
         internal List<Block> Feed(Block b, Func<Block, bool> wanted, int longest)
         {
-            m_feeds.UnionWith(b.Ports.Select(p => p.Cell.Next(p.Direction)).Where(IsOpenOutside));
+            if (Outside != Over.Never)
+                m_feeds.UnionWith(b.Ports.Select(p => p.Cell.Next(p.Direction)).Where(IsOpenOutside));
             try
             {
                 return Connect(b, wanted, longest, null);

@@ -6234,6 +6234,10 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
         physics gives the built panels as much or more.
       - **Arrays that hang** grow a block's length past the design's own at most, so they fill out round the hull and don't run
         off in a line.
+      - **Never outside means never:** with `--conveyor-outside never` a farm's feed has no piece in the open either, so most
+        farms stand unfed there and the build says so. The Python lays that one piece all the same.
+      - **A second mirror axis** (`--mirror y=on`, or the owner's saved setting): the image of one just added comes before any
+        other place, as the game mirrors it or facing out of the other side; where there's none, the next place is taken.
       - None goes over a window, before a camera or in a thruster's flame, or before one already there.
     - **Machines that move** (`Moves`; `--stage placement=0.3..0.7`, `--seed N`): the Python's rule (a share of them within
       their own dead space above 0.5, all of them anywhere in the hull below; one in a room changes places with another of

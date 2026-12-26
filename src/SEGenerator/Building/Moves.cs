@@ -237,12 +237,18 @@ namespace SEGenerator.Building
         {
             var rooms = RoomsOn(b);
             var twin = twins[b];
+            // (in no room and not on the hull's surface: only with one its own dead space gets to)
+            bool IsWithin(Block o)
+            {
+                bool shown = OnSurface(b.Min, b.Max);
+                return RoomsOn(o).Count == 0 && OnSurface(o.Min, o.Max) == shown && (shown || Cells.Reach(b.Min, c => IsDead(c) || m_site.Cells.TryGetValue(c, out var there) && (there == b || there == o)).Contains(o.Min));
+            }
             foreach (var o in twins.Keys.Where(o => o != b && o != twin && movable.Contains(o) && !done.Contains(o) && o.Key != b.Key && o.Airtight == b.Airtight))
             {
                 var its = twins[o];
                 if ((twin == null) != (its == null) || Mirror != null && IsCentred(b.Min, b.Max) != IsCentred(o.Min, o.Max))
                     continue;
-                if (!anywhere && (rooms.Count > 0 ? !rooms.Overlaps(RoomsOn(o)) : RoomsOn(o).Count > 0))
+                if (!anywhere && !(rooms.Count > 0 ? rooms.Overlaps(RoomsOn(o)) : IsWithin(o)))
                     continue;
                 if (!(Instead(b, o) is Berth here) || !(Instead(o, b) is Berth there))
                     continue;
@@ -326,6 +332,9 @@ namespace SEGenerator.Building
                 return Leaks;
             if (Passage?.Keeps(added, gone: gone, moved: true) == false)
                 return Cuts;
+            // (its new neighbours and its conveyors may hide the side a rule wants seen)
+            if (now.FirstOrDefault(Exposed.IsBarred) is Block barred)
+                return "the placement rules (" + BarredBy(Exposed.RulesOf(barred.Def)) + ")";
             return moves.All(m => !m.used || Passage.IsUsable(m.now)) ? null : "nobody could use it there by hand";
         }
 

@@ -159,7 +159,7 @@ namespace SEGenerator.Building
                         foreach (var mirror in PairsFirst)
                         {
                             double have = Have();
-                            if (IsEnough(have) || mirror != null && wanted - have < 2)
+                            if (IsEnough(have))
                                 continue;
                             var growth = Piece(cells, mirror, joined, have);
                             why = growth.To(wanted);

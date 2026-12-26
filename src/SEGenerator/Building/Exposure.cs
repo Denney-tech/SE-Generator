@@ -202,6 +202,9 @@ namespace SEGenerator.Building
             return misses;
         }
 
+        /// <summary>Whether a block on the site stands where a rule refuses it.</summary>
+        public bool IsBarred(Block b) => RulesOf(b.Def).Any(r => !Is(r.Least, b.Min, b.Max) || r.Must && !Is(r.Want, b.Min, b.Max) && !(r.Count is int most && Met(r) >= most));
+
         /// <summary>Whether a rule may refuse a block where nobody sees it.</summary>
         public bool MustBeSeen(BlockDef block) => RulesOf(block).Any(r => r.Least > Reach.Hidden || r.Least == Reach.Pathable || Now(r) is var now && now.must && now.want != Reach.Any && now.want != Reach.Hidden);
 
