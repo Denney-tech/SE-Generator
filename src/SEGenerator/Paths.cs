@@ -68,10 +68,20 @@ namespace SEGenerator
         /// <summary>Puts a finished file in another's place, in one step.</summary>
         internal static void Place(string part, string file)
         {
-            if (File.Exists(file))
-                File.Replace(part, file, null);
-            else
-                File.Move(part, file);
+            const int InUse = 32, CantGo = 1175;                        // (Windows' sharing violation, and its word for that where one file replaces another)
+            for (int tries = 10; ; tries--)
+                try
+                {
+                    if (File.Exists(file))
+                        File.Replace(part, file, null);
+                    else
+                        File.Move(part, file);
+                    return;
+                }
+                catch (IOException e) when (tries > 0 && ((e.HResult & 0xFFFF) == InUse || (e.HResult & 0xFFFF) == CantGo))
+                {
+                    System.Threading.Thread.Sleep(100);                 // (a file just written may be looked through by a virus scanner)
+                }
         }
 
         /// <summary>

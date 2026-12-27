@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Text.Json.Nodes;
 using SEGenerator.Blueprints;
 
@@ -73,7 +74,7 @@ namespace SEGenerator.Serving
         /// <summary>Marks a build here as running, so that no page starts another; why it can't start, or null.</summary>
         public static string Claim(string source, out bool claimed)
         {
-            claimed = false;
+            (claimed, s_claim) = (false, null);
             if (!(State() is JsonElement state))
                 return null;
             if (Shared.Told(Section(state, "busy")) is string busy)
@@ -84,13 +85,23 @@ namespace SEGenerator.Serving
             if (said is JsonElement put && Field(put, "refused") is var refused && refused.ValueKind == JsonValueKind.Array && refused.GetArrayLength() > 0)
                 return "a build has just been started elsewhere: wait for it to finish";
             claimed = said is JsonElement s && IsTrue(s, "shared");
-            s_claim = claimed ? Field(said.Value, "rev").GetInt64() : 0;
+            if (claimed)
+            {
+                s_claim = Field(said.Value, "rev").GetInt64();
+                s_alive = new Timer(x => Ask("/api/shared", new { client = s_client, alive = true }), null, Shared.Renewed, Shared.Renewed);
+            }
             return null;
         }
 
         /// <summary>Takes the mark away, where it's there still: one that's stale may have been taken over.</summary>
-        public static void Release() => Ask("/api/shared", new { client = s_client, sections = new { busy = Shared.Busy(null, null) }, bases = new { busy = s_claim } });
-        static long s_claim;
+        public static void Release()
+        {
+            s_alive?.Dispose();
+            Ask("/api/shared", new { client = s_client, sections = new { busy = Shared.Busy(null, null) }, bases = new { busy = s_claim } });
+        }
+
+        static long? s_claim;                                       // null: there was nobody to mark it with
+        static Timer s_alive;
 
         static object Design(string source, string shown, string bp, object request, int gen, string key) => new { src = source, panelSrc = source, request, chain = (string)null, gens = 0, bp, working = (string)null, shown = gen, @base = 0, shownSrc = shown, stamp = Shared.Now, key };
 
@@ -98,6 +109,8 @@ namespace SEGenerator.Serving
         /// <param name="said">As the page's own build is answered.</param>
         public static bool Publish(string source, object request, IReadOnlyDictionary<string, object> said)
         {
+            if (s_claim == null && State() is JsonElement state && Shared.Told(Section(state, "busy")) != null)
+                return false;                                       // (the pages wait for that one)
             object result = new { n = Shared.Now, req = request ?? new { src = source }, r = said, from = "the command line" };
             if (!said.TryGetValue("status", out var status) || (string)status != "built")
                 return Tell(new { result });

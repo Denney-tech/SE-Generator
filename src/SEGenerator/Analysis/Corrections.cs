@@ -90,7 +90,7 @@ namespace SEGenerator.Analysis
             return (source, since);
         }
 
-        static Vector3I Moved(Vector3I c, IReadOnlyList<Inserted> inserted) => inserted.Aggregate(c, (at, i) => i.Moved(at));
+        internal static Vector3I Moved(Vector3I c, IReadOnlyList<Inserted> inserted) => inserted.Aggregate(c, (at, i) => i.Moved(at));
 
         internal static JsonElement Field(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object && of.TryGetProperty(name, out var v) ? v : default;
         /// <summary>A text or a number, or null for anything else.</summary>
@@ -172,7 +172,7 @@ namespace SEGenerator.Analysis
 
         /// <summary>The source a design was made from: a generation's of build mode, or a build's; or null.</summary>
         /// <param name="put">What was put into its hull.</param>
-        static string MadeFrom(string source, out IReadOnlyList<Inserted> put)
+        internal static string MadeFrom(string source, out IReadOnlyList<Inserted> put)
         {
             put = new Inserted[0];
             string folder = FolderOf(source);

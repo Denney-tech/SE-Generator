@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
+using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
 using SEGenerator.Building;
 
@@ -169,7 +170,7 @@ namespace SEGenerator.Serving
             if (built.Comparison is Comparison c)
                 said["same"] = new { blocks = c.Same, of = c.Blocks, differences = c.Differences.Take(15).Select(d => d.ToString()).ToList() };
             bool isSound = built.Wrong.Count == 0, asksCheck = Field(request, "check").ValueKind == JsonValueKind.True, isLive = Field(request, "live").ValueKind == JsonValueKind.True;
-            said["check"] = new { ok = isSound, text = !isSound ? built.Wrong.Count + (built.Wrong.Count == 1 ? " fault" : " faults") + " in the finished blueprint"
+            said["check"] = new { ok = isSound && asksCheck && isLive ? (bool?)null : isSound, text = !isSound ? built.Wrong.Count + (built.Wrong.Count == 1 ? " fault" : " faults") + " in the finished blueprint"
                 : "the game reads it back" + (built.Comparison != null ? "" : "; it holds together, nothing in it burns, and its rooms, ways and conveyors are as asked") + (asksCheck && isLive ? " (the game's check isn't run in live mode)" : "") };
             if (isLive)
                 return;                                                 // (a step, not a build of its own)
@@ -210,7 +211,8 @@ namespace SEGenerator.Serving
             var its = Checked(built.Path, out verdict);
             if (its.Count == 0)
                 return new List<string>();
-            var had = Checked(Sources.AsBlueprint(built.Source.Source), out _);
+            Corrections.MadeFrom("file:" + Path.GetFullPath(built.Path), out var put);
+            var had = Checked(Sources.AsBlueprint(built.Source.Source), out _, put);
             foreach (var (what, _) in had)
                 if (its.FindIndex(p => p.what == what) is int at && at >= 0)
                     its.RemoveAt(at);
@@ -219,7 +221,8 @@ namespace SEGenerator.Serving
         }
 
         /// <summary>What's wrong with a blueprint: what a problem is known by in another one's list, and how it's told.</summary>
-        static List<(string what, string said)> Checked(string file, out string verdict)
+        /// <param name="put">What was put into its hull since: a block is known by where it is after that.</param>
+        static List<(string what, string said)> Checked(string file, out string verdict, IReadOnlyList<Inserted> put = null)
         {
             // (it says what it finds on the console)
             TextWriter told = Console.Out, wrong = Console.Error;
@@ -244,8 +247,13 @@ namespace SEGenerator.Serving
             if (!isRead)
                 found.Add((verdict = "it can't be read", verdict));
             else
-                foreach (var g in Model.Beside("file:" + Path.GetFullPath(file)).Grids)
-                    found.AddRange(Mounts.Parts(g.Blocks, g.Cells).Skip(1).Where(p => p.Count == 1).Select(p => (p[0].Key + " alone", "a " + p[0].Key + " of " + g.Name + " holds on to nothing")));      // (grids may have other names and numbers now)
+            {
+                var model = Model.Beside("file:" + Path.GetFullPath(file));
+                // (grids may have other names and numbers in the other one)
+                string Where(Grid g, Block b) => g == model.Main ? "main " + Corrections.Moved(b.Min, put ?? new Inserted[0]) : b.Type + " " + b.Min;
+                foreach (var g in model.Grids)
+                    found.AddRange(Mounts.Parts(g.Blocks, g.Cells).Skip(1).Where(p => p.Count == 1).Select(p => (Where(g, p[0]) + " alone", "a " + p[0].Key + " of " + g.Name + " holds on to nothing")));
+            }
             return found;
         }
 

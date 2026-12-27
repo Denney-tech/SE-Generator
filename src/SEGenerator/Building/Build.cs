@@ -188,10 +188,17 @@ namespace SEGenerator.Building
             catch
             {
                 // (the blueprint that was there stays, with its own)
-                if (had != null)
-                    Paths.Write(mods, had);
-                else
-                    File.Delete(mods);
+                try
+                {
+                    if (had != null)
+                        Paths.Write(mods, had);
+                    else
+                        File.Delete(mods);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    Console.Error.WriteLine("{0} isn't its blueprint's any more, and can't be put back: {1}", mods, e.Message);
+                }
                 throw;
             }
             return path;

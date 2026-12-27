@@ -18,7 +18,7 @@ namespace SEGenerator.Serving
         public static readonly string File = Path.Combine(Builder.Folder, "shared.json");
         static readonly string[] Names = { "design", "view", "build", "live", "result", "busy" };
         static readonly TimeSpan Held = TimeSpan.FromSeconds(20);           // a page's question for changes waits this long for one
-        static readonly TimeSpan Stale = TimeSpan.FromMinutes(15);          // a build marked longer ago than this is dead
+        static readonly TimeSpan Stale = TimeSpan.FromMinutes(15);          // a build that hasn't been heard of for this long is dead
         const int Tries = 5, TriedAfter = 50;                              // ms
         const int SavedAfter = 500;                                         // ms: a moving camera posts often
 
@@ -43,6 +43,8 @@ namespace SEGenerator.Serving
                 return Answer.Json(new { shared = false });
             if (!a.IsPost)
                 return Answer.Json(Since(long.TryParse(a["rev"], out long rev) ? rev : -1, a["wait"] == "1"));
+            if (a.Field("alive").ValueKind == JsonValueKind.True)
+                Renew(a.Text("client"));
             var bases = a.Field("bases");
             var refused = Put(a.Text("client"), a.Field("sections"), n => bases.ValueKind == JsonValueKind.Object && bases.TryGetProperty(n, out var b) && b.TryGetInt64(out long seen) ? seen : (long?)null, out long now, a.Field("claim") is var claim && claim.ValueKind == JsonValueKind.Number ? claim.GetInt64() : (long?)null);
             return Answer.Json(new { shared = true, rev = now, refused });
@@ -141,6 +143,22 @@ namespace SEGenerator.Serving
 
         internal static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
+        /// <summary>How often a build that runs says so.</summary>
+        internal static readonly TimeSpan Renewed = TimeSpan.FromMinutes(1);
+        static Timer s_alive;
+
+        /// <summary>A client's build is running still: its mark holds, however long it takes.</summary>
+        static void Renew(string client)
+        {
+            lock (s_lock)
+                if (s_sections.TryGetValue("busy", out var busy) && busy.by == client && busy.data.ValueKind == JsonValueKind.Object && busy.data.TryGetProperty("on", out var on) && on.ValueKind == JsonValueKind.True)
+                {
+                    var data = System.Text.Json.Nodes.JsonNode.Parse(busy.data.GetRawText()).AsObject();
+                    data["heard"] = Now;
+                    busy.data = JsonSerializer.SerializeToElement(data);
+                }
+        }
+
         /// <summary>Marks a page's build as running unless another is. What to say of that one, or null.</summary>
         /// <param name="claim">What gives the mark back.</param>
         public static string Claim(string source, out long claim)
@@ -152,6 +170,7 @@ namespace SEGenerator.Serving
                     return busy;
                 if (IsOn)
                     Put("server", JsonSerializer.SerializeToElement(new { busy = Busy(source, "a page") }), n => null, out claim);
+                s_alive = new Timer(x => Renew("server"), null, Renewed, Renewed);
                 return null;
             }
         }
@@ -159,6 +178,7 @@ namespace SEGenerator.Serving
         /// <summary>Takes a page's mark away, where it's there still: one that's stale may have been taken over.</summary>
         public static void Release(long claim)
         {
+            s_alive?.Dispose();
             if (IsOn)
                 Put("server", JsonSerializer.SerializeToElement(new { busy = Busy(null, null) }), n => claim, out _);
         }
@@ -176,8 +196,9 @@ namespace SEGenerator.Serving
         {
             if (busy.ValueKind != JsonValueKind.Object || !busy.TryGetProperty("on", out var on) || on.ValueKind != JsonValueKind.True)
                 return null;
-            var since = TimeSpan.FromMilliseconds(Now - (busy.TryGetProperty("since", out var s) && s.TryGetInt64(out long ms) ? ms : 0));
-            return since > Stale ? null : "a build is already running (started from " + (busy.TryGetProperty("from", out var from) ? from.ToString() : "elsewhere") + ", " + Math.Max(0, (int)since.TotalSeconds) + " s ago): wait for it to finish";
+            TimeSpan Since(string field) => TimeSpan.FromMilliseconds(Now - (busy.TryGetProperty(field, out var s) && s.TryGetInt64(out long ms) ? ms : 0));
+            var since = Since("since");
+            return since > Stale && Since("heard") > Stale ? null : "a build is already running (started from " + (busy.TryGetProperty("from", out var from) ? from.ToString() : "elsewhere") + ", " + Math.Max(0, (int)since.TotalSeconds) + " s ago): wait for it to finish";
         }
     }
 }
