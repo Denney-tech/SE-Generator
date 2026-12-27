@@ -31,22 +31,28 @@ namespace SEGenerator.Serving
             if (SharedPages.Claim(source, out bool claimed) is string busy)
                 throw new UserError(busy);
             Dictionary<string, object> came;
+            bool isShown;
             try
             {
                 came = Builder.Run(request);
+                isShown = SharedPages.Publish(source, request, came);       // (before another's may begin)
             }
             finally
             {
                 if (claimed)
                     SharedPages.Release();
             }
-            if (SharedPages.Publish(source, request, came))
+            if (isShown)
                 Console.WriteLine("  shown in the shared instance's pages");
             bool isBuilt = (string)came["status"] == "built";
             foreach (string line in Told(came))
                 (isBuilt ? Console.Out : Console.Error).WriteLine("  " + line);
-            return isBuilt && !Told(came).Any(l => l.StartsWith("fault: ")) ? 0 : 1;
+            if (came.TryGetValue("chain_error", out var unkept))
+                Console.Error.WriteLine("  " + NotKept + unkept);
+            return isBuilt && unkept == null && !Told(came).Any(l => l.StartsWith("fault: ")) ? 0 : 1;
         }
+
+        const string NotKept = "the blueprint is written, but isn't kept in its chain: ";
 
         /// <summary>A build of the command line's: shown in the pages of a shared instance, and kept as a generation where a chain is named.</summary>
         /// <param name="args">What was asked, in options.</param>
@@ -63,22 +69,25 @@ namespace SEGenerator.Serving
             Building.Product built = null;
             Dictionary<string, object> came;
             Exception why;
+            bool isShown;
             try
             {
                 came = Builder.Tried(request, args, () => built = build(), out why);
+                isShown = SharedPages.Publish(source, asked, came);         // (before another's may begin)
             }
             finally
             {
                 if (claimed)
                     SharedPages.Release();
             }
-            bool isShown = SharedPages.Publish(source, asked, came);
             if (why != null)
                 ExceptionDispatchInfo.Capture(why).Throw();
             if (came.TryGetValue("chain", out var kept) && kept is JsonObject its)
                 Console.WriteLine("  generation {0} of chain {1}: {2}", its["gens"].AsArray().Count, its["id"], came["bp"]);
             if (isShown)
                 Console.WriteLine("  shown in the shared instance's pages");
+            if (came.TryGetValue("chain_error", out var unkept))
+                throw new UserError(NotKept + unkept);
             return built;
         }
 

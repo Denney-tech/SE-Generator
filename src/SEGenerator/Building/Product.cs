@@ -79,15 +79,7 @@ namespace SEGenerator.Building
             }
             catch when (one.m_isWriting)
             {
-                // (stopped after some of it was written: it isn't what was asked for)
-                try
-                {
-                    Build.Clear(folder);
-                }
-                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
-                {
-                    Console.Error.WriteLine("what's left in {0} isn't a finished build, and can't be taken away: {1}", folder, e.Message);
-                }
+                Build.Discard(folder);                                  // (stopped after some of it was written: it isn't what was asked for)
                 throw;
             }
             return one;
@@ -165,7 +157,7 @@ namespace SEGenerator.Building
                 fitted = Fitting.ByHand(fitted, request);
                 Say(Of(fitted.Notes, fitted.Targets));
                 fitted.Build.Save(folder);
-                var came = new Measures(fitted.Build, fitted.Targets.Design.Frame);
+                var came = new Measures(fitted.Build, first.Design.Frame);     // (forward is what it was when it was asked for)
                 Outcomes = Outcomes.Select(o => new Outcome(o.Target, o.Source, o.Wanted, Targets.Value(came, o.Target))).ToList();
                 written = Model.Read(Path, beside);
                 Wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, written));

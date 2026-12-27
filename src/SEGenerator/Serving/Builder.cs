@@ -45,20 +45,20 @@ namespace SEGenerator.Serving
             if (!asked.IsPost)
                 return Answer.Error("a build is posted", 405);
             var request = asked.Json;                                   // (read before its turn)
+            long claim = 0;
             string running = Interlocked.CompareExchange(ref s_running, 1, 0) != 0 ? "a build is already running: wait for it to finish" : null;
-            if (running == null && (running = Shared.Running()) != null)
+            if (running == null && (running = Shared.Claim(Text(request, "src"), out claim)) != null)
                 s_running = 0;                                          // (the command line's)
             if (running != null)
                 return Answer.Json(new { status = "error", busy = true, message = running }, 409);
             try
             {
-                Shared.Mark(Text(request, "src"));
                 var said = server.InGame(() => Run(request));
                 return Answer.Json(said, (string)said["status"] == "error" ? 500 : 200);
             }
             finally
             {
-                Shared.Mark(null);
+                Shared.Release(claim);
                 s_running = 0;
             }
         }
@@ -168,12 +168,12 @@ namespace SEGenerator.Serving
                 said["targets"] = built.Outcomes.Select(o => new { target = o.Target, source = o.Source, wanted = o.Wanted, built = o.Built }).ToList();
             if (built.Comparison is Comparison c)
                 said["same"] = new { blocks = c.Same, of = c.Blocks, differences = c.Differences.Take(15).Select(d => d.ToString()).ToList() };
-            bool isSound = built.Wrong.Count == 0;
+            bool isSound = built.Wrong.Count == 0, asksCheck = Field(request, "check").ValueKind == JsonValueKind.True, isLive = Field(request, "live").ValueKind == JsonValueKind.True;
             said["check"] = new { ok = isSound, text = !isSound ? built.Wrong.Count + (built.Wrong.Count == 1 ? " fault" : " faults") + " in the finished blueprint"
-                : "the game reads it back" + (built.Comparison != null ? "" : "; it holds together, nothing in it burns, and its rooms, ways and conveyors are as asked") };
-            if (Field(request, "live").ValueKind == JsonValueKind.True)
+                : "the game reads it back" + (built.Comparison != null ? "" : "; it holds together, nothing in it burns, and its rooms, ways and conveyors are as asked") + (asksCheck && isLive ? " (the game's check isn't run in live mode)" : "") };
+            if (isLive)
                 return;                                                 // (a step, not a build of its own)
-            if (Field(request, "check").ValueKind == JsonValueKind.True)
+            if (asksCheck)
             {
                 var problems = Problems(built, out string verdict);
                 foreach (string p in problems)
@@ -204,7 +204,7 @@ namespace SEGenerator.Serving
             }
         }
 
-        /// <summary>What SE Offline's check of the finished blueprint finds wrong that its source hasn't too: ids, joints and toolbars.</summary>
+        /// <summary>What SE Offline's check of the finished blueprint finds wrong that its source hasn't too: ids, joints and toolbars; and the blocks that hold on to nothing.</summary>
         static List<string> Problems(Product built, out string verdict)
         {
             var its = Checked(built.Path, out verdict);
@@ -241,6 +241,9 @@ namespace SEGenerator.Serving
                 wrong.WriteLine(l);
             if (!isRead)
                 found.Add(verdict = "it can't be read");
+            else
+                foreach (var g in Model.Beside("file:" + Path.GetFullPath(file)).Grids)
+                    found.AddRange(Mounts.Parts(g.Blocks, g.Cells).Skip(1).Where(p => p.Count == 1).Select(p => "a " + p[0].Key + " of " + g.Name + " holds on to nothing"));
             return found;
         }
 

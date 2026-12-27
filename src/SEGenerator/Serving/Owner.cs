@@ -30,6 +30,7 @@ namespace SEGenerator.Serving
                 var rooms = design.Air.Rooms;
                 return Corrections.CountOf(Field(field)) is int room && room < rooms.Count ? rooms[room].Cells.Sorted().ToList() : throw new UserError("the design has no room " + Field(field) + " (it has " + rooms.Count + ")");
             }
+            List<Vector3I> instead = null;
             Vector3I? cell = Corrections.CellOf(at) ?? (kind == "room kind" || kind == "signage" || kind == "rooms join" ? CellsOf("room")[0] : (Vector3I?)null);
             JsonElement? said = value.ValueKind == JsonValueKind.Null || value.ValueKind == JsonValueKind.Undefined ? (JsonElement?)null : value;
             if (kind == "rooms join" && Field("other").ValueKind != JsonValueKind.Undefined)
@@ -46,10 +47,9 @@ namespace SEGenerator.Serving
                 // (what was said of the same room at another of its cells, before its cells or its walls changed)
                 var air = design.Air;
                 int its = air.RoomOf[cell.Value];
-                foreach (var old in design.Corrections.Of(kind).Where(r => r.At is Vector3I c && c != cell && air.RoomOf.TryGetValue(c, out int room) && room == its).ToList())
-                    Corrections.Put(model, kind, old.At, null, null);
+                instead = design.Corrections.Of(kind).Where(r => r.At is Vector3I c && c != cell && air.RoomOf.TryGetValue(c, out int room) && room == its).Select(r => r.At.Value).ToList();
             }
-            Corrections.Put(model, kind, cell, Field("subject"), said);
+            Corrections.Put(model, kind, cell, Field("subject"), said, instead);
             return Said(model);
         }
     }

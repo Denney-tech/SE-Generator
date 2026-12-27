@@ -15,6 +15,7 @@ namespace SEGenerator.Serving
     static class Sources
     {
         static readonly string Uploads = Path.Combine(Paths.Build, "uploads");
+        const string Listing = "designs.json";                              // the designs an upload holds, beside it
         static readonly Dictionary<(string, DateTime), string> s_names = new Dictionary<(string, DateTime), string>();
 
         sealed class Listed
@@ -51,7 +52,7 @@ namespace SEGenerator.Serving
             }
             foreach (string folder in Folders(Uploads))
             {
-                foreach (var r in Rows(Path.Combine(folder, "designs.json")))
+                foreach (var r in Rows(Path.Combine(folder, Listing)))
                     all.Add(Row(Text(r, "src"), Text(r, "name"), "Loaded files", Path.GetFileName(folder)));
                 foreach (string made in Folders(Path.Combine(folder, "converted")).Where(d => File.Exists(Path.Combine(d, "bp.sbc"))))
                     all.Add(Row("file:" + Path.Combine(made, "bp.sbc"), Path.GetFileName(made), "Loaded files", Path.GetFileName(folder)));
@@ -201,7 +202,7 @@ namespace SEGenerator.Serving
         {
             var (name, bytes) = Sent(asked);
             name = Named(name, "file");
-            string folder = Path.Combine(Uploads, name), file = Path.Combine(folder, name);
+            string folder = Path.Combine(Uploads, name), file = Path.Combine(folder, string.Equals(name, Listing, StringComparison.OrdinalIgnoreCase) ? name + ".sbc" : name);     // (that name is the list's)
             // (looked into before it takes the place of one sent earlier)
             string aside = Path.Combine(Path.GetTempPath(), "SEGenerator-sent-" + Guid.NewGuid().ToString("N"));
             BlueprintFile read;
@@ -217,7 +218,7 @@ namespace SEGenerator.Serving
             }
             Paths.Write(file, bytes);
             var designs = read.Names.Select(n => new { src = "file:" + file + (read.Names.Count == 1 ? "" : "#" + n), name = n == "" ? name : n }).ToList();
-            Paths.Write(Path.Combine(folder, "designs.json"), Answer.Bytes(designs));
+            Paths.Write(Path.Combine(folder, Listing), Answer.Bytes(designs));
             return Answer.Json(new { kind = read.Kind, sources = designs });
         }
 

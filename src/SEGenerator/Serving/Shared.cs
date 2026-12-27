@@ -58,7 +58,7 @@ namespace SEGenerator.Serving
                 foreach (var s in sections.EnumerateObject().Where(s => Names.Contains(s.Name)))
                     s_sections[s.Name] = JsonSerializer.Deserialize<Section>(s.Value.GetRawText());
             }
-            Mark(null);                                                     // (a build the last server left running)
+            Put("server", JsonSerializer.SerializeToElement(new { busy = Busy(null, null) }), n => null, out _);                              // (a build the last server left running)
             Save();
         }
 
@@ -139,11 +139,26 @@ namespace SEGenerator.Serving
 
         internal static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-        /// <summary>Marks a build of a source as running, or none.</summary>
-        public static void Mark(string source)
+        /// <summary>Marks a page's build as running unless another is. What to say of that one, or null.</summary>
+        /// <param name="claim">What gives the mark back.</param>
+        public static string Claim(string source, out long claim)
+        {
+            claim = 0;
+            lock (s_lock)
+            {
+                if (Running() is string busy)
+                    return busy;
+                if (IsOn)
+                    Put("server", JsonSerializer.SerializeToElement(new { busy = Busy(source, "a page") }), n => null, out claim);
+                return null;
+            }
+        }
+
+        /// <summary>Takes a page's mark away, where it's there still: one that's stale may have been taken over.</summary>
+        public static void Release(long claim)
         {
             if (IsOn)
-                Put("server", JsonSerializer.SerializeToElement(new { busy = Busy(source, "a page") }), n => null, out _);
+                Put("server", JsonSerializer.SerializeToElement(new { busy = Busy(null, null) }), n => claim, out _);
         }
 
         internal static object Busy(string source, string from) => source == null ? new { on = false } : (object)new { on = true, src = source, from, since = Now };

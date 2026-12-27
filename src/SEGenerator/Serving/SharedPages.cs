@@ -84,10 +84,13 @@ namespace SEGenerator.Serving
             if (said is JsonElement put && Field(put, "refused") is var refused && refused.ValueKind == JsonValueKind.Array && refused.GetArrayLength() > 0)
                 return "a build has just been started elsewhere: wait for it to finish";
             claimed = said is JsonElement s && IsTrue(s, "shared");
+            s_claim = claimed ? Field(said.Value, "rev").GetInt64() : 0;
             return null;
         }
 
-        public static void Release() => Post(new { busy = Shared.Busy(null, null) });
+        /// <summary>Takes the mark away, where it's there still: one that's stale may have been taken over.</summary>
+        public static void Release() => Ask("/api/shared", new { client = s_client, sections = new { busy = Shared.Busy(null, null) }, bases = new { busy = s_claim } });
+        static long s_claim;
 
         static object Design(string source, string shown, string bp, object request, int gen, string key) => new { src = source, panelSrc = source, request, chain = (string)null, gens = 0, bp, working = (string)null, shown = gen, @base = 0, shownSrc = shown, stamp = Shared.Now, key };
 

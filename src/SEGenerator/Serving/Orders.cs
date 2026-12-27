@@ -57,7 +57,10 @@ namespace SEGenerator.Serving
                     Ask("--airlock-automation", works);
             }
             foreach (var o in Items(request, "options"))
-                Ask(Said(o[0]), Said(o[1]));
+                if (Said(o[0]) == "--edits")
+                    throw new UserError("a build's settings hold its edits themselves (stretch.manual), and name no file of them");
+                else
+                    Ask(Said(o[0]), Said(o[1]));
             return args;
         }
 

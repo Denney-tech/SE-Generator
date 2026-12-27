@@ -136,19 +136,29 @@ namespace SEGenerator.Analysis
 
         /// <summary>Keeps what the owner says of a design about a cell, or about something else (`subject`), over what they said of it before.</summary>
         /// <param name="value">Null takes it back: what's said of a design this one was made from holds no more either.</param>
-        public static void Put(Model model, string kind, Vector3I? at, JsonElement? subject, JsonElement? value)
+        /// <param name="instead">The cells of others of the kind that it takes the place of.</param>
+        public static void Put(Model model, string kind, Vector3I? at, JsonElement? subject, JsonElement? value, IEnumerable<Vector3I> instead = null)
+        {
+            var said = (instead ?? new Vector3I[0]).Select(c => ((Vector3I?)c, (JsonElement?)null, (JsonElement?)null)).Append((at, subject, value)).ToList();
+            string file = FileOf(model.Source);
+            var rows = (Json(file) is JsonElement old && old.ValueKind == JsonValueKind.Array ? old.EnumerateArray() : Enumerable.Empty<JsonElement>()).Select(r => (object)r).ToList();
+            var before = new Corrections(model, inherited: true).m_rows;
+            foreach (var (cell, about, what) in said)
+                Put(rows, before, kind, cell, about, what);
+            Paths.Write(file, JsonSerializer.SerializeToUtf8Bytes(rows, new JsonSerializerOptions { WriteIndented = true }));
+        }
+
+        static void Put(List<object> rows, IReadOnlyList<Row> before, string kind, Vector3I? at, JsonElement? subject, JsonElement? value)
         {
             var row = new Dictionary<string, object> { ["kind"] = kind, [at == null ? "subject" : "at"] = at is Vector3I c ? new[] { c.X, c.Y, c.Z } : (object)subject, ["value"] = value };
             var its = RowOf(JsonSerializer.SerializeToElement(row));
             bool IsSame(Row r) => r.Kind == its.Kind && r.At == its.At && r.Subject == its.Subject;
-            string file = FileOf(model.Source);
-            var rows = (Json(file) is JsonElement old && old.ValueKind == JsonValueKind.Array ? old.EnumerateArray().Where(r => !IsSame(RowOf(r))) : new JsonElement[0]).Select(r => (object)r).ToList();
+            rows.RemoveAll(r => r is JsonElement one && IsSame(RowOf(one)));
             row["time"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
             if (value == null)
                 row["cleared"] = true;
-            if (value != null || new Corrections(model, inherited: true).m_rows.Any(IsSame))
+            if (value != null || before.Any(IsSame))
                 rows.Add(row);
-            Paths.Write(file, JsonSerializer.SerializeToUtf8Bytes(rows, new JsonSerializerOptions { WriteIndented = true }));
         }
 
         /// <summary>What's said of a design as it is now: an analysis holds while this is the same.</summary>
