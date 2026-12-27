@@ -111,13 +111,13 @@ namespace SEGenerator.Serving
 
         /// <summary>Replaces sections. One that someone else has changed since the sender saw it stays: they take the newer one. Those are returned.</summary>
         /// <param name="seen">The revision of a section the sender saw last, or null.</param>
-        /// <param name="claim">The mark of the build it comes of: nothing of one that another has taken over from is shown.</param>
+        /// <param name="claim">The mark of the build it comes of: nothing of one that another has taken over from is shown. Below 0 for a build without one: nothing of it is shown while another runs.</param>
         static List<string> Put(string client, JsonElement sections, Func<string, long?> seen, out long rev, long? claim = null)
         {
             var refused = new List<string>();
             lock (s_lock)
             {
-                bool isTaken = claim != null && s_sections.TryGetValue("busy", out var busy) && busy.by != client && busy.rev > claim;
+                bool isTaken = claim != null && s_sections.TryGetValue("busy", out var busy) && busy.by != client && (claim < 0 ? Told(busy.data) != null : busy.rev > claim);
                 foreach (var s in sections.ValueKind == JsonValueKind.Object ? sections.EnumerateObject().Where(s => Names.Contains(s.Name)).ToList() : new List<JsonProperty>())
                     if (isTaken || s_sections.TryGetValue(s.Name, out var now) && now.by != client && now.rev > seen(s.Name))
                         refused.Add(s.Name);
@@ -155,7 +155,9 @@ namespace SEGenerator.Serving
                 {
                     var data = System.Text.Json.Nodes.JsonNode.Parse(busy.data.GetRawText()).AsObject();
                     data["heard"] = Now;
-                    busy.data = JsonSerializer.SerializeToElement(data);
+                    (busy.data, busy.rev) = (JsonSerializer.SerializeToElement(data), ++s_rev);
+                    Monitor.PulseAll(s_lock);                               // (the pages hear of it too)
+                    s_save = s_save ?? new Timer(x => Save(), null, SavedAfter, Timeout.Infinite);
                 }
         }
 

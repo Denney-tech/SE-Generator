@@ -109,8 +109,6 @@ namespace SEGenerator.Serving
         /// <param name="said">As the page's own build is answered.</param>
         public static bool Publish(string source, object request, IReadOnlyDictionary<string, object> said)
         {
-            if (s_claim == null && State() is JsonElement state && Shared.Told(Section(state, "busy")) != null)
-                return false;                                       // (the pages wait for that one)
             object result = new { n = Shared.Now, req = request ?? new { src = source }, r = said, from = "the command line" };
             if (!said.TryGetValue("status", out var status) || (string)status != "built")
                 return Tell(new { result });
@@ -128,7 +126,7 @@ namespace SEGenerator.Serving
             return Tell(new { result, design, build });
 
             // (unless another build has taken over the mark, as this one took so long)
-            bool Tell(object sections) => Ask("/api/shared", new { client = s_client, sections, claim = s_claim }) is JsonElement s && IsTrue(s, "shared") && !(Field(s, "refused") is var no && no.ValueKind == JsonValueKind.Array && no.GetArrayLength() > 0);
+            bool Tell(object sections) => Ask("/api/shared", new { client = s_client, sections, claim = s_claim ?? -1 }) is JsonElement s && IsTrue(s, "shared") && !(Field(s, "refused") is var no && no.ValueKind == JsonValueKind.Array && no.GetArrayLength() > 0);
         }
 
         /// <summary>Loads a source in every page.</summary>

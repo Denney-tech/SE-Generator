@@ -5934,7 +5934,7 @@ function shareLog(...a) {                      // the last few hundred sharing e
 const SHARED = ["design", "view", "build", "live"];   // the sections a page tells (result: once a build; busy: the server)
 
 function shareBusy() {                         // a build is running somewhere on the shared instance
-  return !!(share && share.on && share.busy && share.busy.on && Date.now() - share.busy.since < 15 * 60 * 1000);
+  return !!(share && share.on && share.busy && share.busy.on && Date.now() - Math.max(share.busy.since || 0, share.busy.heard || 0) < 15 * 60 * 1000);
 }
 function shareSetBusy(b) {
   share.busy = b;
