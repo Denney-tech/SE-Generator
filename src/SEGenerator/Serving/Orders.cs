@@ -57,7 +57,7 @@ namespace SEGenerator.Serving
                     Ask("--airlock-automation", works);
             }
             foreach (var o in Items(request, "options"))
-                if (Said(o[0]) == "--edits")
+                if (o.EnumerateArray().Any(part => Said(part) == "--edits"))         // (as a value too: before it may stand an option that takes none)
                     throw new UserError("a build's settings hold its edits themselves (stretch.manual), and name no file of them");
                 else
                     Ask(Said(o[0]), Said(o[1]));

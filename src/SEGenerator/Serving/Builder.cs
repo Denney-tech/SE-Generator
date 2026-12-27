@@ -209,15 +209,17 @@ namespace SEGenerator.Serving
         {
             var its = Checked(built.Path, out verdict);
             if (its.Count == 0)
-                return its;
+                return new List<string>();
             var had = Checked(Sources.AsBlueprint(built.Source.Source), out _);
-            foreach (string p in had)
-                its.Remove(p);
+            foreach (var (what, _) in had)
+                if (its.FindIndex(p => p.what == what) is int at && at >= 0)
+                    its.RemoveAt(at);
             verdict = its.Count == 0 ? "no problems but the " + had.Count + " its source has" : its.Count + (its.Count == 1 ? " problem" : " problems");
-            return its;
+            return its.Select(p => p.said).ToList();
         }
 
-        static List<string> Checked(string file, out string verdict)
+        /// <summary>What's wrong with a blueprint: what a problem is known by in another one's list, and how it's told.</summary>
+        static List<(string what, string said)> Checked(string file, out string verdict)
         {
             // (it says what it finds on the console)
             TextWriter told = Console.Out, wrong = Console.Error;
@@ -236,14 +238,14 @@ namespace SEGenerator.Serving
             }
             string[] Lines(StringWriter of) => of.ToString().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim()).ToArray();
             verdict = Lines(outs).LastOrDefault() ?? "nothing said";
-            var found = Lines(errors).Where(l => l.StartsWith("problem: ")).Select(l => l.Substring(9)).ToList();
+            var found = Lines(errors).Where(l => l.StartsWith("problem: ")).Select(l => l.Substring(9)).Select(l => (what: l, said: l)).ToList();
             foreach (string l in Lines(errors).Where(l => !l.StartsWith("problem: ")))
                 wrong.WriteLine(l);
             if (!isRead)
-                found.Add(verdict = "it can't be read");
+                found.Add((verdict = "it can't be read", verdict));
             else
                 foreach (var g in Model.Beside("file:" + Path.GetFullPath(file)).Grids)
-                    found.AddRange(Mounts.Parts(g.Blocks, g.Cells).Skip(1).Where(p => p.Count == 1).Select(p => "a " + p[0].Key + " of " + g.Name + " holds on to nothing"));
+                    found.AddRange(Mounts.Parts(g.Blocks, g.Cells).Skip(1).Where(p => p.Count == 1).Select(p => (p[0].Key + " alone", "a " + p[0].Key + " of " + g.Name + " holds on to nothing")));      // (grids may have other names and numbers now)
             return found;
         }
 

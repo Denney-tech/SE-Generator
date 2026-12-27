@@ -176,11 +176,24 @@ namespace SEGenerator.Building
             bp.CubeGrids = bp.CubeGrids.Where(g => g.CubeBlocks.Count > 0).ToArray();
             if (name != null)
                 bp.Id = new VRage.ObjectBuilders.SerializableDefinitionId(bp.Id.TypeId, name);
+            var had = File.Exists(mods) ? File.ReadAllBytes(mods) : null;
             if (ModFinder.ListOf(Source.File.Mods, Blocks) is List<string> list)
                 Paths.Write(mods, System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(list));
             else
                 File.Delete(mods);
-            BlueprintFile.Write(bp, path);                              // (last: where it is, its mods are told)
+            try
+            {
+                BlueprintFile.Write(bp, path);                          // (last: where it is, its mods are told)
+            }
+            catch
+            {
+                // (the blueprint that was there stays, with its own)
+                if (had != null)
+                    Paths.Write(mods, had);
+                else
+                    File.Delete(mods);
+                throw;
+            }
             return path;
         }
 

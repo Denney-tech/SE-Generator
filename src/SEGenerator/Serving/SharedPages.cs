@@ -100,7 +100,7 @@ namespace SEGenerator.Serving
         {
             object result = new { n = Shared.Now, req = request ?? new { src = source }, r = said, from = "the command line" };
             if (!said.TryGetValue("status", out var status) || (string)status != "built")
-                return Post(new { result });
+                return Tell(new { result });
             string shown = "file:" + Path.GetFullPath((string)said["bp"]);
             object design = Design(source, shown, shown, request, -1, shown + "#" + Shared.Now), build = new { on = false };
             if (said.TryGetValue("chain", out var kept) && kept is JsonObject chain)
@@ -112,7 +112,10 @@ namespace SEGenerator.Serving
                 string first = (string)chain["source"], src = (string)last["src"];
                 design = new { src = first, panelSrc = parent == 0 ? first : (string)gens[parent - 1]["src"], request, chain = (string)chain["id"], gens = gens.Count, bp = src, working = (string)null, shown = n, @base = n, shownSrc = src, stamp = Shared.Now, key = src + "#" + (string)last["time"] };
             }
-            return Post(new { result, design, build });
+            return Tell(new { result, design, build });
+
+            // (unless another build has taken over the mark, as this one took so long)
+            bool Tell(object sections) => Ask("/api/shared", new { client = s_client, sections, claim = s_claim }) is JsonElement s && IsTrue(s, "shared") && !(Field(s, "refused") is var no && no.ValueKind == JsonValueKind.Array && no.GetArrayLength() > 0);
         }
 
         /// <summary>Loads a source in every page.</summary>

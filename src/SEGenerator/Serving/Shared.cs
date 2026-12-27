@@ -44,7 +44,7 @@ namespace SEGenerator.Serving
             if (!a.IsPost)
                 return Answer.Json(Since(long.TryParse(a["rev"], out long rev) ? rev : -1, a["wait"] == "1"));
             var bases = a.Field("bases");
-            var refused = Put(a.Text("client"), a.Field("sections"), n => bases.ValueKind == JsonValueKind.Object && bases.TryGetProperty(n, out var b) && b.TryGetInt64(out long seen) ? seen : (long?)null, out long now);
+            var refused = Put(a.Text("client"), a.Field("sections"), n => bases.ValueKind == JsonValueKind.Object && bases.TryGetProperty(n, out var b) && b.TryGetInt64(out long seen) ? seen : (long?)null, out long now, a.Field("claim") is var claim && claim.ValueKind == JsonValueKind.Number ? claim.GetInt64() : (long?)null);
             return Answer.Json(new { shared = true, rev = now, refused });
         });
 
@@ -109,13 +109,15 @@ namespace SEGenerator.Serving
 
         /// <summary>Replaces sections. One that someone else has changed since the sender saw it stays: they take the newer one. Those are returned.</summary>
         /// <param name="seen">The revision of a section the sender saw last, or null.</param>
-        static List<string> Put(string client, JsonElement sections, Func<string, long?> seen, out long rev)
+        /// <param name="claim">The mark of the build it comes of: nothing of one that another has taken over from is shown.</param>
+        static List<string> Put(string client, JsonElement sections, Func<string, long?> seen, out long rev, long? claim = null)
         {
             var refused = new List<string>();
             lock (s_lock)
             {
+                bool isTaken = claim != null && s_sections.TryGetValue("busy", out var busy) && busy.by != client && busy.rev > claim;
                 foreach (var s in sections.ValueKind == JsonValueKind.Object ? sections.EnumerateObject().Where(s => Names.Contains(s.Name)).ToList() : new List<JsonProperty>())
-                    if (s_sections.TryGetValue(s.Name, out var now) && now.by != client && now.rev > seen(s.Name))
+                    if (isTaken || s_sections.TryGetValue(s.Name, out var now) && now.by != client && now.rev > seen(s.Name))
                         refused.Add(s.Name);
                     else
                         s_sections[s.Name] = new Section { rev = ++s_rev, by = client == "" ? "?" : client, data = s.Value.Clone() };
