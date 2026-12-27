@@ -124,7 +124,7 @@ def main():
         for k, v in said.most_common():
             print("    %d x %s, like %s" % (v, k, str(like[k])[:400]))
     print("%d drawn; %s%s" % (total, ", ".join("%d x %s" % (v, k) for k, v in wrong.most_common())
-                              or ("nothing compared" if failed == len(args) else "all the same"),
+                              or ("nothing compared" if failed == len(args) else "the others are the same" if failed else "all the same"),
                               "; %d of %d designs couldn't be compared" % (failed, len(args)) if failed else ""))
     return 1 if wrong or failed else 0
 
