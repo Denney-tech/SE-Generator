@@ -55,6 +55,8 @@ namespace SEGenerator.Building
         public bool ShowsIrrigation;
         /// <summary>A target that can't be met is met as far as it goes.</summary>
         public bool Most;
+        /// <summary>The chain's generation it's built from (CHAIN[:N]), or nothing for the first of a new one; null for in no chain.</summary>
+        public string Chain;
         /// <summary>Machines the hull has no dead space for stand against the walls of these rooms, by what's in their names; none keeps them out of rooms.</summary>
         public IReadOnlyList<string> Hosts = DefaultHosts;
         /// <summary>... against their walls, or behind false ones: the first, where both.</summary>
@@ -88,7 +90,20 @@ namespace SEGenerator.Building
         /// <summary>Changes made by hand between the steps that shape the hull, or to what's built.</summary>
         internal readonly List<Editing.HandStep> Hand = new List<Editing.HandStep>();
         /// <summary>The other designs a build of one reads: those that blocks are pasted from, and the one whose layout its rooms go by.</summary>
-        internal List<string> Beside(string source) => Hand.SelectMany(s => Editing.Edit.Pasted(s.Edits)).Concat(Layout.Sorts ? new[] { Corrections.First(source, new Inserted[0]).source } : new string[0]).Where(s => s != source).Distinct().ToList();
+        internal List<string> Beside(string source)
+        {
+            var others = Hand.SelectMany(s => Editing.Edit.Pasted(s.Edits)).ToList();
+            try
+            {
+                if (Layout.Sorts)
+                    others.Add(Corrections.First(source, new Inserted[0]).source);
+            }
+            catch (UserError)
+            {
+                // (a source that names nothing is told of when it's read)
+            }
+            return others.Where(s => s != source).Distinct().ToList();
+        }
         /// <summary>What a longer hull keeps in the source's proportion to its mass.</summary>
         public readonly HashSet<string> Kept = new HashSet<string>();
         static readonly Dictionary<string, string> s_keeps = new Dictionary<string, string> { ["accel"] = null, ["power"] = "power", ["storage"] = "storage", ["h2"] = "h2", ["solar"] = "solar panels" };
@@ -342,6 +357,8 @@ namespace SEGenerator.Building
 
         /// <summary>What was done, what stands where the design wouldn't have it, and the targets not met, each in a line.</summary>
         public readonly List<string> Notes = new List<string>(), Warnings = new List<string>(), Unmet = new List<string>();
+        /// <summary>What each target came to.</summary>
+        public readonly List<Outcome> Outcomes = new List<Outcome>();
         /// <summary>How far the targets not met are from it, each as a share of what's wanted; and how many added blocks stand where a longer hull might spare them.</summary>
         internal double Shortfall { get; private set; }
         internal int Astray { get; private set; }
@@ -406,7 +423,7 @@ namespace SEGenerator.Building
             Relocate();
             LayMess();
             if (m_locked.Count > 0)
-                throw new UserError("these need DLCs the build may not use:\n  " + string.Join("\n  ", m_locked));
+                throw new DlcsNeeded(m_locked, m_needed.OrderBy(d => d, StringComparer.Ordinal).ToList());
             bool IsMet(double have, double value) => Math.Abs(have - value) <= Math.Max(Growth.Tolerance * Math.Abs(value), 1e-9);
             bool IsThrust(string t) => t.StartsWith("accel.") || t.StartsWith("thrust.") || t.StartsWith("thrusters.");
             // (sun blocks after what's inside, the wide panels before the farms that fit round them; vents after what makes and keeps their oxygen)
@@ -462,6 +479,7 @@ namespace SEGenerator.Building
             foreach (var (target, value) in wanted)
             {
                 double have = Value(built, target);
+                Outcomes.Add(new Outcome(target, Value(source, target), value, have));
                 Notes.Add(string.Format(CultureInfo.InvariantCulture, "{0}: {1:0.##} {4}, {2:0.##} wanted, {3:0.##} built", target, Value(source, target), value, have, m_stretched == null ? "in the source" : m_stretched.IsLonger ? "on the longer hull" : m_request.Rooms.Count > 0 ? "on the hull with its new rooms" : "in the design as changed by hand"));
                 if (failed.TryGetValue(target, out string said) && IsMet(have, value))
                     Unmet.Remove(said);                         // (what came after it weighs, too)
@@ -521,7 +539,7 @@ namespace SEGenerator.Building
         internal void Demand()
         {
             if (Unmet.Count > 0)
-                throw new UserError("not as asked (--most takes what goes):\n  " + string.Join("\n  ", Unmet));
+                throw new NotMet(Unmet);
         }
 
         /// <summary>Some blocks mustn't go: one was put there by hand, or a toolbar would have nothing left to act on, as it names one of them, or a group with no other.</summary>
@@ -546,7 +564,7 @@ namespace SEGenerator.Building
             return false;
         }
 
-        static double Value(Measures m, string target)
+        internal static double Value(Measures m, string target)
         {
             if (m.Kinds.TryGetValue(target, out double v))
                 return v;
@@ -600,7 +618,7 @@ namespace SEGenerator.Building
             return missed.Count == 0;
         }
 
-        /// <summary>{free cell: its room's name} of the rooms machines may stand in, but for those in front of doors.</summary>
+        /// <summary>{free cell: its zone} of the rooms and parts of rooms machines may stand in, but for those in front of doors.</summary>
         Dictionary<Vector3I, string> Hosts
         {
             get
@@ -609,9 +627,8 @@ namespace SEGenerator.Building
                     return m_hosts;
                 m_hosts = new Dictionary<Vector3I, string>(Vector3I.Comparer);
                 var doors = m_site.Blocks.Where(b => b.IsDoor).SelectMany(b => b.Cells()).SelectMany(c => c.Neighbours()).Set();
-                foreach (var r in m_design.Uses.Rooms.Rooms.Where(r => m_request.Hosts.Any(h => r.Label?.Contains(h) == true)))
-                    foreach (var c in m_design.Air.Rooms[r.Index].Cells.Where(c => m_site.IsFree(c) && !doors.Contains(c)))
-                        m_hosts[c] = r.Label;
+                foreach (var z in m_design.Uses.Rooms.ZoneOf.Where(z => m_request.Hosts.Any(h => z.Value?.Contains(h) == true) && m_design.Air.RoomOf.ContainsKey(z.Key) && m_site.IsFree(z.Key) && !doors.Contains(z.Key)))
+                    m_hosts[z.Key] = z.Value;
                 return m_hosts;
             }
         }
@@ -809,7 +826,7 @@ namespace SEGenerator.Building
                     Warnings.Add(string.Format("{0}: {1} added stand against the walls of rooms ({2}), as the hull has no dead space left for them; --machinery-hosts names other rooms, --machinery-rooms dead keeps them out", kind.Name, growth.Added.Count, by));
             }
             else if (growth.Astray > 0)
-                Warnings.Add(string.Format("{0}: {1} of {2} added stand out of the hull's bounds: a longer hull or a lower target would keep them in", kind.Name, growth.Astray, growth.Added.Count));
+                Warnings.Add(string.Format("{0}: {1} of {2} added stand out of the hull's bounds: a longer hull (--stretch AT:CELLS:moulded:fit) or a lower target would keep them in", kind.Name, growth.Astray, growth.Added.Count));
             return why == null ? null : why + (stead ? " where they stood" : rooms ? " against the rooms' walls" : where == Where.Closet ? " behind a false wall" : inside ? " in the hull's dead space" : " on the hull") + (growth.Mirror != null ? " for mirrored " : " for ") + like.Key + ", after adding " + growth.Added.Count;
         }
 

@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
 using Sandbox.Definitions;
 using Sandbox.Game;
 using SEGenerator.Blueprints;
@@ -32,17 +30,7 @@ namespace SEGenerator.Building
         public void Allow(string which)
         {
             m_asked = which;
-            m_dlcs = which == "all" ? null : new HashSet<string>(which == "none" ? new string[0] : which == "owned" ? Owned() : which.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(d => d.Trim()));
-        }
-
-        /// <summary>As the generator last asked Steam.</summary>
-        static string[] Owned()
-        {
-            string file = Path.Combine(Paths.Build, "generator", "dlcs-owned.json");
-            if (!File.Exists(file))
-                throw new UserError("which DLCs are owned isn't known yet: \"python -m generator dlcs owned\" asks Steam; or name them: --dlcs NAME,NAME");
-            using (var json = JsonDocument.Parse(File.ReadAllBytes(file)))
-                return json.RootElement.GetProperty("owned").EnumerateArray().Select(d => d.GetString()).ToArray();
+            m_dlcs = which == "all" ? null : new HashSet<string>(which == "none" ? new string[0] : which == "owned" ? OwnedDlcs.Get().owned : which.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(d => d.Trim()));
         }
 
         /// <summary>A name the game doesn't know is a mistake, not a wish nothing meets.</summary>
@@ -55,11 +43,16 @@ namespace SEGenerator.Building
                 throw new UserError("the game has no DLC called " + string.Join(", ", wrong) + ", only " + string.Join(", ", dlcs.OrderBy(d => d, StringComparer.Ordinal)));
         }
 
-        public bool Allows(MyDefinitionBase d) => m_dlcs == null || d?.DLCs == null || d.DLCs.All(m_dlcs.Contains);
+        public bool Allows(MyDefinitionBase d) => !Barred(d).Any();
+
+        /// <summary>The DLCs something needs that may not be used.</summary>
+        internal IEnumerable<string> Barred(MyDefinitionBase d) => m_dlcs == null || d?.DLCs == null ? new string[0] : d.DLCs.Where(x => !m_dlcs.Contains(x));
 
         /// <summary>Whether an armour skin may be used.</summary>
-        public bool AllowsSkin(string skin) => m_dlcs == null || string.IsNullOrEmpty(skin)
-            || Allows(MyDefinitionManager.Static.GetDefinition(new MyDefinitionId(typeof(MyObjectBuilder_AssetModifierDefinition), skin)));
+        public bool AllowsSkin(string skin) => !BarredBySkin(skin).Any();
+        internal IEnumerable<string> BarredBySkin(string skin) => m_dlcs == null ? new string[0] : DlcsOfSkin(skin).Where(d => !m_dlcs.Contains(d));
+        // (the game keeps skins apart: GetDefinition doesn't find them)
+        internal static IReadOnlyList<string> DlcsOfSkin(string skin) => (string.IsNullOrEmpty(skin) ? null : MyDefinitionManager.Static.GetAssetModifierDefinition(new MyDefinitionId(typeof(MyObjectBuilder_AssetModifierDefinition), skin))?.DLCs) ?? new string[0];
 
         /// <summary>The block to use for one: itself or another look of it; null when neither may be used.</summary>
         public BlockDef Choose(BlockDef block, GridKind grid)

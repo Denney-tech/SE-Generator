@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using SEGenerator.Analysis;
 using SEGenerator.Blueprints;
@@ -35,24 +36,69 @@ namespace SEGenerator
             + "                        [--conveyor-pieces source|junction|reinforced | hull|inside|outside=source|junction|reinforced|industrial]\n"
             + "                        [--symmetry rooms|sun|thrust|machinery|mounts=mirror|none] [--mirror x|y|z=on|off[@PLANE] (across an axis other than left-right: sun blocks)] [--conveyor-outside never|avoid|allow]\n"
             + "                        [--ceiling global|ZONE=CELLS|source] [--mix TARGET=TYPE/SUBTYPE+TYPE/SUBTYPE] [--replace KIND=TYPE/SUBTYPE] [--production-rows SIDE.KIND=A..B] [--mess tables=N|desks=N|windows=yes|no|window=TYPE/SUBTYPE] [--relocate TARGET] [--irrigation hidden|visible]\n"
-            + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] SOURCE...\n"
+            + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] [--chain] SOURCE...|--from-chain CHAIN[:N]\n"
             + "                                            builds a design again, one folder a design: as it is, checked against it, or brought to targets\n"
             + "                                            (cargo=x1.5, accel.forward=+20%, thrusters.up.ion=+2, turrets=+2, power==12; --most takes what fits of one that can't be met;\n"
             + "                                            machines stand against the walls of engineering rooms, holds and the like, or behind false ones, where the hull has no dead space;\n"
             + "                                            what's added is on the walk or seen as the rules say: type:Assembler=pathable:1/hidden, style:dlc=visible!, global=any;\n"
             + "                                            blocks come in a DLC's look, base, mod:NAME or their own, source, where --fidelity or their --stage is below 0.95;\n"
-            + "                                            machines move below 0.7, all of them at 0.5, anywhere in the hull below that: --stage placement=0.6, another --seed, other places)\n"
+            + "                                            machines move below 0.7, all of them at 0.5, anywhere in the hull below that: --stage placement=0.6, another --seed, other places);\n"
+            + "                                            --chain begins a chain of builds, --from-chain builds the next from one of its generations; one design alone is shown in the shared pages\n"
             + "  SEGenerator edit --out DIR EDITS SOURCE   changes a design by hand: EDITS is a file with a list of edits, as the viewer's build mode makes them\n"
             + "  SEGenerator check --out DIR SOURCE...     the building's own test on a design: its flames, its mirrored blocks, blocks taken out and put back\n"
             + "  SEGenerator compare SOURCE BUILD          what a blueprint has otherwise than its source\n"
+            + "  SEGenerator validate [--apply DIR] BASE EDITED  an edited design against the one it was made from: its air, conveyors and ways, and what repairs them\n"
+            + "  SEGenerator serve [--port N] [--open] [--shared-instance] [--host ADDRESS]\n"
+            + "                                            the viewer, in a browser on this computer (port 8765 unless told otherwise); its pages show one thing; or for other\n"
+            + "                                            computers too, where there's no sign-in (0.0.0.0: any that reach this one)\n"
+            + "  SEGenerator shot [--view SIDES] [--zoom Z] [--size WxH] [--space] [--detail 0|2|3] [--tex N] [--rooms] [--gpu] SOURCE FILE.png\n"
+            + "                                            a picture of a design as the viewer shows it, from its back, right and top or the sides named (front-left-bottom)\n"
+            + "  SEGenerator shared [show SOURCE [--room N]] [--json] [--settings FILE] [--copy DIR] [--clear-busy]\n"
+            + "                                            what the shared pages show, something else to show, and what's there to keep\n"
+            + "  SEGenerator replay [FILE]                 the page's last build again, or one from its exported settings\n"
+            + "  SEGenerator correct SOURCE [room N LABEL|room N --clear]  what you say of a design's analysis\n"
+            + "  SEGenerator tune [--apply NAME=VALUE|--reset [NAME]]  the thresholds that part one use of a room from another, tried against what you said; or one set\n"
             + "  SEGenerator looks all|TYPE/SUBTYPE...     the other looks the game's blocks come in, by the DLC each needs\n"
-            + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several)";
+            + "  SEGenerator families all|TYPE/SUBTYPE...  what the generator takes the game's blocks to be for (generator/data/blocks/families.json), with their themes\n"
+            + "  SEGenerator gamedata [--check]            reads the game's own grids, its prefabs and those its worlds start with, so that they can be named (game:prefabs/NAME);\n"
+            + "                                            or says whether an update of the game changed them\n"
+            + "sources: corpus:ID, sample:ID, modded:ID, game:PREFAB, local:FOLDER, or a file or folder (FILE#NAME for one of several); or shared, what the shared pages show";
+
+        // the options that take no value
+        static readonly HashSet<string> s_alone = new HashSet<string>(Serving.Orders.Flags.Concat(new[] { "--walk", "--stats", "--uses", "--space", "--rooms", "--gpu", "--check" }));
 
         public static int Run(string[] args)
         {
             if (args.Length == 5 && args[0] == "edit" && args[1] == "--out")
-                return ChangeByHand(args[2], args[3], args[4]);
-            if (args.Length < 2 || args[0] != "model" && args[0] != "analyse" && args[0] != "reproduce" && args[0] != "check" && args[0] != "looks" && (args[0] != "compare" || args.Length != 3))
+                return ChangeByHand(args[2], args[3], args[4] == "shared" ? Serving.SharedPages.Shown() : args[4]);
+            if (args.Length == 2 && args[0] == OwnedDlcs.Command)
+                return OwnedDlcs.Answer(args[1]);
+            if (args.Length > 0 && args[0] == "serve")
+                return Serve(args.Skip(1).ToList());
+            if (args.Length > 0 && args[0] == "shared")
+                return Serving.SharedPages.Run(args.Skip(1).ToList());
+            // (only where a source is taken: a folder, a file or a label may be named so)
+            int upTo = args.Length == 0 || new[] { "replay", "tune", "looks", "families", "gamedata" }.Contains(args[0]) ? 0 : args[0] == "correct" ? 2 : args[0] == "shot" ? args.Length - 1 : args.Length;
+            bool IsShared(int i) => i > 0 && i < upTo && args[i] == "shared" && (i == 1 || !args[i - 1].StartsWith("--") || s_alone.Contains(args[i - 1]));
+            if (Enumerable.Range(0, args.Length).Any(IsShared))
+            {
+                string shown = Serving.SharedPages.Shown();
+                Console.WriteLine("shared: " + shown);
+                args = args.Select((a, i) => IsShared(i) ? shown : a).ToArray();
+            }
+            if (args.Length > 0 && args[0] == "gamedata")
+                return GameGrids.Run(args.Skip(1).ToList());
+            if (args.Length > 0 && args[0] == "shot")
+                return Serving.Shot.Run(args.Skip(1).ToList());
+            if (args.Length > 0 && args[0] == "replay")
+                return Serving.Commands.Replay(args.Skip(1).ToList());
+            if (args.Length > 0 && args[0] == "validate")
+                return Serving.Commands.Validate(args.Skip(1).ToList());
+            if (args.Length > 0 && args[0] == "tune")
+                return Serving.Commands.Tune(args.Skip(1).ToList());
+            if (args.Length > 0 && args[0] == "correct")
+                return Serving.Commands.Correct(args.Skip(1).ToList());
+            if (args.Length < 2 || args[0] != "model" && args[0] != "analyse" && args[0] != "reproduce" && args[0] != "check" && args[0] != "looks" && args[0] != "families" && (args[0] != "compare" || args.Length != 3))
             {
                 Console.Error.WriteLine(Usage);
                 return 2;
@@ -61,15 +107,27 @@ namespace SEGenerator
                 return Compare(args);
             if (args[0] == "looks")
                 return ListLooks(args.Skip(1).ToList());
+            if (args[0] == "families")
+                return ListFamilies(args.Skip(1).ToList());
             bool builds = args[0] == "reproduce" || args[0] == "check";
             bool walk = false, stats = false, uses = false;
             if (args[0] == "analyse")
                 args = args.Where((a, i) => i > 0 && args[i - 1] == "--out" || !(a == "--walk" ? walk = true : a == "--stats" ? stats = true : a == "--uses" && (uses = true))).ToArray();     // (a folder may be named so)
             Request request = null;
+            var asked = args.Skip(1).ToList();
+            JsonObject chain = null;
             try
             {
                 if (builds)
                     args = Asked(args, out request);
+                if (request?.Chain != null)
+                {
+                    if (args[0] != "reproduce" || args.Length != (request.Chain == "" ? 4 : 3))
+                        throw new UserError("a chain is of builds from one design: reproduce --chain --out DIR SOURCE, or reproduce --from-chain CHAIN[:N] --out DIR");
+                    string from = args.Last();
+                    (from, chain) = request.Chain == "" ? (from, Serving.Chains.Place(null, 0, Serving.SharedPages.Whole(from))) : Serving.Chains.From(request.Chain);
+                    args = args.Take(3).Append(from).ToArray();
+                }
             }
             catch (UserError e)
             {
@@ -86,7 +144,7 @@ namespace SEGenerator
             if (outDir != null)
                 Directory.CreateDirectory(outDir);
             var sources = args.Skip(outDir == null ? 1 : 3).ToList();
-            var held = Hold(outDir == null ? new List<string>() : sources.Concat(sources.SelectMany(s => Beside(request, s))), request?.Hand.Select(h => h.File));
+            var held = Hold(outDir == null ? new List<string>() : sources.Concat(sources.SelectMany(s => request?.Beside(s) ?? new List<string>())), request?.Hand.Select(h => h.File));
             foreach (var source in sources)
             {
                 string to = outDir == null ? null : Path.Combine(outDir, FileName(source, args[0] == "analyse" ? ".analysis.json" : args[0] == "model" ? ".json" : args[0] == "check" ? ".check" : ""));
@@ -106,7 +164,7 @@ namespace SEGenerator
                         Console.WriteLine("  {0}: the game couldn't place it alone ({1})", f.Key, f.First().Def.Fault);
                     if (args[0] == "reproduce")
                     {
-                        if (!(request.IsPlain ? Reproduce(m, to) : BringTo(m, request, to)))
+                        if (!Build(m, request, to, build => sources.Count > 1 ? build() : Serving.Commands.Build(source, asked, chain, build)))
                             bad++;
                         continue;
                     }
@@ -162,10 +220,30 @@ namespace SEGenerator
             return bad == 0 ? 0 : 1;
         }
 
+        static int Serve(List<string> args)
+        {
+            int port = 8765, at = args.IndexOf("--port");
+            bool isPort = at < 0 || at + 1 < args.Count && int.TryParse(args[at + 1], NumberStyles.None, CultureInfo.InvariantCulture, out port) && port > 0 && port < 65536;
+            if (at >= 0 && isPort)
+                args.RemoveRange(at, 2);
+            string host = null;
+            int on = args.IndexOf("--host");
+            if (on >= 0 && on + 1 < args.Count)
+            {
+                host = args[on + 1] == "127.0.0.1" || args[on + 1] == "localhost" ? null : args[on + 1];
+                args.RemoveRange(on, 2);
+            }
+            bool opens = args.Remove("--open"), shares = args.Remove("--shared-instance");
+            if (isPort && args.Count == 0)
+                return Serving.Server.Run(port, opens, host, shares);
+            Console.Error.WriteLine(Usage);
+            return 2;
+        }
+
         /// <summary>Opens the files the sources are read from, so that nothing can delete or write over them, by whatever link or name, until they're closed. One that
         /// can't be opened is left to be told of when its turn comes.</summary>
         /// <param name="files">Others it's read from, such as lists of edits.</param>
-        static List<IDisposable> Hold(IEnumerable<string> sources, IEnumerable<string> files = null)
+        internal static List<IDisposable> Hold(IEnumerable<string> sources, IEnumerable<string> files = null)
         {
             var held = new List<IDisposable>();
             foreach (string file in files ?? new string[0])
@@ -189,27 +267,15 @@ namespace SEGenerator
             return held;
         }
 
-        // (a source that names nothing is told of when its turn comes)
-        static List<string> Beside(Request request, string source)
-        {
-            try
-            {
-                return request?.Beside(source) ?? new List<string>();
-            }
-            catch (UserError)
-            {
-                return new List<string>();
-            }
-        }
-
         /// <summary>Takes away what an earlier run left where this one's output goes.</summary>
-        static void Clear(string to, bool builds)
+        /// <param name="but">A file that stays, to be written over at the end.</param>
+        internal static void Clear(string to, bool builds, string but = null)
         {
             const int InUse = 32;                                       // (Windows' sharing violation)
             try
             {
                 if (builds)
-                    Build.Clear(to);
+                    Building.Build.Clear(to, but);
                 else
                     File.Delete(to);
             }
@@ -219,15 +285,29 @@ namespace SEGenerator
             }
         }
 
+        /// <summary>What the game's blocks named are for, or all of them.</summary>
+        static int ListFamilies(IReadOnlyList<string> keys)
+        {
+            foreach (var block in BlocksOf(keys))
+                Console.WriteLine("{0}: {1} ({2})", block.Key, block.Use.Family, string.Join(", ", block.Use.Themes));
+            return 0;
+        }
+
+        /// <summary>The game's blocks by their keys, or all of them.</summary>
+        static IEnumerable<BlockDef> BlocksOf(IReadOnlyList<string> keys)
+        {
+            Game.Use(new string[0]);
+            return (keys.Count == 1 && keys[0] == "all" ? Game.Blocks.Select(BlockDef.KeyOf).OrderBy(k => k, StringComparer.Ordinal).ToList() : keys)
+                .Select(key => BlockDef.Find(key) ?? throw new UserError("the game has no block " + key));
+        }
+
         /// <summary>The other looks of the game's blocks named, or of all that have any.</summary>
         static int ListLooks(IReadOnlyList<string> keys)
         {
-            Game.Use(new string[0]);
             string Named(BlockDef d) => d.Key + (d.Game.DLCs?.Length > 0 ? " (" + string.Join(", ", d.Game.DLCs) + ")" : "");
             bool all = keys.Count == 1 && keys[0] == "all";
-            foreach (var key in all ? Game.Blocks.Select(BlockDef.KeyOf).OrderBy(k => k, StringComparer.Ordinal).ToList() : keys)
+            foreach (var block in BlocksOf(keys))
             {
-                var block = BlockDef.Find(key) ?? throw new UserError("the game has no block " + key);
                 var looks = Looks.Of(block);
                 if (looks.Count > 0 || !all)
                     Console.WriteLine(Named(block) + ": " + (looks.Count == 0 ? "no other look" : string.Join(", ", looks.Select(Named))));
@@ -236,7 +316,7 @@ namespace SEGenerator
         }
 
         /// <summary>Takes what a build is asked for out of the arguments.</summary>
-        static string[] Asked(string[] args, out Request request)
+        internal static string[] Asked(string[] args, out Request request)
         {
             request = new Request();
             var left = new List<string>();
@@ -292,6 +372,10 @@ namespace SEGenerator
                     request.Mirrored = false;
                 else if (args[i] == "--seed")
                     request.Seed = ++i < args.Length && int.TryParse(args[i], NumberStyles.None, CultureInfo.InvariantCulture, out int seed) ? seed : throw new UserError("--seed takes a whole number");
+                else if (args[i] == "--chain")
+                    request.Chain = "";
+                else if (args[i] == "--from-chain")
+                    request.Chain = ++i < args.Length && args[i] != "" ? args[i] : throw new UserError("--from-chain takes CHAIN[:N]");
                 else if (args[i] == "--most")
                     request.Most = true;
                 else if (args[i] == "--machinery-rooms" || args[i] == "--machinery-hosts")
@@ -428,106 +512,32 @@ namespace SEGenerator
             return left.ToArray();
         }
 
-        /// <summary>Builds a design brought to its targets and writes it; whether it met them and holds together as its source does.</summary>
-        static bool BringTo(Model source, Request request, string folder)
+        /// <summary>Builds a design as asked and writes it; whether it met its targets and holds together as its source does, or came out the same where nothing was asked.</summary>
+        /// <param name="make">Runs the build, and does what goes with it.</param>
+        static bool Build(Model source, Request request, string folder, Func<Func<Product>, Product> make)
         {
-            var t = Stopwatch.StartNew();
-            var said = new List<string>();
-            var beside = request.Beside(source.Source);
-            if (request.Craft.Any)
-                source = request.Craft.Of(source, said);
-            var asked = request.OfMain(source.Main.Index);
-            var wrong = new List<string>();
-            var main = asked.Grids.TryGetValue(source.Main.Index, out var its) && its.Crew.Any ? its.Crew : asked.Crew;
-            var before = source;
-            bool hasCraft = asked.Grids.Keys.Any(g => g != source.Main.Index);          // (one left as it was may be shut in by what the carrier gets)
-            source = Hangar.Of(source, ref asked, said, wrong);
-            var docked = new[] { before, source }.Distinct().ToList();                  // (one may have a way out only since its bay was cleared for it)
-            request = main.For(source, asked, said);
-            foreach (string line in said)
-                Console.WriteLine("  " + line);
-            Fitting fitted;
-            try
-            {
-                fitted = Fitting.Of(source, request);
-            }
-            catch (UserError e) when (request.Most && !request.Stretches.SequenceEqual(asked.Stretches))
-            {
-                Console.WriteLine("  warning: no new section takes the rooms of their own (" + e.Message.Split('\n').Last().Trim() + "): built without");
-                request = main.For(source, asked, new List<string>(), rooms: false);
-                fitted = Fitting.Of(source, request);
-            }
-            var (build, targets) = (fitted.Build, fitted.Targets);
-            source = fitted.Source;
-            foreach (var line in fitted.Notes.Concat(targets.Notes).Concat(targets.Warnings.Select(w => "warning: " + w)).Concat(targets.Unmet.Select(u => "not met: " + u)))
-                Console.WriteLine("  " + line);
-            string path = build.Save(folder);
-            Console.WriteLine("  {0} ms, written to {1}", t.ElapsedMilliseconds, path);
-            var written = Model.Read(path, beside);
-            wrong.AddRange(Trial.Of(targets, source, written));
-            // (the carrier's own machines came after its craft)
-            var shut = docked.SelectMany(d => Hangar.Stuck(d, build, written)).Distinct().ToList();
-            if (hasCraft)
-                wrong.AddRange(shut);
-            else
-                shut.ForEach(s => Console.WriteLine("  warning: " + s));
-            if (request.Hand.Any(s => s.After == HandStep.When.Build))
-            {
-                fitted = Fitting.ByHand(fitted, request);
-                foreach (var line in fitted.Notes.Concat(fitted.Targets.Notes).Concat(fitted.Targets.Warnings.Select(w => "warning: " + w)).Concat(fitted.Targets.Unmet.Select(u => "not met: " + u)))
-                    Console.WriteLine("  " + line);
-                fitted.Build.Save(folder);
-                written = Model.Read(path, beside);
-                wrong.AddRange(Trial.Of(fitted.Targets, fitted.Source, written));
-                // (an airlock may be taken apart by hand, and a craft shut in, so that's no fault)
-                var now = targets.Locks.Count > 0 ? new Design(fitted.Build.Main(written)) : null;
-                foreach (string lost in docked.SelectMany(d => Hangar.Stuck(d, fitted.Build, written)).Except(shut).Concat(now == null ? new string[0] : Trial.Idle(targets, now).Concat(Trial.Untanked(targets, now))))
-                    Console.WriteLine("  warning: as changed by hand, " + lost);
-            }
-            HandWork.Keep(folder, fitted.Build);
-            foreach (var w in wrong.Take(20))
+            var built = make(() => Product.Of(source, request, folder, line => Console.WriteLine("  " + line)));
+            foreach (var w in built.Wrong.Take(20))
                 Console.Error.WriteLine("  WRONG " + w);
-            return wrong.Count == 0;
-        }
-
-        /// <summary>Builds a design, writes it and reads it back; whether it came out the same.</summary>
-        static bool Reproduce(Model source, string folder)
-        {
-            var t = Stopwatch.StartNew();
-            var build = new Build(source);
-            string path = build.Save(folder);
-            HandWork.Keep(folder, build);
-            long written = t.ElapsedMilliseconds;
-            Console.WriteLine("  {0}; written in {1} ms to {2}", string.Join(", ", build.Blocks.GroupBy(build.StageOf).OrderBy(s => s.Key).Select(s => s.Key + " " + s.Count())), written, path);
-            foreach (var g in source.Grids)
-            {
-                var parts = Mounts.Parts(g.Blocks, g.Cells);
-                if (parts.Count > 1)
-                    Console.WriteLine("  grid {0} ({1} blocks) doesn't hold together: {2} more pieces, {3}", g.Index, g.Blocks.Count, parts.Count - 1, string.Join("; ", parts.Skip(1).Take(4).Select(p => p.Count + " with " + p[0])));
-            }
-            return Same(source, Model.Read(path));
+            return built.Wrong.Count == 0 && (built.Comparison == null || Same(built.Comparison));
         }
 
         /// <summary>Applies a list of edits to a design and writes it, with what was put in place beside it.</summary>
         static int ChangeByHand(string outDir, string file, string source)
         {
             var held = new List<IDisposable>();
-            string edits = null;
             try
             {
-                edits = HandStep.TextOf(file);
+                string edits = HandStep.TextOf(file);
                 var list = Edit.Read(edits);
                 held = Hold(Edit.Pasted(list).Prepend(source));
+                int asked = list.Count;
                 string folder = Path.Combine(outDir, FileName(source, ""));
-                Clear(folder, builds: true);
-                var editor = new Editor(Model.Read(source, Edit.Pasted(list)));
-                editor.Carry(HandWork.Placed(source), HandWork.Painted(source));
-                editor.Apply(list);
-                string path = editor.Build.Save(folder);
-                HandWork.Write(folder, source, edits, editor);
+                Clear(folder, builds: true, but: file);             // (the list may be the one an earlier run left there)
+                var editor = Editor.Change(source, edits, folder, out string path);
                 foreach (string note in editor.Notes)
                     Console.WriteLine("  " + note);
-                Console.WriteLine("  {0} edits made of {1}, written to {2}", editor.Made, list.Count, path);
+                Console.WriteLine("  {0} edits made of {1}, written to {2}", editor.Made, asked, path);
                 return 0;
             }
             catch (UserError e)
@@ -538,9 +548,6 @@ namespace SEGenerator
             finally
             {
                 held.ForEach(h => h.Dispose());
-                // (the list may be the one an earlier run left there)
-                if (edits != null && !File.Exists(file))
-                    File.WriteAllText(file, edits);
             }
         }
 
@@ -548,7 +555,7 @@ namespace SEGenerator
         {
             try
             {
-                return Same(Model.Read(args[1]), Model.Read(args[2])) ? 0 : 1;
+                return Same(new Comparison(Model.Read(args[1]), Model.Read(args[2]))) ? 0 : 1;
             }
             catch (UserError e)
             {
@@ -557,18 +564,16 @@ namespace SEGenerator
             }
         }
 
-        static bool Same(Model source, Model build)
+        static bool Same(Comparison c)
         {
-            var t = Stopwatch.StartNew();
-            var c = new Comparison(source, build);
-            Console.WriteLine("  {0} of {1} blocks the same, {2} differences; compared in {3} ms", c.Same, c.Blocks, c.Differences.Count, t.ElapsedMilliseconds);
+            Console.WriteLine("  {0} of {1} blocks the same, {2} differences", c.Same, c.Blocks, c.Differences.Count);
             foreach (var d in c.Differences.GroupBy(d => Regex.Replace(d.What, @"\[\d+\]", "[]")).OrderByDescending(g => g.Count()).Take(20))
                 Console.WriteLine("    {0} x {1}, like {2}", d.Count(), d.Key, d.First());
             return c.Differences.Count == 0;
         }
 
         /// <summary>A source's file: short, and another for every source (research/tools/port_names.py names them alike), and another for what each command writes.</summary>
-        static string FileName(string source, string end)
+        internal static string FileName(string source, string end)
         {
             using (var sha = System.Security.Cryptography.SHA1.Create())
             {

@@ -40,14 +40,31 @@ namespace SEGenerator.Editing
         internal static IEnumerable<KeyValuePair<(int, Vector3I), string>> Elsewhere(Model model) => model.ZonedElsewhere ?? Painted(model.Source).Where(p => p.Key.Item1 != model.Main.Index);
 
         /// <summary>Marks the blocks of a design as it was read that were put in place by hand.</summary>
-        public static void Mark(Model model)
+        public static void Mark(Model model) => Mark(model, model.Source);
+        public static void Mark(Model model, string source)
         {
-            foreach (var p in Placed(model.Source))
+            foreach (var p in Placed(source))
                 if (p.Key.Item1 < model.Grids.Count && model.Grids[p.Key.Item1].Cells.TryGetValue(p.Key.Item2, out var b) && b.Min == p.Key.Item2)
                     b.Hand = p.Value;
         }
 
         static int[] C(Vector3I c) => new[] { c.X, c.Y, c.Z };
+
+        /// <summary>The blocks put in place, and the zones painted, as they're written.</summary>
+        public static object Rows(IEnumerable<KeyValuePair<(int grid, Vector3I at), string>> placed) => placed.OrderBy(p => p.Key.grid).ThenBy(p => p.Key.at.X).ThenBy(p => p.Key.at.Y).ThenBy(p => p.Key.at.Z)
+            .Select(p => new { p.Key.grid, min = C(p.Key.at), how = p.Value }).ToList();
+        public static object Zones(IEnumerable<KeyValuePair<(int grid, Vector3I cell), string>> painted) => painted.GroupBy(p => (p.Key.grid, label: p.Value)).OrderBy(g => g.Key.grid).ThenBy(g => g.Key.label, System.StringComparer.Ordinal)
+            .Select(g => new { g.Key.grid, g.Key.label, cells = g.Select(p => p.Key.cell).Sorted().Select(C) }).ToList();
+
+        /// <summary>The blocks put in place by hand that are there still.</summary>
+        public static IEnumerable<KeyValuePair<(int grid, Vector3I at), string>> Standing(Editor editor)
+        {
+            var there = editor.Build.Grids.Select(g => new HashSet<Vector3I>(g.Select(b => b.Min), Vector3I.Comparer)).ToList();
+            return editor.Placed.Where(p => p.Key.grid < there.Count && there[p.Key.grid].Contains(p.Key.at)).Select(p => Numbered(editor, p));
+        }
+
+        /// <summary>What's said of a grid's cell, with the number the grid has in the file.</summary>
+        static KeyValuePair<(int grid, Vector3I at), string> Numbered(Editor editor, KeyValuePair<(int grid, Vector3I at), string> p) => new KeyValuePair<(int grid, Vector3I at), string>((editor.Build.NumberOf(p.Key.grid), p.Key.at), p.Value);
 
         /// <summary>
         /// Writes beside a build what it was made from, its blocks put in place by hand and its zones. What's said of the source holds for
@@ -88,15 +105,10 @@ namespace SEGenerator.Editing
             using (var doc = JsonDocument.Parse(edits))
             {
                 var list = doc.RootElement.ValueKind == JsonValueKind.Object ? Corrections.Field(doc.RootElement, "edits") : doc.RootElement;
-                var there = editor.Build.Grids.Select(g => new HashSet<Vector3I>(g.Select(b => b.Min), Vector3I.Comparer)).ToList();
                 File.WriteAllText(Path.Combine(folder, "edits.json"), JsonSerializer.Serialize(new
                 {
                     source, edits = list, notes = editor.Notes,
-                    // (one carried along whose block has since gone is dropped)
-                    manual = editor.Placed.Where(p => p.Key.grid < there.Count && there[p.Key.grid].Contains(p.Key.at)).OrderBy(p => p.Key.grid).ThenBy(p => p.Key.at.X).ThenBy(p => p.Key.at.Y).ThenBy(p => p.Key.at.Z)
-                        .Select(p => new { grid = editor.Build.NumberOf(p.Key.grid), min = C(p.Key.at), how = p.Value }),
-                    zones = editor.Painted.Where(p => p.Key.grid < there.Count && there[p.Key.grid].Count > 0).GroupBy(p => (p.Key.grid, label: p.Value)).OrderBy(g => g.Key.grid).ThenBy(g => g.Key.label, System.StringComparer.Ordinal)
-                        .Select(g => new { grid = editor.Build.NumberOf(g.Key.grid), g.Key.label, cells = g.Select(p => p.Key.cell).Sorted().Select(C) }),
+                    manual = Rows(Standing(editor)), zones = Zones(editor.Painted.Where(p => editor.Build.Grids[p.Key.grid].Count > 0).Select(p => Numbered(editor, p))),
                 }));
             }
         }

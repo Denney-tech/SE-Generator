@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -23,9 +24,9 @@ namespace SEGenerator.Blueprints
     }
 
     /// <summary>
-    /// What each block is for, which no game file says: from the generator's block library (generator/data/blocks: the game's blocks,
-    /// and the added mods' entry files over them). A mod's block the library doesn't know takes the family most of the game's blocks
-    /// of its type have.
+    /// What each block is for, which no game file says: from the generator's block library (generator/data/blocks: the rules that tell
+    /// a block of the game's by its type and name, so that one an update adds is known at once, and the added mods' entry files over them).
+    /// A mod's block the library doesn't know takes the family most of the game's blocks of its type have.
     /// </summary>
     public static class Library
     {
@@ -41,22 +42,35 @@ namespace SEGenerator.Blueprints
         /// <summary>The library's files, read when the first block is asked for: reading a design does without them.</summary>
         static class Known
         {
-            public static readonly Dictionary<string, BlockUse> Vanilla = Read(Path.Combine(Paths.Data, "blocks", "vanilla.json"));
+            public static readonly Dictionary<string, List<Rule>> Rules = Library.Rules(Path.Combine(Paths.Data, "blocks", "families.json"));
+            public static readonly HashSet<string> Vanilla = new HashSet<string>(Game.Blocks.Select(BlockDef.KeyOf));
             public static readonly Dictionary<string, BlockUse> Added = Library.Added();
-            public static readonly Dictionary<string, BlockUse> ByType = Vanilla.GroupBy(e => TypeOf(e.Key)).ToDictionary(t => t.Key, t =>
+            public static readonly Dictionary<string, BlockUse> ByType = Vanilla.OrderBy(k => k, StringComparer.Ordinal).GroupBy(TypeOf).ToDictionary(t => t.Key, t =>
             {
-                var most = t.GroupBy(e => e.Value.Family).OrderByDescending(f => f.Count()).First();
-                return new BlockUse { Family = most.Key, Themes = most.SelectMany(e => e.Value.Themes).Distinct().ToList() };
+                var most = t.Select(Ruled).GroupBy(u => u.Family).OrderByDescending(f => f.Count()).First();
+                return new BlockUse { Family = most.Key, Themes = most.SelectMany(u => u.Themes).Distinct().ToList() };
             });
         }
+
+        /// <summary>A family of blocks of one type: those whose subtype the pattern is found in, or all.</summary>
+        sealed class Rule
+        {
+            public string Family;
+            public Regex Named;
+            public IReadOnlyList<string> Themes, Zones;
+        }
+
+        static readonly ConcurrentDictionary<string, BlockUse> s_ruled = new ConcurrentDictionary<string, BlockUse>();
 
         static readonly Dictionary<string, Scripts> s_scripts = new Dictionary<string, Scripts>();
 
         /// <summary>game: the block's definition as loaded, or null for a block nobody defines.</summary>
         public static BlockUse Of(MyCubeBlockDefinition game, string key)
         {
-            if (Known.Added.TryGetValue(key, out var known) || Known.Vanilla.TryGetValue(key, out known))
+            if (Known.Added.TryGetValue(key, out var known))
                 return known;
+            if (Known.Vanilla.Contains(key))
+                return Ruled(key);
             var use = new BlockUse { Purposes = Purposes(key) };
             if (game?.Context == null || game.Context.IsBaseGame)
                 return use;
@@ -70,6 +84,32 @@ namespace SEGenerator.Blueprints
             use.Family = !usual || scripts.Any && Vague.Contains(TypeOf(key)) ? Unknown : type.Family;
             use.Themes = usual ? type.Themes : use.Themes;
             return use;
+        }
+
+        /// <summary>What the rules say of a block of the game's.</summary>
+        static BlockUse Ruled(string key) => s_ruled.GetOrAdd(key, k =>
+        {
+            string type = TypeOf(k);
+            var rule = Known.Rules.TryGetValue(type, out var rules) ? rules.Find(r => r.Named == null || r.Named.IsMatch(k.Substring(type.Length + 1))) : null;
+            return rule == null ? new BlockUse { Purposes = Purposes(k) } : new BlockUse { Family = rule.Family, Themes = rule.Themes, Zones = rule.Zones, Purposes = Purposes(k) };
+        });
+
+        static Dictionary<string, List<Rule>> Rules(string file)
+        {
+            List<string> Texts(JsonElement of) => of.EnumerateArray().Select(x => x.GetString()).ToList();
+            using (var json = JsonDocument.Parse(File.ReadAllBytes(file)))
+            {
+                var zones = json.RootElement.GetProperty("themes").EnumerateObject().ToDictionary(t => t.Name, t => Texts(t.Value));
+                return json.RootElement.GetProperty("types").EnumerateObject().ToDictionary(t => t.Name, t => t.Value.EnumerateArray().Select(r =>
+                {
+                    var themes = Texts(r.GetProperty("themes"));
+                    return new Rule
+                    {
+                        Family = r.GetProperty("family").GetString(), Themes = themes, Zones = themes.SelectMany(n => zones[n]).Distinct().OrderBy(z => z, StringComparer.Ordinal).ToList(),
+                        Named = r.TryGetProperty("named", out var named) ? new Regex(named.GetString(), RegexOptions.CultureInvariant) : null,
+                    };
+                }).ToList());
+            }
         }
 
         static string TypeOf(string key) => key.Substring(0, key.IndexOf('/'));
@@ -122,18 +162,18 @@ namespace SEGenerator.Blueprints
             string mods = Path.Combine(Paths.Data, "blocks", "mods");
             if (Directory.Exists(mods))
                 foreach (var f in Directory.GetFiles(mods, "*.json").Where(f => !f.EndsWith(".ext.json")).OrderBy(f => f, StringComparer.Ordinal))
-                    foreach (var e in Read(f, k => all.TryGetValue(k, out var had) || Known.Vanilla.TryGetValue(k, out had) ? had : null))
+                    foreach (var e in Read(f, k => all.TryGetValue(k, out var had) ? had : Known.Vanilla.Contains(k) ? Ruled(k) : null))
                         all[e.Key] = e.Value;
             return all;
         }
 
         /// <summary>A file's blocks. under: what's known of one already, for what the file doesn't say of it.</summary>
-        static Dictionary<string, BlockUse> Read(string file, Func<string, BlockUse> under = null)
+        static Dictionary<string, BlockUse> Read(string file, Func<string, BlockUse> under)
         {
             IReadOnlyList<string> Names(JsonElement e, string field, IReadOnlyList<string> had) => !e.TryGetProperty(field, out var v) ? had ?? new List<string>()
                 : v.ValueKind == JsonValueKind.Array ? v.EnumerateArray().Select(x => x.GetString()).ToList() : new List<string> { v.GetString() };
             using (var json = JsonDocument.Parse(File.ReadAllBytes(file)))
-                return json.RootElement.EnumerateObject().Select(e => (e.Name, e.Value, had: under?.Invoke(e.Name))).ToDictionary(e => e.Name, e => new BlockUse
+                return json.RootElement.EnumerateObject().Select(e => (e.Name, e.Value, had: under(e.Name))).ToDictionary(e => e.Name, e => new BlockUse
                 {
                     Family = e.Value.TryGetProperty("family", out var f) ? f.GetString() : e.had?.Family ?? Uncatalogued,
                     Themes = Names(e.Value, "themes", e.had?.Themes), Zones = Names(e.Value, "zones", e.had?.Zones), Restyles = Names(e.Value, "restyles", e.had?.Restyles), Purposes = Purposes(e.Name),

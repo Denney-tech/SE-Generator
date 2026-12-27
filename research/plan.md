@@ -6355,7 +6355,12 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       - **What the carrier gives up** is asked of the carrier's own rules for taking a block away: its air, its walk, its
         conveyors and what it holds up. The Python judged by the block's family and the rooms beside it.
       - Machines given up come back through the carrier's own build, as a target for what it had.
-      - Not yet: the Python's stretch of a bay whose hull is in a craft's way.
+      - **The bay stretched** where the carrier is what keeps a craft short and `--stage skin=0.6` or lower allows it: the cut lies between the
+        craft's middle and what's in its way, or isn't made, and it's kept only if the craft comes nearer to its targets. In a
+        tight bay made for it a craft goes from 16 of 31 thrusters to all. On the published carriers tried nothing needed it, or
+        the hull would have leaked: the Python's own case now meets its target without.
+    - **A target no number of thrusters reaches** is refused: each moves its own mass too, so past some acceleration each brings it
+      nearer and none there, and such a build never ended.
     - **The layout's rules** (`LayoutRules`, `Sorting`; `--layout sort`, `--layout KIND=DECK|any`): the Python's: a room on a deck its kind has no
       place on, in the design this one was made from, is told of, or moved there. What differs: a move is an edit, by
       the game's air, so a room whose floor or walls let air through isn't moved (the reason names the blocks). Detailed
@@ -6365,6 +6370,40 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **Fewer docked craft** (`CraftRequest`; `--ships N`, `--remove-ship GRID`, `--ship-name GRID=NAME`): they go before the build, not
       after it, so their berths are free space to it. What was locked to one is let go, and toolbars left naming parts
       of one are told of.
+  - **The viewer's server: built** (`src/SEGenerator/Serving`; `SEGenerator serve`). The page is the same one, and works with either
+    server. What asks the game runs in turn on its thread; the rest is answered beside it.
+    - **What the page draws:** the game settles each design on live grids in this process, its loader and Direct3D unpack the
+      textures, and its fonts lay out what screens say. The last three designs opened are kept.
+    - **Builds** (`Orders`, `Builder`, `Product`, `Fixes`, `Chains`): what the page asks for becomes the command line's own options, so both
+      are read by one grammar. The buttons beside a warning come from the options the warning names, so a new warning gets
+      its buttons without more code. Steps on steps are kept as the Python keeps them.
+    - **Build mode** (`BuildMode`, `Editing/Validation`): blocks, rooms, edits, paint, layouts, the automatic sorting, and an edited design checked against
+      the one it was made from. What differs:
+      - What lets a room's air out is asked of the game's air, cell by cell, so holes are found and closed that the Python told
+        nothing of; a room is the whole room, not the slivers between its furniture.
+      - Conveyor repairs are the router's; on the design tried they came to the same piece.
+    - **Shared pages** (`Shared`; `serve --shared-instance`, `shared`, `replay`; `reproduce` shows its build there, and `--chain` and `--from-chain` keep it as a generation), **what the owner says of an analysis** (`correct`) and **the
+      thresholds tried against it** (`Tuned`, `tune`; `generator/data/tuning.json`): as the Python has them.
+    - **Tests:** the six browser tests of build mode, flight and the docked craft's targets run on either server (`SE_GENERATOR_EXE` names the
+      program). Five of them told of failed checks but never failed; they do now.
+    - **Two faults found on the way, in parts merged earlier:** an armour skin of a DLC that may not be used was never noticed (the
+      game keeps skins apart from its other definitions), and machines could stand only in whole rooms of their kind, not
+      in the part of a room that is.
+    - **Not yet:** `--host` hasn't been tried from another computer (Windows wants an administrator's word first; the error names the command).
+    - **Not tested in game.**
+  - **What else the C# needed the Python for: built.**
+    - **What blocks are for** (`Library`; `generator/data/blocks/families.json`; `SEGenerator families`): the catalogue's rules as data, asked of the installed game's
+      blocks, so there's no list to make anew after an update. The 1,503 blocks of the Python's list come out the same but for the services terminal
+      (an access panel, not a damaged conduit); the 73 the game has had since are known too. The Python still reads its list.
+    - **The game's own grids** (`GameGrids`; `SEGenerator gamedata [--check]`): the same cache and list (`build/game`), written by the game's reader; every name,
+      category and kind as the Python's, and 24 designs compared block by block the same. It doesn't write `research/game-content.md`.
+    - **Pictures** (`Shot`; `SEGenerator shot SOURCE FILE.png`): the Python's, with a server of its own; a design that can't be read is told of, not pictured.
+    - **Blueprints are written whole or not at all.** A build stopped after its file was written takes it away; one that fails the last check keeps it, with
+      `faults.txt` beside it.
+    - **A target no number of thrusters reaches** is refused in the Python too (its fault as well).
+    - **Left in Python:** what's run once to learn from the corpus, whose results are data both read (`calibrate`, `kits`, `analyse --corpus`, the survey and sample); the flat
+      `render`; `mods fetch` (it asks the Steam Workshop MCP); `doctor` (the C# program needs no such check: it runs in the game's own code or not at all); and `sketch` with its LCD pictures and platforms, the one way of making designs not ported
+      (the owner, 2026-12-25: the pull requests first; `sketch` when a hull from drawings is next needed).
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

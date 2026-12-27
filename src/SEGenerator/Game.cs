@@ -4,6 +4,7 @@ using System.Linq;
 using Sandbox.Definitions;
 using Sandbox.Game.Gui;
 using SEOffline;
+using VRage;
 using VRage.Game;
 using VRage.Input;
 
@@ -38,6 +39,9 @@ namespace SEGenerator
             }
         }
 
+        /// <summary>Another number for every set of definitions the game has held: what was made of others isn't what the game knows now.</summary>
+        internal static int Definitions { get; private set; }
+
         /// <summary>The game with exactly these mods (folders). It holds one set of definitions at a time, so another set replaces them
         /// and everything asked of the old ones is dropped (Blueprints.BlockDef).</summary>
         public static void Use(IEnumerable<string> mods)
@@ -47,12 +51,16 @@ namespace SEGenerator
             settings.EnableOxygen = settings.EnableOxygenPressurization = true;
             if (!Headless.Use(mods, settings, s_logs ?? (s_logs = Logs())))
                 return;
+            // the names of blocks and what screens say, in English: the program's own start loads them, which a headless game hasn't had
+            if (Blocks == null)
+                MyTexts.LoadTexts(Path.Combine(VRage.FileSystem.MyFileSystem.ContentPath, "Data", "Localization"));
             // where the game says that a grid has more shapes than physics takes: made as MyHud.LoadData makes it, with a server's input
             if (MyInput.Static == null)
                 MyInput.Initialize(new MyNullInput());
             if (MyHud.Notifications == null)
                 MyHud.Notifications = new MyHudNotifications();
             Blueprints.BlockDef.Forget();
+            Definitions++;
             if (Mods.Count == 0 && Blocks == null)
                 Blocks = new HashSet<MyDefinitionId>(MyDefinitionManager.Static.GetAllDefinitions().OfType<MyCubeBlockDefinition>().Select(d => d.Id), MyDefinitionId.Comparer);
         }

@@ -49,6 +49,41 @@ namespace SEGenerator
             return AppDomain.CurrentDomain.BaseDirectory;
         }
 
+        /// <summary>Writes a file whole: whoever reads it finds the old one or the new.</summary>
+        internal static void Write(string file, byte[] bytes)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            string part = file + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".part";      // (its own: another program may write the same file)
+            try
+            {
+                File.WriteAllBytes(part, bytes);
+                Place(part, file);
+            }
+            finally
+            {
+                File.Delete(part);
+            }
+        }
+
+        /// <summary>Puts a finished file in another's place, in one step.</summary>
+        internal static void Place(string part, string file)
+        {
+            const int InUse = 32, CantGo = 1175;                        // (Windows' sharing violation, and its word for that where one file replaces another)
+            for (int tries = 10; ; tries--)
+                try
+                {
+                    if (File.Exists(file))
+                        File.Replace(part, file, null);
+                    else
+                        File.Move(part, file);
+                    return;
+                }
+                catch (IOException e) when (tries > 0 && ((e.HResult & 0xFFFF) == InUse || (e.HResult & 0xFFFF) == CantGo))
+                {
+                    System.Threading.Thread.Sleep(100);                 // (a file just written may be looked through by a virus scanner)
+                }
+        }
+
         /// <summary>
         /// The file or folder a source names: corpus:ID (subscribed), sample:ID, modded:ID, game:PREFAB, local:FOLDER, file:PATH or a
         /// path; a prefab in a file of several as PATH#NAME.

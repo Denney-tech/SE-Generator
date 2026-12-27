@@ -59,7 +59,8 @@ namespace SEGenerator.Building
             return m_global;
         }
 
-        static IEnumerable<(string, string)> LayersOf(BlockDef block, GridKind grid)
+        /// <summary>The layers a block is covered by, the most specific first.</summary>
+        internal static IEnumerable<(string level, string name)> LayersOf(BlockDef block, GridKind grid)
         {
             yield return ("block", block.Key);
             yield return ("type", block.Key.Substring(0, block.Key.IndexOf('/')));

@@ -45,7 +45,10 @@ namespace SEGenerator.Analysis
         /// <summary>The zones painted on the design in build mode, each part of one by itself.</summary>
         public readonly List<(string label, HashSet<Vector3I> cells)> Painted = new List<(string, HashSet<Vector3I>)>();
 
-        public Corrections(Model model)
+        public Corrections(Model model) : this(model, false) { }
+
+        /// <param name="inherited">Only what's said of the designs it was made from.</param>
+        Corrections(Model model, bool inherited)
         {
             var chain = new List<(string source, IReadOnlyList<Inserted> inserted)>();
             var since = model.Inserted;                         // (what was put into the hull after each)
@@ -55,7 +58,7 @@ namespace SEGenerator.Analysis
                 s = MadeFrom(s, out var put);
                 since = put.Concat(since).ToList();
             }
-            foreach (var (source, inserted) in Enumerable.Reverse(chain))
+            foreach (var (source, inserted) in Enumerable.Reverse(chain.Skip(inherited ? 1 : 0)))
                 foreach (var row in Own(source))
                 {
                     row.Inserted = inserted;
@@ -87,7 +90,7 @@ namespace SEGenerator.Analysis
             return (source, since);
         }
 
-        static Vector3I Moved(Vector3I c, IReadOnlyList<Inserted> inserted) => inserted.Aggregate(c, (at, i) => i.Moved(at));
+        internal static Vector3I Moved(Vector3I c, IReadOnlyList<Inserted> inserted) => inserted.Aggregate(c, (at, i) => i.Moved(at));
 
         internal static JsonElement Field(JsonElement of, string name) => of.ValueKind == JsonValueKind.Object && of.TryGetProperty(name, out var v) ? v : default;
         /// <summary>A text or a number, or null for anything else.</summary>
@@ -102,6 +105,7 @@ namespace SEGenerator.Analysis
         /// <summary>What the owner says of the mirroring across an axis, or null.</summary>
         internal Row Mirroring(int axis) => Of("mirror").FirstOrDefault(r => r.Subject == "xyz"[axis].ToString() && r.Value.ValueKind == JsonValueKind.Object);
 
+        public IReadOnlyList<Row> All => m_rows;
         public IEnumerable<Row> Of(string kind) => m_rows.Where(r => r.Kind == kind);
 
         /// <summary>{room: what the owner says it is}; a room that's gone has none.</summary>
@@ -117,18 +121,58 @@ namespace SEGenerator.Analysis
         /// <summary>The corrections made on a source itself.</summary>
         static IEnumerable<Row> Own(string source)
         {
-            if (!(Json(Path.Combine(Paths.Build, "generator", "corrections", WorkName(source) + ".json")) is JsonElement file) || file.ValueKind != JsonValueKind.Array)
+            if (!(Json(FileOf(source)) is JsonElement file) || file.ValueKind != JsonValueKind.Array)
                 return new Row[0];
-            return file.EnumerateArray().Select(r => new Row
-            {
-                Kind = TextOf(Field(r, "kind")), At = CellOf(Field(r, "at")), Subject = Field(r, "subject") is var s && s.ValueKind == JsonValueKind.Undefined ? null : Regex.Replace(s.ToString(), @"\s", ""),
-                Value = Field(r, "value"), Cleared = Field(r, "cleared").ValueKind == JsonValueKind.True,
-            }).ToList();
+            return file.EnumerateArray().Select(RowOf).ToList();
+        }
+
+        static Row RowOf(JsonElement r) => new Row
+        {
+            Kind = TextOf(Field(r, "kind")), At = CellOf(Field(r, "at")), Subject = Field(r, "subject") is var s && s.ValueKind == JsonValueKind.Undefined ? null : Regex.Replace(s.ToString(), @"\s", ""),
+            Value = Field(r, "value"), Cleared = Field(r, "cleared").ValueKind == JsonValueKind.True,
+        };
+
+        static string FileOf(string source) => Path.Combine(Paths.Build, "generator", "corrections", WorkName(source) + ".json");
+
+        /// <summary>Keeps what the owner says of a design about a cell, or about something else (`subject`), over what they said of it before.</summary>
+        /// <param name="value">Null takes it back: what's said of a design this one was made from holds no more either.</param>
+        /// <param name="instead">The cells of others of the kind that it takes the place of.</param>
+        public static void Put(Model model, string kind, Vector3I? at, JsonElement? subject, JsonElement? value, IEnumerable<Vector3I> instead = null)
+        {
+            var said = (instead ?? new Vector3I[0]).Select(c => ((Vector3I?)c, (JsonElement?)null, (JsonElement?)null)).Append((at, subject, value)).ToList();
+            string file = FileOf(model.Source);
+            var rows = (Json(file) is JsonElement old && old.ValueKind == JsonValueKind.Array ? old.EnumerateArray() : Enumerable.Empty<JsonElement>()).Select(r => (object)r).ToList();
+            var before = new Corrections(model, inherited: true).m_rows;
+            foreach (var (cell, about, what) in said)
+                Put(rows, before, kind, cell, about, what);
+            Paths.Write(file, JsonSerializer.SerializeToUtf8Bytes(rows, new JsonSerializerOptions { WriteIndented = true }));
+        }
+
+        static void Put(List<object> rows, IReadOnlyList<Row> before, string kind, Vector3I? at, JsonElement? subject, JsonElement? value)
+        {
+            var row = new Dictionary<string, object> { ["kind"] = kind, [at == null ? "subject" : "at"] = at is Vector3I c ? new[] { c.X, c.Y, c.Z } : (object)subject, ["value"] = value };
+            var its = RowOf(JsonSerializer.SerializeToElement(row));
+            bool IsSame(Row r) => r.Kind == its.Kind && r.At == its.At && r.Subject == its.Subject;
+            rows.RemoveAll(r => r is JsonElement one && IsSame(RowOf(one)));
+            row["time"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+            if (value == null)
+                row["cleared"] = true;
+            if (value != null || before.Any(IsSame))
+                rows.Add(row);
+        }
+
+        /// <summary>What's said of a design as it is now: an analysis holds while this is the same.</summary>
+        public static string Stamp(string source)
+        {
+            var seen = new List<string>();
+            for (string s = source; s != null && !seen.Contains(s) && seen.Count < Generations; s = MadeFrom(s, out _))
+                seen.Add(s);
+            return Tuned.Stamp + "|" + string.Join("|", seen.SelectMany(s => new[] { FileOf(s) }.Concat(new[] { "edits.json", "zones.json", "source.json", "manual.json" }.Select(n => Path.Combine(FolderOf(s), n)))).Select(f => File.Exists(f) ? File.GetLastWriteTimeUtc(f).Ticks.ToString() : "-"));
         }
 
         /// <summary>The source a design was made from: a generation's of build mode, or a build's; or null.</summary>
         /// <param name="put">What was put into its hull.</param>
-        static string MadeFrom(string source, out IReadOnlyList<Inserted> put)
+        internal static string MadeFrom(string source, out IReadOnlyList<Inserted> put)
         {
             put = new Inserted[0];
             string folder = FolderOf(source);
@@ -175,8 +219,17 @@ namespace SEGenerator.Analysis
             return new Vector3I(c[0], c[1], c[2]);
         }
 
+        /// <summary>The names of the designs something is said of, as WorkName has them, each with its rows.</summary>
+        internal static IEnumerable<(string name, List<Row> rows)> Told()
+        {
+            string folder = Path.Combine(Paths.Build, "generator", "corrections");
+            foreach (string file in Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json").OrderBy(f => f, StringComparer.OrdinalIgnoreCase) : Enumerable.Empty<string>())
+                if (Json(file) is JsonElement rows && rows.ValueKind == JsonValueKind.Array)
+                    yield return (Path.GetFileNameWithoutExtension(file), rows.EnumerateArray().Select(RowOf).ToList());
+        }
+
         /// <summary>A source's name as a file's, as the generator's Python makes it (convert.work_name).</summary>
-        static string WorkName(string source)
+        internal static string WorkName(string source)
         {
             string n = Regex.Replace(source, "[<>:\"/\\\\|?*\\x00-\\x1f]", "_").Trim().TrimEnd('.', ' ');
             if (n.Length == 0)

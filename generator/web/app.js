@@ -683,12 +683,19 @@ async function fetchMeshes(keys) {
   for (let i = 0; i < want.length; i += 60) {          // in batches, to keep URLs short
     const part = want.slice(i, i + 60);
     const res = await fetch("/api/meshes?lod=" + detail + "&keys=" + encodeURIComponent(part.join(",")));
+    const listed = res.headers.get("X-Mesh-Format");  // (the Python server's: what's in the body is told in headers)
     const index = JSON.parse(res.headers.get("X-Mesh-Index") || "{}");
-    if (res.headers.get("X-Mesh-Format") === "2") {   // complete models: normals, uvs, one group a material
-      Object.assign(meshMaterials, JSON.parse(res.headers.get("X-Mesh-Materials") || "{}"));
+    if (listed !== "1" && (listed === "2" || !res.headers.has("X-Mesh-Index"))) {   // complete models: normals, uvs, one group a material
       const buf = await res.arrayBuffer();
-      const nv = +res.headers.get("X-Mesh-Vertices");
-      const verts = new Float32Array(buf, 0, nv * 8), inds = new Uint32Array(buf, nv * 32);
+      let at = 0, nv = +res.headers.get("X-Mesh-Vertices"), materials = null;
+      if (listed) materials = JSON.parse(res.headers.get("X-Mesh-Materials") || "{}");
+      else {                                          // the body's head: its length, then what's in the rest
+        const n = new Uint32Array(buf, 0, 1)[0], head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+        at = 4 + n; nv = head.vertices; materials = head.materials;
+        Object.assign(index, head.index);
+      }
+      Object.assign(meshMaterials, materials);
+      const verts = new Float32Array(buf, at, nv * 8), inds = new Uint32Array(buf, at + nv * 32);
       for (const [k, b] of Object.entries(index)) {
         const [va, vn] = b.v, [ia, n] = b.i;
         const inter = new THREE.InterleavedBuffer(verts.slice(va * 8, (va + vn) * 8), 8);
@@ -3833,7 +3840,8 @@ function reportBuild(req, r) {
       for (const [cm, cn] of Object.values(r.verify)) { m += cm; n += cn; }
       html += `<p>Matches the source: ${m} / ${n} fields (${(100 * m / Math.max(n, 1)).toFixed(2)} %)</p>`;
     }
-    if (r.check) html += `<p class="${r.check.ok === false ? "short" : "met"}">Game check: ${r.check.text}</p>`;
+    if (r.same) html += `<p>Matches the source: ${r.same.blocks} of ${r.same.of} blocks the same${r.same.differences.length ? "" : ", no differences"}</p>`;
+    if (r.check) html += `<p class="${r.check.ok === false ? "short" : r.check.ok === null ? "note" : "met"}">Game check: ${r.check.text}</p>`;
     out.innerHTML = html;
     if (r.stretch) {
       const p = document.createElement("p");
@@ -5926,7 +5934,7 @@ function shareLog(...a) {                      // the last few hundred sharing e
 const SHARED = ["design", "view", "build", "live"];   // the sections a page tells (result: once a build; busy: the server)
 
 function shareBusy() {                         // a build is running somewhere on the shared instance
-  return !!(share && share.on && share.busy && share.busy.on && Date.now() - share.busy.since < 15 * 60 * 1000);
+  return !!(share && share.on && share.busy && share.busy.on && Date.now() - Math.max(share.busy.since || 0, share.busy.heard || 0) < 15 * 60 * 1000);
 }
 function shareSetBusy(b) {
   share.busy = b;

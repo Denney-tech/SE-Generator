@@ -66,6 +66,26 @@ namespace SEGenerator.Editing
         /// <summary>The designs that edits copy blocks from.</summary>
         internal static IEnumerable<string> Pasted(IEnumerable<Edit> edits) => edits.Where(e => e.Op == "paste").Select(e => e.Source).Distinct();
 
+        internal static Edit ToRemove(int grid, Vector3I at) => new Edit { Op = "remove", Grid = grid, At = new[] { at } };
+        internal static Edit ToAdd(int grid, string key, Vector3I min, MyBlockOrientation pose, Vector3I? like) => new Edit { Op = "add", Grid = grid, Key = key, Min = min, Forward = pose.Forward, Up = pose.Up, Like = like };
+
+        /// <summary>One made here, not read, as a list of edits has it.</summary>
+        internal object AsWritten
+        {
+            get
+            {
+                int[] C(Vector3I c) => new[] { c.X, c.Y, c.Z };
+                switch (Op)
+                {
+                    case "slide": return new { op = Op, grid = Grid, room = C(Room), by = C(By) };
+                    case "enclose": return new { op = Op, grid = Grid, cells = Cells.Select(C) };
+                    case "remove": return new { op = Op, grid = Grid, at = C(At[0]) };
+                    case "add": return new { op = Op, grid = Grid, key = Key, min = C(Min), fwd = Forward.ToString(), up = Up.ToString(), like = Like is Vector3I l ? C(l) : null };
+                    default: throw new InvalidOperationException(Op);
+                }
+            }
+        }
+
         internal Edit Copy()
         {
             var e = (Edit)MemberwiseClone();

@@ -17,6 +17,9 @@ namespace SEGenerator.Building
         const int Compared = 8;
         const int OutsidePiece = 20;            // a piece over the outside counts as this many more, where it's to be avoided
         public const double Tolerance = 0.02;   // a target this near is met
+        const double Heaviest = 5;              // copies weighing so many times the design are no way to a target
+        /// <summary>Why there's no use in adding any.</summary>
+        public const string Hopeless = "even 5 times the design's own mass of them wouldn't be enough, as each has itself to move too";
 
         readonly Site m_site;
         readonly Router m_router;
@@ -110,6 +113,10 @@ namespace SEGenerator.Building
         public string To(double wanted)
         {
             double each = m_like.Def.Game.Mass;
+            // (a thruster moves its own mass too: past some acceleration each brings it nearer, and none there)
+            double most = Heaviest * Mass / Math.Max(each, 1);
+            if (each > 0 && Value(Have, 2 * Mass) != Value(Have, Mass) && Value(Have + most * Each, Mass + most * each) < wanted * (1 - Within))
+                return Hopeless;
             while (true)
             {
                 double now = Value(Have, Mass);

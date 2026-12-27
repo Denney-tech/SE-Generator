@@ -57,12 +57,13 @@ namespace SEGenerator.Analysis
         /// <summary>The events that start any of it, as the game names them.</summary>
         public IReadOnlyList<string> Events => Commands.Where(c => c.By == "event").Select(c => EventOf(((MyObjectBuilder_EventControllerBlock)c.Trigger.Data).SelectedEvent)).Distinct().OrderBy(e => e, StringComparer.Ordinal).ToList();
 
-        public static List<AirlockWorks> Find(Design d)
+        /// <param name="onlyOn">What's switched off starts nothing.</param>
+        public static List<AirlockWorks> Find(Design d, bool onlyOn = false)
         {
             if (d.Airlocks.Count == 0)
                 return new List<AirlockWorks>();
             var groups = Automation.Groups(d.Model);
-            var slots = d.Model.Blocks.Select(b => (b, slots: Automation.Slots(b.Data).SelectMany(s => Automation.Of(s.item, groups[b.Grid], d.Model).Select(t => (s.slot, target: t, action: s.item._Action ?? ""))).ToList()))
+            var slots = d.Model.Blocks.Where(b => !onlyOn || !(b.Data is MyObjectBuilder_FunctionalBlock works) || works.Enabled).Select(b => (b, slots: Automation.Slots(b.Data).SelectMany(s => Automation.Of(s.item, groups[b.Grid], d.Model).Select(t => (s.slot, target: t, action: s.item._Action ?? ""))).ToList()))
                 .Where(b => b.slots.Count > 0).ToDictionary(b => b.b, b => b.slots);
             var started = new HashSet<Block>(slots.SelectMany(s => s.Value.Where(t => t.target != s.Key && t.target.Type == "TimerBlock" && Starts(t.action)).Select(t => t.target)));
             var all = new List<Command>();

@@ -37,8 +37,8 @@ namespace SEGenerator.Building
             var first = request.Stretches.FirstOrDefault(s => s.Fits > 0);
             if (first == null)
                 return Made(source, request, request.Stretches);
-            if (request.Stretches.Count > 1)
-                throw new UserError("--stretch: fit and prop are for a single stretch");
+            if (request.Stretches.Count(s => s.Fits > 0) > 1)
+                throw new UserError("--stretch: only one stretch can be fitted (fit)");
             // (a length that falls short isn't the last one: what's asked is asked of the best)
             var each = request.Most ? request : request.AsFarAsItGoes();
             var tried = new List<string>();
@@ -49,7 +49,7 @@ namespace SEGenerator.Building
             bool canWiden = design != null, canRise = design != null && source.Main.Large;
             for (int i = 0; i <= first.Fits && stale < Patience && by <= StretchRequest.Longest;)
             {
-                var stretches = new List<StretchRequest> { first.Of(by, decks) };
+                var stretches = request.Stretches.Select(s => s == first ? first.Of(by, decks) : s).ToList();
                 if (wide > 0)
                     stretches.Add(StretchRequest.Sideways(design.Frame.Right, wide));
                 string size = by + (wide > 0 || decks > first.Decks ? " long" : "") + (wide > 0 ? " and " + wide + " a side wider" : "") + (decks > first.Decks ? " and " + decks + " decks higher" : "");
@@ -75,7 +75,7 @@ namespace SEGenerator.Building
                     Grow();
                     continue;                                   // (not a try of what was asked for)
                 }
-                catch (UserError e)
+                catch (UserError e) when (!(e is DlcsNeeded))                   // (no length would do without them)
                 {
                     refused = refused ?? e;
                     tried.Add(size + ": refused");
@@ -136,7 +136,12 @@ namespace SEGenerator.Building
         /// <summary>A build changed by hand once more: only its conveyors are seen to after that.</summary>
         public static Fitting ByHand(Fitting built, Request request)
         {
-            var changed = Stretched.ByHand(Model.Of(built.Build), request.Hand.Where(s => s.After == Editing.HandStep.When.Build));
+            return Joined(Stretched.ByHand(Model.Of(built.Build), request.Hand.Where(s => s.After == Editing.HandStep.When.Build)), request);
+        }
+
+        /// <summary>A design whose hull was changed, with nothing more asked of it: what lost its conveyors has them again.</summary>
+        internal static Fitting Joined(Stretched changed, Request request)
+        {
             var nothing = new Request { Most = true, Master = request.Master, ConveyorsOutside = request.ConveyorsOutside };
             foreach (var f in request.Fidelity)
                 nothing.Fidelity[f.Key] = f.Value;

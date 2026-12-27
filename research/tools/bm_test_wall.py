@@ -1,6 +1,9 @@
 """The small wall of screens the build-mode and screen tests use: python research/tools/bm_test_wall.py OUT.sbc 1|0
 (1: with a charged battery, so its screens are powered). Run from the repository's root."""
+import os
 import sys
+import tempfile
+from PIL import Image, ImageDraw
 sys.path.insert(0, ".")
 from generator.lib import sebp
 from generator.sketch import _defs
@@ -11,7 +14,13 @@ A = "CubeBlock/LargeBlockArmorBlock"
 for x in range(-1, 9):
     for y in range(0, 4):
         g.place(A, (x, y, 1), "Forward", "Up")
-art = lcdart.text("build/sources/lormar/kdy-logo.png", ink=(150, 28, 32), paper=(92, 94, 98))
+picture = Image.new("RGB", (170, 170), "white")            # a ring round an upright bar
+pen = ImageDraw.Draw(picture)
+pen.ellipse((15, 15, 155, 155), outline="black", width=14)
+pen.rectangle((78, 45, 92, 125), fill="black")
+with tempfile.TemporaryDirectory() as tmp:
+    picture.save(os.path.join(tmp, "ring.png"))
+    art = lcdart.text(os.path.join(tmp, "ring.png"), ink=(150, 28, 32), paper=(92, 94, 98))
 for k in ("TextPanel/LargeLCDPanel3x3", "TextPanel/LargeTextPanel", "TextPanel/LargeLCDPanelWide", "TextPanel/LargeLCDPanel",
           "BatteryBlock/LargeBlockBatteryBlock", "Cockpit/LargeBlockConsoleModuleScreens"):
     _defs(k)

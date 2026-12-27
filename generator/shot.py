@@ -46,6 +46,14 @@ def _up(port):
         return False
 
 
+def serve(port):
+    """The viewer's server, started: the C# generator's where SE_GENERATOR_EXE names its SEGenerator.exe."""
+    exe = os.environ.get("SE_GENERATOR_EXE")
+    return subprocess.Popen(([exe] if exe else [sys.executable, "-m", "generator"]) + ["serve", "--port", str(port)],
+                            cwd=paths.ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            env=dict(os.environ, SE_GENERATOR_DIR=paths.ROOT))
+
+
 def _free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -76,8 +84,7 @@ def shot(source, out, zoom=1.0, size=(1600, 1000), space=False, detail=0, tex=51
     server = None
     if not _up(port):
         port = _free_port()
-        server = subprocess.Popen([sys.executable, "-m", "generator", "serve", "--port", str(port)], cwd=paths.ROOT,
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        server = serve(port)
         for _ in range(120):
             if _up(port):
                 break

@@ -75,7 +75,7 @@ namespace SEGenerator.Building
                 using (var json = JsonDocument.Parse(File.ReadAllBytes(kits)))
                     foreach (var z in json.RootElement.EnumerateObject().Where(z => z.Name != but && s_suggested.Contains(z.Name)))
                         designs[z.Name] = z.Value.TryGetProperty("designs", out var n) ? n.GetInt32() : 0;
-            var has = new HashSet<string>(design.Uses.Rooms.Rooms.Select(r => r.Label));
+            var has = new HashSet<string>(design.Uses.Rooms.ZoneOf.Values);
             return designs.OrderBy(d => has.Contains(d.Key) ? 1 : 0).ThenByDescending(d => d.Value).ThenBy(d => Array.IndexOf(s_suggested, d.Key)).Select(d => d.Key).FirstOrDefault();
         }
 
@@ -219,7 +219,7 @@ namespace SEGenerator.Building
             WarnMissed(kind.Name, added);
             Astray += astray + loose;
             if (astray > 0)
-                Warnings.Add(string.Format("{0}: {1} of {2} added stand in another kind of room than their own ({3}), as the design has none with floor left for them", name, astray, added.Count, kind.Zone));
+                Warnings.Add(string.Format("{0}: {1} of {2} added stand in another kind of room than their own ({3}), as the design has none with floor left for them; --stretch \"AT:CELLS:moulded:zone={3}\" puts one in a longer hull, --grow \"6:auto:none:spare:{3}\" builds one on", name, astray, added.Count, kind.Zone));
             int bare = shown ? added.Count(b => Unplanted(b.Min, b.Max) > 0) : 0;
             if (bare > 0)
                 Warnings.Add(string.Format("{0}: farm plots don't fit all over {1} of {2} added, or nobody walks level with their tops to tend them", name, bare, added.Count));

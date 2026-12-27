@@ -51,6 +51,25 @@ namespace SEGenerator.Editing
             m_sites = new Site[source.Grids.Count];
         }
 
+        /// <summary>A design read from a source, to go on from what was put in place and painted on it before.</summary>
+        internal static Editor Of(string source, Model model)
+        {
+            var editor = new Editor(model);
+            editor.Carry(HandWork.Placed(source), HandWork.Painted(source));
+            return editor;
+        }
+
+        /// <summary>Makes a list of edits on a design and writes it, with what was put in place beside it.</summary>
+        internal static Editor Change(string source, string edits, string folder, out string path)
+        {
+            var list = Edit.Read(edits);
+            var editor = Of(source, Model.Read(source, Edit.Pasted(list)));
+            editor.Apply(list);
+            path = editor.Build.Save(folder);
+            HandWork.Write(folder, source, edits, editor);
+            return editor;
+        }
+
         public Build Build => m_build;
         /// <summary>The design as it stands.</summary>
         public Model Result => m_model ?? (m_model = Model.Of(m_build));
@@ -572,47 +591,16 @@ namespace SEGenerator.Editing
             return notes.Count > 0 ? string.Join("; ", notes) : null;
         }
 
-        // where a block stands, whose it is, and what the game keeps for itself
-        static readonly HashSet<string> Hidden = new HashSet<string> { "SubtypeName", "SubtypeId", "EntityId", "Min", "BlockOrientation", "ColorMaskHSV", "SkinSubtypeId", "BuildPercent", "IntegrityPercent", "Owner", "BuiltBy", "ShareMode",
-            "DeformationRatio", "MultiBlockId", "MultiBlockIndex", "BlockGeneralDamageModifier", "TopBlockId", "RotorEntityId", "ParentEntityId", "ConnectedEntityId", "Program", "Storage" };
-
         string Set(Site site, Block b, Edit e)
         {
             Change(site, b, data =>
             {
                 foreach (var f in e.Fields)
-                {
-                    if (Hidden.Contains(f.Key))
-                        throw new Refused(f.Key + " isn't set by hand");
-                    var field = data.GetType().GetField(f.Key);
-                    var property = field == null ? data.GetType().GetProperty(f.Key) : null;
-                    var type = field?.FieldType ?? (property?.CanWrite == true ? property.PropertyType : null) ?? throw new Refused(NameOf(b) + " has no setting called " + f.Key);
-                    object value = ValueOf(f.Value, Nullable.GetUnderlyingType(type) ?? type) ?? throw new Refused(f.Key + " can't be \"" + f.Value + "\"");
-                    if (field != null)
-                        field.SetValue(data, value);
-                    else
-                        property.SetValue(data, value);
-                }
+                    if (Settings.Put(data, f.Key, f.Value) is string why)
+                        throw new Refused(NameOf(b) + ": " + why);
                 Paint(data, e.Colour, null);
             }, "set");
             return null;
-        }
-
-        /// <summary>A setting's value from its text; null where it can't be one.</summary>
-        static object ValueOf(string text, Type type)
-        {
-            if (type == typeof(string))
-                return text;
-            if (!type.IsEnum && !type.IsPrimitive)
-                return null;
-            try
-            {
-                return type.IsEnum ? Enum.Parse(type, text, true) : Convert.ChangeType(text, type, System.Globalization.CultureInfo.InvariantCulture);
-            }
-            catch (Exception e) when (e is FormatException || e is OverflowException || e is ArgumentException || e is InvalidCastException)
-            {
-                return null;
-            }
         }
     }
 }

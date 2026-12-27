@@ -25,7 +25,16 @@
     <!-- the game's own copy -->
     <Reference Include="$(SEBin64)\System.Text.Json.dll" Private="false" />
     <Reference Include="$(SEBin64)\System.Memory.dll" Private="false" />
+    <Reference Include="$(SEBin64)\System.Text.Encodings.Web.dll" Private="false" />
     <Reference Include="$(SEBin64)\Sandbox.RenderDirect.dll" Private="false" />
+    <!-- the game's textures for the viewer: its own loader and its own Direct3D wrapper -->
+    <Reference Include="$(SEBin64)\VRage.Render11.dll" Private="false" />
+    <Reference Include="$(SEBin64)\SharpDX.dll" Private="false" />
+    <Reference Include="$(SEBin64)\SharpDX.DXGI.dll" Private="false" />
+    <Reference Include="$(SEBin64)\SharpDX.Direct3D11.dll" Private="false" />
+    <Reference Include="$(SEBin64)\SharpDX.D3DCompiler.dll" Private="false" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Management" />
   </ItemGroup>
   <Import Project="$(SEOfflineDir)\Game.props" />
 </Project>

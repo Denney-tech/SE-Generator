@@ -12,7 +12,7 @@ namespace SEGenerator.Building
     public sealed class StretchRequest
     {
         internal const int Longest = 20;
-        const int FitsUsually = 4;
+        internal const int FitsUsually = 4;
 
         /// <summary>"auto" (the best cut through a room), "bay" (... through machinery), a share of the length from the bow ("0.5", "50%"), or a station: a slice's own coordinate.</summary>
         public string At = "auto";
@@ -115,6 +115,14 @@ namespace SEGenerator.Building
         public int Fits;
         /// <summary>... in the source's proportions: the hull widens along with its length.</summary>
         public bool Proportional;
+        /// <summary>The stations it may be cut at, where that's not left to it.</summary>
+        internal (int from, int to)? Among { get; private set; }
+        internal StretchRequest Between(int one, int other)
+        {
+            var cut = (StretchRequest)MemberwiseClone();
+            cut.Among = (Math.Min(one, other), Math.Max(one, other));
+            return cut;
+        }
         /// <summary>It's the widening that goes with another stretch.</summary>
         internal bool IsWidening { get; private set; }
 
@@ -197,11 +205,9 @@ namespace SEGenerator.Building
                         r.Bulges.Add(new Bulge(m.Groups["up"].Success, Number("by"), m.Groups["from"].Success ? (Number("from"), Number("to")) : ((int, int)?)null));
                         break;
                     default:
-                        if (!p.StartsWith("axis=") || p.Length != 7 || "xyz".IndexOf(p[5]) < 0 || "+-".IndexOf(p[6]) < 0)
+                        if (!p.StartsWith("axis=") || p.Length != 7)
                             throw new UserError(Usage + ", not \"" + p + "\"");
-                        var way = Vector3I.Zero;
-                        way["xyz".IndexOf(p[5])] = p[6] == '+' ? 1 : -1;
-                        r.Way = Base6Directions.GetDirection(way);
+                        r.Way = WayOf(p.Substring(5));
                         break;
                 }
             if (rooms != null && rooms != "open")
@@ -210,6 +216,18 @@ namespace SEGenerator.Building
                 throw new UserError("--stretch: rooms, walls, interior=open and level say how the section's zones are made: it needs zone=A+B");
             r.Check();
             return r;
+        }
+
+        /// <param name="axis">x+, x-, y+ ... of the main grid; nothing for its length.</param>
+        internal static Direction? WayOf(string axis)
+        {
+            if (axis == "")
+                return null;
+            if (axis.Length != 2 || "xyz".IndexOf(axis[0]) < 0 || "+-".IndexOf(axis[1]) < 0)
+                throw new UserError("--stretch: a hull grows along x+, x-, y+, y-, z+ or z-, not \"" + axis + "\"");
+            var way = Vector3I.Zero;
+            way["xyz".IndexOf(axis[0])] = axis[1] == '+' ? 1 : -1;
+            return Base6Directions.GetDirection(way);
         }
 
         /// <summary>The same with more zones, each a room of its own.</summary>
@@ -246,7 +264,7 @@ namespace SEGenerator.Building
             if (Shortest > Longest)
                 throw new UserError("--stretch: " + string.Join(", ", Zones) + " take " + Shortest + " cells" + (Across ? " with their bulkheads" : "") + ", and a section is " + Longest + " at most");
             if (Shortest > By && Fits == 0)
-                throw new UserError("--stretch: " + string.Join(", ", Zones) + " take " + Shortest + " cells" + (Across ? " with their bulkheads" : "") + ", not " + By);
+                throw new UserError("--stretch: " + string.Join(", ", Zones) + " take " + Shortest + " cells" + (Across ? " with their bulkheads" : "") + ", not " + By + (Moulded ? "; --stretch AT:CELLS:moulded:fit makes it as long as they need" : ""));
         }
 
         static bool IsPlace(string at) => at == "auto" || at == "bay" || Share(at) != null || Station(at) != null;
@@ -258,6 +276,17 @@ namespace SEGenerator.Building
         }
 
         internal static int? Station(string at) => int.TryParse(at, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int t) ? t : (int?)null;
+
+        /// <summary>The same cut, on its own side alone.</summary>
+        internal StretchRequest OnOneSide
+        {
+            get
+            {
+                var other = (StretchRequest)MemberwiseClone();
+                other.BothSides = false;
+                return other;
+            }
+        }
 
         /// <summary>The same cut from the hull's other side.</summary>
         internal StretchRequest Opposite(int station)

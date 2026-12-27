@@ -118,8 +118,8 @@ namespace SEGenerator.Analysis
     /// </summary>
     public sealed class Votes
     {
-        const double InRoom = 2, OnWall = 1, Hint = 1, Lockers = 0.5;
-        const double LivingMost = 24 * 15.625, ChangingLeast = 6 * 15.625;       // m³ (a large cell has 15.625)
+        const double InRoom = 2, OnWall = 1, Hint = 1;
+        const double LivingMost = 24 * 15.625;       // m³ (a large cell has 15.625)
 
         static readonly HashSet<string> Living = new HashSet<string> { "quarters", "bathroom", "washroom", "galley", "office", "locker room" };
 
@@ -151,14 +151,14 @@ namespace SEGenerator.Analysis
             OnWalls = sorted.SelectMany(c => c.Neighbours()).Select(At).Where(b => b != null && !inside.Contains(b)).Distinct().ToList();
             double volume = cells.Count * Math.Pow(g.CellSize, 3);
             bool lives = volume <= LivingMost && InIt.Any(b => Zones.Of(b) is string z && Living.Contains(z));
-            bool changing = volume >= ChangingLeast && !InIt.Any(Zones.IsBed) && InIt.Concat(OnWalls).Any(b => Zones.Of(b) == "lockers")
+            bool changing = volume >= Tuned.ChangingLeast && !InIt.Any(Zones.IsBed) && InIt.Concat(OnWalls).Any(b => Zones.Of(b) == "lockers")
                 && InIt.Any(b => Zones.Of(b) is string z && (z == "bathroom" || z == "washroom"));
             foreach (var (b, isIn) in InIt.Select(b => (b, true)).Concat(OnWalls.Where(b => IsUsedFrom(b, cells) && !(b.Def?.UsedInside == true && IsApart(b))).Select(b => (b, false))))
             {
                 string z = Zones.Of(b);
                 double votes = isIn ? InRoom : OnWall;
                 if (z == "lockers" && !changing)
-                    votes = Lockers;
+                    votes = Tuned.Lockers;
                 if (z == "lockers" || z == "washroom" && changing)
                     z = changing ? "locker room" : "cargo hold";
                 if (z != null && !(lives && !isIn && (z == "engineering" || z == "production")))
@@ -184,8 +184,6 @@ namespace SEGenerator.Analysis
             return faces == null || faces.Length == 0 || faces.Any(f => b.Cells().Any(c => room.Contains(c.Next(b.ToGrid(f)))));
         }
 
-        const double Strong = 6, Outweigh = 2;      // votes; another use has this many times the beds' to be more than theirs
-        const double CrewModuleMost = 32 * 15.625;  // m³
         static readonly string[] Bedroom = { "quarters", "bathroom", "washroom", "office", "locker room", "cargo hold" };
         static readonly HashSet<string> CrewUses = new HashSet<string> { "bathroom", "washroom", "galley", "locker room", "cargo hold", "office" };
 
@@ -200,12 +198,12 @@ namespace SEGenerator.Analysis
         {
             var ranked = Sum.Where(z => z != "hangar");
             bool helm = All.Any(v => v.Inside && v.Zone == "bridge" && v.Block.Type == "Cockpit"), berth = InIt.Any(b => b.Family == "beds and cryo");
-            if (helm && berth && volume <= CrewModuleMost && Inside.Ranked.Any(z => CrewUses.Contains(z.Key)))
+            if (helm && berth && volume <= Tuned.CrewModuleMost && Inside.Ranked.Any(z => CrewUses.Contains(z.Key)))
                 return ("crew module", ranked.Where(z => z != "bridge" && !Bedroom.Contains(z)).Ranked.FirstOrDefault().Key ?? "quarters");
             if (All.Any(v => v.Inside && Zones.IsBed(v.Block)))
             {
                 string rest = ranked.Where(z => !Bedroom.Contains(z)).Ranked.FirstOrDefault().Key;
-                return rest != null && ranked[rest] >= Strong && ranked[rest] >= Outweigh * Sum["quarters"] ? (rest, "quarters") : ("quarters", rest);
+                return rest != null && ranked[rest] >= Tuned.Strong && ranked[rest] >= Tuned.Outweigh * Sum["quarters"] ? (rest, "quarters") : ("quarters", rest);
             }
             var merged = new Tally<string>();
             bool changing = Sum.Has("locker room"), toilet = Sum.Has("bathroom");

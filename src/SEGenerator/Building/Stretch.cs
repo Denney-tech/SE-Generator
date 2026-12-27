@@ -101,9 +101,7 @@ namespace SEGenerator.Building
         {
             var (from, since) = Corrections.First(Model);
             var rules = new LayoutRules(new Design(from == Model.Source ? Model : Model.Beside(from)), layout.Allowed, from == Model.Source ? new Inserted[0] : since);
-            var notes = new List<string>();
-            Edited(e => Sorting.Sort(e, rules, notes), "--layout sort", byHand: false);
-            Notes.AddRange(notes);
+            Edited(e => Notes.AddRange(Sorting.Sort(e, rules).Notes), "--layout sort", byHand: false);
         }
 
         /// <summary>Goes on with the hull an editor made of it.</summary>
@@ -457,13 +455,15 @@ namespace SEGenerator.Building
         public string Make(int? station, bool exact, Func<int, string> then = null, bool orThrow = false)
         {
             bool bay = m_request.At == "bay";
-            var cuts = m_slices.Ranked(bay, m_request.Moulded, m_slices.Within != null);
+            var cuts = m_slices.Ranked(bay, m_request.Moulded, m_slices.Within != null || m_request.Among != null);
             if (cuts.Count == 0)
                 return !orThrow ? "no slice has anything to stretch" : throw new UserError("no slice of the hull has " + (bay ? "machines in dead space" : "a room's air") + " to stretch");
             if (StretchRequest.Share(m_request.At) is double share)
                 cuts = cuts.OrderBy(c => Math.Round(Math.Abs(m_slices.ShareOf(c.Station) - share), 2)).ToList();
             else if (station is int t)
                 cuts = cuts.OrderBy(c => Math.Abs(c.Station - t)).Where(c => !exact || c.Station == t).ToList();
+            if (m_request.Among is (int from, int to) && !exact)
+                cuts = cuts.Where(c => c.Station >= from && c.Station <= to).ToList();
             var tried = new List<string>();
             foreach (var cut in cuts.Take(Tries))
             {
@@ -482,7 +482,7 @@ namespace SEGenerator.Building
             }
             if (!orThrow)
                 return tried.Count == 0 ? "the hull can't be cut at station " + station : string.Join("; ", tried);
-            throw new UserError("no cut leaves the design as it was:\n  " + string.Join("\n  ", tried));
+            throw new UserError(tried.Count == 0 ? "the hull has no slice there to stretch" : "no cut leaves the design as it was:\n  " + string.Join("\n  ", tried));
         }
     }
 }

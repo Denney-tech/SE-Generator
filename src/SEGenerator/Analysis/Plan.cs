@@ -90,10 +90,20 @@ namespace SEGenerator.Analysis
                 foreach (var s in Sections)
                     foreach (var l in s.Levels.Where(l => l.Cells.Contains(r.At.Value)))
                         if (r.Kind == "section")
+                        {
+                            s.Was = s.Was ?? (s.Name, s.Role);
                             (s.Name, s.Role) = (Get(r, "name") ?? s.Name, Get(r, "role") ?? s.Role);
+                        }
                         else
+                        {
+                            l.Was = l.Was ?? (l.Name, l.Role);
                             (l.Name, l.Role) = (Get(r, "name") ?? l.Name, Get(r, "role") ?? l.Role);
+                        }
         }
+
+        /// <summary>The kinds of zone on a deck, and how many of each, the most first.</summary>
+        internal List<(string kind, int count)> OnDeck(int deck) => Zones.Where(z => z.Members == null && z.Deck == deck && z.Type != "bank" && z.Kind != "automation" && !z.Kind.EndsWith(" controls")).GroupBy(z => z.Kind)
+            .OrderByDescending(k => k.Count()).Select(k => (k.Key, k.Count())).ToList();
 
         Zone Add(string kind, string type, string why, IEnumerable<Block> blocks, IEnumerable<int> rooms = null)
         {

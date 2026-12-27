@@ -157,7 +157,8 @@ namespace SEGenerator.Analysis
         /// <summary>The builder's own mirror plane, saved with the grid.</summary>
         public readonly bool IsSaved;
 
-        public Symmetry(Design d, int axis)
+        /// <param name="asRead">As the analysis has it, whatever the owner says.</param>
+        public Symmetry(Design d, int axis, bool asRead = false)
         {
             var g = d.Model.Main;
             Axis = axis;
@@ -176,8 +177,8 @@ namespace SEGenerator.Analysis
             double SkinAt(int twice) => (double)outer.Count(c => Same(c, twice) && skin.Contains(Across(c, twice))) / Math.Max(outer.Count, 1);
             int middle = g.Min[axis] + g.Max[axis];
             int best = Enumerable.Range(middle - 2 * Reach, 4 * Reach + 1).OrderByDescending(SkinAt).ThenBy(t => Math.Abs(t - middle)).ThenByDescending(t => t).First();
-            var told = d.Corrections.Mirroring(axis);
-            if (d.Corrections.Plane(axis) is double plane)
+            var told = asRead ? null : d.Corrections.Mirroring(axis);
+            if (told != null && d.Corrections.Plane(axis) is double plane)
                 best = (int)Math.Round(2 * plane);
             Plane = best / 2.0;
             Skin = SkinAt(best);
