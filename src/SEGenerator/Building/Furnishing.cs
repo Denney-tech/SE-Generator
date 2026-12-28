@@ -278,6 +278,7 @@ namespace SEGenerator.Building
         }
 
         HashSet<Vector3I> m_through, m_decks;
+        Walk m_decksOf;
         /// <summary>The floor people pass over on their way through the rooms, which stays clear.</summary>
         HashSet<Vector3I> WaysThrough => m_through ?? (m_through = m_design.Plan.Circulation.Through(m_design.Walk.Reached));
 
@@ -287,9 +288,11 @@ namespace SEGenerator.Building
             get
             {
                 const int Ledge = 4;                            // cells
-                if (m_decks != null)
+                var walk = Passage.Walk;                        // (goes further once a shut-off space is opened, and back when that's undone)
+                if (m_decksOf == walk)
                     return m_decks;
-                var walked = m_design.Walk.Reached.Where(m_design.Air.RoomOf.ContainsKey).Set();
+                m_decksOf = walk;
+                var walked = m_design.Walk.Reached.Concat(walk.Reached).Where(m_design.Air.RoomOf.ContainsKey).Set();
                 return m_decks = Cells.Parts(walked, (c, d) => Frame.Square(d, m_design.Frame.Up)).Where(p => p.Count >= Ledge || p.Overlaps(WaysThrough)).SelectMany(p => p).Set();
             }
         }

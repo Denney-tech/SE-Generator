@@ -246,6 +246,7 @@ namespace SEGenerator.Building
             var blocks = new List<Block>();
             var first = m_site.Sketch(m_like, m_like.Def, s.Min, Poses[s.Pose]);
             var twin = Mirror is (int axis, double plane) && first.Min[axis] + first.Max[axis] != (int)Math.Round(2 * plane) ? m_site.Mirror(first, axis, plane) : null;
+            double weighed = m_site.Mass;                              // (before its seat changes too)
             foreach (var (was, now) in new[] { first, twin }.Where(b => b != null).SelectMany(Seats).ToList())
             {
                 m_site.Remove(was);
@@ -257,7 +258,6 @@ namespace SEGenerator.Building
                 return null;
             first = m_site.Like(m_like, first.Def, first.Min, first.Orientation);
             var pair = twin == null ? new[] { first } : new[] { first, twin };
-            double weighed = m_site.Mass;
             var added = new List<Block>();                              // (the pieces that join them too)
             var held = new List<Block>();                               // what hung on blocks they take the place of
             foreach (var b in pair)

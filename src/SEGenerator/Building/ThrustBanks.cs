@@ -93,8 +93,11 @@ namespace SEGenerator.Building
                     throw Wrong();
             }
             var at = (WayOf(m.Groups["way"].Value), m.Groups["type"].Success ? TypeOf(m.Groups["type"].Value) : null);
-            m_banks[at] = bank.Over(m_banks.TryGetValue(at, out var before) ? before : null);
+            m_banks[at] = Checked(bank.Over(m_banks.TryGetValue(at, out var before) ? before : null));
         }
+
+        /// <summary>A ring stands round a thruster, and not in a rectangle.</summary>
+        static Bank Checked(Bank bank) => bank?.Shape == BankShape.Ring && bank.Size != null ? throw new UserError("a bank takes :shape=ring or :size=WxH, not both") : bank;
 
         /// <summary>Takes over another's settings, over its own.</summary>
         internal ThrustRequest With(ThrustRequest over)
@@ -122,7 +125,7 @@ namespace SEGenerator.Building
                     bank = own.Over(bank);
             if (bank != null && bank.ByType == null && m_banks.Keys.Any(k => k.type != null && (k.way == way || k.way == All)))
                 bank = new Bank { ByType = true }.Over(bank);
-            return bank;
+            return Checked(bank);
         }
     }
 

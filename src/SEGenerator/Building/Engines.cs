@@ -117,6 +117,8 @@ namespace SEGenerator.Building
             var asked = m_request.Thrust.For(way, type);
             var mirror = MirrorOf(asked);
             bool banked = asked != null && (placed || pushing.Any(b => asked.ByType != true || TypeOf(b) == type));       // only on a bank; then wherever there's room
+            if (asked?.Shape == BankShape.Ring && !banked)
+                return "no " + (asked.ByType == true ? type.ToLowerInvariant() + " " : "") + "thruster pushes that way for a ring to stand round";
             bool single = asked == null;                    // ... on the mirror plane too, where a bank wouldn't have it
             bool IsSingle(Vector3I min, Vector3I max) => mirror is (int by, double plane) && min[by] + max[by] == (int)Math.Round(2 * plane);
             ThrustBanks[] banks = null;
