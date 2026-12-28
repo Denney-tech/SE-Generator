@@ -57,6 +57,8 @@ namespace SEGenerator.Building
         public Func<Block, IEnumerable<Block>> Displaces = b => new Block[0];
         /// <summary>What a copy changes behind it to be held there: a block, and what takes its place.</summary>
         public Func<Block, IEnumerable<(Block was, Block now)>> Seats = b => new (Block, Block)[0];
+        /// <summary>What the copies tried last changed so.</summary>
+        public IReadOnlyList<(Block was, Block now)> Seated { get; private set; } = new (Block, Block)[0];
         /// <summary>The blocks one of whose networks a copy must join; null when it needs none.</summary>
         public Func<Block, bool> Joins;
         /// <summary>... and how: the pieces laid, or null when there's no way.</summary>
@@ -247,7 +249,8 @@ namespace SEGenerator.Building
             var first = m_site.Sketch(m_like, m_like.Def, s.Min, Poses[s.Pose]);
             var twin = Mirror is (int axis, double plane) && first.Min[axis] + first.Max[axis] != (int)Math.Round(2 * plane) ? m_site.Mirror(first, axis, plane) : null;
             double weighed = m_site.Mass;                              // (before its seat changes too)
-            foreach (var (was, now) in new[] { first, twin }.Where(b => b != null).SelectMany(Seats).GroupBy(s => s.was).Select(g => g.First()).ToList())     // (a pair may stand on both sides of one)
+            Seated = new[] { first, twin }.Where(b => b != null).SelectMany(Seats).GroupBy(s => s.was).Select(g => g.First()).ToList();       // (a pair may stand on both sides of one)
+            foreach (var (was, now) in Seated)
             {
                 m_site.Remove(was);
                 m_site.Add(now);

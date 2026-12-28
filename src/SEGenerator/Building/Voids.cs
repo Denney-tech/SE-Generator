@@ -47,12 +47,16 @@ namespace SEGenerator.Building
                     var put = m_site.Like(door ?? was, def, wall, new MyBlockOrientation(way, up), plain: true);     // (in no group: an airlock's doors open and close together)
                     m_site.Remove(was);
                     m_site.Add(put);
+                    Design opened = null;
                     if (m_site.Holds(put) && m_site.StillTogether(held) && !IsBurnt(put) && m_seal.Holds(new[] { wall }) && ++tried > 0
-                        && Passage.Follow(new Design(Model.Of(m_build)).Walk, m_design.Air.Rooms[index].Cells, wall))
+                        && Passage.Follow((opened = new Design(Model.Of(m_build))).Walk, m_design.Air.Rooms[index].Cells, wall))
                     {
                         m_rooms.Reach(m_site, Passage);
                         m_opened.Add(index);
                         m_site.OnBack(() => m_opened.Remove(index));
+                        var ways = WaysThrough;                 // (from its door to its stairs as well)
+                        m_through = ways.Union(opened.Plan.Circulation.Through(opened.Walk.Reached), Vector3I.Comparer).Set();
+                        m_site.OnBack(() => m_through = ways);
                         Notes.Add(string.Format("a shut-off space of {0} cells opened with a door ({1}) at {2}", m_design.Air.Rooms[index].Cells.Count, def.Key, wall));
                         return index;
                     }

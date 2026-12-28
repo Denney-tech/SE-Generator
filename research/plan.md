@@ -6417,7 +6417,8 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       where its ports and the room allow, and otherwise as much of it is held as can be.
     - **Thrusters in a ring** (`--bank WAY:shape=ring`) round the bank's biggest, the side with the fewest first; plating behind one that wouldn't hold
       it becomes a cube. Those that find no place there aren't put elsewhere, nor is
-      any where no thruster pushes that way; a ring takes no `:size=`. `--bank` and `--thrust-fill` take `grid:G:` for a docked craft,
+      any where no thruster pushes that way; a ring takes no `:size=`. A side
+      thruster's twin has to stand in the ring asked for on its own side, or neither is added. `--bank` and `--thrust-fill` take `grid:G:` for a docked craft,
       whose carrier's bay is stretched where that makes the room.
     - **Not tested in game.** Furniture placed far from the conveyors still joins none, with a warning.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
