@@ -19,7 +19,7 @@ namespace SEGenerator.Building
                 var its = new[] { (window, Windows(r, window, up), "windows"), (light, Lights(r, light), "lights"), (trim, TrimOf(r, trim, up), "blocks of trim") };
                 var done = its.Where(i => i.Item2 > 0).Select(i => i.Item2 + " " + i.Item3 + " (" + i.Item1.Like.Key + ")").ToList();
                 foreach (var worn in new[] { (r.Style.Window, window), (r.Style.Light, light), (r.Style.Trim, trim) }.Where(w => w.Item1 != null && w.Item2 == null).Select(w => w.Item1))
-                    Warnings.Add("the room at " + r.Door + " goes without " + worn.Like.Key + ", which the hull wears: it needs a DLC the build may not use, and has no other look");
+                    Warnings.Add("the room at " + r.Door + " goes without " + worn.Like.Key + ", which the hull wears: it needs a DLC the build may not use, and has no other look of its size");
                 var none = new[] { (r.Style.Window, 0, "windows"), (r.Style.Light, 0, "lights"), (r.Style.Trim, 0, "blocks of trim") }.Where(i => i.Item1 == null).Select(i => i.Item3).ToList();
                 Notes.Add("the room at " + r.Door + " dressed as the hull is: " + (done.Count > 0 ? string.Join(", ", done) : "nothing more has a place on it") + (none.Count > 0 ? "; the hull has no style of its own for " + string.Join(" or ", none) : ""));
             }
@@ -28,7 +28,13 @@ namespace SEGenerator.Building
         /// <summary>A block the hull wore before its looks were seen to, in the look and skin the build may use; null where it has none.</summary>
         HullStyle.Worn Permitted(HullStyle.Worn worn)
         {
-            if (worn == null || !(m_request.Looks.Choose(worn.Like.Def, m_main) is BlockDef def))
+            if (worn == null)
+                return null;
+            // (as big as it is on the hull, where that's one cell)
+            var def = m_request.Looks.Choose(worn.Like.Def, m_main);
+            if (def != null && def.Game.Size != Vector3I.One)
+                def = m_request.Looks.Allows(worn.Like.Def.Game) ? worn.Like.Def : null;
+            if (def == null)
                 return null;
             var like = m_site.Restyled(worn.Like, def, worn.Like.Min, worn.Like.Orientation, bare: !m_request.Looks.AllowsSkin(worn.Like.Data.SkinSubtypeId));
             return new HullStyle.Worn { Like = like, Out = worn.Out, Along = worn.Along, InRows = worn.InRows, Count = worn.Count };
@@ -101,7 +107,7 @@ namespace SEGenerator.Building
         /// <summary>Puts a block on the outside, where there's room for it, something holds it and nobody's way is barred.</summary>
         bool Fit(Block b)
         {
-            if (!m_site.Clear(b) || m_router.IsWorked(b.Min) || !IsOutside(b.Min) || !m_site.Holds(b))
+            if (!m_site.Clear(b) || b.Cells().Any(m_router.IsWorked) || !IsOutside(b.Min) || !m_site.Holds(b))
                 return false;
             int mark = m_site.Mark;
             m_site.Add(b);
