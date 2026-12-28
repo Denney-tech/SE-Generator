@@ -37,6 +37,7 @@ namespace SEGenerator.Blueprints
 
         static readonly Dictionary<BlockDef, bool[]> s_filled = new Dictionary<BlockDef, bool[]>();
         static readonly Dictionary<(BlockDef, MyBlockOrientation), ulong[]> s_turned = new Dictionary<(BlockDef, MyBlockOrientation), ulong[]>();
+        static readonly Dictionary<(MyCubeSize, bool, Base6Directions.Axis), List<ArmourPiece>> s_straight = new Dictionary<(MyCubeSize, bool, Base6Directions.Axis), List<ArmourPiece>>();
         static readonly Dictionary<(BlockDef, MyBlockOrientation), ArmourPiece> s_whole = new Dictionary<(BlockDef, MyBlockOrientation), ArmourPiece>();
         static readonly Dictionary<(MyCubeSize, bool), List<BlockDef>> s_pieces = new Dictionary<(MyCubeSize, bool), List<BlockDef>>();
         static readonly List<MyBlockOrientation> s_poses = Base6Directions.EnumDirections.SelectMany(f => Base6Directions.EnumDirections.Where(u => Base6Directions.GetAxis(u) != Base6Directions.GetAxis(f)).Select(u => new MyBlockOrientation(f, u))).ToList();
@@ -47,6 +48,7 @@ namespace SEGenerator.Blueprints
             s_turned.Clear();
             s_pieces.Clear();
             s_whole.Clear();
+            s_straight.Clear();
         }
 
         /// <summary>A block of the hull's own armour, one cell big.</summary>
@@ -128,6 +130,16 @@ namespace SEGenerator.Blueprints
                     }
             }
             return s_whole[(def, pose)] = new ArmourPiece(def, pose, filled, faces);
+        }
+
+        /// <summary>The pieces of a block's kind, each way they turn, whose section is the same all along a way: what a run that way is made of.</summary>
+        public static IReadOnlyList<ArmourPiece> Straight(BlockDef like, Direction way)
+        {
+            var axis = Base6Directions.GetAxis(way);
+            var kind = (like.Game.CubeSize, IsHeavy(like), axis);
+            if (!s_straight.TryGetValue(kind, out var pieces))
+                s_straight[kind] = pieces = Pieces(like).Where(d => !d.Game.Id.SubtypeName.Contains("Panel")).SelectMany(Turns).Where(p => Off(Along(p.Filled, way), p.Filled) == 0).ToList();
+            return pieces;
         }
 
         /// <summary>A shape turned every way that looks different.</summary>

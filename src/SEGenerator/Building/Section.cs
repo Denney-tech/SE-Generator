@@ -382,6 +382,7 @@ namespace SEGenerator.Building
                 return air;
             }
             var armour = m_slices.At(m_station).Where(ArmourShapes.IsHull).ToList();
+            var cubes = new Dictionary<Vector3I, Func<Block, bool>>(Vector3I.Comparer);       // where nothing ahead or behind goes on; and whether another piece would be tight there
             foreach (var part in Cells.Parts(open))
             {
                 var met = part.ToDictionary(c => c, c => Cells.Around.Where(d => !part.Contains(c.Next(d)) && AirNow(c.Next(d)) != null && Air.Passes(cells, c, d)).Select(d => (way: d, air: AirNow(c.Next(d)).Value)).ToList(), Vector3I.Comparer);
@@ -403,18 +404,75 @@ namespace SEGenerator.Building
                     // (a lamp or a tube bolted onto the hull leaves nothing: a cube there would stand out of it)
                     if (keep == Slices.Open && !m_request.FillsInterior && !IsRecess(column) && !new[] { (column.Next(m_way), m_back), (column.Next(m_back), m_way) }.Any(n => At(n.Item1) is Block on && ArmourShapes.IsHull(on) && Held(on, n.Item2) != null))
                         continue;
-                    var (like, def, pose) = Wall(column, armour.OrderBy(b => (b.Min - column).Length()).FirstOrDefault() ?? Floor.like, b =>
+                    bool IsTightThere(Block b)
                     {
                         // (one kind of air at most gets into a piece that isn't tight)
                         var into = met[c].Where(m => !b.Seals(c, m.way)).Select(m => Root(m.air)).Concat(Cells.Around.Any(d => part.Contains(c.Next(d)) && !b.Seals(c, d)) ? new[] { keep } : new int[0]);
                         return !into.Distinct().Skip(1).Any();
-                    });
+                    }
+                    var (like, def, pose) = Wall(column, armour.OrderBy(b => (b.Min - column).Length()).FirstOrDefault() ?? Floor.like, IsTightThere);
                     if (!Add(like, def, c, pose, plain: true))
                         continue;
+                    if (def.Key == CubeOf(ArmourShapes.IsHeavy(def)))
+                        cubes[c] = b => IsTightThere(b) || !met[c].Where(m => !b.Seals(c, m.way)).Any(m => m.air >= 0 || Slices.IsDead(m.air) && !m_slices.IsNook(m.air));
                     m_walls++;
                     if (At(column)?.Family == "conveyors")
                         Filler.Add(c);
                 }
+            }
+            Shape(cubes);
+        }
+
+        /// <summary>Gives the cubes that closed the hull's skin the shape of what stands beside them, where that shuts the air out as well: the same all along the section.</summary>
+        void Shape(Dictionary<Vector3I, Func<Block, bool>> cubes)
+        {
+            const int Passes = 3;                                       // (each goes by its neighbours, which change too)
+            const double Proud = 0.5;                                   // what stands out into the open counts, against a step between two pieces
+            var at = m_added.Select((a, i) => (a.block, i)).Where(a => cubes.ContainsKey(a.block.Min)).ToDictionary(a => a.block.Min, a => a.i, Vector3I.Comparer);
+            var cells = new Dictionary<Vector3I, Block>(Written().Main.Cells, Vector3I.Comparer);
+            var columns = at.Keys.GroupBy(InSlice, Vector3I.Comparer).Where(g => g.Count() == m_by).OrderBy(g => g.Key.X).ThenBy(g => g.Key.Y).ThenBy(g => g.Key.Z).ToList();
+            var sides = Cells.Around.Where(d => Frame.Square(d, m_way)).ToList();
+            for (int pass = 0; pass < Passes; pass++)
+            {
+                bool any = false;
+                foreach (var column in columns)
+                {
+                    var c = column.OrderBy(Ahead).First();
+                    // (in the skin only: inside, a wall is a wall)
+                    if (!sides.Any(d => !cells.ContainsKey(c.Next(d)) && AirNow(c.Next(d)) == Slices.Open))
+                        continue;
+                    double Off(ArmourPiece p)
+                    {
+                        double off = 0;
+                        foreach (var d in sides)
+                        {
+                            ulong face = p.Faces[(int)d];
+                            if (!cells.TryGetValue(c.Next(d), out var b))
+                                off += AirNow(c.Next(d)) == Slices.Open ? Proud * ArmourShapes.Bits(face) : 0;
+                            else if (ArmourShapes.IsHull(b))
+                                off += ArmourShapes.Bits(face ^ ArmourShapes.PieceOf(b).Faces[(int)Base6Directions.GetFlippedDirection(d)]);
+                        }
+                        return off;
+                    }
+                    var was = m_added[at[c]].block;
+                    var now = ArmourShapes.PieceOf(was);
+                    double least = Off(now);
+                    foreach (var p in ArmourShapes.Straight(was.Def, m_way).Select(p => (p, off: Off(p))).Where(p => p.off < least).OrderBy(p => p.off).ThenByDescending(p => Used(p.p.Def, p.p.Pose)).Select(p => p.p))
+                    {
+                        if (column.Any(x => !cubes[x](m_site.Sketch(was, p.Def, x, p.Pose))))
+                            continue;
+                        foreach (var x in column)
+                        {
+                            var (block, among) = m_added[at[x]];
+                            m_added[at[x]] = (cells[x] = m_site.Restyled(block, p.Def, x, p.Pose), among);
+                            Filler.Remove(x);
+                        }
+                        any = true;
+                        break;
+                    }
+                }
+                if (!any)
+                    break;
             }
         }
 
@@ -453,6 +511,8 @@ namespace SEGenerator.Building
             {
                 if (!(At(at) is Block b) || b.Family == "conveyors")
                     continue;
+                if (m_slices.IsSheet(b) && isTight(m_site.Sketch(b, b.Def, c, b.Orientation)))
+                    return (b, b.Def, b.Orientation);
                 if (ArmourShapes.IsHull(b) && Held(b, face) is (BlockDef def, MyBlockOrientation pose) && isTight(m_site.Sketch(b, def, c, pose)))
                     return (b, def, pose);
                 paint = paint ?? b;
@@ -549,6 +609,8 @@ namespace SEGenerator.Building
             // (one goes with its side of the hull, or with the new deck where it's what that has on its floor: a cell lower)
             if (m_grid.Blocks.FirstOrDefault(b => b.Hand != null && (m_gone.Contains(b) || m_aside.Contains(b))) is Block placed)
                 wrong.Add(placed + ", put there by hand, would " + (m_gone.Contains(placed) ? "go" : "stand elsewhere in the hull"));
+            if (PulledOff() is Block off)
+                wrong.Add("grid " + off.Grid.Index + " (" + off.Grid.Name + ") would come off its connector");
             if (wrong.Count > 0)
                 return wrong;
             var now = m_judged = new Design(Model);
@@ -647,13 +709,43 @@ namespace SEGenerator.Building
             }
             foreach (var g in m_grid.Children)
                 Go(g, ShiftOf(g.Joint));
-            foreach (var g in m_old.Grids.Where(g => g.Parent == null && g != m_grid && g.TreeBlocks > 0))
+            // (one docked to another craft goes with that)
+            var left = m_old.Grids.Where(g => g.Parent == null && g != m_grid && g.TreeBlocks > 0).ToList();
+            var docks = Docks.OrderBy(d => d.locked ? 0 : 1).ToList();
+            var held = m_grid.Tree.Select(g => (g, by: (int?)null)).ToDictionary(x => x.g, x => x.by);        // (the hull's own blocks go each its way)
+            for (bool any = true; any;)
             {
-                var docks = new HashSet<long>(g.Tree.SelectMany(x => x.Blocks).Where(b => b.Type == "ShipConnector").Select(b => b.Data.EntityId));
-                var at = m_grid.Blocks.FirstOrDefault(b => b.Data is MyObjectBuilder_ShipConnector c && c.Connected && docks.Contains(c.ConnectedEntityId));
-                Go(g, at != null ? ShiftOf(at) : Ahead(Vector3I.Round(MiddleOf(g))) > 0 ? m_by : 0);
+                any = false;
+                foreach (var g in left.ToList())
+                {
+                    var tree = new HashSet<Grid>(g.Tree);
+                    var at = docks.Select(d => tree.Contains(d.a.Grid) ? d.b : tree.Contains(d.b.Grid) ? d.a : null).FirstOrDefault(b => b != null && !tree.Contains(b.Grid) && held.ContainsKey(b.Grid));
+                    if (at == null)
+                        continue;
+                    int shift = held[at.Grid] ?? (at.Grid == m_grid ? ShiftOf(at) : on.TryGetValue(at.Grid, out int by) ? by : 0);
+                    Go(g, shift);
+                    foreach (var x in tree)
+                        held[x] = shift;
+                    left.Remove(g);
+                    any = true;
+                }
             }
+            foreach (var g in left)
+                Go(g, Ahead(Vector3I.Round(MiddleOf(g))) > 0 ? m_by : 0);
             return on;
+        }
+
+        List<(Block a, Block b, bool locked)> m_docks;
+        /// <summary>The connectors that hold each other, or are near enough to: the game saves which, and how they stand to each other once they're locked.</summary>
+        List<(Block a, Block b, bool locked)> Docks => m_docks ?? (m_docks = m_old.Blocks.Where(b => b.Data is MyObjectBuilder_ShipConnector c && c.ConnectedEntityId != 0 && m_old.ById.ContainsKey(c.ConnectedEntityId))
+            .Select(b => (b, m_old.ById[((MyObjectBuilder_ShipConnector)b.Data).ConnectedEntityId], ((MyObjectBuilder_ShipConnector)b.Data).MasterToSlaveTransform != null || ((MyObjectBuilder_ShipConnector)b.Data).Connected)).ToList());
+
+        /// <summary>A docked craft that what moves on would pull off one of its connectors, as another holds it to the other side of the cut.</summary>
+        Block PulledOff()
+        {
+            var on = Carried();
+            int Shift(Block b) => b.Grid == m_grid ? ShiftOf(b) : on.TryGetValue(b.Grid, out int by) ? by : 0;
+            return Docks.Where(d => d.locked && Shift(d.a) != Shift(d.b)).Select(d => d.a.Grid == m_grid ? d.b : d.a).FirstOrDefault();
         }
     }
 }

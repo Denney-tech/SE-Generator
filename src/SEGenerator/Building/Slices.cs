@@ -109,6 +109,10 @@ namespace SEGenerator.Building
             return Grid.Cells.TryGetValue(c, out var b) && IsSolid(b) ? (int?)null : Open;
         }
 
+        Dictionary<int, int> m_size;
+        /// <summary>Dead space too small for a room, which nothing is lost with where air gets into it.</summary>
+        public bool IsNook(int air) => IsDead(air) && (m_size ?? (m_size = m_air.Values.GroupBy(a => a).ToDictionary(g => g.Key, g => g.Count()))).TryGetValue(air, out int cells) && cells < Air.RoomLeast;
+
         public Share Of(Block b, int station)
         {
             int ahead = station + Sign;
@@ -158,6 +162,16 @@ namespace SEGenerator.Building
             if (!m_spans.TryGetValue((b.Def, own), out bool spans))
                 m_spans[(b.Def, own)] = spans = !string.IsNullOrEmpty(b.Def.Game.Model) && MyModels.GetModelOnlyData(b.Def.Game.Model) is MyModel m && m.BoundingBoxSize.GetDim(own) >= Spans * b.Def.Game.Size[own] * Grid.CellSize;
             return spans;
+        }
+
+        /// <summary>A flat panel that covers all of its cell's side along the way: too thin for a section, it goes on as it is.</summary>
+        public bool IsSheet(Block b)
+        {
+            const double Thin = 0.3;                // of a cell
+            if (b.Def == null || b.Extent != Vector3I.One || !b.Subtype.Contains("Panel") || !ArmourShapes.IsHull(b) && b.Family != "armour panels" || !IsLaid(b) || !(MyModels.GetModelOnlyData(b.Def.Game.Model) is MyModel m))
+                return false;
+            var size = m.BoundingBoxSize / Grid.CellSize;
+            return Math.Min(size.X, Math.Min(size.Y, size.Z)) < Thin && new[] { size.X, size.Y, size.Z }.Count(s => s >= Spans) == 2;
         }
 
         /// <summary>The slices with something to gain from being repeated, the best first.</summary>
