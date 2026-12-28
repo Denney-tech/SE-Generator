@@ -10,8 +10,8 @@ using Direction = VRageMath.Base6Directions.Direction;
 
 namespace SEGenerator.Building
 {
-    /// <summary>How a bank of thrusters grows: as the design has it; as a row; as a rectangle; as near a square as it gets; or any way beside its own.</summary>
-    public enum BankShape { Keep, Linear, Rect, Square, Cluster }
+    /// <summary>How a bank of thrusters grows: as the design has it; as a row; as a rectangle; as near a square as it gets; or any way beside its own; or in a ring round its biggest thruster.</summary>
+    public enum BankShape { Keep, Linear, Rect, Square, Cluster, Ring }
 
     /// <summary>
     /// The thrusters asked for, each way they push: which types a target adds, and how they stand in banks. A setting for one way goes
@@ -94,6 +94,17 @@ namespace SEGenerator.Building
             }
             var at = (WayOf(m.Groups["way"].Value), m.Groups["type"].Success ? TypeOf(m.Groups["type"].Value) : null);
             m_banks[at] = bank.Over(m_banks.TryGetValue(at, out var before) ? before : null);
+        }
+
+        /// <summary>Takes over another's settings, over its own.</summary>
+        internal ThrustRequest With(ThrustRequest over)
+        {
+            var both = new ThrustRequest();
+            foreach (var b in m_banks.Concat(over.m_banks))
+                both.m_banks[b.Key] = b.Value.Over(both.m_banks.TryGetValue(b.Key, out var before) ? before : null);
+            foreach (var f in m_fill.Concat(over.m_fill))
+                both.m_fill[f.Key] = f.Value;
+            return both;
         }
 
         /// <param name="types">TYPE[+TYPE]: what's added, the next where the last finds no more room.</param>
@@ -189,6 +200,32 @@ namespace SEGenerator.Building
             }
         }
 
+        /// <summary>How well a thruster goes in the ring round a bank's biggest: beside that, its nozzle in line, the side with the fewest first.</summary>
+        (int off, double away)? Round(Group g, List<Vector3I> foot, int nozzle)
+        {
+            int Size(Block b) => Foot(b.Min, b.Max).Count();
+            int most = g.Blocks.Max(Size);
+            (int, double)? best = null;
+            foreach (var hub in g.Blocks.Where(b => Size(b) == most && Nozzle(b.Min, b.Max) == nozzle && most > foot.Count))
+            {
+                var middle = (new Vector3(hub.Min) + hub.Max) / 2;
+                int Off(Vector3I c) => m_across.Max(i => Math.Max(hub.Min[i] - c[i], c[i] - hub.Max[i]));
+                int Side(IEnumerable<Vector3I> cells)
+                {
+                    var at = cells.Aggregate(Vector3.Zero, (s, c) => s + c) / cells.Count() - middle;
+                    int i = Math.Abs(at.GetDim(m_across[0])) >= Math.Abs(at.GetDim(m_across[1])) ? 0 : 1;
+                    return 2 * i + (at.GetDim(m_across[i]) > 0 ? 1 : 0);
+                }
+                if (foot.Min(Off) != 1)
+                    continue;
+                int side = Side(foot), there = g.Blocks.Count(b => b != hub && Foot(b.Min, b.Max).Any(c => Off(c) == 1) && Side(Foot(b.Min, b.Max).ToList()) == side);
+                var fit = (foot.Max(Off) - 1 + there, (double)foot.Min(c => m_across.Sum(i => Math.Abs(c[i] - middle.GetDim(i)))));
+                if (best == null || fit.CompareTo(best.Value) < 0)
+                    best = fit;
+            }
+            return best;
+        }
+
         /// <summary>How well a thruster in a box would go on a bank, beside its own with its nozzle in line: how far from its shape, then from its middle; null off every bank.</summary>
         public (int off, double away)? Fits(Vector3I min, Vector3I max, int? most)
         {
@@ -200,6 +237,12 @@ namespace SEGenerator.Building
                 return m_places.Where(p => p.Nozzle == nozzle && p.Holds(min, max, m_axis)).Select(p => ((int, double)?)(0, From(new Vector3(p.Low + p.High) / 2))).OrderBy(p => p.Value.Item2).FirstOrDefault();
             foreach (var g in m_groups)
             {
+                if (g.Shape == BankShape.Ring)
+                {
+                    if (g.Blocks.Count < (most ?? int.MaxValue) && !foot.Any(g.Foot.Contains) && Round(g, foot, nozzle) is (int, double) round && (best == null || round.CompareTo(best.Value) < 0))
+                        best = round;
+                    continue;
+                }
                 if (!g.Nozzles.Contains(nozzle) || g.Blocks.Count >= most || foot.Any(g.Foot.Contains) || !foot.Any(c => c.Neighbours().Any(g.Foot.Contains)))
                     continue;
                 int off = 0;

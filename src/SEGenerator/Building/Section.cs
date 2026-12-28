@@ -224,7 +224,8 @@ namespace SEGenerator.Building
                             break;
                         if (Slices.IsSame(one, next))
                         {
-                            if (!Slices.IsSame(one, ends[ends.Count - 1]))
+                            // (pieces fuller than the run are no end of it but something that stands on the hull there: moved, they would leave the rest of it behind)
+                            if (!Slices.IsSame(one, ends[ends.Count - 1]) && !ends.Any(e => IsFuller(e, one)))
                                 runs[c] = new Run { Of = one, Def = one.Def, Pose = one.Orientation, Ends = ends, Ahead = ahead };
                             break;
                         }
@@ -232,7 +233,17 @@ namespace SEGenerator.Building
                     }
                 }
             }
-            var todo = new Queue<Vector3I>(runs.Where(r => !r.Value.Ahead && ArmourShapes.IsHull(r.Value.Ends[0])).Select(r => r.Key).Sorted());
+            if (m_slices.Within == null)
+                foreach (var b in m_slices.At(m_station).Where(b => !runs.ContainsKey(b.Min) && m_air.Envelope.Skin.Contains(b.Min) && IsBump(b)))
+                {
+                    // (cut at its crest: it stays whole, and the hull it stands on goes on bare)
+                    var ends = new List<Block> { b };
+                    while (ends.Count <= EndsMost && FaceOf(ends[ends.Count - 1], m_way) > 0 && At(ends[ends.Count - 1].Min.Next(m_way)) is Block next && next.Extent == Vector3I.One && ArmourShapes.IsHull(next))
+                        ends.Add(next);
+                    if (FaceOf(ends[ends.Count - 1], m_way) == 0)
+                        runs[b.Min] = new Run { Ends = ends, Ahead = true };
+                }
+            var todo = new Queue<Vector3I>(runs.Where(r => r.Value.Of != null && !r.Value.Ahead && ArmourShapes.IsHull(r.Value.Ends[0])).Select(r => r.Key).Sorted());
             while (todo.Count > 0)
                 foreach (var c in m_slices.Beside(todo.Dequeue()))
                     if (!runs.ContainsKey(c) && At(c) is Block b && ArmourShapes.IsHull(b) && ArmourShapes.Tapers(b, m_way) && Held(b, m_back) is (BlockDef def, MyBlockOrientation pose))
@@ -241,6 +252,21 @@ namespace SEGenerator.Building
                         todo.Enqueue(c);
                     }
             return runs.Keys.Sorted().Select(c => runs[c]).ToList();
+        }
+
+        /// <summary>How much of a face of its cell a piece of armour fills.</summary>
+        static int FaceOf(Block b, Direction d) => ArmourShapes.Bits(ArmourShapes.PieceOf(b).Faces[(int)d]);
+
+        /// <summary>A piece of armour fills more of the cut than another.</summary>
+        bool IsFuller(Block b, Block than) => ArmourShapes.IsHull(b) && ArmourShapes.IsHull(than) && Math.Max(FaceOf(b, m_way), FaceOf(b, m_back)) > Math.Max(FaceOf(than, m_way), FaceOf(than, m_back));
+
+        /// <summary>A piece on the hull that rises toward the cut and falls again beyond it, with open space over it and hull under it all the way.</summary>
+        bool IsBump(Block b)
+        {
+            if (b.Extent != Vector3I.One || !ArmourShapes.IsHull(b) || FaceOf(b, m_way) <= FaceOf(b, m_back) || !(At(b.Min.Next(m_way)) is Block next) || !ArmourShapes.IsHull(next) || FaceOf(next, m_way) >= FaceOf(next, m_back))
+                return false;
+            return Cells.Around.Where(d => Frame.Square(d, m_way) && m_air.Envelope.Open.Contains(b.Min.Next(d))).Select(Base6Directions.GetFlippedDirection)
+                .Any(d => Enumerable.Range(0, EndsMost).All(i => Slices.IsSolid(At(In(b.Min, i).Next(d)))));
         }
 
         /// <summary>Fills the cells between a run and its ends, which stand apart now.</summary>
@@ -374,6 +400,9 @@ namespace SEGenerator.Building
                 foreach (var c in closed.Sorted())
                 {
                     var column = InSlice(c);
+                    // (a lamp or a tube bolted onto the hull leaves nothing: a cube there would stand out of it)
+                    if (keep == Slices.Open && !m_request.FillsInterior && !IsRecess(column) && !new[] { (column.Next(m_way), m_back), (column.Next(m_back), m_way) }.Any(n => At(n.Item1) is Block on && ArmourShapes.IsHull(on) && Held(on, n.Item2) != null))
+                        continue;
                     var (like, def, pose) = Wall(column, armour.OrderBy(b => (b.Min - column).Length()).FirstOrDefault() ?? Floor.like, b =>
                     {
                         // (one kind of air at most gets into a piece that isn't tight)
@@ -388,6 +417,9 @@ namespace SEGenerator.Building
                 }
             }
         }
+
+        /// <summary>The hull stands on two opposite sides of a cell of the slice.</summary>
+        bool IsRecess(Vector3I c) => Cells.Around.Any(d => Frame.Square(d, m_way) && IsRun(At(c.Next(d))) && IsRun(At(c.Next(Base6Directions.GetFlippedDirection(d)))));
 
         /// <summary>The slice's cell that stands for one of the new hull's, in the section or beyond it.</summary>
         Vector3I InSlice(Vector3I c)

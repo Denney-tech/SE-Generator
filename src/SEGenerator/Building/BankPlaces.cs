@@ -58,7 +58,8 @@ namespace SEGenerator.Building
             var gone = new HashSet<Block>(PlatingFor(b, placed));
             var flame = b.ToGrid(Direction.Forward);
             int tip = b.Cells().Max(c => Frame.Along(c, flame));
-            if ((gone.Count > 0 || placed) && b.Cells().Any(c => Frame.Along(c, flame) == tip && c.Neighbours().Any(m_rooms.Kept.Contains)))
+            // (nobody walks beside one in a small grid)
+            if (m_site.Grid.Large && (gone.Count > 0 || placed) && b.Cells().Any(c => Frame.Along(c, flame) == tip && c.Neighbours().Any(m_rooms.Kept.Contains)))
                 return false;
             if (!Mounts.Of(b, m_site.Cells).Any(o => !gone.Contains(o) && o.Def != null) || IsBurnt(b))
                 return false;

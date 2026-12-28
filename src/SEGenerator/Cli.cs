@@ -28,8 +28,8 @@ namespace SEGenerator
             + "                        [--airlock-automation interlock|cycle|none] [--airlock-tank] [--crew [grid:G=]N[:TIER]] [--passengers [grid:G=]N[:TIER]] [--ships N] [--remove-ship GRID] [--ship-name GRID=NAME]\n"
             + "                        [--layout sort|KIND=DECK|KIND=any] [--edits FILE[:after=stretch|bulge|cockpit|decks|build]] [--seed N] [--keep accel+power+storage+h2+solar] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
             + "                        [--fidelity F] [--dlcs all|none|owned|NAME,NAME] [--style LOOK|LAYER:NAME=LOOK]\n"
-            + "                        [--bank WAY[.TYPE][:shape=keep|linear|rect|square|cluster][:split=type|none][:max=N][:mirror=yes|no]\n"
-            + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover[=cubes]]] [--thrust-fill WAY=TYPE[+TYPE]]\n"
+            + "                        [--bank [grid:G:]WAY[.TYPE][:shape=keep|linear|rect|square|cluster|ring][:split=type|none][:max=N][:mirror=yes|no]\n"
+            + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover[=cubes]]] [--thrust-fill [grid:G:]WAY=TYPE[+TYPE]]\n"
             + "                        [--upgrades refineries|assemblers|all=productivity|effectiveness|energy[:SHARE][+...]]\n"
             + "                        [--vents every|min=CELLS|main|none] [--airlock-vents each|none]\n"
             + "                        [--sun solar|oxygen|algae|all[:on=PLACE+not-PLACE][:only=SURFACE+SURFACE][:point=out|along][:edges=take|keep]] [--sun-zone NAME=WEIGHT] [--sun-wings CELLS[:square|angled|stepped]]\n"
@@ -456,11 +456,18 @@ namespace SEGenerator
                 else if (args[i] == "--bank" || args[i] == "--thrust-fill")
                 {
                     string option = args[i], said = ++i < args.Length ? args[i] : "";
+                    var thrust = request.Thrust;
+                    if (GridRequest.Split(said) is (int grid, string rest))
+                    {
+                        if (!request.Grids.TryGetValue(grid, out var its))
+                            request.Grids[grid] = its = new GridRequest();
+                        (thrust, said) = (its.Thrust, rest.TrimStart('='));
+                    }
                     var parts = said.Split('=');
                     if (option == "--bank")
-                        request.Thrust.SetBank(said);
+                        thrust.SetBank(said);
                     else if (parts.Length == 2)
-                        request.Thrust.SetFill(parts[0].ToLowerInvariant(), parts[1]);
+                        thrust.SetFill(parts[0].ToLowerInvariant(), parts[1]);
                     else
                         throw new UserError("--thrust-fill takes WAY=TYPE[+TYPE], not \"" + said + "\"");
                 }

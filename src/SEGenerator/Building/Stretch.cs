@@ -434,6 +434,8 @@ namespace SEGenerator.Building
     sealed class Stretch
     {
         const int Tries = 6;                    // cuts made before giving up
+        // a place said as a share of the length is about there: a cut farther off by these shares is as good, where that one leaves nothing but odd ends, or parts the bridge
+        const double OddShare = 0.06, BridgeShare = 0.15;
 
         readonly Stretched m_hull;
         readonly Slices m_slices;
@@ -459,13 +461,14 @@ namespace SEGenerator.Building
             if (cuts.Count == 0)
                 return !orThrow ? "no slice has anything to stretch" : throw new UserError("no slice of the hull has " + (bay ? "machines in dead space" : "a room's air") + " to stretch");
             if (StretchRequest.Share(m_request.At) is double share)
-                cuts = cuts.OrderBy(c => Math.Round(Math.Abs(m_slices.ShareOf(c.Station) - share), 2)).ToList();
+                cuts = cuts.OrderBy(c => Math.Round(Math.Abs(m_slices.ShareOf(c.Station) - share) + OddShare * c.Odd + (c.InBridge ? BridgeShare : 0), 2)).ToList();
             else if (station is int t)
                 cuts = cuts.OrderBy(c => Math.Abs(c.Station - t)).Where(c => !exact || c.Station == t).ToList();
             if (m_request.Among is (int from, int to) && !exact)
                 cuts = cuts.Where(c => c.Station >= from && c.Station <= to).ToList();
             var tried = new List<string>();
-            foreach (var cut in cuts.Take(Tries))
+            // (through the bridge where nowhere else does)
+            foreach (var cut in cuts.Where(c => !c.InBridge || exact || StretchRequest.Station(m_request.At) != null).Take(Tries).Concat(cuts.Where(c => c.InBridge).Take(Tries)).Distinct())
             {
                 var section = Stretched.Built(s => new Section(m_hull.Model, m_slices, cut, m_request, m_carriesAhead, s), s => s.Build(), out var faults);
                 if (faults.Count == 0)

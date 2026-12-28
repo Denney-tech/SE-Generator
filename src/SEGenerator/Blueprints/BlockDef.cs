@@ -58,6 +58,9 @@ namespace SEGenerator.Blueprints
         public readonly bool UsedInside;
         /// <summary>The m3 its inventories hold, in a world that doesn't enlarge them.</summary>
         public readonly double Holds;
+        /// <summary>The side it's made to stand on: the one the game builds it onto unless it's turned (its default mount point); null where the game names none, or several.</summary>
+        public Base6Directions.Direction? Base => m_base.Value;
+        readonly Lazy<Base6Directions.Direction?> m_base;
         /// <summary>It can hold items.</summary>
         public readonly bool HasInventory;
         /// <summary>The cell an air vent takes its air from and gives it to, as a port's; null for one that does neither.</summary>
@@ -74,6 +77,7 @@ namespace SEGenerator.Blueprints
         {
             Game = game;
             Key = KeyOf(game.Id);
+            m_base = new Lazy<Base6Directions.Direction?>(() => game.MountPoints?.Where(p => p.Default && p.Enabled).Select(p => p.Normal).Distinct().ToList() is List<Vector3I> on && on.Count == 1 ? Base6Directions.GetDirection(on[0]) : (Base6Directions.Direction?)null);
             try
             {
                 var grid = GridScene.Single(game);

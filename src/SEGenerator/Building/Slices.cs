@@ -31,6 +31,10 @@ namespace SEGenerator.Building
             /// <summary>Cells of rooms' air in it, and of the dead space a repeat of it has.</summary>
             public int Room, Bay;
             public int LeftOut, Sections;
+            /// <summary>Of its blocks in sight that are repeated, the share the hull doesn't go on with as the cut leaves them: a crest, a corner, one odd panel. Repeated, each is a box or a rib.</summary>
+            public double Odd;
+            /// <summary>It parts the bridge itself, which would grow instead of moving on.</summary>
+            public bool InBridge;
             /// <summary>The blocks that reach past the cut.</summary>
             public List<Block> Crossing;
             /// <summary>What a repeat of it would break.</summary>
@@ -121,6 +125,33 @@ namespace SEGenerator.Building
         bool HasTwin(Block b) => new[] { Way, Base6Directions.GetFlippedDirection(Way) }.Any(d => Grid.Cells.TryGetValue(b.Min.Next(d), out var o) && IsSame(b, o) && o.Min == b.Min.Next(d));
         public static bool IsSame(Block a, Block b) => a.Key == b.Key && a.Orientation.Equals(b.Orientation) && a.Extent == b.Extent;
 
+        /// <summary>The hull goes on, that way, with the section a block has at its face there.</summary>
+        bool GoesOn(Block b, Direction d)
+        {
+            if (!Grid.Cells.TryGetValue(b.Min.Next(d), out var next))
+                return false;
+            if (!ArmourShapes.IsHull(next))
+                return IsSolid(next) && Shell.Shape(b.Subtype) == "cube";
+            return !ArmourShapes.Tapers(next, Way) && ArmourShapes.PieceOf(next).Faces[(int)Base6Directions.GetFlippedDirection(d)] == ArmourShapes.PieceOf(b).Faces[(int)d];
+        }
+
+        /// <summary>A repeated block is in sight, from outside or from a room.</summary>
+        bool IsSeen(Block b, Share share) => (share == Share.Whole || share == Share.Section) && b.Cells().Any(c => Beside(c).Any(n => AirAt(n) is int air && !IsDead(air)));
+
+        /// <summary>A block's repeats would be of a kind with nothing beside them.</summary>
+        bool IsOdd(Block b)
+        {
+            if (!ArmourShapes.IsHull(b))
+                return !HasTwin(b);
+            if (ArmourShapes.PieceOf(b).Faces[(int)Way] == 0)
+                return false;
+            return !GoesOn(b, Way) && (ArmourShapes.Tapers(b, Way) || !GoesOn(b, Base6Directions.GetFlippedDirection(Way)));
+        }
+
+        HashSet<int> m_bridge;
+        /// <summary>The stations that a bridge has room in.</summary>
+        HashSet<int> Bridge => m_bridge ?? (m_bridge = new HashSet<int>(Design.Air.Rooms.Count == 0 ? new int[0] : Design.Uses.Rooms.ZoneOf.Where(z => z.Value == "bridge").Select(z => z.Key[Axis])));
+
         bool IsLaid(Block b)
         {
             int own = Base6Directions.GetIntVector(b.ToOwn(Way)) is var v && v.X != 0 ? 0 : v.Y != 0 ? 1 : 2;
@@ -139,13 +170,13 @@ namespace SEGenerator.Building
             double Score(Slice s)
             {
                 int gain = bay ? s.Bay : s.Room;
-                return moulded ? gain - 10 * Math.Abs(ShareOf(s.Station) - 0.5) - 0.25 * s.LeftOut - 3 * s.Crossing.Count
+                return moulded ? gain * (1 - s.Odd) - 10 * Math.Abs(ShareOf(s.Station) - 0.5) - 0.25 * s.LeftOut - 3 * s.Crossing.Count
                     : (s.Issues.Count == 0 ? 1000 : 0) + gain - 2 * s.LeftOut - 0.25 * s.Sections - 3 * (s.Crossing.Count + s.Lines) - 5 * s.Joins - 0.5 * Math.Abs(s.Station - middle);
             }
             var rooms = m_air.Where(c => c.Value >= 0 && Contains(c.Key)).Select(c => c.Key).GroupBy(c => c[Axis]).ToDictionary(g => g.Key, g => g.Count());
             var dead = Design.Air.Envelope.Enclosed.Where(c => Contains(c) && m_air.TryGetValue(c, out int air) && IsDead(air)).GroupBy(c => c[Axis]).ToDictionary(g => g.Key, g => g.Count());
             return Enumerable.Range(Grid.Min[Axis] + 1, Math.Max(Grid.Max[Axis] - Grid.Min[Axis] - 1, 0)).Select(t => Look(t, rooms.TryGetValue(t, out int r) ? r : 0, dead.TryGetValue(t, out int d) ? d : 0))
-                .Where(s => any ? At(s.Station).Count > 0 : (bay ? s.Bay : s.Room) > 0).OrderByDescending(Score).ToList();
+                .Where(s => any ? At(s.Station).Count > 0 : (bay ? s.Bay : s.Room) > 0).OrderBy(s => Within == null && s.InBridge ? 1 : 0).ThenByDescending(Score).ToList();
         }
 
         /// <summary>The cut between a slice and the one ahead of it, whatever it would gain.</summary>
@@ -156,6 +187,12 @@ namespace SEGenerator.Building
             string Named(IEnumerable<Block> blocks) => string.Join(", ", blocks.Select(b => b.Subtype == "" ? b.Type : b.Subtype).Distinct().OrderBy(n => n, StringComparer.Ordinal).Take(6));
             var by = At(station).ToLookup(b => Of(b, station));
             var s = new Slice { Station = station, Room = room, Bay = dead, LeftOut = by[Share.None].Count(), Sections = by[Share.Section].Count(), Crossing = by[Share.Crosses].ToList() };
+            if (Within == null)
+            {
+                var seen = by.SelectMany(g => g.Where(b => IsSeen(b, g.Key))).ToList();
+                s.Odd = seen.Count == 0 ? 0 : (double)seen.Count(IsOdd) / seen.Count;
+                s.InBridge = Bridge.Contains(station) && Bridge.Contains(station + Sign);
+            }
             if (s.Crossing.Count > 0)
                 s.Issues.Add("crossed by " + Named(s.Crossing));
             var lines = by[Share.None].Where(b => b.Ports.Any()).ToList();

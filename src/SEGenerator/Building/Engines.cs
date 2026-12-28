@@ -30,6 +30,17 @@ namespace SEGenerator.Building
             return def == null ? null : engines.Count > 0 ? m_site.Restyled(like, def, like.Min, like.Orientation) : m_site.Like(like, def, like.Min, like.Orientation, plain: true);
         }
 
+        /// <summary>The plating behind a thruster that wouldn't hold it, and the cubes that would.</summary>
+        IEnumerable<(Block was, Block now)> SeatsOf(Block engine)
+        {
+            var back = engine.ToGrid(Direction.Backward);
+            var behind = engine.Cells().Select(c => c.Next(back)).Where(c => !c.IsInsideInclusiveEnd(engine.Min, engine.Max) && IsPlating(c)).Select(c => m_site.Cells[c]).Distinct().ToList();
+            if (behind.Any(b => Mounts.Joined(engine, b, back)))
+                return new (Block, Block)[0];
+            return behind.Where(b => ArmourShapes.IsHull(b)).Select(b => (b, m_site.Like(b, BlockDef.Find("CubeBlock/" + (m_site.Grid.Large ? "Large" : "Small") + (ArmourShapes.IsHeavy(b.Def) ? "Heavy" : "") + "BlockArmorBlock"), b.Min, MyBlockOrientation.Identity, plain: true)))
+                .Where(s => !IsBurnt(s.Item2)).ToList();
+        }
+
         string WayOf(Block engine) => m_design.Frame.Named(engine.ToGrid(Direction.Backward));
 
         /// <summary>
@@ -159,6 +170,7 @@ namespace SEGenerator.Building
                 Places = () => Shell().Concat(m_first.Where(IsPlating)).Concat(placed ? m_vacated.Where(m_site.IsFree) : new Vector3I[0]).Distinct(Vector3I.Comparer),
                 Open = c => IsOpenFor(c, placed),
                 Displaces = b => PlatingFor(b, placed),
+                Seats = b => asked?.Shape == BankShape.Ring ? SeatsOf(b) : new (Block, Block)[0],
                 // (the placement rules first, then the bank's shape, and only then the fewest conveyor pieces)
                 Misses = (min, max) =>
                 {
@@ -185,7 +197,8 @@ namespace SEGenerator.Building
                 Accept = blocks => m_seal.Holds(ChangedBy(blocks)) && Passage?.Keeps(blocks) != false,
             };
             string why = growth.To(wanted);
-            if (banked && why != null)
+            // (what's asked to stand round the main one stands nowhere else: a carrier in the way may be reshaped for it)
+            if (banked && why != null && asked.Shape != BankShape.Ring)
             {
                 int onBanks = growth.Added.Count;
                 string full = why;

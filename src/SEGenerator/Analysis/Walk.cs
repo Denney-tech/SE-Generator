@@ -157,6 +157,53 @@ namespace SEGenerator.Analysis
             return left;
         }
 
+        /// <summary>Whether it stands in a cell right before one of its sides, in the middle: where one goes through a door there.</summary>
+        internal bool StandsBefore(Vector3I cell, Direction side)
+        {
+            const double Near = 0.75, Beside = 0.5;             // metres from that side, and from its middle
+            var on = Base6Directions.GetIntVector(side);
+            var way = Along(on);
+            var first = PlaceAt(Along(cell));
+            double half = Grid.CellSize / 2.0;
+            for (int x = 0; x < PerCell; x++)
+                for (int z = 0; z < PerCell; z++)
+                {
+                    double right = (x + 0.5) * Stride - half, ahead = (z + 0.5) * Stride - half;
+                    double to = right * way.X + ahead * way.Z, off = right * way.Z - ahead * way.X;
+                    if (half - to <= Near && Math.Abs(off) <= Beside && Enumerable.Range(0, RisePerCell).Any(y => m_stood.Contains(first + new Vector3I(x, y, z))))
+                        return true;
+                }
+            return false;
+        }
+
+        /// <summary>Whether it gets from some cells to others without going through a third lot.</summary>
+        internal bool Joins(HashSet<Vector3I> from, HashSet<Vector3I> to, HashSet<Vector3I> but)
+        {
+            var seen = new HashSet<Vector3I>(m_stood.Where(p => from.Contains(CellOf(p))), Vector3I.Comparer);
+            var todo = new Queue<Vector3I>(seen);
+            var climbed = new HashSet<Vector3I>(Vector3I.Comparer);
+            var byCell = m_columns.Count == 0 ? null : m_stood.Where(p => m_columns.ContainsKey(CellOf(p))).ToLookup(CellOf, Vector3I.Comparer);
+            void Reach(Vector3I p)
+            {
+                if (m_stood.Contains(p) && !but.Contains(CellOf(p)) && seen.Add(p))
+                    todo.Enqueue(p);
+            }
+            while (todo.Count > 0)
+            {
+                var p = todo.Dequeue();
+                var cell = CellOf(p);
+                if (to.Contains(cell))
+                    return true;
+                for (int dy = -m_climb; dy <= m_climb; dy++)
+                    foreach (var side in new[] { new Vector3I(1, dy, 0), new Vector3I(-1, dy, 0), new Vector3I(0, dy, 1), new Vector3I(0, dy, -1) })
+                        Reach(p + side);
+                if (m_columns.TryGetValue(cell, out var column))
+                    foreach (var q in column.Where(climbed.Add).SelectMany(c => byCell[c]))
+                        Reach(q);
+            }
+            return false;
+        }
+
         /// <summary>A place's feet, in the grid's metres.</summary>
         Vector3D FeetAt(Vector3I p)
         {
