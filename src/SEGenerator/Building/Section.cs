@@ -142,7 +142,7 @@ namespace SEGenerator.Building
                 return new List<string> { "what's repeated doesn't hold together" };
             Note = m_slices.Within is Stations w ? string.Format("{0} cells put in at stations {1} to {2}, {3} of row {4}: {5} blocks added, {6} moved out, {7} of them wedges at the ends", m_by, w.From, w.To, m_design.Frame.Named(m_way), m_station, m_added.Count, m_moves.Count, m_wedges)
                 : string.Format(CultureInfo.InvariantCulture, "{0} cells put in at station {1} ({2:0} % from the {3}): {4} blocks added, {5} moved on", m_by, m_station, 100 * m_slices.ShareOf(m_station),
-                m_request.Way == null ? "bow" : "side that grows", m_added.Count, m_moves.Count) + (m_carried > 0 ? ", " + m_carried + " runs carried through" : "") + (m_walls > 0 ? ", " + m_walls + " cells closed" : "")
+                m_request.Way == null ? "bow" : "side that grows", m_added.Count, m_moves.Count) + (m_carried > 0 ? ", " + m_carried + " runs carried through" : "") + (m_patterned > 0 ? ", " + m_patterned + " columns go on with their patterns" : "") + (m_mated > 0 ? ", " + m_mated + " pipes and beams carried on straight" : "") + (m_walls > 0 ? ", " + m_walls + " cells closed" : "")
                 + (m_voids > 0 ? ", " + m_voids + " cubes of the slice's filler not repeated" : "");
             var faults = Faults();
             return faults.Count > 0 || m_request.Zones.Count == 0 ? faults : Furnish();
@@ -290,6 +290,28 @@ namespace SEGenerator.Building
                 Add(r.Of, r.Def, In(cut, i + (r.Ahead ? r.Ends.Count : 1 - r.Ends.Count)), r.Pose);
         }
 
+        /// <summary>Goes on with the patterns the hull's columns make up to the cut, where they do.</summary>
+        void Patterns(HashSet<Block> ends)
+        {
+            int columns = 0;
+            foreach (var c in m_grid.Cells.Keys.Select(InSlice).Set().Sorted())
+            {
+                var here = At(c);
+                if (here != null && (ends.Contains(here) || m_gone.Contains(here)) || !(m_slices.PeriodAt(c, m_by) is int period && period > 0))
+                    continue;
+                for (int i = 1; i <= m_by; i++)
+                    if (At(In(c, (i - 1) % period + 1 - period)) is Block b)
+                        Add(b, b.Def, In(c, i), b.Orientation);
+                m_repeated.Add(c);
+                if (here != null)
+                    ends.Add(here);
+                columns++;
+            }
+            m_patterned = columns;
+        }
+
+        int m_patterned, m_mated;
+
         /// <summary>Puts a block in the new hull unless something stands there.</summary>
         /// <param name="plain">Only its colour is the other's.</param>
         bool Add(Block like, BlockDef def, Vector3I min, MyBlockOrientation pose, bool plain = false)
@@ -304,6 +326,8 @@ namespace SEGenerator.Building
 
         void Repeat(HashSet<Block> ends)
         {
+            if (Inserted.Notches != null)
+                Patterns(ends);
             foreach (var b in m_slice.Where(b => !ends.Contains(b) && !m_gone.Contains(b)))
             {
                 if (m_slices.Within != null && b.Min[m_axis] == b.Max[m_axis] && StraightOf(b, m_grid) is BlockDef straight)
@@ -330,6 +354,14 @@ namespace SEGenerator.Building
                     if (!(Held(b, m_way) is (BlockDef held, MyBlockOrientation turned)))
                         continue;
                     (def, pose) = (held, turned);
+                }
+                if (m_request.Moulded && m_slices.Within == null && share == Slices.Share.Whole && !floored && Slices.IsTrim(b) && m_slices.IsAlone(b))
+                {
+                    // (a corner of a pipe isn't followed by more corners: by the pipe, where there's one to carry it on, or by nothing)
+                    if (!(Mates.Straight(b, m_way) is (BlockDef on, MyBlockOrientation along)))
+                        continue;
+                    m_mated += def == on ? 0 : 1;
+                    (def, pose) = (on, along);
                 }
                 for (int i = 1; i <= m_by; i++)
                     if (Add(like, def, In(b.Min, i), pose, floored) && floored)

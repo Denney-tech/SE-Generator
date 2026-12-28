@@ -77,7 +77,7 @@ namespace SEGenerator.Building
                     {
                         Vector3I c = CellAt(i, j, k), next = c.Next(Way);
                         Block a = In(c), b = In(next);
-                        double parted = a != null && a == b ? (over.Contains(a) ? Crossed : 0) : Parted(a, b, c, next);
+                        double parted = a != null && a == b ? (over.Contains(a) ? Crossed : 0) : PeriodAt(c, by) > 0 ? 0 : Parted(a, b, c, next);
                         // (as near the station as is as good)
                         ended[i, j, k + 1] = (int)(Unit * (parted + 0.01 * Math.Abs(k - NotchMost + 1)));
                         if (k == NotchMost - 1)
@@ -160,6 +160,41 @@ namespace SEGenerator.Building
         // what a cut costs where it shows: a one-off piece repeated is the measure
         const double OneOff = 4, Crossed = 6, Line = 2, Bulkhead = 1.5, Hidden = 0.3, OnSkin = 0.4;
 
+        const int PeriodMost = 4;
+
+        /// <summary>
+        /// How many cells the pattern is long that a column makes up to one of its cells: two to a few that differ, twice over or more (a lamp every other cell, panels
+        /// by turns); 0 for none, or none that so many more cells go on with.
+        /// </summary>
+        public int PeriodAt(Vector3I c, int by)
+        {
+            var back = -Base6Directions.GetIntVector(Way);
+            bool Alike(Block a, Block b) => a == null || b == null ? a == b : IsSame(a, b) && HasPaintOf(a, b);
+            bool MayRepeat(Block b) => b == null || b.Def != null && b.Extent == Vector3I.One && (Structure.Contains(b.Family) && b.Family != "conveyors" || Laid.Contains(b.Family));
+            for (int p = 2; p <= Math.Min(PeriodMost, by); p++)
+            {
+                var cells = Enumerable.Range(0, p).Select(i => c + back * i).ToList();
+                var blocks = cells.Select(In).ToList();
+                if (blocks.All(b => Alike(b, blocks[0])))
+                    return 0;                           // (a run)
+                if (!cells.All(Contains) || !blocks.All(MayRepeat) || blocks.Select(IsSolid).Distinct().Count() > 1 || !cells.All(x => Alike(In(x), In(x + back * p))))
+                    continue;
+                // (a part of it may only stand before something else)
+                if (by % p == 0 || !Alike(In(c.Next(Way)), blocks[p - 1]))
+                    return p;
+            }
+            return 0;
+        }
+
+        static bool HasPaintOf(Block a, Block b) => a.Data.SkinSubtypeId == b.Data.SkinSubtypeId && ((Vector3)a.Data.ColorMaskHSV - (Vector3)b.Data.ColorMaskHSV).AbsMax() < 0.02f;
+
+        /// <summary>What's put on a wall or a hull and holds no air: a cut leaves it as it is, and goes on with the straight piece it ends in.</summary>
+        public static bool IsTrim(Block b) => s_trim.Contains(b.Family) && !IsSolid(b);
+        static readonly HashSet<string> s_trim = new HashSet<string> { "trusses, pipes and beams", "railings and trim", "interior lights and inset decor" };
+
+        /// <summary>One of its kind in its column.</summary>
+        public bool IsAlone(Block b) => !HasTwin(b);
+
         /// <summary>What shows of a column parted between two cells, the first of which is what's repeated.</summary>
         double Parted(Block a, Block b, Vector3I c, Vector3I next) => Ended(a, b, c, next) + (a != null && b != null && IsSeen(a, Share.Whole) ? Striped(a, b, c) : 0);
 
@@ -167,7 +202,7 @@ namespace SEGenerator.Building
         double Striped(Block a, Block b, Vector3I c)
         {
             var before = In(c.Next(Base6Directions.GetFlippedDirection(Way)));
-            bool Alike(Block x) => x != null && x.Data.SkinSubtypeId == a.Data.SkinSubtypeId && ((Vector3)x.Data.ColorMaskHSV - (Vector3)a.Data.ColorMaskHSV).AbsMax() < 0.02f;
+            bool Alike(Block x) => x != null && HasPaintOf(x, a);
             return Alike(b) ? 0 : Alike(before) ? 0.5 : 0.5 * OneOff;
         }
 
@@ -183,7 +218,7 @@ namespace SEGenerator.Building
             switch (share)
             {
                 case Share.Whole:
-                    return b != null && IsSame(a, b) ? 0 : isRun ? 0.5 * seen : ArmourShapes.IsHull(a) && !IsOdd(a) ? 0.5 * seen : OneOff * seen;
+                    return b != null && IsSame(a, b) ? 0 : isRun ? 0.5 * seen : ArmourShapes.IsHull(a) && !IsOdd(a) ? 0.5 * seen : IsTrim(a) ? (Mates.Straight(a, Way) == null ? 0.2 : Mates.Meet(a, b, Way) ? 0.4 : 1) * seen : OneOff * seen;
                 case Share.Section:
                     return IsOdd(a) ? 0.75 * OneOff * seen : ArmourShapes.Tapers(a, Way) ? seen : isRun || GoesOn(a, Way) ? 0.2 * seen : 0.6 * seen;
                 default:
