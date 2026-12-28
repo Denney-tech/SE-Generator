@@ -103,6 +103,24 @@ namespace SEGenerator.Blueprints
             return filled < N * N * N / 16 ? ((BlockDef, MyBlockOrientation)?)null : Nearest(like, wanted, used);
         }
 
+        /// <summary>The piece that best fills what's wanted of a cell; null where that's next to nothing.</summary>
+        /// <param name="isIn">Whether a point is wanted, by its place from the cell's middle, in cells.</param>
+        public static (BlockDef def, MyBlockOrientation pose)? Filling(Block like, Func<Vector3D, bool> isIn)
+        {
+            var wanted = new ulong[N];
+            int filled = 0;
+            for (int x = 0; x < N; x++)
+                for (int y = 0; y < N; y++)
+                    for (int z = 0; z < N; z++)
+                    {
+                        if (!isIn((new Vector3D(x, y, z) + 0.5) / N - 0.5))
+                            continue;
+                        wanted[z] |= 1ul << At(x, y, 0);
+                        filled++;
+                    }
+            return filled < N * N * N / 16 ? ((BlockDef, MyBlockOrientation)?)null : Nearest(like, wanted, (d, p) => 0);
+        }
+
         /// <summary>Whether a block's section changes from one face to the one across: a tip or a corner, not a piece a run is made of.</summary>
         public static bool Tapers(Block b, Direction face)
         {

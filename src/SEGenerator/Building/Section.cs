@@ -358,10 +358,14 @@ namespace SEGenerator.Building
                 if (m_request.Moulded && m_slices.Within == null && share == Slices.Share.Whole && !floored && Slices.IsTrim(b) && m_slices.IsAlone(b))
                 {
                     // (a corner of a pipe isn't followed by more corners: by the pipe, where there's one to carry it on, or by nothing)
-                    if (!(Mates.Straight(b, m_way) is (BlockDef on, MyBlockOrientation along)))
+                    if (Mates.Straight(b, m_way) is (BlockDef on, MyBlockOrientation along))
+                    {
+                        m_mated += def == on ? 0 : 1;
+                        (def, pose) = (on, along);
+                    }
+                    // (one people stand on is floor, and one that fills a hole in the hull or a wall is that)
+                    else if (!m_design.Walk.Reached.Contains(b.Min) && !m_design.Walk.Reached.Contains(b.Min.Next(m_design.Frame.Up)) && m_slices.IsInOneAir(b.Min))
                         continue;
-                    m_mated += def == on ? 0 : 1;
-                    (def, pose) = (on, along);
                 }
                 for (int i = 1; i <= m_by; i++)
                     if (Add(like, def, In(b.Min, i), pose, floored) && floored)

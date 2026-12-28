@@ -532,6 +532,7 @@ namespace SEGenerator.Building
                 if (dressed != null)
                     Notes.Add(dressed);
                 Warnings.AddRange(bare);
+                DressRooms();
                 CoverBanks();
             }
         }

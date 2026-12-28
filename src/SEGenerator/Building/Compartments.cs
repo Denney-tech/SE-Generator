@@ -15,7 +15,7 @@ namespace SEGenerator.Building
     /// An airlock has a second door, and may be cut into the hull instead. Of the best places the first is taken that people reach, that
     /// holds its air and that leaves the design as it was.
     /// </summary>
-    sealed class Compartments
+    sealed partial class Compartments
     {
         const int Tries = 4;                    // places built and looked at before giving up
         const int Height = 1;                   // cells
@@ -72,6 +72,8 @@ namespace SEGenerator.Building
             var skin = m_armour.Where(b => m_design.Air.Envelope.Skin.Contains(b.Min)).ToList();
             if (skin.Count > 0)
                 m_armour = skin;
+            m_style = new HullStyle(hull.Model.Main.Cells, m_design.Air.Envelope);
+            m_isPlain = request.IsPlain || request.IsCut;
         }
 
         Block At(Vector3I c) => m_site.Cells.TryGetValue(c, out var b) ? b : null;
@@ -108,11 +110,18 @@ namespace SEGenerator.Building
             var doors = new HashSet<Vector3I>(Vector3I.Comparer);
             foreach (var group in groups.Where(g => doors.Add(g[0].Door)).Take(Tries))         // (another shape at a door would meet the same)
             {
-                string fault = Build(group, turned: false);
-                if (fault == Leaks)                                     // (some doors' leaves stand at one side of their cell, and leave the cell to the other)
-                    fault = Build(group, turned: true);
-                if (fault == null)
-                    return;
+                string fault = null;
+                foreach (bool plain in m_request.IsPlain || m_request.IsCut ? new[] { true } : new[] { false, true })
+                {
+                    m_isPlain = plain;
+                    fault = Build(group, turned: false);
+                    if (fault == Leaks)                                 // (some doors' leaves stand at one side of their cell, and leave the cell to the other)
+                        fault = Build(group, turned: true);
+                    if (fault == null)
+                        return;
+                    if (!m_hasFoot)
+                        break;                                          // (paint is all it would do without)
+                }
                 tried.Add(group[0].Side + " at " + group[0].Door + ": " + fault);
             }
             throw new UserError(m_request + ": none of the best places leaves the design as it was:\n  " + string.Join("\n  ", tried));
@@ -352,6 +361,9 @@ namespace SEGenerator.Building
             };
         }
 
+        bool m_hasFoot;                         // a room's foot was eased into the hull
+        string m_finish;                        // what was done to a room's hull, for the notes
+
         Block Armour(BlockDef def, Vector3I c, MyBlockOrientation pose, Block like) => m_site.Like(like, def, c, pose, plain: true);
         static BlockDef Shape(string name, Block like) => BlockDef.Find("CubeBlock/Large" + (ArmourShapes.IsHeavy(like.Def) ? "Heavy" : "") + "BlockArmor" + name);
         Block Cube(Vector3I c, Block like) => Armour(Shape("Block", like), c, MyBlockOrientation.Identity, like);
@@ -393,14 +405,30 @@ namespace SEGenerator.Building
                         slopes[c] = ArmourShapes.Turns(corner).OrderBy(t => on.Sum(d => ArmourShapes.Bits(t.Faces[(int)d] ^ slopes[c.Next(d)].Faces[(int)Base6Directions.GetFlippedDirection(d)]))).First();
                 }
             }
-            foreach (var c in shell)
-                m_site.Add(slopes.TryGetValue(c, out var p) ? Armour(p.Def, c, p.Pose, like) : Cube(c, like));
+            var box = BoxOf(r);
+            var foot = m_isPlain || !bevels ? new List<(Vector3I cell, (BlockDef def, MyBlockOrientation pose) piece)>() : Foot(r, box, like);
+            m_hasFoot |= foot.Count > 0;
+            var its = foot.ToDictionary(f => f.cell, f => f.piece, Vector3I.Comparer);
+            var bands = m_isPlain ? new Dictionary<Vector3I, Block>(Vector3I.Comparer) : Bands(r, box, its.Keys, like);
+            foreach (var c in shell.Concat(its.Keys.Where(c => !r.Shell.Contains(c))))
+            {
+                bool isShaped = slopes.TryGetValue(c, out var p) || its.ContainsKey(c);
+                var piece = its.TryGetValue(c, out var fitted) ? Armour(fitted.def, c, fitted.pose, like) : p != null ? Armour(p.Def, c, p.Pose, like) : Cube(c, like);
+                var painted = bands.TryGetValue(c, out var band) ? band : isShaped && !m_isPlain ? m_style.Edge : null;
+                if (painted != null)
+                    (piece.Data.ColorMaskHSV, piece.Data.SkinSubtypeId) = (painted.Data.ColorMaskHSV, painted.Data.SkinSubtypeId);
+                m_site.Add(piece);
+            }
+            if (!m_isPlain && (bands.Count > 0 || its.Count > 0 || m_style.Edge != null))
+                m_finish = string.Join(", ", new[] { its.Count > 0 ? "its foot eased into the hull with " + its.Count + " pieces" : null, bands.Count > 0 ? "the hull's band of colour carried round it" : null, m_style.Edge != null ? "its edges in the hull's edge paint" : null }.Where(s => s != null));
         }
 
         /// <summary>Builds the rooms and looks at what came of it: null, and the hull has them, or what's wrong.</summary>
         string Build(IReadOnlyList<Room> rooms, bool turned)
         {
             m_site.Back(0);
+            m_finish = null;
+            m_hasFoot = false;
             var door = m_site.Blocks.Where(b => (b.Type == "Door" || b.Type == "AirtightSlideDoor") && b.Extent == Vector3I.One && b.Def != null).GroupBy(b => b.Def).OrderByDescending(g => g.Count()).FirstOrDefault()?.First();
             var def = door?.Def ?? BlockDef.Find("Door/");
             int cut = 0, armour = 0;
@@ -448,11 +476,13 @@ namespace SEGenerator.Building
             m_hull.Take(m_site.Build, model);
             m_hull.Model.Zoned = m_hull.Model.Zoned.Concat(rooms.Where(r => r.Zone != null).Select(r => (r.Zone, r.Cells.Concat(r.Passage).Set()))).ToList();
             m_hull.Locks.AddRange(rooms.Where(r => m_request.IsAirlock && r.Outer != null).Select(r => new Lock { Inner = r.Door, Outer = r.Outer.Value, Cells = r.Cells.Concat(r.Passage).Set(), IsCut = m_request.IsCut, IsUseful = IsAirtight(r) }));
+            if (!m_isPlain)
+                m_hull.Grown.AddRange(rooms.Select(r => new Grown { Door = r.Door, Outer = r.Outer, Way = r.Way, Cells = r.Cells.Set(), Shell = r.Shell.Set(), Style = m_style }));
             var first = rooms[0];
             m_hull.Notes.Add((first.Zone == null ? "a room" : m_request.IsAirlock ? "an airlock" : "a room for " + first.Zone) + (m_request.IsCut ? " cut into the hull, " : " built onto the hull, ") + string.Join(" and ", rooms.Select(r => r.Side)) + ": "
                 + first.Cells.Count / Height + " cells of floor" + (rooms.Count > 1 ? " each" : "") + (m_request.IsCut ? "" : " (" + first.Depth + " out, " + first.Span + " along)") + ", a door (" + def.Key + ") at " + string.Join(" and ", rooms.Select(r => r.Door))
                 + (first.Outer == null ? "" : ", another out at " + first.Outer) + "; " + (armour > 0 ? armour + " blocks of armour added, " : "") + cut + " of the hull's taken out" + (first.Square.Count > 0 ? ", " + first.Square.Count + (first.Square.Count == 1 ? " piece made a cube to seal it" : " pieces made cubes to seal it") : "")
-                + (rooms.FirstOrDefault(r => r.IsSpare) is Room spare ? "; its image on the other side is a spare room" + (spare.Zone == null ? "" : ", suggested for: " + spare.Zone) : ""));
+                + (rooms.FirstOrDefault(r => r.IsSpare) is Room spare ? "; its image on the other side is a spare room" + (spare.Zone == null ? "" : ", suggested for: " + spare.Zone) : "") + (m_finish == null ? "" : "; " + m_finish));
             return null;
         }
 

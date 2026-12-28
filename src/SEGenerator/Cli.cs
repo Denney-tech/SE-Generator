@@ -24,7 +24,7 @@ namespace SEGenerator
             + "                                            (one JSON file a design in DIR, written anew each run: ask for all of it at once)\n"
             + "  SEGenerator reproduce --out DIR [--target [grid:G:]NAME=SPEC] [--stage [grid:G:]STAGE=FIDELITY] [--no-symmetry] [--most]\n"
             + "                        [--stretch AT:CELLS[:moulded][:cut=notched|flat][:floor=fill|copy][:runs=carry|profile][:interior=void|fill][:axis=x+][:mirror=both|one]]\n"
-            + "                        [--decks N] [--cockpit CELLS] [--fair] [--grow FLOOR[:SIDE[:auto|mirror|none[:spare|match[:ZONE[:bolted|hull]]]]]]\n"
+            + "                        [--decks N] [--cockpit CELLS] [--fair] [--grow FLOOR[:SIDE[:auto|mirror|none[:spare|match[:ZONE[:bolted|hull|plain]]]]]]\n"
             + "                        [--airlock-automation interlock|cycle|none] [--airlock-tank] [--crew [grid:G=]N[:TIER]] [--passengers [grid:G=]N[:TIER]] [--ships N] [--remove-ship GRID] [--ship-name GRID=NAME]\n"
             + "                        [--layout sort|KIND=DECK|KIND=any] [--edits FILE[:after=stretch|bulge|cockpit|decks|build]] [--seed N] [--keep accel+power+storage+h2+solar] [--machinery-rooms dead|walls|hidden|both] [--machinery-hosts ROOM,ROOM]\n"
             + "                        [--fidelity F] [--dlcs all|none|owned|NAME,NAME] [--style LOOK|LAYER:NAME=LOOK]\n"

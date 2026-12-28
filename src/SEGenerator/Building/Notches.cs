@@ -16,13 +16,19 @@ namespace SEGenerator.Building
     {
         const int NotchMost = 4;                // cells ahead of the station or behind it
         const double Worth = 0.8;               // of what the flat cut shows: a notched one shows less, or isn't made
+        const double Roomy = 0.85;              // of the floor the flat cut adds: a notched one that goes round the rooms adds none
         const int Turns = 12;                   // that columns are held together more in
         const int Unit = 1000, Whole = 100000000;
 
         /// <summary>{a column, its cell at 0 along the way: the slice it's cut after}, where that isn't the cut's own; null where a flat cut does as well.</summary>
-        public Dictionary<Vector3I, int> Notched(Slice cut, int by, out string note)
+        /// <param name="floor">What a column costs that's parted beside the floor the station has there.</param>
+        public Dictionary<Vector3I, int> Notched(Slice cut, int by, double floor, out string note) => Notched(cut, by, floor, out note, out _);
+
+        /// <param name="shown">What shows of the cut it makes, or of the flat one.</param>
+        public Dictionary<Vector3I, int> Notched(Slice cut, int by, double floor, out string note, out double shown)
         {
             note = null;
+            shown = double.PositiveInfinity;
             int deep = 2 * NotchMost;                   // cells of a column that may go either way
             Vector3I min = Grid.Min, max = Grid.Max;
             int[] across = new[] { 0, 1, 2 }.Where(i => i != Axis).ToArray();
@@ -78,8 +84,8 @@ namespace SEGenerator.Building
                         Vector3I c = CellAt(i, j, k), next = c.Next(Way);
                         Block a = In(c), b = In(next);
                         double parted = a != null && a == b ? (over.Contains(a) ? Crossed : 0) : PeriodAt(c, by) > 0 ? 0 : Parted(a, b, c, next);
-                        // (as near the station as is as good)
-                        ended[i, j, k + 1] = (int)(Unit * (parted + 0.01 * Math.Abs(k - NotchMost + 1)));
+                        // (as near the station as is as good; and floor there is what the hull is lengthened for)
+                        ended[i, j, k + 1] = (int)(Unit * (parted + 0.01 * Math.Abs(k - NotchMost + 1) + (IsWalked(CellAt(i, j, NotchMost - 1)) && !IsWalked(c) ? floor : 0)));
                         if (k == NotchMost - 1)
                             flat += a != null && a == b ? Crossed : parted;
                     }
@@ -93,6 +99,7 @@ namespace SEGenerator.Building
                             beside.Add((Node(i, j, k), Node(x, y, k), (int)(Unit * Sheared(In(c), In(o), c, o))));
                         }
 
+            shown = flat;
             // each time the columns that would lie open to another's air beside them are held together more
             var stations = new int[wide, high];
             var held = new int[beside.Count];
@@ -144,10 +151,26 @@ namespace SEGenerator.Building
                         at[OfColumn(CellAt(i, j, 0))] = cut.Station + Sign * (stations[i, j] - NotchMost + 1);
             if (at.Count == 0)
                 return null;
+            int walked = 0, flatWalked = 0;
+            for (int i = 0; i < wide; i++)
+                for (int j = 0; j < high; j++)
+                {
+                    walked += IsWalked(CellAt(i, j, stations[i, j])) ? 1 : 0;
+                    flatWalked += IsWalked(CellAt(i, j, NotchMost - 1)) ? 1 : 0;
+                }
+            if (walked < Roomy * flatWalked)
+                return null;
             int from = at.Values.Append(cut.Station).Min(), to = at.Values.Append(cut.Station).Max();
+            shown = least;
             note = string.Format(System.Globalization.CultureInfo.InvariantCulture, "a notched cut, stations {0} to {1}: it parts {2:0} % less of what shows", from, to, 100 * (1 - least / flat));
             return at;
         }
+
+        bool IsWalked(Vector3I c) => Design.Walk.Reached.Contains(c) && Design.Air.RoomOf.ContainsKey(c);
+
+        /// <summary>The cells of floor in a slice that people walk on, indoors.</summary>
+        public int FloorAt(int station) => (m_floor ?? (m_floor = Design.Walk.Reached.Where(IsWalked).GroupBy(c => c[Axis]).ToDictionary(g => g.Key, g => g.Count()))).TryGetValue(station, out int cells) ? cells : 0;
+        Dictionary<int, int> m_floor;
 
         Vector3I OfColumn(Vector3I c)
         {

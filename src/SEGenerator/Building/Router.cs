@@ -62,6 +62,7 @@ namespace SEGenerator.Building
         readonly Seal m_seal;
         readonly HashSet<Vector3I> m_hull;
         readonly HashSet<Block> m_laid = new HashSet<Block>();
+        readonly HashSet<Vector3I> m_behind = new HashSet<Vector3I>(Vector3I.Comparer);     // the cells before the ports of the block being joined
         readonly HashSet<Vector3I> m_leaks = new HashSet<Vector3I>(Vector3I.Comparer);      // plating on the ways that failed for the block being joined
         HashSet<Vector3I> m_worked;                     // what's worked in ahead of the design's tools
         readonly HashSet<Vector3I> m_feeds = new HashSet<Vector3I>(Vector3I.Comparer);
@@ -147,6 +148,7 @@ namespace SEGenerator.Building
 
         List<Block> Connect(Block b, Func<Block, bool> wanted, int? longest, double? outside)
         {
+            m_behind.Clear();
             m_leaks.Clear();                                    // (what didn't do for another block may for this one)
             var nets = new Networks(m_site.Blocks);
             var goals = new HashSet<Block>(nets.Of.Where(o => o.Key != b && wanted(o.Key)).Select(o => o.Value));
@@ -174,6 +176,7 @@ namespace SEGenerator.Building
                     }
                 }
                 starts.Add((at, p.Direction));
+                m_behind.Add(at);
             }
             var ends = new Dictionary<Vector3I, List<Direction>>(Vector3I.Comparer);
             foreach (var p in nets.At.Where(p => goals.Contains(nets.Of[p.Value])))
@@ -232,11 +235,12 @@ namespace SEGenerator.Building
         /// <summary>What a piece in a cell would cost, and where it would run; null where none may stand.</summary>
         (double cost, Run run)? Cost(Vector3I c, double? outside)
         {
-            if (m_rooms.Kept.Contains(c) && !Filler.Contains(c) || m_worked.Contains(c) || m_apart.Contains(c) || m_site.Others.Contains(c) || m_site.FlamesIn(c).Count > 0)     // (a junction fills its cell, so any flame in it burns it)
+            bool isLining = MaySwap && outside == null && m_behind.Contains(c) && m_site.Cells.TryGetValue(c, out var wall) && IsLining(wall);
+            if (m_rooms.Kept.Contains(c) && !isLining && !Filler.Contains(c) || m_worked.Contains(c) || m_apart.Contains(c) || m_site.Others.Contains(c) || m_site.FlamesIn(c).Count > 0)     // (a junction fills its cell, so any flame in it burns it)
                 return null;
             if (m_site.Cells.TryGetValue(c, out var b))
             {
-                if (m_leaks.Contains(c) || m_laid.Contains(b) || b.Extent != Vector3I.One || !Filler.Contains(c) && !(MaySwap && IsPlating(b)))
+                if (m_leaks.Contains(c) || m_laid.Contains(b) || b.Extent != Vector3I.One || !Filler.Contains(c) && !isLining && !(MaySwap && IsPlating(b)))
                     return null;
                 return (Shell.Shape(b.Subtype) == "cube" ? HullCost : ShapedCost, Run.Hull);
             }
@@ -246,6 +250,9 @@ namespace SEGenerator.Building
                 return null;
             return (outside ?? OutsideAllowed, Run.Outside);
         }
+
+        /// <summary>A wall that does nothing else: where a block stands before it with a port, nobody sees it go. (Not for a way over the outside, which is seen.)</summary>
+        static bool IsLining(Block b) => b.Hand == null && b.Type == "CubeBlock" && b.Ports.Count() == 0;
 
         bool IsPlating(Block b) => b.Hand == null && (m_site.Build.StageOf(b) == Stage.Skin || Walls.Contains(b.Family) && b.Min.Neighbours().Any(IsOpenOutside));
 

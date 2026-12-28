@@ -236,6 +236,9 @@ namespace SEGenerator.Building
             return new HashSet<int>(run.SelectMany(c => Beside(c).Where(n => !run.Contains(n)).Append(c).Append(c.Next(Way))).Select(AirAt).Where(a => a != null).Select(a => Math.Max(a.Value, Dead)));
         }
 
+        /// <summary>All round a cell there's one kind of air that's breathed or open, or something solid.</summary>
+        public bool IsInOneAir(Vector3I c) => Onto(new HashSet<Vector3I>(new[] { c }, Vector3I.Comparer)) is var onto && onto.Count == 1 && !onto.Contains(Dead);
+
         public IEnumerable<Vector3I> Beside(Vector3I c) => Cells.Around.Where(d => Frame.Square(d, Way)).Select(d => c.Next(d));
     }
 }
