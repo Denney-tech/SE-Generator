@@ -247,7 +247,7 @@ namespace SEGenerator.Building
             var first = m_site.Sketch(m_like, m_like.Def, s.Min, Poses[s.Pose]);
             var twin = Mirror is (int axis, double plane) && first.Min[axis] + first.Max[axis] != (int)Math.Round(2 * plane) ? m_site.Mirror(first, axis, plane) : null;
             double weighed = m_site.Mass;                              // (before its seat changes too)
-            foreach (var (was, now) in new[] { first, twin }.Where(b => b != null).SelectMany(Seats).ToList())
+            foreach (var (was, now) in new[] { first, twin }.Where(b => b != null).SelectMany(Seats).GroupBy(s => s.was).Select(g => g.First()).ToList())     // (a pair may stand on both sides of one)
             {
                 m_site.Remove(was);
                 m_site.Add(now);
