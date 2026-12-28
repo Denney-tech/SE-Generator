@@ -65,13 +65,16 @@ namespace SEGenerator.Blueprints
                 return null;
             if (Off(Turned(b.Def, b.Orientation), wanted) == 0)
                 return (b.Def, b.Orientation);
-            return Nearest(b, wanted, used);
+            return Nearest(b, wanted, used, face);
         }
 
         /// <summary>The piece that best fills a part of its cell: all that fit best, the most used first; a mod's piece only where the block it's like is one.</summary>
-        static (BlockDef def, MyBlockOrientation pose) Nearest(Block like, ulong[] wanted, Func<BlockDef, MyBlockOrientation, int> used)
+        static (BlockDef def, MyBlockOrientation pose) Nearest(Block like, ulong[] wanted, Func<BlockDef, MyBlockOrientation, int> used, Direction? along = null)
         {
             var pieces = Pieces(like.Def).Append(like.Def).Distinct().SelectMany(d => s_poses.Select(p => (def: d, pose: p, off: Off(Turned(d, p), wanted)))).ToList();
+            // (one that tapers, put one after another, is a row of teeth)
+            if (along is Direction way && pieces.Where(p => Off(Along(Turned(p.def, p.pose), way), Turned(p.def, p.pose)) == 0).ToList() is var even && even.Count > 0)
+                pieces = even;
             int least = pieces.Min(p => p.off);
             var best = pieces.Where(p => p.off == least).OrderByDescending(p => used(p.def, p.pose)).ThenBy(p => p.def.Key.EndsWith("BlockArmorBlock") ? 0 : 1).First();
             return (best.def, best.pose);

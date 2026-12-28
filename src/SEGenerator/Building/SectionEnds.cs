@@ -50,7 +50,7 @@ namespace SEGenerator.Building
             double middle = cells.Count == 0 ? 0 : cells.Average(c => (double)c[m_axis]);
             if ((m_station - middle) * m_slices.Sign <= 0.25)
                 return new Block[0];
-            return m_slices.At(m_station).Where(b => b.Cells().All(c => Ahead(c) == 0 && IsOut(c.Next(m_way)) && IsOut(c.Next(m_back))) && !b.Cells().SelectMany(c => c.Neighbours()).Any(m_air.RoomOf.ContainsKey));
+            return m_slice.Where(b => b.Cells().All(c => Ahead(c) == 0 && IsOut(c.Next(m_way)) && IsOut(c.Next(m_back))) && !b.Cells().SelectMany(c => c.Neighbours()).Any(m_air.RoomOf.ContainsKey));
         }
 
         /// <summary>The section's two ends along the hull: the last station it has, and the way out of it.</summary>

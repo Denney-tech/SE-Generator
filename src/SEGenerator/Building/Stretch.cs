@@ -470,11 +470,19 @@ namespace SEGenerator.Building
             // (through the bridge where nowhere else does)
             foreach (var cut in cuts.Where(c => !c.InBridge || exact || StretchRequest.Station(m_request.At) != null).Take(Tries).Concat(cuts.Where(c => c.InBridge).Take(Tries)).Distinct())
             {
-                var section = Stretched.Built(s => new Section(m_hull.Model, m_slices, cut, m_request, m_carriesAhead, s), s => s.Build(), out var faults);
+                // (each column where that shows least; flat, where something comes of it)
+                string how = null;
+                var notches = m_request.Moulded && m_request.Notches && m_slices.Within == null ? m_slices.Notched(cut, m_request.By, out how) : null;
+                var section = Stretched.Built(s => new Section(m_hull.Model, m_slices, cut, m_request, m_carriesAhead, s, notches), s => s.Build(), out var faults);
+                if (faults.Count > 0 && notches != null)
+                {
+                    how = "a notched cut isn't made here: " + string.Join(", ", faults.Take(2));
+                    section = Stretched.Built(s => new Section(m_hull.Model, m_slices, cut, m_request, m_carriesAhead, s), s => s.Build(), out faults);
+                }
                 if (faults.Count == 0)
                 {
                     var (model, now, filler, notes) = (m_hull.Model, m_hull.Now, m_hull.Filler, m_hull.Notes.Count);
-                    m_hull.Take(section, cut.Issues.Count > 0 && !m_request.Moulded ? "; not a clean cut (" + string.Join("; ", cut.Issues) + "), but nothing came of it" : "");
+                    m_hull.Take(section, cut.Issues.Count > 0 && !m_request.Moulded ? "; not a clean cut (" + string.Join("; ", cut.Issues) + "), but nothing came of it" : "" + (how == null ? "" : "; " + how));
                     if (!(then?.Invoke(cut.Station) is string fault))
                         return null;
                     (m_hull.Model, m_hull.Now, m_hull.Filler) = (model, now, filler);

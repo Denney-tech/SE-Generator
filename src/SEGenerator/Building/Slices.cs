@@ -14,7 +14,7 @@ namespace SEGenerator.Building
     /// corridor, a cargo deck, a run of plating), so repeating one again invents nothing. The cut is between a slice and the one ahead
     /// of it, and the slice is what's repeated.
     /// </summary>
-    sealed class Slices
+    sealed partial class Slices
     {
         const double Spans = 0.95;              // a model that reaches this much of its cell along the way is laid in runs
 
