@@ -473,6 +473,7 @@ namespace SEGenerator.Building
             if (m_request.Among is (int from, int to) && !exact)
                 cuts = cuts.Where(c => c.Station >= from && c.Station <= to).ToList();
             bool notches = m_request.Moulded && m_request.Notches && m_slices.Within == null, isFree = station == null && StretchRequest.Share(m_request.At) == null && m_request.Among == null;
+            var roomy = new List<Slices.Slice>();       // with floor enough
             if (notches && isFree)
             {
                 // (of the best, those first that show least for the floor they add)
@@ -485,6 +486,7 @@ namespace SEGenerator.Building
                 int most = best.Select(c => m_slices.FloorAt(c.Station)).DefaultIfEmpty(0).Max();
                 best = best.Where(c => m_slices.FloorAt(c.Station) >= FloorShare * most).OrderBy(Shows).ToList();
                 cuts = best.Concat(cuts.Except(best)).ToList();
+                roomy = best;
             }
             var tried = new List<string>();
             // (through the bridge where nowhere else does)
@@ -492,7 +494,7 @@ namespace SEGenerator.Building
             // (each column where that shows least; flat, where something comes of it: at the same station, or after a few others where any will do)
             var ways = tries.SelectMany(c => notches ? s_floorCosts.Select(f => (cut: c, floor: (double?)f)).Append((c, null)) : new[] { (cut: c, floor: (double?)null) });
             if (notches && isFree)
-                ways = tries.Take(NotchedTries).SelectMany(c => s_floorCosts.Select(f => (c, (double?)f))).Concat(tries.Select(c => (c, (double?)null)));
+                ways = tries.Where(roomy.Contains).Take(NotchedTries).SelectMany(c => s_floorCosts.Select(f => (c, (double?)f))).Concat(tries.Select(c => (c, (double?)null)));
             string refused = null;
             int notchedBuilds = 0;
             (int station, Dictionary<Vector3I, int> at) last = (0, null);

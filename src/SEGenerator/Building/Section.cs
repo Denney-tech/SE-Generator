@@ -299,6 +299,8 @@ namespace SEGenerator.Building
                 var here = At(c);
                 if (here != null && (ends.Contains(here) || m_gone.Contains(here)) || !(m_slices.PeriodAt(c, m_by) is int period && period > 0))
                     continue;
+                if (here != null && m_request.Moulded && !m_request.FillsInterior && IsFiller(here))
+                    continue;                                   // (left out, whatever its paint)
                 for (int i = 1; i <= m_by; i++)
                     if (At(In(c, (i - 1) % period + 1 - period)) is Block b)
                         Add(b, b.Def, In(c, i), b.Orientation);
@@ -811,22 +813,16 @@ namespace SEGenerator.Building
             var left = m_old.Grids.Where(g => g.Parent == null && g != m_grid && g.TreeBlocks > 0).ToList();
             var docks = Docks.OrderBy(d => d.locked ? 0 : 1).ToList();
             var held = m_grid.Tree.Select(g => (g, by: (int?)null)).ToDictionary(x => x.g, x => x.by);        // (the hull's own blocks go each its way)
-            for (bool any = true; any;)
+            var craft = left.SelectMany(g => g.Tree.Select(x => (x, g))).ToDictionary(x => x.x, x => x.g);
+            // (one craft at a time, so that none goes by a connector it's only near while a locked one may still say where it goes)
+            while (docks.SelectMany(d => new[] { (at: d.a, from: d.b), (at: d.b, from: d.a) }).FirstOrDefault(d => held.ContainsKey(d.at.Grid) && !held.ContainsKey(d.from.Grid) && craft.ContainsKey(d.from.Grid)) is var next && next.at != null)
             {
-                any = false;
-                foreach (var g in left.ToList())
-                {
-                    var tree = new HashSet<Grid>(g.Tree);
-                    var at = docks.Select(d => tree.Contains(d.a.Grid) ? d.b : tree.Contains(d.b.Grid) ? d.a : null).FirstOrDefault(b => b != null && !tree.Contains(b.Grid) && held.ContainsKey(b.Grid));
-                    if (at == null)
-                        continue;
-                    int shift = held[at.Grid] ?? (at.Grid == m_grid ? ShiftOf(at) : on.TryGetValue(at.Grid, out int by) ? by : 0);
-                    Go(g, shift);
-                    foreach (var x in tree)
-                        held[x] = shift;
-                    left.Remove(g);
-                    any = true;
-                }
+                var (at, g) = (next.at, craft[next.from.Grid]);
+                int shift = held[at.Grid] ?? (at.Grid == m_grid ? ShiftOf(at) : on.TryGetValue(at.Grid, out int by) ? by : 0);
+                Go(g, shift);
+                foreach (var x in g.Tree)
+                    held[x] = shift;
+                left.Remove(g);
             }
             foreach (var g in left)
                 Go(g, Ahead(Vector3I.Round(MiddleOf(g))) > 0 ? m_by : 0);

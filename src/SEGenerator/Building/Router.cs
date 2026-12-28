@@ -127,7 +127,9 @@ namespace SEGenerator.Building
         /// </summary>
         public List<Block> Connect(Block b, Func<Block, bool> wanted, int? longest = null)
         {
-            var pieces = Connect(b, wanted, longest, Outside == Over.Allow ? OutsideAllowed : (double?)null);
+            if (Outside == Over.Allow)
+                return Connect(b, wanted, longest, OutsideAllowed) ?? Connect(b, wanted, longest, null);      // (inside, through the wall behind a port)
+            var pieces = Connect(b, wanted, longest, null);
             return pieces == null && Outside == Over.Avoid ? Connect(b, wanted, longest, OutsideCost) : pieces;
         }
 
@@ -252,7 +254,8 @@ namespace SEGenerator.Building
         }
 
         /// <summary>A wall that does nothing else: where a block stands before it with a port, nobody sees it go. (Not for a way over the outside, which is seen.)</summary>
-        static bool IsLining(Block b) => b.Hand == null && b.Type == "CubeBlock" && b.Ports.Count() == 0;
+        static bool IsLining(Block b) => b.Hand == null && b.Type == "CubeBlock" && s_lining.Contains(b.Family) && !b.Ports.Any();
+        static readonly HashSet<string> s_lining = new HashSet<string> { "walls and pillars", "trusses, pipes and beams", "light armour", "heavy armour", "armour panels" };
 
         bool IsPlating(Block b) => b.Hand == null && (m_site.Build.StageOf(b) == Stage.Skin || Walls.Contains(b.Family) && b.Min.Neighbours().Any(IsOpenOutside));
 

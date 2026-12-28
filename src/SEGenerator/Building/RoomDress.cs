@@ -15,17 +15,29 @@ namespace SEGenerator.Building
             foreach (var r in m_stretched?.Grown ?? new List<Grown>())
             {
                 Direction up = m_design.Frame.Up;
-                var its = new[] { (r.Style.Window, Windows(r, up), "windows"), (r.Style.Light, Lights(r), "lights"), (r.Style.Trim, TrimOf(r, up), "blocks of trim") };
+                HullStyle.Worn window = Permitted(r.Style.Window), light = Permitted(r.Style.Light), trim = Permitted(r.Style.Trim);
+                var its = new[] { (window, Windows(r, window, up), "windows"), (light, Lights(r, light), "lights"), (trim, TrimOf(r, trim, up), "blocks of trim") };
                 var done = its.Where(i => i.Item2 > 0).Select(i => i.Item2 + " " + i.Item3 + " (" + i.Item1.Like.Key + ")").ToList();
-                var none = its.Where(i => i.Item1 == null).Select(i => i.Item3).ToList();
+                foreach (var worn in new[] { (r.Style.Window, window), (r.Style.Light, light), (r.Style.Trim, trim) }.Where(w => w.Item1 != null && w.Item2 == null).Select(w => w.Item1))
+                    Warnings.Add("the room at " + r.Door + " goes without " + worn.Like.Key + ", which the hull wears: it needs a DLC the build may not use, and has no other look");
+                var none = new[] { (r.Style.Window, 0, "windows"), (r.Style.Light, 0, "lights"), (r.Style.Trim, 0, "blocks of trim") }.Where(i => i.Item1 == null).Select(i => i.Item3).ToList();
                 Notes.Add("the room at " + r.Door + " dressed as the hull is: " + (done.Count > 0 ? string.Join(", ", done) : "nothing more has a place on it") + (none.Count > 0 ? "; the hull has no style of its own for " + string.Join(" or ", none) : ""));
             }
         }
 
-        /// <summary>Windows in the room's side walls and beside its outer door, where a person looks out: side by side, or every other cell, as the hull has them.</summary>
-        int Windows(Grown r, Direction up)
+        /// <summary>A block the hull wore before its looks were seen to, in the look and skin the build may use; null where it has none.</summary>
+        HullStyle.Worn Permitted(HullStyle.Worn worn)
         {
-            if (!(r.Style.Window is HullStyle.Worn worn))
+            if (worn == null || !(m_request.Looks.Choose(worn.Like.Def, m_main) is BlockDef def))
+                return null;
+            var like = m_site.Restyled(worn.Like, def, worn.Like.Min, worn.Like.Orientation, bare: !m_request.Looks.AllowsSkin(worn.Like.Data.SkinSubtypeId));
+            return new HullStyle.Worn { Like = like, Out = worn.Out, Along = worn.Along, InRows = worn.InRows, Count = worn.Count };
+        }
+
+        /// <summary>Windows in the room's side walls and beside its outer door, where a person looks out: side by side, or every other cell, as the hull has them.</summary>
+        int Windows(Grown r, HullStyle.Worn worn, Direction up)
+        {
+            if (worn == null)
                 return 0;
             int count = 0;
             foreach (var side in Cells.Around.Where(d => Frame.Square(d, up) && d != Base6Directions.GetFlippedDirection(r.Way)))
@@ -46,9 +58,9 @@ namespace SEGenerator.Building
         }
 
         /// <summary>The hull's outside lights beside the door that opens onto space.</summary>
-        int Lights(Grown r)
+        int Lights(Grown r, HullStyle.Worn worn)
         {
-            if (!(r.Style.Light is HullStyle.Worn worn) || !(r.Outer is Vector3I outer))
+            if (worn == null || !(r.Outer is Vector3I outer))
                 return 0;
             int count = 0;
             var along = Base6Directions.GetPerpendicular(worn.Out);
@@ -64,9 +76,9 @@ namespace SEGenerator.Building
         }
 
         /// <summary>A line of the hull's trim along the room's roof, off to the side of its way through.</summary>
-        int TrimOf(Grown r, Direction up)
+        int TrimOf(Grown r, HullStyle.Worn worn, Direction up)
         {
-            if (!(r.Style.Trim is HullStyle.Worn worn))
+            if (worn == null)
                 return 0;
             var on = Base6Directions.GetIntVector(r.Way);
             var across = Base6Directions.GetIntVector(Base6Directions.GetCross(r.Way, up));
@@ -89,7 +101,7 @@ namespace SEGenerator.Building
         /// <summary>Puts a block on the outside, where there's room for it, something holds it and nobody's way is barred.</summary>
         bool Fit(Block b)
         {
-            if (!m_site.Clear(b) || !IsOutside(b.Min) || !m_site.Holds(b))
+            if (!m_site.Clear(b) || m_router.IsWorked(b.Min) || !IsOutside(b.Min) || !m_site.Holds(b))
                 return false;
             int mark = m_site.Mark;
             m_site.Add(b);

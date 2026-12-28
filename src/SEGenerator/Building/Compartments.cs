@@ -110,7 +110,7 @@ namespace SEGenerator.Building
             var doors = new HashSet<Vector3I>(Vector3I.Comparer);
             foreach (var group in groups.Where(g => doors.Add(g[0].Door)).Take(Tries))         // (another shape at a door would meet the same)
             {
-                string fault = null;
+                string fault = null, styled = null;
                 foreach (bool plain in m_request.IsPlain || m_request.IsCut ? new[] { true } : new[] { false, true })
                 {
                     m_isPlain = plain;
@@ -118,7 +118,12 @@ namespace SEGenerator.Building
                     if (fault == Leaks)                                 // (some doors' leaves stand at one side of their cell, and leave the cell to the other)
                         fault = Build(group, turned: true);
                     if (fault == null)
+                    {
+                        if (styled != null)
+                            m_hull.Notes.Add("warning: " + m_request + ": built as a plain box, as finished like the hull " + styled);
                         return;
+                    }
+                    styled = fault;
                     if (!m_hasFoot)
                         break;                                          // (paint is all it would do without)
                 }
