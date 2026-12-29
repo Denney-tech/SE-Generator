@@ -30,6 +30,17 @@ namespace SEGenerator.Building
             return def == null ? null : engines.Count > 0 ? m_site.Restyled(like, def, like.Min, like.Orientation) : m_site.Like(like, def, like.Min, like.Orientation, plain: true);
         }
 
+        /// <summary>The plating behind a thruster that wouldn't hold it, and the cubes that would.</summary>
+        IEnumerable<(Block was, Block now)> SeatsOf(Block engine)
+        {
+            var back = engine.ToGrid(Direction.Backward);
+            var behind = engine.Cells().Select(c => c.Next(back)).Where(c => !c.IsInsideInclusiveEnd(engine.Min, engine.Max) && IsPlating(c)).Select(c => m_site.Cells[c]).Distinct().ToList();
+            if (behind.Any(b => Mounts.Joined(engine, b, back)))
+                return new (Block, Block)[0];
+            return behind.Where(b => ArmourShapes.IsHull(b)).Select(b => (b, m_site.Like(b, BlockDef.Find("CubeBlock/" + (m_site.Grid.Large ? "Large" : "Small") + (ArmourShapes.IsHeavy(b.Def) ? "Heavy" : "") + "BlockArmorBlock"), b.Min, MyBlockOrientation.Identity, plain: true)))
+                .Where(s => !IsBurnt(s.Item2)).ToList();
+        }
+
         string WayOf(Block engine) => m_design.Frame.Named(engine.ToGrid(Direction.Backward));
 
         /// <summary>
@@ -106,8 +117,18 @@ namespace SEGenerator.Building
             var asked = m_request.Thrust.For(way, type);
             var mirror = MirrorOf(asked);
             bool banked = asked != null && (placed || pushing.Any(b => asked.ByType != true || TypeOf(b) == type));       // only on a bank; then wherever there's room
+            if (asked?.Shape == BankShape.Ring && !banked)
+                return "no " + (asked.ByType == true ? type.ToLowerInvariant() + " " : "") + "thruster pushes that way for a ring to stand round";
             bool single = asked == null;                    // ... on the mirror plane too, where a bank wouldn't have it
             bool IsSingle(Vector3I min, Vector3I max) => mirror is (int by, double plane) && min[by] + max[by] == (int)Math.Round(2 * plane);
+            // (a side thruster's twin pushes the other way: into the ring asked for there, where one is)
+            var other = mirror?.axis == axis ? m_request.Thrust.For(m_design.Frame.Named(flame), type) : null;
+            bool KeepsRing(Block b)
+            {
+                var fires = b.ToGrid(Direction.Forward);
+                return fires == flame || other?.Shape != BankShape.Ring
+                    || new ThrustBanks(m_site.Blocks.Where(o => o.Def?.Game is MyThrustDefinition && o.ToGrid(Direction.Forward) == fires && (other.ByType != true || TypeOf(o) == type)).ToList(), fires, other).Fits(b.Min, b.Max, other.Most) != null;
+            }
             ThrustBanks[] banks = null;
             int banksOf = -1;
             (int off, double away)? OnBank(Vector3I min, Vector3I max)
@@ -159,6 +180,7 @@ namespace SEGenerator.Building
                 Places = () => Shell().Concat(m_first.Where(IsPlating)).Concat(placed ? m_vacated.Where(m_site.IsFree) : new Vector3I[0]).Distinct(Vector3I.Comparer),
                 Open = c => IsOpenFor(c, placed),
                 Displaces = b => PlatingFor(b, placed),
+                Seats = b => asked?.Shape == BankShape.Ring ? SeatsOf(b) : new (Block, Block)[0],
                 // (the placement rules first, then the bank's shape, and only then the fewest conveyor pieces)
                 Misses = (min, max) =>
                 {
@@ -179,13 +201,14 @@ namespace SEGenerator.Building
                 {
                     if (banked && OnBank(b.Min, b.Max) == null)         // (its twin took the bank's last place)
                         return false;
-                    return IsClearFor(b, placed);
+                    return KeepsRing(b) && IsClearFor(b, placed);
                 },
                 // the air of every room as it was, where a thruster took the wall's place
-                Accept = blocks => m_seal.Holds(ChangedBy(blocks)) && Passage?.Keeps(blocks) != false,
+                Accept = blocks => m_seal.Holds(ChangedBy(blocks).Concat(growth.Seated.SelectMany(s => s.now.Cells()))) && Passage?.Keeps(blocks.Concat(growth.Seated.Select(s => s.now)).ToList(), gone: growth.Seated.Select(s => s.was).ToList()) != false,
             };
             string why = growth.To(wanted);
-            if (banked && why != null)
+            // (what's asked to stand round the main one stands nowhere else: a carrier in the way may be reshaped for it)
+            if (banked && why != null && asked.Shape != BankShape.Ring)
             {
                 int onBanks = growth.Added.Count;
                 string full = why;
@@ -224,7 +247,8 @@ namespace SEGenerator.Building
             if (growth.Astray > 0)
                 Warnings.Add(string.Format("{0}: {1} of {2} thrusters added stand off their bank's row; a longer hull (--stretch AT:CELLS:moulded:fit) gives the banks more wall, or a lower target keeps them in it", target, growth.Astray, growth.Added.Count));
             return why == null ? null : why == Growth.Hopeless ? like.Subtype + " thrusters can't: " + why + "; another type of thruster might" : string.Format(CultureInfo.InvariantCulture, "{0} on the hull for {1}{2} thrusters after adding {3}: {4:0.##}", why, growth.Mirror != null ? "mirrored " : "", like.Subtype, growth.Added.Count, value(growth.Have, growth.Mass))
-                + (hydrogen && !m_router.MaySwap ? " (their conveyors go through the hull only where the networks stage may swap plating)" : "");
+                + (hydrogen && !m_router.MaySwap ? " (their conveyors go through the hull only where the networks stage may swap plating)" : "")
+                + (other?.Shape == BankShape.Ring ? "; each one's twin has to stand in the ring asked for on the other side, and --bank " + way + ":mirror=no adds them without" : "");
         }
     }
 }

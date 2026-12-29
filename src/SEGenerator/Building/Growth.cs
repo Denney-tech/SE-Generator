@@ -15,6 +15,7 @@ namespace SEGenerator.Building
     {
         const int Routes = 30;                  // places tried for a way to the conveyors before giving up
         const int Compared = 8;
+        const double OffBase = 0.001;           // less than a cell's step from the rules
         const int OutsidePiece = 20;            // a piece over the outside counts as this many more, where it's to be avoided
         public const double Tolerance = 0.02;   // a target this near is met
         const double Heaviest = 5;              // copies weighing so many times the design are no way to a target
@@ -44,6 +45,8 @@ namespace SEGenerator.Building
         /// <summary>How far a place is from the placement rules: less is better, and goes before the score; Exposure.Barred where they refuse it, for the reason after.</summary>
         public Func<Vector3I, Vector3I, double> Misses = (min, max) => 0;
         public string Bar;
+        /// <summary>The share of its base that nothing would hold there, turned so: less goes before all but the rules.</summary>
+        public Func<Vector3I, MyBlockOrientation, double> Unsound = (min, pose) => 0;
         /// <summary>Where the design would have it; others are used and counted (Astray).</summary>
         public Func<Block, bool> Preferred = b => true;
         /// <summary>The places compared for the fewest pieces once one has a way: 0 takes the best that has one, however long.</summary>
@@ -52,6 +55,10 @@ namespace SEGenerator.Building
         public bool InRows;
         /// <summary>What a copy takes the place of.</summary>
         public Func<Block, IEnumerable<Block>> Displaces = b => new Block[0];
+        /// <summary>What a copy changes behind it to be held there: a block, and what takes its place.</summary>
+        public Func<Block, IEnumerable<(Block was, Block now)>> Seats = b => new (Block, Block)[0];
+        /// <summary>What the copies tried last changed so.</summary>
+        public IReadOnlyList<(Block was, Block now)> Seated { get; private set; } = new (Block, Block)[0];
         /// <summary>The blocks one of whose networks a copy must join; null when it needs none.</summary>
         public Func<Block, bool> Joins;
         /// <summary>... and how: the pieces laid, or null when there's no way.</summary>
@@ -149,6 +156,7 @@ namespace SEGenerator.Building
                             barred = true;
                             continue;
                         }
+                        misses += OffBase * Math.Max(Unsound(min, Poses[i]), pair ? Unsound(Image(min, max), twin) : 0);
                         any = true;
                         double after = Value(Have + (pair && TwinCounts(twin) ? 2 : 1) * Each, Mass + (pair ? 2 : 1) * each);
                         if (Off(after) < Off(now))
@@ -239,14 +247,20 @@ namespace SEGenerator.Building
             stood = false;
             var blocks = new List<Block>();
             var first = m_site.Sketch(m_like, m_like.Def, s.Min, Poses[s.Pose]);
+            var twin = Mirror is (int axis, double plane) && first.Min[axis] + first.Max[axis] != (int)Math.Round(2 * plane) ? m_site.Mirror(first, axis, plane) : null;
+            double weighed = m_site.Mass;                              // (before its seat changes too)
+            Seated = new[] { first, twin }.Where(b => b != null).SelectMany(Seats).GroupBy(s => s.was).Select(g => g.First()).ToList();       // (a pair may stand on both sides of one)
+            foreach (var (was, now) in Seated)
+            {
+                m_site.Remove(was);
+                m_site.Add(now);
+            }
             if (!Fits(first))
                 return null;
-            var twin = Mirror is (int axis, double plane) && first.Min[axis] + first.Max[axis] != (int)Math.Round(2 * plane) ? m_site.Mirror(first, axis, plane) : null;
             if (twin != null && !Fits(twin))
                 return null;
             first = m_site.Like(m_like, first.Def, first.Min, first.Orientation);
             var pair = twin == null ? new[] { first } : new[] { first, twin };
-            double weighed = m_site.Mass;
             var added = new List<Block>();                              // (the pieces that join them too)
             var held = new List<Block>();                               // what hung on blocks they take the place of
             foreach (var b in pair)

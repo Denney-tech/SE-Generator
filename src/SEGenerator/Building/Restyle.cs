@@ -146,7 +146,11 @@ namespace SEGenerator.Building
             int mark = site.Mark;
             var held = Mounts.Of(b, site.Cells).Distinct().ToList();
             var burnt = new HashSet<Block>(site.Burnt(b));
-            var now = Replace(site, b, site.Restyled(b, look, b.Min, b.Orientation));
+            var links = b.Ports.Select(p => (p.Cell, p.Direction)).ToList();
+            // (on the new one's base, where it may be turned onto that and its ports stay where they were)
+            var pose = PosesFor(b).OrderBy(p => p.turned).Select(p => p.pose).Where(p => Growth.Reach(look, p) == b.Extent - 1).Select(p => site.Sketch(b, look, b.Min, p))
+                .Where(s => s.Orientation.Equals(b.Orientation) || links.All(l => s.Ports.Any(q => q.Cell == l.Cell && q.Direction == l.Direction))).OrderBy(s => OffBase(s, site.Cells)).Select(s => (MyBlockOrientation?)s.Orientation).FirstOrDefault() ?? b.Orientation;
+            var now = Replace(site, b, site.Restyled(b, look, b.Min, pose));
             string why = !Hold(site, held, now) ? Loose : !site.Burnt(now).All(burnt.Contains) ? "its flame would burn something"
                 : !seal.Holds(now.Cells()) ? Leaks : site == m_site && Passage?.Keeps(new[] { now }, gone: new[] { b }) == false ? Cuts : null;
             if (why != null)
@@ -193,6 +197,8 @@ namespace SEGenerator.Building
             public readonly Tally<string> Against = new Tally<string>();
             /// <summary>How far it's turned; the block's links it has no port for; whether it isn't its twin's image; how far it has moved.</summary>
             public int Turned, Lost, Off, Shift;
+            /// <summary>The share of its base nothing would hold.</summary>
+            public double Unsound;
             public double Misses;
         }
 
@@ -242,13 +248,14 @@ namespace SEGenerator.Building
                         f.Against.Add("the placement rules (" + BarredBy(Exposed.RulesOf(look)) + ")");
                     var ports = new HashSet<(Vector3I, Direction)>(f.Block.Ports.Select(p => (p.Cell, p.Direction)));
                     f.Lost = links.Count(l => !ports.Contains(l));
+                    f.Unsound = OffBase(f.Block, m_site.Cells);
                     f.Off = like == null || like.Def == look && like.Min == f.Block.Min && like.Orientation.Equals(pose) ? 0 : 1;
                     all.Add(f);
                 }
             }
             m_site.Back(mark);
             string why = null;
-            foreach (var f in all.Where(f => !f.Against.Ranked.Any()).OrderBy(f => f.Misses).ThenBy(f => f.Off).ThenBy(f => f.Lost).ThenBy(f => f.Turned).ThenBy(f => f.Gone.Count).ThenBy(f => f.Shift).Take(Fittings))
+            foreach (var f in all.Where(f => !f.Against.Ranked.Any()).OrderBy(f => f.Misses).ThenBy(f => f.Unsound).ThenBy(f => f.Off).ThenBy(f => f.Lost).ThenBy(f => f.Turned).ThenBy(f => f.Gone.Count).ThenBy(f => f.Shift).Take(Fittings))
             {
                 string wrong = Put(b, f, nets, out int pieces);
                 if (wrong == null)

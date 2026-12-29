@@ -80,7 +80,7 @@ namespace SEGenerator.Building
         }
 
         // rooms a new zone may start in, the best first: the analysis calls it by its blocks once it's built
-        static readonly List<string> s_hosts = new List<string> { "hall", "passage", "cargo hold", "office", "lab", "engineering", "quarters", "galley", "farm", "medbay", "lounge", "armory", "bridge",
+        static readonly List<string> s_hosts = new List<string> { "hall", "passage", "cargo hold", "office", "lab", "engineering", "quarters", "galley", "farm", "medbay", "lounge", "armory",
             "airlock", "manual airlock" };
 
         /// <summary>How good a zone is for a kind of piece: 0 its own, then those a new zone may start in; null for one it doesn't go in.</summary>
@@ -226,7 +226,7 @@ namespace SEGenerator.Building
             if (loose > 0)
                 Warnings.Add(string.Format("{0}: {1} of {2} added join no conveyors, as no way reaches them{3}", name, loose, added.Count, m_router.MaySwap ? "" : "; --stage networks=0.9 lets one run through the plating"));
             if (why == null || why == "no more room")
-                why = "no floor is left that people walk, against a wall and off the doorways";
+                why = "no floor is left that people walk, against a wall and clear of the doorways and the ways between them";
             return IsEnough(Have()) ? null : why + ", after adding " + added.Count;
 
             Growth Piece(HashSet<Vector3I> cells, (int, double)? mirror, bool joined, double have) => new Growth(m_site, m_router, like, have, m_site.Mass)
@@ -243,7 +243,7 @@ namespace SEGenerator.Building
                 Turned = (min, max, pose) => Standing(min, max, pose),
                 Misses = (min, max) => Exposed.Misses(like.Def, min, max, false),
                 Bar = BarOf(like.Def),
-                Fits = b => !IsBurnt(b) && b.Cells().Select(c => rooms[c]).Distinct().Count() == 1 && Lowest(b.Min, b.Max).All(shown ? IsGround : (Func<Vector3I, bool>)IsFloor) && Sides(b.Min, b.Max).Any(m_site.Cells.ContainsKey) && (shown || IsFacing(b)),
+                Fits = b => !IsBurnt(b) && (moved != null || !b.Cells().Any(WaysThrough.Contains)) && b.Cells().Select(c => rooms[c]).Distinct().Count() == 1 && Lowest(b.Min, b.Max).All(shown ? IsGround : (Func<Vector3I, bool>)IsFloor) && Sides(b.Min, b.Max).Any(m_site.Cells.ContainsKey) && (shown || IsFacing(b)),
                 Accept = b => IsOnePerCabin(b) && Passage.Keeps(b) && (shown || b.All(Passage.IsUsable)),
                 Refusal = "no place leaves people their way, and what they use within reach",
             };
@@ -253,8 +253,10 @@ namespace SEGenerator.Building
             IEnumerable<Vector3I> Sides(Vector3I min, Vector3I max) => Box(min, max).SelectMany(c => Cells.Around.Where(d => Frame.Square(d, up)).Select(d => c.Next(d))).Where(c => !c.IsInsideInclusiveEnd(min, max));
 
             bool IsOnIrrigation(Vector3I c) => kind.Name == "farm plots" && m_site.Cells.TryGetValue(c.Next(Base6Directions.GetFlippedDirection(up)), out var below) && below.Family == "irrigation";
-            bool IsFloor(Vector3I c) => Passage.Stands(c) || IsOnIrrigation(c) && Cells.Around.Where(d => Frame.Square(d, up)).Any(d => Passage.Stands(c.Next(d)));
+            bool IsFloor(Vector3I c) => Passage.Stands(c) && DeckFloor.Contains(c) && IsHeldUp(c) || IsOnIrrigation(c) && Cells.Around.Where(d => Frame.Square(d, up)).Any(d => Passage.Stands(c.Next(d)));
 
+            // (on what the design has there: not over a drop beside a walkway, nor on other furniture)
+            bool IsHeldUp(Vector3I c) => c.Next(Base6Directions.GetFlippedDirection(up)) is var under && m_first.Contains(under) && m_site.Cells.TryGetValue(under, out var floor) && !s_furnished.Contains(floor.Family);
             bool IsGround(Vector3I c) => m_site.Cells.ContainsKey(c.Next(Base6Directions.GetFlippedDirection(up)));
             // the cells on top of it that take no farm plot, and one more where nobody gets by any
             int Unplanted(Vector3I min, Vector3I max)
@@ -272,6 +274,26 @@ namespace SEGenerator.Building
                 var back = pose.TransformDirection(Direction.Backward);
                 return (Sides(min, max).Any(m_first.Contains) ? 0 : Edge) + (Box(min, max).Any(c => m_site.Cells.ContainsKey(c.Next(back))) ? 0 : Back)
                     + Spill * (Box(min, max).Select(c => zones[c]).Distinct().Count() - 1) + (Lowest(min, max).All(IsOnIrrigation) ? OnTop : 0) + (shown ? Bare * Unplanted(min, max) : 0);
+            }
+        }
+
+        HashSet<Vector3I> m_through, m_decks;
+        Walk m_decksOf;
+        /// <summary>The floor people pass over on their way through the rooms, which stays clear.</summary>
+        HashSet<Vector3I> WaysThrough => m_through ?? (m_through = m_design.Plan.Circulation.Through(m_design.Walk.Reached));
+
+        /// <summary>The floor of the decks: not the top of a cupboard or a ledge that one gets onto, which is small and has no way in or out on its level.</summary>
+        HashSet<Vector3I> DeckFloor
+        {
+            get
+            {
+                const int Ledge = 4;                            // cells
+                var walk = Passage.Walk;                        // (goes further once a shut-off space is opened, and back when that's undone)
+                if (m_decksOf == walk)
+                    return m_decks;
+                m_decksOf = walk;
+                var walked = m_design.Walk.Reached.Concat(walk.Reached).Where(m_design.Air.RoomOf.ContainsKey).Set();
+                return m_decks = Cells.Parts(walked, (c, d) => Frame.Square(d, m_design.Frame.Up)).Where(p => p.Count >= Ledge || p.Overlaps(WaysThrough)).SelectMany(p => p).Set();
             }
         }
 

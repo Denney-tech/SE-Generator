@@ -57,7 +57,7 @@ namespace SEGenerator.Analysis
         public int Count(string tag) => Tags.Values.Count(t => t == tag);
 
         readonly Air m_air;
-        readonly List<Vector3I> m_steps;
+        readonly List<Vector3I> m_steps, m_flat;
 
         public Circulation(Frame frame, Air air, RoomUses uses, HashSet<Vector3I> walked, List<Section> sections, List<Lift> lifts)
         {
@@ -66,6 +66,7 @@ namespace SEGenerator.Analysis
             m_steps = Cells.Steps(frame.Up);
             var down = Base6Directions.GetFlippedDirection(frame.Up);
             var sides = Cells.Around.Where(d => Frame.Square(d, frame.Up)).ToList();
+            m_flat = sides.Select(d => Base6Directions.GetIntVector(d)).ToList();
             var sky = new Sky(g, frame.Up);
             var galleries = sections.SelectMany(s => s.Levels).Where(l => l.IsGallery).SelectMany(l => l.Cells).Set();
             string Family(Vector3I c) => g.Cells.TryGetValue(c, out var b) ? b.Family : null;
@@ -133,14 +134,42 @@ namespace SEGenerator.Analysis
         /// <summary>The cells on a way between each two of a room's doors.</summary>
         HashSet<Vector3I> Between(int room, HashSet<Vector3I> cells, Func<Vector3I, int> cost)
         {
-            var ends = m_air.Doors.Where(d => d.Value.Contains(room)).Select(d => d.Key.Cells().SelectMany(c => m_steps.Select(s => c + s).Concat(new[] { c })).Where(cells.Contains).Set())
-                .Where(e => e.Count > 0).ToList();
+            var ends = EndsOf(room, cells);
             var on = new HashSet<Vector3I>(Vector3I.Comparer);
             for (int i = 0; i < ends.Count; i++)
                 for (int j = i + 1; j < ends.Count; j++)
                     on.UnionWith(Path(ends[i], ends[j], cells, cost));
             return on;
         }
+
+        /// <summary>
+        /// The floor of the rooms that people pass over between any two of their ways in and out (doors, stairs, ladders and passage frames), and before
+        /// each of these: what's furnished stands clear of it.
+        /// </summary>
+        public HashSet<Vector3I> Through(HashSet<Vector3I> walked)
+        {
+            const string Frames = "corridors and passages";
+            const int GateMost = 2;                             // cells: a longer run of them is a corridor's lining
+            var on = new HashSet<Vector3I>(Vector3I.Comparer);
+            foreach (var room in walked.Where(m_air.RoomOf.ContainsKey).GroupBy(c => m_air.RoomOf[c]))
+            {
+                var cells = room.Set();
+                var framed = cells.Where(c => m_air.Grid.Cells.TryGetValue(c, out var b) && b.Family == Frames).Set();
+                var climbs = cells.Where(c => Tags.TryGetValue(c, out string tag) && Climbs.Contains(tag)).Set();
+                var ends = EndsOf(room.Key, cells).Concat(Cells.Parts(framed, m_steps).Where(p => p.Count <= GateMost).Concat(Cells.Parts(climbs, m_steps)).Select(p => p.SelectMany(c => m_steps.Select(s => c + s).Append(c)).Where(cells.Contains).Set())).ToList();
+                ends.ForEach(on.UnionWith);
+                // (they share their way where they can, and keep off the walls, which furniture stands against)
+                var middle = cells.Where(c => m_flat.All(s => cells.Contains(c + s))).Set();
+                for (int i = 0; i < ends.Count; i++)
+                    for (int j = i + 1; j < ends.Count; j++)
+                        on.UnionWith(Path(ends[i], ends[j], cells, c => on.Contains(c) ? 2 : middle.Contains(c) ? 3 : 4));
+            }
+            return on;
+        }
+
+        /// <summary>The floor at each of a room's doors.</summary>
+        List<HashSet<Vector3I>> EndsOf(int room, HashSet<Vector3I> cells) => m_air.Doors.Where(d => d.Value.Contains(room)).Select(d => d.Key.Cells().SelectMany(c => m_steps.Select(s => c + s).Concat(new[] { c })).Where(cells.Contains).Set())
+            .Where(e => e.Count > 0).ToList();
 
         /// <summary>The cells of a cheapest walk from one set to another; none when there's no way.</summary>
         IEnumerable<Vector3I> Path(HashSet<Vector3I> from, HashSet<Vector3I> to, HashSet<Vector3I> cells, Func<Vector3I, int> cost)

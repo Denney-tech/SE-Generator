@@ -135,7 +135,9 @@ namespace SEGenerator.Building
                     continue;
                 }
                 foreach (var (way, side) in sides)
-                    if (IsWall(w.Next(way)))
+                    if (IsWall(w.Next(way)) && !m_design.Walk.StandsBefore(w, way))
+                        m_why.Add("something before the wall, where one would go through");
+                    else if (IsWall(w.Next(way)))
                         yield return (w.Next(way), way, side);
                     else
                         m_why.Add("no wall block beside the walk");
@@ -466,6 +468,10 @@ namespace SEGenerator.Building
                     return Leaks;
                 if (!r.Cells.Any(now.Walk.Reached.Contains))
                     return "people wouldn't get into it";
+                // (from inside: an airlock is reached from space too)
+                var inside = m_design.Walk.Reached.Where(c => m_design.Air.RoomOf.ContainsKey(c)).Set();
+                if (!now.Walk.Joins(r.Cells.Set(), inside, r.Outer is Vector3I outer ? new HashSet<Vector3I>(new[] { outer }, Vector3I.Comparer) : new HashSet<Vector3I>(Vector3I.Comparer)))
+                    return "people inside wouldn't get to its door";
             }
             var at = now.Model.Main.Cells;
             var unused = m_design.Walk.Uses.Where(u => !double.IsInfinity(u.Value) && at.TryGetValue(u.Key.Min, out var b) && b.Key == u.Key.Key && now.Walk.Uses.TryGetValue(b, out double away) && double.IsInfinity(away)).Select(u => u.Key).FirstOrDefault();

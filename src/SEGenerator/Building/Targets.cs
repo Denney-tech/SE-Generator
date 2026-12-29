@@ -66,7 +66,7 @@ namespace SEGenerator.Building
         /// <summary>The looks its blocks come in, and the DLCs it may need.</summary>
         public LookPreferences Looks { get; private set; } = new LookPreferences();
         /// <summary>Which thrusters are added, and how they stand.</summary>
-        public readonly ThrustRequest Thrust = new ThrustRequest();
+        public ThrustRequest Thrust { get; private set; } = new ThrustRequest();
         /// <summary>What the conveyors laid are made of.</summary>
         public PieceSets Pieces { get; private set; } = new PieceSets();
         public readonly UpgradeRequest Upgrades = new UpgradeRequest();
@@ -178,6 +178,7 @@ namespace SEGenerator.Building
                 Fidelity[f.Key] = f.Value;
             foreach (var t in ask.Targets)
                 Targets[t.Key] = t.Value;
+            Thrust = Thrust.With(ask.Thrust);
         }
 
         /// <summary>The same, with what was asked of the main grid by its number among the rest.</summary>
@@ -784,11 +785,13 @@ namespace SEGenerator.Building
                 Mirror = Mirror,
                 Joins = like.Def.Ports.Count > 0 ? On(like.Type == "HydrogenEngine" ? Kind.Net.Hydrogen : kind.Joins) : null,
                 // (a machine nobody turns to: any way round, upright as it is)
-                Poses = inside ? Upright(like) : model.GroupBy(b => b.Orientation).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList(),
+                Poses = stead && s_turnsFreely.Contains(like.Type) && like.Def.Base != null ? Upright(like).Concat(AllPoses).Distinct().ToList() : inside ? Upright(like) : model.GroupBy(b => b.Orientation).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList(),
                 Places = stead ? () => m_freed.Concat(m_hull.Where(IsDead)).Where(m_site.IsFree).Distinct(Vector3I.Comparer) : inside ? (Func<IEnumerable<Vector3I>>)(() => rooms ? Hosts.Keys.Where(IsHost) : m_hull.Where(IsDead)) : Shell,
                 Open = stead ? c => m_site.IsFree(c) && (m_freed.Contains(c) || IsDead(c)) : rooms ? IsHost : inside ? (Func<Vector3I, bool>)IsDead : IsOutside,
                 // (in a room: into its corners and nooks)
                 Score = (min, max) => stead ? -Box(min, max).Count(m_freed.Contains) : Distance(min, max, near) + (rooms ? -Corner * Against(min, max) : 2 * SticksOut(min, max)),
+                // (in another's place: on its base, whatever pieces its conveyors take)
+                Unsound = (min, pose) => stead ? OffBase(m_site.Sketch(like, like.Def, min, pose), m_site.Cells) : 0,
                 Misses = (min, max) => Exposed.Misses(like.Def, min, max, strict),
                 Bar = BarOf(like.Def),
                 Preferred = b => stead || !rooms && SticksOut(b.Min, b.Max) == 0,
@@ -833,6 +836,16 @@ namespace SEGenerator.Building
         /// <summary>The side of its own a block is held by most.</summary>
         Direction MountedBy(Block b) => Cells.Around.OrderByDescending(d => b.Cells().Count(c => m_first.Contains(c.Next(d)) && m_site.Cells.TryGetValue(c.Next(d), out var o) && o != b && Mounts.Joined(b, o, d)))
             .Select(b.ToOwn).First();
+
+        /// <summary>The share of the side a block is made to stand on that nothing but conveyors, or nothing at all, holds it by: 0 also where it has none such.</summary>
+        static double OffBase(Block b, IReadOnlyDictionary<Vector3I, Block> cells)
+        {
+            if (!(b.Def?.Base is Direction own))
+                return 0;
+            var foot = b.ToGrid(own);
+            var soles = b.Cells().Where(c => !c.Next(foot).IsInsideInclusiveEnd(b.Min, b.Max)).ToList();
+            return 1 - soles.Count(c => cells.TryGetValue(c.Next(foot), out var under) && !Router.IsPiece(under) && Mounts.Joined(b, under, foot)) / (double)soles.Count;
+        }
 
         /// <summary>A turret turns on its base: nothing stands beside or over what's above the base's own layer.</summary>
         bool IsClearRound(Block b, Direction foot)

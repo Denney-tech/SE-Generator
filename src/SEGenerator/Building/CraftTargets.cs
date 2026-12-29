@@ -10,13 +10,14 @@ using VRageMath;
 
 namespace SEGenerator.Building
 {
-    /// <summary>What's asked of one grid by its number: a docked craft's own targets, fidelity and crew.</summary>
+    /// <summary>What's asked of one grid by its number: a docked craft's own targets, fidelity, crew and banks of thrusters.</summary>
     public sealed class GridRequest
     {
         public readonly Dictionary<string, string> Targets = new Dictionary<string, string>();
         public readonly Dictionary<Stage, double> Fidelity = new Dictionary<Stage, double>();
         public double? Master;
         public readonly CrewRequest Crew = new CrewRequest();
+        public readonly ThrustRequest Thrust = new ThrustRequest();
 
         /// <summary>"grid:G:REST" or "grid:G=REST" in its two parts, or null.</summary>
         internal static (int grid, string rest)? Split(string said) => Regex.Match(said, @"^grid:(\d{1,4})([:=])(.*)$") is Match m && m.Success ? (int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), m.Groups[2].Value == "=" ? "=" + m.Groups[3].Value : m.Groups[3].Value) : ((int, string)?)null;

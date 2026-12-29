@@ -38,6 +38,9 @@ namespace SEGenerator.Building
             m_rooms = RoomsOf(m_was.Keys);
         }
 
+        /// <summary>The walk it goes by: another once a shut-off space is opened.</summary>
+        internal Walk Walk => m_walk;
+
         /// <summary>Whether people still stand in a cell.</summary>
         public bool Stands(Vector3I c) => (m_standing ?? (m_standing = m_places.Select(m_walk.CellOf).Set())).Contains(c);
 

@@ -6404,6 +6404,23 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **Left in Python:** what's run once to learn from the corpus, whose results are data both read (`calibrate`, `kits`, `analyse --corpus`, the survey and sample); the flat
       `render`; `mods fetch` (it asks the Steam Workshop MCP); `doctor` (the C# program needs no such check: it runs in the game's own code or not at all); and `sketch` with its LCD pictures and platforms, the one way of making designs not ported
       (the owner, 2026-12-25: the pull requests first; `sketch` when a hull from drawings is next needed).
+  - **The first designs looked at** (the owner, 2026-12-28, in the viewer; the Python does none of this):
+    - **Where a hull is cut:** a slice whose blocks nothing beside it goes on with (a crest, a corner, one odd panel) counts for less, as
+      each repeat of those is a box or a rib. A place said as a share of the length is about there. The bridge itself is parted only where
+      nothing else can be, so it moves on whole and the room is won behind it; a station asked for by its number holds.
+    - **What the new part is skinned with:** a run isn't carried over pieces fuller than itself, a bump cut at its crest stays whole and the
+      hull goes on under it, and a lamp or tube bolted onto the hull leaves no cube.
+    - **Furniture keeps clear of the ways through a room** (`Circulation.Through`: between its doors, climbs and single passage frames), stands
+      on a deck's own floor (no ledge, no other furniture), and no new zone starts in the bridge.
+    - **A new room's door** needs floor one can stand on before it, and the room must be reached from inside, not only from space.
+    - **Which way up:** the side a block stands on is its default mount point. In another's place (`--replace`) a machine is turned onto it
+      where its ports and the room allow, and otherwise as much of it is held as can be.
+    - **Thrusters in a ring** (`--bank WAY:shape=ring`) round the bank's biggest, the side with the fewest first; plating behind one that wouldn't hold
+      it becomes a cube. Those that find no place there aren't put elsewhere, nor is
+      any where no thruster pushes that way; a ring takes no `:size=`. A side
+      thruster's twin has to stand in the ring asked for on its own side, or neither is added. `--bank` and `--thrust-fill` take `grid:G:` for a docked craft,
+      whose carrier's bay is stretched where that makes the room.
+    - **Not tested in game.** Furniture placed far from the conveyors still joins none, with a warning.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

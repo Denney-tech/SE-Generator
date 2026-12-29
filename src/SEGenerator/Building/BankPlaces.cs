@@ -58,7 +58,8 @@ namespace SEGenerator.Building
             var gone = new HashSet<Block>(PlatingFor(b, placed));
             var flame = b.ToGrid(Direction.Forward);
             int tip = b.Cells().Max(c => Frame.Along(c, flame));
-            if ((gone.Count > 0 || placed) && b.Cells().Any(c => Frame.Along(c, flame) == tip && c.Neighbours().Any(m_rooms.Kept.Contains)))
+            // (nobody walks beside one in a small grid)
+            if (m_site.Grid.Large && (gone.Count > 0 || placed) && b.Cells().Any(c => Frame.Along(c, flame) == tip && c.Neighbours().Any(m_rooms.Kept.Contains)))
                 return false;
             if (!Mounts.Of(b, m_site.Cells).Any(o => !gone.Contains(o) && o.Def != null) || IsBurnt(b))
                 return false;
@@ -78,7 +79,8 @@ namespace SEGenerator.Building
                         continue;                               // (a side bank's twin fires the other way)
                     var places = m_places[f] = new List<BankPlace>();
                     var moved = new List<(Block block, BankPlace place)>();
-                    var banks = asked.SelectMany(a => new ThrustBanks(Firing(f).Where(b => TypeOf(b) == a.Key).ToList(), f, a.Value).Groups.Select(g => (type: a.Key, asked: a.Value, blocks: g))).ToList();
+                    // (none in the way of a ring that's asked for on the twins' side)
+                    var banks = asked.Where(a => f == flame || m_request.Thrust.For(m_design.Frame.Named(flame), a.Key)?.Shape != BankShape.Ring).SelectMany(a => new ThrustBanks(Firing(f).Where(b => TypeOf(b) == a.Key).ToList(), f, a.Value).Groups.Select(g => (type: a.Key, asked: a.Value, blocks: g))).ToList();
                     foreach (var (type, bank, blocks) in banks.OrderBy(b => b.asked.Beside == null ? 0 : 1))
                     {
                         var place = PlaceFor(way, f, type, bank, blocks, places);
