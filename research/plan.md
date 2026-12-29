@@ -6443,6 +6443,12 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **Flat in its turn:** at a station where no notched cut is better than the flat one, the flat one is tried before the next station's.
     - **What a bay gives up for a craft:** no fitting that only the new thrusters' flames reach, where the craft's own flames did before.
     - **Not tested in game.** The biggest station still falls back to a flat cut: a notched one lets its air out, and why isn't known.
+  - **Approved designs as regression checks** (the owner, 2026-12-29: "improvements should still win when regression checks detect
+    drift"): `research/tools/approved_designs_test.py` builds the six designs the owner approved again and says whether each is the
+    same, better, changed, mixed or worse, by fifteen measures of any design (floor missing under the walk, blocks of the source
+    lost, machines off the conveyors, craft off their connectors, targets, airtight rooms ...). Only worse and mixed fail; better is
+    accepted, changed is looked at. Tried on the ten versions the owner had turned down: seven fail for what was wrong with them, and
+    three, turned down for their looks, show as changed. Unlike the locked reproductions these build with settings unlocked.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 
