@@ -86,8 +86,8 @@ def read(exe, source, work, name):
 
 
 def blocks(model):
-    """Every block as a line, whatever its ids."""
-    return sorted("%d %s %s %s %s" % (i, b["key"], ",".join(map(str, b["min"])), b["fwd"], b["up"])
+    """Every block as a line, with its paint and skin, whatever its ids."""
+    return sorted("%d %s %s %s %s %s %s" % (i, b["key"], ",".join(map(str, b["min"])), b["fwd"], b["up"], ",".join(map(str, b["colour"])), b["skin"] or "-")
                   for i, g in enumerate(model["grids"]) for b in g["blocks"])
 
 
@@ -96,16 +96,29 @@ def digest(lines):
 
 
 def connectors(model):
-    """The connectors with another grid's no more than 3 m away, middle to middle."""
+    """The connectors that face another grid's as the game wants it to connect them (more than 135 degrees between their
+    ways), each before the other and no more than 3 m away, middle to middle."""
     at = []
     for i, g in enumerate(model["grids"]):
         size, r, u = 2.5 if str(g["size"]).lower() in ("large", "2.5") else 0.5, g["right"], g["up"]
         back = (r[1] * u[2] - r[2] * u[1], r[2] * u[0] - r[0] * u[2], r[0] * u[1] - r[1] * u[0])
+
+        def turned(v):
+            return [r[k] * v[0] + u[k] * v[1] + back[k] * v[2] for k in range(3)]
         for b in g["blocks"]:
             if b["key"].startswith("ShipConnector/"):
-                c = [m + (e - 1) / 2 for m, e in zip(b["min"], b["ext"])]
-                at.append((i, [g["pos"][k] + size * (r[k] * c[0] + u[k] * c[1] + back[k] * c[2]) for k in range(3)]))
-    return sum(any(i != j and math.dist(p, q) <= 3 for j, q in at) for i, p in at)
+                middle = turned([size * (m + (e - 1) / 2) for m, e in zip(b["min"], b["ext"])])
+                # (the game's ConnectDirection: forward for all but the platform one)
+                way = WAYS[b["up" if b["key"].endswith("Structural_PlatformConnector") else "fwd"]]
+                at.append((i, add(g["pos"], middle), turned(way)))
+
+    def dot(a, b):
+        return sum(x * y for x, y in zip(a, b))
+
+    def joined(p, v, q, w):
+        between = add(q, p, -1)
+        return math.hypot(*between) <= 3 and dot(v, w) < -math.sqrt(0.5) and dot(between, v) > 0 > dot(between, w)
+    return sum(any(i != j and joined(p, v, q, w) for j, q, w in at) for i, p, v in at)
 
 
 def measure(model, analysis, source, families, report):
@@ -131,7 +144,7 @@ def measure(model, analysis, source, families, report):
         "sealed": sum(len(r["cells"]) for r in analysis["air"]["rooms"] if r["sealed_"]),
         "airlocks": len(analysis["airlocks"]),
         "no vent": sum(int(n) for n in re.findall(r"(\d+) rooms? that should have one took none", report)),
-        "in use": sum(u["away"] is not None for u in analysis["walk"]["uses"]),
+        "in use": sum(u["away"] >= 0 for u in analysis["walk"]["uses"]),      # (-1: nobody gets there)
         "no floor": sum(add(c, down) not in taken and c not in taken for c in walk),
         "bare cubes": sum(sum(add(b["min"], w) not in taken for w in WAYS.values()) >= 3
                           for b in main["blocks"] if re.search(r"/(Large|Small)(Heavy)?BlockArmorBlock$", b["key"])),
@@ -171,12 +184,14 @@ def run(exe, name, design, work):
     return blocks(model), measure(model, analysis, before, its["families"], report), round(time.time() - t)
 
 
-def kept(name):
+def kept(name, mark):
+    """The accepted blocks, where this computer has those the digest is of."""
     try:
         with gzip.open(os.path.join(BLOCKS, name + ".gz"), "rt", encoding="utf-8") as fh:
-            return fh.read().split("\n")
-    except OSError:
+            lines = fh.read().split("\n")
+    except (OSError, EOFError):
         return None
+    return lines if digest(lines) == mark else None
 
 
 def main():
@@ -226,7 +241,9 @@ def main():
                                                   "" if d.get("seen") else "  (the owner hasn't looked at the accepted one)"), flush=True)
                 for x in why:
                     print("        " + x)
-                before = None if alike else kept(n)
+                before = None if alike else kept(n, d.get("digest"))
+                if not alike and not before and "digest" in d:
+                    print("        blocks: other than accepted; the accepted ones aren't on this computer, so not listed")
                 if before:
                     gone, new = Counter(before) - Counter(lines), Counter(lines) - Counter(before)
                     count = Counter(x.split()[1] for x in gone.elements()), Counter(x.split()[1] for x in new.elements())
