@@ -122,7 +122,15 @@ namespace SEGenerator.Building
                 return Share.None;
             if (b.Def != null && b.Min[Axis] == b.Max[Axis] && (Structure.Contains(b.Family) && HasTwin(b) || Laid.Contains(b.Family) && (HasTwin(b) || IsLaid(b))))
                 return Share.Whole;
-            return ArmourShapes.IsHull(b) ? Share.Section : Share.None;
+            return ArmourShapes.IsHull(b) ? Share.Section : IsFloor(b) ? Share.Whole : Share.None;
+        }
+
+        /// <summary>A solid piece of a deck that people walk on, a slice thick, whatever stands ahead of it and behind: left out, it would leave a pit in their way.</summary>
+        bool IsFloor(Block b)
+        {
+            var up = Design.Frame.Up;
+            return Frame.Square(up, Way) && b.Def != null && b.Min[Axis] == b.Max[Axis] && IsSolid(b) && (Structure.Contains(b.Family) || Laid.Contains(b.Family))
+                && b.Cells().Any(c => IsWalked(c.Next(up)) && !Design.Walk.Reached.Contains(c));
         }
 
         /// <summary>The same block, turned the same, stands beside it along the way.</summary>
@@ -146,7 +154,7 @@ namespace SEGenerator.Building
         bool IsOdd(Block b)
         {
             if (!ArmourShapes.IsHull(b))
-                return !HasTwin(b);
+                return !HasTwin(b) && !IsFloor(b);
             if (ArmourShapes.PieceOf(b).Faces[(int)Way] == 0)
                 return false;
             return !GoesOn(b, Way) && (ArmourShapes.Tapers(b, Way) || !GoesOn(b, Base6Directions.GetFlippedDirection(Way)));

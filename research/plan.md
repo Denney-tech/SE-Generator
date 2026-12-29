@@ -6436,6 +6436,12 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **A room bolted on is finished as the hull is** (`HullStyle.cs`, `RoomHull.cs`, `RoomDress.cs`): its foot eased into the hull with the
       slopes the hull has, bands of colour carried round it, its edges in the hull's edge paint, and the hull's own airtight windows, lamps
       and lines of pipes, each only where the hull has enough to be a style. `:plain` as HOW leaves a box.
+    - **Floor goes on** (the owner's third look, 2026-12-28): a solid piece of a deck that people walk on is repeated even where nothing like
+      it stands beside it (`Slices.IsFloor`); a panel between two lamps was left out, which left a passage open to the deck under it. It
+      costs a cut no more than a run of plating does. Helps any stretch through a deck whose pieces take turns.
+    - **A bridge stays whole:** a notched cut from a station clear of the bridge doesn't reach into it either.
+    - **Flat in its turn:** at a station where no notched cut is better than the flat one, the flat one is tried before the next station's.
+    - **What a bay gives up for a craft:** no fitting that only the new thrusters' flames reach, where the craft's own flames did before.
     - **Not tested in game.** The biggest station still falls back to a flat cut: a notched one lets its air out, and why isn't known.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
