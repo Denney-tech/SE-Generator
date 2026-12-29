@@ -494,17 +494,24 @@ namespace SEGenerator.Building
             // (each column where that shows least; flat, where something comes of it: at the same station, or after a few others where any will do)
             var ways = tries.SelectMany(c => notches ? s_floorCosts.Select(f => (cut: c, floor: (double?)f)).Append((c, null)) : new[] { (cut: c, floor: (double?)null) });
             if (notches && isFree)
-                ways = tries.Where(roomy.Contains).Take(NotchedTries).SelectMany(c => s_floorCosts.Select(f => (c, (double?)f))).Concat(tries.Select(c => (c, (double?)null)));
+                ways = tries.Where(roomy.Contains).Take(NotchedTries).SelectMany(c => s_floorCosts.Select(f => (c, (double?)f)).Append((c, null))).Concat(tries.Select(c => (c, (double?)null)));
             string refused = null;
             int notchedBuilds = 0;
+            // (where no notched cut is better than the flat one, that has its turn before the next station's)
+            HashSet<int> notchedAt = new HashSet<int>(), flatAt = new HashSet<int>();
+            int inTurn = notches && isFree ? tries.Where(roomy.Contains).Take(NotchedTries).Count() * (s_floorCosts.Length + 1) : 0, turn = 0;
             (int station, Dictionary<Vector3I, int> at) last = (0, null);
             foreach (var (cut, floor) in ways.ToList())
             {
                 string how = null;
-                bool notched = floor != null;
+                bool notched = floor != null, isInTurn = turn++ < inTurn;
+                if (!notched && (isInTurn && notchedAt.Contains(cut.Station) || !flatAt.Add(cut.Station)))
+                    continue;
                 if (notched && notchedBuilds == NotchedMost)
                     continue;
                 var at = notched ? m_slices.Notched(cut, m_request.By, floor.Value, out how) : null;
+                if (at != null)
+                    notchedAt.Add(cut.Station);
                 // (one that comes out as the last did fails as it did)
                 if (notched && (at == null || last.at != null && last.station == cut.Station && last.at.Count == at.Count && at.All(a => last.at.TryGetValue(a.Key, out int s) && s == a.Value)))
                     continue;

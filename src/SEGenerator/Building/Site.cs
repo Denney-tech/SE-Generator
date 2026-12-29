@@ -325,11 +325,14 @@ namespace SEGenerator.Building
         }
 
         /// <summary>Those of some blocks of other grids that a grid's new blocks, or their flames, reach into.</summary>
-        internal static List<Block> Met(Build build, Grid grid, IEnumerable<Block> others)
+        /// <param name="sparesBurnt">Not those that only flames reach, where the grid's own flames did before: a flame more changes nothing for them.</param>
+        internal static List<Block> Met(Build build, Grid grid, IEnumerable<Block> others, bool sparesBurnt = false)
         {
             var was = new HashSet<Block>(grid.Blocks);
-            var cells = build.Grids[grid.Index].Where(b => !was.Contains(b)).SelectMany(b => b.Cells().Concat(b.FlameCells)).Set();
-            return others.GroupBy(b => b.Grid).SelectMany(g => Reached(g, g.Key, grid)).Where(r => cells.Contains(r.cell)).Select(r => r.block).Distinct().ToList();
+            var added = build.Grids[grid.Index].Where(b => !was.Contains(b)).ToList();
+            HashSet<Vector3I> stands = added.SelectMany(b => b.Cells()).Set(), burns = added.SelectMany(b => b.FlameCells).Set(), burnt = sparesBurnt ? grid.Blocks.SelectMany(b => b.FlameCells).Set() : new HashSet<Vector3I>(Vector3I.Comparer);
+            return others.GroupBy(b => b.Grid).SelectMany(g => Reached(g, g.Key, grid)).GroupBy(r => r.block, r => r.cell)
+                .Where(r => r.Any(stands.Contains) || r.Any(burns.Contains) && !r.Any(burnt.Contains)).Select(r => r.Key).ToList();
         }
 
         /// <summary>The cells of a grid that another's blocks reach into.</summary>

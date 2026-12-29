@@ -150,7 +150,7 @@ namespace SEGenerator.Building
                 var grown = source.With(Model.Of(build));
 
                 // what the craft reaches into goes, where the carrier can do without it
-                var gone = Site.Met(build, view.Grids[index], build.Yields).Select(b => source.Grids[b.Grid.Index].Cells[b.Min]).ToList();
+                var gone = Site.Met(build, view.Grids[index], build.Yields, sparesBurnt: true).Select(b => source.Grids[b.Grid.Index].Cells[b.Min]).ToList();
                 if (gone.Count > 0)
                 {
                     var stays = new List<Block>();

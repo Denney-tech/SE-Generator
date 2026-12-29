@@ -85,7 +85,8 @@ namespace SEGenerator.Building
                         Block a = In(c), b = In(next);
                         double parted = a != null && a == b ? (over.Contains(a) ? Crossed : 0) : PeriodAt(c, by) > 0 ? 0 : Parted(a, b, c, next);
                         // (as near the station as is as good; and floor there is what the hull is lengthened for)
-                        ended[i, j, k + 1] = (int)(Unit * (parted + 0.01 * Math.Abs(k - NotchMost + 1) + (IsWalked(CellAt(i, j, NotchMost - 1)) && !IsWalked(c) ? floor : 0)));
+                        // (a bridge that the station is clear of moves on whole, and doesn't grow)
+                        ended[i, j, k + 1] = !cut.InBridge && IsBridge(c) && IsBridge(next) ? Whole : (int)(Unit * (parted + 0.01 * Math.Abs(k - NotchMost + 1) + (IsWalked(CellAt(i, j, NotchMost - 1)) && !IsWalked(c) ? floor : 0)));
                         if (k == NotchMost - 1)
                             flat += a != null && a == b ? Crossed : parted;
                     }
@@ -241,7 +242,7 @@ namespace SEGenerator.Building
             switch (share)
             {
                 case Share.Whole:
-                    return b != null && IsSame(a, b) ? 0 : isRun ? 0.5 * seen : ArmourShapes.IsHull(a) && !IsOdd(a) ? 0.5 * seen : IsTrim(a) ? (Mates.Straight(a, Way) == null ? 0.2 : Mates.Meet(a, b, Way) ? 0.4 : 1) * seen : OneOff * seen;
+                    return b != null && IsSame(a, b) ? 0 : isRun ? 0.5 * seen : (ArmourShapes.IsHull(a) || IsFloor(a)) && !IsOdd(a) ? 0.5 * seen : IsTrim(a) ? (Mates.Straight(a, Way) == null ? 0.2 : Mates.Meet(a, b, Way) ? 0.4 : 1) * seen : OneOff * seen;
                 case Share.Section:
                     return IsOdd(a) ? 0.75 * OneOff * seen : ArmourShapes.Tapers(a, Way) ? seen : isRun || GoesOn(a, Way) ? 0.2 * seen : 0.6 * seen;
                 default:
