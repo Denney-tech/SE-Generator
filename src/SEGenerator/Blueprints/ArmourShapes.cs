@@ -37,6 +37,7 @@ namespace SEGenerator.Blueprints
 
         static readonly Dictionary<BlockDef, bool[]> s_filled = new Dictionary<BlockDef, bool[]>();
         static readonly Dictionary<(BlockDef, MyBlockOrientation), ulong[]> s_turned = new Dictionary<(BlockDef, MyBlockOrientation), ulong[]>();
+        static readonly Dictionary<(MyCubeSize, bool, Base6Directions.Axis), List<ArmourPiece>> s_straight = new Dictionary<(MyCubeSize, bool, Base6Directions.Axis), List<ArmourPiece>>();
         static readonly Dictionary<(BlockDef, MyBlockOrientation), ArmourPiece> s_whole = new Dictionary<(BlockDef, MyBlockOrientation), ArmourPiece>();
         static readonly Dictionary<(MyCubeSize, bool), List<BlockDef>> s_pieces = new Dictionary<(MyCubeSize, bool), List<BlockDef>>();
         static readonly List<MyBlockOrientation> s_poses = Base6Directions.EnumDirections.SelectMany(f => Base6Directions.EnumDirections.Where(u => Base6Directions.GetAxis(u) != Base6Directions.GetAxis(f)).Select(u => new MyBlockOrientation(f, u))).ToList();
@@ -47,6 +48,7 @@ namespace SEGenerator.Blueprints
             s_turned.Clear();
             s_pieces.Clear();
             s_whole.Clear();
+            s_straight.Clear();
         }
 
         /// <summary>A block of the hull's own armour, one cell big.</summary>
@@ -63,13 +65,16 @@ namespace SEGenerator.Blueprints
                 return null;
             if (Off(Turned(b.Def, b.Orientation), wanted) == 0)
                 return (b.Def, b.Orientation);
-            return Nearest(b, wanted, used);
+            return Nearest(b, wanted, used, face);
         }
 
         /// <summary>The piece that best fills a part of its cell: all that fit best, the most used first; a mod's piece only where the block it's like is one.</summary>
-        static (BlockDef def, MyBlockOrientation pose) Nearest(Block like, ulong[] wanted, Func<BlockDef, MyBlockOrientation, int> used)
+        static (BlockDef def, MyBlockOrientation pose) Nearest(Block like, ulong[] wanted, Func<BlockDef, MyBlockOrientation, int> used, Direction? along = null)
         {
             var pieces = Pieces(like.Def).Append(like.Def).Distinct().SelectMany(d => s_poses.Select(p => (def: d, pose: p, off: Off(Turned(d, p), wanted)))).ToList();
+            // (one that tapers, put one after another, is a row of teeth)
+            if (along is Direction way && pieces.Where(p => Off(Along(Turned(p.def, p.pose), way), Turned(p.def, p.pose)) == 0).ToList() is var even && even.Count > 0)
+                pieces = even;
             int least = pieces.Min(p => p.off);
             var best = pieces.Where(p => p.off == least).OrderByDescending(p => used(p.def, p.pose)).ThenBy(p => p.def.Key.EndsWith("BlockArmorBlock") ? 0 : 1).First();
             return (best.def, best.pose);
@@ -96,6 +101,24 @@ namespace SEGenerator.Blueprints
                         filled++;
                     }
             return filled < N * N * N / 16 ? ((BlockDef, MyBlockOrientation)?)null : Nearest(like, wanted, used);
+        }
+
+        /// <summary>The piece that best fills what's wanted of a cell; null where that's next to nothing.</summary>
+        /// <param name="isIn">Whether a point is wanted, by its place from the cell's middle, in cells.</param>
+        public static (BlockDef def, MyBlockOrientation pose)? Filling(Block like, Func<Vector3D, bool> isIn)
+        {
+            var wanted = new ulong[N];
+            int filled = 0;
+            for (int x = 0; x < N; x++)
+                for (int y = 0; y < N; y++)
+                    for (int z = 0; z < N; z++)
+                    {
+                        if (!isIn((new Vector3D(x, y, z) + 0.5) / N - 0.5))
+                            continue;
+                        wanted[z] |= 1ul << At(x, y, 0);
+                        filled++;
+                    }
+            return filled < N * N * N / 16 ? ((BlockDef, MyBlockOrientation)?)null : Nearest(like, wanted, (d, p) => 0);
         }
 
         /// <summary>Whether a block's section changes from one face to the one across: a tip or a corner, not a piece a run is made of.</summary>
@@ -128,6 +151,16 @@ namespace SEGenerator.Blueprints
                     }
             }
             return s_whole[(def, pose)] = new ArmourPiece(def, pose, filled, faces);
+        }
+
+        /// <summary>The pieces of a block's kind, each way they turn, whose section is the same all along a way: what a run that way is made of.</summary>
+        public static IReadOnlyList<ArmourPiece> Straight(BlockDef like, Direction way)
+        {
+            var axis = Base6Directions.GetAxis(way);
+            var kind = (like.Game.CubeSize, IsHeavy(like), axis);
+            if (!s_straight.TryGetValue(kind, out var pieces))
+                s_straight[kind] = pieces = Pieces(like).Where(d => !d.Game.Id.SubtypeName.Contains("Panel")).SelectMany(Turns).Where(p => Off(Along(p.Filled, way), p.Filled) == 0).ToList();
+            return pieces;
         }
 
         /// <summary>A shape turned every way that looks different.</summary>

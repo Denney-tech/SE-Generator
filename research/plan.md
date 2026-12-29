@@ -6421,6 +6421,22 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
       thruster's twin has to stand in the ring asked for on its own side, or neither is added. `--bank` and `--thrust-fill` take `grid:G:` for a docked craft,
       whose carrier's bay is stretched where that makes the room.
     - **Not tested in game.** Furniture placed far from the conveyors still joins none, with a warning.
+  - **The second look** (the owner, 2026-12-28; the Python does none of this):
+    - **A cut that isn't flat** (`Notches.cs`): each column of a moulded stretch is parted where that shows least, up to 4 cells from the
+      station, as a minimum cut through the hull. Corners, stripes, gates and mirrored halves stay whole. `:cut=flat` keeps the plane. A
+      notched cut that loses more than 15 % of the floor a flat one adds isn't made, and where it breaks something the flat one is built.
+    - **Which station:** with `auto`, of the 12 best the one that shows least for the floor it adds goes first.
+    - **What's repeated:** a column that has a pattern of 2 to 4 blocks goes on with it. A pipe, beam or trim that ends at the cut goes on
+      with the straight piece of its set that has the same outline there, by the models (`Mates.cs`); one with no such piece isn't copied,
+      unless people stand on it or it fills a hole in a wall.
+    - **Conveyors to furniture:** where `--stage networks` lets them through the plating, one may take the place of the wall lining right
+      behind a port, which the machine hides; never for a way over the outside.
+    - **Docked craft** are known by the connector they're saved against, not by the `Connected` flag, which the game no longer writes; a
+      stretch that would pull one off its connector isn't made.
+    - **A room bolted on is finished as the hull is** (`HullStyle.cs`, `RoomHull.cs`, `RoomDress.cs`): its foot eased into the hull with the
+      slopes the hull has, bands of colour carried round it, its edges in the hull's edge paint, and the hull's own airtight windows, lamps
+      and lines of pipes, each only where the hull has enough to be a style. `:plain` as HOW leaves a box.
+    - **Not tested in game.** The biggest station still falls back to a flat cut: a notched one lets its air out, and why isn't known.
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

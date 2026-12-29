@@ -14,7 +14,7 @@ namespace SEGenerator.Building
     /// corridor, a cargo deck, a run of plating), so repeating one again invents nothing. The cut is between a slice and the one ahead
     /// of it, and the slice is what's repeated.
     /// </summary>
-    sealed class Slices
+    sealed partial class Slices
     {
         const double Spans = 0.95;              // a model that reaches this much of its cell along the way is laid in runs
 
@@ -109,6 +109,10 @@ namespace SEGenerator.Building
             return Grid.Cells.TryGetValue(c, out var b) && IsSolid(b) ? (int?)null : Open;
         }
 
+        Dictionary<int, int> m_size;
+        /// <summary>Dead space too small for a room, which nothing is lost with where air gets into it.</summary>
+        public bool IsNook(int air) => IsDead(air) && (m_size ?? (m_size = m_air.Values.GroupBy(a => a).ToDictionary(g => g.Key, g => g.Count()))).TryGetValue(air, out int cells) && cells < Air.RoomLeast;
+
         public Share Of(Block b, int station)
         {
             int ahead = station + Sign;
@@ -158,6 +162,16 @@ namespace SEGenerator.Building
             if (!m_spans.TryGetValue((b.Def, own), out bool spans))
                 m_spans[(b.Def, own)] = spans = !string.IsNullOrEmpty(b.Def.Game.Model) && MyModels.GetModelOnlyData(b.Def.Game.Model) is MyModel m && m.BoundingBoxSize.GetDim(own) >= Spans * b.Def.Game.Size[own] * Grid.CellSize;
             return spans;
+        }
+
+        /// <summary>A flat panel that covers all of its cell's side along the way: too thin for a section, it goes on as it is.</summary>
+        public bool IsSheet(Block b)
+        {
+            const double Thin = 0.3;                // of a cell
+            if (b.Def == null || b.Extent != Vector3I.One || !b.Subtype.Contains("Panel") || !ArmourShapes.IsHull(b) && b.Family != "armour panels" || !IsLaid(b) || !(MyModels.GetModelOnlyData(b.Def.Game.Model) is MyModel m))
+                return false;
+            var size = m.BoundingBoxSize / Grid.CellSize;
+            return Math.Min(size.X, Math.Min(size.Y, size.Z)) < Thin && new[] { size.X, size.Y, size.Z }.Count(s => s >= Spans) == 2;
         }
 
         /// <summary>The slices with something to gain from being repeated, the best first.</summary>
@@ -221,6 +235,9 @@ namespace SEGenerator.Building
         {
             return new HashSet<int>(run.SelectMany(c => Beside(c).Where(n => !run.Contains(n)).Append(c).Append(c.Next(Way))).Select(AirAt).Where(a => a != null).Select(a => Math.Max(a.Value, Dead)));
         }
+
+        /// <summary>All round a cell there's one kind of air that's breathed or open, or something solid.</summary>
+        public bool IsInOneAir(Vector3I c) => Onto(new HashSet<Vector3I>(new[] { c }, Vector3I.Comparer)) is var onto && onto.Count == 1 && !onto.Contains(Dead);
 
         public IEnumerable<Vector3I> Beside(Vector3I c) => Cells.Around.Where(d => Frame.Square(d, Way)).Select(d => c.Next(d));
     }

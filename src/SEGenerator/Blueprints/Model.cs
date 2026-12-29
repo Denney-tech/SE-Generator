@@ -260,8 +260,12 @@ namespace SEGenerator.Blueprints
         /// <summary>The stations of the hull that took them, where not all did.</summary>
         public readonly Stations? Within;
 
-        public Inserted(int axis, int sign, int at, int by, Stations? within = null)
+        /// <summary>{a column of cells along the axis, its cell at 0: the slice it was cut after}, where that isn't At; null for a flat cut.</summary>
+        public readonly IReadOnlyDictionary<Vector3I, int> Notches;
+
+        public Inserted(int axis, int sign, int at, int by, Stations? within = null, IReadOnlyDictionary<Vector3I, int> notches = null)
         {
+            Notches = notches;
             Within = within;
             Axis = axis;
             Sign = sign;
@@ -272,9 +276,16 @@ namespace SEGenerator.Blueprints
         /// <summary>Where a slice is now; where it was, if only a part of the hull moved.</summary>
         public int Moved(int station) => Within == null && (station - At) * Sign > 0 ? station + Sign * By : station;
 
+        /// <summary>The slice a cell's column was cut after.</summary>
+        public int AtOf(Vector3I c)
+        {
+            c[Axis] = 0;
+            return Notches != null && Notches.TryGetValue(c, out int at) ? at : At;
+        }
+
         public Vector3I Moved(Vector3I c)
         {
-            if (Within?.Contains(c) != false && (c[Axis] - At) * Sign > 0)
+            if (Within?.Contains(c) != false && (c[Axis] - AtOf(c)) * Sign > 0)
                 c[Axis] += Sign * By;
             return c;
         }
@@ -289,7 +300,7 @@ namespace SEGenerator.Blueprints
                 now.Add(Moved(c));
                 var next = c;
                 next[Axis] += Sign;
-                for (int i = 1; i <= By && c[Axis] == At && Within?.Contains(c) != false && were.Contains(next); i++)
+                for (int i = 1; i <= By && c[Axis] == AtOf(c) && Within?.Contains(c) != false && were.Contains(next); i++)
                 {
                     var put = c;
                     put[Axis] += Sign * i;

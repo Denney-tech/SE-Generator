@@ -179,7 +179,8 @@ namespace SEGenerator.Analysis
             if (Json(Path.Combine(folder, "source.json")) is JsonElement made && Field(made, "grown") is var grown && TextOf(Field(grown, "from")) is string first && first != source && Field(grown, "inserted") is var list && list.ValueKind == JsonValueKind.Array)
             {
                 int N(JsonElement of, string name) => (int)(NumberOf(Field(of, name)) ?? 0);
-                put = list.EnumerateArray().Select(i => new Inserted(N(i, "axis"), N(i, "sign"), N(i, "at"), N(i, "by"), Field(i, "within") is var w && w.ValueKind == JsonValueKind.Object ? new Stations(N(w, "axis"), N(w, "from"), N(w, "to")) : (Stations?)null)).ToList();
+                put = list.EnumerateArray().Select(i => new Inserted(N(i, "axis"), N(i, "sign"), N(i, "at"), N(i, "by"), Field(i, "within") is var w && w.ValueKind == JsonValueKind.Object ? new Stations(N(w, "axis"), N(w, "from"), N(w, "to")) : (Stations?)null,
+                    Field(i, "notches") is var cut && cut.ValueKind == JsonValueKind.Array ? cut.EnumerateArray().Select(n => n.EnumerateArray().Select(x => x.GetInt32()).ToArray()).Where(n => n.Length == 4).ToDictionary(n => new Vector3I(n[0], n[1], n[2]), n => n[3], Vector3I.Comparer) : null)).ToList();
                 return first;
             }
             foreach (var (name, key) in new[] { ("edits.json", "source"), ("source.json", "from"), ("zones.json", "from"), ("manual.json", "from") })

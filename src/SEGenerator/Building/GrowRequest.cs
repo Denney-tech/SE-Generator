@@ -25,6 +25,9 @@ namespace SEGenerator.Building
         /// <summary>Cut through the hull, so that nothing stands out of it.</summary>
         public bool IsCut { get; private set; }
 
+        /// <summary>Bolted on as a plain box, not finished as the hull is.</summary>
+        public bool IsPlain { get; private set; }
+
         public bool IsAirlock => Zone == Airlock;
 
         /// <param name="said">FLOOR[:SIDE[:SYMMETRY[:TWIN[:ZONE[:HOW]]]]].</param>
@@ -35,12 +38,13 @@ namespace SEGenerator.Building
             var r = new GrowRequest { Side = Part(1, "auto"), Zone = Part(4, null) };
             string symmetry = Part(2, "none"), twin = Part(3, "spare"), how = Part(5, "bolted");
             if (parts.Length > 6 || !int.TryParse(parts[0], out int floor) || floor < 1 || floor > FloorMost || !s_sides.Contains(r.Side) || !new[] { "auto", "mirror", "none" }.Contains(symmetry)
-                || twin != "spare" && twin != "match" || how != "bolted" && how != "hull")
-                throw new UserError("--grow takes FLOOR[:SIDE[:auto|mirror|none[:spare|match[:ZONE[:bolted|hull]]]]], FLOOR 1 to " + FloorMost + " cells, SIDE " + string.Join(", ", s_sides) + ", not \"" + said + "\"");
+                || twin != "spare" && twin != "match" || how != "bolted" && how != "hull" && how != "plain")
+                throw new UserError("--grow takes FLOOR[:SIDE[:auto|mirror|none[:spare|match[:ZONE[:bolted|hull|plain]]]]], FLOOR 1 to " + FloorMost + " cells, SIDE " + string.Join(", ", s_sides) + ", not \"" + said + "\"");
             r.Floor = floor;
             r.Mirrored = symmetry == "auto" ? (bool?)null : symmetry == "mirror";
             r.TwinMatches = twin == "match";
             r.IsCut = how == "hull";
+            r.IsPlain = how == "plain";
             if (r.IsCut && !r.IsAirlock)
                 throw new UserError("--grow: only an airlock is cut through the hull; other rooms are bolted on, or put into a stretch");
             return r;

@@ -138,7 +138,7 @@ namespace SEGenerator.Building
                         int mark = m_site.Mark;
                         if (!Put(new List<Block> { m_site.Like(like, desk, c, new MyBlockOrientation(d, up), plain: true) }))
                             continue;
-                        bool isGlazed = views && Glaze(was, d);
+                        bool isGlazed = views && Glaze(was, d, window, was);
                         if (mustView && !isGlazed)
                         {
                             m_site.Back(mark);
@@ -165,23 +165,24 @@ namespace SEGenerator.Building
                 m_site.Back(mark);
                 return false;
             }
+        }
 
-            // a window for a block of the hull, its pane outward, where that holds the air in and all it held up
-            bool Glaze(Block was, Direction outward)
+        /// <summary>Puts a window for a block of the hull, its pane outward, where that holds the air in and all it held up.</summary>
+        /// <param name="like">Whose paint it wears.</param>
+        bool Glaze(Block was, Direction outward, BlockDef window, Block like)
+        {
+            var held = Mounts.Of(was, m_site.Cells).ToList();
+            foreach (var pose in Base6Directions.EnumDirections.SelectMany(f => Base6Directions.EnumDirections.Where(u => Frame.Square(f, u)).Select(u => new MyBlockOrientation(f, u))).Where(p => HullStyle.IsPane(window, p, outward)).OrderBy(p => p.Up == m_design.Frame.Up ? 0 : 1))
             {
-                var held = Mounts.Of(was, m_site.Cells).ToList();
-                foreach (var pose in Base6Directions.EnumDirections.SelectMany(f => Base6Directions.EnumDirections.Where(u => Frame.Square(f, u)).Select(u => new MyBlockOrientation(f, u))).Where(p => IsPane(window, p, outward)).OrderBy(p => p.Up == up ? 0 : 1))
-                {
-                    int mark = m_site.Mark;
-                    var glass = m_site.Like(was, window, was.Min, pose, plain: true);
-                    m_site.Remove(was);
-                    m_site.Add(glass);
-                    if (m_site.Holds(glass) && m_site.StillTogether(held) && !IsBurnt(glass) && m_seal.Holds(new[] { was.Min }))
-                        return true;
-                    m_site.Back(mark);
-                }
-                return false;
+                int mark = m_site.Mark;
+                var glass = m_site.Like(like, window, was.Min, pose, plain: true);
+                m_site.Remove(was);
+                m_site.Add(glass);
+                if (m_site.Holds(glass) && m_site.StillTogether(held) && !IsBurnt(glass) && m_seal.Holds(new[] { was.Min }))
+                    return true;
+                m_site.Back(mark);
             }
+            return false;
         }
 
         /// <summary>The upright pose in which a corner desk's top reaches into one corner of its cell and its chair is at the other; null for a block that has none.</summary>
@@ -198,16 +199,6 @@ namespace SEGenerator.Building
                 return Bodies.Meets(def, Vector3D.TransformNormal(way * Out + high * Low, back), Vector3D.TransformNormal(way * Out + high * High, back), 0.02);
             }
             return Base6Directions.EnumDirections.Where(f => Frame.Square(f, up)).Select(f => new MyBlockOrientation(f, up)).Where(p => Has(p, toward) && !Has(p, -toward)).Select(p => (MyBlockOrientation?)p).FirstOrDefault();
-        }
-
-        /// <summary>Whether a block of one cell is a sheet on one of its faces, posed so.</summary>
-        static bool IsPane(BlockDef def, MyBlockOrientation pose, Direction face)
-        {
-            const double Edge = 0.35, Wide = 0.25;
-            Direction own = pose.TransformDirectionInverse(face);
-            Vector3D way = Base6Directions.GetVector(own), a = Base6Directions.GetVector(Base6Directions.GetPerpendicular(own)), b = Vector3D.Cross(way, a);
-            return new[] { (Wide, Wide), (-Wide, Wide), (Wide, -Wide), (-Wide, -Wide) }.All(s =>
-                Bodies.Meets(def, way * Edge + a * s.Item1 + b * s.Item2, way * 0.52 + a * s.Item1 + b * s.Item2, 0.01) && !Bodies.Meets(def, way * -0.5 + a * s.Item1 + b * s.Item2, way * 0.2 + a * s.Item1 + b * s.Item2, 0.01));
         }
     }
 }

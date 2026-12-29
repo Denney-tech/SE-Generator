@@ -77,7 +77,7 @@ namespace SEGenerator.Editing
             if (source.Inserted.Count == 0)
                 Put("source.json", new { from = source.Source });
             else
-                Put("source.json", new { grown = new { from = source.Source, inserted = source.Inserted.Select(i => new { axis = i.Axis, sign = i.Sign, at = i.At, by = i.By, within = i.Within is Stations w ? new { axis = w.Axis, from = w.From, to = w.To } : null }) } });
+                Put("source.json", new { grown = new { from = source.Source, inserted = source.Inserted.Select(i => new { axis = i.Axis, sign = i.Sign, at = i.At, by = i.By, within = i.Within is Stations w ? new { axis = w.Axis, from = w.From, to = w.To } : null, notches = i.Notches?.OrderBy(n => n.Key.X).ThenBy(n => n.Key.Y).ThenBy(n => n.Key.Z).Select(n => new[] { n.Key.X, n.Key.Y, n.Key.Z, n.Value }) }) } });
             var manual = build.Blocks.Where(b => b.Hand != null).Select(b => new { grid = build.NumberOf(b.Grid.Index), min = C(b.Min), how = b.Hand }).ToList();
             if (manual.Count > 0)
                 Put("manual.json", new { manual });

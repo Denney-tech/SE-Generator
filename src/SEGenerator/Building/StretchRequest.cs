@@ -24,6 +24,8 @@ namespace SEGenerator.Building
         public bool? CopiesFloor;
         /// <summary>The hull's runs that end at the cut from ahead go on through the new section; null: where sun blocks are added, whose rows lie on them.</summary>
         public bool? CarriesRuns;
+        /// <summary>Each column of the hull is parted where that shows least, near the station.</summary>
+        public bool Notches = true;
         /// <summary>The slice's armour with nothing but armour round it is repeated, not left out for machines and conveyors.</summary>
         public bool FillsInterior;
         /// <summary>The way it grows, where not forward.</summary>
@@ -171,6 +173,8 @@ namespace SEGenerator.Building
                     case "prop": r.Proportional = true; break;
                     case "floor=fill": r.CopiesFloor = false; break;
                     case "floor=copy": r.CopiesFloor = true; break;
+                    case "cut=flat": r.Notches = false; break;
+                    case "cut=notched": r.Notches = true; break;
                     case "runs=auto": r.CarriesRuns = null; break;
                     case "runs=carry": r.CarriesRuns = true; break;
                     case "runs=profile": r.CarriesRuns = false; break;

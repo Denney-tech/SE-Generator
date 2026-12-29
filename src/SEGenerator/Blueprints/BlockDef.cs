@@ -226,6 +226,7 @@ namespace SEGenerator.Blueprints
             Library.Forget();
             Bodies.Forget();
             ArmourShapes.Forget();
+            Mates.Forget();
             Looks.Forget();
         }
     }

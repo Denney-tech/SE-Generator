@@ -20,6 +20,8 @@ namespace SEGenerator.Building
         public readonly List<string> Notes = new List<string>();
         /// <summary>The airlocks that were built onto it.</summary>
         internal readonly List<Lock> Locks = new List<Lock>();
+        /// <summary>The rooms bolted onto it that are to be finished as the hull is.</summary>
+        internal readonly List<Grown> Grown = new List<Grown>();
         /// <summary>More than a hand changed it.</summary>
         public bool IsLonger => Model.Inserted.Count > Source.Inserted.Count;
 
@@ -435,7 +437,11 @@ namespace SEGenerator.Building
     {
         const int Tries = 6;                    // cuts made before giving up
         // a place said as a share of the length is about there: a cut farther off by these shares is as good, where that one leaves nothing but odd ends, or parts the bridge
+        const int NotchedTries = 3, NotchedMost = 5;        // of them, before a flat cut is made; and builds in all
+        const int Compared = 12;                // cuts, by what shows of them
+        const double FloorShare = 0.5;           // of the most floor that one of them adds
         const double OddShare = 0.06, BridgeShare = 0.15;
+        static readonly double[] s_floorCosts = { 0, 1, 4 };        // what floor missed costs a notched cut, tried in turn
 
         readonly Stretched m_hull;
         readonly Slices m_slices;
@@ -466,15 +472,56 @@ namespace SEGenerator.Building
                 cuts = cuts.OrderBy(c => Math.Abs(c.Station - t)).Where(c => !exact || c.Station == t).ToList();
             if (m_request.Among is (int from, int to) && !exact)
                 cuts = cuts.Where(c => c.Station >= from && c.Station <= to).ToList();
+            bool notches = m_request.Moulded && m_request.Notches && m_slices.Within == null, isFree = station == null && StretchRequest.Share(m_request.At) == null && m_request.Among == null;
+            var roomy = new List<Slices.Slice>();       // with floor enough
+            if (notches && isFree)
+            {
+                // (of the best, those first that show least for the floor they add)
+                double Shows(Slices.Slice c)
+                {
+                    m_slices.Notched(c, m_request.By, 0, out _, out double shown);
+                    return shown / Math.Max(m_slices.FloorAt(c.Station), 1);
+                }
+                var best = cuts.Where(c => !c.InBridge).Take(Compared).ToList();
+                int most = best.Select(c => m_slices.FloorAt(c.Station)).DefaultIfEmpty(0).Max();
+                best = best.Where(c => m_slices.FloorAt(c.Station) >= FloorShare * most).OrderBy(Shows).ToList();
+                cuts = best.Concat(cuts.Except(best)).ToList();
+                roomy = best;
+            }
             var tried = new List<string>();
             // (through the bridge where nowhere else does)
-            foreach (var cut in cuts.Where(c => !c.InBridge || exact || StretchRequest.Station(m_request.At) != null).Take(Tries).Concat(cuts.Where(c => c.InBridge).Take(Tries)).Distinct())
+            var tries = cuts.Where(c => !c.InBridge || exact || StretchRequest.Station(m_request.At) != null).Take(Tries).Concat(cuts.Where(c => c.InBridge).Take(Tries)).Distinct().ToList();
+            // (each column where that shows least; flat, where something comes of it: at the same station, or after a few others where any will do)
+            var ways = tries.SelectMany(c => notches ? s_floorCosts.Select(f => (cut: c, floor: (double?)f)).Append((c, null)) : new[] { (cut: c, floor: (double?)null) });
+            if (notches && isFree)
+                ways = tries.Where(roomy.Contains).Take(NotchedTries).SelectMany(c => s_floorCosts.Select(f => (c, (double?)f))).Concat(tries.Select(c => (c, (double?)null)));
+            string refused = null;
+            int notchedBuilds = 0;
+            (int station, Dictionary<Vector3I, int> at) last = (0, null);
+            foreach (var (cut, floor) in ways.ToList())
             {
-                var section = Stretched.Built(s => new Section(m_hull.Model, m_slices, cut, m_request, m_carriesAhead, s), s => s.Build(), out var faults);
+                string how = null;
+                bool notched = floor != null;
+                if (notched && notchedBuilds == NotchedMost)
+                    continue;
+                var at = notched ? m_slices.Notched(cut, m_request.By, floor.Value, out how) : null;
+                // (one that comes out as the last did fails as it did)
+                if (notched && (at == null || last.at != null && last.station == cut.Station && last.at.Count == at.Count && at.All(a => last.at.TryGetValue(a.Key, out int s) && s == a.Value)))
+                    continue;
+                last = (cut.Station, at);
+                notchedBuilds += notched ? 1 : 0;
+                var section = Stretched.Built(s => new Section(m_hull.Model, m_slices, cut, m_request, m_carriesAhead, s, at), s => s.Build(), out var faults);
+                if (notched && faults.Count > 0)
+                {
+                    refused = "station " + cut.Station + ": " + string.Join(", ", faults.Take(2));
+                    continue;
+                }
+                if (!notched && refused != null)
+                    how = "a notched cut isn't made (" + refused + ")";
                 if (faults.Count == 0)
                 {
                     var (model, now, filler, notes) = (m_hull.Model, m_hull.Now, m_hull.Filler, m_hull.Notes.Count);
-                    m_hull.Take(section, cut.Issues.Count > 0 && !m_request.Moulded ? "; not a clean cut (" + string.Join("; ", cut.Issues) + "), but nothing came of it" : "");
+                    m_hull.Take(section, cut.Issues.Count > 0 && !m_request.Moulded ? "; not a clean cut (" + string.Join("; ", cut.Issues) + "), but nothing came of it" : "" + (how == null ? "" : "; " + how));
                     if (!(then?.Invoke(cut.Station) is string fault))
                         return null;
                     (m_hull.Model, m_hull.Now, m_hull.Filler) = (model, now, filler);
