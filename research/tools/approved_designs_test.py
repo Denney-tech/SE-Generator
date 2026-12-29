@@ -76,19 +76,40 @@ def read(exe, source, work, name):
     for command, more in (("model", []), ("analyse", ["--walk", "--stats", "--uses"])):
         out = os.path.join(work, name + "-" + command)
         os.makedirs(out)
-        code = launch(exe, [command] + more + ["--out", out, source], out + ".log")
+        log = os.path.join(LOGS, "approved-%s-%s.log" % (name, command))      # (the work folder doesn't outlast the run)
+        code = launch(exe, [command] + more + ["--out", out, source], log)
         files = [os.path.join(out, f) for f in os.listdir(out) if f.endswith(".json")]
         if code or len(files) != 1:
-            raise RuntimeError("%s of the %s: exit %s, see %s.log" % (command, name, code, out))
+            raise RuntimeError("%s of the %s: exit %s, see %s" % (command, name, code, log))
         with open(files[0], encoding="utf-8") as fh:
             got.append(json.load(fh))
     return got
 
 
+def axes(grid):
+    """A grid's right, up and back."""
+    r, u = grid["right"], grid["up"]
+    return r, u, (r[1] * u[2] - r[2] * u[1], r[2] * u[0] - r[0] * u[2], r[0] * u[1] - r[1] * u[0])
+
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+
 def blocks(model):
-    """Every block as a line, with its paint and skin, whatever its ids."""
-    return sorted("%d %s %s %s %s %s %s" % (i, b["key"], ",".join(map(str, b["min"])), b["fwd"], b["up"], ",".join(map(str, b["colour"])), b["skin"] or "-")
-                  for i, g in enumerate(model["grids"]) for b in g["blocks"])
+    """Every block as a line, with its paint and skin, whatever its ids; and every grid, with where it stands from the main one."""
+    first = main_grid(model)
+
+    def seen(v):                                               # (+ 0: no minus nought)
+        return ",".join("%.2f" % (round(dot(v, w), 2) + 0) for w in axes(first))
+    return sorted(["%d grid %s %s %s" % (i, seen(add(g["pos"], first["pos"], -1)), seen(g["right"]), seen(g["up"]))
+                   for i, g in enumerate(model["grids"])] +
+                  ["%d %s %s %s %s %s %s" % (i, b["key"], ",".join(map(str, b["min"])), b["fwd"], b["up"], ",".join(map(str, b["colour"])), b["skin"] or "-")
+                   for i, g in enumerate(model["grids"]) for b in g["blocks"]])
+
+
+def main_grid(model):
+    return model["grids"][model["main"] if isinstance(model["main"], int) else 0]
 
 
 def digest(lines):
@@ -100,8 +121,7 @@ def connectors(model):
     ways), each before the other and no more than 3 m away, middle to middle."""
     at = []
     for i, g in enumerate(model["grids"]):
-        size, r, u = 2.5 if str(g["size"]).lower() in ("large", "2.5") else 0.5, g["right"], g["up"]
-        back = (r[1] * u[2] - r[2] * u[1], r[2] * u[0] - r[0] * u[2], r[0] * u[1] - r[1] * u[0])
+        size, (r, u, back) = 2.5 if str(g["size"]).lower() in ("large", "2.5") else 0.5, axes(g)
 
         def turned(v):
             return [r[k] * v[0] + u[k] * v[1] + back[k] * v[2] for k in range(3)]
@@ -112,9 +132,6 @@ def connectors(model):
                 way = WAYS[b["up" if b["key"].endswith("Structural_PlatformConnector") else "fwd"]]
                 at.append((i, add(g["pos"], middle), turned(way)))
 
-    def dot(a, b):
-        return sum(x * y for x, y in zip(a, b))
-
     def joined(p, v, q, w):
         between = add(q, p, -1)
         return math.hypot(*between) <= 3 and dot(v, w) < -math.sqrt(0.5) and dot(between, v) > 0 > dot(between, w)
@@ -122,7 +139,7 @@ def connectors(model):
 
 
 def measure(model, analysis, source, families, report):
-    main = model["grids"][model["main"] if isinstance(model["main"], int) else 0]
+    main = main_grid(model)
     taken = {add(b["min"], (i, j, k)) for b in main["blocks"]
              for i in range(b["ext"][0]) for j in range(b["ext"][1]) for k in range(b["ext"][2])}
     families = dict(families, **analysis["families"])
