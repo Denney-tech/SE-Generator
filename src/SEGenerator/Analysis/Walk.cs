@@ -126,8 +126,63 @@ namespace SEGenerator.Analysis
             return (feet + up * m_radius, feet + up * (Height - m_radius), m_radius);
         }
 
+        // {places: whether each is reached from where it starts, through them alone}
+        readonly System.Runtime.CompilerServices.ConditionalWeakTable<HashSet<Vector3I>, object> m_whole = new System.Runtime.CompilerServices.ConditionalWeakTable<HashSet<Vector3I>, object>();
+
         /// <summary>What it still reaches of the places it stood in, once some are taken.</summary>
         internal HashSet<Vector3I> Again(HashSet<Vector3I> places, HashSet<Vector3I> taken)
+        {
+            bool isWhole = (bool)m_whole.GetValue(places, all => Walked(all, new HashSet<Vector3I>()).Count == all.Count);
+            HashSet<Vector3I> left;
+            if (isWhole && IsRoundAbout(places, taken))
+            {
+                left = new HashSet<Vector3I>(places, Vector3I.Comparer);
+                left.ExceptWith(taken);
+            }
+            else
+                left = Walked(places, taken);
+            m_whole.Add(left, true);
+            return left;
+        }
+
+        /// <summary>
+        /// Whether one gets round the places taken close by: from each place beside them to every other, so that nothing beyond is cut off either. False
+        /// where that isn't sure, as it starts in one, or climbs a ladder there.
+        /// </summary>
+        bool IsRoundAbout(HashSet<Vector3I> places, HashSet<Vector3I> taken)
+        {
+            const int Most = 20000;                             // places looked at: past that, all of them may as well be
+            if (m_from.Any(taken.Contains) || taken.Any(p => m_columns.ContainsKey(CellOf(p))))
+                return false;
+            IEnumerable<Vector3I> Beside(Vector3I p)
+            {
+                for (int dy = -m_climb; dy <= m_climb; dy++)
+                {
+                    yield return p + new Vector3I(1, dy, 0);
+                    yield return p + new Vector3I(-1, dy, 0);
+                    yield return p + new Vector3I(0, dy, 1);
+                    yield return p + new Vector3I(0, dy, -1);
+                }
+            }
+            bool IsLeft(Vector3I p) => places.Contains(p) && !taken.Contains(p);
+            var edge = new HashSet<Vector3I>(taken.SelectMany(Beside).Where(IsLeft), Vector3I.Comparer);
+            if (edge.Count == 0)
+                return false;
+            var first = edge.First();
+            var seen = new HashSet<Vector3I>(Vector3I.Comparer) { first };
+            var todo = new Queue<Vector3I>(seen);
+            edge.Remove(first);
+            while (todo.Count > 0 && edge.Count > 0 && seen.Count < Most)
+                foreach (var n in Beside(todo.Dequeue()))
+                    if (IsLeft(n) && seen.Add(n))
+                    {
+                        edge.Remove(n);
+                        todo.Enqueue(n);
+                    }
+            return edge.Count == 0;
+        }
+
+        HashSet<Vector3I> Walked(HashSet<Vector3I> places, HashSet<Vector3I> taken)
         {
             var left = new HashSet<Vector3I>(Vector3I.Comparer);
             var todo = new Queue<Vector3I>();

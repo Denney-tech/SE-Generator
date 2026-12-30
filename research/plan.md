@@ -6449,6 +6449,28 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     lost, machines off the conveyors, craft off their connectors, targets, airtight rooms ...). Only worse and mixed fail; better is
     accepted, changed is looked at. Tried on the ten versions the owner had turned down: seven fail for what was wrong with them, and
     three, turned down for their looks, show as changed. Unlike the locked reproductions these build with settings unlocked.
+  - **Smarter conveyors, and vents set in the walls** (the owner, 2026-12-29, on a station with a vent in every room: vents hung in the open
+    and across paths, on long strings of full blocks beside tubes they could have joined; "Conveyor routing and placement should be smart
+    enough to know which style is in use ... and whether or not it's passing through a wall/floor/ceiling that needs to be kept sealed"):
+    - **A way may branch off a line** (`Router.Branch`): a tube, duct or pipe it comes by becomes the T of its own kind, or a full junction.
+      Before, only a free port would do, so whatever stood beside a tube was led round to the nearest end of the network.
+    - **Through a room**, off the walk and against a wall or ceiling, in the pieces the design shows in its rooms (bare tubes where it shows
+      none; `--conveyor-pieces room=SET`). In what bounds a room it stays a full, airtight block.
+    - **Over the outside** a way keeps to the hull: no more than two cells with nothing beside them.
+    - **Vents:** flush in a wall, ceiling or floor first (a floor people walk on last of all, "least preferred"), hanging only where nothing
+      else will do, and said so. Their own line goes inside if it can and is short (12 cells, 8 over the hull), or the room goes without.
+    - **`--conveyor-networks join`** (off unless asked, the owner's choice): where a room's nearest conveyors are a network with no oxygen, the
+      two are joined. Before, a long way could join two networks a design keeps apart by accident.
+    - **What joins a block may hide it:** a pair of terminals was judged by what's seen before its twin and their line stood, and then
+      counted as off its place, so a stretch made to fit went on to 7 cells where 3 do. The rules are asked again once all of it stands.
+    - **`:fit` stops at the first length that holds everything where it's allowed.** Machines against a room's walls counted as off
+      their place, those in a closet didn't, though `--machinery-rooms both` allows either (and the rules want a terminal there).
+      `--machinery-rooms dead` still makes the hull long enough for all of them.
+    - **A false wall** no longer goes up in a thruster's flame.
+    - **Speed:** whether people still get everywhere is settled round what was added where it can be (`Walk.IsRoundAbout`): the biggest
+      station with vents 96 s before all this, 216 s with the ways through rooms, 28 s now.
+    - **An idea for later** (the owner): a container or vent with ports on both sides could take the place of a piece in the middle of a line.
+    - **Not tested in game.**
   - **For SE Offline's next pull request** (CodeRabbit on its first, both minor): a mod switch should say when a session
     component failed to load again, and `GridScene.Probe` when a grid failed to close.
 

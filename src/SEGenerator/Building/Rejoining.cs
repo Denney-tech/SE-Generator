@@ -43,7 +43,9 @@ namespace SEGenerator.Building
             foreach (var (from, to, apart, kept) in lines.OrderBy(l => l.kept ? 0 : 1))      // (those a way was kept for first)
             {
                 var now = new Networks(m_site.Blocks);
-                if (now.Of[from] != now.Of[to] && Joined(from, new HashSet<Block> { to }, first, ref pieces, apart + Detour))
+                // (a way laid since may have made it a branch)
+                Block Still(Block b) => now.Of.ContainsKey(b) ? b : m_site.Cells.TryGetValue(b.Min, out var there) && now.Of.ContainsKey(there) ? there : null;
+                if (Still(from) is Block one && Still(to) is Block other && now.Of[one] != now.Of[other] && Joined(one, new HashSet<Block> { other }, first, ref pieces, apart + Detour))
                     joined++;
             }
             foreach (var net in first.GroupBy(o => o.Value).Select(g => g.Select(o => o.Key).ToList()).OrderByDescending(n => n.Count).ToList())

@@ -126,7 +126,7 @@ namespace SEGenerator.Building
                 var wall = m_site.Like(cube, cube.Def, c.Key, cube.Orientation);
                 m_site.Add(wall);
                 m_walls.Add(wall);
-                if (!m_site.Holds(wall))
+                if (IsBurnt(wall) || !m_site.Holds(wall))
                     return false;
             }
             return m_walls.Count > 0;

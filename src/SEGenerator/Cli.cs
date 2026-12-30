@@ -31,9 +31,9 @@ namespace SEGenerator
             + "                        [--bank [grid:G:]WAY[.TYPE][:shape=keep|linear|rect|square|cluster|ring][:split=type|none][:max=N][:mirror=yes|no]\n"
             + "                        [:size=WxH[:grow=out|in|up|down][:beside=TYPE@out|in|up|down]][:odd=down|up|single][:cover[=cubes]]] [--thrust-fill [grid:G:]WAY=TYPE[+TYPE]]\n"
             + "                        [--upgrades refineries|assemblers|all=productivity|effectiveness|energy[:SHARE][+...]]\n"
-            + "                        [--vents every|min=CELLS|main|none] [--airlock-vents each|none]\n"
+            + "                        [--vents every|min=CELLS|main|none] [--airlock-vents each|none] [--conveyor-networks keep|join]\n"
             + "                        [--sun solar|oxygen|algae|all[:on=PLACE+not-PLACE][:only=SURFACE+SURFACE][:point=out|along][:edges=take|keep]] [--sun-zone NAME=WEIGHT] [--sun-wings CELLS[:square|angled|stepped]]\n"
-            + "                        [--conveyor-pieces source|junction|reinforced | hull|inside|outside=source|junction|reinforced|industrial]\n"
+            + "                        [--conveyor-pieces source|junction|reinforced | hull|inside|outside|room=source|junction|reinforced|industrial]\n"
             + "                        [--symmetry rooms|sun|thrust|machinery|mounts=mirror|none] [--mirror x|y|z=on|off[@PLANE] (across an axis other than left-right: sun blocks)] [--conveyor-outside never|avoid|allow]\n"
             + "                        [--ceiling global|ZONE=CELLS|source] [--mix TARGET=TYPE/SUBTYPE+TYPE/SUBTYPE] [--replace KIND=TYPE/SUBTYPE] [--production-rows SIDE.KIND=A..B] [--mess tables=N|desks=N|windows=yes|no|window=TYPE/SUBTYPE] [--relocate TARGET] [--irrigation hidden|visible]\n"
             + "                        [--access LAYER:NAME=RULE] [--visibility LAYER:NAME=RULE] [--chain] SOURCE...|--from-chain CHAIN[:N]\n"
@@ -443,6 +443,8 @@ namespace SEGenerator
                     request.Upgrades.Set(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--vents")
                     request.Vents.Set(++i < args.Length ? args[i] : "");
+                else if (args[i] == "--conveyor-networks")
+                    request.JoinsNetworks = ++i < args.Length && (args[i] == "keep" || args[i] == "join") ? args[i] == "join" : throw new UserError("--conveyor-networks takes keep or join");
                 else if (args[i] == "--airlock-vents")
                     request.Vents.SetAirlocks(++i < args.Length ? args[i] : "");
                 else if (args[i] == "--sun")

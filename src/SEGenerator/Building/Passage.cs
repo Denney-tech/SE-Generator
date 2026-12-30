@@ -44,6 +44,19 @@ namespace SEGenerator.Building
         /// <summary>Whether people still stand in a cell.</summary>
         public bool Stands(Vector3I c) => (m_standing ?? (m_standing = m_places.Select(m_walk.CellOf).Set())).Contains(c);
 
+        (Walk of, Dictionary<Vector3I, List<Vector3I>> places) m_byCell;                // the walk's places as it was made: people may stand on fewer since
+
+        /// <summary>The places people stand at in a box of cells.</summary>
+        IEnumerable<Vector3I> PlacesIn(Vector3I low, Vector3I high)
+        {
+            if (m_byCell.of != m_walk)
+                m_byCell = (m_walk, m_walk.Places.GroupBy(m_walk.CellOf, Vector3I.Comparer).ToDictionary(g => g.Key, g => g.ToList(), Vector3I.Comparer));
+            for (var it = new Vector3I_RangeIterator(ref low, ref high); it.IsValid(); it.MoveNext())
+                if (m_byCell.places.TryGetValue(it.Current, out var at))
+                    foreach (var p in at.Where(m_places.Contains))
+                        yield return p;
+        }
+
         Dictionary<int, int> RoomsOf(IEnumerable<Vector3I> cells) => cells.Where(m_air.RoomOf.ContainsKey).GroupBy(c => m_air.RoomOf[c]).ToDictionary(g => g.Key, g => g.Count());
 
         /// <summary>Whether people still get everywhere in the hull they did but for the cells the blocks stand in, still use every block they did, and
@@ -60,12 +73,12 @@ namespace SEGenerator.Building
             var taken = new HashSet<Vector3I>(added.SelectMany(b =>
             {
                 Vector3I low = b.Min - tall, high = b.Max + tall;
-                return m_places.Where(p => m_walk.CellOf(p).IsInsideInclusiveEnd(low, high)).Where(p => Meets(b, m_walk.BodyAt(p))).ToList();
+                return PlacesIn(low, high).Where(p => Meets(b, m_walk.BodyAt(p))).ToList();
             }), Vector3I.Comparer);
             foreach (var g in gone ?? new Block[0])
             {
                 Vector3I low = g.Min - tall, high = g.Max + tall;
-                taken.UnionWith(m_places.Where(p => m_walk.CellOf(p).IsInsideInclusiveEnd(low, high)).Where(p => Meets(g, SoleAt(p)) && !StandsOn(p)).ToList());
+                taken.UnionWith(PlacesIn(low, high).Where(p => Meets(g, SoleAt(p)) && !StandsOn(p)).ToList());
             }
             if (closed != null)
                 taken.UnionWith(m_places.Where(p => closed.Contains(m_walk.CellOf(p))));

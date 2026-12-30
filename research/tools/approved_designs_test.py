@@ -45,7 +45,7 @@ MEASURES = {
     "not met": (-1, 0, "targets not met"),
     "short": (-1, 0.01, "how far the targets fall short, in shares of what was wanted"),
     "warnings": (-1, 0, "warnings"),
-    "lost": (-1, 0, "blocks of the source that are gone, armour aside"),
+    "lost": (-1, 0, "blocks of the source that are gone, armour and conveyors aside (a line may get a branch)"),
     "off the conveyors": (-1, 0, "blocks with ports that aren't on the largest network"),
     "sealed": (1, 0.02, "cells of airtight rooms"),
     "airlocks": (1, 0, "airlocks"),
@@ -53,6 +53,7 @@ MEASURES = {
     "in use": (1, 0, "blocks used in person that somebody can walk up to"),
     "no floor": (-1, 0.02, "cells on the walk with nothing below them"),
     "bare cubes": (-1, 0, "full cubes of armour with three or more sides open"),
+    "in the open": (-1, 0, "air vents that hang free in a room, and conveyors with nothing but conveyors beside them"),
     "docked": (1, 0, "connectors with another grid's right before them"),
     "in the bridge": (-1, 0, "signs of other rooms in the bridge"),
     "symmetry": (1, 0.005, "the share of the hull that mirrors"),
@@ -140,12 +141,17 @@ def connectors(model):
 
 def measure(model, analysis, source, families, report):
     main = main_grid(model)
-    taken = {add(b["min"], (i, j, k)) for b in main["blocks"]
+    taken = {add(b["min"], (i, j, k)): b["key"] for b in main["blocks"]
              for i in range(b["ext"][0]) for j in range(b["ext"][1]) for k in range(b["ext"][2])}
     families = dict(families, **analysis["families"])
 
     def kinds(m):
-        return Counter((i, b["key"]) for i, g in enumerate(m["grids"]) for b in g["blocks"] if "armour" not in families.get(b["key"], ""))
+        return Counter((i, b["key"]) for i, g in enumerate(m["grids"]) for b in g["blocks"]
+                       if "armour" not in families.get(b["key"], "") and not re.match("Conveyor(Connector)?/", b["key"]))
+
+    def sides(b):
+        """What stands at each side of a block of one cell."""
+        return [taken.get(add(b["min"], w), "") for w in WAYS.values()] if b["ext"] == [1, 1, 1] else ["?"]
 
     nets = [sum(n["contents"].values()) for n in analysis["conveyors"]["networks"]]
     down = tuple(-x for x in WAYS[analysis["frame"]["up"]])
@@ -165,6 +171,8 @@ def measure(model, analysis, source, families, report):
         "no floor": sum(add(c, down) not in taken and c not in taken for c in walk),
         "bare cubes": sum(sum(add(b["min"], w) not in taken for w in WAYS.values()) >= 3
                           for b in main["blocks"] if re.search(r"/(Large|Small)(Heavy)?BlockArmorBlock$", b["key"])),
+        "in the open": sum(sides(b).count("") > 2 if b["key"].startswith("AirVent/") else
+                           b["key"].startswith("Conveyor") and all(k == "" or k.startswith("Conveyor") for k in sides(b)) for b in main["blocks"]),
         "docked": connectors(model),
         "in the bridge": round(sum(n for r in analysis["uses"]["rooms"] if r["kind"] == "bridge"
                                    for k, n in r["votes"].items() if k != r["own"]), 2),
