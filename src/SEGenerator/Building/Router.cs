@@ -195,7 +195,7 @@ namespace SEGenerator.Building
                     if (there && MayBranch(o))                                          // a way runs past the port
                     {
                         int before = m_site.Mark;
-                        if (Branch(o, Base6Directions.GetFlippedDirection(p.Direction), new HashSet<Vector3I>(Vector3I.Comparer)) is Block joint && m_site.Holds(joint) && Accept(new[] { joint }))
+                        if (Branch(o, Base6Directions.GetFlippedDirection(p.Direction), new HashSet<Vector3I>(Vector3I.Comparer), nets, x => x == b) is Block joint && m_site.Holds(joint) && Accept(new[] { joint }))
                             return new List<Block> { joint };
                         m_site.Back(before);
                     }
@@ -261,15 +261,24 @@ namespace SEGenerator.Building
                 var held = way.Where(c => m_site.Cells.ContainsKey(c.cell)).Select(c => (c.cell, c.run, on: Mounts.Of(m_site.Cells[c.cell], m_site.Cells).ToList())).ToList();
                 var pieces = Lay(way);
                 var last = way[way.Count - 1];
+                var at = (last.cell, last.outOf);
+                var into = (way[0].cell, way[0].into);
+                Block end = null, start = null;
+                // (a joint stands in the line's own cell, where no way goes: it's the branch that's barred with it)
+                void Bar(ICollection<Vector3I> cells)
+                {
+                    barred.UnionWith(cells);
+                    if (end != null && cells.Contains(end.Min))
+                        taps.Remove(at);
+                    if (start != null && cells.Contains(start.Min))
+                        starts.Remove(into);
+                }
                 if (pieces != null)
                 {
                     var route = way.Select(w => w.cell).Set();
                     bool isFree = ends.TryGetValue(last.cell, out var free) && free.Contains(last.outOf);
-                    var at = (last.cell, last.outOf);
-                    var into = (way[0].cell, way[0].into);
-                    Block end = null, start = null;
-                    bool off = !isFree && taps.TryGetValue(at, out var line) && (end = Branch(line, Base6Directions.GetFlippedDirection(last.outOf), route)) == null;
-                    bool on = !off && lines.TryGetValue(into, out var first) && (start = Branch(first, way[0].into, route)) == null;
+                    bool off = !isFree && taps.TryGetValue(at, out var line) && (end = Branch(line, Base6Directions.GetFlippedDirection(last.outOf), route, nets, isGoal)) == null;
+                    bool on = !off && lines.TryGetValue(into, out var first) && (start = Branch(first, way[0].into, route, nets, isGoal)) == null;
                     if (off || on)
                     {
                         m_site.Back(mark);
@@ -296,7 +305,7 @@ namespace SEGenerator.Building
                     }
                     var wrong = pieces.Where(IsWrong).ToList();
                     m_site.Back(mark);
-                    barred.UnionWith((wrong.Count > 0 ? wrong : pieces).Select(p => p.Min));
+                    Bar((wrong.Count > 0 ? wrong : pieces).Select(p => p.Min).ToList());
                     if (pieces.Count == 0)
                         return null;
                     continue;
@@ -306,7 +315,7 @@ namespace SEGenerator.Building
                 m_site.Back(mark);
                 if (falling != null || loose?.Any(h => h.run != Run.Hull) == true)
                 {
-                    barred.UnionWith(falling ?? loose.Select(h => h.cell));
+                    Bar(falling ?? loose.Select(h => h.cell).ToList());
                     continue;
                 }
                 var plating = way.Where(c => c.run == Run.Hull).Select(c => c.cell).ToList();
@@ -320,15 +329,18 @@ namespace SEGenerator.Building
         /// <summary>Whether a line's piece may give way to one with a port more: one laid by the build, or the design's own where its networks may change.</summary>
         bool MayBranch(Block b) => IsPiece(b) && b.Def != m_junction && b.Hand == null && (MaySwap || m_laid.Contains(b));
 
-        /// <summary>Gives a line's piece a port more: the T or cross of its own kind, or a full junction. Null, and the site as it was, where none holds what it held and the air.</summary>
-        Block Branch(Block line, Direction to, HashSet<Vector3I> route)
+        /// <summary>Gives a line's piece a port more: the T or cross of its own kind, or a full junction. Null, and the site as it was, where none holds what it held and the air, stands clear of flames, and joins no network that isn't asked for.</summary>
+        Block Branch(Block line, Direction to, HashSet<Vector3I> route, Networks nets, Func<Block, bool> isAsked)
         {
             var ports = line.Ports.Select(p => p.Direction).Concat(new[] { to }).Distinct().ToList();
             var on = Mounts.Of(line, m_site.Cells).ToList();
+            // (a junction has a port on every side)
+            bool IsStranger((Vector3I Cell, Direction Direction) p) => !ports.Contains(p.Direction) && nets.At.TryGetValue((p.Cell.Next(p.Direction), Base6Directions.GetFlippedDirection(p.Direction)), out var o)
+                && nets.Of[o] != nets.Of[line] && !isAsked(o);
             foreach (var piece in new[] { PieceSets.Like(line.Def, m_site.Grid.Large, ports), m_junction }.Where(p => p != null))
             {
                 var joint = Posed(piece, line.Min, ports, line, route);
-                if (joint == null)
+                if (joint == null || joint.Ports.Any(p => IsStranger((p.Cell, p.Direction))) || m_site.FlamesIn(joint.Min).Any(e => e.Burns(joint)))
                     continue;
                 int mark = m_site.Mark;
                 Swap(line, joint);

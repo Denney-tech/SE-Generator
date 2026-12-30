@@ -138,12 +138,13 @@ namespace SEGenerator.Building
             var nets = new Networks(m_site.Blocks);
             var main = nets.Of.Where(o => supply(o.Key)).Select(o => o.Value).FirstOrDefault();
             var lines = nets.Of.Where(o => Router.IsPiece(o.Key)).GroupBy(o => o.Value, o => o.Key.Min).ToDictionary(n => n.Key, n => n.ToList());
+            var gives = new HashSet<Block>(nets.Of.Where(o => Gives(o.Key)).Select(o => o.Value));      // (another with oxygen of its own is left alone, an airlock's tank too)
             var by = new Dictionary<Block, List<RoomUse>>();
             foreach (var r in rooms.Where(r => main != null && lines.ContainsKey(main)))
             {
                 int Away(Block net) => lines[net].Min(p => r.Room.Cells.Min(c => (c - p).RectangularLength()));
                 var near = lines.Keys.OrderBy(Away).First();
-                if (near != main && Away(near) + Nearer <= Away(main))
+                if (near != main && !gives.Contains(near) && Away(near) + Nearer <= Away(main))
                     (by.TryGetValue(near, out var of) ? of : by[near] = new List<RoomUse>()).Add(r);
             }
             said = null;
@@ -200,6 +201,10 @@ namespace SEGenerator.Building
             return false;
         }
 
+        /// <summary>Whether a block makes oxygen; and whether it makes or keeps it.</summary>
+        static bool Makes(MyCubeBlockDefinition d) => d is MyOxygenGeneratorDefinition g ? g.ProducedGases?.Any(p => p.Id.SubtypeName == "Oxygen") == true : d is MyOxygenFarmDefinition f && f.ProducedGas.SubtypeName == "Oxygen";
+        static bool Gives(Block b) => Makes(b.Def.Game) || b.Def.Game is MyGasTankDefinition t && t.StoredGasId.SubtypeName == "Oxygen";
+
         /// <summary>
         /// The network vents draw on: the biggest with oxygen made or kept on it, or the main one; null where there's neither. A vent and a tank by themselves
         /// are an airlock's, which takes its air in and out of that tank.
@@ -207,8 +212,6 @@ namespace SEGenerator.Building
         Func<Block, bool> Oxygen()
         {
             var nets = new Networks(m_site.Blocks);
-            bool Makes(MyCubeBlockDefinition d) => d is MyOxygenGeneratorDefinition g ? g.ProducedGases?.Any(p => p.Id.SubtypeName == "Oxygen") == true : d is MyOxygenFarmDefinition f && f.ProducedGas.SubtypeName == "Oxygen";
-            bool Gives(Block b) => Makes(b.Def.Game) || b.Def.Game is MyGasTankDefinition t && t.StoredGasId.SubtypeName == "Oxygen";
             var net = nets.Of.GroupBy(o => o.Value, o => o.Key).Where(n => n.Any(Gives) && !(n.Count() == 2 && n.Any(b => b.VentsAt != null) && !n.Any(b => Makes(b.Def.Game)))).OrderByDescending(n => n.Count()).FirstOrDefault();
             if (net == null)
             {
