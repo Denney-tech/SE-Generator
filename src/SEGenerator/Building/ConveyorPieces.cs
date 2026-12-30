@@ -143,6 +143,7 @@ namespace SEGenerator.Building
                     if (m_site.Holds(b) && m_seal.Holds(new[] { b.Min }) && keeps(b, old))
                     {
                         changed.Add(b.Def == old.Def ? "turned" : "now " + b.Subtype);
+                        nets = new Networks(m_site.Blocks);             // (its ports may face the next one's)
                         break;
                     }
                     m_site.Back(mark);
