@@ -6460,7 +6460,8 @@ the connector, clear the approach, as far as the main grid's fidelity allows."
     - **Vents:** flush in a wall, ceiling or floor first (a floor people walk on last of all, "least preferred"), hanging only where nothing
       else will do, and said so. Their own line goes inside if it can and is short (12 cells, 8 over the hull), or the room goes without.
     - **`--conveyor-networks join`** (off unless asked, the owner's choice): where a room's nearest conveyors are a network with no oxygen, the
-      two are joined. Before, a long way could join two networks a design keeps apart by accident.
+      two are joined. Before, a long way could join two networks a design keeps apart by accident; no piece laid may now have a port
+      it doesn't need at another network (`Router.JoinsOther`).
     - **What joins a block may hide it:** a pair of terminals was judged by what's seen before its twin and their line stood, and then
       counted as off its place, so a stretch made to fit went on to 7 cells where 3 do. The rules are asked again once all of it stands.
     - **`:fit` stops at the first length that holds everything where it's allowed.** Machines against a room's walls counted as off

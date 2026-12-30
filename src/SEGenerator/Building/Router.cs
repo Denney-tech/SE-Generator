@@ -13,6 +13,9 @@ namespace SEGenerator.Building
     {
         /// <summary>Each block's network: two blocks of one have the same.</summary>
         public readonly Dictionary<Block, Block> Of = new Dictionary<Block, Block>();
+        Dictionary<Block, int> m_sizes;
+        /// <summary>Whether a block is joined to no other.</summary>
+        internal bool IsAlone(Block b) => (m_sizes = m_sizes ?? Of.Values.GroupBy(n => n).ToDictionary(n => n.Key, n => n.Count()))[Of[b]] == 1;
         /// <summary>The block with a port at a cell's side.</summary>
         public readonly Dictionary<(Vector3I cell, Direction way), Block> At = new Dictionary<(Vector3I, Direction), Block>();
 
@@ -192,18 +195,13 @@ namespace SEGenerator.Building
                     bool there = nets.Of.TryGetValue(o, out var net) && goals.Contains(net);
                     if (there && nets.At.TryGetValue((at, Base6Directions.GetFlippedDirection(p.Direction)), out var facing) && facing == o)
                         return new List<Block>();
-                    if (there && MayBranch(o))                                          // a way runs past the port
-                    {
-                        int before = m_site.Mark;
-                        if (Branch(o, Base6Directions.GetFlippedDirection(p.Direction), new HashSet<Vector3I>(Vector3I.Comparer), nets, x => x == b) is Block joint && m_site.Holds(joint) && Accept(new[] { joint }))
-                            return new List<Block> { joint };
-                        m_site.Back(before);
-                    }
+                    if (there && Tapped(o, Base6Directions.GetFlippedDirection(p.Direction), nets, x => x == b) is Block joint)     // a way runs past the port
+                        return new List<Block> { joint };
                 }
                 starts.Add((at, p.Direction));
                 m_behind.Add(at);
             }
-            return Join(nets, starts, new Dictionary<(Vector3I, Direction), Block>(), o => o != b && goals.Contains(nets.Of[o]), longest, outside);
+            return Join(nets, starts, new Dictionary<(Vector3I, Direction), Block>(), o => o != b && goals.Contains(nets.Of[o]), o => nets.Of[o] == nets.Of[b], longest, outside);
         }
 
         /// <summary>
@@ -219,14 +217,38 @@ namespace SEGenerator.Building
             var to = new HashSet<Block>(nets.Of.Where(o => other(o.Key)).Select(o => o.Value));
             if (from.Count == 0 || to.Count == 0 || from.Overlaps(to))
                 return null;
+            // (side by side already: a port of the one at a line of the other)
+            foreach (var p in nets.At.Where(p => from.Contains(nets.Of[p.Value]) || to.Contains(nets.Of[p.Value])))
+                if (m_site.Cells.TryGetValue(p.Key.cell.Next(p.Key.way), out var o) && nets.Of.TryGetValue(o, out var its) && its != nets.Of[p.Value] && (from.Contains(its) || to.Contains(its))
+                    && from.Contains(its) != from.Contains(nets.Of[p.Value]) && Tapped(o, Base6Directions.GetFlippedDirection(p.Key.way), nets, x => from.Contains(nets.Of[x]) || to.Contains(nets.Of[x])) is Block joint)
+                    return new List<Block> { joint };
             var lines = LinesOf(nets, o => from.Contains(nets.Of[o])).ToDictionary(l => (l.Key.at, Base6Directions.GetFlippedDirection(l.Key.way)), l => l.Value);
             var starts = nets.At.Where(p => from.Contains(nets.Of[p.Value])).Select(p => (p.Key.cell.Next(p.Key.way), p.Key.way)).ToList();
             foreach (var s in starts)
                 lines.Remove(s);
             starts.AddRange(lines.Keys);
-            List<Block> Try(double? outside) => Join(nets, starts, lines, o => to.Contains(nets.Of[o]), null, outside);
+            List<Block> Try(double? outside) => Join(nets, starts, lines, o => to.Contains(nets.Of[o]), o => from.Contains(nets.Of[o]), null, outside);
             return Try(null) ?? (Outside == Over.Never ? null : Try(Outside == Over.Allow ? OutsideAllowed : OutsideCost));
         }
+
+        /// <summary>A line's piece with a port more, for one that's right beside it; null, and the site as it was, where none may be.</summary>
+        Block Tapped(Block line, Direction to, Networks nets, Func<Block, bool> isAsked)
+        {
+            if (!MayBranch(line))
+                return null;
+            int mark = m_site.Mark;
+            if (Branch(line, to, new HashSet<Vector3I>(Vector3I.Comparer), nets, isAsked) is Block joint && m_site.Holds(joint) && Accept(new[] { joint }))
+                return joint;
+            m_site.Back(mark);
+            return null;
+        }
+
+        /// <summary>
+        /// Whether a port a piece has and doesn't need would join it to a network that isn't asked for: a junction has one on every side.
+        /// (A block no conveyor reaches is no network.)
+        /// </summary>
+        static bool JoinsOther(Block piece, IReadOnlyCollection<Direction> needed, Networks nets, Func<Block, bool> isAsked) => piece.Ports.Any(p => !needed.Contains(p.Direction)
+            && nets.At.TryGetValue((p.Cell.Next(p.Direction), Base6Directions.GetFlippedDirection(p.Direction)), out var o) && !nets.IsAlone(o) && !isAsked(o));
 
         /// <summary>The lines a way may branch off, by its last cell and the way it leaves that.</summary>
         Dictionary<(Vector3I at, Direction way), Block> LinesOf(Networks nets, Func<Block, bool> of)
@@ -239,7 +261,8 @@ namespace SEGenerator.Building
         }
 
         /// <param name="lines">The lines some starts branch off.</param>
-        List<Block> Join(Networks nets, List<(Vector3I cell, Direction way)> starts, Dictionary<(Vector3I at, Direction way), Block> lines, Func<Block, bool> isGoal, int? longest, double? outside)
+        /// <param name="isOwn">Whether a block is on the network the starts are of.</param>
+        List<Block> Join(Networks nets, List<(Vector3I cell, Direction way)> starts, Dictionary<(Vector3I at, Direction way), Block> lines, Func<Block, bool> isGoal, Func<Block, bool> isOwn, int? longest, double? outside)
         {
             var ends = new Dictionary<Vector3I, List<Direction>>(Vector3I.Comparer);
             foreach (var p in nets.At.Where(p => isGoal(p.Value)))
@@ -259,7 +282,13 @@ namespace SEGenerator.Building
                     return null;
                 // (what hung on the armour must still hang together: a pair of pipes there may hold only each other)
                 var held = way.Where(c => m_site.Cells.ContainsKey(c.cell)).Select(c => (c.cell, c.run, on: Mounts.Of(m_site.Cells[c.cell], m_site.Cells).ToList())).ToList();
-                var pieces = Lay(way);
+                var pieces = Lay(way, b => JoinsOther(b.piece, b.ports, nets, o => isGoal(o) || isOwn(o)), out var strange);
+                if (strange.Count > 0)
+                {
+                    m_site.Back(mark);
+                    barred.UnionWith(strange);
+                    continue;
+                }
                 var last = way[way.Count - 1];
                 var at = (last.cell, last.outOf);
                 var into = (way[0].cell, way[0].into);
@@ -334,13 +363,10 @@ namespace SEGenerator.Building
         {
             var ports = line.Ports.Select(p => p.Direction).Concat(new[] { to }).Distinct().ToList();
             var on = Mounts.Of(line, m_site.Cells).ToList();
-            // (a junction has a port on every side)
-            bool IsStranger((Vector3I Cell, Direction Direction) p) => !ports.Contains(p.Direction) && nets.At.TryGetValue((p.Cell.Next(p.Direction), Base6Directions.GetFlippedDirection(p.Direction)), out var o)
-                && nets.Of[o] != nets.Of[line] && !isAsked(o);
             foreach (var piece in new[] { PieceSets.Like(line.Def, m_site.Grid.Large, ports), m_junction }.Where(p => p != null))
             {
                 var joint = Posed(piece, line.Min, ports, line, route);
-                if (joint == null || joint.Ports.Any(p => IsStranger((p.Cell, p.Direction))) || m_site.FlamesIn(joint.Min).Any(e => e.Burns(joint)))
+                if (joint == null || JoinsOther(joint, ports, nets, o => nets.Of[o] == nets.Of[line] || isAsked(o)) || m_site.FlamesIn(joint.Min).Any(e => e.Burns(joint)))
                     continue;
                 int mark = m_site.Mark;
                 Swap(line, joint);
@@ -487,8 +513,9 @@ namespace SEGenerator.Building
         }
 
         /// <summary>Puts a way's pieces on the site, in place of what stands there; null when one can't stand.</summary>
-        List<Block> Lay(List<(Vector3I cell, Direction into, Direction outOf, Run run)> way)
+        List<Block> Lay(List<(Vector3I cell, Direction into, Direction outOf, Run run)> way, Func<(Block piece, IReadOnlyCollection<Direction> ports), bool> joinsOther, out List<Vector3I> strange)
         {
+            strange = new List<Vector3I>();          // the cells where any piece would join a network that isn't asked for
             var route = way.Select(w => w.cell).Set();
             var pieces = new List<Block>();
             foreach (var (cell, into, outOf, run) in way)
@@ -498,9 +525,15 @@ namespace SEGenerator.Building
                 var piece = into == outOf ? m_style[run].straight : m_style[run].bend;
                 if (run == Run.Hull && cell.Neighbours().Any(m_rooms.Kept.Contains))
                     piece = m_junction;                         // (beside a room: airtight all round, where a duct seals three faces)
-                var laid = Posed(piece, cell, ports, there ?? m_paint, route) ?? Posed(m_junction, cell, ports, there ?? m_paint, route);
+                Block Turned(Func<Block, bool> isRefused) => Posed(piece, cell, ports, there ?? m_paint, route, isRefused) ?? Posed(m_junction, cell, ports, there ?? m_paint, route, isRefused);
+                var laid = Turned(b => joinsOther((b, ports)));
                 if (laid == null)
-                    return null;
+                {
+                    if (Turned(null) == null)
+                        return null;
+                    strange.Add(cell);
+                    continue;
+                }
                 if (there != null)
                     Swap(there, laid);
                 else
@@ -539,7 +572,7 @@ namespace SEGenerator.Building
         }
 
         /// <summary>A piece in a cell with ports where they're needed, turned so that its armour shows; null when no pose has them, or would hold what stands beside it.</summary>
-        Block Posed(BlockDef piece, Vector3I cell, IReadOnlyCollection<Direction> ports, Block paint, HashSet<Vector3I> route)
+        Block Posed(BlockDef piece, Vector3I cell, IReadOnlyCollection<Direction> ports, Block paint, HashSet<Vector3I> route, Func<Block, bool> isRefused = null)
         {
             Block best = null;
             int most = int.MinValue;
@@ -547,7 +580,7 @@ namespace SEGenerator.Building
             {
                 var b = m_site.Like(paint, piece, cell, pose, plain: true);
                 int score = Shows(b, ports);
-                if (score > most && !Strands(b, route))
+                if (score > most && !Strands(b, route) && isRefused?.Invoke(b) != true)
                     (best, most) = (b, score);
             }
             return best;

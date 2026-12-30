@@ -103,6 +103,7 @@ namespace SEGenerator.Building
                     warnings.Add("--conveyor-pieces " + run.ToString().ToLowerInvariant() + "=" + set + ": the set " + lacks + "; the design's own pieces stay");
             }
             var changed = new Tally<string>();
+            var nets = new Networks(m_site.Blocks);
             foreach (var old in m_laid.OrderBy(b => b.Min.X).ThenBy(b => b.Min.Y).ThenBy(b => b.Min.Z).ToList())
             {
                 if (!m_site.Cells.TryGetValue(old.Min, out var there) || there != old)
@@ -135,7 +136,7 @@ namespace SEGenerator.Building
                 {
                     if (b.Def == old.Def && (b.Orientation.Equals(old.Orientation) || b.Def == m_junction))
                         break;                                          // (as it stands)
-                    if (Strands(b, new HashSet<Vector3I>(Vector3I.Comparer)))
+                    if (Strands(b, new HashSet<Vector3I>(Vector3I.Comparer)) || JoinsOther(b, used, nets, o => nets.Of[o] == nets.Of[old]))
                         continue;
                     int mark = m_site.Mark;
                     Swap(old, b);
