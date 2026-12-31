@@ -45,6 +45,8 @@ namespace SEGenerator.Building
         /// <summary>How far a place is from the placement rules: less is better, and goes before the score; Exposure.Barred where they refuse it, for the reason after.</summary>
         public Func<Vector3I, Vector3I, double> Misses = (min, max) => 0;
         public string Bar;
+        /// <summary>Whether the rules refuse some copies as they stand, joined: a twin, or the pieces that join them, may hide one that was seen.</summary>
+        public Func<IEnumerable<Block>, bool> IsHidden = added => false;
         /// <summary>The share of its base that nothing would hold there, turned so: less goes before all but the rules.</summary>
         public Func<Vector3I, MyBlockOrientation, double> Unsound = (min, pose) => 0;
         /// <summary>Where the design would have it; others are used and counted (Astray).</summary>
@@ -95,6 +97,7 @@ namespace SEGenerator.Building
         public void Forget() => m_refused.Clear();
 
         Action m_refusal;
+        bool m_hidden;                                                  // a place is refused as what joined it hides it
 
         readonly struct Spot
         {
@@ -168,6 +171,7 @@ namespace SEGenerator.Building
                 int tried = 0;
                 bool refused = false;                                   // joined, and still not accepted
                 m_refusal = () => refused = true;
+                m_hidden = false;
                 var ways = new List<(int pieces, int rank, Spot spot)>();
                 foreach (var s in spots.OrderBy(s => s.Near).ThenBy(s => s.Misses).ThenBy(s => s.Score))
                 {
@@ -197,7 +201,7 @@ namespace SEGenerator.Building
                     return placed;
                 }).FirstOrDefault(p => p != null);
                 if (best == null)
-                    return refused || Joins == null ? Refusal : "no place could be joined to its conveyor network";
+                    return m_hidden && Bar != null ? Bar : refused || Joins == null ? Refusal : "no place could be joined to its conveyor network";
                 Added.AddRange(best);
                 Astray += best.Count(b => !Preferred(b));
                 if (InRows)
@@ -289,6 +293,11 @@ namespace SEGenerator.Building
             if (!Accept(blocks))
             {
                 m_refusal();
+                return null;
+            }
+            if (IsHidden(Added.Concat(blocks)))
+            {
+                m_hidden = true;
                 return null;
             }
             if (held.Distinct().Any(h => m_site.Cells.TryGetValue(h.Min, out var at) && at == h && !m_site.HoldsTogether(h, first)))

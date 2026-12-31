@@ -14,10 +14,12 @@ namespace SEGenerator.Building
     /// </summary>
     public sealed class PieceSets
     {
-        const string Source = "source", Junction = "junction", Industrial = "industrial";
+        const string Source = "source", Junction = "junction", Industrial = "industrial", Bare = "bare";
         // each set's straight, bend, T, cross and junction; without one, a full junction stands there
         static readonly Dictionary<(string set, bool large), string[]> s_sets = new Dictionary<(string, bool), string[]>
         {
+            [(Bare, true)] = new[] { "ConveyorConnector/ConveyorTube", "ConveyorConnector/ConveyorTubeCurved", "Conveyor/ConveyorTubeT", null, null },
+            [(Bare, false)] = new[] { "ConveyorConnector/ConveyorTubeSmall", "ConveyorConnector/ConveyorTubeSmallCurved", "Conveyor/ConveyorTubeSmallT", null, null },
             [("reinforced", true)] = new[] { "ConveyorConnector/ConveyorTubeDuct", "ConveyorConnector/ConveyorTubeDuctCurved", "Conveyor/ConveyorTubeDuctT", null, null },
             [("reinforced", false)] = new[] { "ConveyorConnector/ConveyorTubeDuctSmall", "ConveyorConnector/ConveyorTubeDuctSmallCurved", "Conveyor/ConveyorTubeDuctSmallT", null, null },
             [(Industrial, true)] = new[]
@@ -33,7 +35,7 @@ namespace SEGenerator.Building
         /// <param name="said">SET for all of them, or WHERE=SET[,WHERE=SET]: hull, inside, outside.</param>
         public void Set(string said)
         {
-            UserError Wrong(string why) => new UserError("--conveyor-pieces takes " + string.Join(", ", s_names) + ", or hull=, inside= and outside= one of them" + why + ", not \"" + said + "\"");
+            UserError Wrong(string why) => new UserError("--conveyor-pieces takes " + string.Join(", ", s_names) + ", or hull=, inside=, outside= and room= one of them" + why + ", not \"" + said + "\"");
             foreach (var part in said.ToLowerInvariant().Split(','))
             {
                 var words = part.Split('=');
@@ -59,6 +61,13 @@ namespace SEGenerator.Building
             int through = ports.Count(d => ports.Contains(Base6Directions.GetFlippedDirection(d)));
             int shape = ports.Count == 2 ? through == 2 ? 0 : 1 : ports.Count == 3 && through == 2 ? 2 : ports.Count == 4 && through == 4 ? 3 : 4;
             return pieces[shape] == null ? null : BlockDef.Find(pieces[shape]);
+        }
+
+        /// <summary>The piece for the ports used of the set another is of; null for the full junction, or where it's of none.</summary>
+        internal static BlockDef Like(BlockDef piece, bool large, IReadOnlyCollection<Direction> ports)
+        {
+            var set = s_sets.Where(s => s.Key.large == large && s.Value.Contains(piece.Key)).Select(s => s.Key.set).FirstOrDefault();
+            return set == null ? null : Piece(set, large, ports);
         }
 
         /// <summary>Why a set can't be used on a grid by a build that may use some DLCs; null when it can.</summary>
@@ -94,6 +103,7 @@ namespace SEGenerator.Building
                     warnings.Add("--conveyor-pieces " + run.ToString().ToLowerInvariant() + "=" + set + ": the set " + lacks + "; the design's own pieces stay");
             }
             var changed = new Tally<string>();
+            var nets = new Networks(m_site.Blocks);
             foreach (var old in m_laid.OrderBy(b => b.Min.X).ThenBy(b => b.Min.Y).ThenBy(b => b.Min.Z).ToList())
             {
                 if (!m_site.Cells.TryGetValue(old.Min, out var there) || there != old)
@@ -104,7 +114,7 @@ namespace SEGenerator.Building
                     continue;
                 var run = RunOf(old.Min);
                 bool besideRoom = Cells.Around.Any(d => !used.Contains(d) && m_rooms.Kept.Contains(old.Min.Next(d)));
-                string set = use[besideRoom ? Run.Hull : run];          // (it bounds the room, as the hull does)
+                string set = use[besideRoom && run != Run.Room ? Run.Hull : run];          // (it bounds the room, as the hull does)
                 var options = new List<Block>();
                 if (set == "source")
                 {
@@ -126,13 +136,14 @@ namespace SEGenerator.Building
                 {
                     if (b.Def == old.Def && (b.Orientation.Equals(old.Orientation) || b.Def == m_junction))
                         break;                                          // (as it stands)
-                    if (Strands(b, new HashSet<Vector3I>(Vector3I.Comparer)))
+                    if (Strands(b, new HashSet<Vector3I>(Vector3I.Comparer)) || JoinsOther(b, used, nets, o => nets.Of[o] == nets.Of[old]))
                         continue;
                     int mark = m_site.Mark;
                     Swap(old, b);
                     if (m_site.Holds(b) && m_seal.Holds(new[] { b.Min }) && keeps(b, old))
                     {
                         changed.Add(b.Def == old.Def ? "turned" : "now " + b.Subtype);
+                        nets = new Networks(m_site.Blocks);             // (its ports may face the next one's)
                         break;
                     }
                     m_site.Back(mark);

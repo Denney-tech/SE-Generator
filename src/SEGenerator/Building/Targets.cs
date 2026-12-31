@@ -41,6 +41,8 @@ namespace SEGenerator.Building
         public readonly MirrorRequest Mirrors = new MirrorRequest();
         /// <summary>Whether conveyors may run over the hull; null: where there's no way inside, or anywhere on a station.</summary>
         public Router.Over? ConveyorsOutside;
+        /// <summary>A network with no oxygen may be joined to one that has it, where that's how a vent gets any.</summary>
+        public bool JoinsNetworks;
         public readonly CeilingRequest Ceilings = new CeilingRequest();
         /// <summary>The machines of a kind that go for as much by another block: the kind and the block.</summary>
         public readonly List<(string kind, string key)> Replaced = new List<(string, string)>();
@@ -385,6 +387,8 @@ namespace SEGenerator.Building
                 Outside = request.ConveyorsOutside ?? (design.Signals.Class == "station" || design.Signals.Class == "base" ? Router.Over.Allow : Router.Over.Avoid),
             };
             m_router.Accept = pieces => !pieces.Any(p => Near(p.Min)) || Passage?.Keeps(pieces) != false;
+            if (m_router.MaySwap)
+                m_router.InRooms = c => Passage?.Stands(c) == false;
             m_router.Filler.UnionWith(stretched?.Filler ?? Enumerable.Empty<Vector3I>());
             m_hull = design.Air.Envelope.Volume;
             m_first = m_site.Cells.Keys.Set();
@@ -795,7 +799,9 @@ namespace SEGenerator.Building
                 Unsound = (min, pose) => stead ? OffBase(m_site.Sketch(like, like.Def, min, pose), m_site.Cells) : 0,
                 Misses = (min, max) => Exposed.Misses(like.Def, min, max, strict),
                 Bar = BarOf(like.Def),
-                Preferred = b => stead || !rooms && SticksOut(b.Min, b.Max) == 0,
+                IsHidden = added => strict && Exposed.Missed(added.ToList()).Any(),
+                // (a room's walls are asked for, by the rules or as --machinery-rooms allows them: no reason for a longer hull)
+                Preferred = b => stead || rooms || SticksOut(b.Min, b.Max) == 0,
                 Fits = b =>
                 {
                     if (IsBurnt(b))

@@ -567,6 +567,8 @@
             <option value="min">rooms of a minimum size</option><option value="main">the main room only</option>
             <option value="none">none outside the airlocks</option></select>
           <input type="number" id="vents-min" min="1" value="8" style="width:52px" title="Cells: the smallest room that takes a vent (rooms of a minimum size)"></div>
+        <div class="knob"><label for="vents-join" title="Where a room's nearest conveyors are a network of their own that carries no oxygen: leave them apart (such a room may go without a vent), or join them to the network that has it.">Conveyor networks without oxygen</label>
+          <select id="vents-join"><option value="">leave apart</option><option value="join">join for vents</option></select></div>
         <div class="knob"><label for="vents-airlocks" title="An airlock's vent cycles it (empties it before the outer door opens). As the design; each airlock its own vent; or none (manual airlocks).">Airlock vents</label>
           <select id="vents-airlocks"><option value="">as the design</option><option value="each">each airlock</option>
             <option value="none">none</option></select></div>

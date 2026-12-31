@@ -43,6 +43,9 @@ namespace SEGenerator.Building
     public sealed partial class Targets
     {
         const double Lower = 3;                         // cells farther from the conveyors that a place on the ceiling is worth
+        const int Longest = 12, OverHull = 8;           // the most conveyors a vent is worth: inside, and where they go over the hull
+
+        int m_hanging;                                  // vents that stand free in a room
 
         /// <summary>The rooms that were asked to have a vent.</summary>
         List<RoomUse> m_vented = new List<RoomUse>();
@@ -101,6 +104,8 @@ namespace SEGenerator.Building
             var missed = new List<string>();
             var lacking = want.Where(r => !Has(r)).ToList();
             var supply = lacking.Any(r => r.Room.Sealed) ? Oxygen() : null;
+            if (supply != null && Bridge(lacking.Where(r => r.Room.Sealed).ToList(), supply, out string joined) is int apart && apart > 0)
+                (m_request.JoinsNetworks ? Notes : Warnings).Add(joined);
             foreach (var r in lacking.Where(r => !Has(r)))              // (one added may serve two)
             {
                 if (!r.Room.Sealed)
@@ -116,8 +121,49 @@ namespace SEGenerator.Building
             }
             Notes.Add(string.Format("air vents ({0}{1}): {2} added, {3} taken away{4}{5}", ask.Rooms == null ? "rooms as the design" : ask.Rooms == "min" ? "rooms of " + ask.Least + " cells or more" : ask.Rooms == "none" ? "none in rooms" : ask.Rooms + " room",
                 ask.Airlocks == null ? "" : ask.Airlocks == true ? ", each airlock" : ", none in airlocks", added, gone, swapped > 0 ? ", " + swapped + " of them for a conveyor junction, as lines run through them" : "", leaky > 0 ? "; " + Plan.Count(leaky, "room") + " passed over, not being airtight" : ""));
+            if (m_hanging > 0)
+                Warnings.Add(string.Format("air vents: {0} in the open, as no wall, floor or ceiling of the room could take one{1}", m_hanging == 1 ? "1 hangs" : m_hanging + " hang", m_request.Of(Stage.Zoning) < Freedom.Keep ? "" : "; --stage zoning=0.9 lets one take a wall block's place"));
             if (missed.Count > 0)
-                Warnings.Add(string.Format("air vents: {0} that should have one took none; --stage zoning=0.9 lets one take a wall block's place, --stage networks=0.9 lets conveyors run through the plating: {1}", Plan.Count(missed.Count, "room"), string.Join("; ", missed.Take(4))));
+                Warnings.Add(string.Format("air vents: {0} that should have one took none{1}{2}: {3}", Plan.Count(missed.Count, "room"), m_request.Of(Stage.Zoning) < Freedom.Keep ? "" : "; --stage zoning=0.9 lets one take a wall block's place",
+                    m_router.MaySwap ? "" : "; --stage networks=0.9 lets conveyors run through the plating", string.Join("; ", missed.Take(4))));
+        }
+
+        /// <summary>
+        /// Rooms whose nearest conveyors are a network with no oxygen, far nearer than any with it: joins that one to the oxygen where it may.
+        /// How many there are, and what came of it.
+        /// </summary>
+        int Bridge(IReadOnlyList<RoomUse> rooms, Func<Block, bool> supply, out string said)
+        {
+            const int Nearer = 6;                               // cells: less, and a way of the vent's own does as well
+            var nets = new Networks(m_site.Blocks);
+            var main = nets.Of.Where(o => supply(o.Key)).Select(o => o.Value).FirstOrDefault();
+            var lines = nets.Of.Where(o => Router.IsPiece(o.Key)).GroupBy(o => o.Value, o => o.Key.Min).ToDictionary(n => n.Key, n => n.ToList());
+            var gives = new HashSet<Block>(nets.Of.Where(o => Gives(o.Key)).Select(o => o.Value));      // (another with oxygen of its own is left alone, an airlock's tank too)
+            var by = new Dictionary<Block, List<RoomUse>>();
+            foreach (var r in rooms.Where(r => main != null && lines.ContainsKey(main)))
+            {
+                int Away(Block net) => lines[net].Min(p => r.Room.Cells.Min(c => (c - p).RectangularLength()));
+                var near = lines.Keys.OrderBy(Away).First();
+                if (near != main && !gives.Contains(near) && Away(near) + Nearer <= Away(main))
+                    (by.TryGetValue(near, out var of) ? of : by[near] = new List<RoomUse>()).Add(r);
+            }
+            said = null;
+            if (by.Count == 0)
+                return 0;
+            string These(IEnumerable<RoomUse> of) => string.Join(", ", of.Select(r => "room " + r.Index + " (" + r.Label + ")"));
+            if (!m_request.JoinsNetworks)
+            {
+                said = "air vents: the conveyors nearest " + These(by.Values.SelectMany(r => r)) + " are a network of their own with no oxygen; --conveyor-networks join lets them be joined to it";
+                return by.Count;
+            }
+            var done = new List<string>();
+            foreach (var net in by)
+            {
+                var pieces = m_router.Link(b => b == net.Key, supply);
+                done.Add(pieces == null ? "no way joins the one at " + These(net.Value) : "the one at " + These(net.Value) + " joined with " + Plan.Count(pieces.Count, "piece"));
+            }
+            said = "conveyor networks with no oxygen: " + string.Join("; ", done);
+            return by.Count;
         }
 
         /// <summary>Takes a vent out; the hole one set in a wall leaves is filled with armour.</summary>
@@ -155,6 +201,10 @@ namespace SEGenerator.Building
             return false;
         }
 
+        /// <summary>Whether a block makes oxygen; and whether it makes or keeps it.</summary>
+        static bool Makes(MyCubeBlockDefinition d) => d is MyOxygenGeneratorDefinition g ? g.ProducedGases?.Any(p => p.Id.SubtypeName == "Oxygen") == true : d is MyOxygenFarmDefinition f && f.ProducedGas.SubtypeName == "Oxygen";
+        static bool Gives(Block b) => Makes(b.Def.Game) || b.Def.Game is MyGasTankDefinition t && t.StoredGasId.SubtypeName == "Oxygen";
+
         /// <summary>
         /// The network vents draw on: the biggest with oxygen made or kept on it, or the main one; null where there's neither. A vent and a tank by themselves
         /// are an airlock's, which takes its air in and out of that tank.
@@ -162,8 +212,6 @@ namespace SEGenerator.Building
         Func<Block, bool> Oxygen()
         {
             var nets = new Networks(m_site.Blocks);
-            bool Makes(MyCubeBlockDefinition d) => d is MyOxygenGeneratorDefinition g ? g.ProducedGases?.Any(p => p.Id.SubtypeName == "Oxygen") == true : d is MyOxygenFarmDefinition f && f.ProducedGas.SubtypeName == "Oxygen";
-            bool Gives(Block b) => Makes(b.Def.Game) || b.Def.Game is MyGasTankDefinition t && t.StoredGasId.SubtypeName == "Oxygen";
             var net = nets.Of.GroupBy(o => o.Value, o => o.Key).Where(n => n.Any(Gives) && !(n.Count() == 2 && n.Any(b => b.VentsAt != null) && !n.Any(b => Makes(b.Def.Game)))).OrderByDescending(n => n.Count()).FirstOrDefault();
             if (net == null)
             {
@@ -184,8 +232,8 @@ namespace SEGenerator.Building
         }
 
         /// <summary>
-        /// Gives a room a vent that joins the oxygen: on its ceiling or a wall where nobody stands, or in the place of a ceiling or wall block
-        /// where the zoning stage may change, or anywhere in it people can still get by. The vent, or null and why.
+        /// Gives a room a vent that joins the oxygen: in the place of a ceiling, wall or floor block where the zoning stage may change, or on its
+        /// ceiling or a wall where nobody stands, or anywhere in it people can still get by. The vent, or null and why.
         /// </summary>
         /// <param name="but">Cells it's to leave free, if others will do.</param>
         Block AddVent(HashSet<Vector3I> room, Func<Block, bool> supply, out string why, HashSet<Vector3I> but = null)
@@ -215,7 +263,8 @@ namespace SEGenerator.Building
                 return d;
             }
             var whys = new List<string>();
-            foreach (var (places, walled, name) in new (ICollection<Vector3I>, bool, string)[] { (free.Where(c => Passage?.Stands(c) != true).Set(), false, "off the walk"), (walls.Keys, true, "in a wall"),
+            // (flush in what bounds the room; one that hangs in it is seen, and in the way)
+            foreach (var (places, walled, name) in new (ICollection<Vector3I>, bool, string)[] { (walls.Keys, true, "in a wall"), (free.Where(c => Passage?.Stands(c) != true).Set(), false, "off the walk"),
                 (but == null ? new HashSet<Vector3I>() : free.Where(c => !but.Contains(c)).Set(), false, "off the way through"), (free, false, "in the room") }.Where(p => p.Item3 != "off the way through" || but != null))
             {
                 var kinds = places.Count == 0 ? new List<BlockDef>() : VentKinds(walled);
@@ -228,12 +277,15 @@ namespace SEGenerator.Building
                     {
                         Each = 1,
                         Joins = supply,
+                        Join = b => m_router.Tuck(b, supply, Longest, OverHull),
                         Poses = Base6Directions.EnumDirections.OrderBy(f => f == down ? 0 : f == up ? 2 : 1).Select(f => new MyBlockOrientation(f, Frame.Square(f, up) ? up : m_design.Frame.Forward)).ToList(),
                         Places = () => places,
                         Open = places.Contains,
                         // (near the conveyors, and rather on the ceiling)
-                        Score = (min, max) => Away(min) + (room.Contains(min.Next(walled ? down : up)) == walled ? 0 : Lower),
+                        Score = (min, max) => Away(min) + (room.Contains(min.Next(walled ? down : up)) == walled ? 0 : Lower) + (walled ? 0 : Lower * Bared(min)),
                         Misses = (min, max) => Exposed.Misses(def, min, max, false),
+                        // (in the floor people walk on last of all, whatever the conveyors save there)
+                        Unsound = (min, pose) => pose.Forward == up && Passage?.Stands(min.Next(up)) == true ? 1 : 0,
                         Bar = BarOf(def),
                         Displaces = b => walled ? new[] { walls[b.Min] } : new Block[0],
                         Fits = b => !IsBurnt(b) && IsOpenAhead(b, walled) && (walled || IsBacked(b)),
@@ -245,6 +297,8 @@ namespace SEGenerator.Building
                     if (growth.Added.Count > 0)
                     {
                         WarnMissed("air vents", growth.Added);
+                        if (!walled && Bared(growth.Added[0].Min) > 1)
+                            m_hanging++;
                         return growth.Added[0];
                     }
                 }
@@ -253,6 +307,9 @@ namespace SEGenerator.Building
             }
             why = whys.Count == 0 ? "it has no free cell but in front of its doors" : string.Join(", ", whys);
             return null;
+
+            // the sides nothing stands at, but for the grate's
+            int Bared(Vector3I c) => c.Neighbours().Count(n => !m_site.Cells.ContainsKey(n)) - 1;
 
             // its grate on the room's air, whatever stands there
             bool IsOpenAhead(Block b, bool walled)

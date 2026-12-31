@@ -141,14 +141,47 @@
   "accepted": "2026-12-29",
   "seen": true
  },
- "airlock-vents": {
+ "airlock": {
   "source": "sample:3674853108",
   "options": [
    "--grow",
    "6:auto:none:match:airlock",
    "--airlock-tank",
+   "--stage",
+   "networks=0.9",
+   "--stage",
+   "zoning=0.9",
+   "--most"
+  ],
+  "measures": {
+   "faults": 0,
+   "not met": 0,
+   "short": 0,
+   "warnings": 0,
+   "lost": 1,
+   "off the conveyors": 32,
+   "sealed": 1789,
+   "airlocks": 2,
+   "no vent": 0,
+   "in use": 66,
+   "no floor": 41,
+   "bare cubes": 475,
+   "in the open": 17,
+   "docked": 0,
+   "in the bridge": 0,
+   "symmetry": 0.9865
+  },
+  "digest": "092def4df7b93ed2",
+  "accepted": "2026-12-29",
+  "seen": false
+ },
+ "vents": {
+  "source": "sample:3674853108",
+  "options": [
    "--vents",
    "every",
+   "--conveyor-networks",
+   "join",
    "--stage",
    "networks=0.9",
    "--stage",
@@ -160,19 +193,20 @@
    "not met": 0,
    "short": 0,
    "warnings": 1,
-   "lost": 1,
-   "off the conveyors": 32,
-   "sealed": 1807,
+   "lost": 3,
+   "off the conveyors": 2,
+   "sealed": 1797,
    "airlocks": 2,
    "no vent": 2,
    "in use": 66,
-   "no floor": 41,
-   "bare cubes": 475,
+   "no floor": 39,
+   "bare cubes": 474,
+   "in the open": 17,
    "docked": 0,
    "in the bridge": 0,
-   "symmetry": 0.9741
+   "symmetry": 0.9897
   },
-  "digest": "61262d8a29a42976",
+  "digest": "ebc8c60192d1931b",
   "accepted": "2026-12-29",
   "seen": false
  },

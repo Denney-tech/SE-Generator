@@ -15,7 +15,7 @@ namespace SEGenerator.Serving
         // {what an adjustment begins with: the option that takes the rest}
         static readonly Dictionary<string, string> s_options = new Dictionary<string, string>
         {
-            ["conveyors"] = "--conveyor-outside", ["machinery"] = "--machinery-rooms", ["vents"] = "--vents", ["airlock-vents"] = "--airlock-vents", ["airlock-automation"] = "--airlock-automation",
+            ["conveyors"] = "--conveyor-outside", ["conveyor-networks"] = "--conveyor-networks", ["machinery"] = "--machinery-rooms", ["vents"] = "--vents", ["airlock-vents"] = "--airlock-vents", ["airlock-automation"] = "--airlock-automation",
             ["sym"] = "--symmetry", ["mirror"] = "--mirror", ["fill"] = "--thrust-fill", ["bank"] = "--bank", ["layout"] = "--layout", ["upgrades"] = "--upgrades", ["replace"] = "--replace", ["relocate"] = "--relocate",
             ["mix"] = "--mix", ["mess"] = "--mess", ["production-rows"] = "--production-rows", ["irrigation"] = "--irrigation", ["conveyorpieces"] = "--conveyor-pieces", ["sunzone"] = "--sun-zone",
             ["crew"] = "--crew", ["passengers"] = "--passengers",
